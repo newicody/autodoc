@@ -265,7 +265,7 @@ Conclusion de cette tranche : conserver les dix handlers et les quatre providers
 
 ### Conflit de règles à résoudre avant modification runtime
 
-La règle historique `0287_r16_r58_externally_managed_installed_composition_rule.md` interdit à juste titre de construire Scheduler, Dispatcher et EventBus dans la composition et exige leur injection. La règle `0287_r16_r59_externally_managed_backend_foundation_rule.md` dit au contraire que la fondation construit un Scheduler par processus, et le code le fait réellement dans `_build_scheduler_stack()`. Cette formulation est incompatible avec la décision d'architecture de conserver `build_autonomous_scheduler()` comme Scheduler B unique. La règle r16-r57 décrit correctement le service OpenRC comme simple propriétaire du processus et utilisateur d'un Scheduler injecté ; elle ne justifie pas une deuxième pile. Ne pas modifier le runtime avant d'avoir choisi et testé l'unique point de composition B qui injectera le Scheduler, son Dispatcher et son EventBus déjà construits dans les ressources Love existantes.
+Le conflit historique entre r16-r58 et r16-r59 est maintenant résolu dans le code et les règles : le lanceur Love reçoit/build le Scheduler B via `build_autonomous_scheduler()`, puis l'injecte dans la fondation. La fondation vérifie l'identité du Dispatcher et de l'EventBus, puis enregistre PostgreSQL dans la Registry de B via le ComponentProxy existant. Elle ne construit plus de Scheduler, queue, Dispatcher, EventBus ni Registry. Cette correction règle seulement la propriété du noyau ; les ports DB-API directs et les adaptateurs E5/Qdrant restent à intégrer dans le chemin cellulaire.
 
 ## Décisions de factorisation pour la suite
 
