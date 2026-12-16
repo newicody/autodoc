@@ -208,6 +208,51 @@ class LoveStudyRequest:
             raise LoveStudyContractError("unsupported synthesis_policy")
         object.__setattr__(self, "metadata", _freeze_json(self.metadata))
 
+    @classmethod
+    def from_mapping(cls, value: Mapping[str, Any]) -> LoveStudyRequest:
+        """Rehydrate a persisted request and revalidate every domain field."""
+        if not isinstance(value, Mapping):
+            raise TypeError("love study request mapping must be a mapping")
+        if value.get("request_authoritative", True) is not True:
+            raise LoveStudyContractError("persisted request must remain authoritative")
+        for flag in ("global_synthesis_created", "scheduler_route_created"):
+            if value.get(flag, False) is not False:
+                raise LoveStudyContractError(
+                    f"persisted request cannot claim {flag}"
+                )
+        constraints = value.get("constraints")
+        success_criteria = value.get("success_criteria")
+        if not isinstance(constraints, Sequence) or isinstance(
+            constraints, (str, bytes)
+        ):
+            raise LoveStudyContractError("constraints must be a sequence")
+        if not isinstance(success_criteria, Sequence) or isinstance(
+            success_criteria, (str, bytes)
+        ):
+            raise LoveStudyContractError("success_criteria must be a sequence")
+        metadata = value.get("metadata", {})
+        if not isinstance(metadata, Mapping):
+            raise LoveStudyContractError("metadata must be an object")
+        return cls(
+            schema=value["schema"],
+            study_ref=value["study_ref"],
+            source_issue_ref=value["source_issue_ref"],
+            objective=value["objective"],
+            subject_text=value["subject_text"],
+            constraints=tuple(constraints),
+            success_criteria=tuple(success_criteria),
+            context_refs=tuple(value.get("context_refs", ())),
+            evidence_refs=tuple(value.get("evidence_refs", ())),
+            requested_specialist_refs=tuple(
+                value.get("requested_specialist_refs", ())
+            ),
+            language=value.get("language", "fr"),
+            synthesis_policy=value.get(
+                "synthesis_policy", "liaison_after_domain_analyses"
+            ),
+            metadata=metadata,
+        )
+
     def to_mapping(self) -> dict[str, object]:
         return {
             "schema": self.schema,
