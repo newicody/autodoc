@@ -12,12 +12,12 @@ real handler instance exists and the durable launch commit succeeded.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable
 import hashlib
 import re
-from inspect import isawaitable
+from collections.abc import Awaitable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from inspect import isawaitable
 from typing import Generic, Protocol, TypeVar, runtime_checkable
 
 from .scheduler_handler_catalog import (
