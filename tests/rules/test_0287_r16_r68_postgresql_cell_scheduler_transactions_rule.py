@@ -9,6 +9,7 @@ SQL_FINISH = ROOT / "src/context/scheduler_handler_execution_sql_authority_0287.
 EXECUTION_CORE = ROOT / "src/context/github_research_love_externally_managed_postgresql_execution_core_0287.py"
 CLAIM_PORT = ROOT / "src/context/github_research_scheduler_command_claim_0287.py"
 BINDING = ROOT / "src/context/github_research_love_externally_managed_component_binding_0287.py"
+PROVIDER_COMPOSITION = ROOT / "src/context/github_research_love_externally_managed_durable_component_composition_0287.py"
 
 
 def test_r16_r68_documents_the_cellular_transaction_boundary() -> None:
@@ -72,6 +73,18 @@ def test_runner_factory_does_not_receive_raw_postgresql_authority() -> None:
     assert '"postgresql_adapter_port": adapter_port' not in source
     assert '"foundation": foundation' not in source
     assert '"postgresql_client": postgresql_client' in source
+
+
+def test_business_provider_factory_cannot_bypass_postgresql_component() -> None:
+    source = PROVIDER_COMPOSITION.read_text(encoding="utf-8")
+    for forbidden in (
+        '"foundation": foundation',
+        '"postgresql_boundary": postgresql',
+        '"postgresql_adapter_port": postgresql.adapter_port',
+        '"postgresql_execution_core": execution_core',
+    ):
+        assert forbidden not in source
+    assert '"postgresql_client": foundation.postgresql_client' in source
 
 
 def test_installed_binding_returns_one_cell_client_for_claim_and_continuation() -> None:
