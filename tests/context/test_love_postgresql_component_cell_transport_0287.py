@@ -131,6 +131,80 @@ def _component():
 
 
 @pytest.mark.asyncio
+async def test_scheduler_claim_client_uses_async_cellular_contract() -> None:
+    class _SchedulerCellAccess:
+        async def request_cell(
+            self,
+            destination,
+            payload,
+            *,
+            timeout=5.0,
+            metadata=None,
+        ):
+            self.destination = destination
+            self.payload = payload
+            self.timeout = timeout
+            self.metadata = metadata
+            return {
+                "ok": True,
+                "kind": "postgresql.result",
+                "schema": "missipy.postgresql.result-envelope.v1",
+                "operation": "scheduler.command.claim_or_resume",
+                "result": {"command_ref": "scheduler-command:active"},
+            }
+
+    access = _SchedulerCellAccess()
+    client = PostgreSqlCellClient(access)
+    command_ref = await client.claim_or_resume_active(
+        scheduler_ref="scheduler:canonical",
+        claimed_at="2026-12-16T18:00:00Z",
+    )
+
+    assert command_ref == "scheduler-command:active"
+    assert access.destination == "component:love-postgresql-authority"
+    assert access.payload["operation"] == "scheduler.command.claim_or_resume"
+    assert access.payload["arguments"]["schema"] == (
+        "missipy.scheduler.command_claim_or_resume.v1"
+    )
+    assert access.metadata["operation"] == "scheduler.command.claim_or_resume"
+
+
+@pytest.mark.asyncio
+async def test_postgresql_component_dispatches_scheduler_claim_operation() -> None:
+    component, blocks, _store = _component()
+
+    class _CommandStore:
+        def claim_or_resume_active(self, *, scheduler_ref, claimed_at):
+            assert scheduler_ref == "scheduler:canonical"
+            assert claimed_at == "2026-12-16T18:00:00Z"
+            return "scheduler-command:active"
+
+    component._binding.scheduler_command_store = _CommandStore()
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:scheduler",
+        dest=component.name,
+        payload={
+            "kind": "postgresql.command",
+            "schema": "missipy.postgresql.command.v1",
+            "operation": "scheduler.command.claim_or_resume",
+            "arguments": {
+                "schema": "missipy.scheduler.command_claim_or_resume.v1",
+                "scheduler_ref": "scheduler:canonical",
+                "claimed_at": "2026-12-16T18:00:00Z",
+            },
+        },
+    )
+
+    response = await component.on_cell_message(event)
+
+    assert response.payload["ok"] is True
+    result_handle = response.data_handles[0]
+    result = json.loads(blocks.created[result_handle.handle_id])
+    assert result == {"command_ref": "scheduler-command:active"}
+
+
+@pytest.mark.asyncio
 async def test_postgresql_cell_command_returns_result_in_memfd() -> None:
     component, blocks, _store = _component()
     event = Event(
