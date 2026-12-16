@@ -3133,58 +3133,53 @@ et replays idempotents, le readback des objets/révisions/artefacts, les
 contrôles de provenance et d'autorisation, puis le transport par le
 ComponentProxy existant. Aucun nouveau Scheduler de test n'est nécessaire.
 
-### Tranche suivante — hiérarchie de composants et exécution local_process
+### Hiérarchie de composants et exécution local_process
 
-**État vérifié au 2026-12-16 :** Scheduler B utilise toujours un seul
-Registry de ComponentProxy. Ce Registry porte désormais aussi les placements
-validés, mais la composition actuelle enregistre tous les composants comme
-racines : aucun composant enfant local_process n'est encore déclaré. GitExchange
-est Scheduler-managed, mais ses appels GitHub CLI passent encore par un runner
-injectable basé sur subprocess.run ; le processus n'est pas possédé par un
-composant enfant réutilisable. Les appels synchrones du chemin principal
-peuvent bloquer la boucle asyncio. Les usages asyncio.to_thread ponctuels ne
-constituent pas une frontière de processus gérée.
+**État vérifié au 2026-12-16 :** le contrat de placement parent/enfant est
+intégré au Registry canonique de Scheduler B. La composition OpenRC enregistre
+désormais `component:local-process` comme enfant réutilisable de
+`component:git-exchange`, sans lancer de processus au démarrage. Les demandes
+cellulaires sont corrélées et l'identité de l'appelant provient du scope
+d'exécution actif, pas d'un champ libre du payload.
 
-**Décision verrouillée :** introduire uniquement la relation hiérarchique
-minimale entre composants existants et un composant local_process
-réutilisable. Aucun nouveau Scheduler, ProcessManager, queue, registry,
-orchestrateur ou bus. Le Scheduler B conserve l'admission, les budgets,
-priorités, activation et annulation. Le composant enfant possède le processus
-et son cycle de vie. Le cgroup reste attaché au composant ; les descendants
-héritent du plafond parent. Les tâches/tentatives/opérations/PID servent à la
-corrélation, jamais à créer des cgroups supplémentaires. Les attributs
-fonctionnels héritables sont propagés explicitement sans fusion d'identité.
+Le composant enfant possède le processus, impose des limites de durée et de
+sortie, gère annulation/terminaison/récolte et filtre l'environnement. Les
+opérations actuellement autorisées sont `github.graphql` et
+`github.api.read`. Les lectures REST sont limitées au dépôt configuré ;
+aucun exécutable, shell, argv, répertoire ou environnement arbitraire n'est
+fourni par l'appelant.
 
-**Ordre de réalisation :**
-1. Définir et tester le contrat minimal de placement parent/enfant et les
-   attributs explicitement héritables ; vérifier absence de cycle, parent
-   unique et références typées.
-2. Déclarer le composant local_process réutilisable dans la composition
-   Scheduler B, enfant de GitExchange, sans lancer de processus au démarrage.
+**Migration réelle livrée :** GitExchange passe maintenant ses lectures
+GraphQL et les lectures REST du watcher par `CELL_MESSAGE` vers
+`component:local-process`. Le watcher conserve ses tests unitaires avec
+runner injecté, mais la composition installée privilégie le lecteur cellulaire.
+Les chemins de publication GitHub par scripts externes dans le processor et
+les opérations d'écriture du reconciler ProjectV2 ne sont pas encore migrés.
+
+**Limites restantes :** le placement cgroup effectif n'est pas démontré
+(`cgroup_placement_verified=False`) ; le code des composants Python reste
+co-localisé dans le processus Scheduler. Le transfert memfd/SCM_RIGHTS entre
+processus distincts reste à valider séparément.
+
 **Progression :**
-- [x] Exposer `current_execution_frame()` depuis les scopes d'exécution opt-in ;
-  cette identité active sera la source non déclarative de l'origine d'une
-  demande cellulaire imbriquée (composant, exécution), au lieu d'un champ
-  requester librement fourni dans le payload.
-- [x] Contrat pur ComponentPlacement / ComponentHierarchy et tests :
-  références typées, unicité, parent déclaré, parent unique, cycles et
-  attributs héritables limités à une liste explicite.
-- [x] Intégration de la hiérarchie dans le Registry canonique : les placements
-  sont validés au même moment que l'enregistrement des ComponentProxy ; aucune
-  seconde table de composants ni autorité de cycle de vie n'est introduite.
-- [ ] Déclarer le composant local_process réutilisable dans la composition
-  Scheduler B, enfant de GitExchange, sans lancer de processus au démarrage.
+- [x] Contrat ComponentPlacement / ComponentHierarchy et tests.
+- [x] Intégration de la hiérarchie dans le Registry canonique.
+- [x] Exposition de `current_execution_frame()` et identité d'appelant
+  dérivée du scope d'exécution actif.
+- [x] Composant local_process réutilisable enregistré sous GitExchange.
+- [x] Contrat d'opérations locales strict : GraphQL et lectures REST limitées
+  au dépôt configuré ; pas de shell ni d'argv arbitraire.
+- [x] Migration des lectures GraphQL et REST du watcher vers le composant
+  enfant par le chemin cellulaire existant.
+- [ ] Migrer les publications GitHub par scripts et les écritures ProjectV2
+  vers des opérations autorisées distinctes.
+- [ ] Démontrer le placement cgroup hiérarchique et l'héritage effectif.
+- [ ] Valider le transfert de descripteurs entre processus distincts.
 
-**Ordre de réalisation restant :**
-3. Définir son protocole CELL_MESSAGE corrélé : commande autorisée,
-   arguments séparés, environnement filtré, répertoire de travail, timeout,
-   limites stdout/stderr, résultat, annulation et récolte du processus exact.
-4. Migrer un premier appel gh api de GitExchange vers ce composant, puis
-   étendre au watcher et au reconciler après validation.
-5. Démontrer le placement cgroup hiérarchique et l'héritage effectif ; en
-   attendant, annoncer la capacité OS comme indisponible plutôt que simulée.
-6. Valider le transfert de données interprocessus séparément. Ne pas supposer
-   que le memfd intra-processus actuel couvre SCM_RIGHTS entre processus.
+**Prochaine unité :** inventorier les opérations d'écriture GitHub réellement
+utilisées par le processor et le reconciler, puis définir des opérations
+métier dédiées et bornées. Ne pas exposer de méthode HTTP ou de corps arbitraire
+au demandeur.
 
 ### Traçage Python fin — prévu, non activé
 
