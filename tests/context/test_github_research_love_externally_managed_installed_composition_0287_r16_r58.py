@@ -26,6 +26,7 @@ from context.love_installed_runtime_factory_0287 import (
 )
 from contracts.cell import CellState
 from contracts.event import Event, EventType
+from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from observability.cell_lens_linux_runtime_observer import CellLensLinuxRuntimeObserver
 
@@ -34,6 +35,12 @@ class Scheduler:
     def __init__(self) -> None:
         self.running = False
         self.event_bus = EventBus()
+        self.dispatcher = Dispatcher(self.event_bus)
+        self.context_interval: float | None = None
+
+    def configure_context_interval(self, interval: float) -> None:
+        self.context_interval = interval
+
     async def run(self) -> None:
         self.running = True
 
@@ -182,6 +189,10 @@ def test_composition_builds_one_service_with_ten_handlers() -> None:
     assert not hasattr(scheduler, "hardware_collector")
     assert not hasattr(scheduler, "operational_publisher")
     assert runtime.scheduler is components.scheduler
+    assert scheduler.dispatcher.handlers[EventType.TICK] is runtime
+    assert runtime.actor_ref == "actor:openrc-autodoc-scheduler"
+    assert runtime.cause_ref == "cause:openrc-service-tick"
+    assert runtime.cycle_bound.max_task_steps == 16
     assert len(runtime.bootstrap.handler_refs) == 10
     assert len(runtime.bootstrap.capability_refs) == 10
     assert cast(ObservationStore, components.observation_store).initialized is True
@@ -189,6 +200,25 @@ def test_composition_builds_one_service_with_ten_handlers() -> None:
         "evidence:installed-runtime",
         "evidence:externally-managed-components",
     )
+
+
+def test_composition_rejects_an_existing_tick_handler() -> None:
+    components = _components()
+    scheduler = cast(Scheduler, components.scheduler)
+    scheduler.dispatcher.register(EventType.TICK, StepRunner())
+
+    try:
+        compose_github_research_love_externally_managed_service(
+            settings=_settings(),
+            components=components,
+            service_settings=OpenRcSchedulerServiceSettings(
+                scheduler_ref="scheduler:main"
+            ),
+        )
+    except GitHubResearchLoveExternallyManagedInstalledCompositionError as exc:
+        assert "EventType.TICK" in str(exc)
+    else:
+        raise AssertionError("an existing TICK handler must not be overwritten")
 
 
 def test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus(tmp_path: Path) -> None:
