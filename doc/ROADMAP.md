@@ -2808,6 +2808,21 @@ réhydrate les entrées via l'autorité PostgreSQL cellulaire, puis adresse le
 composant spécialiste. Le raccord de ce demandeur au Scheduler B et au
 laboratoire reste une étape d'intégration distincte.
 
+### Tranche 5.0 — moteur spécialiste indépendant du résolveur
+
+Le moteur du premier spécialiste Love expose désormais
+`execute_native_love_laboratory_inputs(request, study, task)`. Cette entrée
+prend des contrats déjà réhydratés, revalide leur cohérence et exécute
+l'algorithme existant. Le provider historique délègue à ce même moteur après
+résolution ; il n'y a donc ni duplication ni réécriture de l'analyse.
+
+Le futur composant pourra appeler ce moteur après avoir reçu les données
+autorisées depuis PostgreSQL par CELL_MESSAGE et DataHandle/memfd. Aucun
+`InMemoryLoveLaboratoryInputResolver` ne doit être instancié dans le chemin
+installé. Ce découplage n'autorise pas à lui seul une tâche et ne remplace pas
+le Scheduler. Le dispatch R10 reste en transition jusqu'au test du composant
+autonome et du flux de bout en bout.
+
 ### Tranche 5.0 — réhydratation contractuelle livrée
 
 Le module `src/context/specialist_laboratory_request_codec_0289.py`
