@@ -460,3 +460,21 @@ async def test_invalid_orientation_candidate_is_quarantined_and_does_not_repeat(
     assert callbacks == []
     assert len(errors) == 1
     assert isinstance(errors[0], GitExchangeArtifactRejectedError)
+
+
+
+def test_watcher_prefers_cellular_github_api_reader_when_configured() -> None:
+    endpoints = []
+    watcher = GitExchangeArtifactWatcher(
+        repository="newicody/projects",
+        branch="master",
+        on_initial_artifact=lambda item: _append([], item),
+        github_api_json=lambda endpoint: (
+            endpoints.append(endpoint) or {"sha": "a" * 40}
+        ),
+    )
+
+    result = watcher._gh_json("repos/newicody/projects/commits/master")
+
+    assert result == {"sha": "a" * 40}
+    assert endpoints == ["repos/newicody/projects/commits/master"]
