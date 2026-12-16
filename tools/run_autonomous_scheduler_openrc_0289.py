@@ -83,11 +83,18 @@ async def _run(args: argparse.Namespace) -> int:
     scan_interval = float(
         os.environ.get("AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS", "30")
     )
+    project_v2_id = os.environ.get("AUTODOC_EXCHANGE_PROJECT_V2_ID", "").strip() or None
+    status_field_id = (
+        os.environ.get("AUTODOC_EXCHANGE_PROJECT_V2_STATUS_FIELD_ID", "").strip()
+        or None
+    )
     scheduler = build_autonomous_scheduler(
         postgresql_component=postgresql_component,
         git_exchange_repository=repository,
         git_exchange_branch=branch,
         git_exchange_interval_seconds=scan_interval,
+        git_exchange_project_v2_id=project_v2_id,
+        git_exchange_project_v2_status_field_id=status_field_id,
     )
     stop_event = asyncio.Event()
     _install_signal_handlers(stop_event)

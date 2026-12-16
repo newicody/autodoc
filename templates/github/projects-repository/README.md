@@ -37,8 +37,9 @@ Le premier avis Copilot v2 décrit notamment les représentations scientifiques,
 les données, analyses, visualisations, preuves et le plan de rapport attendus.
 Il ne prouve pas que le serveur possède déjà ces données ou capacités.
 
-Le serveur récupère périodiquement l'artefact initial, collecte l'état des
-composants MissiPy et crée ou retrouve une nouvelle Issue enfant directe de
+Le serveur récupère périodiquement les artefacts Git et réconcilie le statut
+ProjectV2 lorsque `AUTODOC_EXCHANGE_PROJECT_V2_ID` est configuré. Il collecte
+l'état des composants MissiPy et crée ou retrouve une nouvelle Issue enfant directe de
 l'Issue racine. Cette Issue décrit les disponibilités, l'activité, l'architecture,
 les capacités et les possibilités réellement observées ; elle ne remplace pas
 l'Issue source et ne se réduit pas à une mise à jour de son corps. MissiPy
@@ -54,10 +55,15 @@ scan suivant, vérifie le contexte et la filiation, publie l'artefact canonique
 `copilot-orientation.json`, puis le relit et le persiste dans le snapshot
 durable SQL avant de transmettre une proposition au Scheduler B.
 
-ProjectV2 reste un tableau de pilotage facultatif. Les colonnes peuvent être
-gérées manuellement ou automatiquement selon le processus de l'opérateur ;
-elles ne déclenchent pas l'échange ni l'initialisation de la recherche. Aucun
-webhook entrant ou secret HMAC n'est requis.
+ProjectV2 est le tableau de gestion du projet. Les colonnes peuvent être gérées
+manuellement ou automatiquement selon le processus de l'opérateur. Le composant
+MissiPy interroge périodiquement le champ `Status`, conserve chaque transition
+dans l'historique SQL et publie les étapes successives dans l'Issue racine. Cette
+évolution actualise le contexte de travail, sans déclencher à elle seule une
+admission ou une exécution Scheduler. La surveillance est activée dans la
+configuration OpenRC par `AUTODOC_EXCHANGE_PROJECT_V2_ID` et
+`AUTODOC_EXCHANGE_PROJECT_V2_STATUS_FIELD_ID` (node IDs exacts du tableau et du
+champ single-select `Status`). Aucun webhook entrant ni secret HMAC n'est requis.
 
 Aucun artefact n'autorise l'exécution : l'intention opérateur, les politiques
 et l'admission du Scheduler restent les portes d'entrée du travail.

@@ -9,11 +9,15 @@ avec une session Copilot. Le composant `GitExchangeComponent`, intégré au
 Scheduler B canonique, interroge périodiquement l'arbre Git et traite les
 artefacts découverts.
 
-L'Issue racine est l'identité durable du projet. Les Issues de réponse et de
-travail sont des enfants vérifiés de cette racine. ProjectV2 est une association
-de pilotage facultative : ses colonnes peuvent être déplacées manuellement ou
-automatiquement selon les habitudes de l'opérateur, mais elles ne déclenchent
-pas le cycle, ne définissent pas l'identité et ne valent jamais admission.
+L'Issue racine porte la hiérarchie durable des demandes et des travaux. Les Issues
+de réponse et de travail sont des enfants vérifiés de cette racine. ProjectV2 est
+le support de gestion du projet : il organise les Issues, leurs colonnes et leur
+statut de travail. Son identifiant est une configuration explicite du composant.
+Le déplacement d'un élément entre colonnes change son statut et donc son contexte.
+Git Exchange détecte périodiquement ces changements par lecture GraphQL, sans
+webhook, puis les conserve dans l'historique SQL et publie une nouvelle étape dans
+la section d'activité gérée de l'Issue racine. Ce changement de contexte ne vaut
+jamais admission ni autorisation d'exécution.
 
 Le parcours nominal v2 est :
 
@@ -35,8 +39,10 @@ Le parcours nominal v2 est :
    scan ultérieur relit l'artefact canonique et le persiste dans le snapshot
    durable SQL avant de transmettre une proposition au Scheduler B.
 
-Aucun webhook entrant, endpoint HTTP, secret HMAC ou transition ProjectV2
-n'intervient dans ce parcours.
+Aucun webhook entrant, endpoint HTTP ou secret HMAC n'intervient dans ce parcours.
+La réconciliation ProjectV2 est un polling périodique indépendant du polling des
+artefacts Git : elle observe les changements de statut, sans faire d'une transition
+un ordre d'exécution Scheduler.
 
 ## Chemins canoniques
 
@@ -185,12 +191,25 @@ d'enregistrer Git Exchange si le composant d'autorité PostgreSQL n'est pas
 également enregistré. Les observations Cell Lens restent
 passives.
 
-ProjectV2 peut être conservé comme association de pilotage sur le snapshot.
-Les colonnes sont libres d'être gérées manuellement ou automatiquement selon
-le processus de l'opérateur. Elles ne constituent ni un trigger, ni une
-autorité, ni un prérequis du flux Git.
+ProjectV2 est le tableau de gestion du projet, et non une simple décoration du
+snapshot. Ses colonnes peuvent être gérées manuellement ou automatiquement selon
+le processus de l'opérateur. Le composant observe périodiquement les changements
+du champ `Status`, conserve chaque transition dans l'historique SQL append-only
+et publie les 100 étapes les plus récentes dans la section d'activité de l'Issue
+racine. L'historique SQL append-only conserve l'intégralité des transitions.
+Le tableau et ses statuts orientent le contexte de travail, mais ne constituent
+pas une autorisation d'admission ou d'exécution.
 
 ## Compatibilité historique
+
+La surveillance ProjectV2 requiert le node ID du tableau dans
+`AUTODOC_EXCHANGE_PROJECT_V2_ID` et le node ID exact du champ `Status` dans
+`AUTODOC_EXCHANGE_PROJECT_V2_STATUS_FIELD_ID`. Le composant lit ce champ et les
+éléments Issue du tableau, résout chaque Issue vers sa racine GitHub, compare
+son état avec les observations persistées sous la référence de contexte de cette
+racine, puis republie l'historique des étapes de statut sur cette Issue racine. Les Issues hors du
+dépôt configuré, les items sans Issue et les items sans statut sont ignorés.
+La pagination est bornée et les erreurs transitoires sont isolées du Scheduler.
 
 Les cycles v1 restent lisibles :
 

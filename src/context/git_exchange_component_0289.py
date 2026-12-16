@@ -23,6 +23,9 @@ from context.git_exchange_server_processor import GitExchangeServerProcessor
 from context.github_issue_project_graphql_lineage_resolver_0289 import (
     GitHubIssueProjectGraphQLLineageResolver,
 )
+from context.github_project_v2_status_reconciler_0289 import (
+    GitHubProjectV2StatusReconciler,
+)
 from contracts.component import Component
 from contracts.event import Event, EventType
 
@@ -43,6 +46,7 @@ class GitExchangeComponent(Component):
         interval_seconds: float = 30.0,
         run_process: Callable[..., Any] = subprocess.run,
         project_v2_id: str | None = None,
+        project_v2_status_field_id: str | None = None,
     ) -> None:
         if not callable(getattr(scheduler, "emit", None)):
             raise TypeError("scheduler must expose emit(Event)")
@@ -54,11 +58,23 @@ class GitExchangeComponent(Component):
             raise ValueError("interval_seconds must be positive")
         if project_v2_id is not None and not project_v2_id.startswith("PVT_"):
             raise ValueError("project_v2_id must be a ProjectV2 node ID")
+        if (project_v2_id is None) != (project_v2_status_field_id is None):
+            raise ValueError(
+                "ProjectV2 ID and explicit Status field ID must be configured together"
+            )
+        if (
+            project_v2_status_field_id is not None
+            and not project_v2_status_field_id.startswith("PVTSSF_")
+        ):
+            raise ValueError(
+                "project_v2_status_field_id must identify a ProjectV2 Status field"
+            )
         self.scheduler = scheduler
         self.repository = repository
         self.branch = branch
         self.interval_seconds = interval_seconds
         self.project_v2_id = project_v2_id
+        self.project_v2_status_field_id = project_v2_status_field_id
         self._run_process = run_process
         self._status = "created"
         self._scan_count = 0
@@ -73,6 +89,16 @@ class GitExchangeComponent(Component):
         self.server_plan_lineage_resolver = GitHubIssueProjectGraphQLLineageResolver(
             repository=repository,
             graphql_query=self._graphql_query,
+        )
+        self.project_v2_reconciler = (
+            GitHubProjectV2StatusReconciler(
+                repository=repository, project_id=project_v2_id,
+                status_field_id=project_v2_status_field_id, scheduler=scheduler,
+                resolve_issue_root=self.server_plan_lineage_resolver.resolve_issue_root,
+                graphql_query=self._graphql_query, run_process=run_process,
+            )
+            if project_v2_id is not None and project_v2_status_field_id is not None
+            else None
         )
         self.project_intake = GitExchangeServerPlanProjectCellularIntake(
             repository=repository,
@@ -108,8 +134,13 @@ class GitExchangeComponent(Component):
         while True:
             try:
                 await self.watcher.scan_once()
-            except Exception as exc:  # noqa: BLE001 - a transient Git failure must not stop Scheduler siblings
+            except Exception as exc:  # noqa: BLE001 - isolate transient Git failures
                 self._record_error(exc)
+            if self.project_v2_reconciler is not None:
+                try:
+                    await self.project_v2_reconciler.reconcile()
+                except Exception as exc:  # noqa: BLE001 - isolate board polling
+                    self._record_error(exc)
             self._scan_count += 1
             await asyncio.sleep(self.interval_seconds)
 
@@ -129,7 +160,14 @@ class GitExchangeComponent(Component):
             "project_v2_association": {
                 "enabled": self.project_v2_id is not None,
                 "project_id": self.project_v2_id,
+                "status_field_id": self.project_v2_status_field_id,
                 "controls_research_admission": False,
+                "status_reconciliation_enabled": self.project_v2_reconciler is not None,
+                "last_reconciliation": (
+                    dict(self.project_v2_reconciler.last_receipt)
+                    if self.project_v2_reconciler is not None
+                    and self.project_v2_reconciler.last_receipt is not None else None
+                ),
             },
             "errors": tuple(self._errors[-8:]),
             "observation_errors": tuple(self.processor.observation_errors[-8:]),
@@ -141,6 +179,14 @@ class GitExchangeComponent(Component):
                 "git.copilot_orientation.verify",
                 "git.copilot_orientation.retrieve",
                 "git.copilot_orientation.persist",
+                *(
+                    (
+                        "github.project_v2.status.poll",
+                        "github.project_v2.status.persist",
+                        "github.issue.context.publish",
+                    )
+                    if self.project_v2_reconciler is not None else ()
+                ),
             ),
         }
 
@@ -171,7 +217,8 @@ class GitExchangeComponent(Component):
             "query=" + query,
         ]
         for key, value in variables.items():
-            command.extend(("-F", f"{key}={value}"))
+            if value is not None:
+                command.extend(("-F", f"{key}={value}"))
         result = self._run_process(
             command,
             text=True,

@@ -66,6 +66,8 @@ def build_autonomous_scheduler(
     git_exchange_repository: str | None = None,
     git_exchange_branch: str | None = None,
     git_exchange_interval_seconds: float = 30.0,
+    git_exchange_project_v2_id: str | None = None,
+    git_exchange_project_v2_status_field_id: str | None = None,
 ) -> Scheduler:
     """Build the canonical core and register explicitly enabled backend components."""
     event_bus = EventBus()
@@ -101,6 +103,8 @@ def build_autonomous_scheduler(
             repository=git_exchange_repository,
             branch=git_exchange_branch,
             interval_seconds=git_exchange_interval_seconds,
+            project_v2_id=git_exchange_project_v2_id,
+            project_v2_status_field_id=git_exchange_project_v2_status_field_id,
         ))
     for component in components:
         proxy = ComponentProxy(component, scheduler)

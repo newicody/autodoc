@@ -1,4 +1,4 @@
-"""Append-only SQL persistence for reconciled ProjectV2 status baselines."""
+"""Append-only SQL persistence for reconciled ProjectV2 status observations."""
 from __future__ import annotations
 
 import hashlib
@@ -40,6 +40,10 @@ async def persist_github_project_v2_status_observation_cellular(
     source_ref: str,
     observed_at: str,
     postgresql_client: GitHubProjectV2StatusPostgreSqlCellClient,
+    parent_revision_ref: str | None = None,
+    previous_status: str | None = None,
+    issue_title: str = "",
+    issue_url: str = "",
 ) -> str:
     """Persist one query-verified status baseline in the project revision graph."""
     fields = (
@@ -74,6 +78,9 @@ async def persist_github_project_v2_status_observation_cellular(
         "current_status": current_status,
         "source_ref": source_ref,
         "observed_at": observed_at,
+        "previous_status": previous_status,
+        "issue_title": issue_title,
+        "issue_url": issue_url,
         "execution_authorized": False,
         "scheduler_admission_performed": False,
     }
@@ -87,7 +94,7 @@ async def persist_github_project_v2_status_observation_cellular(
         object_kind="github_project_v2_status_observation",
         content_schema_ref="missipy.github.project_v2_status_observation_content.v1",
         content_digest="sha256:" + content_digest,
-        title="ProjectV2 Status baseline",
+        title="ProjectV2 Status observation",
         body=body,
         byte_count=len(body.encode("utf-8")),
         metadata={
@@ -105,7 +112,7 @@ async def persist_github_project_v2_status_observation_cellular(
         schema=CONTEXT_REVISION_SCHEMA,
         revision_ref="context-revision:" + revision_digest,
         context_ref=project_ref,
-        parent_revision_refs=(),
+        parent_revision_refs=(parent_revision_ref,) if parent_revision_ref else (),
         memberships=(
             ContextRevisionMembership(
                 schema=CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
@@ -127,6 +134,9 @@ async def persist_github_project_v2_status_observation_cellular(
             "current_status": current_status,
             "source_ref": source_ref,
             "observed_at": observed_at,
+            "previous_status": previous_status,
+            "issue_title": issue_title,
+            "issue_url": issue_url,
             "execution_authorized": False,
             "scheduler_admission_performed": False,
         },
