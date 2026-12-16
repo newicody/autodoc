@@ -3162,6 +3162,10 @@ fonctionnels héritables sont propagés explicitement sans fusion d'identité.
 2. Déclarer le composant local_process réutilisable dans la composition
    Scheduler B, enfant de GitExchange, sans lancer de processus au démarrage.
 **Progression :**
+- [x] Exposer `current_execution_frame()` depuis les scopes d'exécution opt-in ;
+  cette identité active sera la source non déclarative de l'origine d'une
+  demande cellulaire imbriquée (composant, exécution), au lieu d'un champ
+  requester librement fourni dans le payload.
 - [x] Contrat pur ComponentPlacement / ComponentHierarchy et tests :
   références typées, unicité, parent déclaré, parent unique, cycles et
   attributs héritables limités à une liste explicite.
