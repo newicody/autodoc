@@ -108,7 +108,9 @@ Le code actuel montre une frontière encore en transition :
 - Une requête cellulaire vers `LocalProcessComponent` existe déjà pour certaines opérations, avec contrôle du parent, métadonnées d'exécution, corrélation et timeout.
 - `LocalProcessRequest` est un contrat unique discriminé par `operation`, mais contient actuellement des champs communs et des champs spécifiques (GraphQL, endpoint REST, numéro/body d'Issue), avec une forme de mapping qui expose aussi des champs nuls.
 - `LocalProcessComponent` construit une commande autorisée, borne stdout/stderr, applique timeout/annulation et nettoie le processus. Le stderr est actuellement lu mais pas conservé dans le résultat métier ; les réponses sont des mappings plutôt qu'un contrat de résultat versionné dédié.
-- La migration 5.2 va ajouter et faire évoluer les opérations typées : publication de server_context, orientation, création d'Issue résultat et artefacts. Elle modifiera donc naturellement les objets de demande, de reçu et les raccordements du processor/watcher/reconciler.
+- Les opérations `github.server_context.publish` et `github.copilot_orientation.publish` sont maintenant dédiées et cellulaires. La première englobe déjà la création/réutilisation idempotente de l'Issue résultat et la publication de l'artefact `server_context` ; il ne faut pas créer une opération `server_issue` séparée.
+- Le rôle v1 `server_response` relève du protocole historique `copilot_initial → server_response → copilot_refined`. Le workflow GitHub Actions de refinement le consomme depuis Git ; il ne constitue pas un publisher du chemin runtime Scheduler B v2.
+- Le fallback `run_process` reste injecté dans certains objets de GitExchange pour les constructions isolées/tests. L'étape suivante doit retirer cette dépendance de la composition OpenRC installée sans supprimer les fallbacks utiles aux tests, puis traiter la persistance/réhydratation SQL des demandes complètes.
 
 En conséquence, **ne pas figer maintenant un contrat universel de processus ni factoriser les publishers GitExchange autour de l'ancien `LocalProcessRequest`**. La 5.1 fixe les frontières et les invariants. La 5.2 fera évoluer les contrats de commande/résultat au fil des opérations métier réellement migrées, puis la factorisation éventuelle sera revue sur cette forme stabilisée.
 
@@ -177,6 +179,14 @@ La tranche ne vaut pas encore validation réelle sur GitHub : restent les tests
 locaux, le readback de publication et la migration des autres publishers. Le
 contrat borne l'entrée à 1 Mio ; les données plus volumineuses devront utiliser
 les DataHandle/memfd existants plutôt que grossir l'enveloppe.
+
+### Résultat de l'audit des rôles de publication — 16 décembre 2026
+
+Le chemin v2 réellement composé ne contient pas trois publishers indépendants. `github.server_context.publish` exécute `publish_git_exchange_server_issue.py`, qui crée ou retrouve l'Issue résultat puis publie l'artefact `server_context` append-only ; les deux effets sont couverts par la même opération LocalProcess et par son reçu métier. `github.copilot_orientation.publish` vérifie le candidat externe et publie l'artefact canonique d'orientation.
+
+`publish_git_exchange_server_response.py` construit un artefact v1 `server_response`. Ce rôle est conservé pour les anciens cycles. Le workflow `autodoc-copilot-refinement.yml` consomme cet artefact déjà publié, produit `copilot_refined` et le publie depuis GitHub Actions. Le watcher du runtime v2 n'appelle pas ce publisher. Aucune opération LocalProcess `server_response` ou `server_issue` supplémentaire n'est donc justifiée par le parcours courant.
+
+Les deux opérations v2 ont passé Ruff et 66 tests ciblés ; cela ne constitue pas un readback réel sur le dépôt GitHub configuré. Le reliquat de 5.2 est le retrait de `run_process` de la composition installée (fallback isolé/test conservé), puis la persistance/réhydratation SQL des demandes métier complètes.
 
 ### Ordre de migration retenu
 
