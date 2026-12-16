@@ -344,3 +344,68 @@ Le demandeur autorisé effectuera ensuite la réhydratation via
 contrats de contrôle dans CELL_MESSAGE et les contenus volumineux dans les
 DataHandle/memfd existants. L'allowlist d'opérations PostgreSQL ne remplace
 pas le contrôle d'autorisation du runtime cellulaire.
+
+
+### Traçage des producteurs et état réel de la persistance
+
+Le chemin de production Love inspecté construit encore ses contrats métier en
+mémoire :
+
+1. `GitExchangeServerPlanProjectCellularIntake` persiste un
+   `ResearchProjectSnapshot` contenant la filiation Issue, les références
+   et digests des artefacts Git, la proposition Copilot et l'approbation.
+   Ce snapshot n'est pas le contrat d'étude destiné au spécialiste.
+2. `build_correlated_research_work_package()` assemble la demande GitHub
+   autoritative et les pièces dans un work package typé, sans IO ni
+   persistance.
+3. `build_github_research_love_first_visit_surface()` crée
+   `LoveStudyRequest`, `SpecialistTaskRequest` et
+   `LaboratoryVisitRequest`. Le texte d'étude est repris du corps de la
+   requête autoritative dans le work package.
+4. `_register_or_reuse_handler()` place l'étude et la tâche dans le
+   `GitHubResearchLoveRuntimeResolver` en mémoire ; le provider les résout
+   ensuite directement. Cette injection mémoire est le chemin de transition
+   à retirer après raccord cellulaire durable.
+5. `project_specialist_plans_to_scheduler_graph()` transforme les tâches
+   métier en `SchedulerTask`. Le mapping de projection garde la
+   correspondance des références, et le Scheduler reçoit des références de
+   contexte/preuves, mais pas le mapping complet du
+   `SpecialistTaskRequest`.
+6. Le store de continuation persiste/reconstruit les tâches et états
+   Scheduler. Le store de commandes GitHub persiste la référence du work
+   package et ses références contextuelles, pas son corps ni le contrat
+   `LoveStudyRequest`.
+
+Le binding canonique d'une tâche ready peut réhydrater le manifest
+scientifique hiérarchique depuis PostgreSQL et demander le contexte du
+laboratoire par CELL_MESSAGE. Il ne reconstitue pas les contrats Love
+`LoveStudyRequest` et `SpecialistTaskRequest` : le contexte hiérarchique,
+le contrat métier spécialiste et l'état Scheduler ne doivent pas être
+confondus.
+
+**Résultat de l'audit :** aucune écriture durable complète des contrats
+d'entrée Love n'a été trouvée dans les producteurs/stores inspectés. Leur
+présence dans le résolveur mémoire n'est pas une preuve de persistance.
+
+### Raccord durable à réaliser
+
+Réutiliser le modèle de contexte PostgreSQL déjà en place :
+`ContextAuthorityObject` pour les work packages/contrats immuables,
+`ContextRevision` pour leur filiation et leurs versions, et les artefacts
+CAS/DataHandle pour le corps volumineux. Les écritures doivent être
+idempotentes, liées à la provenance GitHub et au digest de la source, avec
+readback SQL avant toute admission/dispatch. Les références exactes doivent
+être propagées dans le graphe Scheduler et dans ses context_refs/evidence_refs.
+
+Le composant demandeur autorisé relira ensuite les objets/révisions et
+récupérera le texte d'étude sous forme de DataHandle via les opérations
+PostgreSQL cellulaires existantes. Il validera schéma, digest, provenance,
+version et droits avant d'envoyer le contrat léger par CELL_MESSAGE et le
+texte par memfd au composant spécialiste. Le spécialiste n'obtient jamais
+de connexion SQL ni de résolveur mémoire.
+
+Aucune nouvelle table, opération SQL spécialisée, file, registry ou couche
+de stockage n'est justifiée à ce stade. Si l'écriture du contrat d'entrée
+est absente, elle doit s'appuyer sur les objets/révisions/artefacts génériques
+existants. Le graphe Scheduler reste l'autorité d'exécution ; il ne devient
+pas le stockage du contrat métier.
