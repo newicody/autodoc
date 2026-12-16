@@ -210,11 +210,17 @@ planification au spécialiste. Ces codecs ne sont pas encore une persistance :
 le bundle d'intake, sa provenance GitHub, ses révisions immuables et leur
 readback restent à construire.
 
-Point de vigilance confirmé pendant l'audit : `context.artifact.put` valide le
-bloc memfd et enregistre le descripteur SQL, mais ne persiste pas encore les
-octets dans un backend CAS durable. La reprise des pièces jointes exige donc
-d'identifier/réutiliser un stockage adressé par digest réellement disponible ;
-un descripteur SQL seul ne suffit pas.
+Le stockage des artefacts lourds est déjà disponible et raccordé :
+`context.artifact.put` reçoit un bloc memfd, vérifie le schéma, le digest et la
+taille, écrit les octets dans `ContextArtifactContentStore` (CAS local adressé
+par digest), puis enregistre le `ContextArtifactDescriptor` dans PostgreSQL.
+`context.artifact.get` relit le CAS et restitue les octets dans un second bloc
+memfd ; `PostgreSqlCellClient` vérifie la cohérence du descripteur et du handle.
+Le test d'intégration PostgreSQL réel de cette chaîne est documenté dans la
+roadmap. Le travail d'intake doit donc réutiliser ce chemin, pas créer un
+stockage parallèle : il reste à produire les handles d'entrée depuis le
+composant demandeur autorisé, à persister les contrats et la provenance, puis à
+réhydrater les contenus avant dispatch.
 
 ## Décisions de factorisation pour la suite
 
