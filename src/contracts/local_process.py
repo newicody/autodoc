@@ -14,6 +14,7 @@ LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION = "github.graphql"
 LOCAL_PROCESS_GITHUB_API_READ_OPERATION = "github.api.read"
 LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION = "github.issue.body.update"
 LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION = "github.server_context.publish"
+LOCAL_PROCESS_GITHUB_COPILOT_ORIENTATION_PUBLISH_OPERATION = "github.copilot_orientation.publish"
 _GRAPHQL_VARIABLE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
 _MAX_QUERY_BYTES = 262_144
 _MAX_VARIABLES = 128
@@ -44,6 +45,7 @@ class LocalProcessRequest:
     branch: str | None = None
     initial_envelope: Mapping[str, Any] | None = None
     component_snapshots: tuple[Mapping[str, Any], ...] = ()
+    candidate_envelope: Mapping[str, Any] | None = None
     schema: str = LOCAL_PROCESS_REQUEST_SCHEMA
 
     def __post_init__(self) -> None:
@@ -52,14 +54,14 @@ class LocalProcessRequest:
         if self.schema != LOCAL_PROCESS_REQUEST_SCHEMA:
             raise LocalProcessContractError("unsupported local-process request schema")
         if self.operation == LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION:
-            if self.endpoint is not None or self.issue_number is not None or self.body is not None or self.issue_cycle_ordinal is not None or self.branch is not None or self.initial_envelope is not None or self.component_snapshots:
+            if self.endpoint is not None or self.issue_number is not None or self.body is not None or self.issue_cycle_ordinal is not None or self.branch is not None or self.initial_envelope is not None or self.component_snapshots or self.candidate_envelope is not None:
                 raise LocalProcessContractError("GraphQL requests cannot carry a REST endpoint")
             if not isinstance(self.query, str) or not self.query.strip():
                 raise LocalProcessContractError("GraphQL query must be non-empty text")
             if len(self.query.encode("utf-8")) > _MAX_QUERY_BYTES:
                 raise LocalProcessContractError("GraphQL query exceeds the byte limit")
         elif self.operation == LOCAL_PROCESS_GITHUB_API_READ_OPERATION:
-            if self.query or self.variables or self.issue_number is not None or self.body is not None or self.issue_cycle_ordinal is not None or self.branch is not None or self.initial_envelope is not None or self.component_snapshots:
+            if self.query or self.variables or self.issue_number is not None or self.body is not None or self.issue_cycle_ordinal is not None or self.branch is not None or self.initial_envelope is not None or self.component_snapshots or self.candidate_envelope is not None:
                 raise LocalProcessContractError("GitHub REST reads cannot carry GraphQL fields")
             if not isinstance(self.endpoint, str) or not self.endpoint:
                 raise LocalProcessContractError("GitHub REST endpoint must be non-empty text")
@@ -80,7 +82,7 @@ class LocalProcessRequest:
             if parsed.query and not re.fullmatch(r"[A-Za-z0-9_.~%=&:/+-]+", parsed.query):
                 raise LocalProcessContractError("GitHub REST endpoint query is invalid")
         elif self.operation == LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION:
-            if self.query or self.variables or self.endpoint is not None or self.issue_cycle_ordinal is not None or self.branch is not None or self.initial_envelope is not None or self.component_snapshots:
+            if self.query or self.variables or self.endpoint is not None or self.issue_cycle_ordinal is not None or self.branch is not None or self.initial_envelope is not None or self.component_snapshots or self.candidate_envelope is not None:
                 raise LocalProcessContractError("Issue body updates cannot carry GraphQL or REST endpoint fields")
             if isinstance(self.issue_number, bool) or not isinstance(self.issue_number, int) or self.issue_number <= 0:
                 raise LocalProcessContractError("Issue body update requires a positive Issue number")
@@ -96,6 +98,7 @@ class LocalProcessRequest:
                 or not isinstance(self.branch, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*", self.branch) or len(self.branch) > 255 or ".." in self.branch.split("/") or any(part.endswith((".", ".lock")) for part in self.branch.split("/"))
                 or not isinstance(self.initial_envelope, Mapping)
                 or not isinstance(self.component_snapshots, (list, tuple))
+                or self.candidate_envelope is not None
                 or any(not isinstance(item, Mapping) for item in self.component_snapshots)
             ):
                 raise LocalProcessContractError("server_context publication fields are invalid")
@@ -107,6 +110,25 @@ class LocalProcessRequest:
                 raise LocalProcessContractError("server_context publication input exceeds the byte limit")
             object.__setattr__(self, "initial_envelope", MappingProxyType(dict(self.initial_envelope)))
             object.__setattr__(self, "component_snapshots", tuple(MappingProxyType(dict(item)) for item in self.component_snapshots))
+        elif self.operation == LOCAL_PROCESS_GITHUB_COPILOT_ORIENTATION_PUBLISH_OPERATION:
+            if (
+                self.query or self.variables or self.endpoint is not None or self.issue_number is not None
+                or self.body is not None or self.issue_cycle_ordinal is not None
+                or self.initial_envelope is not None or self.component_snapshots
+                or not isinstance(self.branch, str)
+                or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*", self.branch)
+                or len(self.branch) > 255 or ".." in self.branch.split("/")
+                or any(part.endswith((".", ".lock")) for part in self.branch.split("/"))
+                or not isinstance(self.candidate_envelope, Mapping)
+            ):
+                raise LocalProcessContractError("Copilot orientation publication fields are invalid")
+            try:
+                encoded = json.dumps(dict(self.candidate_envelope), ensure_ascii=False, sort_keys=True, allow_nan=False).encode("utf-8")
+            except (TypeError, ValueError) as exc:
+                raise LocalProcessContractError("Copilot orientation candidate must be JSON data") from exc
+            if len(encoded) > _MAX_PUBLICATION_INPUT_BYTES:
+                raise LocalProcessContractError("Copilot orientation candidate exceeds the byte limit")
+            object.__setattr__(self, "candidate_envelope", MappingProxyType(dict(self.candidate_envelope)))
         else:
             raise LocalProcessContractError("local-process operation is not allowlisted")
         if not isinstance(self.variables, Mapping):
@@ -136,6 +158,8 @@ class LocalProcessRequest:
             "issue_number": self.issue_number,
             "body": self.body,
         }
+        if self.operation == LOCAL_PROCESS_GITHUB_COPILOT_ORIENTATION_PUBLISH_OPERATION:
+            value.update({"branch": self.branch, "candidate_envelope": dict(self.candidate_envelope or {})})
         if self.operation == LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION:
             value.update({
                 "issue_cycle_ordinal": self.issue_cycle_ordinal,
@@ -152,7 +176,8 @@ class LocalProcessRequest:
         legacy_fields = {"schema", "operation", "query", "variables", "endpoint"}
         current_fields = legacy_fields | {"issue_number", "body"}
         publication_fields = current_fields | {"issue_cycle_ordinal", "branch", "initial_envelope", "component_snapshots"}
-        if set(value) not in (legacy_fields, current_fields, publication_fields):
+        orientation_fields = current_fields | {"branch", "candidate_envelope"}
+        if set(value) not in (legacy_fields, current_fields, publication_fields, orientation_fields):
             raise LocalProcessContractError("local-process request fields are incomplete or unknown")
         variables = value["variables"]
         if not isinstance(variables, Mapping):
@@ -169,6 +194,7 @@ class LocalProcessRequest:
             branch=value.get("branch"),
             initial_envelope=value.get("initial_envelope"),
             component_snapshots=tuple(value.get("component_snapshots", ())),
+            candidate_envelope=value.get("candidate_envelope"),
         )
 
 
@@ -177,6 +203,7 @@ __all__ = (
     "LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION",
     "LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION",
     "LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION",
+    "LOCAL_PROCESS_GITHUB_COPILOT_ORIENTATION_PUBLISH_OPERATION",
     "LOCAL_PROCESS_REQUEST_SCHEMA",
     "LocalProcessContractError",
     "LocalProcessRequest",
