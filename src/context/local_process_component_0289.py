@@ -124,15 +124,20 @@ class LocalProcessComponent(Component):
                 return {"ok": False, "error": "requester_cancelled"}
             if wait_task not in done:
                 await self._terminate_process(process)
-                await asyncio.gather(stdout_task, stderr_task, return_exceptions=True)
+                stdout_result, stderr_result = await asyncio.gather(
+                    stdout_task, stderr_task, return_exceptions=True,
+                )
                 await wait_task
                 self._failed_count += 1
+                stdout = stdout_result[0] if isinstance(stdout_result, tuple) else b""
+                stderr = stderr_result[0] if isinstance(stderr_result, tuple) else b""
                 return {
                     "ok": False,
                     "error": "local_process_timeout",
                     "timeout_seconds": _MAX_TIMEOUT_SECONDS,
                     "returncode": process.returncode,
-                    "stderr": (await asyncio.gather(stderr_task, return_exceptions=True))[0][0].decode("utf-8", errors="replace") if stderr_task is not None else "",
+                    "stdout": stdout.decode("utf-8", errors="replace"),
+                    "stderr": stderr.decode("utf-8", errors="replace"),
                 }
             stdout_result, stderr_result = await asyncio.gather(
                 stdout_task,
