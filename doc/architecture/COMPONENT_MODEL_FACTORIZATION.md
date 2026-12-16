@@ -230,6 +230,43 @@ Cette primitive est un incrément de contrat/persistance, pas encore un chemin r
 
 Le dépôt contient déjà une composition `externally-managed` avec dix handlers, un cycle Scheduler borné, un store de continuation PostgreSQL, des providers de visites et de pipeline groupé, ainsi qu'un service OpenRC qui reçoit un Scheduler déjà construit. **Attention : la fabrique actuellement câblée par `github_research_love_externally_managed_component_binding_0287.py` appelle `build_love_externally_managed_installed_backend_foundation()`, et cette fonction construit elle-même un `EventBus`, un `Dispatcher`, un `Registry` et un `Scheduler` dans `_build_scheduler_stack()`.** Le service OpenRC ne crée pas ce Scheduler, mais le bundle fourni à ce service provient donc d'une pile distincte de `build_autonomous_scheduler()` ; ce n'est pas une preuve de réutilisation du Scheduler B canonique. Le lanceur `tools/run_github_research_love_openrc_scheduler_0287.py` rend ce chemin explicitement exécutable. Il faut le considérer comme une composition historique/alternative à réconcilier ou à retirer du chemin actif, et ne pas le lancer en parallèle du service Scheduler B. Les adaptateurs E5 et Qdrant ainsi que les tests de projection/rappel/réhydratation SQL existent ; ils ne prouvent pas que leurs opérations sont des composants cellulaires autonomes enregistrés dans Scheduler B. L'inventaire des sources ne révèle pas de module de composant dédié identifiable par nom pour Qdrant ou OpenVINO/E5. Cela ne permet pas d'exclure un composant générique, mais impose de vérifier la composition et les contrats avant d'en créer un. La présence des handlers/adaptateurs ne prouve ni que la fabrique locale est configurée, ni que les spécialistes sont enregistrés comme composants autonomes, ni que les solveurs de laboratoire sont opérationnels.
 
+### Cartographie réelle des dix handlers Love — audit du 16 décembre 2026
+
+Les « dix handlers » sont les dix classes concrètes de `SchedulerHandler` assemblées par `build_github_research_love_full_grouped_scheduler_bootstrap()`. Ce sont des étapes métier du cycle Love, pas dix composants MissiPy ni dix spécialistes :
+
+1. `prepare-first-visit` — `GitHubResearchLovePrepareFirstVisitHandler` : construit la surface typée de la première visite, sans la soumettre.
+2. `execute-first-specialist` — `GitHubResearchLoveExecuteFirstSpecialistHandler` : délègue à `dispatch_first_love_visit_from_github_research()`.
+3. `execute-second-specialist` — `GitHubResearchLoveExecuteSecondSpecialistHandler` : délègue à `dispatch_second_love_visit_from_first_analysis()`.
+4. `persist-project-two-analyses` — `GitHubResearchLovePersistProjectPairHandler` : persiste les deux analyses puis demande leurs deux projections.
+5. `recall-two-analyses` — `GitHubResearchLoveRecallTwoAnalysesHandler` : effectue le rappel hybride des deux analyses attendues.
+6. `synthesize-liaison` — `GitHubResearchLoveSynthesizeLiaisonHandler` : calcule la synthèse locale des convergences, contradictions et incertitudes.
+7. `build-final-deliverable` — `GitHubResearchLoveBuildFinalDeliverableHandler` : construit et persiste le livrable final local.
+8. `prepare-publication` — `GitHubResearchLovePreparePublicationHandler` : construit le plan de publication, sans mutation distante.
+9. `publish-remote` — `GitHubResearchLovePublishRemoteAndCloseHandler` : exécute la publication distante contrôlée puis demande la preuve SQL de clôture.
+10. `close-cycle` — `GitHubResearchLoveVerifyClosedCycleHandler` : relit et vérifie la clôture durable.
+
+Le bootstrap les enregistre dans un `SchedulerHandlerCatalog` et une `ExplicitSchedulerHandlerFactory`. Il ne les enregistre pas dans le `Dispatcher` du Scheduler B et ne les transforme pas en composants. La composition OpenRC les transmet à un `step_runner_builder` externe ; le point d'entrée qui les ferait exécuter par le cycle canonique B reste donc à démontrer.
+
+Les quatre providers injectés sont des fournisseurs d'entrées métier, pas des composants ni des couches de transport :
+- `first_visit_input_provider` : charge work package, intake, dispatch et runtime ports pour préparer la première visite ;
+- `grouped_input_provider` : charge les commandes des deux visites et les entrées de persistance/projection ;
+- `downstream_input_provider` : charge les commandes de rappel, synthèse et livrable final ;
+- `publication_input_provider` : charge le plan de publication, l'autorisation et le résultat de clôture.
+
+L'audit des corps de handlers révèle les frontières actuelles, à ne pas confondre avec la cible cellulaire :
+- les deux handlers d'exécution spécialiste appellent des fonctions de dispatch qui enregistrent/réutilisent directement un handler de visite dans le `Dispatcher`, construisent un `GitHubResearchLoveRuntimeResolver` en mémoire et soumettent la visite au Scheduler porté par `ImportedActionsRuntimePorts`. Ce n'est pas encore un message CELL_MESSAGE adressé aux deux composants spécialistes autonomes ; la première visite conserve en outre l'injection transitoire des contrats étude/tâche en mémoire ;
+- la persistance des deux analyses utilise bien `PostgreSqlCellClient` et `persist_github_research_love_analyses_cellular()`. En revanche, la projection qui suit appelle directement les ports historiques d'autorité/projection, lesquels exécutent E5 et Qdrant dans ce chemin ;
+- le rappel hybride appelle directement `ports.embedder`, `ports.executor` et `ports.authority_store` ;
+- la synthèse de liaison est un calcul local pur ;
+- le livrable final et la preuve de clôture utilisent encore directement les méthodes de l'`authority_store` historique ;
+- la publication distante reçoit encore des ports Issue et ProjectV2 et les appelle directement. Leur éventuelle délégation à LocalProcess doit être vérifiée dans la fabrique concrète, pas déduite du nom du handler.
+
+Conclusion de cette tranche : conserver les dix handlers et les quatre providers comme logique métier existante, mais ne pas ajouter de couche de « raccordement » générique. Il faut remplacer uniquement les accès inter-composants directs identifiés par les contrats CELL_MESSAGE existants, réutiliser `PostgreSqlCellClient` pour SQL et les mécanismes `ComponentCellAccess`/`DataHandle`/memfd pour les données. Les calculs locaux purs restent dans les handlers. Aucun handler ne devient un composant par défaut.
+
+### Conflit de règles à résoudre avant modification runtime
+
+La règle historique `0287_r16_r58_externally_managed_installed_composition_rule.md` interdit à juste titre de construire Scheduler, Dispatcher et EventBus dans la composition et exige leur injection. La règle `0287_r16_r59_externally_managed_backend_foundation_rule.md` dit au contraire que la fondation construit un Scheduler par processus, et le code le fait réellement dans `_build_scheduler_stack()`. Cette formulation est incompatible avec la décision d'architecture de conserver `build_autonomous_scheduler()` comme Scheduler B unique. La règle r16-r57 décrit correctement le service OpenRC comme simple propriétaire du processus et utilisateur d'un Scheduler injecté ; elle ne justifie pas une deuxième pile. Ne pas modifier le runtime avant d'avoir choisi et testé l'unique point de composition B qui injectera le Scheduler, son Dispatcher et son EventBus déjà construits dans les ressources Love existantes.
+
 ## Décisions de factorisation pour la suite
 
 1. Garder `Component` comme contrat minimal et `ComponentProxyBase` comme frontière technique commune.
