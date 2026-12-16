@@ -33,6 +33,7 @@ from contracts.local_process import (
     LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
     LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
     LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
+    LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION,
     LocalProcessRequest,
 )
 
@@ -97,6 +98,7 @@ class GitExchangeComponent(Component):
             branch=branch,
             run_process=run_process,
             github_api_json=self._github_api_json,
+            publish_server_context=self._publish_server_context_cellular,
         )
         self.server_plan_lineage_resolver = GitHubIssueProjectGraphQLLineageResolver(
             repository=repository,
@@ -248,6 +250,24 @@ class GitExchangeComponent(Component):
         request = LocalProcessRequest(
             operation=LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
             endpoint=endpoint,
+        )
+        return self._request_local_process(request)
+
+    def _publish_server_context_cellular(
+        self,
+        initial_envelope: Mapping[str, Any],
+        component_snapshots: tuple[Mapping[str, Any], ...],
+        issue_number: int,
+        cycle_ordinal: int,
+    ) -> Mapping[str, Any]:
+        """Delegate the bounded publisher process to the child LocalProcess cell."""
+        request = LocalProcessRequest(
+            operation=LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION,
+            issue_number=issue_number,
+            issue_cycle_ordinal=cycle_ordinal,
+            branch=self.branch,
+            initial_envelope=initial_envelope,
+            component_snapshots=component_snapshots,
         )
         return self._request_local_process(request)
 
