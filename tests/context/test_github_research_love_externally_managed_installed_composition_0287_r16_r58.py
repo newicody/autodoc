@@ -197,6 +197,8 @@ def test_composition_builds_one_service_with_ten_handlers() -> None:
     assert not hasattr(scheduler, "hardware_collector")
     assert not hasattr(scheduler, "operational_publisher")
     assert runtime.scheduler is components.scheduler
+    assert runtime.command_store is components.command_store
+    assert runtime.cycle._store is components.continuation_store
     assert scheduler.dispatcher.handlers[EventType.TICK] is runtime
     assert runtime.actor_ref == "actor:openrc-autodoc-scheduler"
     assert runtime.cause_ref == "cause:openrc-service-tick"
