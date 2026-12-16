@@ -298,17 +298,13 @@ def _validate_execution_core(
                 "le noyau d'exécution n'utilise pas le port PostgreSQL partagé"
             )
         )
-    if execution_core.task_launch_transaction is not (
-        foundation.task_launch_transaction
-    ):
+    if execution_core.task_launch_transaction is not foundation.postgresql_client:
         raise (
             GitHubResearchLoveExternallyManagedDurableComponentCompositionError(
                 "la transaction de lancement ne provient pas de la fondation"
             )
         )
-    if execution_core.handler_execution_transaction is not (
-        foundation.handler_execution_transaction
-    ):
+    if execution_core.handler_execution_transaction is not foundation.postgresql_client:
         raise (
             GitHubResearchLoveExternallyManagedDurableComponentCompositionError(
                 "la transaction de fin ne provient pas de la fondation"
