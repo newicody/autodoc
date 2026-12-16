@@ -468,3 +468,32 @@ async def test_observation_failure_does_not_block_server_context_publication(tmp
     assert len(calls) == 1
     assert processor.observation_errors
     assert all("observer unavailable" in item for item in processor.observation_errors)
+
+
+@pytest.mark.asyncio
+async def test_server_context_publication_uses_cellular_publisher_when_configured(tmp_path: Path):
+    publications = []
+
+    def publish(initial, snapshots, issue_number, cycle_ordinal):
+        publications.append((initial, snapshots, issue_number, cycle_ordinal))
+        return {
+            "schema": "missipy.github.server_context_publication.v1",
+            "valid": True,
+            "status": "created",
+        }
+
+    def forbidden_runner(*_args, **_kwargs):
+        raise AssertionError("runtime publication must use LocalProcess")
+
+    processor = GitExchangeServerProcessor(
+        scheduler=_scheduler(), repository="newicody/projects", branch="main",
+        work_dir=tmp_path, run_process=forbidden_runner,
+        publish_server_context=publish,
+    )
+    await processor(_initial())
+    assert len(publications) == 1
+    initial, snapshots, issue_number, cycle_ordinal = publications[0]
+    assert initial["issue_number"] == 12
+    assert snapshots[0]["component_ref"] == "component:scheduler"
+    assert issue_number == 12
+    assert cycle_ordinal == 2
