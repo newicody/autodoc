@@ -17,12 +17,12 @@ import asyncio
 import inspect
 import re
 from collections.abc import Awaitable, Callable, Mapping
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import Any, Protocol, runtime_checkable
 
-from kernel.scheduler_canonical_continuation import SchedulerCanonicalCycleBound
 
 OPENRC_SCHEDULER_SERVICE_SCHEMA = (
     "missipy.github.research_love_openrc_scheduler_service.v1"
@@ -51,6 +51,8 @@ class CanonicalSchedulerProcess(Protocol):
 
     async def shutdown(self) -> None: ...
 
+    def configure_context_interval(self, interval: float) -> None: ...
+
 
 @runtime_checkable
 class ExternallyManagedResearchRuntime(Protocol):
@@ -60,13 +62,8 @@ class ExternallyManagedResearchRuntime(Protocol):
 
     async def stop(self) -> None: ...
 
-    async def run_tick(
-        self,
-        *,
-        actor_ref: str,
-        cause_ref: str,
-        bound: SchedulerCanonicalCycleBound,
-    ) -> Any: ...
+    @property
+    def tick_counts(self) -> tuple[int, int, int]: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,7 +230,7 @@ class GitHubResearchLoveOpenRcSchedulerService:
             raise TypeError("clock doit être callable")
 
     async def run(self, stop_event: asyncio.Event) -> OpenRcSchedulerServiceReceipt:
-        """Démarre le Scheduler injecté, exécute des ticks et l'arrête en finally."""
+        """Possède le processus et le Scheduler ; celui-ci cadence ses propres ticks."""
 
         if not isinstance(stop_event, asyncio.Event):
             raise TypeError("stop_event doit être asyncio.Event")
@@ -242,10 +239,11 @@ class GitHubResearchLoveOpenRcSchedulerService:
                 "le Scheduler est déjà actif avant la prise de propriété OpenRC"
             )
 
+        self.scheduler.configure_context_interval(
+            self.settings.poll_interval_seconds
+        )
         started_at = self.clock()
-        runtime_started = False
         await self.runtime.start()
-        runtime_started = True
 
         scheduler_task = asyncio.create_task(
             self.scheduler.run(),
@@ -254,9 +252,7 @@ class GitHubResearchLoveOpenRcSchedulerService:
         scheduler_started = False
         scheduler_shutdown = False
         scheduler_joined = False
-        tick_count = 0
-        idle_count = 0
-        executed_count = 0
+        stop_task: asyncio.Task[bool] | None = None
 
         try:
             for _ in range(self.settings.startup_yield_limit):
@@ -264,54 +260,57 @@ class GitHubResearchLoveOpenRcSchedulerService:
                     scheduler_started = True
                     break
                 if scheduler_task.done():
+                    scheduler_joined = True
                     await scheduler_task
+                    raise GitHubResearchLoveOpenRcSchedulerServiceError(
+                        "Scheduler.run() s'est terminé pendant son démarrage"
+                    )
                 await asyncio.sleep(0)
             if not scheduler_started:
                 raise GitHubResearchLoveOpenRcSchedulerServiceError(
                     "le Scheduler injecté ne devient pas actif"
                 )
 
-            bound = SchedulerCanonicalCycleBound(
-                max_task_steps=self.settings.max_task_steps
+            stop_task = asyncio.create_task(
+                stop_event.wait(),
+                name="autodoc-openrc-stop-signal",
             )
-            while not stop_event.is_set():
-                if scheduler_task.done():
-                    await scheduler_task
-                    raise GitHubResearchLoveOpenRcSchedulerServiceError(
-                        "Scheduler.run() s'est terminé avant la demande d'arrêt"
-                    )
-                report = await self.runtime.run_tick(
-                    actor_ref=self.settings.actor_ref,
-                    cause_ref=self.settings.cause_ref,
-                    bound=bound,
-                )
-                status = str(getattr(report, "status", ""))
-                if status not in {"idle", "cycle-executed"}:
-                    raise GitHubResearchLoveOpenRcSchedulerServiceError(
-                        "le runtime externe a retourné un statut de tick inconnu"
-                    )
-                tick_count += 1
-                if status == "idle":
-                    idle_count += 1
-                    await _wait_for_stop(
-                        stop_event,
-                        timeout=self.settings.poll_interval_seconds,
-                    )
-                else:
-                    executed_count += 1
-                    await asyncio.sleep(0)
-        finally:
-            try:
-                if self.scheduler.running:
-                    await self.scheduler.shutdown()
-                    scheduler_shutdown = True
-                await scheduler_task
+            done, _pending = await asyncio.wait(
+                (scheduler_task, stop_task),
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+            if scheduler_task in done:
                 scheduler_joined = True
+                await scheduler_task
+                raise GitHubResearchLoveOpenRcSchedulerServiceError(
+                    "Scheduler.run() s'est terminé avant la demande d'arrêt"
+                )
+        finally:
+            if stop_task is not None and not stop_task.done():
+                stop_task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await stop_task
+
+            try:
+                if not scheduler_started and not scheduler_task.done():
+                    scheduler_task.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await scheduler_task
+                    scheduler_joined = True
+                else:
+                    if self.scheduler.running:
+                        await self.scheduler.shutdown()
+                        scheduler_shutdown = True
+                    if not scheduler_joined:
+                        try:
+                            await scheduler_task
+                        finally:
+                            scheduler_joined = True
             finally:
-                if runtime_started:
-                    await self.runtime.stop()
+                await self.runtime.stop()
 
         finished_at = self.clock()
+        tick_count, idle_count, executed_count = self.runtime.tick_counts
         return OpenRcSchedulerServiceReceipt(
             schema=OPENRC_SCHEDULER_SERVICE_RECEIPT_SCHEMA,
             service_ref=self.settings.service_ref,
@@ -333,6 +332,7 @@ class GitHubResearchLoveOpenRcSchedulerService:
                     "new_scheduler_created": False,
                     "new_dispatcher_created": False,
                     "new_eventbus_created": False,
+                    "scheduler_clock_drives_love_ticks": True,
                     "postgresql_remains_durable_authority": True,
                     "qdrant_remains_projection_and_recall": True,
                     "controlfs_remains_fast_data_plane": True,
@@ -402,15 +402,6 @@ class GitHubResearchLoveOpenRcServiceBundle:
                 "secret_value_serialized": False,
             }
         )
-
-
-async def _wait_for_stop(stop_event: asyncio.Event, *, timeout: float) -> None:
-    if stop_event.is_set():
-        return
-    try:
-        await asyncio.wait_for(stop_event.wait(), timeout=timeout)
-    except TimeoutError:
-        return
 
 
 def _utc_now() -> str:
