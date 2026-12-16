@@ -153,6 +153,7 @@ class SDFCandidateAssessment:
     evidence_refs: tuple[str, ...]
     summary: str
     model_call_count: int = 0
+    tool_call_count: int = 0
 
     def __post_init__(self) -> None:
         if self.schema != SDF_ASSESSMENT_SCHEMA:
@@ -174,8 +175,10 @@ class SDFCandidateAssessment:
         object.__setattr__(self, "scores", scores)
         object.__setattr__(self, "evidence_refs", _unique_refs("evidence_refs", self.evidence_refs))
         _text("summary", self.summary)
-        if isinstance(self.model_call_count, bool) or not isinstance(self.model_call_count, int) or self.model_call_count < 0:
-            raise SDFContractError("model_call_count must be a non-negative integer")
+        for name in ("model_call_count", "tool_call_count"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise SDFContractError(f"{name} must be a non-negative integer")
 
 
 @dataclass(frozen=True, slots=True)
@@ -224,7 +227,8 @@ class SDFSearchBudget:
     max_candidates: int
     max_depth: int
     max_model_calls: int
-    max_lab_consultations: int
+    max_consultations: int
+    max_tool_calls: int
 
     def __post_init__(self) -> None:
         if self.schema != SDF_SEARCH_BUDGET_SCHEMA:
@@ -232,7 +236,8 @@ class SDFSearchBudget:
         _positive_int("max_candidates", self.max_candidates, 10_000)
         _positive_int("max_depth", self.max_depth, 128)
         _positive_int("max_model_calls", self.max_model_calls, 100_000)
-        _positive_int("max_lab_consultations", self.max_lab_consultations, 100_000)
+        _positive_int("max_consultations", self.max_consultations, 100_000)
+        _positive_int("max_tool_calls", self.max_tool_calls, 100_000)
 
 
 @dataclass(frozen=True, slots=True)
@@ -242,6 +247,7 @@ class SDFSearchReport:
     schema: str
     report_ref: str
     source_proposal_ref: str
+    scientist_ref: str
     started_at: str
     finished_at: str
     candidate_refs: tuple[str, ...]
@@ -249,7 +255,8 @@ class SDFSearchReport:
     consultation_refs: tuple[str, ...]
     pareto_candidate_refs: tuple[str, ...]
     model_calls_used: int
-    lab_consultations_used: int
+    consultations_used: int
+    tool_calls_used: int
     stop_reason: Literal["frontier_exhausted", "candidate_budget", "depth_budget", "model_budget", "consultation_budget"]
 
     def __post_init__(self) -> None:
@@ -257,6 +264,7 @@ class SDFSearchReport:
             raise SDFContractError("unsupported SDF search report schema")
         _ref("report_ref", self.report_ref, "sdf-search-report:")
         _ref("source_proposal_ref", self.source_proposal_ref)
+        _ref("scientist_ref", self.scientist_ref, "research-scientist:")
         _utc("started_at", self.started_at)
         _utc("finished_at", self.finished_at)
         for name in ("candidate_refs", "assessment_refs", "consultation_refs", "pareto_candidate_refs"):
@@ -265,9 +273,10 @@ class SDFSearchReport:
             raise SDFContractError("search report must retain candidates, assessments and a Pareto frontier")
         if not set(self.pareto_candidate_refs).issubset(self.candidate_refs):
             raise SDFContractError("Pareto frontier must refer to evaluated candidates")
-        _positive_int("model_calls_used", self.model_calls_used, 100_000)
-        if isinstance(self.lab_consultations_used, bool) or not isinstance(self.lab_consultations_used, int) or self.lab_consultations_used < 0:
-            raise SDFContractError("lab_consultations_used must be non-negative")
+        for name in ("model_calls_used", "consultations_used", "tool_calls_used"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise SDFContractError(f"{name} must be a non-negative integer")
         if self.stop_reason not in _STOP_REASONS:
             raise SDFContractError("unsupported SDF stop reason")
 
