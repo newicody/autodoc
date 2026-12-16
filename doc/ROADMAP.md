@@ -305,6 +305,10 @@ Le résultat du SDF est une proposition structurée : variantes examinées, choi
 
 Le SDF intervient au cadrage initial seulement. Il n'est pas le superviseur permanent des recherches et ne participe pas automatiquement à chaque boucle de résultats. Les autres spécialistes réutilisent le même modèle de coopération, consultation, évaluation et production de plans, avec des missions propres à leur domaine ; leur participation est déclenchée par les besoins des tâches et les décisions du Scheduler.
 
+### État d'implémentation SDF
+
+Le premier incrément de code ajoute les contrats SDF et un moteur d'exploration bornée avec évaluations multidimensionnelles, consultations sourcées et frontière de Pareto. Il est encore découplé du runtime par le port `SDFResearchGateway`. Tant que l'adaptateur cellulaire, le raccordement au récepteur Copilot et à la composition Scheduler B, la persistance durable du résultat et la projection/admission du graphe ne sont pas validés, le SDF ne doit pas être présenté comme opérationnel.
+
 ### 06.2 Autorité et séparation des deux boucles
 
 La chaîne d'entrée est : proposition Copilot validée par Git Exchange → analyse initiale SDF et consultations → plan consolidé → contrôles de politique et d'autorisation → admission par Scheduler B. Copilot et SDF restent consultatifs. Une qualification scientifique, un score de faisabilité, une recommandation de laboratoire ou un plan spécialiste ne sont jamais une autorisation d'exécution.
