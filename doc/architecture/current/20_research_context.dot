@@ -93,6 +93,18 @@ digraph Research {
   OpenRCResearchRuntime -> Scheduler [style=dashed,label="cycle borné du Scheduler canonique"];
 
 
+  ReadyTaskContextBinding [label="Ready-task input provider\nréférences explicites + résolveur 4B", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  LaboratoryObservation [label="Cellule laboratoire\ncontexte daté + disponibilité", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  ResearchTaskManifest [label="ResearchTaskContextManifest\nassemblé à la demande / digest", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
+  HandlerExecutionContext [label="SchedulerHandlerExecutionContext\nmanifeste + attempt_ref réel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+  Scheduler -> ReadyTaskContextBinding [label="tâche ready + admission déjà décidée"];
+  ReadyTaskContextBinding -> LaboratoryObservation [label="Scheduler.request_cell()"];
+  ReadyTaskContextBinding -> PostgreSqlCellClient [label="résolveur 4B / relecture SQL"];
+  LaboratoryObservation -> ResearchTaskManifest [label="observation + digest + fraîcheur"];
+  PostgreSqlCellClient -> ResearchTaskManifest [label="scientifique + projet + campagne + expérience + qualification"];
+  ResearchTaskManifest -> HandlerExecutionContext [label="après commit : tentative réelle"];
+  HandlerExecutionContext -> ResearchHandlers [label="contexte remis au handler"];
+
   subgraph cluster_status_legend {
     label="Maturité du code et du raccordement"; color="#AAB4C0"; fontsize=10;
     LegendActive [label="Raccordé / opérationnel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];

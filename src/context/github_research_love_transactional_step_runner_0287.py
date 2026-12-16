@@ -13,7 +13,8 @@ et ne peuvent pas être remplacées par le fournisseur métier.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from inspect import isawaitable
 from typing import Any, Protocol, runtime_checkable
 
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
@@ -44,6 +45,7 @@ from kernel.scheduler_task_launch_preparation import (
     SchedulerTaskLaunchTransaction,
 )
 from kernel.scheduler_task_model import SchedulerTaskState
+from contracts.research_task_context import ResearchTaskContextManifest
 
 TRANSACTIONAL_STEP_RUNNER_VERSION = "0287.r16.r65"
 
@@ -77,6 +79,9 @@ class GitHubResearchLoveReadyTaskExecutionInput:
         repr=False,
         compare=False,
     )
+    research_context_manifest: ResearchTaskContextManifest | None = field(
+        default=None, repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         if not callable(self.utc_now):
@@ -86,6 +91,16 @@ class GitHubResearchLoveReadyTaskExecutionInput:
             raise GitHubResearchLoveTransactionalStepRunnerError(
                 "la commande et le candidat ne sont pas corrélés"
             )
+        if self.research_context_manifest is not None:
+            if not isinstance(self.research_context_manifest, ResearchTaskContextManifest):
+                raise TypeError("research_context_manifest doit être un manifeste typé")
+            if (
+                self.research_context_manifest.task_ref != self.candidate.task.task_ref
+                or self.research_context_manifest.attempt_ref is not None
+            ):
+                raise GitHubResearchLoveTransactionalStepRunnerError(
+                    "le manifeste pré-lancement doit correspondre à la tâche sans anticiper sa tentative"
+                )
         if not isinstance(self.catalog, SchedulerHandlerCatalog):
             raise TypeError("catalog doit être SchedulerHandlerCatalog")
         if not isinstance(self.handler_factory, SchedulerHandlerFactory):
@@ -109,7 +124,7 @@ class GitHubResearchLoveReadyTaskExecutionInput:
 class GitHubResearchLoveReadyTaskExecutionInputProvider(Protocol):
     """Réhydrate les objets d'une tâche déjà choisie par le Scheduler."""
 
-    def load_ready_task_execution_input(
+    async def load_ready_task_execution_input(
         self,
         *,
         snapshot: SchedulerDurableGraphSnapshot,
@@ -214,12 +229,11 @@ class GitHubResearchLoveTransactionalStepRunner:
             raise GitHubResearchLoveTransactionalStepRunnerError(
                 "le runner n'accepte qu'une tâche ready"
             )
-        runtime_input = (
-            self._ready_task_input_provider.load_ready_task_execution_input(
-                snapshot=snapshot,
-                task_ref=task_ref,
-            )
+        provider_result = self._ready_task_input_provider.load_ready_task_execution_input(
+            snapshot=snapshot,
+            task_ref=task_ref,
         )
+        runtime_input = await provider_result if isawaitable(provider_result) else provider_result
         if not isinstance(runtime_input, GitHubResearchLoveReadyTaskExecutionInput):
             raise TypeError("le provider doit retourner le contrat typé r16-r65")
         if runtime_input.candidate.task != task:
@@ -243,10 +257,18 @@ class GitHubResearchLoveTransactionalStepRunner:
             information_sink=runtime_input.information_sink,
             created_at=runtime_input.utc_now(),
         )
+        research_task_context = None
+        if runtime_input.research_context_manifest is not None:
+            bound_manifest = replace(
+                runtime_input.research_context_manifest,
+                attempt_ref=ticket.attempt.attempt_ref,
+            )
+            research_task_context = bound_manifest.to_mapping()
         lease = self._lifecycle_service.start(
             created=created,
             information_sink=runtime_input.information_sink,
             started_at=runtime_input.utc_now(),
+            research_task_context=research_task_context,
         )
         outcome = await self._execution_service.execute(
             lease=lease,

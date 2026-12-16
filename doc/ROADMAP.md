@@ -2556,3 +2556,40 @@ n'est introduite.`
 
 État : code et tests ciblés ajoutés ; validation locale Ruff et pytest à
 effectuer après récupération.
+
+
+## 4C.2.b — contexte scientifique sur le chemin canonique d'exécution
+
+Le binding de tâche ready accepte les références scientifiques explicites
+propagées dans `SchedulerTask.context_refs`. Lorsqu'elles sont présentes,
+il interroge la cellule du laboratoire par la requête
+`laboratory.context.request`, calcule le digest de l'observation complète,
+puis appelle `resolve_research_task_context_cellular()` du lot 4B avec le
+client PostgreSQL cellulaire existant. Les deux relations hiérarchiques sont
+essayées dans les deux ordres ; les lecteurs durables valident leur sens et
+leur filiation.
+
+Le manifeste est assemblé avant le lancement, sans tentative anticipée. Après
+le commit de lancement SQL, le runner le lie à la véritable
+`SchedulerTaskAttempt.attempt_ref` et le transmet au handler dans
+`SchedulerHandlerExecutionContext.research_task_context`. Aucun snapshot
+runtime n'est persisté. Les tâches dépourvues de références scientifiques
+restent compatibles ; une composition qui active
+`require_research_context` échoue fermée si les références ou accès cellulaires
+manquent.
+
+Le Scheduler conserve seul la sélection, l'admission, les réservations et
+l'autorisation d'exécution. La qualification éventuellement jointe au manifeste
+reste une évaluation contextualisée, jamais un droit d'exécuter. Le résolveur
+ne crée aucun service, store, table, EventBus, Dispatcher ou Scheduler.
+
+Revue Code Rules : `code_rule_review: done` ;
+`code_rule_update_required: false`. La règle r16-r67 et ses tests vérifient
+la sélection préalable, l'usage des références typées, la collecte cellulaire,
+la corrélation tâche/tentative et l'absence d'autorité parallèle.
+
+État : code et documentation ajoutés ; validation Ruff et pytest locale à
+effectuer avant clôture de la tranche. La composition OpenRC du catalogue Love
+reste une étape distincte : ce lot raccorde le provider au runner transactionnel
+existant sans prétendre que le pipeline Love complet est déjà composé dans
+`build_autonomous_scheduler()`.

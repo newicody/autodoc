@@ -133,6 +133,9 @@ class SchedulerHandlerExecutionContext:
     handler_instance_ref: str
     deadline_at: str
     started_at: str
+    research_task_context: Mapping[str, object] | None = field(
+        default=None, repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         _require_typed_ref("scheduler_ref", self.scheduler_ref, "scheduler:")
@@ -153,6 +156,20 @@ class SchedulerHandlerExecutionContext:
         if started >= deadline:
             raise SchedulerHandlerInstanceLifecycleError(
                 "started_at doit précéder deadline_at"
+            )
+        if self.research_task_context is not None:
+            context = self.research_task_context
+            if (
+                not isinstance(context, Mapping)
+                or context.get("schema") != "missipy.research.task_context_manifest.v1"
+                or context.get("task_ref") != self.task_ref
+                or context.get("attempt_ref") != self.attempt_ref
+            ):
+                raise SchedulerHandlerInstanceLifecycleError(
+                    "le manifeste de recherche doit correspondre à la tâche et tentative exécutées"
+                )
+            object.__setattr__(
+                self, "research_task_context", MappingProxyType(dict(context))
             )
 
 
@@ -328,6 +345,7 @@ class SchedulerHandlerInstanceLifecycleService:
         created: SchedulerHandlerInstanceCreated[CommandT],
         information_sink: HandlerInformationSink,
         started_at: str,
+        research_task_context: Mapping[str, object] | None = None,
     ) -> SchedulerHandlerExecutionLease[CommandT]:
         started = _parse_utc("started_at", started_at)
         created_time = _parse_utc("created_at", created.created_at)
@@ -353,6 +371,7 @@ class SchedulerHandlerInstanceLifecycleService:
             handler_instance_ref=created.instance_ref,
             deadline_at=ticket.attempt.deadline_at,
             started_at=started_at,
+            research_task_context=research_task_context,
         )
         attributes = _notice_attributes(ticket)
         notice = ticket.handler_binding.descriptor.notice(

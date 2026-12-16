@@ -136,8 +136,15 @@ def test_create_and_start_publish_advanced_information_without_execute() -> None
         created=created,
         information_sink=sink,
         started_at="2026-07-19T10:01:02Z",
+        research_task_context={
+            "schema": "missipy.research.task_context_manifest.v1",
+            "task_ref": "scheduler-task:test-1",
+            "attempt_ref": "scheduler-attempt:test-1",
+        },
     )
 
+    assert lease.context.research_task_context is not None
+    assert lease.context.research_task_context["attempt_ref"] == "scheduler-attempt:test-1"
     assert isinstance(created.handler, _Handler)
     assert created.handler.dependency is dependency
     assert isinstance(created.handler, _Handler)

@@ -12,10 +12,12 @@ processus, stockage JSON ou file JSONL n'est créé ici.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Protocol, runtime_checkable
+from typing import Protocol, cast, runtime_checkable
 
 from context.github_research_love_grouped_publication_closure_0287 import (
     GitHubResearchLoveFullGroupedSchedulerBootstrap,
@@ -26,6 +28,16 @@ from context.github_research_love_transactional_step_runner_0287 import (
 from context.github_research_scheduler_command_0287 import (
     GitHubResearchSchedulerCommand,
     GitHubResearchSchedulerCommandStore,
+)
+from context.research_task_context_resolver_0287 import (
+    LaboratoryContextReference,
+    ResearchTaskContextPostgreSqlCellClient,
+    ResearchTaskContextResolutionError,
+    resolve_research_task_context_cellular,
+)
+from contracts.research_task_context import (
+    LaboratoryAvailability,
+    ResearchTaskContextManifest,
 )
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
 from kernel.scheduler_handler_contract import HandlerInformationSink
@@ -40,7 +52,114 @@ from kernel.scheduler_task_admission import (
     SchedulerTaskAdmissionCandidate,
     SchedulerTaskAdmissionPlan,
 )
-from kernel.scheduler_task_model import SchedulerTaskState
+from kernel.scheduler_task_model import SchedulerTask, SchedulerTaskState
+
+
+class LaboratoryContextCellAccess(Protocol):
+    """Accès au laboratoire via la requête cellulaire du Scheduler canonique."""
+
+    async def request_cell(
+        self,
+        destination: str,
+        payload: dict[str, object],
+        *,
+        timeout: float = 5.0,
+        metadata: dict[str, object] | None = None,
+    ) -> dict[str, object]: ...
+
+
+@dataclass(frozen=True, slots=True)
+class _ResearchTaskContextSources:
+    scientist_ref: str
+    project_snapshot_ref: str
+    campaign_ref: str
+    experiment_ref: str
+    laboratory_ref: str
+    laboratory_component_ref: str
+    component_capability_ref: str
+    relation_refs: tuple[str, str]
+    required_operations: tuple[str, ...]
+    qualification_request_ref: str | None
+    qualification_assessment_ref: str | None
+
+
+def _refs_with_prefix(values: tuple[str, ...], prefix: str) -> tuple[str, ...]:
+    return tuple(value for value in values if value.startswith(prefix))
+
+
+def _research_context_sources(
+    task: SchedulerTask,
+) -> _ResearchTaskContextSources | None:
+    """Interprète les références explicites propagées dans SchedulerTask.context_refs."""
+    refs = task.context_refs
+    prefixes = (
+        "research-scientist:",
+        "research-project-snapshot:",
+        "research-campaign:",
+        "research-experiment:",
+        "laboratory:",
+        "component-capability:",
+    )
+    selected = {prefix: _refs_with_prefix(refs, prefix) for prefix in prefixes}
+    relation_refs = _refs_with_prefix(refs, "context-relation:")
+    operation_refs = _refs_with_prefix(refs, "research-operation:")
+    qualification_refs = _refs_with_prefix(refs, "scientist-qualification:")
+    assessment_refs = _refs_with_prefix(
+        refs, "scientist-qualification-assessment:"
+    )
+    laboratory_components = tuple(
+        value for value in refs if value.startswith("component:laboratory-")
+    )
+    recognized = (
+        any(selected.values())
+        or relation_refs
+        or operation_refs
+        or qualification_refs
+        or assessment_refs
+        or laboratory_components
+    )
+    if not recognized:
+        return None
+    for prefix, values in selected.items():
+        if len(values) != 1:
+            raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+                f"le contexte de recherche exige exactement une référence {prefix}"
+            )
+    if len(relation_refs) != 2:
+        raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+            "le contexte de recherche exige les deux relations hiérarchiques"
+        )
+    if len(laboratory_components) != 1:
+        raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+            "le contexte de recherche exige une cellule de laboratoire explicite"
+        )
+    if not operation_refs:
+        raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+            "le contexte de recherche exige au moins une opération"
+        )
+    if len(qualification_refs) != len(assessment_refs) or len(qualification_refs) > 1:
+        raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+            "les références de qualification doivent former une paire unique"
+        )
+    operations = tuple(sorted(value.split(":", 1)[1] for value in operation_refs))
+    if any(not value for value in operations):
+        raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+            "une opération de recherche est vide"
+        )
+    return _ResearchTaskContextSources(
+        scientist_ref=selected["research-scientist:"][0],
+        project_snapshot_ref=selected["research-project-snapshot:"][0],
+        campaign_ref=selected["research-campaign:"][0],
+        experiment_ref=selected["research-experiment:"][0],
+        laboratory_ref=selected["laboratory:"][0],
+        laboratory_component_ref=laboratory_components[0],
+        component_capability_ref=selected["component-capability:"][0],
+        relation_refs=cast(tuple[str, str], relation_refs),
+        required_operations=operations,
+        qualification_request_ref=qualification_refs[0] if qualification_refs else None,
+        qualification_assessment_ref=assessment_refs[0] if assessment_refs else None,
+    )
+
 
 CANONICAL_READY_TASK_BINDING_SCHEMA = (
     "missipy.github.research_love_canonical_ready_task_binding.v1"
@@ -144,6 +263,9 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
         compare=False,
     )
     evidence_refs: tuple[str, ...] = ()
+    postgresql_client: ResearchTaskContextPostgreSqlCellClient | None = field(default=None, repr=False, compare=False)
+    laboratory_context_access: LaboratoryContextCellAccess | None = field(default=None, repr=False, compare=False)
+    require_research_context: bool = False
     schema: str = CANONICAL_READY_TASK_BINDING_SCHEMA
 
     def __post_init__(self) -> None:
@@ -185,13 +307,21 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
             raise TypeError("cancellation_signal doit implémenter le port attendu")
         if not callable(self.utc_now):
             raise TypeError("utc_now doit être callable")
+        if not isinstance(self.require_research_context, bool):
+            raise TypeError("require_research_context doit être booléen")
+        if self.require_research_context and (
+            self.postgresql_client is None or self.laboratory_context_access is None
+        ):
+            raise TypeError(
+                "le contexte obligatoire exige PostgreSQL cellulaire et accès laboratoire"
+            )
         object.__setattr__(
             self,
             "evidence_refs",
             _unique_typed_refs("evidence_refs", self.evidence_refs),
         )
 
-    def load_ready_task_execution_input(
+    async def load_ready_task_execution_input(
         self,
         *,
         snapshot: SchedulerDurableGraphSnapshot,
@@ -222,8 +352,10 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
             raise GitHubResearchLoveCanonicalReadyTaskBindingError(
                 "le candidat relu diverge de la tâche durable sélectionnée"
             )
+        research_context_manifest = await self._load_research_task_context(task)
         return GitHubResearchLoveReadyTaskExecutionInput(
             command=command,
+            research_context_manifest=research_context_manifest,
             candidate=admission.candidate,
             plan=admission.plan,
             catalog=self.bootstrap.catalog,
@@ -235,6 +367,88 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
             utc_now=self.utc_now,
             cancellation_signal=self.cancellation_signal,
         )
+
+
+    async def _load_research_task_context(
+        self, task: SchedulerTask
+    ) -> ResearchTaskContextManifest | None:
+        sources = _research_context_sources(task)
+        if sources is None:
+            if self.require_research_context:
+                raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+                    "les références du contexte scientifique sont absentes de la tâche"
+                )
+            return None
+        if self.postgresql_client is None or self.laboratory_context_access is None:
+            raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+                "les sources du contexte sont présentes mais leurs accès cellulaires ne sont pas liés"
+            )
+
+        response = await self.laboratory_context_access.request_cell(
+            sources.laboratory_component_ref,
+            {"kind": "laboratory.context.request"},
+        )
+        raw_context = response.get("context")
+        if response.get("ok") is not True or not isinstance(raw_context, Mapping):
+            raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+                "le laboratoire n'a pas fourni son contexte cellulaire"
+            )
+        if (
+            raw_context.get("schema") != "missipy.configured_laboratory_context.v1"
+            or raw_context.get("laboratory_ref") != sources.laboratory_ref
+        ):
+            raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+                "le contexte reçu ne correspond pas au laboratoire demandé"
+            )
+        observed_at = raw_context.get("observed_at")
+        availability = raw_context.get("availability")
+        if not isinstance(observed_at, str) or not isinstance(availability, str):
+            raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+                "le laboratoire n'a pas fourni fraîcheur et disponibilité explicites"
+            )
+        laboratory_digest = hashlib.sha256(
+            json.dumps(
+                dict(raw_context),
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest()
+        laboratory = LaboratoryContextReference(
+            laboratory_ref=sources.laboratory_ref,
+            context_digest=laboratory_digest,
+            observed_at=observed_at,
+            availability=cast(LaboratoryAvailability, availability),
+        )
+        last_error: ResearchTaskContextResolutionError | None = None
+        first_relation, second_relation = sources.relation_refs
+        for campaign_relation_ref, experiment_relation_ref in (
+            (first_relation, second_relation),
+            (second_relation, first_relation),
+        ):
+            try:
+                return await resolve_research_task_context_cellular(
+                    task_ref=task.task_ref,
+                    scientist_ref=sources.scientist_ref,
+                    project_snapshot_ref=sources.project_snapshot_ref,
+                    campaign_ref=sources.campaign_ref,
+                    campaign_relation_ref=campaign_relation_ref,
+                    experiment_ref=sources.experiment_ref,
+                    experiment_relation_ref=experiment_relation_ref,
+                    laboratory=laboratory,
+                    component_capability_ref=sources.component_capability_ref,
+                    required_operations=sources.required_operations,
+                    evidence_refs=task.evidence_refs,
+                    assembled_at=self.utc_now(),
+                    postgresql_client=self.postgresql_client,
+                    qualification_request_ref=sources.qualification_request_ref,
+                    qualification_assessment_ref=sources.qualification_assessment_ref,
+                )
+            except ResearchTaskContextResolutionError as exc:
+                last_error = exc
+        raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+            "les références durables du contexte scientifique sont absentes ou incohérentes"
+        ) from last_error
 
     def to_mapping(self) -> Mapping[str, object]:
         """Projection de diagnostic de frontière, jamais état métier interne."""
@@ -249,6 +463,8 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
                 "handler_resolution_delegated_to_launch_service": True,
                 "bootstrap_catalog_reused": True,
                 "bootstrap_factory_reused": True,
+                "research_context_resolved_on_demand": self.postgresql_client is not None,
+                "laboratory_context_requested_cellularly": self.laboratory_context_access is not None,
                 "scheduler_created": False,
                 "capability_router_created": False,
                 "dispatcher_created": False,
@@ -269,6 +485,9 @@ def build_github_research_love_canonical_ready_task_execution_input_provider(
     closer: SchedulerHandlerCloser,
     utc_now: Callable[[], str],
     cancellation_signal: SchedulerCancellationSignal | None = None,
+    postgresql_client: ResearchTaskContextPostgreSqlCellClient | None = None,
+    laboratory_context_access: LaboratoryContextCellAccess | None = None,
+    require_research_context: bool = False,
     evidence_refs: tuple[str, ...] = (
         "evidence:github-research-love-canonical-ready-task-binding-r16-r66",
         "evidence:ready-task-selected-by-canonical-scheduler",
@@ -288,6 +507,9 @@ def build_github_research_love_canonical_ready_task_execution_input_provider(
         closer=closer,
         utc_now=utc_now,
         cancellation_signal=cancellation_signal,
+        postgresql_client=postgresql_client,
+        laboratory_context_access=laboratory_context_access,
+        require_research_context=require_research_context,
         evidence_refs=evidence_refs,
     )
 
@@ -314,5 +536,6 @@ __all__ = (
     "GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider",
     "GitHubResearchLoveReadyTaskAdmission",
     "GitHubResearchLoveReadyTaskAdmissionReader",
+    "LaboratoryContextCellAccess",
     "build_github_research_love_canonical_ready_task_execution_input_provider",
 )

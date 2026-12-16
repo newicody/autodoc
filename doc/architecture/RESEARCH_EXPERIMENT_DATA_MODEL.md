@@ -469,3 +469,34 @@ runtime, un gestionnaire de contexte ou une nouvelle autorité.
 Code Rules : `code_rule_review: done` ;
 `code_rule_update_required: false`. Aucun IO, dépendance externe,
 infrastructure ou orchestration n'est ajouté.
+
+
+## 18. Assemblage du contexte au lancement d'une tâche Scheduler B
+
+Les références nécessaires à l'assemblage sont propagées dans le champ
+`SchedulerTask.context_refs` déjà existant : identité scientifique, snapshot
+projet, campagne, expérience, deux relations SQL, laboratoire et sa cellule,
+capacité du composant, opérations requises et, facultativement, paire de
+qualification/d'évaluation. Les références sont typées et explicites ; aucun
+identifiant de source n'est déduit du contenu d'une autre référence.
+
+Après sélection `ready` et relecture d'une admission `ADMITTED`, le provider
+interroge la cellule laboratoire via `Scheduler.request_cell()`, puis réutilise
+le résolveur 4B et `PostgreSqlCellClient` pour reconstruire les révisions et
+l'historique portable du scientifique. L'observation locale du laboratoire est
+digestée dans son intégralité et conserve sa fraîcheur et sa disponibilité
+déclarée, sans les promouvoir en disponibilité effective.
+
+Le manifeste est construit avant le lancement transactionnel. Lorsque le
+Scheduler a commité la tentative, le runner lie le manifeste à l'identifiant
+réel de cette tentative et le remet au handler via
+`SchedulerHandlerExecutionContext.research_task_context`. Il reste un objet
+runtime éphémère : PostgreSQL conserve les sources et révisions autoritatives,
+pas une copie complète du contexte assemblé.
+
+Les références de qualification et d'évaluation peuvent enrichir le manifeste,
+mais ni leur présence ni une décision approved ne remplacent l'admission,
+l'autorisation, les contrôles d'accès, les ressources ou la disponibilité que
+le Scheduler doit vérifier. Les tâches sans références de contexte scientifique
+restent compatibles ; les compositions scientifiques peuvent exiger leur
+présence explicitement.
