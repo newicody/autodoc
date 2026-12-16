@@ -11,7 +11,6 @@ from typing import Any
 
 from contracts.data_handle import DataHandle
 
-
 SCHEDULER_CLOCK_TICK_SCHEMA = "missipy.scheduler.clock_tick.v1"
 SCHEDULER_CLOCK_TICK_SOURCE = "scheduler:clock"
 
