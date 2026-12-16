@@ -225,24 +225,24 @@ class DbApiSchedulerHandlerExecutionTransaction:
             raise SchedulerHandlerExecutionSqlAuthorityError(
                 "référence ou digest d'issue mal formé"
             )
-        row = self._fetchone(
-            "SELECT scheduler_ref, command_ref, task_ref, attempt_ref, "
-            "reservation_ref FROM scheduler_task_launch_transactions "
-            "WHERE transaction_ref = " + self._p,
-            (launch_transaction_ref,),
-        )
-        expected_launch = (
-            scheduler_ref,
-            command_ref,
-            task_ref,
-            attempt_ref,
-            reservation_ref,
-        )
-        if row is None or tuple(map(str, row)) != expected_launch:
-            raise SchedulerHandlerExecutionSqlAuthorityError(
-                "lancement SQL divergent"
-            )
         try:
+            row = self._fetchone(
+                "SELECT scheduler_ref, command_ref, task_ref, attempt_ref, "
+                "reservation_ref FROM scheduler_task_launch_transactions "
+                "WHERE transaction_ref = " + self._p,
+                (launch_transaction_ref,),
+            )
+            expected_launch = (
+                scheduler_ref,
+                command_ref,
+                task_ref,
+                attempt_ref,
+                reservation_ref,
+            )
+            if row is None or tuple(map(str, row)) != expected_launch:
+                raise SchedulerHandlerExecutionSqlAuthorityError(
+                    "lancement SQL divergent"
+                )
             replay = self._load_replay_by_attempt(
                 scheduler_ref=scheduler_ref,
                 command_ref=command_ref,
