@@ -1,0 +1,140 @@
+# Modèles de composants et factorisation par familles
+
+## Objectif
+
+Réduire le nombre d'objets intermédiaires, les conversions et les sérialisations répétées, afin de simplifier le développement de MissiPy. La factorisation se fait **par proximité réelle de responsabilités**, jamais en imposant une classe ou un objet universel à tous les composants.
+
+Cette analyse est une photographie du code de la branche `docs/unification-027x`. Les familles proposées sont des regroupements de travail, pas une nouvelle hiérarchie d'héritage ni des composants supplémentaires.
+
+## Frontières communes déjà présentes
+
+Le socle partagé existe déjà :
+
+- `contracts.Component` définit le contrat métier minimal : `initialize()`, `tick()`, `context()`, avec `finalize()` facultatif.
+- `runtime.ComponentProxyBase` porte la frontière commune du noyau : identité, état, inbox CELL_MESSAGE, exécution, instrumentation et propriété des blocs reçus/émis.
+- `runtime.ComponentProxy` complète cette frontière avec le cycle de vie, les événements, les réponses et l'observation. Il ne faut pas créer un second proxy ou déplacer la logique métier dans celui-ci.
+- `ComponentCellAccess` et `ComponentDataBlockAccess` exposent déjà aux composants les requêtes cellulaires corrélées et les opérations sur les blocs. Le binding est effectué par le proxy quand le composant expose les hooks correspondants.
+- `Event`, `CellMessageResponse` et `DataHandle` définissent déjà l'enveloppe, la réponse et la référence aux données externes. Le corps JSON CELL_MESSAGE est transporté dans un bloc memfd ; les blocs métier sont séparés et référencés par DataHandle.
+
+**Conséquence :** la factorisation prioritaire porte sur les contrats métier et les conventions répétées à l'intérieur des familles, pas sur une nouvelle couche de transport, de sérialisation ou de gestion du cycle de vie.
+
+## Inventaire des familles observées
+
+### 1. Intégrations et adaptateurs de systèmes externes
+
+Exemples actuels : `GitExchangeComponent`, ses watcher/processor/reconciler, et `LocalProcessComponent`.
+
+Traits observés :
+- configuration d'un système externe et de ses périmètres ;
+- boucle coopérative périodique pour l'intégration ;
+- requêtes métier typées et allowlistées ;
+- corrélation des opérations, reprise/idempotence et reçus ;
+- capture bornée des résultats d'exécution externe.
+
+Différences à préserver :
+- GitExchange possède le protocole métier Git, les artefacts, la filiation, les digests et les règles append-only.
+- LocalProcess possède les processus OS, les limites de sortie, les timeouts, l'annulation et le nettoyage.
+- Le composant intégration ne doit pas devenir un lanceur de processus générique ; le composant processus ne doit pas devenir un publisher Git métier.
+
+### 2. Autorités de données et services d'infrastructure
+
+Exemple observé : `LovePostgreSqlAuthorityComponent`. Les adaptateurs Qdrant et OpenVINO/E5 existent aussi, mais leur présence ne prouve pas encore une composition cellulaire complète dans Scheduler B.
+
+Traits communs possibles :
+- opérations cellulaires allowlistées ;
+- validation de l'enveloppe et des références ;
+- accès à un service externe possédé par le composant ;
+- retour de références/résultats typés, avec DataHandle pour les contenus lourds ;
+- compteurs et état opérationnel.
+
+Différences à préserver :
+- PostgreSQL possède les transactions et l'autorité canonique.
+- Qdrant exécute le rappel/projection vectoriels et reste reconstructible.
+- OpenVINO/E5 exécute l'inférence/embedding avec des profils et espaces vectoriels versionnés.
+Ces responsabilités ne sont pas interchangeables et ne doivent pas être fusionnées dans un composant « data service » générique.
+
+### 3. Spécialistes
+
+Exemples observés : composants spécialistes Love et moteur SDF.
+
+Traits communs possibles :
+- identité de spécialiste et mission ;
+- réception de demandes typées par CELL_MESSAGE ;
+- accès aux blocs de données via DataHandle ;
+- résultat métier structuré, état et mesures de traitement ;
+- consultation des capacités externes uniquement par contrats cellulaires autorisés.
+
+Différences à préserver : mission scientifique, modèle d'évaluation, mémoire, qualifications, preuves et résultat métier propres à chaque spécialiste. Le moteur SDF consultatif ne devient pas un superviseur commun.
+
+### 4. Laboratoires et exécuteurs scientifiques
+
+Exemple observé : `ConfiguredLaboratoryComponent`.
+
+Traits communs possibles :
+- déclaration de capacités, versions, prérequis, limites et disponibilité ;
+- distinction entre probe, backend configuré et exécution réelle ;
+- commande cellulaire, résultat typé et artefacts référencés ;
+- corrélation avec tâche/tentative et capture des sorties.
+
+Différences à préserver : chaque laboratoire possède son backend, ses paramètres, ses contraintes, ses unités et ses critères scientifiques. Les sondes de disponibilité ne sont pas des résultats scientifiques.
+
+### 5. Collecteurs et observateurs
+
+Exemples observés : `KernelTelemetry`, `LinuxHardwareCollector`, composants d'observation et Cell Lens.
+
+Traits communs possibles :
+- collecte passive ou à la demande ;
+- observations horodatées, provenance, source et fraîcheur ;
+- agrégation et bornage avant publication ;
+- aucune autorité d'admission ou d'exécution.
+
+Différences à préserver : métriques matérielles, événements de cycle de vie OS, observations cellulaires et projections visuelles n'ont ni la même sémantique ni la même granularité.
+
+## Constat sur les objets et sérialisations
+
+Les contrats actuels utilisent plusieurs formes explicites : `CellState.to_json_dict()`, `DataHandle.to_mapping()`, `LocalProcessRequest.to_mapping()/from_mapping()`, enveloppes `Event` et réponses `CellMessageResponse`, ainsi que des mappings de reçus métier. Elles ne sont pas toutes redondantes : chacune protège une frontière ou une sémantique particulière.
+
+Points à surveiller :
+- certains composants reconstruisent des mappings de contexte et de reçus avec des champs qui leur sont propres ; ne pas les fusionner sans preuve de sémantique identique ;
+- les enveloppes CELL_MESSAGE et DataHandle sont déjà sérialisées au niveau du proxy ; un composant ne doit pas sérialiser une seconde fois le corps JSON ou y recopier les octets ;
+- les adaptateurs E5/Qdrant exposent des objets de résultat propres à leurs contrats ; conserver la séparation entre vecteur, référence SQL et résultat de rappel ;
+- les contrats de demande GitHub et LocalProcess vont évoluer en 5.2. Leur forme actuelle ne doit donc pas servir de modèle définitif aux autres familles.
+
+## Anticipation obligatoire de l'étape 5.2
+
+Le code actuel montre une frontière encore en transition :
+
+- `GitExchangeComponent` conserve un `run_process` injectable et le transmet encore à plusieurs sous-composants métier (processor, watcher et reconciler).
+- Une requête cellulaire vers `LocalProcessComponent` existe déjà pour certaines opérations, avec contrôle du parent, métadonnées d'exécution, corrélation et timeout.
+- `LocalProcessRequest` est un contrat unique discriminé par `operation`, mais contient actuellement des champs communs et des champs spécifiques (GraphQL, endpoint REST, numéro/body d'Issue), avec une forme de mapping qui expose aussi des champs nuls.
+- `LocalProcessComponent` construit une commande autorisée, borne stdout/stderr, applique timeout/annulation et nettoie le processus. Le stderr est actuellement lu mais pas conservé dans le résultat métier ; les réponses sont des mappings plutôt qu'un contrat de résultat versionné dédié.
+- La migration 5.2 va ajouter et faire évoluer les opérations typées : publication de server_context, orientation, création d'Issue résultat et artefacts. Elle modifiera donc naturellement les objets de demande, de reçu et les raccordements du processor/watcher/reconciler.
+
+En conséquence, **ne pas figer maintenant un contrat universel de processus ni factoriser les publishers GitExchange autour de l'ancien `LocalProcessRequest`**. La 5.1 fixe les frontières et les invariants. La 5.2 fera évoluer les contrats de commande/résultat au fil des opérations métier réellement migrées, puis la factorisation éventuelle sera revue sur cette forme stabilisée.
+
+Candidats à examiner en 5.2, sans décision anticipée :
+- un petit noyau commun pour corrélation, statut, code de retour, durées et limites de sortie, si les opérations partagent réellement ces champs ;
+- des données spécifiques par opération, sans champs inutilisés ou nuls dans chaque sérialisation ;
+- un reçu métier GitExchange distinct du résultat d'exécution LocalProcess, reliés par une corrélation ;
+- compatibilité de lecture v1 si elle est encore nécessaire, sans maintenir une double représentation à chaque étape interne.
+
+## Décisions de factorisation pour la suite
+
+1. Garder `Component` comme contrat minimal et `ComponentProxyBase` comme frontière technique commune.
+2. Ne pas ajouter de sous-classes génériques telles que `ServiceComponent`, `SpecialistComponent` ou `LaboratoryComponent` tant qu'un comportement partagé concret ne justifie pas cette abstraction.
+3. Préférer des fonctions pures, petits contrats immuables ou helpers privés réutilisables à une nouvelle hiérarchie d'objets.
+4. Factoriser seulement lorsqu'au moins deux composants ont le même invariant, le même cycle de vie et la même sémantique de données. Une simple ressemblance de nom de champ ne suffit pas.
+5. Garder une seule représentation canonique en mémoire et ne convertir qu'à la frontière nécessaire. Ne pas construire successivement DTO, dictionnaire, JSON puis un second dictionnaire équivalent.
+6. Ne pas sérialiser les données volumineuses dans l'enveloppe : DataHandle référence le bloc existant.
+7. Mesurer avant/après : nombre d'objets créés, conversions, copies, taille JSON, allocations si mesurables, lignes de logique dupliquées et complexité des tests.
+8. Conserver schémas, provenance, corrélation, permissions, idempotence, validation et compatibilité utile. La réduction d'objets ne doit pas réduire les contrôles.
+
+## Ordre de réalisation
+
+- **5.1-a — Inventaire :** présent document et vérification des frontières communes.
+- **5.1-b — Conception :** choisir un seul candidat de factorisation avec deux usages réels au minimum et mesurer son coût actuel.
+- **5.1-c — Première factorisation :** modifier uniquement ce candidat, tests de contrat et de non-régression.
+- **5.1-d — Revue croisée 5.2 :** confronter le modèle au futur contrat LocalProcess/GitExchange avant de déclarer le noyau stable.
+- **5.2 :** migrer les publishers et faire évoluer commandes/résultats avec les besoins métier réels.
+
+Aucun nouveau composant, manager, registre, queue, bus, proxy, transport, couche de sérialisation ou stockage n'est créé par cette factorisation.
