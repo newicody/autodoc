@@ -2164,7 +2164,7 @@ Les quatre providers restent de simples ports de chargement des entrées métier
 
 Le détail des dix classes, des quatre providers et de leurs appels est consigné dans `doc/architecture/COMPONENT_MODEL_FACTORIZATION.md`.
 
-**Conflit de Code Rules résolu pour le noyau :** r16-r57/r16-r58 imposaient l'injection de B tandis que r16-r59 décrivait la construction locale. La règle r16-r59 a été corrigée avec le runtime : le lanceur appelle `build_autonomous_scheduler()`, puis injecte cette instance dans la fondation et la composition Love. Le constructeur parallèle a été supprimé. Les autres règles r16-r63 à r16-r65, relatives aux providers, transactions et continuation, restent à valider séparément.
+**Code Rules réconciliées pour le noyau :** r16-r57/r16-r58 imposaient l'injection de B tandis que r16-r59 décrivait la construction locale. La règle r16-r59 a été corrigée avec le runtime : le lanceur appelle `build_autonomous_scheduler()`, puis injecte cette instance dans la fondation et la composition Love. Le constructeur parallèle a été supprimé. Les autres règles r16-r63 à r16-r65, relatives aux providers, transactions et continuation, restent à valider séparément.
 
 **Suite ordonnée, sans empilement de couches :**
 1. tester la composition injectée : identité Scheduler/Dispatcher/EventBus/Registry, composant PostgreSQL enregistré une seule fois, refus si Scheduler déjà lancé ou autorité déjà inscrite ;
