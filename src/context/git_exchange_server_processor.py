@@ -94,7 +94,7 @@ class GitExchangeServerProcessor:
         branch: str,
         work_dir: Path | None = None,
         request_timeout: float = 5.0,
-        run_process: ProcessRunner = subprocess.run,
+        run_process: ProcessRunner | None = None,
         github_api_json: Callable[[str], Mapping[str, Any]] | None = None,
         publish_server_context: Callable[[Mapping[str, Any], tuple[Mapping[str, Any], ...], int, int], Mapping[str, Any]] | None = None,
         publish_orientation_candidate: Callable[[Mapping[str, Any]], Mapping[str, Any]] | None = None,
@@ -347,6 +347,10 @@ class GitExchangeServerProcessor:
                 "--initial-envelope", str(initial_path),
                 "--component-snapshots", str(snapshot_path),
             ]
+            if self.run_process is None:
+                raise RuntimeError(
+                    "server_context cellular publisher is unavailable and no isolated process runner was supplied"
+                )
             result = self.run_process(command, cwd=_REPO_ROOT, text=True, capture_output=True, check=False)
             if result.returncode:
                 raise RuntimeError("server_context Git publication failed: " + (result.stderr.strip() or result.stdout.strip()))
@@ -441,6 +445,10 @@ class GitExchangeServerProcessor:
                 "--branch", self.branch,
                 "--candidate-envelope", str(candidate_path),
             ]
+            if self.run_process is None:
+                raise RuntimeError(
+                    "Copilot orientation cellular publisher is unavailable and no isolated process runner was supplied"
+                )
             result = self.run_process(
                 command, cwd=_REPO_ROOT, text=True,
                 capture_output=True, check=False,
