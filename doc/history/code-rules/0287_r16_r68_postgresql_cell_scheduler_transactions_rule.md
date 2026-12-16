@@ -8,6 +8,7 @@
 - Écrire des encodeurs/décodeurs explicites par contrat Scheduler. Ne pas introduire de sérialiseur générique de dataclasses ou de modèles.
 - Garder plan complet, objets handler, lease, notices EventBus et résultat métier arbitraire hors des requêtes cellulaires.
 - Réutiliser le binding, la connexion, les transactions et le worker SQL protégé contre l'annulation déjà possédés par le composant.
+- Fermer explicitement chaque transaction DB-API de lecture sur la connexion partagée : commit après lecture/rejeu accepté, rollback sur collision ou erreur. Pour la promotion, garder la lecture de version dans la transaction d'écriture via le helper interne sans commit intermédiaire.
 - Le runtime, la continuation, le lancement et la clôture attendent leurs ports cellulaires asynchrones ; les interfaces synchrones historiques peuvent rester utilisables là où elles sont encore nécessaires.
 - Ne pas transmettre foundation, authority_store ou postgresql_adapter_port à la fabrique du runner.
 - Ne pas transmettre foundation, postgresql_boundary, postgresql_execution_core ou postgresql_adapter_port à la fabrique des fournisseurs métier ; exposer le PostgreSqlCellClient et les ports explicites des autres composants nécessaires.
