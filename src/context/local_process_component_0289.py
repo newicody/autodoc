@@ -84,7 +84,12 @@ class LocalProcessComponent(Component):
                 command.extend(("-F", f"{key}={self._format_scalar(value)}"))
 
         environment = self._github_environment()
+        if event.request is None or event.request.reply is None:
+            raise ValueError("local-process requires a cancellable request/reply channel")
         process: asyncio.subprocess.Process | None = None
+        stdout_task: asyncio.Task[tuple[bytes, bool]] | None = None
+        stderr_task: asyncio.Task[tuple[bytes, bool]] | None = None
+        wait_task: asyncio.Task[int] | None = None
         try:
             process = await asyncio.create_subprocess_exec(
                 *command,
@@ -101,11 +106,22 @@ class LocalProcessComponent(Component):
             stderr_task = asyncio.create_task(
                 self._read_bounded(process.stderr, _MAX_STDERR_BYTES)
             )
-            try:
-                await asyncio.wait_for(process.wait(), timeout=_MAX_TIMEOUT_SECONDS)
-            except TimeoutError:
+            wait_task = asyncio.create_task(process.wait())
+            done, _pending = await asyncio.wait(
+                (wait_task, event.request.reply),
+                timeout=_MAX_TIMEOUT_SECONDS,
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+            if event.request.reply in done and event.request.reply.cancelled():
                 await self._terminate_process(process)
                 await asyncio.gather(stdout_task, stderr_task, return_exceptions=True)
+                await wait_task
+                self._cancelled_count += 1
+                return {"ok": False, "error": "requester_cancelled"}
+            if wait_task not in done:
+                await self._terminate_process(process)
+                await asyncio.gather(stdout_task, stderr_task, return_exceptions=True)
+                await wait_task
                 self._failed_count += 1
                 return {
                     "ok": False,
@@ -143,6 +159,12 @@ class LocalProcessComponent(Component):
         except asyncio.CancelledError:
             if process is not None:
                 await self._terminate_process(process)
+            pending_readers = tuple(
+                task for task in (stdout_task, stderr_task, wait_task)
+                if task is not None
+            )
+            if pending_readers:
+                await asyncio.gather(*pending_readers, return_exceptions=True)
             self._cancelled_count += 1
             raise
         except (OSError, UnicodeDecodeError, json.JSONDecodeError, TypeError):
