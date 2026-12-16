@@ -186,3 +186,34 @@ def test_issue_body_update_uses_child_local_process_cell_from_worker_thread() ->
         finally:
             await component.finalize()
     asyncio.run(scenario())
+
+
+def test_server_context_publication_uses_local_process_cell_from_worker_thread() -> None:
+    async def scenario() -> None:
+        component = GitExchangeComponent(
+            scheduler=_Scheduler(), repository="newicody/projects", branch="main",
+        )
+        access = _CellAccess()
+        component.bind_cell_access(access)
+        await component.initialize()
+        try:
+            result = await asyncio.to_thread(
+                component._publish_server_context_cellular,
+                {"repository": "newicody/projects", "issue_number": 12},
+                ({"component_ref": "component:scheduler"},),
+                12,
+                2,
+            )
+            assert result["data"]["repository"]["nameWithOwner"] == "newicody/projects"
+            destination, payload, timeout = access.requests[0]
+            assert destination == "component:local-process"
+            assert payload["operation"] == "github.server_context.publish"
+            assert payload["issue_number"] == 12
+            assert payload["issue_cycle_ordinal"] == 2
+            assert payload["branch"] == "main"
+            assert payload["initial_envelope"]["issue_number"] == 12
+            assert payload["component_snapshots"][0]["component_ref"] == "component:scheduler"
+            assert timeout == 12.0
+        finally:
+            await component.finalize()
+    asyncio.run(scenario())
