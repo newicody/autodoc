@@ -10,6 +10,7 @@
 - Réutiliser le binding, la connexion, les transactions et le worker SQL protégé contre l'annulation déjà possédés par le composant.
 - Le runtime, la continuation, le lancement et la clôture attendent leurs ports cellulaires asynchrones ; les interfaces synchrones historiques peuvent rester utilisables là où elles sont encore nécessaires.
 - Ne pas transmettre foundation, authority_store ou postgresql_adapter_port à la fabrique du runner.
+- Ne pas transmettre foundation, postgresql_boundary, postgresql_execution_core ou postgresql_adapter_port à la fabrique des fournisseurs métier ; exposer le PostgreSqlCellClient et les ports explicites des autres composants nécessaires.
 - Refuser tout port de continuation fourni qui n'est pas l'instance exacte de foundation.postgresql_client.
 - Ne pas réintroduire AUTODOC_GITHUB_RESEARCH_POSTGRESQL_CONTINUATION_STORE_FACTORY : le binding construit déjà le store, aucune fabrique ni instance supplémentaire n'est requise.
 - Le claim reprend une commande active du même Scheduler avant de réclamer une commande pending.
