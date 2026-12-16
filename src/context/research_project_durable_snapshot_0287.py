@@ -299,6 +299,9 @@ def build_research_project_snapshot(
             "cycle_ref": snapshot.cycle_ref,
             "approval_state": snapshot.approval_state,
             "copilot_response_digest": snapshot.copilot_response_digest,
+            "source_issue_ref": snapshot.source_issue_ref,
+            "result_issue_ref": snapshot.result_issue_ref,
+            "copilot_artifact_ref": snapshot.copilot_artifact_ref,
             "execution_authorized": False,
         },
     )

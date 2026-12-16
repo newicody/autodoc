@@ -230,7 +230,7 @@ class GitExchangeComponent(Component):
             raise RuntimeError("GitHub GraphQL Issue parent query failed")
         value = json.loads(result.stdout)
         if not isinstance(value, Mapping):
-            raise RuntimeError("GitHub GraphQL response must be an object")
+            raise TypeError("GitHub GraphQL response must be an object")
         return value
 
     def _record_error(self, error: Exception) -> None:

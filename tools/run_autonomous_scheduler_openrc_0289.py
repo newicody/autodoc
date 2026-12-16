@@ -9,7 +9,6 @@ import json
 import logging
 import os
 import signal
-import stat
 import sys
 from collections.abc import Mapping
 from pathlib import Path

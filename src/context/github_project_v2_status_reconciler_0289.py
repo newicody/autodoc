@@ -162,7 +162,7 @@ class GitHubProjectV2StatusReconciler:
             )
             revisions = revisions_result.get("revisions")
             if not isinstance(revisions, list):
-                raise RuntimeError(
+                raise TypeError(
                     "PostgreSQL returned an invalid ProjectV2 revision list"
                 )
             previous = _latest_observation(
@@ -326,7 +326,7 @@ class GitHubProjectV2StatusReconciler:
             connection = _mapping(node.get("items"))
             page_nodes = connection.get("nodes")
             if not isinstance(page_nodes, list):
-                raise RuntimeError("GitHub GraphQL returned invalid ProjectV2 items")
+                raise TypeError("GitHub GraphQL returned invalid ProjectV2 items")
             items.extend(value for value in page_nodes if isinstance(value, Mapping))
             page_info = _mapping(connection.get("pageInfo"))
             if page_info.get("hasNextPage") is not True:
@@ -350,7 +350,7 @@ class GitHubProjectV2StatusReconciler:
             raise RuntimeError("GitHub Issue activity read failed")
         value = json.loads(result.stdout)
         if not isinstance(value, Mapping):
-            raise RuntimeError("GitHub Issue activity response must be an object")
+            raise TypeError("GitHub Issue activity response must be an object")
         return value
 
     def _update_issue(
@@ -368,7 +368,7 @@ class GitHubProjectV2StatusReconciler:
             raise RuntimeError("GitHub Issue activity publication failed")
         value = json.loads(result.stdout)
         if not isinstance(value, Mapping):
-            raise RuntimeError("GitHub Issue update response must be an object")
+            raise TypeError("GitHub Issue update response must be an object")
         return value
 
 
@@ -417,4 +417,4 @@ def _mapping(value: object) -> Mapping[str, Any]:
     return value if isinstance(value, Mapping) else {}
 
 
-__all__ = ("GitHubProjectV2StatusReconciler", "PROJECT_ITEMS_QUERY")
+__all__ = ("PROJECT_ITEMS_QUERY", "GitHubProjectV2StatusReconciler")
