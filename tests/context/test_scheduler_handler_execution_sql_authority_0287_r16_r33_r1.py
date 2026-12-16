@@ -33,7 +33,7 @@ def test_success_is_persisted_and_resources_are_released_atomically():
     c.commit()
     tx=DbApiSchedulerHandlerExecutionTransaction(cast(Any, c),paramstyle='qmark'); tx.initialize_schema()
     task_before=SimpleNamespace(task_ref='scheduler-task:x',command_ref='scheduler-command:x',state=SchedulerTaskState.RUNNING,state_version=2,task_digest='sha256:'+'a'*64)
-    task_after=SimpleNamespace(task_ref='scheduler-task:x',state=SchedulerTaskState.COMPLETED,state_version=3,updated_at='2026-07-19T10:01:00Z',task_digest='sha256:'+'b'*64)
+    task_after=SimpleNamespace(task_ref='scheduler-task:x',command_ref='scheduler-command:x',state=SchedulerTaskState.COMPLETED,state_version=3,updated_at='2026-07-19T10:01:00Z',task_digest='sha256:'+'b'*64)
     attempt=SimpleNamespace(attempt_ref='scheduler-attempt:x',state=SchedulerTaskAttemptState.SUCCEEDED,finished_at='2026-07-19T10:01:00Z',result_ref='scheduler-task-result:x',failure_ref='')
     result=SimpleNamespace(result_ref='scheduler-task-result:x',task_ref='scheduler-task:x',attempt_ref='scheduler-attempt:x',result_type_ref='result-type:x',completed_at='2026-07-19T10:01:00Z',result_digest='sha256:'+'c'*64,evidence_refs=('evidence:x',))
     transition=SimpleNamespace(transition_ref='scheduler-transition:x',task_ref='scheduler-task:x',from_state=SchedulerTaskState.RUNNING,to_state=SchedulerTaskState.COMPLETED,state_version=3,occurred_at='2026-07-19T10:01:00Z',actor_ref='scheduler:canonical',cause_ref='handler-execution:x',transition_digest='sha256:'+'d'*64)

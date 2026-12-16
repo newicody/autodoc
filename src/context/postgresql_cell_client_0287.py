@@ -14,7 +14,9 @@ from typing import Any, Protocol
 from contracts.data_handle import DataHandle
 from contracts.event import Event
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
-from kernel.scheduler_handler_execution_completion import SchedulerHandlerExecutionCommit
+from kernel.scheduler_handler_execution_completion import (
+    SchedulerHandlerExecutionCommit,
+)
 from kernel.scheduler_task_admission import (
     SchedulerAdmissionReason,
     SchedulerAdmissionStatus,

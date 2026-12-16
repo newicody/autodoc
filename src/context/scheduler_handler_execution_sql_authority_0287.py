@@ -5,6 +5,9 @@ from collections.abc import Sequence
 from typing import Protocol
 
 from kernel.scheduler_handler_execution import SchedulerHandlerExecutionOutcome
+from kernel.scheduler_handler_execution_completion import (
+    SchedulerHandlerExecutionCommit,
+)
 from kernel.scheduler_task_model import (
     SchedulerTask,
     SchedulerTaskAttempt,
@@ -13,9 +16,6 @@ from kernel.scheduler_task_model import (
     SchedulerTaskResult,
     SchedulerTaskState,
     SchedulerTaskTransition,
-)
-from kernel.scheduler_handler_execution_completion import (
-    SchedulerHandlerExecutionCommit,
 )
 
 
