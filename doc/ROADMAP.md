@@ -2690,244 +2690,129 @@ Le cycle de vie des descripteurs (propriété, duplication, corrélation, ACK, l
 
 # Plan directeur de clôture du point 5 — intégration runtime complète
 
-Ce plan remplace intégralement les versions précédentes du point 5 et leurs compléments successifs. Il repart de l'état réellement livré sur la branche et ordonne les travaux jusqu'à la clôture du parcours de recherche. Les sous-étapes sont validées séparément ; aucune étape suivante n'est engagée avant le retour de validation du mainteneur.
+Ce plan regroupe tous les travaux restants en **cinq étapes au maximum**. Les sous-travaux et validations restent détaillés à l'intérieur de chaque étape, mais ne constituent pas des étapes supplémentaires. Une étape n'est close qu'après validation de ses critères.
 
-L'objectif est de raccorder les capacités déjà présentes pour obtenir un cycle réel : demande GitHub → contexte durable → proposition scientifique → décision Scheduler B → spécialiste/laboratoire → résultats et preuves → mémoire E5/Qdrant → évaluation et reprise.
+L'objectif est de démontrer un parcours réel : demande GitHub → contexte durable → proposition scientifique → décision Scheduler B → spécialiste/laboratoire → résultats et preuves → mémoire E5/Qdrant → évaluation, actualisation et reprise.
 
-## 5 — Architecture et règles désormais verrouillées
+## Cadre d'architecture verrouillé
 
-### 5.A — Autorité, composants et ressources
+### Autorité, composants et ressources
 
-- Scheduler B (build_autonomous_scheduler() / OpenRC) est l'unique autorité d'admission, de réservation, de lancement, de continuation, d'annulation et de clôture.
-- EventBus appartient au Scheduler. CELL_MESSAGE est le protocole de communication adressé et corrélé entre composants ; il ne constitue pas un second bus ou un Scheduler parallèle.
-- Les composants sont les unités d'identité, de cycle de vie, de placement et de contrôle des ressources. Les cgroups sont attachés aux composants, jamais à chaque tâche, tentative, opération ou PID.
-- Les limites du parent bornent tous ses descendants. Les budgets relatifs des enfants sont calculés par Scheduler ; les cgroups hiérarchiques appliquent les limites effectives. Une réduction à 50 % du parent borne à 50 % la capacité de référence de toute sa descendance.
-- Les processus externes sont possédés par leur composant lanceur, rattachés à son cycle de vie et corrélés à l'opération d'origine. KernelTelemetry observe leur filiation OS ; les observations PID/PPID ne deviennent pas des identités métier.
-- Un objet composant co-localisé dans le processus Python du Scheduler ne bénéficie pas d'une isolation cgroup indépendante pour son propre code. Une isolation de son exécution Python nécessite une véritable frontière de processus. Une relation logique parent/enfant ne doit pas être présentée comme une isolation OS déjà effective.
-- Les attributs héritables déclarés (projet, laboratoire, corrélation, priorité, politiques) peuvent être partagés dans la hiérarchie sans fusionner identités, états, mesures ou cycles de vie.
+- Scheduler B (`build_autonomous_scheduler()` / OpenRC) est l'unique autorité d'admission, de réservation, de lancement, de continuation, d'annulation et de clôture. EventBus appartient au Scheduler ; CELL_MESSAGE est le protocole cellulaire, pas un bus ou un Scheduler parallèle.
+- Les composants sont les unités d'identité, de cycle de vie, de placement et de contrôle des ressources. Les cgroups sont attachés aux composants, jamais aux tâches, tentatives, opérations ou PID. Les limites du parent bornent tous ses descendants ; Scheduler calcule les budgets relatifs et les cgroups hiérarchiques appliquent les limites.
+- Les processus externes sont possédés par leur composant lanceur, rattachés à son cycle de vie et corrélés à l'opération d'origine. KernelTelemetry observe leur filiation OS. Les sorties stdout/stderr, codes de retour, signaux, états, métriques et résultats sont capturés dans des objets Python typés, bornés et corrélés, même lorsque le processus reste hors périmètre memfd.
+- Une relation logique parent/enfant ne prouve pas une isolation OS. Un composant co-localisé dans le processus Python du Scheduler ne bénéficie pas d'un cgroup indépendant pour son propre code ; isoler son exécution Python exige une frontière de processus réelle.
+- Les attributs héritables déclarés (projet, laboratoire, corrélation, priorité, politiques) peuvent être partagés sans fusionner identités, états, mesures ou cycles de vie.
 
-### 5.B — Contrôle cellulaire et données
+### Contrôle cellulaire et données
 
-- EventBus / CELL_MESSAGE transporte commandes, événements, destinataires, références, corrélations, métadonnées de contrôle et ACK.
-- DataHandle et memfd transportent les corps de données et blocs binaires lorsque le raccord en a besoin. L'enveloppe de contrôle reste légère ; les contenus volumineux ne sont pas recopiés dans le JSON.
-- Les composants réutilisent ComponentCellAccess, ComponentProxyBase, ComponentDataBlockAccess, CellMessageMemfdConsumer et les mécanismes de cycle de vie existants. Aucun bus, proxy, gestionnaire, registre ou transport parallèle n'est ajouté.
-- PostgreSQL, Qdrant et OpenVINO/E5 sont explicitement raccordés dans Scheduler B par le chemin cellulaire : Scheduler orchestre l'adressage et le cycle de vie, EventBus/CELL_MESSAGE porte le contrôle et la corrélation, et DataHandle/memfd transporte les entrées, sorties, vecteurs, résultats et blocs de données. Le fait que leurs services/runtimes soient externes ne les place pas hors de ce chemin. Ce raccordement doit être démontré dans la composition réelle et par des tests de transfert ; un adapter ou une disponibilité de memfd ne suffit pas.
-- Pour les autres composants, l'utilisation de memfd est possible si le volume, la fréquence, la latence ou la nature des données le justifie. Elle n'est ni obligatoire ni décidée à l'avance pour tous les composants.
-- Les processus externes autres que les raccordements explicitement prévus peuvent rester hors du périmètre memfd. Cela ne les exclut ni du contrôle de leur composant propriétaire, ni de la capture de leurs sorties, ni de leur observation et de leur représentation dans les objets Python.
-- Les sorties stdout/stderr, codes de retour, états, métriques et résultats accessibles d'un processus peuvent être capturés, bornés, décodés et transformés en objets Python typés. Leur publication ou persistance suit ensuite le contrat du composant propriétaire ; un DataHandle/memfd est utilisé si le volume le justifie ou si le raccord cible l'exige.
-- SCM_RIGHTS et le transfert réel d'un FD entre processus sont des optimisations facultatives. La présence d'un raccord memfd ne suppose pas systématiquement le partage direct d'un descripteur : copie bornée, lecture via référence ou autre interface contrôlée restent possibles selon le besoin. Ne jamais confondre mécanisme disponible et chemin effectivement activé.
-- Toute durée de vie de bloc définit propriétaire, duplication, corrélation, ACK, libération, erreur et annulation. Aucun corps volumineux dans l'enveloppe JSON, aucun accès direct non autorisé par URI.
+- EventBus/CELL_MESSAGE transporte commandes, événements, destinataires, références, corrélations, métadonnées de contrôle et ACK. DataHandle/memfd transporte les contenus et blocs de données ; les enveloppes restent légères.
+- **PostgreSQL, Qdrant et OpenVINO/E5 doivent être raccordés dans Scheduler B par ce chemin cellulaire** : Scheduler orchestre l'adressage et le cycle de vie, EventBus/CELL_MESSAGE porte contrôle et corrélation, DataHandle/memfd transporte les contenus, artefacts, vecteurs, payloads, entrées et sorties nécessaires. Leur caractère externe (service ou runtime) ne les sort pas de ce raccordement.
+- Les autres composants utilisent memfd lorsque le volume, la fréquence, la latence ou la nature des données le justifie. SCM_RIGHTS et le transfert direct de FD sont facultatifs, pas une obligation universelle.
+- Réutiliser ComponentCellAccess, ComponentProxyBase, ComponentDataBlockAccess, CellMessageMemfdConsumer et les mécanismes existants. Aucun bus, proxy, gestionnaire, registre, transport ou stockage parallèle.
+- Chaque bloc définit propriété, duplication, corrélation, ACK, libération, erreur et annulation. Un adapter ou la disponibilité d'un mécanisme ne prouve pas que le raccord est actif : composition et transferts doivent être testés.
 
-### 5.C — Autorités de données et intelligence
+### Autorités et intelligence
 
 - PostgreSQL est l'autorité durable des contenus, relations, versions, preuves, expériences, qualifications, décisions, états et reçus.
-- Qdrant est un index de rappel sémantique et une projection reconstructible ; il ne valide aucune connaissance et ne remplace pas PostgreSQL.
-- Les profils E5 sont indépendants par spécialiste et par rôle mémoire. Les espaces vectoriels incompatibles restent isolés, même si leur dimension est identique.
-- OpenVINO Runtime porte les modèles compatibles, notamment l'embedding E5 ; OpenVINO GenAI porte les pipelines génératifs. E5 est un encodeur d'embeddings, pas un LLM.
-- Un LLM ou le SDF peut analyser, classer et proposer ; il ne valide pas seul une preuve, n'admet pas une tâche et n'autorise jamais une exécution.
-- Les spécialistes et laboratoires ne s'appellent jamais directement. Les consultations passent par les composants et contrats cellulaires autorisés.
-- Aucun backend, solveur, modèle ou runtime n'est déclaré opérationnel sur la seule base d'un contrat, d'un adapter, d'une configuration ou d'un test de readiness.
+- Qdrant est un index de rappel et une projection reconstructible ; il ne valide aucune connaissance et ne remplace pas PostgreSQL.
+- Les profils E5 sont indépendants par spécialiste et par rôle mémoire. Les espaces vectoriels incompatibles restent isolés, même si leur dimension est identique. OpenVINO Runtime porte les modèles compatibles ; OpenVINO GenAI porte les pipelines génératifs. E5 encode des embeddings, ce n'est pas un LLM.
+- Un LLM ou le SDF peut analyser, classer et proposer ; il ne valide pas seul une preuve, n'admet pas une tâche et n'autorise jamais une exécution. Les spécialistes et laboratoires ne s'appellent jamais directement.
+- Aucun backend, solveur, modèle ou runtime n'est déclaré opérationnel sur la seule base d'un contrat, d'un adapter, d'une configuration ou d'un probe.
 
-## 5.0 — État acquis et points de départ
+## 5.1 — Modèles de composants et factorisation
 
-### Livré ou validé
+**But :** réduire la complexité de développement, le nombre d'objets intermédiaires et les sérialisations, sans imposer un modèle universel à tous les composants.
 
-- Scheduler B, EventBus, Registry canonique, ComponentProxy et mécanismes de CELL_MESSAGE/memfd existent.
-- Le modèle de hiérarchie des composants est défini et intégré au Registry canonique ; les placements parent/enfant ne créent pas un second registre.
-- Le composant LocalProcess est enregistré sous GitExchange dans la hiérarchie et exécute des opérations explicitement allowlistées.
-- Les lectures GitHub GraphQL et REST utilisées par GitExchange passent par CELL_MESSAGE vers component:local-process.
-- La lecture passive du titre d'Issue et la lecture d'activité ProjectV2 passent par LocalProcess.
-- La mise à jour du corps d'une Issue ProjectV2 utilise l'opération typée github.issue.body.update, bornée et limitée au dépôt configuré.
-- Cette tranche LocalProcess a été validée par le mainteneur : Ruff sans erreur et 53 tests ciblés réussis.
-- Le moteur SDF et ses contrats sont livrés ; il reste consultatif et utilise un gateway injecté qui n'est pas encore un raccord runtime cellulaire réel.
-- Le premier spécialiste Love possède un moteur indépendant du résolveur, un codec de réhydratation contractuelle et un composant autonome. Le second spécialiste Love existe également. Leur backend lexical local ne prouve pas une inférence LLM/OpenVINO.
-- Le contrat multi-profils E5 par spécialiste est livré avec les rôles concepts, méthodes, preuves, expériences, problèmes et évaluation.
-- PostgreSQL possède son composant d'autorité cellulaire et ses opérations génériques de lecture/écriture d'objets, révisions et artefacts.
-- Qdrant, E5 et leurs adapters existent à différents niveaux, mais les chemins injectés historiques ne prouvent pas encore le raccord cellulaire complet.
-- Les laboratoires sont déclarés dans la composition, mais leur présence ne prouve pas que des solveurs réels sont configurés ou exécutables.
+1. Inventorier les composants existants et prévus, leur composition Scheduler B, leurs contrats, états, cycles de vie, entrées/sorties, capacités, dépendances, besoins de persistance et modes de transport.
+2. Identifier les familles qui partagent réellement une structure : composants de service/autorité, spécialistes, laboratoires/exécuteurs, collecteurs/observateurs, intégrations et processus délégués. Cette classification est issue du code et peut évoluer ; elle n'est pas une taxonomie forcée.
+3. Définir pour chaque famille un noyau commun minimal et ses extensions propres. Factoriser uniquement les champs, validations, codecs, événements, résultats et comportements réellement communs.
+4. Réduire les conversions successives : privilégier un contrat canonique typé et versionné, sérialisé à la frontière cellulaire, et des références DataHandle/memfd pour les contenus volumineux. Éviter les DTO, enveloppes et copies redondants.
+5. Garder des types distincts lorsque les sémantiques diffèrent : commande, capacité, état, résultat métier, artefact et observation ne deviennent pas un objet universel.
+6. Réutiliser Scheduler B, Registry, ComponentProxy, EventBus/CELL_MESSAGE et les accès DataHandle/memfd existants. Ne créer ni nouvelle base de composants, ni registre, bus, proxy, manager ou couche de sérialisation parallèle.
+7. Mesurer les gains : nombre d'objets et de conversions, taille des enveloppes, copies/allocation, complexité des contrats, lisibilité, testabilité et compatibilité ascendante. Migrer progressivement sans casser les contrats versionnés utiles.
 
-### Gaps connus à ne pas masquer
+**État de départ :** la hiérarchie des composants est intégrée au Registry canonique ; LocalProcess est enfant de GitExchange. Le lot précédent de migration des lectures GitHub et de mise à jour du corps d'Issue a été validé par le mainteneur (Ruff et 53 tests ciblés). Les composants PostgreSQL, Qdrant, OpenVINO/E5, spécialistes et laboratoires ont des niveaux de maturité différents : l'inventaire doit distinguer code livré, raccord réel et capacité simplement déclarée.
 
-- Les publishers server_context, orientation Copilot et artefacts GitExchange lancent encore des scripts/processus directement depuis GitExchange.
-- La création d'Issue de réponse serveur et les publications associées doivent être migrées vers des opérations LocalProcess typées, sans API générique de commande ou de requête HTTP.
-- Le producteur GitExchange ne persiste pas encore de manière complète et durable les contrats d'entrée LoveStudyRequest et SpecialistTaskRequest avec leur contenu source ; le chemin transitoire conserve encore certaines données en mémoire.
-- Le premier spécialiste Love n'est pas encore composé dans le Scheduler B vivant avec un demandeur autorisé qui réhydrate depuis PostgreSQL et le dispatch cellulaire de la visite.
-- Les résultats métier du spécialiste et les tentatives doivent être persistés et reliés au graphe durable.
-- Le gateway SDF, les consultations de spécialistes/laboratoires et la persistance de ses propositions restent à raccorder.
-- L'admission du graphe proposé, l'affectation, le cycle de vie complet des tentatives et la reprise doivent être prouvés sur Scheduler B.
-- La projection E5/Qdrant, le rappel, la réhydratation SQL et les permissions inter-spécialistes ne sont pas encore validés de bout en bout.
-- La composition OpenVINO Runtime/GenAI et l'exécution réelle des laboratoires restent à prouver.
-- Le rafraîchissement du contexte pendant les calculs, les checkpoints et le cycle probabiliste borné restent à intégrer.
+**Sortie attendue :** carte des familles, noyaux communs et variations légitimes ; stratégie de sérialisation minimale ; première factorisation limitée, testée et mesurable.
 
-## 5.1 — Factoriser les modèles de composants par familles
+**Validation :** aucune abstraction universelle forcée, aucune perte sémantique, contrats versionnés préservés, diminution vérifiable des objets/conversions ou de la complexité.
 
-Cette étape précède l'extension du câblage runtime. Elle vise à réduire la complexité du développement et le coût de sérialisation, sans imposer une abstraction universelle à des composants qui ont des responsabilités différentes.
+## 5.2 — GitExchange, LocalProcess et persistance durable
 
-1. Inventorier les composants existants et prévus, leurs contrats, leurs états, leurs cycles de vie, leurs entrées/sorties, leurs capacités, leurs dépendances et leurs besoins de persistance/transport.
-2. Identifier les familles qui partagent réellement une structure : composants de service/autorité, spécialistes, laboratoires/exécuteurs, collecteurs/observateurs, composants d'intégration et processus délégués. Cette liste est une hypothèse de travail à confirmer par le code, pas une taxonomie imposée.
-3. Distinguer, pour chaque famille, le noyau commun minimal des extensions propres au composant. Factoriser seulement les champs, validations, codecs, événements, résultats et comportements réellement communs.
-4. Réduire les couches d'objets et les conversions successives : privilégier un contrat canonique typé et versionné, des références vers les contenus volumineux et une sérialisation à la frontière cellulaire, plutôt que des DTO/enveloppes intermédiaires redondants.
-5. Conserver des contrats spécialisés lorsque les sémantiques diffèrent. Ne pas fusionner artificiellement commande, état, capacité, résultat métier, artefact et observation dans un objet universel.
-6. Réutiliser ComponentProxy, ComponentCellAccess, ComponentDataBlockAccess, les codecs et les mécanismes de cycle de vie existants. Ne créer ni nouvelle base de composants, ni registre, bus, proxy, manager ou couche de sérialisation parallèle.
-7. Mesurer les gains et les coûts : nombre d'objets/conversions, taille des enveloppes, allocations/copies, complexité des contrats, lisibilité, testabilité et compatibilité ascendante.
-8. Définir une migration progressive : conserver les contrats publics/versionnés nécessaires, ajouter des codecs de compatibilité lorsque requis, puis retirer les représentations redondantes après migration et tests.
-9. Mettre à jour les Code Rules et les documents d'architecture avant d'appliquer chaque famille aux composants concernés.
+**But :** faire de l'échange GitHub une entrée durable, rejouable et entièrement exécutée par les composants propriétaires.
 
-Sortie attendue : une carte des familles de composants, leurs contrats/noyaux minimaux et leurs variations légitimes ; une stratégie de sérialisation réduite ; puis une première factorisation limitée, démontrée par tests et sans régression de compatibilité.
+1. Terminer la migration GitExchange/LocalProcess : publishers `server_context`, orientation Copilot, création idempotente de l'Issue de réponse et publications d'artefacts (`server_response`, `server_issue` et autres rôles présents après inventaire).
+2. GitExchange construit et valide les demandes métier ; LocalProcess n'exécute que des opérations typées, allowlistées, bornées et limitées au dépôt configuré. Pas de chemin de script, exécutable/argv, méthode HTTP, URL ou corps générique fourni par l'appelant.
+3. Conserver les validations des publishers : schéma, provenance, digest, filiation Issue racine/source/résultat, append-only, marqueurs de rejeu, idempotence et vérification après écriture. Capturer stdout/stderr, code de retour et reçu dans des résultats Python typés.
+4. Supprimer les lancements directs de publishers dans le chemin runtime. Un fallback réservé aux tests isolés ne doit pas être confondu avec la composition installée.
+5. Persister les contrats complets de demande, étude et tâche spécialiste comme objets/révisions SQL immuables, en réutilisant ContextAuthorityObject, ContextRevision, les descripteurs d'artefacts et le CAS existants.
+6. Relier chaque entrée à sa provenance GitHub : dépôt, Issues racine/source/résultat, commit source, cycle, digest du contenu, pièces et rôles d'artefacts. Stocker les contenus volumineux dans le CAS existant, pas dans les enveloppes JSON.
+7. Vérifier après écriture schémas, digests, relations, versions et provenance. Rendre les écritures idempotentes : un rejeu identique retrouve la même révision ; un contenu divergent crée une nouvelle révision ou est refusé selon le contrat.
+8. Fournir un demandeur autorisé qui réhydrate les mappings typés via PostgreSqlCellClient et ComponentCellAccess. Il transmet ensuite au spécialiste par CELL_MESSAGE l'enveloppe de commande et les références ; les contenus lourds passent par DataHandle/memfd. Le spécialiste ne reçoit ni connexion SQL ni exécuteur injecté.
 
-Critères de validation : aucune abstraction universelle forcée ; aucune duplication de modèle supprimée au prix d'une perte sémantique ; sérialisation concentrée aux frontières nécessaires ; contrats versionnés et testés ; baisse vérifiable du nombre d'objets/conversions ou de la complexité d'implémentation.
+**Sortie attendue :** une demande GitHub et ses pièces peuvent être arrêtées puis reprises sans perte de contrats, contenu, provenance ou filiation ; tous les publishers du chemin installé passent par LocalProcess.
 
-## 5.2 — Terminer la frontière GitExchange / LocalProcess
+**Validation :** tests de contrats et garde-fous, commandes exactes, tailles, idempotence/rejeu, erreurs/timeouts, readbacks GitHub réels, persistance/réhydratation PostgreSQL, tests LocalProcess/GitExchange et composition OpenRC.
 
-Cette étape reprend la migration GitExchange/LocalProcess après la factorisation des modèles de composants et la validation du lot des 53 tests.
+## 5.3 — Spécialistes, SDF, graphe et cycle de vie Scheduler B
 
-1. Migrer la publication server_context vers LocalProcess en conservant le publisher et ses validations métier. GitExchange construit et valide la demande ; LocalProcess exécute uniquement l'opération typée autorisée.
-2. Migrer la vérification et la publication de l'orientation Copilot selon le même principe, en conservant le contexte exact, les digests, la filiation et le reçu canonique.
-3. Migrer la création idempotente de l'Issue de réponse serveur, avec une opération métier dédiée ; préserver l'Issue racine, l'Issue source, la relation parent/enfant et le marqueur de rejeu.
-4. Migrer les publications restantes des artefacts server_response, server_issue et autres rôles effectivement présents après inventaire du code.
-5. Conserver les publishers métier responsables du schéma, de la provenance, des digests, de l'ascendance, de l'append-only, de l'idempotence et de la vérification après écriture. LocalProcess ne reçoit ni chemin de script arbitraire, ni executable/argv libre, ni méthode/URL/corps HTTP générique.
-6. Définir des contrats LocalProcess distincts pour chaque mutation métier, avec dépôt fixé par configuration, champs strictement nécessaires, tailles bornées et réponses structurées. Les payloads lourds utilisent les DataHandle/memfd existants si nécessaire.
-7. Capturer stdout/stderr, code de retour et reçu du processus dans des résultats Python typés ; borner les sorties et conserver la corrélation avec la requête.
-8. Supprimer progressivement les chemins de lancement directs de GitExchange en composition runtime. Un fallback conservé pour des tests isolés ne doit pas être pris pour le chemin installé.
-9. Mettre à jour Code Rules, documentation et tests pour chaque opération migrée.
+**But :** faire traverser à une proposition scientifique le Scheduler canonique, les spécialistes autonomes et les consultations autorisées.
 
-Sortie attendue : toutes les opérations GitHub de GitExchange sont adressées au composant LocalProcess par CELL_MESSAGE et sont typées/allowlistées ; aucun appel direct gh ou lancement direct de publisher ne subsiste dans le chemin runtime.
+1. Enregistrer le premier spécialiste Love dans la composition réelle de Scheduler B avec identité, cycle de vie et proxy propres ; raccorder aussi le second spécialiste Love sans fusionner leurs missions.
+2. Remplacer le dispatch direct historique R10/R11/provider par CELL_MESSAGE adressé au composant spécialiste. Conserver les contrats de visite, conversation, corrélation, idempotence et artefacts.
+3. Le demandeur autorisé réhydrate et valide les références SQL, puis transmet les données au spécialiste. Celui-ci exécute son moteur métier et renvoie un résultat typé ; il ne résout pas lui-même les références SQL.
+4. Persister résultats, preuves, artefacts, erreurs et reçus sous autorité PostgreSQL, reliés à la visite, tâche, tentative et contexte source.
+5. Raccorder SDFResearchGateway à de vraies consultations de spécialistes et laboratoires par EventBus/CELL_MESSAGE et DataHandle/memfd. Le SDF n'appelle directement ni composants, ni LLM, ni laboratoires.
+6. Borner consultations par permissions, budget, profondeur, variantes et délais. Le SDF reste consultatif : hypothèses, variantes bornées, évaluations multidimensionnelles et options Pareto ; il ne réserve, lance ou autorise aucune tâche et ne devient pas superviseur itératif permanent.
+7. Relier les propositions GitExchange/SDF à un objectif scientifique structuré et versionné : provenance, contraintes, budget, critères de réussite et inconnues.
+8. Construire le graphe durable campagne/expériences/tâches avec les contrats existants. Préserver Project → Campaign → Experiment et Task → Context. Finaliser la projection canonique SpecialistTaskRequest → SchedulerTask, sans heuristique ni effet de bord dans le projecteur pur.
+9. Scheduler B vérifie capacités, qualifications contextualisées, droits, prérequis, disponibilité, budgets et politiques. Toute proposition Copilot/SDF reste `proposal_only=true` et `execution_authorized=false` jusqu'à décision explicite du Scheduler.
+10. Réserver, lancer, continuer, annuler et clôturer par les mécanismes transactionnels et le cycle de vie Scheduler B. Persister tentatives, transitions, ressources, décisions, erreurs, délais, annulations, libérations et résultats ; rendre reprise et compensation idempotentes.
 
-Critères de validation : tests de contrat des requêtes, garde-fous de dépôt et de taille, commandes exactes, idempotence/rejeu, erreurs et timeouts, capture des sorties, tests du composant GitExchange, tests LocalProcess et test de composition OpenRC. Valider aussi sur le dépôt GitHub réel les readbacks des artefacts et de la filiation.
+**Sortie attendue :** une visite spécialiste traverse Scheduler B, demandeur SQL cellulaire, spécialiste autonome, PostgreSQL et retour Scheduler ; le SDF peut consulter et proposer ; les graphes sont admis ou refusés avec motifs durables et les tâches admises sont suivies par Scheduler B.
 
-## 5.3 — Durabiliser l'entrée GitExchange et la réhydratation métier
+**Validation :** composition OpenRC réelle, dispatch CELL_MESSAGE, permissions, corrélations, persistance des tentatives, admission/refus, annulation et reprise sans duplication.
 
-1. Persister les contrats complets de demande, étude et tâche spécialiste comme objets/révisions SQL immuables, en réutilisant ContextAuthorityObject, ContextRevision, les descripteurs d'artefacts et le CAS existants.
-2. Lier chaque entrée à la provenance GitHub : dépôt, Issue racine/source/résultat, commit source, cycle, digest du contenu, références de pièces et rôle d'artefact.
-3. Persister les textes et pièces volumineux par le mécanisme d'artefact/CAS existant ; ne pas les placer dans le JSON de l'enveloppe ni créer un stockage parallèle.
-4. Lire après écriture et vérifier schéma, digest, relations, versions et provenance avant de proposer la tâche au Scheduler.
-5. Rendre les écritures idempotentes sur l'identité de la demande et son digest ; un rejeu identique retrouve la même révision, un contenu divergent crée une nouvelle révision ou est refusé selon le contrat.
-6. Créer un demandeur autorisé qui réhydrate les mappings typés via PostgreSqlCellClient et ComponentCellAccess. Le spécialiste ne reçoit ni connexion SQL ni exécuteur injecté.
-7. Le demandeur transmet ensuite au spécialiste, par CELL_MESSAGE, l'enveloppe de commande et les références ; le contenu d'étude passe par DataHandle/memfd lorsqu'il est volumineux.
-8. Conserver les validations complètes des codecs lors de chaque réhydratation ; aucune donnée en mémoire transitoire ne doit devenir l'unique source de vérité du chemin installé.
+## 5.4 — Infrastructures, laboratoires et mémoire scientifique
 
-Sortie attendue : une demande GitHub peut être arrêtée puis reprise sans perte de ses contrats, textes, pièces, relations ou provenance ; un composant autorisé peut la réhydrater depuis PostgreSQL et la transmettre au spécialiste.
+**But :** achever les capacités d'exécution et les raccordements de données/inférence, puis établir une mémoire scientifique traçable.
 
-## 5.4 — Composants spécialistes, SDF et consultations cellulaires
+1. **PostgreSQL :** conserver l'autorité canonique et le composant autonome. Toutes les opérations métier passent par CELL_MESSAGE ; contenus et résultats lourds passent par DataHandle/memfd. Le composant garde connexions, transactions et stores ; aucun SQL arbitraire, client DB-API injecté ou transaction distribuée ne traverse le bus.
+2. **OpenVINO/E5/GenAI :** raccorder réellement le composant OpenVINO dans Scheduler B par EventBus/CELL_MESSAGE et DataHandle/memfd pour entrées/sorties. Distinguer profils d'embedding E5 et profils génératifs GenAI ; versionner modèle, révision, tokenizer, prétraitement, pooling, dimension, normalisation, préfixes, limites de séquence, paramètres, budgets, timeouts et provenance.
+3. Chaque spécialiste possède plusieurs instances/profils E5 indépendants : concepts, méthodes, preuves, expériences, problèmes et évaluation. Les profils ont identités, rôles, versions et filtres d'accès propres. Ne jamais comparer directement des scores d'espaces incompatibles ; toute recherche inter-spécialistes exige une autorisation explicite.
+4. **Qdrant :** raccorder le composant Qdrant dans Scheduler B par CELL_MESSAGE et DataHandle/memfd pour vecteurs et payloads. PostgreSQL conserve contenu canonique et état de projection ; Qdrant reste reconstructible. La projection est idempotente, versionnée, asynchrone et rejouable.
+5. Les payloads sémantiques conservent sql_ref, specialist_ref, memory_profile_ref, memory_type, embedding_space_ref, model_id, embedding_version, content_hash et provenance. Les contenus provisoires sont isolés, qualifiés et soumis à expiration/nettoyage.
+6. Le rappel Qdrant peut précéder la réhydratation SQL. L'autorité SQL/composant vérifie permissions, provenance, versions, validité, portée et fraîcheur avant restitution. Les filtres Qdrant ne sont jamais une frontière de sécurité.
+7. Ne vectoriser que descriptions, hypothèses, méthodes, interprétations, synthèses et résultats sélectionnés ; pas les mesures brutes, lots Monte-Carlo, compteurs, événements cellulaires ou états volatils en masse.
+8. Déclarer les capacités, versions, prérequis, dépendances, limites et disponibilités des laboratoires par contrats cellulaires. Distinguer capacité déclarée, probe, backend configuré et exécution réelle.
+9. Les composants Laboratoire reçoivent leurs commandes par CELL_MESSAGE. Les processus externes sont lancés par leur composant propriétaire ; leurs sorties stdout/stderr, code, signaux, temps, ressources, références de fichiers, résultats et erreurs sont capturés dans des objets Python typés, bornés et corrélés. Les gros artefacts utilisent DataHandle/memfd lorsque le raccord le prévoit.
+10. Configurer et prouver des solveurs réels (mathématiques, physique, mécanique, CAD/dessin, vidéo, rendu, musique, schémas et autres domaines retenus). Un probe ne simule jamais une exécution.
+11. Distinguer observation, résultat, hypothèse, expérience, interprétation et connaissance validée. Conserver preuves, contradictions, réfutations, incertitudes et provenance.
+12. Maintenir les évaluations multidimensionnelles : validité scientifique, faisabilité, pertinence, ressources, coût/temps, confiance, risques et incertitudes ; ne pas les réduire à un score opaque.
+13. Les LLM peuvent proposer classement, enrichissements, concepts, méthodes, synthèses et jeux de tests ; ils ne valident pas seuls une preuve et ne modifient pas directement les poids E5 en production. Enrichissement mémoire et entraînement E5 sont distincts. Un entraînement exige corpus autorisé/dédupliqué, paires positives/négatives, négatifs difficiles, jeux d'évaluation indépendants par profil, métriques, comparaison au modèle de référence, versionnement et déploiement réversible.
+14. La mémoire personnelle du spécialiste, les contextes projet/laboratoire et la mémoire collective validée restent séparés par des règles d'accès PostgreSQL. La mémoire conserve expériences, succès, échecs et leçons, pas toutes les sorties brutes.
 
-1. Finaliser l'enregistrement du premier spécialiste Love comme composant dans la composition réelle de Scheduler B, avec identité, cycle de vie et proxy propres.
-2. Remplacer le dispatch direct historique R10/R11/provider par une requête CELL_MESSAGE adressée au composant spécialiste ; conserver les contrats de visite, conversation, corrélation, idempotence et artefacts.
-3. Le demandeur autorisé résout les références SQL et transmet les données validées. Le spécialiste exécute son moteur métier et renvoie un résultat typé ; il ne résout pas lui-même les références SQL.
-4. Persister résultat, preuves, artefacts, erreurs et reçus sous autorité PostgreSQL, puis relier ces objets à la visite, à la tâche, à la tentative et au contexte source.
-5. Raccorder le SDFResearchGateway à des consultations réelles de spécialistes et de laboratoires via EventBus/CELL_MESSAGE et DataHandle/memfd. Le SDF n'appelle directement ni les composants, ni les LLM, ni les laboratoires.
-6. Limiter les consultations par permissions, budget, profondeur, nombre de variantes et délais. Les consultations sont corrélées et persistées.
-7. Le SDF reste un spécialiste de recherche initial, consultatif et non un superviseur itératif permanent. Il produit hypothèses, variantes bornées, évaluations multidimensionnelles et options Pareto ; il ne réserve, ne lance et n'autorise aucune tâche.
-8. Préparer les autres spécialistes sur le modèle commun ResearchScientist, sans créer une classe d'orchestration parallèle. Les deux spécialistes Love gardent leurs missions distinctes et ne sont pas transformés en appels directs l'un vers l'autre.
+**Sortie attendue :** les services PostgreSQL, Qdrant et OpenVINO/E5 sont réellement raccordés au Scheduler par EventBus et DataHandle/memfd ; au moins un parcours de laboratoire configuré produit des résultats persistés ; les spécialistes encodent, rappellent et réhydratent leurs mémoires sans confondre similarité et validation scientifique.
 
-Sortie attendue : un cycle de visite traverse le Scheduler B, le demandeur SQL cellulaire, un spécialiste autonome, PostgreSQL et le retour Scheduler ; le SDF peut consulter un spécialiste autorisé et renvoyer une proposition consultative traçable.
+**Validation :** transferts et durée de vie des handles, erreurs/annulations, tests de projection/reconstruction Qdrant, inférence réelle OpenVINO/E5, permissions, solveurs réellement exécutés, résultats et preuves persistés.
 
-## 5.5 — Admission, graphe et cycle de vie Scheduler B
+## 5.5 — Recherche évolutive, reprise et validation finale
 
-1. Relier la proposition GitExchange/SDF à un objectif scientifique structuré et versionné, avec provenance, contraintes, budget, critères de réussite et inconnues.
-2. Construire le graphe durable de campagne/expériences/tâches à partir des contrats existants. Préserver les relations Project → Campaign → Experiment et Task → Context.
-3. Terminer la projection canonique SpecialistTaskRequest → SchedulerTask, sans heuristique sur context_refs et sans effet de bord dans le projecteur pur.
-4. Le Scheduler B vérifie capacités, qualifications contextualisées, droits, prérequis, disponibilité, budgets et politiques avant admission.
-5. Une proposition Copilot ou SDF reste proposal_only=true et execution_authorized=false jusqu'à la décision explicite du Scheduler.
-6. Réserver, lancer, continuer, annuler et clôturer les tâches par les mécanismes transactionnels et le cycle de vie du Scheduler B existant.
-7. Persister tentatives, transitions, ressources, résultats, erreurs, délais, annulations, libérations et décisions dans PostgreSQL ; conserver les références et digests de contexte.
-8. Rendre la reprise idempotente après interruption : une tentative déjà engagée ne doit pas être dupliquée ; les opérations de reprise et de compensation sont explicites.
-9. Les composants propriétaires contrôlent leurs processus descendants ; Scheduler applique les budgets et politiques au niveau composant. Une action ciblée sur une opération utilise le cycle de vie contrôlé par son composant propriétaire, pas un cgroup par tâche ou PID.
+**But :** rendre les recherches adaptatives, actualisables et reprenables, puis démontrer le parcours complet.
 
-Sortie attendue : une demande aboutit à un graphe admis ou refusé avec motifs durables ; si admis, ses tâches sont exécutées et suivies par Scheduler B avec traçabilité complète des tentatives.
+1. Relier le rafraîchissement continu du contexte aux tâches Scheduler en cours. Un changement significatif est signalé par référence/révision et corrélation ; les tâches/tentatives affectées sont identifiées, l'impact évalué, puis Scheduler décide à une frontière sûre de poursuivre, forker, reprendre, redémarrer ou annuler.
+2. Le contexte consommé par un lot reste immuable. Les calculs probabilistes et recherches adaptatives sont découpés en lots/checkpoints reproductibles ; les nouvelles observations influencent les lots suivants sans contaminer statistiquement ceux déjà engagés.
+3. Définir et tester checkpoints, paramètres, graines, résultats intermédiaires utiles, versions et états de reprise des solveurs qui les supportent. Les évaluations comparées partagent calibration, contrat d'utilité, couverture d'intervalle et unité de coût.
+4. Le cycle probabiliste propose des variantes bornées, actualise le contexte et respecte budgets, ressources, critères d'arrêt et autorité Scheduler. Aucun spécialiste, LLM, SDF ou boucle probabiliste ne s'auto-autorise.
+5. Les composants producteurs agrègent leurs observations et ne publient que les changements pertinents ; les événements bruts ne saturent pas Scheduler.
+6. **Traçage Python futur :** KernelTelemetry/eBPF reste l'observation du cycle de vie et de la filiation des processus OS. Le traçage fin Python est distinct, sélectif, opt-in et activé explicitement par composant. Aucun hook global permanent (`sys.settrace`, `sys.setprofile`), aucune collecte exhaustive des objets/références/mutations/valeurs. Budgets CPU/mémoire/volume, rétention limitée, filtres sensibles et corrélation component/execution/task/attempt/process. Les valeurs métier, secrets et données personnelles ne sont jamais capturés implicitement ; les identifiants d'objets ne sont pas durables. Cette capacité reste **prévue mais non activée** tant que contrat, implémentation et validation dédiés n'existent pas.
+7. Valider chaque tranche avec Ruff, Pyright et tests unitaires des contrats/règles touchés ; tests cellulaires des destinataires, corrélations, DataHandle, memfd, propriété, duplication, ACK, libération, erreurs et annulations ; tests d'intégration des composants propriétaires et de la composition réelle Scheduler B.
+8. Tester idempotence/reprise et vérifier les readbacks PostgreSQL, Qdrant et GitHub selon les autorités concernées. Valider OpenRC sur les backends réellement configurés.
+9. Mettre à jour roadmap, documents d'architecture et Code Rules dans les unités concernées.
 
-## 5.6 — Laboratoires, processus et résultats observables
-
-1. Déclarer par les contrats cellulaires les capacités, versions, prérequis, dépendances, limites et disponibilités de chaque laboratoire.
-2. Distinguer une déclaration de capacité, un probe, un backend configuré et une exécution réelle. Aucun laboratoire n'est opérationnel tant qu'une exécution réelle représentative n'a pas été prouvée.
-3. Les composants Laboratoire reçoivent commandes et corrélations par CELL_MESSAGE ; entrées et artefacts volumineux passent par DataHandle/memfd selon le besoin.
-4. Les processus externes sont lancés par leur composant propriétaire (notamment LocalProcess lorsqu'il est l'exécuteur désigné), et non par un composant appelant qui contourne la frontière.
-5. Capturer stdout/stderr, code de sortie, signaux, temps, ressources, fichiers/références de résultats et erreurs dans des objets Python typés. Les sorties sont bornées et associées à component_ref, execution_ref, task_ref, attempt_ref et process_ref lorsque disponibles.
-6. KernelTelemetry observe fork/exec/exit et la filiation PID/PPID ; il ne remplace ni les résultats métier capturés, ni le futur traçage d'objets Python.
-7. Les résultats légers peuvent rester dans des objets/enveloppes typés ; les contenus volumineux utilisent DataHandle/memfd si le raccord le justifie. L'utilisation de memfd pour un nouveau composant est décidée sur le besoin réel.
-8. Tester ACK, annulation, expiration, timeouts, nettoyage, libération, erreurs et checkpoints/reprises lorsqu'ils sont supportés par le backend.
-9. Configurer et prouver les solveurs réels des laboratoires (mathématiques, physique, mécanique, dessin/CAD, vidéo, rendu, musique, schémas et autres domaines retenus) sans simuler une exécution avec un probe.
-
-Sortie attendue : une tâche admise est réellement exécutée par un laboratoire configuré ; ses sorties et résultats sont capturés dans les objets Python, corrélés et retournés au Scheduler par les contrats cellulaires.
-
-## 5.7 — Raccordements PostgreSQL, OpenVINO/E5 et Qdrant
-
-### PostgreSQL
-
-1. Conserver PostgreSQL comme autorité canonique et composant autonome. Les autres composants l'adressent par les opérations métier allowlistées via CELL_MESSAGE.
-2. Les enveloppes portent opération, références, corrélation et métadonnées ; les contenus/résultats volumineux utilisent DataHandle/memfd.
-3. Le composant PostgreSQL garde seul connexions, transactions, stores et fermeture. Aucun SQL arbitraire, connexion DB-API ou transaction distribuée ne traverse le bus.
-4. Persister les entrées, décisions, tentatives, résultats, preuves, expériences, qualifications, mémoires et reçus avec provenance, versions et digests.
-5. Toute lecture réhydrate des objets typés et revalide leur schéma, leurs relations, leur statut, leur portée et leurs permissions.
-
-### OpenVINO Runtime, E5 et GenAI
-
-1. Raccorder OpenVINO au moyen de son composant/interface cellulaire et des DataHandle/memfd prévus pour les entrées et sorties de données.
-2. Séparer strictement les profils E5 d'embedding et les profils génératifs OpenVINO GenAI. E5 encode query/passages ; le LLM génère et analyse.
-3. Versionner modèle, révision, tokenizer, prétraitement, pooling, dimension, normalisation, préfixes, limites de séquence, paramètres de génération, budgets, timeouts et provenance.
-4. Chaque spécialiste possède plusieurs instances/profils E5 indépendants : concepts, méthodes, evidence, expériences, problèmes et évaluation. Les profils ont identités, rôles, versions et filtres d'accès propres.
-5. Ne jamais comparer directement des scores issus d'espaces incompatibles ; la dimension identique ne suffit pas. Recherches inter-spécialistes soumises à autorisation explicite.
-6. L'inférence réelle doit être vérifiée par chargement et exécution d'un modèle configuré. Un contrat ou un adapter ne prouve pas que le backend est actif.
-
-### Qdrant et projection sémantique
-
-1. Raccorder Qdrant comme composant de service par CELL_MESSAGE et DataHandle/memfd pour les vecteurs et payloads nécessaires.
-2. PostgreSQL conserve le contenu canonique et l'état de projection ; Qdrant reste reconstructible.
-3. La projection est idempotente, versionnée, asynchrone et rejouable. Son échec ne détruit pas une transaction métier déjà validée.
-4. Les payloads portent sql_ref, specialist_ref, memory_profile_ref, memory_type, embedding_space_ref, model_id, embedding_version, content_hash et provenance.
-5. Les contenus provisoires sont explicitement isolés, marqués et soumis à une durée de vie/nettoyage ; leur présence dans Qdrant ne vaut jamais validation.
-6. Le rappel peut interroger Qdrant en premier ; le composant demandeur réhydrate ensuite les références nécessaires depuis PostgreSQL et vérifie permissions, provenance, versions, validité et fraîcheur.
-7. Les filtres Qdrant sont des filtres de recherche, jamais une frontière de sécurité. Les contrôles d'accès sont appliqués par l'autorité SQL/composant avant restitution.
-8. Les mesures brutes, lots Monte-Carlo, compteurs, événements cellulaires et états volatils ne sont pas vectorisés en masse. Seules les descriptions, hypothèses, méthodes, interprétations, synthèses et résultats textuels sélectionnés le sont.
-
-Sortie attendue : un spécialiste encode, mémorise et retrouve ses contenus au moyen de ses profils E5 indépendants ; Qdrant retourne des références, PostgreSQL réhydrate et valide les contenus, et les deux raccordements utilisent les interfaces cellulaires/memfd prévues.
-
-## 5.8 — Évaluation scientifique, évolution et mémoire
-
-1. Distinguer observation, résultat, hypothèse, expérience, interprétation et connaissance validée. Conserver contradictions, réfutations, incertitudes et preuves.
-2. Les évaluations restent multidimensionnelles : validité scientifique, faisabilité, pertinence, ressources, coût/temps, confiance, risques et incertitudes. Ne pas écraser ces dimensions dans un score opaque.
-3. Les LLM peuvent proposer classement, enrichissements, concepts, méthodes, synthèses et jeux de tests ; ils ne valident pas seuls une preuve et ne modifient pas directement les poids E5 en production.
-4. Enregistrer les propositions d'enrichissement avec sources, modèle/version, protocole, limites et statut de validation.
-5. Distinguer enrichissement de mémoire et entraînement E5. Un entraînement exige corpus autorisé/dédupliqué, paires positives/négatives, négatifs difficiles, jeux d'évaluation indépendants par profil, métriques, comparaison au modèle de référence, versionnement et déploiement réversible.
-6. Une mémoire spécialiste conserve expériences, succès, échecs et leçons ; elle n'est pas un stockage permanent de toutes les sorties brutes.
-7. La mémoire personnelle du spécialiste, les contextes projet/laboratoire et la mémoire collective validée restent séparés par des règles d'accès PostgreSQL. Aucun accès inter-spécialiste implicite.
-
-Sortie attendue : les connaissances candidates sont traçables et évaluées ; les promotions en mémoire validée et les changements de modèle sont contrôlés, réversibles et reproductibles.
-
-## 5.9 — Rafraîchissement, recherche probabiliste et reprise
-
-1. Relier le rafraîchissement continu du contexte aux tâches Scheduler en cours, sans faire du SDF un superviseur permanent.
-2. Définir quelles modifications de contexte invalident, actualisent ou laissent inchangés les calculs en cours ; conserver versions et provenance des entrées réellement consommées.
-3. Persister checkpoints, paramètres, graines, résultats intermédiaires utiles et états de reprise des solveurs qui les supportent.
-4. Le cycle probabiliste propose des variantes bornées, actualise le contexte, compare des évaluations compatibles et respecte budgets, ressources, critères d'arrêt et autorité Scheduler.
-5. Les évaluations comparées partagent une calibration, un contrat d'utilité, une couverture d'intervalle et une unité de coût ; aucune comparaison incohérente de scores ou d'unités.
-6. Le Scheduler décide de continuer, réorienter, suspendre, reprendre ou annuler ; aucune boucle probabiliste, aucun spécialiste et aucun LLM ne s'auto-autorise.
-7. Les événements bruts ne saturent pas Scheduler : les composants producteurs accumulent/agrègent leurs observations et ne publient que les changements pertinents, selon budgets et règles de rétention.
-
-Sortie attendue : une recherche peut évoluer avec son contexte, reprendre après interruption et conserver une provenance complète des variantes, calculs, décisions et résultats.
-
-## 5.10 — Traçage Python fin (prévu, non activé)
-
-Cette capacité reste hors du chemin critique des tranches précédentes et ne doit pas être activée pendant leur développement.
-
-- KernelTelemetry/eBPF reste l'observation du cycle de vie et de la filiation des processus OS.
-- Le traçage fin Python est une capacité distincte, future, sélective et opt-in, activée explicitement par composant.
-- Aucun hook global permanent (sys.settrace, sys.setprofile) et aucune collecte exhaustive des objets, références, mutations ou valeurs.
-- Budgets CPU/mémoire/volume, rétention limitée, filtres de données sensibles et corrélation component/execution/task/attempt/process.
-- Les valeurs métier, secrets et données personnelles ne sont jamais capturés implicitement ; les identifiants d'objets Python ne sont pas des identités durables.
-- Tant que contrat, implémentation et validation dédiés n'existent pas, la capacité reste inactive.
-
-## 5.11 — Validation et clôture globale du point 5
-
-Chaque tranche est validée avant la suivante :
-1. Ruff, Pyright et tests unitaires des contrats/règles touchés.
-2. Tests cellulaires des destinataires, corrélations, DataHandle, memfd, propriété, duplication, ACK, libération, erreurs et annulations selon le chemin concerné.
-3. Tests d'intégration des composants propriétaires et de la composition réelle Scheduler B.
-4. Tests de reprise/idempotence et vérification des readbacks PostgreSQL, Qdrant ou GitHub selon les autorités concernées.
-5. Validation opérationnelle OpenRC sur les backends réellement configurés.
-6. Mise à jour de doc/ROADMAP.md, des documents d'architecture et de Code Rules dans la même unité de travail.
-
-Le point 5 ne sera clos que lorsque le parcours complet est démontré : demande reçue, entrée durable, proposition consultative, décision Scheduler, admission, exécution réelle, capture des sorties, persistance, rappel sémantique, réhydratation, évaluation et reprise. Les contrats, adapters, probes, configurations et tests isolés ne suffisent pas.
+**Critère de clôture du point 5 :** le parcours complet est démontré : demande reçue, entrée durable, proposition consultative, décision Scheduler, admission, exécution réelle, capture des sorties, persistance, rappel sémantique, réhydratation, évaluation, actualisation du contexte et reprise. Les contrats, adapters, probes, configurations et tests isolés ne suffisent pas.
 
 ## Prochaine unité de développement
 
-La prochaine unité est 5.1 — factoriser les modèles de composants par familles. La migration des publishers GitExchange vers LocalProcess devient l'étape 5.2 : server_context, puis orientation Copilot, création d'Issue de réponse et publications d'artefacts. Cette unité doit conserver les validations métier existantes et ne migrer que des opérations concrètes et allowlistées. La validation locale précédente (Ruff et 53 tests) couvre le lot de lecture REST et de mise à jour de corps d'Issue, pas les publishers restant à migrer.
+La prochaine unité est **5.1 — modèles de composants et factorisation** : commencer par l'inventaire du code et des contrats réels, cartographier les familles, puis proposer les noyaux communs minimaux avant toute refactorisation. La migration des publishers GitExchange/LocalProcess et la durabilisation SQL viennent ensuite dans 5.2. La validation précédente (Ruff et 53 tests ciblés) couvre le lot de lecture REST et de mise à jour du corps d'Issue, pas les publishers restant à migrer.
