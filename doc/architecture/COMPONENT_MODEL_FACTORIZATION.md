@@ -351,3 +351,33 @@ Le point à vérifier maintenant n'est donc pas « comment ajouter un moteur d'e
 La voie d'intégration la plus légère à évaluer est le délégué existant de `SCHEDULER_ROUTE_REQUEST` : une requête autorisée peut déclencher un tick borné dans le contexte du Scheduler B déjà actif, en réutilisant claim, admission, launch ticket, lifecycle, execution et continuation. Cela doit rester un seul chemin d'exécution ; aucun poller ou deuxième event loop n'est requis. Il reste à vérifier la politique d'admission, les effets de réentrance et les garanties de commit/reprise avant d'en faire la décision d'implémentation.
 
 Ne pas créer de nouvelles classes qui doublonnent `SchedulerTaskAdmissionPlanner`, `SchedulerHandlerInstanceLifecycleService`, `SchedulerHandlerExecutionService`, le command claim ou le continuation store. Ne pas déplacer leur autorité dans le step runner : celui-ci doit seulement assembler les opérations existantes et fournir les handlers métier du catalogue.
+
+
+### Audit final du binding installé et de la configuration du runner
+
+La fabrique r16-r65 est identifiée : `context.github_research_love_transactional_step_runner_0287:build_github_research_love_transactional_step_runner`. Elle instancie `GitHubResearchLoveTransactionalStepRunner`, qui réutilise explicitement :
+- `SchedulerTaskLaunchPreparationService` ;
+- `SchedulerHandlerInstanceLifecycleService` ;
+- `SchedulerHandlerExecutionService` ;
+- les transactions SQL de lancement r31 et de clôture r33 injectées par la fondation ;
+- le store de continuation et un fournisseur typé `GitHubResearchLoveReadyTaskExecutionInputProvider`.
+
+Le runner vérifie que le snapshot appartient au Scheduler attendu, que la tâche est `READY`, que le candidat réhydraté correspond à la tâche durable, puis exécute lancement → création/armement → exécution bornée → commit terminal. Il ne choisit pas de tâche, de handler ou de plan d'admission. La règle r16-r66-r1 interdit explicitement d'ajouter un routeur à cette frontière.
+
+**Le fournisseur d'entrée du runner n'est pas fourni par la fabrique r16-r65.** Il doit être fourni par la fabrique r16-r63 des composants d'exécution. Or `config/github_research_love_externally_managed_durable_ports.example.env` laisse `AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_EXECUTION_COMPONENT_FACTORY` vide et le commentaire indique que ce raccord reste à faire. Aucune fabrique concrète de ce contrat n'a été identifiée dans le dépôt. La fabrique de runner existe ; la chaîne complète de réhydratation des quatre providers et de la tâche READY n'est donc pas configurée/démontrée.
+
+Le binding r16-r60 appelle toujours `build_love_externally_managed_installed_backend_foundation()` sans recevoir de Scheduler. La fondation construit elle-même un nouveau noyau par `_build_scheduler_stack()`, puis ouvre ses ressources PostgreSQL, OpenVINO et Qdrant. Le CLI Love démarre ensuite le service externe-managed sur ce Scheduler. En parallèle, le CLI autonome démarre le Scheduler B via `build_autonomous_scheduler()`. Ce sont deux compositions et deux processus de service distincts ; elles ne doivent pas être lancées ensemble comme si elles partageaient le même Scheduler.
+
+La contradiction n'est donc plus seulement documentaire :
+- r16-r58 exige le Scheduler canonique injecté et interdit toute construction de queue/Dispatcher/EventBus/Scheduler dans la composition ;
+- r16-r59 demande à la fondation de construire ce noyau ;
+- r16-r60 appelle effectivement cette fondation sans injection ;
+- r16-r63/r64/r65 réutilisent les ressources et transactions possédées par cette fondation.
+
+### Décision avant changement runtime
+
+Ne pas modifier uniquement la signature de la fondation pour lui passer un Scheduler : cela éliminerait le Scheduler parallèle, mais ne raccorderait pas pour autant ses ressources backend et transactions au chemin cellulaire de Scheduler B, et risquerait de conserver des clients directs PostgreSQL/Qdrant/OpenVINO en doublon.
+
+La correction doit se faire au niveau de la composition canonique : Scheduler B doit être propriétaire du noyau et des composants backend ; la composition Love doit recevoir les ports cellulaires et les transactions autorisées issus de cette composition, sans ouvrir de backend concurrent. Il faut ensuite implémenter la fabrique r16-r63 manquante pour les quatre providers et la réhydratation READY, en réutilisant le runner r16-r65. Le tick borné devra être déclenché par un événement du Scheduler B ou son cycle de vie existant, sans service OpenRC parallèle, sans seconde boucle, sans seconde queue et sans nouveau routeur après sélection.
+
+Aucun changement runtime n'est justifié tant que l'assemblage concret des ports cellulaires et des transactions SQL de Scheduler B n'est pas spécifié et couvert par un test de composition. Cette étape précède la migration des appels directs E5/Qdrant et les dispatchs cellulaires vers les spécialistes.
