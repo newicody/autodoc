@@ -9,6 +9,7 @@ from contracts.local_process import (
     LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
     LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
     LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION,
+    LOCAL_PROCESS_GITHUB_COPILOT_ORIENTATION_PUBLISH_OPERATION,
     LocalProcessRequest,
 )
 
@@ -121,4 +122,20 @@ def test_local_process_builds_fixed_server_context_publisher_command(tmp_path) -
     assert command[command.index("--cycle-ordinal") + 1] == "3"
     assert "--initial-envelope" in command
     assert "--component-snapshots" in command
+    assert "shell" not in command
+
+def test_local_process_builds_fixed_copilot_orientation_publisher_command(tmp_path) -> None:
+    component = LocalProcessComponent(repository="newicody/projects")
+    request = LocalProcessRequest(
+        operation=LOCAL_PROCESS_GITHUB_COPILOT_ORIENTATION_PUBLISH_OPERATION,
+        branch="main",
+        candidate_envelope={"issue_number": 12, "orientation": {"summary": "research"}},
+    )
+    command = component._build_command(request, str(tmp_path))
+    assert command[1].endswith("tools/publish_git_exchange_copilot_orientation.py")
+    assert command[command.index("--repository") + 1] == "newicody/projects"
+    assert command[command.index("--branch") + 1] == "main"
+    assert command[command.index("--candidate-envelope") + 1].endswith(
+        "copilot-orientation-candidate.json"
+    )
     assert "shell" not in command
