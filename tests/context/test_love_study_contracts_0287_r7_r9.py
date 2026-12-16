@@ -82,6 +82,18 @@ def test_request_keeps_authority_and_defers_global_synthesis() -> None:
     }
 
 
+def test_love_study_request_roundtrips_and_revalidates_authority() -> None:
+    request = _request()
+    restored = LoveStudyRequest.from_mapping(request.to_mapping())
+
+    assert restored == request
+
+    tampered = request.to_mapping()
+    tampered["global_synthesis_created"] = True
+    with pytest.raises(LoveStudyContractError, match="global_synthesis_created"):
+        LoveStudyRequest.from_mapping(tampered)
+
+
 def test_prototype_declares_disabled_native_laboratory_and_two_specialists() -> None:
     prototype = build_love_study_prototype_definition()
     payload = prototype.to_mapping()
