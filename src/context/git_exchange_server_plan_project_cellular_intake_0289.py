@@ -192,9 +192,16 @@ class GitExchangeServerPlanProjectCellularIntake:
                 "canonical orientation does not bind the exact server_context"
             )
         result_issue_ref = artifact.get("result_issue_ref")
-        if not isinstance(result_issue_ref, str):
+        if not isinstance(result_issue_ref, str) or not result_issue_ref.strip():
             raise GitExchangeServerPlanCellularIntakeError(
-                "server_context must identify its server response Issue"
+                "canonical Copilot orientation has no server response Issue: "
+                f"path={artifact.get('artifact_path')!r}, "
+                f"root_issue_ref={artifact.get('root_issue_ref')!r}, "
+                f"source_issue_ref={artifact.get('source_issue_ref')!r}, "
+                f"result_issue_ref={result_issue_ref!r} "
+                f"(type={type(result_issue_ref).__name__}), "
+                f"server_context_result_issue_ref="
+                f"{server_context.get('result_issue_ref')!r}"
             )
         source_number = int(str(artifact["source_issue_ref"]).rsplit("/", 1)[-1])
         result_number = int(result_issue_ref.rsplit("/", 1)[-1])
