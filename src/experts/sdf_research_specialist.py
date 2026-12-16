@@ -153,14 +153,17 @@ class SDFResearchSpecialist:
         *,
         gateway: SDFResearchGateway,
         clock: Callable[[], str],
+        scientist: ResearchScientist,
     ) -> None:
+        if not isinstance(scientist, ResearchScientist):
+            raise TypeError("scientist must be a durable ResearchScientist identity")
+        if scientist.scientist_ref != SDF_SCIENTIST_REF:
+            raise SDFResearchSpecialistError(
+                f"scientist identity must be {SDF_SCIENTIST_REF}"
+            )
         self._gateway = gateway
         self._clock = clock
-        self._scientist = ResearchScientist(
-            scientist_ref=SDF_SCIENTIST_REF,
-            display_name="SDF",
-            created_at=clock(),
-        )
+        self._scientist = scientist
 
     @property
     def scientist(self) -> ResearchScientist:
@@ -315,7 +318,7 @@ class SDFResearchSpecialist:
                 stop_reason = "model_budget"
                 break
             if tool_calls_used >= budget.max_tool_calls and queue:
-                stop_reason = "model_budget"
+                stop_reason = "tool_budget"
                 break
 
         if queue and stop_reason == "frontier_exhausted":
