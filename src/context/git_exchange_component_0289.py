@@ -34,6 +34,7 @@ from contracts.local_process import (
     LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
     LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
     LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION,
+    LOCAL_PROCESS_GITHUB_COPILOT_ORIENTATION_PUBLISH_OPERATION,
     LocalProcessRequest,
 )
 
@@ -99,6 +100,7 @@ class GitExchangeComponent(Component):
             run_process=run_process,
             github_api_json=self._github_api_json,
             publish_server_context=self._publish_server_context_cellular,
+            publish_orientation_candidate=self._publish_orientation_candidate_cellular,
         )
         self.server_plan_lineage_resolver = GitHubIssueProjectGraphQLLineageResolver(
             repository=repository,
@@ -268,6 +270,18 @@ class GitExchangeComponent(Component):
             branch=self.branch,
             initial_envelope=initial_envelope,
             component_snapshots=component_snapshots,
+        )
+        return self._request_local_process(request)
+
+    def _publish_orientation_candidate_cellular(
+        self,
+        candidate: Mapping[str, Any],
+    ) -> Mapping[str, Any]:
+        """Delegate orientation verification/publication to the LocalProcess child."""
+        request = LocalProcessRequest(
+            operation=LOCAL_PROCESS_GITHUB_COPILOT_ORIENTATION_PUBLISH_OPERATION,
+            branch=self.branch,
+            candidate_envelope=candidate,
         )
         return self._request_local_process(request)
 
