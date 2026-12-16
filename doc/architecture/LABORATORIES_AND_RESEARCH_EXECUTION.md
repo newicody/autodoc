@@ -305,6 +305,29 @@ artefacts historiques sous leur chemin source actuel.
 
 Une même recherche peut mobiliser plusieurs laboratoires et un spécialiste peut être compatible avec plusieurs laboratoires. Le transfert d'un spécialiste ou d'une demande conserve les références de recherche, conversation, visite parente, contexte, évidences et route de retour.
 
+### 1.1 Modèle commun des spécialistes et rôle du SDF
+
+Un spécialiste est un ResearchScientist portable. Son identité, ses aptitudes, ses connaissances et son expérience ne sont pas la propriété d'un laboratoire. Une LaboratoryVisitRequest représente une intervention bornée dans un laboratoire donné ; elle lie la mission, le contexte, les preuves et les contraintes locales sans déplacer l'identité du scientifique. La qualification reste spécifique au triplet scientifique / laboratoire / tâche et au contexte évalué. Elle ne vaut pas autorisation d'exécution.
+
+Le modèle commun réutilisé par tous les spécialistes comprend :
+- ResearchScientist pour l'identité durable ;
+- ResearchScientistCapability, ResearchScientistComponentAptitude, ResearchScientistKnowledge et ResearchScientistExperience pour les capacités, aptitudes, connaissances et expériences sourcées ;
+- ResearchScientistQualificationRequest et ResearchScientistQualificationAssessment pour la qualification à la demande ;
+- LaboratoryVisitRequest pour une intervention locale ;
+- SpecialistTaskPlan pour les propositions de travail structurées ;
+- SpecialistLaboratoryMessageV2 et les contrats de transfert pour les échanges et la coopération ;
+- ResearchSpecialistSchedulerGraphProjection pour convertir les plans en un seul graphe du Scheduler.
+
+Le SDF est le premier spécialiste construit sur ce modèle. Il ne possède aucun laboratoire. Sa mission unique est le cadrage initial d'un nouveau processus de recherche : recevoir la proposition Copilot et le contexte serveur, consulter les capacités et avis des laboratoires/spécialistes pertinents, comparer les évaluations, produire plusieurs variantes si nécessaire, améliorer le plan par exploration récursive bornée, puis retourner un plan consolidé.
+
+Le SDF peut solliciter plusieurs modèles d'IA, des méthodes scientifiques, des outils logiciels, des recherches arborescentes, des simulations Monte-Carlo et des optimisations multiobjectifs. Le choix de méthode dépend du problème et du budget explicite ; aucun modèle ou logiciel n'est supposé installé ni disponible sans vérification. Les évaluations conservent leurs dimensions, preuves, provenance, méthode, date, confiance et incertitudes. Les scores ne sont pas fusionnés en une valeur opaque et un avis généré ne se présente pas comme une validation expérimentale.
+
+Le plan consolidé contient les variantes considérées, la solution retenue ou les alternatives non dominées, les lots de travail, leurs dépendances, les laboratoires et spécialistes candidats, les capacités et qualifications à vérifier, les ressources/budgets estimés, les livrables, les critères de réussite, les risques et les inconnues. Ce plan reste consultatif : le SDF ne réserve pas de ressources, ne crée pas de tâche exécutable et ne lance aucun logiciel.
+
+Le SDF intervient uniquement au début du processus. Il n'est pas un superviseur permanent et ne doit pas être ajouté à chaque boucle de résultats. Les autres spécialistes reprennent le modèle commun de coopération, consultation et évaluation, mais leur mission est propre à leur domaine et leur intervention dépend des tâches et décisions du Scheduler.
+
+L'exploration récursive SDF avant admission est distincte de la boucle probabiliste de recherche alimentée par les résultats réels. Cette dernière continue après le départ du SDF via ResearchProbabilityAssessment, ResearchPortfolioPolicy et SchedulerTaskAdmissionPlanner ; Scheduler B demeure l'unique autorité d'admission, de réservation, de lancement et de continuation.
+
 ## 2. Contrats et code déjà présents
 
 Le dépôt possède déjà plusieurs briques qu'il faut réutiliser :
