@@ -1395,3 +1395,16 @@ Les opérations GitHub exécutées par `component:local-process` doivent rester 
 - SCM_RIGHTS et le transfert réel d'un FD entre processus sont facultatifs. Un raccord memfd ne suppose pas systématiquement le partage direct de FD ; copie bornée ou lecture par référence restent des options contrôlées.
 - Ne pas présenter la disponibilité d'un mécanisme comme la preuve qu'il est activé dans la composition runtime. Toute affirmation de transfert interprocessus doit être couverte par un test ou une preuve opérationnelle.
 - Les processus restent possédés par leur composant lanceur, rattachés à son cycle de vie, à ses budgets de ressources et à la corrélation d'origine. Les cgroups restent attachés aux composants, jamais aux tâches, tentatives ou PID.
+
+
+## Règle — modèles de composants et sérialisation minimale
+
+- Factoriser les composants par familles de comportement uniquement lorsque le code démontre un noyau commun réel. Les familles peuvent avoir des contrats et extensions différents ; aucune classe, enveloppe ou hiérarchie universelle n'est imposée.
+- Réduire les objets intermédiaires, les conversions et les sérialisations répétées. Conserver un contrat canonique typé/versionné à la frontière cellulaire et transporter les gros contenus par références DataHandle/memfd lorsque le raccord le prévoit.
+- Ne pas confondre commande, capacité, état, résultat métier, artefact et observation : conserver des types distincts lorsque leurs sémantiques diffèrent.
+- Réutiliser Scheduler B, Registry, ComponentProxy, EventBus/CELL_MESSAGE, ComponentCellAccess et les accès DataHandle/memfd existants. Ne créer aucune couche parallèle pour factoriser le code.
+- Toute factorisation doit préserver provenance, corrélation, permissions, cycle de vie, idempotence, validation de schéma et compatibilité des contrats versionnés. Mesurer le bénéfice en objets/conversions, copies, taille des enveloppes et complexité de maintenance.
+
+## Règle — raccord obligatoire PostgreSQL, Qdrant et OpenVINO/E5
+
+PostgreSQL, Qdrant et OpenVINO/E5 doivent être intégrés à Scheduler B par les interfaces cellulaires existantes. Scheduler B conserve l'orchestration et l'autorité d'admission ; EventBus/CELL_MESSAGE transporte commandes, événements, références, corrélations et ACK ; DataHandle/memfd transporte les données et blocs nécessaires (contenus SQL/artefacts, vecteurs et payloads Qdrant, entrées/sorties d'inférence OpenVINO/E5). Aucun accès direct parallèle depuis les composants consommateurs, aucun client injecté qui contourne le chemin cellulaire et aucune copie volumineuse dans l'enveloppe JSON. Le raccord réel doit être vérifié dans la composition Scheduler et par des tests de transfert, de propriété/libération des handles, d'erreur et d'annulation.
