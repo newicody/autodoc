@@ -3160,6 +3160,16 @@ fonctionnels héritables sont propagés explicitement sans fusion d'identité.
    unique et références typées.
 2. Déclarer le composant local_process réutilisable dans la composition
    Scheduler B, enfant de GitExchange, sans lancer de processus au démarrage.
+**Progression :**
+- [x] Contrat pur ComponentPlacement / ComponentHierarchy et tests :
+  références typées, unicité, parent déclaré, parent unique, cycles et
+  attributs héritables limités à une liste explicite.
+- [ ] Raccordement du contrat à la composition Scheduler B (sans registre
+  parallèle), puis déclaration de GitExchange et de son enfant local_process.
+
+**Ordre de réalisation restant :**
+2. Déclarer le composant local_process réutilisable dans la composition
+   Scheduler B, enfant de GitExchange, sans lancer de processus au démarrage.
 3. Définir son protocole CELL_MESSAGE corrélé : commande autorisée,
    arguments séparés, environnement filtré, répertoire de travail, timeout,
    limites stdout/stderr, résultat, annulation et récolte du processus exact.
