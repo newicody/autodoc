@@ -324,13 +324,16 @@ La seconde boucle reste active après le départ du SDF et n'est ni remplacée n
 ### 06.3 Raccordements et ordre de réalisation
 
 1. Finaliser le modèle commun, les contrats d'entrée/sortie, l'identité durable et le profil de mission du SDF.
-2. Construire le premier SDF : réception de la proposition, collecte de contexte, consultations cellulaires, évaluations multidimensionnelles, exploration bornée de variantes et plan consolidé.
-3. Raccorder le retour du SDF au chemin d'autorisation et de commande durable, sans transformer une proposition en commande autorisée implicitement.
-4. Raccorder les plans de spécialistes à l'instance active du HandlerCatalog, projeter tous les plans dans un unique SchedulerTaskGraph et persister ce graphe via la continuation SQL canonique.
-5. Raccorder les providers de laboratoires aux handlers admis, vérifier les logiciels réellement installés, et assurer le cycle de vie des processus externes, les checkpoints et l'annulation.
-6. Raccorder les évaluations des laboratoires/spécialistes, leurs preuves et leur calibration à ResearchProbabilityAssessment et ResearchPortfolioPolicy.
-7. Raccorder les révisions de contexte aux tâches/tentatives réelles et intégrer les changements aux frontières sûres des calculs.
-8. Valider le parcours complet sur le Scheduler B installé, y compris multi-laboratoires, provenance, persistance, reprise et évolution probabiliste.
+2. Raccorder la capacité sémantique mutualisée : composant E5 exécuté par OpenVINO, profil d'embedding versionné (modèle, tokenizer, dimension 384, préfixes, normalisation), et appels cellulaires corrélés. Les laboratoires et spécialistes la sollicitent à la demande ; ils n'embarquent pas leur propre moteur.
+3. Raccorder Qdrant à cette capacité : index et collections explicitement versionnés, métadonnées de provenance et références SQL, séparation des contenus provisoires et validés, réconciliation/reconstruction depuis PostgreSQL. Une recherche vectorielle retrouve des candidats ; elle ne valide ni une connaissance ni une preuve.
+4. Raccorder la capacité générative : composant d'inférence LLM exécuté par OpenVINO GenAI lorsque le modèle est compatible, avec un profil distinct du profil E5. Le contrat porte le modèle et sa version, le tokenizer, les paramètres de génération, les limites de contexte/sortie, les budgets, le timeout, l'annulation et les métadonnées de provenance. Le backend réellement disponible doit être détecté/configuré ; aucun modèle ou service actif n'est présumé.
+5. Construire le premier SDF : réception de la proposition, collecte de contexte, rappel E5/Qdrant avec réhydratation SQL, consultations cellulaires, analyses LLM sourcées, évaluations multidimensionnelles, exploration bornée de variantes et plan consolidé. Une sortie LLM reste une proposition et ne vaut jamais résultat expérimental ni autorisation.
+6. Raccorder le retour du SDF au chemin d'autorisation et de commande durable, sans transformer une proposition en commande autorisée implicitement.
+7. Raccorder les plans de spécialistes à l'instance active du HandlerCatalog, projeter tous les plans dans un unique SchedulerTaskGraph et persister ce graphe via la continuation SQL canonique.
+8. Raccorder les providers de laboratoires aux handlers admis, vérifier les logiciels réellement installés, et assurer le cycle de vie des processus externes, les checkpoints et l'annulation.
+9. Raccorder les évaluations des laboratoires/spécialistes, leurs preuves et leur calibration à ResearchProbabilityAssessment et ResearchPortfolioPolicy.
+10. Raccorder les révisions de contexte aux tâches/tentatives réelles et intégrer les changements aux frontières sûres des calculs.
+11. Valider le parcours complet sur le Scheduler B installé, y compris disponibilité réelle des modèles, recherche/réhydratation, inférence, multi-laboratoires, provenance, persistance, reprise et évolution probabiliste.
 
 Neuf composants génériques de laboratoire sont maintenant enregistrés dans Scheduler B : mécanique analytique, physique, dessin technique, mathématiques, production de rendu, dessin/illustration, vidéo, schémas et musique. Chaque instance lit son profil ConfigObj dans config/laboratories/, expose ses capacités et sonde les logiciels déclarés. Ces composants restent des composants MissiPy ordinaires, derrière ComponentProxy, et répondent aux messages cellulaires via l'EventBus canonique. Les logiciels détectés ne sont pas automatiquement exécutés ; les providers de domaine devront être raccordés aux handlers et aux tâches admises par le Scheduler.
 
@@ -348,6 +351,16 @@ La fraîcheur requise dépend de la tâche. Une donnée persistée plus ancienne
 PostgreSQL demeure l'autorité des connaissances durables et validées. Qdrant fournit le rappel sémantique ; une recherche peut commencer par Qdrant et les éléments durables retenus sont réhydratés/vérifiés depuis SQL lorsque nécessaire. Pour les écritures, l'enregistrement SQL précède uniquement la projection durable des connaissances validées. Les entrées exploratoires provisoires doivent être isolées, explicitement qualifiées et bornées ; elles ne valent jamais validation. Le profil E5 canonique reste en 384 dimensions.
 
 E5/OpenVINO est exposé comme capacité mutualisée par son composant MissiPy ; les laboratoires, SALOME, les outils vidéo et les solveurs ne reçoivent pas chacun une copie du moteur et ne sont pas obligés de l'utiliser. Un composant opératoire expose ses capacités natives et peut solliciter le composant E5 lorsqu'une opération sémantique est utile. Les composants de traitement non textuel conservent leurs formats et algorithmes natifs : E5 n'est pas un encodeur vidéo, géométrique ou numérique universel. Toute extraction textuelle ou descriptive préalable relève du composant spécialisé qui connaît le format.
+
+La séparation des capacités IA est explicite :
+- **OpenVINO Runtime** est le moteur local d'exécution des modèles compatibles ; **OpenVINO GenAI** fournit les pipelines génératifs. Ce sont des runtimes, pas des modèles ni des autorités métier.
+- **E5** est le modèle d'embedding. Il transforme une requête ou un passage textuel en vecteur ; il ne rédige pas, ne raisonne pas et ne produit pas d'évaluation scientifique. Son profil est distinct et versionné.
+- **Qdrant** indexe les vecteurs et leurs métadonnées/références. PostgreSQL conserve les objets, textes, versions, preuves et décisions faisant autorité. Les résultats Qdrant sont réhydratés et vérifiés à partir des références durables ; une projection peut être reconstruite.
+- **Le LLM** est un modèle génératif sollicité pour interpréter le contexte, comparer des hypothèses, formuler des critiques, synthétiser des consultations et produire des plans candidats structurés. Il peut être choisi parmi plusieurs modèles configurés, mais chaque résultat doit identifier le modèle, sa version, les paramètres et le contexte utilisés.
+- Les profils embedding et generation partagent éventuellement le runtime OpenVINO mais ne partagent ni leurs contrats métier ni leurs paramètres. Un modèle génératif absent ou indisponible ne doit jamais être simulé par E5 ni par une réponse de sonde de capacité.
+- Les appels sont déclenchés et bornés sous l'autorité du Scheduler B. EventBus transporte les commandes/réponses/corrélations ; les contenus volumineux utilisent memfd/DataHandle. Le cycle de vie du modèle (chargement, disponibilité, concurrence, mémoire, délais, annulation et libération) est exposé par le composant propriétaire.
+- Les prompts, références de contexte, versions de modèles, paramètres, budgets, sorties, erreurs et évaluations sont traçables. Les données durables et preuves sont écrites dans PostgreSQL ; Qdrant n'est mis à jour qu'en projection selon les règles de validation. Une génération IA n'est ni une mesure de laboratoire, ni une preuve expérimentale, ni une autorisation d'exécution.
+
 
 **Résultat attendu :** un parcours initial Copilot → SDF → Scheduler B → laboratoires/spécialistes, puis une recherche durable, actualisable et adaptative, sans orchestrateur parallèle.
 ## 07. Résultats, preuves et synthèse
