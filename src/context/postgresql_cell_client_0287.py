@@ -9,8 +9,6 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Iterator, Mapping
-from dataclasses import fields, is_dataclass
-from enum import Enum
 from typing import Any, Protocol
 
 from contracts.data_handle import DataHandle
@@ -340,8 +338,8 @@ class PostgreSqlCellClient:
             "scheduler.continuation.promotion.commit",
             {
                 "schema": "missipy.scheduler.continuation_promotion_commit.v1",
-                "snapshot": _wire_value(snapshot),
-                "promotion": _wire_value(promotion),
+                "snapshot": encode_scheduler_snapshot(snapshot),
+                "promotion": encode_scheduler_promotion(promotion),
                 "committed_at": committed_at,
                 "actor_ref": actor_ref,
                 "cause_ref": cause_ref,
@@ -374,11 +372,11 @@ class PostgreSqlCellClient:
                 "schema": "missipy.scheduler.task_launch_commit_request.v1",
                 "scheduler_ref": scheduler_ref,
                 "admission_plan_digest": plan_digest,
-                "decision": _wire_value(decision),
-                "task_before": _wire_value(task_before),
-                "attempt_start": _wire_value(attempt_start),
-                "budget_mutation": _wire_value(budget_mutation),
-                "reservation": _wire_value(reservation),
+                "decision": encode_scheduler_admission_decision(decision),
+                "task_before": encode_scheduler_task(task_before),
+                "attempt_start": encode_scheduler_attempt_start(attempt_start),
+                "budget_mutation": encode_scheduler_budget_mutation(budget_mutation),
+                "reservation": encode_scheduler_reservation(reservation),
                 "handler_ref": handler_ref,
                 "committed_at": committed_at,
             },
@@ -440,13 +438,13 @@ class PostgreSqlCellClient:
                 "outcome_digest": getattr(outcome, "outcome_digest", ""),
                 "outcome_status": status,
                 "terminal_ref": terminal_ref,
-                "task_before": _wire_value(ticket.task_running),
-                "attempt_before": _wire_value(ticket.attempt),
-                "task_after": _wire_value(task_after),
-                "attempt_after": _wire_value(attempt_after),
-                "transition": _wire_value(transition),
-                "result": _wire_value(result_value),
-                "failure": _wire_value(failure_value),
+                "task_before": encode_scheduler_task(ticket.task_running),
+                "attempt_before": encode_scheduler_attempt(ticket.attempt),
+                "task_after": encode_scheduler_task(task_after),
+                "attempt_after": encode_scheduler_attempt(attempt_after),
+                "transition": encode_scheduler_transition(transition),
+                "result": (encode_scheduler_result(result_value) if result_value is not None else None),
+                "failure": (encode_scheduler_failure(failure_value) if failure_value is not None else None),
                 "interruption_kind": (
                     status if interruption is not None else ""
                 ),
@@ -482,26 +480,312 @@ class PostgreSqlCellClient:
             pass
 
 
-def _wire_value(value: object) -> object:
-    """Encode only typed dataclasses/enums and JSON scalar containers."""
-    if isinstance(value, Enum):
-        return value.value
-    if is_dataclass(value) and not isinstance(value, type):
-        return {
-            item.name: _wire_value(getattr(value, item.name))
-            for item in fields(value)
-        }
-    if isinstance(value, Mapping):
-        if any(not isinstance(key, str) for key in value):
-            raise TypeError("les clés d'un message PostgreSQL doivent être textuelles")
-        return {key: _wire_value(item) for key, item in value.items()}
-    if isinstance(value, (tuple, list)):
-        return [_wire_value(item) for item in value]
-    if value is None or isinstance(value, (str, int, float, bool)):
-        return value
-    raise TypeError(
-        f"type non sérialisable dans un message PostgreSQL: {type(value).__name__}"
-    )
+def encode_scheduler_task(task: SchedulerTask) -> dict[str, object]:
+    """Encode the versioned task contract using its declared fields only."""
+    if not isinstance(task, SchedulerTask):
+        raise TypeError("task doit être SchedulerTask")
+    return {
+        "task_ref": task.task_ref,
+        "command_ref": task.command_ref,
+        "task_kind_ref": task.task_kind_ref,
+        "capability_ref": task.capability_ref,
+        "contract_version": task.contract_version,
+        "state": task.state.value,
+        "state_version": task.state_version,
+        "initial_priority": task.initial_priority,
+        "effective_priority": task.effective_priority,
+        "max_attempts": task.max_attempts,
+        "attempt_count": task.attempt_count,
+        "created_at": task.created_at,
+        "updated_at": task.updated_at,
+        "parent_task_ref": task.parent_task_ref,
+        "dependencies": [
+            {"task_ref": item.task_ref, "kind": item.kind.value}
+            for item in task.dependencies
+        ],
+        "context_refs": list(task.context_refs),
+        "evidence_refs": list(task.evidence_refs),
+        "task_digest": task.task_digest,
+    }
+
+
+def encode_scheduler_transition(
+    transition: SchedulerTaskTransition,
+) -> dict[str, object]:
+    if not isinstance(transition, SchedulerTaskTransition):
+        raise TypeError("transition doit être SchedulerTaskTransition")
+    return {
+        "transition_ref": transition.transition_ref,
+        "task_ref": transition.task_ref,
+        "from_state": transition.from_state.value,
+        "to_state": transition.to_state.value,
+        "state_version": transition.state_version,
+        "occurred_at": transition.occurred_at,
+        "actor_ref": transition.actor_ref,
+        "cause_ref": transition.cause_ref,
+        "transition_digest": transition.transition_digest,
+    }
+
+
+def encode_scheduler_attempt(
+    attempt: SchedulerTaskAttempt,
+) -> dict[str, object]:
+    if not isinstance(attempt, SchedulerTaskAttempt):
+        raise TypeError("attempt doit être SchedulerTaskAttempt")
+    return {
+        "attempt_ref": attempt.attempt_ref,
+        "task_ref": attempt.task_ref,
+        "number": attempt.number,
+        "state": attempt.state.value,
+        "handler_ref": attempt.handler_ref,
+        "capability_ref": attempt.capability_ref,
+        "contract_version": attempt.contract_version,
+        "started_at": attempt.started_at,
+        "deadline_at": attempt.deadline_at,
+        "finished_at": attempt.finished_at,
+        "result_ref": attempt.result_ref,
+        "failure_ref": attempt.failure_ref,
+    }
+
+
+def encode_scheduler_graph(graph: SchedulerTaskGraph) -> dict[str, object]:
+    if not isinstance(graph, SchedulerTaskGraph):
+        raise TypeError("graph doit être SchedulerTaskGraph")
+    return {
+        "graph_ref": graph.graph_ref,
+        "command_ref": graph.command_ref,
+        "graph_version": graph.graph_version,
+        "created_at": graph.created_at,
+        "updated_at": graph.updated_at,
+        "tasks": [encode_scheduler_task(item) for item in graph.tasks],
+        "barriers": [
+            {
+                "barrier_ref": item.barrier_ref,
+                "target_task_ref": item.target_task_ref,
+                "member_task_refs": list(item.member_task_refs),
+                "kind": item.kind.value,
+            }
+            for item in graph.barriers
+        ],
+        "branch_gates": [
+            {
+                "gate_ref": item.gate_ref,
+                "target_task_ref": item.target_task_ref,
+                "mode": item.mode.value,
+                "rules": [
+                    {
+                        "source_task_ref": rule.source_task_ref,
+                        "condition": rule.condition.value,
+                    }
+                    for rule in item.rules
+                ],
+            }
+            for item in graph.branch_gates
+        ],
+        "graph_digest": graph.graph_digest,
+    }
+
+
+def encode_scheduler_snapshot(
+    snapshot: SchedulerDurableGraphSnapshot,
+) -> dict[str, object]:
+    if not isinstance(snapshot, SchedulerDurableGraphSnapshot):
+        raise TypeError("snapshot doit être SchedulerDurableGraphSnapshot")
+    return {
+        "command_ref": snapshot.command_ref,
+        "scheduler_ref": snapshot.scheduler_ref,
+        "durable_revision": snapshot.durable_revision,
+        "loaded_at": snapshot.loaded_at,
+        "graph": encode_scheduler_graph(snapshot.graph),
+        "source_transaction_ref": snapshot.source_transaction_ref,
+        "snapshot_digest": snapshot.snapshot_digest,
+    }
+
+
+def encode_scheduler_promotion(
+    promotion: SchedulerTaskGraphPromotion,
+) -> dict[str, object]:
+    if not isinstance(promotion, SchedulerTaskGraphPromotion):
+        raise TypeError("promotion doit être SchedulerTaskGraphPromotion")
+    return {
+        "graph": encode_scheduler_graph(promotion.graph),
+        "plan": {
+            "graph_ref": promotion.plan.graph_ref,
+            "graph_version": promotion.plan.graph_version,
+            "evaluations": [
+                {
+                    "task_ref": item.task_ref,
+                    "ready": item.ready,
+                    "dependency_blocked": item.dependency_blocked,
+                    "barrier_refs_blocking": list(item.barrier_refs_blocking),
+                    "branch_gate_refs_blocking": list(
+                        item.branch_gate_refs_blocking
+                    ),
+                }
+                for item in promotion.plan.evaluations
+            ],
+            "ready_task_refs": list(promotion.plan.ready_task_refs),
+            "plan_digest": promotion.plan.plan_digest,
+        },
+        "mutations": [
+            {
+                "task": encode_scheduler_task(item.task),
+                "transition": encode_scheduler_transition(item.transition),
+            }
+            for item in promotion.mutations
+        ],
+        "changed": promotion.changed,
+    }
+
+
+def encode_scheduler_reservation(
+    reservation: SchedulerResourceReservation,
+) -> dict[str, object]:
+    if not isinstance(reservation, SchedulerResourceReservation):
+        raise TypeError("reservation doit être SchedulerResourceReservation")
+    return {
+        "reservation_ref": reservation.reservation_ref,
+        "task_ref": reservation.task_ref,
+        "profile_ref": reservation.profile_ref,
+        "requirements": [
+            {
+                "resource_ref": item.resource_ref,
+                "amount": item.amount,
+                "exclusive": item.exclusive,
+            }
+            for item in reservation.requirements
+        ],
+        "reserved_at": reservation.reserved_at,
+        "expires_at": reservation.expires_at,
+        "reservation_digest": reservation.reservation_digest,
+    }
+
+
+def encode_scheduler_admission_decision(
+    decision: SchedulerTaskAdmissionDecision,
+) -> dict[str, object]:
+    if not isinstance(decision, SchedulerTaskAdmissionDecision):
+        raise TypeError("decision doit être SchedulerTaskAdmissionDecision")
+    return {
+        "task_ref": decision.task_ref,
+        "status": decision.status.value,
+        "reason": decision.reason.value,
+        "effective_priority": decision.effective_priority,
+        "attempt_deadline_at": decision.attempt_deadline_at,
+        "retry_not_before": decision.retry_not_before,
+        "reservation": (
+            encode_scheduler_reservation(decision.reservation)
+            if decision.reservation is not None
+            else None
+        ),
+        "research_assessment_ref": decision.research_assessment_ref,
+        "research_portfolio_plan_ref": decision.research_portfolio_plan_ref,
+    }
+
+
+def encode_scheduler_attempt_start(
+    start: SchedulerTaskAttemptStart,
+) -> dict[str, object]:
+    if not isinstance(start, SchedulerTaskAttemptStart):
+        raise TypeError("start doit être SchedulerTaskAttemptStart")
+    return {
+        "task": encode_scheduler_task(start.task),
+        "attempt": encode_scheduler_attempt(start.attempt),
+        "transition": encode_scheduler_transition(start.transition),
+    }
+
+
+def encode_scheduler_budget_mutation(
+    mutation: SchedulerCommandBudgetMutation,
+) -> dict[str, object]:
+    if not isinstance(mutation, SchedulerCommandBudgetMutation):
+        raise TypeError("mutation doit être SchedulerCommandBudgetMutation")
+    return {
+        "budget_ref": mutation.budget_ref,
+        "command_ref": mutation.command_ref,
+        "scheduler_steps_before": mutation.scheduler_steps_before,
+        "scheduler_steps_after": mutation.scheduler_steps_after,
+        "specialist_visits_before": mutation.specialist_visits_before,
+        "specialist_visits_after": mutation.specialist_visits_after,
+        "charge": {
+            "scheduler_steps": mutation.charge.scheduler_steps,
+            "specialist_visits": mutation.charge.specialist_visits,
+        },
+        "mutation_digest": mutation.mutation_digest,
+    }
+
+
+def encode_scheduler_result(result: SchedulerTaskResult) -> dict[str, object]:
+    if not isinstance(result, SchedulerTaskResult):
+        raise TypeError("result doit être SchedulerTaskResult")
+    return {
+        "result_ref": result.result_ref,
+        "task_ref": result.task_ref,
+        "attempt_ref": result.attempt_ref,
+        "result_type_ref": result.result_type_ref,
+        "completed_at": result.completed_at,
+        "evidence_refs": list(result.evidence_refs),
+        "result_digest": result.result_digest,
+    }
+
+
+def encode_scheduler_failure(failure: SchedulerTaskFailure) -> dict[str, object]:
+    if not isinstance(failure, SchedulerTaskFailure):
+        raise TypeError("failure doit être SchedulerTaskFailure")
+    return {
+        "failure_ref": failure.failure_ref,
+        "task_ref": failure.task_ref,
+        "attempt_ref": failure.attempt_ref,
+        "error_type": failure.error_type,
+        "message": failure.message,
+        "retryable": failure.retryable,
+        "failed_at": failure.failed_at,
+        "evidence_refs": list(failure.evidence_refs),
+        "failure_digest": failure.failure_digest,
+    }
+
+
+def encode_scheduler_launch_commit(
+    commit: SchedulerTaskLaunchCommit,
+) -> dict[str, object]:
+    if not isinstance(commit, SchedulerTaskLaunchCommit):
+        raise TypeError("commit doit être SchedulerTaskLaunchCommit")
+    return {
+        "schema": commit.schema,
+        "transaction_ref": commit.transaction_ref,
+        "scheduler_ref": commit.scheduler_ref,
+        "command_ref": commit.command_ref,
+        "task_ref": commit.task_ref,
+        "attempt_ref": commit.attempt_ref,
+        "reservation_ref": commit.reservation_ref,
+        "admission_plan_digest": commit.admission_plan_digest,
+        "task_state_version": commit.task_state_version,
+        "scheduler_steps_after": commit.scheduler_steps_after,
+        "specialist_visits_after": commit.specialist_visits_after,
+        "committed_at": commit.committed_at,
+        "commit_digest": commit.commit_digest,
+    }
+
+
+def encode_scheduler_execution_commit(
+    commit: SchedulerHandlerExecutionCommit,
+) -> dict[str, object]:
+    if not isinstance(commit, SchedulerHandlerExecutionCommit):
+        raise TypeError("commit doit être SchedulerHandlerExecutionCommit")
+    return {
+        "schema": commit.schema,
+        "transaction_ref": commit.transaction_ref,
+        "scheduler_ref": commit.scheduler_ref,
+        "command_ref": commit.command_ref,
+        "task_ref": commit.task_ref,
+        "attempt_ref": commit.attempt_ref,
+        "reservation_ref": commit.reservation_ref,
+        "outcome_ref": commit.outcome_ref,
+        "task_state": commit.task_state,
+        "task_state_version": commit.task_state_version,
+        "released_at": commit.released_at,
+        "commit_digest": commit.commit_digest,
+    }
 
 
 def _wire_mapping(value: object, label: str) -> dict[str, Any]:
