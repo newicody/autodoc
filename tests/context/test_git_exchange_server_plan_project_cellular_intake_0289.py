@@ -246,6 +246,44 @@ def _orientation_context():
     return initial, server_context, artifact
 
 
+def test_missing_server_result_issue_reports_canonical_artifact_identity():
+    _initial, server_context, artifact = _orientation_context()
+    invalid_context = dict(server_context)
+    invalid_context["result_issue_ref"] = None
+    invalid_context["lineage_proof"] = {
+        **server_context["lineage_proof"],
+        "result_parent": None,
+    }
+    invalid_artifact = dict(artifact)
+    invalid_artifact["result_issue_ref"] = None
+    invalid_artifact["lineage_proof"] = {
+        **artifact["lineage_proof"],
+        "result_parent": None,
+    }
+    intake = GitExchangeServerPlanProjectCellularIntake(
+        repository="newicody/projects",
+        scheduler=_Scheduler(),
+        lineage_resolver=_LineageResolver(),
+        receiver=lambda *_args, **_kwargs: None,
+    )
+    context = GitExchangeCopilotOrientationArtifactContext(
+        artifact=invalid_artifact,
+        server_context=invalid_context,
+        source_revision="git-commit:" + "b" * 40,
+    )
+
+    try:
+        asyncio.run(intake.accept_orientation(context))
+    except ValueError as exc:
+        message = str(exc)
+        assert "canonical Copilot orientation" in message
+        assert "copilot-orientation.json" in message
+        assert "result_issue_ref=None" in message
+        assert "server_context_result_issue_ref=None" in message
+    else:
+        raise AssertionError("orientation without a server response Issue must fail")
+
+
 def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_proposal():
     _initial, server_context, artifact = _orientation_context()
     scheduler = _Scheduler()
