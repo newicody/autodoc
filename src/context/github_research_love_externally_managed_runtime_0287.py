@@ -20,7 +20,7 @@ from typing import Any, Protocol
 
 from context.github_research_scheduler_command_claim_0287 import (
     RunningSchedulerView,
-    SchedulerCommandClaimStore,
+    SchedulerCommandClaimCellClient,
 )
 from context.server_scientific_framing_assessment_0287 import (
     build_server_scientific_framing_assessment,
@@ -413,7 +413,7 @@ class GitHubResearchLoveExternallyManagedRuntime:
     actor_ref: str
     cause_ref: str
     cycle_bound: SchedulerCanonicalCycleBound
-    command_store: SchedulerCommandClaimStore
+    command_store: SchedulerCommandClaimCellClient
     bootstrap: FullGroupedSchedulerBootstrapView
     cycle: SchedulerCanonicalBoundedCycle
     observation_sink: BufferedPersistentHandlerInformationSink
