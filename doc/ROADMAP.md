@@ -2752,9 +2752,12 @@ paquet externe n'est nécessaire.
 Une première preuve de la membrane Laboratoire est ajoutée dans
 `tests/context/test_configured_laboratory_component_proxy_0289.py` :
 deux `ComponentProxy` enregistrés au Scheduler échangent une requête/réponse
-via `ComponentCellAccess.request_cell()`, avec enveloppes memfd et libération
-du DataHandle de réponse. Cette preuve couvre le transport du composant
-Laboratoire configuré, pas l'exécution d'un solveur ni le raccord spécialiste.
+via `ComponentCellAccess.request_cell()`. Les enveloppes JSON de commande et
+de réponse sont transportées par memfd ; le proxy décode et libère le bloc
+d'enveloppe avant de rendre l'événement. Comme cette réponse ne transporte
+aucun bloc binaire métier, `response.data_handles == ()` est attendu après
+décodage. Cette preuve couvre le transport du composant Laboratoire configuré,
+pas l'exécution d'un solveur ni le raccord spécialiste.
 
 ### Résultat de l'audit initial — modèle Laboratoire/Spécialiste
 
@@ -2785,6 +2788,25 @@ l'enveloppe JSON, aucun accès par URI, aucun registre ou transport parallèle.
 La tranche documentaire est acquise ; l'audit exhaustif des appels directs et
 la migration runtime restent ouverts. Revue Code Rules : done,
 update_required=false, car les règles existantes couvrent déjà ces invariants.
+
+### Précision sur le transport de la première migration spécialiste
+
+L'enveloppe JSON de chaque CELL_MESSAGE est elle-même transportée dans le
+memfd géré par `ComponentProxyBase`. Les contenus volumineux (texte d'étude,
+pièces et résultats) utilisent des DataHandle binaires additionnels. Après
+décodage de l'enveloppe, `Event.data_handles` ne contient que ces blocs métier ;
+il peut donc être vide pour une réponse légère. Le composant consommateur
+valide les schémas, références, taille et digest, puis libère ou conserve les
+blocs selon la durée de vie convenue.
+
+Avant de remplacer le handler Love R10, il faut ajouter une réhydratation
+typée des mappings de visite, étude et tâche, ou un adaptateur contractuel
+équivalent qui les revalide intégralement. Le contenu d'étude reste hors du
+JSON lorsqu'il est volumineux. Le composant spécialiste ne résout pas lui-même
+les références SQL et ne reçoit aucun exécuteur injecté : un demandeur autorisé
+réhydrate les entrées via l'autorité PostgreSQL cellulaire, puis adresse le
+composant spécialiste. Le raccord de ce demandeur au Scheduler B et au
+laboratoire reste une étape d'intégration distincte.
 
 ## 5.1 — Modèle commun des spécialistes et intégration du SDF
 
