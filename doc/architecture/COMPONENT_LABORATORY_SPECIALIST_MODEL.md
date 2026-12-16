@@ -311,3 +311,6 @@ Statut : `specialist_component_boundary=implemented_not_composed`,
 
 
 **Intégrité memfd du spécialiste :** avant tout décodage ou traitement, le composant vérifie la taille annoncée et recalcule le SHA-256 du contenu lu pour le comparer au digest du DataHandle. Un écart provoque le rejet et la libération du bloc d'entrée.
+
+
+Le digest des DataHandle memfd suit le format canonique `sha256:<64 caractères hexadécimaux>` produit par `MemfdDataBlock`. Les composants consommateurs doivent comparer ce format complet, et les tests de frontière doivent utiliser les DataHandle produits par ce contrat plutôt qu'un digest hexadécimal simplifié.
