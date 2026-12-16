@@ -130,8 +130,8 @@ Le profil génératif LLM reste distinct du profil d'embedding E5. OpenVINO GenA
 
 1. Corriger la documentation normative et les diagrammes pour supprimer le modèle E5 mutualisé.
 2. Auditer les profils E5, adaptateurs, projections Qdrant, contrats de provenance et composition OpenRC existants ; distinguer readiness, implémentation et exécution réelle.
-3. Définir les contrats immuables d'identité/version de profil E5 et de routage vers le profil d'un spécialiste, en réutilisant les contrats d'inférence existants.
-4. Ajouter les tests de compatibilité des espaces vectoriels et d'isolation des profils, sans nouveau registre ou manager.
+3. Contrats d'identité/version de profil E5 et d'espace vectoriel : implémentés dans `src/contracts/specialist_e5_profile.py` avec tests dédiés ; le routage runtime reste à réaliser.
+4. Compléter les tests d'isolation des profils et de compatibilité des espaces, puis définir le contrat de cible Qdrant lié à l'espace vectoriel.
 5. Raccorder le chemin cellulaire PostgreSQL → profil E5 du spécialiste → Qdrant, avec memfd/DataHandle, reçus, idempotence, outbox/état de projection et reprise.
 6. Adapter en premier les spécialistes Love déjà présents, sans prétendre que leur backend lexical actuel est déjà E5.
 7. Ajouter le rappel spécialisé au SDF, puis aux spécialistes ultérieurs, avec réhydratation SQL et consultations autorisées.
