@@ -80,7 +80,7 @@ class LocalProcessRequest:
             if parsed.query and not re.fullmatch(r"[A-Za-z0-9_.~%=&:/+-]+", parsed.query):
                 raise LocalProcessContractError("GitHub REST endpoint query is invalid")
         elif self.operation == LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION:
-            if self.query or self.variables or self.endpoint is not None:
+            if self.query or self.variables or self.endpoint is not None or self.issue_cycle_ordinal is not None or self.branch is not None or self.initial_envelope is not None or self.component_snapshots:
                 raise LocalProcessContractError("Issue body updates cannot carry GraphQL or REST endpoint fields")
             if isinstance(self.issue_number, bool) or not isinstance(self.issue_number, int) or self.issue_number <= 0:
                 raise LocalProcessContractError("Issue body update requires a positive Issue number")
@@ -127,7 +127,7 @@ class LocalProcessRequest:
         object.__setattr__(self, "variables", MappingProxyType(normalized))
 
     def to_mapping(self) -> dict[str, Any]:
-        return {
+        value: dict[str, Any] = {
             "schema": self.schema,
             "operation": self.operation,
             "query": self.query,
@@ -135,11 +135,15 @@ class LocalProcessRequest:
             "endpoint": self.endpoint,
             "issue_number": self.issue_number,
             "body": self.body,
-            "issue_cycle_ordinal": self.issue_cycle_ordinal,
-            "branch": self.branch,
-            "initial_envelope": dict(self.initial_envelope) if self.initial_envelope is not None else None,
-            "component_snapshots": [dict(item) for item in self.component_snapshots],
         }
+        if self.operation == LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION:
+            value.update({
+                "issue_cycle_ordinal": self.issue_cycle_ordinal,
+                "branch": self.branch,
+                "initial_envelope": dict(self.initial_envelope or {}),
+                "component_snapshots": [dict(item) for item in self.component_snapshots],
+            })
+        return value
 
     @classmethod
     def from_mapping(cls, value: Mapping[str, Any]) -> LocalProcessRequest:
