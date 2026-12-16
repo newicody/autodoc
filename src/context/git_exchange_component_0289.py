@@ -3,9 +3,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import subprocess
 import threading
-from collections.abc import AsyncGenerator, Callable, Mapping
+from collections.abc import AsyncGenerator, Mapping
 from concurrent.futures import TimeoutError as FutureTimeoutError
 from typing import Any
 
@@ -54,7 +53,6 @@ class GitExchangeComponent(Component):
         repository: str,
         branch: str,
         interval_seconds: float = 30.0,
-        run_process: Callable[..., Any] = subprocess.run,
         project_v2_id: str | None = None,
         project_v2_status_field_id: str | None = None,
     ) -> None:
@@ -85,7 +83,6 @@ class GitExchangeComponent(Component):
         self.interval_seconds = interval_seconds
         self.project_v2_id = project_v2_id
         self.project_v2_status_field_id = project_v2_status_field_id
-        self._run_process = run_process
         self._cell_access: Any | None = None
         self._event_loop: asyncio.AbstractEventLoop | None = None
         self._event_loop_thread_id: int | None = None
@@ -97,7 +94,6 @@ class GitExchangeComponent(Component):
             scheduler=scheduler,
             repository=repository,
             branch=branch,
-            run_process=run_process,
             github_api_json=self._github_api_json,
             publish_server_context=self._publish_server_context_cellular,
             publish_orientation_candidate=self._publish_orientation_candidate_cellular,
@@ -114,7 +110,6 @@ class GitExchangeComponent(Component):
                 graphql_query=self._graphql_query,
                 github_api_json=self._github_api_json,
                 github_issue_body_update=self._github_issue_body_update,
-                run_process=run_process,
             )
             if project_v2_id is not None and project_v2_status_field_id is not None
             else None
@@ -138,7 +133,6 @@ class GitExchangeComponent(Component):
             on_copilot_orientation_candidate=self.processor.on_orientation_candidate,
             on_copilot_orientation_artifact=self._handle_copilot_orientation_artifact,
             interval_seconds=interval_seconds,
-            run_process=run_process,
             github_api_json=self._github_api_json,
             on_error=self._record_error,
             on_scan=self._record_scan,
