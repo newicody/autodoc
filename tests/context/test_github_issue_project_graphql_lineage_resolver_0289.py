@@ -196,3 +196,21 @@ def test_rejects_incomplete_or_cross_repository_graphql_payload():
     )
     with pytest.raises(GitHubIssueGraphQLLineageError, match="another repository"):
         resolver(_context())
+
+
+
+def test_resolve_issue_root_exposes_verified_parent_chain_for_webhook_intake():
+    parents = {59: 58, 58: 57, 57: None}
+
+    def graphql(_query, variables):
+        return _response(variables["number"], parents[variables["number"]])
+
+    resolver = GitHubIssueProjectGraphQLLineageResolver(
+        repository="newicody/projects",
+        graphql_query=graphql,
+    )
+
+    root, chain = resolver.resolve_issue_root(59)
+
+    assert root == 57
+    assert chain == (59, 58, 57)
