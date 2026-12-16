@@ -23,7 +23,6 @@ from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import Protocol, runtime_checkable
 
-
 OPENRC_SCHEDULER_SERVICE_SCHEMA = (
     "missipy.github.research_love_openrc_scheduler_service.v1"
 )
