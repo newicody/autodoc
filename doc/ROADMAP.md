@@ -2672,3 +2672,11 @@ Le rafraîchissement du contexte pendant un calcul, les checkpoints/reprises
 des solveurs et la composition complète des laboratoires/spécialistes restent
 des axes ultérieurs distincts ; ils ne sont ni inclus ni déclarés terminés
 dans cette tranche.
+
+## Règle transversale — transport cellulaire des raccords E5/Qdrant
+
+Tout raccord inter-composants, notamment spécialiste → PostgreSQL, spécialiste → profil E5, profil E5 → Qdrant et Qdrant → réhydratation SQL, doit passer par les mécanismes cellulaires existants. EventBus/CELL_MESSAGE porte le contrôle, les références et la corrélation ; memfd/DataHandle porte les corps de données et vecteurs. Les deux sont combinés lorsque nécessaire. Un transfert memfd hors EventBus reste possible uniquement via un canal autorisé et corrélé utilisant le transport de descripteurs existant.
+
+Les appels directs de méthodes ou l'injection d'un exécuteur d'un composant dans un autre ne constituent pas un raccord runtime valide. En particulier, les bindings contrôlés Qdrant 0283 et les cas d'usage 0262/0263 réutilisent actuellement un exécuteur injecté localement : ils ne démontrent pas le chemin cellulaire. La prochaine étape doit auditer et adapter ces frontières au moyen de ComponentCellAccess, ComponentProxyBase et des contrats DataHandle/memfd existants, sans créer de bus, proxy, gestionnaire ou Scheduler supplémentaire.
+
+Le cycle de vie des descripteurs (propriété, duplication, corrélation, ACK, libération, erreur et annulation) fait partie du contrat et des tests. Le Scheduler B reste l'unique autorité d'admission et d'exécution ; il ne remplace jamais le transport de données.
