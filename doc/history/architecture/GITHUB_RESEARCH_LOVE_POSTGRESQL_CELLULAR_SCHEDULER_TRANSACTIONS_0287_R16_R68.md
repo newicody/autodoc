@@ -49,6 +49,15 @@ fabrique doit être cette instance exacte ; une substitution est rejetée. La
 révision durable et les comparaisons de digest/version restent contrôlées par
 le store détenu par le composant.
 
+La persistance append-only des observations temporelles reste, elle, sur
+l'adaptateur DB-API existant construit via le même
+LovePostgreSqlSharedAdapterPort. Elle écrit dans la même connexion possédée par
+la fondation, après bufferisation des notices ; ce n'est pas une autorité de
+tâches, de commandes, de réservations ou d'admission et ce store n'est jamais
+transmis au handler. La tranche r16-r68 ne déplace pas cette télémétrie vers
+CELL_MESSAGE. Ce périmètre résiduel est explicite et ne doit pas être confondu
+avec les transactions de cycle de vie Scheduler déplacées ici.
+
 Le lancement cellulaire transmet les preuves minimales consommées par
 DbApiSchedulerTaskLaunchTransaction : digest du plan, décision, état de tâche
 source, tentative de départ, mutation de budget, réservation, référence du
