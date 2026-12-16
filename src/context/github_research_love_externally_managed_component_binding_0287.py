@@ -46,6 +46,7 @@ from context.love_externally_managed_installed_backend_foundation_0287 import (
     build_love_externally_managed_installed_backend_foundation,
 )
 from context.love_installed_runtime_factory_0287 import InstalledRuntimeFactorySettings
+from kernel.scheduler import Scheduler
 from kernel.scheduler_canonical_continuation import SchedulerDurableContinuationStore
 
 EXTERNALLY_MANAGED_DURABLE_PORTS_SCHEMA = (
@@ -152,14 +153,18 @@ class GitHubResearchLoveExternallyManagedDurablePorts:
 def build_github_research_love_externally_managed_installed_components(
     *,
     settings: InstalledRuntimeFactorySettings,
+    scheduler: Scheduler,
     config_path: str | os.PathLike[str] | None = None,
     environment: Mapping[str, str] | None = None,
 ) -> GitHubResearchLoveExternallyManagedInstalledComponents:
-    """Build the r16-r58 components from one r16-r59 foundation."""
+    """Build durable ports around the canonical Scheduler supplied by OpenRC."""
 
+    if not isinstance(scheduler, Scheduler):
+        raise TypeError("scheduler doit être le Scheduler canonique")
     env = os.environ if environment is None else environment
     foundation = build_love_externally_managed_installed_backend_foundation(
         settings=settings,
+        scheduler=scheduler,
         config_path=config_path,
         environment=env,
     )
