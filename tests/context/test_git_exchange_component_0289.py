@@ -136,3 +136,32 @@ def test_graphql_query_fails_closed_without_proxy_cell_access() -> None:
     )
     with pytest.raises(RuntimeError, match="cellular access is not bound"):
         component._graphql_query("query Test { viewer { login } }", {})
+
+
+
+def test_github_rest_read_uses_child_local_process_cell_from_worker_thread() -> None:
+    async def scenario() -> None:
+        component = GitExchangeComponent(
+            scheduler=_Scheduler(),
+            repository="newicody/projects",
+            branch="master",
+        )
+        access = _CellAccess()
+        component.bind_cell_access(access)
+        await component.initialize()
+        try:
+            result = await asyncio.to_thread(
+                component._github_api_json,
+                "repos/newicody/projects/git/trees/master?recursive=1",
+            )
+            assert result["data"]["repository"]["nameWithOwner"] == "newicody/projects"
+            assert len(access.requests) == 1
+            destination, payload, timeout = access.requests[0]
+            assert destination == "component:local-process"
+            assert payload["operation"] == "github.api.read"
+            assert payload["endpoint"] == "repos/newicody/projects/git/trees/master?recursive=1"
+            assert timeout == 12.0
+        finally:
+            await component.finalize()
+
+    asyncio.run(scenario())
