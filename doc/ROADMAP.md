@@ -2711,7 +2711,7 @@ L'objectif est de raccorder les capacités déjà présentes pour obtenir un cyc
 - EventBus / CELL_MESSAGE transporte commandes, événements, destinataires, références, corrélations, métadonnées de contrôle et ACK.
 - DataHandle et memfd transportent les corps de données et blocs binaires lorsque le raccord en a besoin. L'enveloppe de contrôle reste légère ; les contenus volumineux ne sont pas recopiés dans le JSON.
 - Les composants réutilisent ComponentCellAccess, ComponentProxyBase, ComponentDataBlockAccess, CellMessageMemfdConsumer et les mécanismes de cycle de vie existants. Aucun bus, proxy, gestionnaire, registre ou transport parallèle n'est ajouté.
-- Le raccord memfd de PostgreSQL, Qdrant et OpenVINO fait partie de l'architecture cible. Le fait que leurs services/runtimes soient externes ne les exclut pas de ce raccordement : les entrées, sorties, vecteurs, résultats et blocs de données passent par les interfaces cellulaires et les DataHandle/memfd prévus.
+- PostgreSQL, Qdrant et OpenVINO/E5 sont explicitement raccordés dans Scheduler B par le chemin cellulaire : Scheduler orchestre l'adressage et le cycle de vie, EventBus/CELL_MESSAGE porte le contrôle et la corrélation, et DataHandle/memfd transporte les entrées, sorties, vecteurs, résultats et blocs de données. Le fait que leurs services/runtimes soient externes ne les place pas hors de ce chemin. Ce raccordement doit être démontré dans la composition réelle et par des tests de transfert ; un adapter ou une disponibilité de memfd ne suffit pas.
 - Pour les autres composants, l'utilisation de memfd est possible si le volume, la fréquence, la latence ou la nature des données le justifie. Elle n'est ni obligatoire ni décidée à l'avance pour tous les composants.
 - Les processus externes autres que les raccordements explicitement prévus peuvent rester hors du périmètre memfd. Cela ne les exclut ni du contrôle de leur composant propriétaire, ni de la capture de leurs sorties, ni de leur observation et de leur représentation dans les objets Python.
 - Les sorties stdout/stderr, codes de retour, états, métriques et résultats accessibles d'un processus peuvent être capturés, bornés, décodés et transformés en objets Python typés. Leur publication ou persistance suit ensuite le contrat du composant propriétaire ; un DataHandle/memfd est utilisé si le volume le justifie ou si le raccord cible l'exige.
@@ -2758,6 +2758,24 @@ L'objectif est de raccorder les capacités déjà présentes pour obtenir un cyc
 - La projection E5/Qdrant, le rappel, la réhydratation SQL et les permissions inter-spécialistes ne sont pas encore validés de bout en bout.
 - La composition OpenVINO Runtime/GenAI et l'exécution réelle des laboratoires restent à prouver.
 - Le rafraîchissement du contexte pendant les calculs, les checkpoints et le cycle probabiliste borné restent à intégrer.
+
+## 5.1 — Factoriser les modèles de composants par familles
+
+Cette étape précède l'extension du câblage runtime. Elle vise à réduire la complexité du développement et le coût de sérialisation, sans imposer une abstraction universelle à des composants qui ont des responsabilités différentes.
+
+1. Inventorier les composants existants et prévus, leurs contrats, leurs états, leurs cycles de vie, leurs entrées/sorties, leurs capacités, leurs dépendances et leurs besoins de persistance/transport.
+2. Identifier les familles qui partagent réellement une structure : composants de service/autorité, spécialistes, laboratoires/exécuteurs, collecteurs/observateurs, composants d'intégration et processus délégués. Cette liste est une hypothèse de travail à confirmer par le code, pas une taxonomie imposée.
+3. Distinguer, pour chaque famille, le noyau commun minimal des extensions propres au composant. Factoriser seulement les champs, validations, codecs, événements, résultats et comportements réellement communs.
+4. Réduire les couches d'objets et les conversions successives : privilégier un contrat canonique typé et versionné, des références vers les contenus volumineux et une sérialisation à la frontière cellulaire, plutôt que des DTO/enveloppes intermédiaires redondants.
+5. Conserver des contrats spécialisés lorsque les sémantiques diffèrent. Ne pas fusionner artificiellement commande, état, capacité, résultat métier, artefact et observation dans un objet universel.
+6. Réutiliser ComponentProxy, ComponentCellAccess, ComponentDataBlockAccess, les codecs et les mécanismes de cycle de vie existants. Ne créer ni nouvelle base de composants, ni registre, bus, proxy, manager ou couche de sérialisation parallèle.
+7. Mesurer les gains et les coûts : nombre d'objets/conversions, taille des enveloppes, allocations/copies, complexité des contrats, lisibilité, testabilité et compatibilité ascendante.
+8. Définir une migration progressive : conserver les contrats publics/versionnés nécessaires, ajouter des codecs de compatibilité lorsque requis, puis retirer les représentations redondantes après migration et tests.
+9. Mettre à jour les Code Rules et les documents d'architecture avant d'appliquer chaque famille aux composants concernés.
+
+Sortie attendue : une carte des familles de composants, leurs contrats/noyaux minimaux et leurs variations légitimes ; une stratégie de sérialisation réduite ; puis une première factorisation limitée, démontrée par tests et sans régression de compatibilité.
+
+Critères de validation : aucune abstraction universelle forcée ; aucune duplication de modèle supprimée au prix d'une perte sémantique ; sérialisation concentrée aux frontières nécessaires ; contrats versionnés et testés ; baisse vérifiable du nombre d'objets/conversions ou de la complexité d'implémentation.
 
 ## 5.1 — Terminer la frontière GitExchange / LocalProcess
 
