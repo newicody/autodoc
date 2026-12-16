@@ -387,7 +387,7 @@ class GitExchangeServerPlanProjectCellularIntake:
 
 
 __all__ = (
-    "GitExchangeServerPlanProjectCellularIntake",
     "GitExchangeServerPlanCellularIntakeError",
+    "GitExchangeServerPlanProjectCellularIntake",
     "IssueRootResolver",
 )
