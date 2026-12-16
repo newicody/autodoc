@@ -10,6 +10,7 @@ SQL_LAUNCH = ROOT / "src/context/scheduler_task_launch_sql_authority_0287.py"
 CONTINUATION = ROOT / "src/context/github_research_love_postgresql_continuation_store_0287.py"
 EXECUTION_CORE = ROOT / "src/context/github_research_love_externally_managed_postgresql_execution_core_0287.py"
 CLAIM_PORT = ROOT / "src/context/github_research_scheduler_command_claim_0287.py"
+CONTINUATION_PORT = ROOT / "src/kernel/scheduler_canonical_continuation.py"
 BINDING = ROOT / "src/context/github_research_love_externally_managed_component_binding_0287.py"
 PROVIDER_COMPOSITION = ROOT / "src/context/github_research_love_externally_managed_durable_component_composition_0287.py"
 
@@ -107,6 +108,16 @@ def test_installed_binding_returns_one_cell_client_for_claim_and_continuation() 
     assert "command_store=foundation.postgresql_client" in source
     assert "continuation_store=foundation.postgresql_client" in source
     assert "ports.continuation_store is not foundation.postgresql_client" in source
+
+
+def test_continuation_client_protocol_is_limited_to_cycle_operations() -> None:
+    source = CONTINUATION_PORT.read_text(encoding="utf-8")
+    start = source.index("class SchedulerDurableContinuationStore(Protocol):")
+    end = source.index("\n\nclass SchedulerReadyTaskStepRunner", start)
+    contract = source[start:end]
+    assert "def load_snapshot(" in contract
+    assert "def commit_promotion(" in contract
+    assert "put_initial_graph" not in contract
 
 
 def test_sql_store_and_scheduler_runtime_claim_ports_are_separate() -> None:
