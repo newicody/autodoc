@@ -149,10 +149,14 @@ class ResearchProjectSnapshot:
             f"{self.cycle_ordinal}/copilot-initial.json"
         )
         copilot_paths = (
-            f"autodoc/exchanges/issues/{source_issue_number}/cycles/"
-            f"{self.cycle_ordinal}/copilot-server-plan.json",
-            f"autodoc/exchanges/issues/{int(self.root_issue_ref.rsplit('/', 1)[-1])}/cycles/"
-            f"{self.cycle_ordinal}/sources/{source_issue_number}/copilot-orientation.json",
+            (
+                f"autodoc/exchanges/issues/{source_issue_number}/cycles/"
+                f"{self.cycle_ordinal}/copilot-server-plan.json"
+            ),
+            (
+                f"autodoc/exchanges/issues/{int(self.root_issue_ref.rsplit('/', 1)[-1])}/cycles/"
+                f"{self.cycle_ordinal}/sources/{source_issue_number}/copilot-orientation.json"
+            ),
         )
         if self.initial_artifact_ref != (
             f"git-artifact:{self.repository}:{initial_path}"
