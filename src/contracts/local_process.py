@@ -93,7 +93,7 @@ class LocalProcessRequest:
                 self.query or self.variables or self.endpoint is not None or self.body is not None
                 or isinstance(self.issue_number, bool) or not isinstance(self.issue_number, int) or self.issue_number <= 0
                 or isinstance(self.issue_cycle_ordinal, bool) or not isinstance(self.issue_cycle_ordinal, int) or self.issue_cycle_ordinal <= 0
-                or not isinstance(self.branch, str) or not re.fullmatch(r"[A-Za-z0-9._/-]{1,255}", self.branch) or ".." in self.branch.split("/")
+                or not isinstance(self.branch, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*", self.branch) or len(self.branch) > 255 or ".." in self.branch.split("/") or any(part.endswith(".") or part.endswith(".lock") for part in self.branch.split("/"))
                 or not isinstance(self.initial_envelope, Mapping)
                 or not isinstance(self.component_snapshots, (list, tuple))
                 or any(not isinstance(item, Mapping) for item in self.component_snapshots)
