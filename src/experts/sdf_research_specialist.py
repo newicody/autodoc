@@ -22,7 +22,6 @@ from contracts.sdf_specialist import (
     SDFSearchReport,
 )
 
-
 SDF_SCIENTIST_REF = "research-scientist:sdf"
 SDF_SPECIALIST_REF = "specialist:sdf"
 
