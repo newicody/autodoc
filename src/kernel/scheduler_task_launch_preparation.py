@@ -12,6 +12,7 @@ real handler instance exists and the durable launch commit succeeded.
 
 from __future__ import annotations
 
+from collections.abc import Awaitable
 import hashlib
 import re
 from inspect import isawaitable
@@ -262,7 +263,7 @@ class SchedulerTaskLaunchTransaction(Protocol):
         reservation: SchedulerResourceReservation,
         handler_binding: SchedulerHandlerBinding,
         committed_at: str,
-    ) -> SchedulerTaskLaunchCommit: ...
+    ) -> SchedulerTaskLaunchCommit | Awaitable[SchedulerTaskLaunchCommit]: ...
 
 
 @dataclass(frozen=True, slots=True)
