@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import cast
 
 import pytest
 
 from contracts.specialist_e5_profile import (
     E5EmbeddingSpace,
+    E5MemoryType,
     SpecialistE5Profile,
     SpecialistE5ProfileContractError,
     SpecialistE5ProfileSet,
@@ -41,7 +43,7 @@ def make_profile(
         profile_ref=profile_ref,
         specialist_ref=specialist_ref,
         instance_ref=instance_ref,
-        memory_type=memory_type,
+        memory_type=cast(E5MemoryType, memory_type),
         embedding_space=make_space(),
     )
 
