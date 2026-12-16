@@ -40,6 +40,7 @@ class LocalProcessRequest:
     issue_number: int | None = None
     body: str | None = None
     issue_cycle_ordinal: int | None = None
+    branch: str | None = None
     initial_envelope: Mapping[str, Any] | None = None
     component_snapshots: tuple[Mapping[str, Any], ...] = ()
     schema: str = LOCAL_PROCESS_REQUEST_SCHEMA
@@ -91,6 +92,7 @@ class LocalProcessRequest:
                 self.query or self.variables or self.endpoint is not None or self.body is not None
                 or isinstance(self.issue_number, bool) or not isinstance(self.issue_number, int) or self.issue_number <= 0
                 or isinstance(self.issue_cycle_ordinal, bool) or not isinstance(self.issue_cycle_ordinal, int) or self.issue_cycle_ordinal <= 0
+                or not isinstance(self.branch, str) or not re.fullmatch(r"[A-Za-z0-9._/-]{1,255}", self.branch) or ".." in self.branch.split("/")
                 or not isinstance(self.initial_envelope, Mapping)
                 or not isinstance(self.component_snapshots, (list, tuple))
                 or any(not isinstance(item, Mapping) for item in self.component_snapshots)
@@ -134,6 +136,7 @@ class LocalProcessRequest:
             "issue_number": self.issue_number,
             "body": self.body,
             "issue_cycle_ordinal": self.issue_cycle_ordinal,
+            "branch": self.branch,
             "initial_envelope": dict(self.initial_envelope) if self.initial_envelope is not None else None,
             "component_snapshots": [dict(item) for item in self.component_snapshots],
         }
@@ -144,7 +147,7 @@ class LocalProcessRequest:
             raise LocalProcessContractError("local-process request must be a mapping")
         legacy_fields = {"schema", "operation", "query", "variables", "endpoint"}
         current_fields = legacy_fields | {"issue_number", "body"}
-        publication_fields = current_fields | {"issue_cycle_ordinal", "initial_envelope", "component_snapshots"}
+        publication_fields = current_fields | {"issue_cycle_ordinal", "branch", "initial_envelope", "component_snapshots"}
         if set(value) not in (legacy_fields, current_fields, publication_fields):
             raise LocalProcessContractError("local-process request fields are incomplete or unknown")
         variables = value["variables"]
@@ -159,6 +162,7 @@ class LocalProcessRequest:
             issue_number=value.get("issue_number"),
             body=value.get("body"),
             issue_cycle_ordinal=value.get("issue_cycle_ordinal"),
+            branch=value.get("branch"),
             initial_envelope=value.get("initial_envelope"),
             component_snapshots=tuple(value.get("component_snapshots", ())),
         )
