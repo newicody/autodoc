@@ -51,6 +51,7 @@ from context.specialist_multitask_model_0287 import (
     project_deep_analysis_contribution_to_task_result,
     project_deep_analysis_request_to_task,
     specialist_task_plan_from_mapping,
+    specialist_task_request_from_mapping,
 )
 
 SPECIALIST_REF = "specialist:love-multitask-analyst"
@@ -174,6 +175,23 @@ def _task(
         ),
         execution_binding=_binding(),
     )
+
+
+def test_specialist_task_request_roundtrips_through_plan_validator() -> None:
+    task = _task(
+        suffix="codec-roundtrip",
+        task_type_ref="specialist-task-type:deep-analysis",
+        capability="analysis.deep",
+        output_contract=ANALYSIS_OUTPUT,
+    )
+
+    restored = specialist_task_request_from_mapping(task.to_mapping())
+
+    assert restored.to_mapping() == task.to_mapping()
+
+    tampered = task.to_mapping()
+    tampered["scheduler_submission_required"] = False
+    assert specialist_task_request_from_mapping(tampered) == task
 
 
 def _deep_request() -> DeepAnalysisRequest:
