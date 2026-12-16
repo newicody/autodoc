@@ -364,19 +364,14 @@ class NativeLoveLaboratoryProvider:
             )
 
     def execute(self, request: LaboratoryVisitRequest) -> LaboratoryVisitResult:
-        _validate_visit_surface(self.descriptor, request)
         study = self.resolver.resolve_study(request)
         task = self.resolver.resolve_task(request)
-        _validate_resolved_inputs(request=request, study=study, task=task)
-        result = _execute_first_specialist(
+        return execute_native_love_laboratory_inputs(
             request=request,
             study=study,
             task=task,
+            descriptor=self.descriptor,
         )
-        issues = validate_laboratory_visit_result(request, result)
-        if issues:
-            raise LaboratoryProviderExecutionError("; ".join(issues))
-        return result
 
 
 def build_native_love_laboratory_descriptor() -> LaboratoryDescriptor:
@@ -396,6 +391,33 @@ def build_native_love_laboratory_descriptor() -> LaboratoryDescriptor:
             ("global_synthesis", "later_liaison_step"),
         ),
     )
+
+
+def execute_native_love_laboratory_inputs(
+    *,
+    request: LaboratoryVisitRequest,
+    study: LoveStudyRequest,
+    task: SpecialistTaskRequest,
+    descriptor: LaboratoryDescriptor | None = None,
+) -> LaboratoryVisitResult:
+    """Execute already rehydrated, authorized inputs without a storage resolver.
+
+    The caller must obtain the visit, study and task through the authorized
+    Scheduler/PostgreSQL cellular path. This pure execution boundary validates
+    their cross-references and never resolves SQL references or grants admission.
+    """
+    active_descriptor = descriptor or build_native_love_laboratory_descriptor()
+    _validate_visit_surface(active_descriptor, request)
+    _validate_resolved_inputs(request=request, study=study, task=task)
+    result = _execute_first_specialist(
+        request=request,
+        study=study,
+        task=task,
+    )
+    issues = validate_laboratory_visit_result(request, result)
+    if issues:
+        raise LaboratoryProviderExecutionError("; ".join(issues))
+    return result
 
 
 def build_native_love_laboratory_provider(
