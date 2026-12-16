@@ -49,15 +49,22 @@ class Scheduler:
 
 
 class CommandStore:
-    def claim_next_pending(self, *, scheduler_ref: str, claimed_at: str) -> None:
+    async def claim_or_resume_active(
+        self, *, scheduler_ref: str, claimed_at: str
+    ) -> str | None:
         del scheduler_ref, claimed_at
+        return None
 
-
-class ContinuationStore:
     def load_snapshot(self, **kwargs: Any) -> Any:
         raise AssertionError(kwargs)
 
     def commit_promotion(self, **kwargs: Any) -> Any:
+        raise AssertionError(kwargs)
+
+    def commit_launch(self, **kwargs: Any) -> Any:
+        raise AssertionError(kwargs)
+
+    def commit_outcome(self, **kwargs: Any) -> Any:
         raise AssertionError(kwargs)
 
 
@@ -131,6 +138,7 @@ def _settings(lifecycle: str = "externally-managed") -> InstalledRuntimeFactoryS
 def _components(state_provider: ComponentStateSnapshotProvider | None = None) -> GitHubResearchLoveExternallyManagedInstalledComponents:
     provider = Provider()
     observation = ObservationStore()
+    command_store = CommandStore()
 
     def build_step_runner(**kwargs: Any) -> StepRunner:
         assert len(kwargs["bootstrap"].handler_refs) == 10
@@ -142,8 +150,8 @@ def _components(state_provider: ComponentStateSnapshotProvider | None = None) ->
         schema=EXTERNALLY_MANAGED_COMPONENTS_SCHEMA,
         scheduler=Scheduler(),
         scheduler_ref="scheduler:main",
-        command_store=CommandStore(),
-        continuation_store=ContinuationStore(),
+        command_store=command_store,
+        continuation_store=command_store,
         step_runner_builder=build_step_runner,
         first_visit_input_provider=provider,
         grouped_input_provider=provider,
