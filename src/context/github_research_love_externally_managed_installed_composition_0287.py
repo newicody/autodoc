@@ -324,10 +324,6 @@ def compose_github_research_love_externally_managed_service(
     journal_value = str(env.get(CELL_LENS_JOURNAL_PATH_ENV, "")).strip()
     root_value = str(env.get(AUTODOC_ROOT_ENV, "")).strip()
     if journal_value or root_value:
-        if event_bus is None:
-            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
-                "le Scheduler doit exposer son EventBus existant pour Cell Lens"
-            )
         journal_path = (
             Path(journal_value)
             if journal_value
