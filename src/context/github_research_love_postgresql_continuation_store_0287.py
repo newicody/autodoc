@@ -353,6 +353,33 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
         scheduler_ref: str,
         loaded_at: str,
     ) -> SchedulerDurableGraphSnapshot:
+        """Read a consistent snapshot and close its DB-API read transaction."""
+        try:
+            snapshot = self._load_snapshot(
+                command_ref=command_ref,
+                scheduler_ref=scheduler_ref,
+                loaded_at=loaded_at,
+            )
+            self._connection.commit()
+            return snapshot
+        except GitHubResearchLovePostgreSqlContinuationStoreError:
+            self._rollback_quietly()
+            raise
+        except Exception as exc:  # noqa: BLE001 — pilote DB-API variable.
+            self._rollback_quietly()
+            raise GitHubResearchLovePostgreSqlContinuationStoreError(
+                "lecture du snapshot durable impossible "
+                f"({type(exc).__name__})"
+            ) from None
+
+    def _load_snapshot(
+        self,
+        *,
+        command_ref: str,
+        scheduler_ref: str,
+        loaded_at: str,
+    ) -> SchedulerDurableGraphSnapshot:
+        """Read within the caller's transaction without committing it."""
         self._require_scheduler(scheduler_ref)
         _typed_ref("command_ref", command_ref, "scheduler-command:")
         _utc("loaded_at", loaded_at)
@@ -455,40 +482,51 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
         transaction_ref = (
             "scheduler-graph-promotion:" + _bare_digest(commit_digest)[:24]
         )
-        replay = self._fetchone(
-            "SELECT commit_digest FROM scheduler_task_graph_promotion_transactions "
-            f"WHERE transaction_ref = {self._p}",
-            (transaction_ref,),
-        )
-        if replay is not None:
-            if str(replay[0]) != commit_digest:
-                raise GitHubResearchLovePostgreSqlContinuationStoreError(
-                    "collision immuable du reçu de promotion"
+        try:
+            replay = self._fetchone(
+                "SELECT commit_digest FROM scheduler_task_graph_promotion_transactions "
+                f"WHERE transaction_ref = {self._p}",
+                (transaction_ref,),
+            )
+            if replay is not None:
+                if str(replay[0]) != commit_digest:
+                    raise GitHubResearchLovePostgreSqlContinuationStoreError(
+                        "collision immuable du reçu de promotion"
+                    )
+                replayed = self._load_snapshot(
+                    command_ref=snapshot.command_ref,
+                    scheduler_ref=snapshot.scheduler_ref,
+                    loaded_at=committed_at,
                 )
-            replayed = self.load_snapshot(
+                if replayed.graph.graph_digest != promotion.graph.graph_digest:
+                    raise GitHubResearchLovePostgreSqlContinuationStoreError(
+                        "le reçu de promotion rejoué diverge du graphe durable"
+                    )
+                self._connection.commit()
+                return replayed
+
+            current = self._load_snapshot(
                 command_ref=snapshot.command_ref,
                 scheduler_ref=snapshot.scheduler_ref,
                 loaded_at=committed_at,
             )
-            if replayed.graph.graph_digest != promotion.graph.graph_digest:
+            if (
+                current.durable_revision != snapshot.durable_revision
+                or current.graph.graph_digest != snapshot.graph.graph_digest
+                or current.source_transaction_ref != snapshot.source_transaction_ref
+            ):
                 raise GitHubResearchLovePostgreSqlContinuationStoreError(
-                    "le reçu de promotion rejoué diverge du graphe durable"
+                    "conflit de révision du graphe durable"
                 )
-            return replayed
-
-        current = self.load_snapshot(
-            command_ref=snapshot.command_ref,
-            scheduler_ref=snapshot.scheduler_ref,
-            loaded_at=committed_at,
-        )
-        if (
-            current.durable_revision != snapshot.durable_revision
-            or current.graph.graph_digest != snapshot.graph.graph_digest
-            or current.source_transaction_ref != snapshot.source_transaction_ref
-        ):
+        except GitHubResearchLovePostgreSqlContinuationStoreError:
+            self._rollback_quietly()
+            raise
+        except Exception as exc:  # noqa: BLE001 — lecture DB-API variable.
+            self._rollback_quietly()
             raise GitHubResearchLovePostgreSqlContinuationStoreError(
-                "conflit de révision du graphe durable"
-            )
+                "lecture de la promotion durable impossible "
+                f"({type(exc).__name__})"
+            ) from None
 
         before_by_ref = {task.task_ref: task for task in snapshot.graph.tasks}
         try:
