@@ -2146,51 +2146,34 @@ suivantes.
   **18 tests passés** sur les contrats runtime, le graphe groupé et la
   persistance cellulaire.
 
-**Limites confirmées par lecture du code :**
-- Le bootstrap du catalogue groupé expose quatre handlers, mais
-  `build_autonomous_scheduler()` et le lanceur OpenRC ne composent pas encore
-  ce catalogue/factory dans le Scheduler B. Le handler est donc implémenté,
-  mais son exécution réelle dans le processus canonique n'est pas encore
-  démontrée.
-- Le handler prend le Scheduler depuis `inputs.runtime_ports.scheduler`.
-  Il faut garantir que le fournisseur lui transmet l'instance B déjà en
-  service ; le contrat historique accepte encore les cycles
-  `tool-bounded` et `externally-managed`. Aucun chemin ne doit créer ou
-  démarrer un Scheduler supplémentaire.
-- La persistance des analyses est cellulaire, mais la projection sémantique
-  n'a pas encore migré sa frontière SQL : `build_github_research_love_two_projection_plan()`
-  réhydrate les objets et la révision via `runtime_ports.authority_store` ;
-  l'inspection et l'exécution des probes utilisent également ce store pour
-  les projections SQL et leurs horodatages de replay. Le contrat
-  `ImportedActionsRuntimePorts` exige toujours ce store.
-- La projection OpenVINO/E5 → Qdrant est actuellement appelée en ligne après
-  la transaction logique SQL. Il n'existe pas encore, dans ce parcours, de
-  preuve d'une outbox durable, d'une reprise asynchrone indépendante ou d'une
-  réconciliation après panne entre SQL et Qdrant.
-- Les tests actuels valident séparément les contrats, le graphe, le use-case
-  SQL cellulaire et les probes de projection ; ils ne constituent pas encore
-  un test bout-en-bout du handler exécuté par le Scheduler B canonique avec
-  PostgreSQL, OpenVINO/E5 et Qdrant réels.
+**Mise à jour de l'audit après lecture du bootstrap complet :** le catalogue complet expose maintenant dix handlers, et non quatre. Ce sont dix étapes métier du pipeline Love, pas dix composants. Leurs références exactes sont : `prepare-first-visit`, `execute-first-specialist`, `execute-second-specialist`, `persist-project-two-analyses`, `recall-two-analyses`, `synthesize-liaison`, `build-final-deliverable`, `prepare-publication`, `publish-remote` et `close-cycle`. Ils sont assemblés dans `build_github_research_love_full_grouped_scheduler_bootstrap()` via un `SchedulerHandlerCatalog` et une `ExplicitSchedulerHandlerFactory`. Ils ne sont pas enregistrés dans le Dispatcher de Scheduler B par ce bootstrap. Le `step_runner_builder` externe est chargé de les exécuter ; son raccordement au cycle canonique B n'est pas démontré.
 
-**Suite ordonnée, sans nouveau Scheduler ni nouveau gestionnaire :**
-1. raccorder le fournisseur d'entrées et le catalogue/factory Love au cycle
-   d'exécution existant du Scheduler B, en lui passant exactement cette
-   instance et le composant PostgreSQL déjà enregistré ;
-2. migrer les lectures de réhydratation, l'inspection de replay et les
-   écritures de métadonnées de projection SQL vers des opérations cellulaires
-   allowlistées du composant PostgreSQL ; conserver les ports OpenVINO/E5 et
-   Qdrant comme capacités distinctes ;
-3. rendre la projection durablement reprenable (outbox/projection state
-   idempotent et versionné), sans transaction distribuée SQL/Qdrant ;
-4. ajouter un test d'intégration du handler dans le Scheduler B réel, puis
-   valider le cycle SQL → embedding E5/OpenVINO → Qdrant → reçu et
-   réconciliation ;
-5. seulement ensuite, migrer les autres consommateurs directs
-   `authority_store` et retirer progressivement ce port historique.
+Les quatre providers restent de simples ports de chargement des entrées métier :
+- `first_visit_input_provider` : surface de première visite, work package et données d'intake/dispatch ;
+- `grouped_input_provider` : commandes des deux visites et entrées de persistance/projection ;
+- `downstream_input_provider` : commandes de rappel, synthèse et livrable ;
+- `publication_input_provider` : plan, autorisation et preuve de clôture.
 
-Ce point d'étape remplace les intentions plus anciennes ci-dessus lorsqu'elles
-décrivent encore le handler comme synchrone ou non migré. Les autres
-consommateurs SQL directs restent, eux, à migrer.
+**Frontières directes constatées dans les dix handlers :**
+- préparation de la première visite et synthèse de liaison : calculs locaux, à conserver comme tels ;
+- exécution des deux spécialistes : les fonctions de dispatch enregistrent/réutilisent directement un handler dans le Dispatcher porté par les runtime ports, construisent un résolveur étude/tâche en mémoire et soumettent les visites au Scheduler de ces ports. Ce n'est pas encore le dispatch CELL_MESSAGE vers les composants spécialistes autonomes ; l'intake durable n'est pas encore le chemin source de ces résolveurs ;
+- persistance des deux analyses : le write/readback SQL utilise déjà `PostgreSqlCellClient` et les opérations cellulaires. La projection qui suit appelle encore directement les ports d'autorité/projection historiques, avec E5 et Qdrant en ligne ;
+- rappel des deux analyses : appelle directement les ports historiques embedder, executor Qdrant et authority_store ;
+- livrable final et preuve de clôture : utilisent encore directement les méthodes de l'authority_store historique ;
+- publication distante : le handler appelle les ports Issue et ProjectV2 fournis par son provider. La fabrique concrète doit encore être vérifiée pour déterminer si ces ports délèguent aux opérations LocalProcess cellulaires ou exécutent les appels directement.
+
+Le détail des dix classes, des quatre providers et de leurs appels est consigné dans `doc/architecture/COMPONENT_MODEL_FACTORIZATION.md`.
+
+**Conflit de Code Rules à résoudre avant le runtime :** r16-r58 exige l'injection du Scheduler canonique et interdit de construire Scheduler/Dispatcher/EventBus dans la composition ; r16-r59 demande à la fondation d'en construire un par processus, ce que fait `_build_scheduler_stack()`. Cette dernière règle et ce constructeur ne sont pas compatibles avec le choix de `build_autonomous_scheduler()` comme Scheduler B unique. Le service OpenRC r16-r57, lui, reçoit correctement un Scheduler injecté. Il faut corriger la fondation et sa règle après avoir identifié le point d'injection réel dans la composition B, pas créer un adaptateur ou un manager supplémentaire.
+
+**Suite ordonnée, sans empilement de couches :**
+1. établir le point d'extension réel de `build_autonomous_scheduler()` pour recevoir les ressources Love et son step runner, en réutilisant le Scheduler, le Dispatcher et l'EventBus déjà construits ;
+2. supprimer la construction locale de Scheduler dans la fondation Love et faire échouer explicitement toute composition sans Scheduler B injecté ;
+3. remplacer les deux dispatchs spécialistes historiques par les messages cellulaires vers les composants spécialistes existants, en réutilisant les contrats de visite et l'intake SQL/CAS déjà présents ;
+4. migrer uniquement les appels directs E5/Qdrant et les accès SQL résiduels vers les frontières cellulaires existantes ; garder les calculs purs dans les handlers et ne pas créer un handler-composant par étape ;
+5. vérifier les ports de publication Issue/ProjectV2, puis ajouter les preuves d'intégration/réconciliation SQL → E5 → Qdrant et de reprise.
+
+Les dix handlers métier et leurs providers sont conservés. Les tests de bootstrap ou de handlers isolés ne prouvent pas leur exécution dans Scheduler B ; la validation doit porter sur le vrai cycle canonique et ses composants enregistrés.
 
 
 ### Précision d'architecture — projection sémantique dans le réseau cellulaire
