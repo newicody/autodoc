@@ -113,3 +113,15 @@ def test_github_issue_body_update_request_round_trips() -> None:
 def test_github_issue_body_update_rejects_invalid_fields(issue_number: object, body: object) -> None:
     with pytest.raises(LocalProcessContractError):
         LocalProcessRequest(operation=LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION, issue_number=issue_number, body=body)  # type: ignore[arg-type]
+
+
+def test_legacy_local_process_request_mapping_remains_readable() -> None:
+    restored = LocalProcessRequest.from_mapping({
+        "schema": LOCAL_PROCESS_REQUEST_SCHEMA,
+        "operation": LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
+        "query": "query { viewer { login } }",
+        "variables": {},
+        "endpoint": None,
+    })
+    assert restored.issue_number is None
+    assert restored.body is None
