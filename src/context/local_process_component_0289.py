@@ -5,6 +5,9 @@ import json
 import os
 import re
 import signal
+import sys
+import tempfile
+from pathlib import Path
 from collections.abc import AsyncGenerator, Mapping
 from typing import Any
 
@@ -14,6 +17,7 @@ from contracts.local_process import (
     LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
     LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
     LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
+    LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION,
     LocalProcessContractError,
     LocalProcessRequest,
 )
@@ -22,6 +26,7 @@ _MAX_STDOUT_BYTES = 1_048_576
 _MAX_STDERR_BYTES = 65_536
 _MAX_TIMEOUT_SECONDS = 10.0
 _TERMINATE_GRACE_SECONDS = 1.0
+_REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 class LocalProcessComponent(Component):
@@ -77,7 +82,8 @@ class LocalProcessComponent(Component):
         if event.correlation_id in self._active_processes:
             raise ValueError("duplicate active local-process correlation id")
 
-        command = self._build_command(request)
+        temporary_directory = tempfile.TemporaryDirectory(prefix="missipy-local-process-") if request.operation == LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION else None
+        command = self._build_command(request, temporary_directory.name if temporary_directory else None)
 
         environment = self._github_environment()
         if event.request is None or event.request.reply is None:
@@ -94,6 +100,7 @@ class LocalProcessComponent(Component):
                 stderr=asyncio.subprocess.PIPE,
                 env=environment,
                 start_new_session=True,
+                cwd=_REPO_ROOT,
             )
             self._active_processes[event.correlation_id] = process
             stdout_task = asyncio.create_task(
@@ -130,7 +137,7 @@ class LocalProcessComponent(Component):
                 stderr_task,
             )
             stdout, stdout_truncated = stdout_result
-            _stderr, stderr_truncated = stderr_result
+            stderr, stderr_truncated = stderr_result
             if stdout_truncated or stderr_truncated:
                 self._failed_count += 1
                 return {
@@ -151,7 +158,7 @@ class LocalProcessComponent(Component):
             if not isinstance(result, Mapping):
                 raise TypeError("GitHub API response must be an object")
             self._completed_count += 1
-            return {"ok": True, "result": dict(result), "returncode": 0}
+            return {"ok": True, "result": dict(result), "returncode": 0, "stdout": stdout.decode("utf-8"), "stderr": stderr.decode("utf-8")}
         except asyncio.CancelledError:
             if process is not None:
                 await self._terminate_process(process)
@@ -168,6 +175,8 @@ class LocalProcessComponent(Component):
             raise
         finally:
             self._active_processes.pop(event.correlation_id, None)
+            if temporary_directory is not None:
+                temporary_directory.cleanup()
 
     async def finalize(self) -> None:
         processes = tuple(self._active_processes.values())
@@ -189,12 +198,12 @@ class LocalProcessComponent(Component):
             "completed_count": self._completed_count,
             "failed_count": self._failed_count,
             "cancelled_count": self._cancelled_count,
-            "capabilities": ("github.graphql", "github.api.read", "github.issue.body.update"),
+            "capabilities": ("github.graphql", "github.api.read", "github.issue.body.update", "github.server_context.publish"),
             "process_started_during_initialize": False,
             "cgroup_placement_verified": False,
         }
 
-    def _build_command(self, request: LocalProcessRequest) -> list[str]:
+    def _build_command(self, request: LocalProcessRequest, temporary_directory: str | None = None) -> list[str]:
         if request.operation == LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION:
             command = [
                 "gh", "api", "graphql",
@@ -225,6 +234,23 @@ class LocalProcessComponent(Component):
             if request.issue_number is None or request.body is None:
                 raise LocalProcessContractError("GitHub Issue update fields are incomplete")
             return ["gh", "api", "--method", "PATCH", f"repos/{self.repository}/issues/{request.issue_number}", "-f", "body=" + request.body]
+        if request.operation == LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION:
+            if self.repository is None or temporary_directory is None:
+                raise LocalProcessContractError("server_context publication requires repository and temporary input storage")
+            initial_path = Path(temporary_directory) / "initial-envelope.json"
+            snapshots_path = Path(temporary_directory) / "component-snapshots.json"
+            initial_path.write_text(json.dumps(dict(request.initial_envelope or {}), ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
+            snapshots_path.write_text(json.dumps([dict(item) for item in request.component_snapshots], ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
+            return [
+                sys.executable,
+                str(_REPO_ROOT / "tools" / "publish_git_exchange_server_issue.py"),
+                "--repository", self.repository,
+                "--branch", str(request.branch),
+                "--issue-number", str(request.issue_number),
+                "--cycle-ordinal", str(request.issue_cycle_ordinal),
+                "--initial-envelope", str(initial_path),
+                "--component-snapshots", str(snapshots_path),
+            ]
         raise LocalProcessContractError("unsupported local-process operation")
 
     @staticmethod
