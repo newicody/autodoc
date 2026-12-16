@@ -64,7 +64,7 @@ class LocalProcessRequest:
                 or len(self.endpoint.encode("utf-8")) > _MAX_SCALAR_BYTES
             ):
                 raise LocalProcessContractError("GitHub REST endpoint is not a safe relative API path")
-            if parsed.query and not re.fullmatch(r"[A-Za-z0-9_.~%=&-]+", parsed.query):
+            if parsed.query and not re.fullmatch(r"[A-Za-z0-9_.~%=&:/+-]+", parsed.query):
                 raise LocalProcessContractError("GitHub REST endpoint query is invalid")
         else:
             raise LocalProcessContractError("local-process operation is not allowlisted")
