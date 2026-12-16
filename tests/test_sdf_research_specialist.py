@@ -2,6 +2,12 @@ from __future__ import annotations
 
 import asyncio
 
+from context.specialist_multitask_model_0287 import (
+    SPECIALIST_TASK_PLAN_SCHEMA,
+    SPECIALIST_TASK_REQUEST_SCHEMA,
+    SpecialistTaskPlan,
+    SpecialistTaskRequest,
+)
 from contracts.research_scientist import ResearchScientist
 from contracts.sdf_specialist import (
     SDF_ASSESSMENT_SCHEMA,
@@ -14,12 +20,6 @@ from contracts.sdf_specialist import (
     SDFMetricScore,
     SDFPlanCandidate,
     SDFSearchBudget,
-)
-from context.specialist_multitask_model_0287 import (
-    SPECIALIST_TASK_PLAN_SCHEMA,
-    SPECIALIST_TASK_REQUEST_SCHEMA,
-    SpecialistTaskPlan,
-    SpecialistTaskRequest,
 )
 from experts.sdf_research_specialist import (
     SDFResearchSpecialist,
