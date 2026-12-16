@@ -985,5 +985,6 @@ __all__ = (
     "build_native_love_laboratory_descriptor",
     "build_native_love_laboratory_provider",
     "build_native_love_laboratory_registration",
+    "execute_native_love_laboratory_inputs",
     "execute_native_love_laboratory_visit",
 )
