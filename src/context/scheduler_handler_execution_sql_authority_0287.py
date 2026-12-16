@@ -242,21 +242,31 @@ class DbApiSchedulerHandlerExecutionTransaction:
             raise SchedulerHandlerExecutionSqlAuthorityError(
                 "lancement SQL divergent"
             )
-        replay = self._load_replay_by_attempt(
-            scheduler_ref=scheduler_ref,
-            command_ref=command_ref,
-            task_ref=task_ref,
-            attempt_ref=attempt_ref,
-            reservation_ref=reservation_ref,
-            outcome_ref=outcome_ref,
-            outcome_digest=outcome_digest,
-            terminal_ref=terminal_ref,
-            task_state=task_after.state.value,
-            task_state_version=task_after.state_version,
-            close_succeeded=close_succeeded,
-        )
-        if replay is not None:
-            return replay
+        try:
+            replay = self._load_replay_by_attempt(
+                scheduler_ref=scheduler_ref,
+                command_ref=command_ref,
+                task_ref=task_ref,
+                attempt_ref=attempt_ref,
+                reservation_ref=reservation_ref,
+                outcome_ref=outcome_ref,
+                outcome_digest=outcome_digest,
+                terminal_ref=terminal_ref,
+                task_state=task_after.state.value,
+                task_state_version=task_after.state_version,
+                close_succeeded=close_succeeded,
+            )
+            if replay is not None:
+                self._connection.commit()
+                return replay
+        except SchedulerHandlerExecutionSqlAuthorityError as exc:
+            self._rollback(exc)
+            raise
+        except Exception as exc:  # noqa: BLE001 — lecture DB-API variable.
+            self._rollback(exc)
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                f"lecture de rejeu terminal impossible ({type(exc).__name__})"
+            ) from None
         expected = SchedulerHandlerExecutionCommit.create(
             scheduler_ref=scheduler_ref,
             command_ref=command_ref,
