@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import math
 import re
 from collections.abc import Mapping
@@ -51,14 +52,14 @@ class LocalProcessRequest:
         if self.schema != LOCAL_PROCESS_REQUEST_SCHEMA:
             raise LocalProcessContractError("unsupported local-process request schema")
         if self.operation == LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION:
-            if self.endpoint is not None or self.issue_number is not None or self.body is not None:
+            if self.endpoint is not None or self.issue_number is not None or self.body is not None or self.issue_cycle_ordinal is not None or self.branch is not None or self.initial_envelope is not None or self.component_snapshots:
                 raise LocalProcessContractError("GraphQL requests cannot carry a REST endpoint")
             if not isinstance(self.query, str) or not self.query.strip():
                 raise LocalProcessContractError("GraphQL query must be non-empty text")
             if len(self.query.encode("utf-8")) > _MAX_QUERY_BYTES:
                 raise LocalProcessContractError("GraphQL query exceeds the byte limit")
         elif self.operation == LOCAL_PROCESS_GITHUB_API_READ_OPERATION:
-            if self.query or self.variables or self.issue_number is not None or self.body is not None:
+            if self.query or self.variables or self.issue_number is not None or self.body is not None or self.issue_cycle_ordinal is not None or self.branch is not None or self.initial_envelope is not None or self.component_snapshots:
                 raise LocalProcessContractError("GitHub REST reads cannot carry GraphQL fields")
             if not isinstance(self.endpoint, str) or not self.endpoint:
                 raise LocalProcessContractError("GitHub REST endpoint must be non-empty text")
@@ -98,7 +99,6 @@ class LocalProcessRequest:
                 or any(not isinstance(item, Mapping) for item in self.component_snapshots)
             ):
                 raise LocalProcessContractError("server_context publication fields are invalid")
-            import json
             try:
                 encoded = json.dumps({"initial_envelope": dict(self.initial_envelope), "component_snapshots": [dict(item) for item in self.component_snapshots]}, ensure_ascii=False, sort_keys=True, allow_nan=False).encode("utf-8")
             except (TypeError, ValueError) as exc:
