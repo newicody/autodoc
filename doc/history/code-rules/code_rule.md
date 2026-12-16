@@ -1366,7 +1366,7 @@ Les lectures Qdrant peuvent précéder la réhydratation SQL. Les connaissances 
 - La relation parent/enfant porte exclusivement sur des composants identifiés par des références typées component:. Chaque composant déclaré possède au plus un parent ; les parents doivent être présents dans la hiérarchie et les cycles sont interdits.
 - Les attributs héritables sont des clés déclarées explicitement dans le contrat. Leur propagation ne fusionne ni identités, ni états, ni cycles de vie. Aucune valeur arbitraire ou environnement complet n'est hérité implicitement.
 - La hiérarchie ne crée pas de cgroup par tâche, tentative, opération ou PID. Le cgroup reste attaché au composant et l'enveloppe effective du parent contraint tous ses descendants.
-- Le contrat de placement est une description validée, pas un second registre runtime. La composition et le Scheduler B restent les autorités de l'enregistrement, de l'admission et du cycle de vie.
+- Le contrat de placement est intégré au Registry canonique existant : ComponentProxy et placement sont enregistrés/validés ensemble. `Registry.hierarchy` est une vue contractuelle dérivée des placements, pas un second registre runtime. Scheduler B reste l'autorité d'admission et de cycle de vie.
 - Toute exécution de processus externe doit être possédée par son composant d'exécution déclaré et corrélée à la demande d'origine. Une fonction injectable fondée sur subprocess.run n'est pas, à elle seule, une frontière d'exécution gérée.
 
 
