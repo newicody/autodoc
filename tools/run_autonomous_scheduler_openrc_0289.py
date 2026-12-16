@@ -9,6 +9,7 @@ import json
 import logging
 import os
 import signal
+import stat
 import sys
 from collections.abc import Mapping
 from pathlib import Path
@@ -82,11 +83,63 @@ async def _run(args: argparse.Namespace) -> int:
     scan_interval = float(
         os.environ.get("AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS", "30")
     )
+    webhook_host = os.environ.get(
+        "AUTODOC_GITHUB_WEBHOOK_HOST", "127.0.0.1"
+    ).strip()
+    webhook_port_value = os.environ.get(
+        "AUTODOC_GITHUB_WEBHOOK_PORT", ""
+    ).strip()
+    webhook_port = int(webhook_port_value) if webhook_port_value else None
+    webhook_secret_file = os.environ.get(
+        "AUTODOC_GITHUB_WEBHOOK_SECRET_FILE", ""
+    ).strip()
+    webhook_secret = None
+    if webhook_secret_file:
+        secret_path = Path(webhook_secret_file).expanduser()
+        secret_stat = secret_path.stat()
+        if stat.S_IMODE(secret_stat.st_mode) & 0o077:
+            raise PermissionError(
+                "GitHub webhook secret file must not be accessible by group or others"
+            )
+        if secret_stat.st_uid != os.getuid():
+            raise PermissionError(
+                "GitHub webhook secret file must be owned by the service user"
+            )
+        webhook_secret = secret_path.read_text(encoding="utf-8").strip()
+        if not webhook_secret:
+            raise ValueError("GitHub webhook secret file is empty")
+    project_v2_id = os.environ.get(
+        "AUTODOC_GITHUB_PROJECT_V2_ID", ""
+    ).strip() or None
+    status_field_id = os.environ.get(
+        "AUTODOC_GITHUB_PROJECT_V2_STATUS_FIELD_ID", ""
+    ).strip() or None
+    status_strategies_value = os.environ.get(
+        "AUTODOC_GITHUB_PROJECT_STATUS_STRATEGIES", ""
+    ).strip()
+    status_strategies: tuple[tuple[str, str], ...] = ()
+    if status_strategies_value:
+        raw_strategies = json.loads(status_strategies_value)
+        if not isinstance(raw_strategies, dict) or any(
+            not isinstance(status, str) or not isinstance(strategy, str)
+            for status, strategy in raw_strategies.items()
+        ):
+            raise ValueError(
+                "AUTODOC_GITHUB_PROJECT_STATUS_STRATEGIES must be a JSON object "
+                "mapping status names to strategy references"
+            )
+        status_strategies = tuple(sorted(raw_strategies.items()))
     scheduler = build_autonomous_scheduler(
         postgresql_component=postgresql_component,
         git_exchange_repository=repository,
         git_exchange_branch=branch,
         git_exchange_interval_seconds=scan_interval,
+        git_exchange_webhook_host=webhook_host,
+        git_exchange_webhook_port=webhook_port,
+        git_exchange_webhook_secret=webhook_secret,
+        git_exchange_project_v2_id=project_v2_id,
+        git_exchange_project_v2_status_field_id=status_field_id,
+        git_exchange_project_status_strategies=status_strategies,
     )
     stop_event = asyncio.Event()
     _install_signal_handlers(stop_event)
