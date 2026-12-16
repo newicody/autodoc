@@ -13,6 +13,7 @@ from contracts.event import Event, EventType
 from contracts.local_process import (
     LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
     LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
+    LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
     LocalProcessContractError,
     LocalProcessRequest,
 )
@@ -188,7 +189,7 @@ class LocalProcessComponent(Component):
             "completed_count": self._completed_count,
             "failed_count": self._failed_count,
             "cancelled_count": self._cancelled_count,
-            "capabilities": ("github.graphql", "github.api.read"),
+            "capabilities": ("github.graphql", "github.api.read", "github.issue.body.update"),
             "process_started_during_initialize": False,
             "cgroup_placement_verified": False,
         }
@@ -218,6 +219,12 @@ class LocalProcessComponent(Component):
                     "GitHub REST endpoint is outside the configured repository"
                 )
             return ["gh", "api", request.endpoint]
+        if request.operation == LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION:
+            if self.repository is None:
+                raise LocalProcessContractError("GitHub Issue updates require a configured repository")
+            if request.issue_number is None or request.body is None:
+                raise LocalProcessContractError("GitHub Issue update fields are incomplete")
+            return ["gh", "api", "--method", "PATCH", f"repos/{self.repository}/issues/{request.issue_number}", "-f", "body=" + request.body]
         raise LocalProcessContractError("unsupported local-process operation")
 
     @staticmethod
