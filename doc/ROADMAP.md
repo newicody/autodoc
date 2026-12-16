@@ -2896,10 +2896,11 @@ notices EventBus, ni résultat métier arbitraire.
 
 Les ports du runtime, du cycle, du lancement et de la clôture acceptent
 l'attente des réponses asynchrones. Le runner réutilise la préparation
-d'admission et les services de cycle de vie existants. Sa fabrique ne reçoit
-plus foundation, authority_store ou postgresql_adapter_port ; elle reçoit le
-client cellulaire imposé par la composition. Les transactions DB-API ne sont
-donc plus injectées directement au runner.
+d'admission et les services de cycle de vie existants. Les fabriques du runner
+et des quatre fournisseurs métier ne reçoivent plus foundation ni les ports
+SQL DB-API ; elles reçoivent le client cellulaire et les ports explicites des
+autres composants dont elles ont besoin. Les transactions DB-API ne sont donc
+plus injectées directement dans cette chaîne d'exécution.
 
 Le claim reprend d'abord une commande déjà claimed/running appartenant au même
 scheduler_ref ; il ne consomme pas une nouvelle commande à la suite d'une
