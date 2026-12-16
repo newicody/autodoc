@@ -7,6 +7,7 @@ from contracts.local_process import (
     LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
     LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
     LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION,
+    LOCAL_PROCESS_GITHUB_COPILOT_ORIENTATION_PUBLISH_OPERATION,
     LOCAL_PROCESS_REQUEST_SCHEMA,
     LocalProcessContractError,
     LocalProcessRequest,
@@ -151,3 +152,23 @@ def test_server_context_publication_rejects_unsafe_branch(branch: str) -> None:
             initial_envelope={}, component_snapshots=(),
         )
 
+
+def test_copilot_orientation_publication_request_round_trips_with_bounded_candidate() -> None:
+    request = LocalProcessRequest(
+        operation=LOCAL_PROCESS_GITHUB_COPILOT_ORIENTATION_PUBLISH_OPERATION,
+        branch="main",
+        candidate_envelope={"issue_number": 12, "orientation": {"summary": "research"}},
+    )
+    restored = LocalProcessRequest.from_mapping(request.to_mapping())
+    assert restored == request
+    assert restored.candidate_envelope["issue_number"] == 12
+
+
+@pytest.mark.parametrize("branch", ["../main", "-x", "feature/-x", "main;echo unsafe"])
+def test_copilot_orientation_publication_rejects_unsafe_branch(branch: str) -> None:
+    with pytest.raises(LocalProcessContractError):
+        LocalProcessRequest(
+            operation=LOCAL_PROCESS_GITHUB_COPILOT_ORIENTATION_PUBLISH_OPERATION,
+            branch=branch,
+            candidate_envelope={},
+        )
