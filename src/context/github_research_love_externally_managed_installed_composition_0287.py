@@ -148,9 +148,18 @@ class GitHubResearchLoveExternallyManagedInstalledComponents:
         if not isinstance(self.scheduler, CanonicalSchedulerProcess):
             raise TypeError("scheduler ne respecte pas CanonicalSchedulerProcess")
         _typed_ref("scheduler_ref", self.scheduler_ref, "scheduler:")
-        _method(self.command_store, "claim_next_pending")
-        for name in ("load_snapshot", "commit_promotion"):
-            _method(self.continuation_store, name)
+        for name in (
+            "claim_or_resume_active",
+            "load_snapshot",
+            "commit_promotion",
+            "commit_launch",
+            "commit_outcome",
+        ):
+            _method(self.command_store, name)
+        if self.continuation_store is not self.command_store:
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "claim, continuation et transactions doivent partager le client cellulaire"
+            )
         if not callable(self.step_runner_builder):
             raise TypeError("step_runner_builder doit être callable")
         _provider_methods(self.first_visit_input_provider, ("load",))
@@ -293,13 +302,18 @@ def compose_github_research_love_externally_managed_service(
                 # The existing canonical bus is offered to providers that
                 # construct direct E5 adapters; no replacement bus is made.
                 "event_bus": event_bus,
+                "postgresql_client": components.command_store,
+                "command_store": components.command_store,
+                "continuation_store": components.command_store,
+                "task_launch_transaction": components.command_store,
+                "handler_execution_transaction": components.command_store,
             },
         )
     )
     _method(step_runner, "run_ready_task")
 
     cycle = SchedulerCanonicalBoundedCycle(
-        store=components.continuation_store,
+        store=components.command_store,
         step_runner=step_runner,
         clock=runtime_clock,
         running_probe=lambda: bool(components.scheduler.running),
