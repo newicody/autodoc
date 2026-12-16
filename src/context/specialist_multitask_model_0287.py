@@ -1509,6 +1509,15 @@ def specialist_task_request_from_mapping(
     """Rehydrate one task through the canonical task-plan validator."""
     if not isinstance(value, Mapping):
         raise TypeError("specialist task request mapping must be a mapping")
+    if value.get("scheduler_submission_required", True) is not True:
+        raise SpecialistMultitaskContractError(
+            "persisted task must retain its Scheduler submission requirement"
+        )
+    for flag in ("scheduler_decision_embedded", "specialist_can_launch_followups"):
+        if value.get(flag, False) is not False:
+            raise SpecialistMultitaskContractError(
+                f"persisted task cannot claim {flag}"
+            )
     plan_mapping = {
         "schema": SPECIALIST_TASK_PLAN_SCHEMA,
         "plan_ref": value.get("plan_ref"),
