@@ -39,7 +39,6 @@ from context.love_postgresql_authority_binding_0287 import (
 from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
 )
-from runtime.component import ComponentProxy
 from context.love_postgresql_shared_adapter_port_0287 import (
     LovePostgreSqlSharedAdapterPort,
 )
@@ -70,6 +69,7 @@ from inference.qdrant_client_projection_executor import (
 )
 from kernel.dispatcher import Dispatcher
 from kernel.scheduler import Scheduler
+from runtime.component import ComponentProxy
 
 if TYPE_CHECKING:
     from context.love_installed_runtime_factory_0287 import (
