@@ -2808,6 +2808,24 @@ réhydrate les entrées via l'autorité PostgreSQL cellulaire, puis adresse le
 composant spécialiste. Le raccord de ce demandeur au Scheduler B et au
 laboratoire reste une étape d'intégration distincte.
 
+### Tranche 5.0 — réhydratation contractuelle livrée
+
+Le module `src/context/specialist_laboratory_request_codec_0289.py`
+réhydrate les mappings des contrats `LaboratoryVisitRequest`,
+`LoveStudyRequest` et `SpecialistTaskRequest`, y compris les budgets,
+artefacts et bindings d'exécution imbriqués. Les constructeurs de contrats
+réappliquent leurs validations à chaque reconstitution. Les tests de
+`tests/context/test_specialist_laboratory_request_codec_0289.py` couvrent
+les allers-retours et les mappings invalides.
+
+Cette tranche ne résout pas les références SQL, n'autorise pas une visite et
+ne remplace pas le handler R10/R11. Le contenu d'étude doit toujours être
+transporté séparément par DataHandle/memfd lorsqu'il est volumineux. Le
+prochain lot doit raccorder la réhydratation des données depuis PostgreSQL
+via sa cellule, puis le composant spécialiste autonome et son dispatch
+CELL_MESSAGE. Le chemin en mémoire existant reste un chemin de transition
+jusqu'à validation du flux complet.
+
 ## 5.1 — Modèle commun des spécialistes et intégration du SDF
 
 1. Conserver ResearchScientist comme identité portable, indépendante des laboratoires, avec aptitudes, expériences, connaissances, preuves et qualifications contextualisées.
