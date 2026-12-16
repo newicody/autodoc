@@ -658,6 +658,8 @@ toute projection du graphe et toute soumission au Scheduler.
 
 **État :** règle de hiérarchie des composants verrouillée le 2026-12-16 ; la conception précédente qui autorisait un cgroup par tentative est remplacée. L'intégration cgroups opérationnelle et la compatibilité des composants restent à auditer et à démontrer.
 
+**Premier audit de compatibilité (2026-12-16) :** le contrat Component ne porte pas de relation parent/enfant et Registry conserve un registre plat de ComponentProxy. La composition OpenRC instancie les composants dans le processus Scheduler ; leur code Python co-localisé ne peut donc pas recevoir de quotas cgroup indépendants. GitExchange exécute encore des commandes externes via des fonctions run_process/subprocess injectées dans GitExchangeComponent, son watcher, son processor et le reconciler ProjectV2. Certaines lectures sont déplacées dans asyncio.to_thread, mais cela ne transfère ni la propriété de l'exécution ni son cycle de vie au Scheduler. La prochaine tranche doit définir le rattachement hiérarchique minimal des composants et raccorder un composant local_process réutilisable sous GitExchange, avec demandes cellulaires corrélées, héritage du budget parent, possession des processus, annulation et récolte. L'audit devra ensuite vérifier les autres composants et providers avant de les déclarer compatibles.
+
 
 
 
