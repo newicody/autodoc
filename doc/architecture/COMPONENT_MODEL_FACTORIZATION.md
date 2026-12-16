@@ -146,6 +146,16 @@ L'inspection du code de la branche confirme les chemins suivants :
 - Le publisher server_context vérifie la filiation GitHub, crée ou retrouve idempotemment l'Issue résultat, vérifie son rattachement direct à la racine, construit la preuve de filiation et publie l'artefact v2 append-only. Ces règles restent métier GitExchange ; LocalProcess ne doit être que le propriétaire de l'exécution bornée.
 - Le publisher orientation recharge le server_context exact, vérifie les références et la filiation puis publie l'orientation canonique. Il doit rester une opération distincte, après server_context.
 
+### Première tranche 5.2 — server_context raccordé à LocalProcess
+
+La commande `github.server_context.publish` est maintenant un contrat LocalProcess dédié. Elle transporte l'Issue, le cycle, la branche, l'enveloppe initiale et les instantanés ; elle ne permet pas de choisir un exécutable, un chemin ou des arguments arbitraires. Le composant LocalProcess écrit les deux entrées JSON dans un répertoire temporaire privé, lance le publisher existant avec l'interpréteur Python courant, borne les sorties et nettoie le répertoire à la fin du cycle du processus.
+
+Dans la composition GitExchange, `GitExchangeServerProcessor` délègue désormais cette publication via le callback cellulaire vers `component:local-process`. Le publisher conserve la validation d'identité de l'artefact initial, la résolution de filiation, l'idempotence de l'Issue résultat, la preuve de parenté, la validation de l'artefact v2 et la publication append-only. GitExchange valide le reçu métier structuré avant de signaler la réussite. Le lancement direct reste uniquement comme fallback de construction isolée ; il n'est pas choisi par la composition OpenRC, qui injecte le callback cellulaire.
+
+Le résultat du processus conserve désormais stdout/stderr bornés avec le reçu JSON, séparément des événements de cycle de vie GitExchange. Le contrat d'entrée est plafonné à 1 Mio ; ce plafond est une protection fail-closed, pas un remplacement du transport DataHandle/memfd pour les charges plus volumineuses. Les transferts de données de grande taille restent à traiter avec les mécanismes cellulaires existants.
+
+Cette tranche ne migre pas encore l'orientation Copilot, ne supprime pas le fallback de test et ne rend pas la publication opérationnelle validée : les tests ciblés et une lecture réelle GitHub restent nécessaires.
+
 ### Ordre de migration retenu
 
 1. **server_context** : ajouter une commande LocalProcess explicitement typée pour exécuter le publisher existant avec son entrée initiale et ses instantanés ; retourner son reçu JSON validé. GitExchange garde collecte, validation métier, événements de cycle de vie et interprétation du reçu. LocalProcess garde allowlist, lancement, timeout, annulation, limites stdout/stderr et nettoyage.
