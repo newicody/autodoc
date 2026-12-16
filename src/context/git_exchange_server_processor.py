@@ -328,7 +328,9 @@ class GitExchangeServerProcessor:
                     receipt.get("schema") != "missipy.github.server_context_publication.v1"
                     or receipt.get("valid") is not True
                     or any(not receipt.get(field) for field in required_receipt_fields)
-                    or receipt.get("server_issue_number") <= 0
+                    or isinstance(receipt.get("server_issue_number"), bool)
+                    or not isinstance(receipt.get("server_issue_number"), int)
+                    or receipt["server_issue_number"] <= 0
                 ):
                     raise RuntimeError("server_context LocalProcess returned an invalid publication receipt")
                 return
