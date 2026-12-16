@@ -206,9 +206,7 @@ strictement validés : `LoveStudyRequest.from_mapping()` et
 `specialist_task_request_from_mapping()`. Le second réutilise le validateur
 canonique de plan, reconstruit les références d'artefacts et le binding
 d'exécution, et refuse les indicateurs qui attribueraient une autorité de
-planification au spécialiste. Ces codecs ne sont pas encore une persistance :
-le bundle d'intake, sa provenance GitHub, ses révisions immuables et leur
-readback restent à construire.
+planification au spécialiste. Ces codecs ne sont pas eux-mêmes une persistance. Une première primitive dédiée est maintenant présente dans `github_research_love_intake_persistence_0287.py` : elle construit un bundle immuable réunissant étude, tâche, visite et provenance, retire le corps source des métadonnées JSON, et référence ce corps par un artefact CAS séparé. La persistance passe par `PostgreSqlCellClient` et `context.artifact.put` avec DataHandle/memfd, puis `context.object.put` et `context.revision.put`; le parent accepté, les collisions et le readback sont contrôlés. Le codec de réhydratation réinjecte le texte source après récupération autorisée.
 
 Le stockage des artefacts lourds est déjà disponible et raccordé :
 `context.artifact.put` reçoit un bloc memfd, vérifie le schéma, le digest et la
@@ -221,6 +219,16 @@ roadmap. Le travail d'intake doit donc réutiliser ce chemin, pas créer un
 stockage parallèle : il reste à produire les handles d'entrée depuis le
 composant demandeur autorisé, à persister les contrats et la provenance, puis à
 réhydrater les contenus avant dispatch.
+
+### Intake durable — première primitive cellulaire
+
+Le module `github_research_love_intake_persistence_0287.py` ne possède ni connexion SQL ni stockage. Il consomme un `DataHandle` préparé par le composant demandeur autorisé et réutilise le client cellulaire PostgreSQL. L'ordre est volontaire : contrôle du parent et des collisions, transfert du corps par `context.artifact.put` (CAS existant), écriture de l'objet d'intake, écriture de la révision en dernier, puis readback des trois références. Les références sont déterministes à partir du work package ; un rejeu identique est accepté et un contenu divergent sous la même identité est refusé. L'intake porte explicitement `proposal_only=true` et `execution_authorized=false`.
+
+Cette primitive est un incrément de contrat/persistance, pas encore un chemin runtime complet : le producteur GitExchange doit la construire avec un handle memfd réel, puis le demandeur doit relire l'objet et l'artefact (`context.artifact.get`), reconstruire les contrats et envoyer le message au spécialiste par CELL_MESSAGE. Les tests du module doivent être exécutés dans l'environnement local avant de considérer cette tranche validée.
+
+### Revue des compositions déjà présentes
+
+Le dépôt contient déjà une composition `externally-managed` avec dix handlers, un cycle Scheduler borné, un store de continuation PostgreSQL, des providers de visites et de pipeline groupé, ainsi qu'un service OpenRC qui reçoit un Scheduler déjà construit. Il existe également des adaptateurs E5 et Qdrant et des tests de projection/rappel/réhydratation SQL. Ces éléments doivent être réutilisés et raccordés à la composition Scheduler B canonique ; leur présence ne prouve ni que la fabrique locale est configurée, ni que les spécialistes sont des composants cellulaires autonomes, ni que les solveurs de laboratoire sont opérationnels. Ne jamais démarrer ce service comme un second Scheduler.
 
 ## Décisions de factorisation pour la suite
 
