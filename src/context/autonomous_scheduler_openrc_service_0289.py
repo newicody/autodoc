@@ -66,12 +66,6 @@ def build_autonomous_scheduler(
     git_exchange_repository: str | None = None,
     git_exchange_branch: str | None = None,
     git_exchange_interval_seconds: float = 30.0,
-    git_exchange_webhook_host: str = "127.0.0.1",
-    git_exchange_webhook_port: int | None = None,
-    git_exchange_webhook_secret: str | None = None,
-    git_exchange_project_v2_id: str | None = None,
-    git_exchange_project_v2_status_field_id: str | None = None,
-    git_exchange_project_status_strategies: tuple[tuple[str, str], ...] = (),
 ) -> Scheduler:
     """Build the canonical core and register explicitly enabled backend components."""
     event_bus = EventBus()
@@ -93,40 +87,12 @@ def build_autonomous_scheduler(
         if not isinstance(postgresql_component, LovePostgreSqlAuthorityComponent):
             raise TypeError("postgresql_component doit être LovePostgreSqlAuthorityComponent")
         components.append(postgresql_component)
-    webhook_enabled = (
-        git_exchange_webhook_port is not None
-        or git_exchange_webhook_secret is not None
-    )
-    if webhook_enabled and (
-        git_exchange_webhook_port is None
-        or git_exchange_webhook_secret is None
-    ):
+    if postgresql_component is None and git_exchange_repository is not None:
         raise ValueError(
-            "git_exchange_webhook_port et git_exchange_webhook_secret "
-            "doivent être fournis ensemble"
-        )
-    project_v2_enabled = git_exchange_project_v2_id is not None
-    if (webhook_enabled or project_v2_enabled) and postgresql_component is None:
-        raise ValueError(
-            "GitHub Project server integration requires the PostgreSQL authority component"
-        )
-    if (webhook_enabled or project_v2_enabled) and git_exchange_repository is None:
-        raise ValueError(
-            "GitHub Project server integration requires Git Exchange to be enabled"
+            "Git Exchange server integration requires the PostgreSQL authority component"
         )
     if (git_exchange_repository is None) != (git_exchange_branch is None):
         raise ValueError("git_exchange_repository et git_exchange_branch doivent être fournis ensemble")
-    if webhook_enabled and git_exchange_repository is None:
-        raise ValueError("GitHub webhook ingress requires Git Exchange to be enabled")
-    if len({
-        bool(git_exchange_project_v2_id),
-        bool(git_exchange_project_v2_status_field_id),
-        bool(git_exchange_project_status_strategies),
-    }) != 1:
-        raise ValueError(
-            "ProjectV2 ID, Status field ID and status strategies "
-            "must be configured together"
-        )
     if git_exchange_repository is not None and git_exchange_branch is not None:
         from context.git_exchange_component_0289 import GitExchangeComponent
 
@@ -135,12 +101,6 @@ def build_autonomous_scheduler(
             repository=git_exchange_repository,
             branch=git_exchange_branch,
             interval_seconds=git_exchange_interval_seconds,
-            webhook_host=git_exchange_webhook_host,
-            webhook_port=git_exchange_webhook_port,
-            webhook_secret=git_exchange_webhook_secret,
-            project_v2_id=git_exchange_project_v2_id,
-            project_v2_status_field_id=git_exchange_project_v2_status_field_id,
-            project_status_strategies=git_exchange_project_status_strategies,
         ))
     for component in components:
         proxy = ComponentProxy(component, scheduler)
