@@ -813,4 +813,27 @@ local_process, sans introduire de registre hiérarchique parallèle. Le
 protocole cellulaire et la propriété effective des processus restent à
 développer. Le passage memfd entre processus distincts reste à démontrer.
 
+## Addendum — hiérarchie intégrée au Registry canonique
 
+Le contrat `ComponentPlacement` / `ComponentHierarchy` est maintenant
+consommé par le `kernel.registry.Registry` existant. Le Registry conserve
+une seule entrée runtime par référence de composant : le `ComponentProxy`
+et son placement hiérarchique sont enregistrés et validés ensemble. La
+propriété `Registry.hierarchy` expose une vue contractuelle reconstruite
+depuis ces placements ; elle ne constitue ni un second registre de proxies,
+ni une autorité de cycle de vie.
+
+Chaque appel historique `register(name, proxy)` conserve son comportement
+et déclare implicitement une racine. Un enfant doit être enregistré après
+son parent avec `parent_component_ref` et, si nécessaire,
+`inherited_attributes`. Une hiérarchie invalide est rejetée avant toute
+mutation du Registry. Les remplacements sont également revalidés afin
+d'empêcher l'introduction d'un cycle.
+
+Cette intégration ne signifie pas que les composants disposent déjà de
+frontières de processus ou de cgroups indépendants. La composition OpenRC
+actuelle enregistre encore les proxies dans le processus Python du Scheduler.
+Le composant `local_process` n'est pas encore déclaré ni raccordé ; il
+restera la prochaine étape pour donner une propriété de cycle de vie réelle
+aux commandes externes de GitExchange. Aucun quota par tâche, tentative ou
+PID n'est introduit.
