@@ -19,8 +19,8 @@
 6. Le runtime Love n'accepte comme déclencheur métier que l'événement de
    l'horloge Scheduler portant le schéma versionné dédié. Les autres événements
    TICK génériques ne sont pas interprétés comme des claims de recherche.
-   Un tick corrélé déjà annulé par l'arrêt du Scheduler est ignoré, même s'il
-   reste dans la queue après le traitement prioritaire de SHUTDOWN.
+   Si le canal de réponse corrélé est déjà annulé avant dispatch, le runtime
+   ignore le tick au lieu de commencer un nouveau cycle.
 7. Le handler conserve le `SchedulerCanonicalBoundedCycle` existant et sa
    limite explicite d'étapes. L'admission et l'autorisation restent celles de
    Scheduler ; un tick, une commande GitHub, Copilot ou SDF ne vaut jamais
