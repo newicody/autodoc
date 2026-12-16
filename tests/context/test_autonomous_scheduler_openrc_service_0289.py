@@ -84,6 +84,9 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         "component:laboratory-music",
     }
     assert all(type(proxy).__name__ == "ComponentProxy" for proxy in components.values())
+    hierarchy = scheduler.registry.hierarchy
+    assert {item.component_ref for item in hierarchy.placements} == set(components)
+    assert {item.component_ref for item in hierarchy.roots()} == set(components)
     assert not hasattr(scheduler, "hardware_collector")
 
     service = AutonomousSchedulerOpenRcService(scheduler)
