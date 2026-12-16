@@ -118,6 +118,22 @@ Candidats à examiner en 5.2, sans décision anticipée :
 - un reçu métier GitExchange distinct du résultat d'exécution LocalProcess, reliés par une corrélation ;
 - compatibilité de lecture v1 si elle est encore nécessaire, sans maintenir une double représentation à chaque étape interne.
 
+## Résultat de la revue 5.1-b — aucun noyau de composant supplémentaire justifié à ce stade
+
+La comparaison du code réel confirme que les frontières techniques communes sont déjà centralisées dans `ComponentProxyBase`, `ComponentProxy`, `ComponentCellAccess` et `ComponentDataBlockAccess`. Les composants examinés implémentent ensuite des responsabilités suffisamment différentes pour que leur ajouter une classe mère par famille ne réduise pas réellement le nombre d'objets ou de conversions.
+
+Constats vérifiés :
+
+- `LoveConceptAffectSpecialistComponent` est le seul composant spécialiste autonome cellulaire actuellement examiné dans cette famille. Le second spécialiste est encore principalement un provider de visite/collaboration ; il n'existe donc pas encore deux composants cellulaires comparables sur lesquels valider un noyau commun.
+- Les deux moteurs Love partagent quelques utilitaires textuels, mais pas les invariants d'évidence : identifiants, normalisation, détection lexicale et références de findings diffèrent. Les fusionner sous une fonction commune sans stratégie explicite changerait les résultats scientifiques.
+- `ConfiguredLaboratoryComponent` est un composant déclaratif de capacités/probes, pas un exécuteur. Le rapprocher d'un spécialiste ou d'un futur laboratoire exécuteur serait une confusion de responsabilités.
+- `KernelTelemetry` et `LinuxHardwareCollector` sont tous deux des collecteurs, mais leurs événements, granularités, politiques de rétention, accusés de réception et demandes ne sont pas interchangeables.
+- `LovePostgreSqlAuthorityComponent` possède une frontière d'autorité transactionnelle spécifique. Les adaptateurs Qdrant et OpenVINO/E5 ne justifient pas un composant d'infrastructure générique ; leur composition cellulaire réelle doit d'abord être vérifiée.
+
+Décision : **ne pas créer de classe de base par famille, de DTO universel, ni de helper textuel commun sur la seule base de ces ressemblances.** La factorisation qui serait la plus visible aujourd'hui serait essentiellement cosmétique et risquerait de masquer les différences métier. Ce résultat négatif est une décision de conception, pas une étape de factorisation prétendument réalisée.
+
+La prochaine preuve utile doit venir de la composition cellulaire du second spécialiste, ou d'un second composant d'autorité/exécution réellement raccordé. On pourra alors comparer les mêmes frontières de commande, résultat, état et transport et mesurer les objets/conversions évités. Les utilitaires textuels resteront spécifiques tant que leurs règles scientifiques diffèrent.
+
 ## Décisions de factorisation pour la suite
 
 1. Garder `Component` comme contrat minimal et `ComponentProxyBase` comme frontière technique commune.
