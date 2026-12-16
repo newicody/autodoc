@@ -36,7 +36,9 @@ class LocalProcessComponent(Component):
     ) -> None:
         if parent_component_ref != "component:git-exchange":
             raise ValueError("local-process currently accepts GitExchange as its parent")
-        if repository is not None and not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+        if repository is not None and not re.fullmatch(
+            r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository
+        ):
             raise ValueError("repository must be owner/name")
         self.parent_component_ref = parent_component_ref
         self.repository = repository
