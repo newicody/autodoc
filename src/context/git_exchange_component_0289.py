@@ -30,6 +30,7 @@ from context.github_project_v2_status_reconciler_0289 import (
 from contracts.component import Component
 from contracts.event import Event, EventType
 from contracts.local_process import (
+    LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
     LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
     LocalProcessRequest,
 )
@@ -129,6 +130,7 @@ class GitExchangeComponent(Component):
             on_copilot_orientation_artifact=self._handle_copilot_orientation_artifact,
             interval_seconds=interval_seconds,
             run_process=run_process,
+            github_api_json=self._github_api_json,
             on_error=self._record_error,
             on_scan=self._record_scan,
         )
@@ -228,24 +230,34 @@ class GitExchangeComponent(Component):
         query: str,
         variables: Mapping[str, object],
     ) -> Mapping[str, Any]:
-        """Bridge legacy synchronous resolver callers to the child process cell.
-
-        Both current callers execute this method inside asyncio.to_thread(),
-        which preserves the active execution ContextVar without blocking the
-        Scheduler's event loop. ComponentProxy supplies trusted caller identity
-        and owns EventBus/memfd correlation and cancellation.
-        """
-        if self._cell_access is None:
-            raise RuntimeError("GitExchange cellular access is not bound")
-        if self._event_loop is None or not self._event_loop.is_running():
-            raise RuntimeError("GitExchange event loop is not active")
-        if threading.get_ident() == self._event_loop_thread_id:
-            raise RuntimeError("GitHub GraphQL bridge must run outside the Scheduler loop")
+        """Bridge synchronous GraphQL callers to the child process cell."""
         request = LocalProcessRequest(
             operation=LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
             query=query,
             variables=variables,
         )
+        return self._request_local_process(request)
+
+    def _github_api_json(self, endpoint: str) -> Mapping[str, Any]:
+        """Read a repository-scoped GitHub REST endpoint through the child cell."""
+        request = LocalProcessRequest(
+            operation=LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
+            endpoint=endpoint,
+        )
+        return self._request_local_process(request)
+
+    def _request_local_process(
+        self,
+        request: LocalProcessRequest,
+    ) -> Mapping[str, Any]:
+        if self._cell_access is None:
+            raise RuntimeError("GitExchange cellular access is not bound")
+        if self._event_loop is None or not self._event_loop.is_running():
+            raise RuntimeError("GitExchange event loop is not active")
+        if threading.get_ident() == self._event_loop_thread_id:
+            raise RuntimeError(
+                "GitHub local-process bridge must run outside the Scheduler loop"
+            )
         future = asyncio.run_coroutine_threadsafe(
             self._cell_access.request_cell(
                 "component:local-process",
@@ -258,17 +270,17 @@ class GitExchangeComponent(Component):
             response = future.result(timeout=_LOCAL_PROCESS_REQUEST_TIMEOUT_SECONDS)
         except FutureTimeoutError as exc:
             future.cancel()
-            raise TimeoutError("GitHub GraphQL local-process request timed out") from exc
+            raise TimeoutError("GitHub local-process request timed out") from exc
         payload = getattr(response, "payload", None)
         if not isinstance(payload, Mapping) or payload.get("ok") is not True:
             error = payload.get("error") if isinstance(payload, Mapping) else None
             raise RuntimeError(
-                "GitHub GraphQL local-process request failed"
+                "GitHub local-process request failed"
                 + (f": {error}" if isinstance(error, str) else "")
             )
         value = payload.get("result")
         if not isinstance(value, Mapping):
-            raise TypeError("GitHub GraphQL response must be an object")
+            raise TypeError("GitHub API response must be an object")
         return value
 
     def _record_error(self, error: Exception) -> None:
