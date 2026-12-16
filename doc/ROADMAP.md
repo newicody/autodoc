@@ -2954,3 +2954,37 @@ autorisation et ne remplace jamais l'admission du Scheduler. Backend actuel :
 
 
 La frontière du premier spécialiste vérifie désormais l'intégrité du bloc d'étude avant décodage : taille annoncée et taille lue doivent correspondre, puis le SHA-256 recalculé doit être identique au digest du DataHandle. Un digest incohérent provoque le rejet et la libération du bloc d'entrée. Le test de falsification dédié couvre ce rejet ; il ne remplace pas les validations du transport réel par ComponentProxy.
+
+
+### Audit du raccord de réhydratation PostgreSQL du premier spécialiste
+
+L'autorité PostgreSQL expose déjà les opérations allowlistées
+`context.object.get`, `context.revision.get`,
+`context.revision.bundle.read` et `context.artifact.get`. Le client
+`PostgreSqlCellClient` réutilise `ComponentCellAccess.request_cell()`,
+vérifie l'enveloppe et le digest des réponses, et conserve explicitement les
+blocs d'artefacts jusqu'à leur libération. Le bundle de révision fournit les
+objets, descripteurs d'artefacts, relations et métadonnées de projection ; le
+contenu d'un artefact est récupéré séparément dans un DataHandle/memfd.
+
+Le prochain raccord doit être un demandeur/composant autorisé qui utilise ce
+client via sa façade cellulaire liée par `ComponentProxyBase`. Il devra
+réhydrater la visite, l'étude et la tâche depuis leurs objets/révisions SQL,
+récupérer le texte depuis l'artefact CAS, vérifier références, schémas,
+provenance, digest, droits et révision de contexte, puis adresser le composant
+spécialiste par CELL_MESSAGE avec le texte en DataHandle/memfd. Le spécialiste
+ne reçoit ni client SQL ni connexion ni résolveur mémoire.
+
+**Point bloquant avant implémentation :** les contrats SQL génériques sont
+confirmés, mais le mapping durable précis de `LoveStudyRequest` et
+`SpecialistTaskRequest` vers les objets/révisions/artefacts existants doit
+être identifié dans les écritures et loaders déjà présents. Ne pas inventer
+de nouvelles opérations SQL, tables ou chemins de stockage pour contourner
+cette vérification. La politique d'autorisation du demandeur doit également
+être explicitement reliée aux identités et permissions déjà portées par le
+runtime cellulaire.
+
+La représentation canonique du digest memfd est
+`sha256:<64 caractères hexadécimaux>`, conformément à
+`MemfdDataBlock`. Le contrôle du composant spécialiste et sa fixture
+utilisent désormais ce format complet.
