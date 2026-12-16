@@ -23,6 +23,20 @@ from context.context_revision_sql_authority_0287 import (
 from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
 )
+from context.postgresql_cell_client_0287 import (
+    _wire_value,
+    decode_scheduler_admission_decision,
+    decode_scheduler_attempt,
+    decode_scheduler_attempt_start,
+    decode_scheduler_budget_mutation,
+    decode_scheduler_failure,
+    decode_scheduler_promotion,
+    decode_scheduler_reservation,
+    decode_scheduler_result,
+    decode_scheduler_snapshot,
+    decode_scheduler_task,
+    decode_scheduler_transition,
+)
 from contracts.component import Component
 from contracts.data_handle import DataHandle
 from contracts.event import CellMessageResponse, Event, EventType
@@ -320,6 +334,115 @@ class LovePostgreSqlAuthorityComponent(Component):
                 raise RuntimeError("le store de mutation de contexte n'est pas configuré")
             receipt = mutation_store.apply(mutation, state, scheduler_task_ref)
             return {"receipt": receipt.to_mapping()}
+        if operation == "scheduler.command.claim_or_resume":
+            self._require_no_input_blocks(event)
+            if arguments.get("schema") != "missipy.scheduler.command_claim_or_resume.v1":
+                raise ValueError("schéma de claim/resume Scheduler non pris en charge")
+            command_store = self.binding.scheduler_command_store
+            if command_store is None:
+                raise RuntimeError("le store de commandes Scheduler n'est pas configuré")
+            command_ref = command_store.claim_or_resume_active(
+                scheduler_ref=self._required_ref(arguments, "scheduler_ref"),
+                claimed_at=self._required_ref(arguments, "claimed_at"),
+            )
+            return {"command_ref": command_ref}
+        if operation == "scheduler.continuation.snapshot.load":
+            self._require_no_input_blocks(event)
+            if arguments.get("schema") != "missipy.scheduler.continuation_snapshot_load.v1":
+                raise ValueError("schéma de lecture de continuation non pris en charge")
+            continuation_store = self.binding.scheduler_continuation_store
+            if continuation_store is None:
+                raise RuntimeError("le store de continuation Scheduler n'est pas configuré")
+            snapshot = continuation_store.load_snapshot(
+                command_ref=self._required_ref(arguments, "command_ref"),
+                scheduler_ref=self._required_ref(arguments, "scheduler_ref"),
+                loaded_at=self._required_ref(arguments, "loaded_at"),
+            )
+            return {"snapshot": _wire_value(snapshot)}
+        if operation == "scheduler.continuation.promotion.commit":
+            self._require_no_input_blocks(event)
+            if arguments.get("schema") != "missipy.scheduler.continuation_promotion_commit.v1":
+                raise ValueError("schéma de promotion de continuation non pris en charge")
+            continuation_store = self.binding.scheduler_continuation_store
+            if continuation_store is None:
+                raise RuntimeError("le store de continuation Scheduler n'est pas configuré")
+            snapshot = decode_scheduler_snapshot(arguments.get("snapshot"))
+            promotion = decode_scheduler_promotion(arguments.get("promotion"))
+            updated = continuation_store.commit_promotion(
+                snapshot=snapshot,
+                promotion=promotion,
+                committed_at=self._required_ref(arguments, "committed_at"),
+                actor_ref=self._required_ref(arguments, "actor_ref"),
+                cause_ref=self._required_ref(arguments, "cause_ref"),
+            )
+            return {"snapshot": _wire_value(updated)}
+        if operation == "scheduler.task.launch.commit":
+            self._require_no_input_blocks(event)
+            if arguments.get("schema") != "missipy.scheduler.task_launch_commit_request.v1":
+                raise ValueError("schéma de transaction de lancement non pris en charge")
+            transaction = self.binding.scheduler_task_launch_transaction
+            if transaction is None:
+                raise RuntimeError("la transaction de lancement Scheduler n'est pas configurée")
+            commit = transaction.commit_launch_cell_request(
+                scheduler_ref=self._required_ref(arguments, "scheduler_ref"),
+                admission_plan_digest=self._required_ref(
+                    arguments, "admission_plan_digest"
+                ),
+                decision=decode_scheduler_admission_decision(arguments.get("decision")),
+                task_before=decode_scheduler_task(arguments.get("task_before")),
+                attempt_start=decode_scheduler_attempt_start(
+                    arguments.get("attempt_start")
+                ),
+                budget_mutation=decode_scheduler_budget_mutation(
+                    arguments.get("budget_mutation")
+                ),
+                reservation=decode_scheduler_reservation(arguments.get("reservation")),
+                handler_ref=self._required_ref(arguments, "handler_ref"),
+                committed_at=self._required_ref(arguments, "committed_at"),
+            )
+            return {"commit": _wire_value(commit)}
+        if operation == "scheduler.handler_execution.commit":
+            self._require_no_input_blocks(event)
+            if arguments.get("schema") != "missipy.scheduler.handler_execution_commit_request.v1":
+                raise ValueError("schéma de clôture d'exécution non pris en charge")
+            transaction = self.binding.scheduler_handler_execution_transaction
+            if transaction is None:
+                raise RuntimeError("la transaction de clôture Scheduler n'est pas configurée")
+            result_value = arguments.get("result")
+            failure_value = arguments.get("failure")
+            commit = transaction.commit_outcome_cell_request(
+                scheduler_ref=self._required_ref(arguments, "scheduler_ref"),
+                command_ref=self._required_ref(arguments, "command_ref"),
+                task_ref=self._required_ref(arguments, "task_ref"),
+                attempt_ref=self._required_ref(arguments, "attempt_ref"),
+                reservation_ref=self._required_ref(arguments, "reservation_ref"),
+                launch_transaction_ref=self._required_ref(
+                    arguments, "launch_transaction_ref"
+                ),
+                outcome_ref=self._required_ref(arguments, "outcome_ref"),
+                outcome_digest=self._required_ref(arguments, "outcome_digest"),
+                outcome_status=self._required_ref(arguments, "outcome_status"),
+                terminal_ref=self._required_ref(arguments, "terminal_ref"),
+                task_before=decode_scheduler_task(arguments.get("task_before")),
+                attempt_before=decode_scheduler_attempt(arguments.get("attempt_before")),
+                task_after=decode_scheduler_task(arguments.get("task_after")),
+                attempt_after=decode_scheduler_attempt(arguments.get("attempt_after")),
+                transition=decode_scheduler_transition(arguments.get("transition")),
+                result=(
+                    decode_scheduler_result(result_value)
+                    if result_value is not None
+                    else None
+                ),
+                failure=(
+                    decode_scheduler_failure(failure_value)
+                    if failure_value is not None
+                    else None
+                ),
+                interruption_kind=str(arguments.get("interruption_kind", "")),
+                close_succeeded=arguments.get("close_succeeded"),
+                released_at=self._required_ref(arguments, "released_at"),
+            )
+            return {"commit": _wire_value(commit)}
         raise ValueError(f"opération PostgreSQL non autorisée: {operation}")
 
     @staticmethod
