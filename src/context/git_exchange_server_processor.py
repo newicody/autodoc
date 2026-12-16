@@ -312,6 +312,26 @@ class GitExchangeServerProcessor:
             return initial_path, snapshot_path
 
         def publish_issue(directory: Path) -> None:
+            if self.publish_server_context is not None:
+                receipt = self.publish_server_context(
+                    initial,
+                    tuple(item.to_mapping() for item in snapshots),
+                    issue,
+                    cycle,
+                )
+                required_receipt_fields = (
+                    "status", "artifact_ref", "artifact_path", "payload_digest",
+                    "root_issue_ref", "source_issue_ref", "result_issue_ref",
+                    "server_issue_number", "server_issue_url", "server_issue_marker",
+                )
+                if (
+                    receipt.get("schema") != "missipy.github.server_context_publication.v1"
+                    or receipt.get("valid") is not True
+                    or any(not receipt.get(field) for field in required_receipt_fields)
+                    or receipt.get("server_issue_number") <= 0
+                ):
+                    raise RuntimeError("server_context LocalProcess returned an invalid publication receipt")
+                return
             initial_path, snapshot_path = write_inputs(directory)
             command = [
                 sys.executable,
@@ -323,16 +343,6 @@ class GitExchangeServerProcessor:
                 "--initial-envelope", str(initial_path),
                 "--component-snapshots", str(snapshot_path),
             ]
-            if self.publish_server_context is not None:
-                receipt = self.publish_server_context(
-                    initial,
-                    tuple(item.to_mapping() for item in snapshots),
-                    issue,
-                    cycle,
-                )
-                if receipt.get("schema") != "missipy.github.server_context_publication.v1" or receipt.get("valid") is not True:
-                    raise RuntimeError("server_context LocalProcess returned an invalid publication receipt")
-                return
             result = self.run_process(command, cwd=_REPO_ROOT, text=True, capture_output=True, check=False)
             if result.returncode:
                 raise RuntimeError("server_context Git publication failed: " + (result.stderr.strip() or result.stdout.strip()))
