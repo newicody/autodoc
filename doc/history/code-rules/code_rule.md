@@ -1408,3 +1408,15 @@ Les opérations GitHub exécutées par `component:local-process` doivent rester 
 ## Règle — raccord obligatoire PostgreSQL, Qdrant et OpenVINO/E5
 
 PostgreSQL, Qdrant et OpenVINO/E5 doivent être intégrés à Scheduler B par les interfaces cellulaires existantes. Scheduler B conserve l'orchestration et l'autorité d'admission ; EventBus/CELL_MESSAGE transporte commandes, événements, références, corrélations et ACK ; DataHandle/memfd transporte les données et blocs nécessaires (contenus SQL/artefacts, vecteurs et payloads Qdrant, entrées/sorties d'inférence OpenVINO/E5). Aucun accès direct parallèle depuis les composants consommateurs, aucun client injecté qui contourne le chemin cellulaire et aucune copie volumineuse dans l'enveloppe JSON. Le raccord réel doit être vérifié dans la composition Scheduler et par des tests de transfert, de propriété/libération des handles, d'erreur et d'annulation.
+
+
+## Addendum — factorisation des modèles de composants (point 5.1)
+
+- Conserver `Component` comme contrat minimal et `ComponentProxyBase` / `ComponentProxy` comme frontière technique commune existante. Ne pas créer de seconde base, proxy, manager, registre, bus, queue, transport ou couche de sérialisation.
+- Factoriser par familles réelles et uniquement lorsque plusieurs composants partagent invariant, cycle de vie et sémantique. Une ressemblance de nom de champ ou de structure superficielle ne suffit pas.
+- Ne pas imposer un objet universel : commandes, capacités, états, résultats métier, artefacts et observations restent des contrats distincts lorsqu'ils ont des significations différentes.
+- Maintenir une représentation canonique en mémoire et sérialiser à la frontière nécessaire. Éviter les DTO/mappings intermédiaires et les copies équivalentes ; les contenus volumineux restent référencés par DataHandle/memfd.
+- Préserver schémas versionnés, provenance, corrélation, permissions, idempotence, validation, compatibilité utile et propriété/libération des blocs.
+- Anticiper toute évolution contractuelle déjà prévue dans l'étape suivante avant de factoriser. En particulier, ne pas figer le `LocalProcessRequest` actuel comme contrat générique : les opérations GitExchange de l'étape 5.2 feront évoluer commandes, résultats d'exécution et reçus métier. Ne fusionner ni le résultat OS LocalProcess avec le reçu métier GitExchange, ni leurs responsabilités.
+- Mesurer la factorisation : objets créés, conversions, copies, taille des enveloppes, allocations lorsque mesurables, duplication de logique, complexité des tests et compatibilité.
+- Une factorisation n'est acceptée que si son gain est vérifiable et ne réduit ni la lisibilité ni les garanties du contrat.
