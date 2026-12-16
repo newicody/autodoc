@@ -1,12 +1,13 @@
-"""Open the real installed backend foundation for the OpenRC Scheduler service.
+"""Open installed backend resources around the already-built canonical Scheduler.
 
-This module owns one process-local Scheduler stack and one set of installed
-PostgreSQL/OpenVINO/Qdrant resources for the lifetime of the future OpenRC
-process.  It does not build the ten handler providers or the durable
-continuation pipeline: those remain a distinct composition step.
+The canonical Scheduler B, Dispatcher, EventBus, queue and Registry are
+constructed by the canonical autonomous scheduler builder. This foundation
+receives that Scheduler, opens the installed backend resources and registers
+its PostgreSQL authority through the existing ComponentProxy in the same
+Registry. It never constructs a parallel scheduler stack.
 
-PostgreSQL stays the durable authority.  Qdrant stays a projection/recall
-backend.  OpenVINO E5 stays an injected embedding backend.  No internal JSON
+PostgreSQL stays the durable authority. Qdrant stays a projection/recall
+backend. OpenVINO E5 stays an injected embedding backend. No internal JSON
 store, JSONL queue, second Scheduler, thread or child process is introduced.
 """
 
@@ -35,6 +36,10 @@ from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
     open_love_postgresql_authority,
 )
+from context.love_postgresql_authority_component_0287 import (
+    LovePostgreSqlAuthorityComponent,
+)
+from runtime.component import ComponentProxy
 from context.love_postgresql_shared_adapter_port_0287 import (
     LovePostgreSqlSharedAdapterPort,
 )
@@ -64,9 +69,6 @@ from inference.qdrant_client_projection_executor import (
     build_qdrant_client_projection_executor,
 )
 from kernel.dispatcher import Dispatcher
-from kernel.event_bus import EventBus
-from kernel.queue import PriorityQueue
-from kernel.registry import Registry
 from kernel.scheduler import Scheduler
 
 if TYPE_CHECKING:
@@ -127,6 +129,14 @@ class LoveExternallyManagedInstalledBackendFoundation:
             raise TypeError("scheduler doit être le Scheduler canonique")
         if not isinstance(self.dispatcher, Dispatcher):
             raise TypeError("dispatcher doit être le Dispatcher canonique")
+        if self.dispatcher is not self.scheduler.dispatcher:
+            raise LoveExternallyManagedInstalledBackendFoundationError(
+                "la fondation doit réutiliser le Dispatcher du Scheduler injecté"
+            )
+        if self.scheduler.event_bus is not self.dispatcher.event_bus:
+            raise LoveExternallyManagedInstalledBackendFoundationError(
+                "le Dispatcher doit partager l'EventBus du Scheduler injecté"
+            )
         _typed_ref("scheduler_ref", self.scheduler_ref, "scheduler:")
         _typed_ref("base_revision_ref", self.base_revision_ref, "context-revision:")
         if not isinstance(
@@ -222,10 +232,27 @@ def validate_love_externally_managed_backend_alignment(
 def build_love_externally_managed_installed_backend_foundation(
     *,
     settings: InstalledRuntimeFactorySettings,
+    scheduler: Scheduler,
     config_path: str | os.PathLike[str] | None = None,
     environment: Mapping[str, str] | None = None,
 ) -> LoveExternallyManagedInstalledBackendFoundation:
-    """Open one real process-owned backend foundation for the OpenRC service."""
+    """Open installed resources around one stopped canonical Scheduler B."""
+
+    if not isinstance(scheduler, Scheduler):
+        raise TypeError("scheduler doit être le Scheduler B déjà construit")
+    if scheduler.running:
+        raise LoveExternallyManagedInstalledBackendFoundationError(
+            "la fondation doit être assemblée avant le démarrage du Scheduler"
+        )
+    dispatcher = scheduler.dispatcher
+    if dispatcher.event_bus is not scheduler.event_bus:
+        raise LoveExternallyManagedInstalledBackendFoundationError(
+            "le Dispatcher injecté doit appartenir à l'EventBus canonique"
+        )
+    if LovePostgreSqlAuthorityComponent.name in scheduler.registry.all():
+        raise LoveExternallyManagedInstalledBackendFoundationError(
+            "l'autorité PostgreSQL est déjà enregistrée dans le Scheduler"
+        )
 
     env = os.environ if environment is None else environment
     manual = load_manual_installed_runtime_settings(config_path or settings.config_path)
@@ -240,7 +267,6 @@ def build_love_externally_managed_installed_backend_foundation(
             f"{SERVICE_POLICY_DECISION_ENV} doit être une référence policy:"
         )
 
-    scheduler, dispatcher = _build_scheduler_stack()
     postgres_binding: LovePostgreSqlAuthorityBinding | None = None
     qdrant_executor: QdrantClientProjectionExecutor | None = None
     try:
@@ -323,6 +349,16 @@ def build_love_externally_managed_installed_backend_foundation(
             ),
         )
         retrieval_executor = build_love_qdrant_hybrid_query_adapter(qdrant_executor)
+
+        # The PostgreSQL binding remains owned by its autonomous component.
+        # Registration happens before Scheduler.run(), in the canonical Registry.
+        postgresql_component = LovePostgreSqlAuthorityComponent(
+            lambda binding=postgres_binding: binding
+        )
+        scheduler.registry.register(
+            postgresql_component.name,
+            ComponentProxy(postgresql_component, scheduler),
+        )
         return LoveExternallyManagedInstalledBackendFoundation(
             schema=EXTERNALLY_MANAGED_BACKEND_FOUNDATION_SCHEMA,
             scheduler=scheduler,
@@ -361,13 +397,6 @@ def build_love_externally_managed_installed_backend_foundation(
             with suppress(Exception):
                 postgres_binding.close()
         raise
-
-
-def _build_scheduler_stack() -> tuple[Scheduler, Dispatcher]:
-    event_bus = EventBus()
-    dispatcher = Dispatcher(event_bus)
-    scheduler = Scheduler(PriorityQueue(), dispatcher, event_bus, Registry())
-    return scheduler, dispatcher
 
 
 def _build_collection(
