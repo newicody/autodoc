@@ -51,7 +51,7 @@ from context.github_research_love_scheduler_bootstrap_0287 import (
     GitHubResearchLoveFirstVisitInputProvider,
 )
 from context.github_research_scheduler_command_claim_0287 import (
-    SchedulerCommandClaimStore,
+    SchedulerCommandClaimCellClient,
 )
 from context.love_installed_runtime_factory_0287 import (
     InstalledRuntimeFactorySettings,
@@ -102,7 +102,7 @@ class GitHubResearchLoveExternallyManagedInstalledComponents:
     schema: str
     scheduler: CanonicalSchedulerProcess = field(repr=False, compare=False)
     scheduler_ref: str
-    command_store: SchedulerCommandClaimStore = field(repr=False, compare=False)
+    command_store: SchedulerCommandClaimCellClient = field(repr=False, compare=False)
     continuation_store: SchedulerDurableContinuationStore = field(
         repr=False,
         compare=False,
