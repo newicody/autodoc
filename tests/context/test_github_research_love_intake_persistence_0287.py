@@ -1,0 +1,201 @@
+from __future__ import annotations
+
+import hashlib
+from typing import Any
+
+import pytest
+
+from context.github_research_love_intake_persistence_0287 import (
+    SUBJECT_CONTENT_SCHEMA,
+    GitHubResearchLoveIntakePersistenceError,
+    build_github_research_love_intake_bundle,
+    persist_github_research_love_intake_cellular,
+    rehydrate_github_research_love_study,
+)
+from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
+
+
+def _handle(body: str) -> DataHandle:
+    raw = body.encode()
+    return DataHandle(
+        schema=DATA_HANDLE_SCHEMA,
+        handle_id="block:subject-body",
+        storage="memfd",
+        uri="memfd://subject-body",
+        content_schema=SUBJECT_CONTENT_SCHEMA,
+        size_bytes=len(raw),
+        hash="sha256:" + hashlib.sha256(raw).hexdigest(),
+        producer="component:github-intake",
+        zone="research-intake",
+        created_at="2026-12-16T12:00:00Z",
+    )
+
+
+def _inputs() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any], str]:
+    body = "Texte source autoritaire."
+    work_package = {
+        "work_package_ref": "research-work-package:issue-42",
+        "repository": "newicody/projects",
+        "source_issue": {"number": 42, "url": "https://github.com/newicody/projects/issues/42"},
+        "root_issue_ref": "github-issue:newicody/projects#1",
+        "source_issue_ref": "github-issue:newicody/projects#42",
+        "source_candidate_ref": "candidate:issue-42",
+        "run_id": "run:abc",
+        "commit_sha": "a" * 40,
+        "context_generation": 1,
+        "evidence_refs": ["evidence:github-issue-42"],
+        "request_authoritative": True,
+    }
+    study = {
+        "schema": "missipy.love.study_request.v1",
+        "study_ref": "love-study:issue-42",
+        "source_issue_ref": "github-issue:newicody/projects#42",
+        "objective": "Étudier la demande",
+        "subject_text": body,
+        "constraints": ["Conserver les incertitudes."],
+        "success_criteria": ["Résultat traçable."],
+        "context_refs": ["ctx:issue-42"],
+        "evidence_refs": ["evidence:github-issue-42"],
+        "requested_specialist_refs": ["specialist:love-concept-and-affect-analyst"],
+        "language": "fr",
+        "synthesis_policy": "deferred",
+        "metadata": {"request_authoritative": True},
+        "request_authoritative": True,
+        "global_synthesis_created": False,
+        "scheduler_route_created": False,
+    }
+    task = {
+        "schema": "missipy.specialist.task_request.v1",
+        "task_ref": "specialist-task:love-42",
+        "scheduler_submission_required": True,
+        "scheduler_decision_embedded": False,
+        "specialist_can_launch_followups": False,
+        "objective": "Analyser",
+    }
+    visit = {
+        "schema": "missipy.laboratory.visit_request.v1",
+        "visit_ref": "laboratory-visit:love-42",
+        "specialist_ref": "specialist:love-concept-and-affect-analyst",
+        "laboratory_ref": "laboratory:love-studies",
+    }
+    parent = {
+        "revision_ref": "context-revision:love-base",
+        "context_ref": "context:love-base",
+        "validation_status": "accepted",
+    }
+    return work_package, study, task, visit, parent, body
+
+
+class _CellClient:
+    def __init__(self, parent: dict[str, Any]) -> None:
+        self.entities: dict[str, dict[str, Any]] = {
+            parent["revision_ref"]: parent,
+        }
+        self.calls: list[str] = []
+
+    async def execute(
+        self,
+        operation: str,
+        arguments: dict[str, Any],
+        *,
+        data_handles: tuple[DataHandle, ...] = (),
+    ) -> dict[str, Any]:
+        self.calls.append(operation)
+        if operation == "context.revision.get":
+            return {"revision": self.entities.get(arguments["revision_ref"])}
+        if operation == "context.object.get":
+            return {"object": self.entities.get(arguments["object_ref"])}
+        if operation == "context.artifact.descriptor.get":
+            return {"artifact": self.entities.get(arguments["artifact_ref"])}
+        if operation == "context.artifact.put":
+            assert len(data_handles) == 1
+            assert data_handles[0].handle_id == arguments["input_handle_id"]
+            descriptor = dict(arguments)
+            descriptor.pop("input_handle_id")
+            self.entities[descriptor["artifact_ref"]] = descriptor
+            return {"entity_ref": descriptor["artifact_ref"]}
+        if operation in {"context.object.put", "context.revision.put"}:
+            key = "object_ref" if operation == "context.object.put" else "revision_ref"
+            self.entities[arguments[key]] = dict(arguments)
+            return {"entity_ref": arguments[key]}
+        raise AssertionError(operation)
+
+
+def _bundle():
+    work_package, study, task, visit, parent, body = _inputs()
+    bundle = build_github_research_love_intake_bundle(
+        work_package=work_package,
+        study=study,
+        task=task,
+        visit=visit,
+        subject_handle=_handle(body),
+        parent_revision=parent,
+        created_at="2026-12-16T12:00:00Z",
+    )
+    return bundle, parent, body
+
+
+def test_bundle_keeps_subject_body_out_of_sql_object() -> None:
+    bundle, _, body = _bundle()
+    payload = bundle.intake_object.body
+    assert body not in payload
+    assert bundle.subject_artifact.content_digest == _handle(body).hash
+    assert bundle.created_at == "2026-12-16T12:00:00Z"
+
+
+def test_bundle_rejects_mismatched_memfd_digest() -> None:
+    work_package, study, task, visit, parent, _ = _inputs()
+    wrong = _handle("autre contenu")
+    with pytest.raises(GitHubResearchLoveIntakePersistenceError, match="does not match"):
+        build_github_research_love_intake_bundle(
+            work_package=work_package,
+            study=study,
+            task=task,
+            visit=visit,
+            subject_handle=wrong,
+            parent_revision=parent,
+            created_at="2026-12-16T12:00:00Z",
+        )
+
+
+@pytest.mark.asyncio
+async def test_cellular_persistence_writes_cas_before_revision_and_reads_back() -> None:
+    bundle, parent, body = _bundle()
+    client = _CellClient(parent)
+    receipt = await persist_github_research_love_intake_cellular(
+        client, bundle, _handle(body)
+    )
+    assert receipt.readback_verified
+    assert receipt.action == "created"
+    assert client.calls == [
+        "context.revision.get",
+        "context.revision.get",
+        "context.object.get",
+        "context.artifact.descriptor.get",
+        "context.artifact.put",
+        "context.object.put",
+        "context.revision.put",
+        "context.revision.get",
+        "context.object.get",
+        "context.artifact.descriptor.get",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_cellular_persistence_is_idempotent_on_exact_replay() -> None:
+    bundle, parent, body = _bundle()
+    client = _CellClient(parent)
+    first = await persist_github_research_love_intake_cellular(client, bundle, _handle(body))
+    second = await persist_github_research_love_intake_cellular(client, bundle, _handle(body))
+    assert first.action == "created"
+    assert second.action == "replay"
+    assert second.readback_verified
+
+
+def test_rehydration_restores_authoritative_subject_text() -> None:
+    bundle, _, body = _bundle()
+    restored = rehydrate_github_research_love_study(
+        bundle.intake_object.to_mapping(), body
+    )
+    assert restored["subject_text"] == body
+    assert restored["request_authoritative"] is True
