@@ -260,12 +260,12 @@ def embedding_spaces_compatible(
 
 
 __all__ = (
+    "SPECIALIST_E5_PROFILE_SCHEMA",
+    "SPECIALIST_E5_PROFILE_SET_SCHEMA",
     "E5DistanceMetric",
     "E5EmbeddingSpace",
     "E5MemoryType",
     "E5Pooling",
-    "SPECIALIST_E5_PROFILE_SCHEMA",
-    "SPECIALIST_E5_PROFILE_SET_SCHEMA",
     "SpecialistE5Profile",
     "SpecialistE5ProfileContractError",
     "SpecialistE5ProfileSet",
