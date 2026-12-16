@@ -5,6 +5,15 @@ from collections.abc import Sequence
 from typing import Protocol
 
 from kernel.scheduler_handler_execution import SchedulerHandlerExecutionOutcome
+from kernel.scheduler_task_model import (
+    SchedulerTask,
+    SchedulerTaskAttempt,
+    SchedulerTaskAttemptState,
+    SchedulerTaskFailure,
+    SchedulerTaskResult,
+    SchedulerTaskState,
+    SchedulerTaskTransition,
+)
 from kernel.scheduler_handler_execution_completion import (
     SchedulerHandlerExecutionCommit,
 )
@@ -59,93 +68,368 @@ class DbApiSchedulerHandlerExecutionTransaction:
                 f"initialisation impossible ({type(exc).__name__})"
             ) from None
 
-    def commit_outcome(self, *, outcome: SchedulerHandlerExecutionOutcome[object], released_at: str) -> SchedulerHandlerExecutionCommit:
+    def commit_outcome(
+        self,
+        *,
+        outcome: SchedulerHandlerExecutionOutcome[object],
+        released_at: str,
+    ) -> SchedulerHandlerExecutionCommit:
         ticket = outcome.lease.created.ticket
+        terminal = outcome.completion or outcome.failure_outcome or outcome.interruption
+        if terminal is None:
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "issue Scheduler sans bundle terminal"
+            )
+        return self.commit_outcome_cell_request(
+            scheduler_ref=ticket.scheduler_ref,
+            command_ref=ticket.task_running.command_ref,
+            task_ref=ticket.task_running.task_ref,
+            attempt_ref=ticket.attempt.attempt_ref,
+            reservation_ref=ticket.reservation.reservation_ref,
+            launch_transaction_ref=ticket.launch_commit.transaction_ref,
+            outcome_ref=outcome.outcome_ref,
+            outcome_digest=outcome.outcome_digest,
+            outcome_status=outcome.status.value,
+            terminal_ref=outcome.terminal_ref,
+            task_before=ticket.task_running,
+            attempt_before=ticket.attempt,
+            task_after=terminal.task,
+            attempt_after=terminal.attempt,
+            transition=terminal.transition,
+            result=(
+                outcome.completion.result
+                if outcome.completion is not None
+                else None
+            ),
+            failure=(
+                outcome.failure_outcome.failure
+                if outcome.failure_outcome is not None
+                else None
+            ),
+            interruption_kind=(
+                outcome.status.value if outcome.interruption is not None else ""
+            ),
+            close_succeeded=outcome.close_receipt.closed,
+            released_at=released_at,
+        )
+
+    def commit_outcome_cell_request(
+        self,
+        *,
+        scheduler_ref: str,
+        command_ref: str,
+        task_ref: str,
+        attempt_ref: str,
+        reservation_ref: str,
+        launch_transaction_ref: str,
+        outcome_ref: str,
+        outcome_digest: str,
+        outcome_status: str,
+        terminal_ref: str,
+        task_before: SchedulerTask,
+        attempt_before: SchedulerTaskAttempt,
+        task_after: SchedulerTask,
+        attempt_after: SchedulerTaskAttempt,
+        transition: SchedulerTaskTransition,
+        result: SchedulerTaskResult | None,
+        failure: SchedulerTaskFailure | None,
+        interruption_kind: str,
+        close_succeeded: bool,
+        released_at: str,
+    ) -> SchedulerHandlerExecutionCommit:
+        """Commit a compact terminal proof; no lease, notices or result body cross the cell."""
+        if not isinstance(close_succeeded, bool):
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "close_succeeded doit être booléen"
+            )
+        variants = sum(
+            value is not None for value in (result, failure)
+        ) + bool(interruption_kind)
+        if variants != 1:
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "une clôture exige exactement un résultat, échec ou interruption"
+            )
+        if (
+            task_before.task_ref != task_ref
+            or task_before.command_ref != command_ref
+            or task_before.state is not SchedulerTaskState.RUNNING
+            or attempt_before.task_ref != task_ref
+            or attempt_before.attempt_ref != attempt_ref
+            or attempt_before.state is not SchedulerTaskAttemptState.RUNNING
+        ):
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "la tâche ou tentative source ne correspond pas au lancement"
+            )
+        if (
+            task_after.task_ref != task_ref
+            or task_after.command_ref != command_ref
+            or attempt_after.task_ref != task_ref
+            or attempt_after.attempt_ref != attempt_ref
+            or transition.task_ref != task_ref
+            or transition.from_state is not SchedulerTaskState.RUNNING
+            or transition.to_state is not task_after.state
+            or transition.state_version != task_after.state_version
+        ):
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "le bundle terminal est incohérent"
+            )
+        if result is not None:
+            if (
+                outcome_status != "succeeded"
+                or result.result_ref != terminal_ref
+                or result.task_ref != task_ref
+                or result.attempt_ref != attempt_ref
+                or task_after.state is not SchedulerTaskState.COMPLETED
+                or attempt_after.state is not SchedulerTaskAttemptState.SUCCEEDED
+                or attempt_after.result_ref != result.result_ref
+            ):
+                raise SchedulerHandlerExecutionSqlAuthorityError(
+                    "le résultat terminal diverge de l'issue"
+                )
+        elif failure is not None:
+            if (
+                outcome_status not in {"failed", "retry-wait"}
+                or failure.failure_ref != terminal_ref
+                or failure.task_ref != task_ref
+                or failure.attempt_ref != attempt_ref
+                or attempt_after.state is not SchedulerTaskAttemptState.FAILED
+                or attempt_after.failure_ref != failure.failure_ref
+                or task_after.state
+                is not (
+                    SchedulerTaskState.RETRY_WAIT
+                    if outcome_status == "retry-wait"
+                    else SchedulerTaskState.FAILED
+                )
+            ):
+                raise SchedulerHandlerExecutionSqlAuthorityError(
+                    "l'échec terminal diverge de l'issue"
+                )
+        elif (
+            outcome_status not in {"cancelled", "timed-out"}
+            or interruption_kind != outcome_status
+            or transition.transition_ref != terminal_ref
+            or task_after.state.value != outcome_status
+            or attempt_after.state.value != outcome_status
+            or attempt_after.result_ref
+            or attempt_after.failure_ref
+        ):
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "l'interruption terminale diverge de l'issue"
+            )
+        if (
+            not outcome_ref.startswith("handler-outcome:")
+            or not terminal_ref
+            or not outcome_digest.startswith("sha256:")
+            or len(outcome_digest) != 71
+        ):
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "référence ou digest d'issue mal formé"
+            )
         expected = SchedulerHandlerExecutionCommit.create(
-            scheduler_ref=ticket.scheduler_ref, command_ref=ticket.task_running.command_ref,
-            task_ref=ticket.task_running.task_ref, attempt_ref=ticket.attempt.attempt_ref,
-            reservation_ref=ticket.reservation.reservation_ref, outcome_ref=outcome.outcome_ref,
-            task_state=outcome.task_state.value, task_state_version=self._terminal_task(outcome).state_version,
+            scheduler_ref=scheduler_ref,
+            command_ref=command_ref,
+            task_ref=task_ref,
+            attempt_ref=attempt_ref,
+            reservation_ref=reservation_ref,
+            outcome_ref=outcome_ref,
+            task_state=task_after.state.value,
+            task_state_version=task_after.state_version,
             released_at=released_at,
         )
         replay = self._load(expected.transaction_ref)
         if replay is not None:
-            if replay != expected: raise SchedulerHandlerExecutionSqlAuthorityError("collision de reçu")
+            if replay != expected:
+                raise SchedulerHandlerExecutionSqlAuthorityError(
+                    "collision de reçu terminal"
+                )
             return replay
         try:
-            self._validate_launch(outcome)
-            self._persist_terminal_payload(outcome)
-            self._update_attempt(outcome)
-            self._update_task(outcome)
-            self._insert_transition(outcome)
-            self._release_resources(outcome, released_at)
-            self._touch_command(outcome, released_at)
-            self._insert("scheduler_handler_execution_transactions",
-                ("transaction_ref","scheduler_ref","command_ref","task_ref","attempt_ref","reservation_ref","outcome_ref","outcome_digest","terminal_ref","task_state","task_state_version","close_succeeded","released_at","commit_digest"),
-                (expected.transaction_ref,expected.scheduler_ref,expected.command_ref,expected.task_ref,expected.attempt_ref,expected.reservation_ref,outcome.outcome_ref,outcome.outcome_digest,outcome.terminal_ref,expected.task_state,expected.task_state_version,outcome.close_receipt.closed,released_at,expected.commit_digest))
-            self._connection.commit(); return expected
+            row = self._fetchone(
+                "SELECT scheduler_ref, command_ref, task_ref, attempt_ref, "
+                "reservation_ref FROM scheduler_task_launch_transactions "
+                "WHERE transaction_ref = " + self._p,
+                (launch_transaction_ref,),
+            )
+            expected_launch = (
+                scheduler_ref,
+                command_ref,
+                task_ref,
+                attempt_ref,
+                reservation_ref,
+            )
+            if row is None or tuple(map(str, row)) != expected_launch:
+                raise SchedulerHandlerExecutionSqlAuthorityError(
+                    "lancement SQL divergent"
+                )
+            if result is not None:
+                self._insert(
+                    "scheduler_task_results",
+                    (
+                        "result_ref", "task_ref", "attempt_ref",
+                        "result_type_ref", "completed_at", "result_digest",
+                    ),
+                    (
+                        result.result_ref, result.task_ref, result.attempt_ref,
+                        result.result_type_ref, result.completed_at,
+                        result.result_digest,
+                    ),
+                )
+                for index, evidence_ref in enumerate(result.evidence_refs):
+                    self._insert(
+                        "scheduler_task_result_evidence_refs",
+                        ("result_ref", "ordinal", "evidence_ref"),
+                        (result.result_ref, index, evidence_ref),
+                    )
+            elif failure is not None:
+                self._insert(
+                    "scheduler_task_failures",
+                    (
+                        "failure_ref", "task_ref", "attempt_ref",
+                        "error_type", "message", "retryable", "failed_at",
+                        "failure_digest",
+                    ),
+                    (
+                        failure.failure_ref, failure.task_ref,
+                        failure.attempt_ref, failure.error_type, failure.message,
+                        failure.retryable, failure.failed_at, failure.failure_digest,
+                    ),
+                )
+                for index, evidence_ref in enumerate(failure.evidence_refs):
+                    self._insert(
+                        "scheduler_task_failure_evidence_refs",
+                        ("failure_ref", "ordinal", "evidence_ref"),
+                        (failure.failure_ref, index, evidence_ref),
+                    )
+            else:
+                self._insert(
+                    "scheduler_task_interruptions",
+                    (
+                        "transition_ref", "task_ref", "attempt_ref",
+                        "interruption_kind", "occurred_at",
+                    ),
+                    (
+                        transition.transition_ref, task_ref, attempt_ref,
+                        interruption_kind, transition.occurred_at,
+                    ),
+                )
+
+            changed = self._count(
+                "UPDATE scheduler_task_attempts SET state=" + self._p
+                + ", finished_at=" + self._p + ", result_ref=" + self._p
+                + ", failure_ref=" + self._p + " WHERE attempt_ref=" + self._p
+                + " AND state=" + self._p + " AND finished_at=''",
+                (
+                    attempt_after.state.value, attempt_after.finished_at,
+                    attempt_after.result_ref, attempt_after.failure_ref,
+                    attempt_ref, "running",
+                ),
+            )
+            if changed != 1:
+                raise SchedulerHandlerExecutionSqlAuthorityError(
+                    "conflit de tentative"
+                )
+            changed = self._count(
+                "UPDATE scheduler_tasks SET state=" + self._p
+                + ", state_version=" + self._p + ", updated_at=" + self._p
+                + ", task_digest=" + self._p + " WHERE task_ref=" + self._p
+                + " AND state=" + self._p + " AND state_version=" + self._p
+                + " AND task_digest=" + self._p,
+                (
+                    task_after.state.value, task_after.state_version,
+                    task_after.updated_at, task_after.task_digest, task_ref,
+                    task_before.state.value, task_before.state_version,
+                    task_before.task_digest,
+                ),
+            )
+            if changed != 1:
+                raise SchedulerHandlerExecutionSqlAuthorityError(
+                    "conflit de tâche"
+                )
+            self._insert(
+                "scheduler_task_transitions",
+                (
+                    "transition_ref", "task_ref", "from_state", "to_state",
+                    "state_version", "occurred_at", "actor_ref", "cause_ref",
+                    "transition_digest",
+                ),
+                (
+                    transition.transition_ref, transition.task_ref,
+                    transition.from_state.value, transition.to_state.value,
+                    transition.state_version, transition.occurred_at,
+                    transition.actor_ref, transition.cause_ref,
+                    transition.transition_digest,
+                ),
+            )
+            self._release_resources(reservation_ref, released_at)
+            changed = self._count(
+                "UPDATE scheduler_command_states SET updated_at=" + self._p
+                + " WHERE command_ref=" + self._p
+                + " AND state='running' AND claimed_by=" + self._p,
+                (released_at, command_ref, scheduler_ref),
+            )
+            if changed != 1:
+                raise SchedulerHandlerExecutionSqlAuthorityError(
+                    "commande non possédée"
+                )
+            self._insert(
+                "scheduler_handler_execution_transactions",
+                (
+                    "transaction_ref", "scheduler_ref", "command_ref", "task_ref",
+                    "attempt_ref", "reservation_ref", "outcome_ref", "outcome_digest",
+                    "terminal_ref", "task_state", "task_state_version",
+                    "close_succeeded", "released_at", "commit_digest",
+                ),
+                (
+                    expected.transaction_ref, scheduler_ref, command_ref, task_ref,
+                    attempt_ref, reservation_ref, outcome_ref, outcome_digest,
+                    terminal_ref, expected.task_state, expected.task_state_version,
+                    close_succeeded, released_at, expected.commit_digest,
+                ),
+            )
+            self._connection.commit()
+            return expected
         except SchedulerHandlerExecutionSqlAuthorityError as exc:
             self._rollback(exc)
             raise
-        except Exception as exc:  # noqa: BLE001 — les pilotes DB-API ont des hiérarchies distinctes.
+        except Exception as exc:  # noqa: BLE001 — pilote DB-API variable.
             self._rollback(exc)
             raise SchedulerHandlerExecutionSqlAuthorityError(
                 f"transaction de fin annulée ({type(exc).__name__})"
             ) from None
 
-    def _terminal_bundle(self, outcome):
-        return outcome.completion or outcome.failure_outcome or outcome.interruption
-    def _terminal_task(self, outcome): return self._terminal_bundle(outcome).task
-    def _terminal_attempt(self, outcome): return self._terminal_bundle(outcome).attempt
-    def _terminal_transition(self, outcome): return self._terminal_bundle(outcome).transition
-
-    def _validate_launch(self, outcome) -> None:
-        ticket = outcome.lease.created.ticket
-        row = self._fetchone("SELECT scheduler_ref, command_ref, task_ref, attempt_ref, reservation_ref FROM scheduler_task_launch_transactions WHERE transaction_ref = " + self._p, (ticket.launch_commit.transaction_ref,))
-        expected = (ticket.scheduler_ref, ticket.task_running.command_ref, ticket.task_running.task_ref, ticket.attempt.attempt_ref, ticket.reservation.reservation_ref)
-        if row is None or tuple(map(str,row)) != expected: raise SchedulerHandlerExecutionSqlAuthorityError("lancement SQL divergent")
-
-    def _persist_terminal_payload(self, outcome) -> None:
-        if outcome.completion is not None:
-            r=outcome.completion.result
-            self._insert("scheduler_task_results",("result_ref","task_ref","attempt_ref","result_type_ref","completed_at","result_digest"),(r.result_ref,r.task_ref,r.attempt_ref,r.result_type_ref,r.completed_at,r.result_digest))
-            for i,ref in enumerate(r.evidence_refs): self._insert("scheduler_task_result_evidence_refs",("result_ref","ordinal","evidence_ref"),(r.result_ref,i,ref))
-        elif outcome.failure_outcome is not None:
-            f=outcome.failure_outcome.failure
-            self._insert("scheduler_task_failures",("failure_ref","task_ref","attempt_ref","error_type","message","retryable","failed_at","failure_digest"),(f.failure_ref,f.task_ref,f.attempt_ref,f.error_type,f.message,f.retryable,f.failed_at,f.failure_digest))
-            for i,ref in enumerate(f.evidence_refs): self._insert("scheduler_task_failure_evidence_refs",("failure_ref","ordinal","evidence_ref"),(f.failure_ref,i,ref))
-        else:
-            t=self._terminal_transition(outcome)
-            self._insert("scheduler_task_interruptions",("transition_ref","task_ref","attempt_ref","interruption_kind","occurred_at"),(t.transition_ref,t.task_ref,self._terminal_attempt(outcome).attempt_ref,outcome.status.value,t.occurred_at))
-
-    def _update_attempt(self, outcome) -> None:
-        before=outcome.lease.created.ticket.attempt; after=self._terminal_attempt(outcome)
-        changed=self._count("UPDATE scheduler_task_attempts SET state="+self._p+", finished_at="+self._p+", result_ref="+self._p+", failure_ref="+self._p+" WHERE attempt_ref="+self._p+" AND state="+self._p+" AND finished_at=''",(after.state.value,after.finished_at,after.result_ref,after.failure_ref,before.attempt_ref,"running"))
-        if changed != 1: raise SchedulerHandlerExecutionSqlAuthorityError("conflit de tentative")
-
-    def _update_task(self, outcome) -> None:
-        before=outcome.lease.created.ticket.task_running; after=self._terminal_task(outcome)
-        changed=self._count("UPDATE scheduler_tasks SET state="+self._p+", state_version="+self._p+", updated_at="+self._p+", task_digest="+self._p+" WHERE task_ref="+self._p+" AND state="+self._p+" AND state_version="+self._p+" AND task_digest="+self._p,(after.state.value,after.state_version,after.updated_at,after.task_digest,before.task_ref,before.state.value,before.state_version,before.task_digest))
-        if changed != 1: raise SchedulerHandlerExecutionSqlAuthorityError("conflit de tâche")
-
-    def _insert_transition(self, outcome) -> None:
-        t=self._terminal_transition(outcome)
-        self._insert("scheduler_task_transitions",("transition_ref","task_ref","from_state","to_state","state_version","occurred_at","actor_ref","cause_ref","transition_digest"),(t.transition_ref,t.task_ref,t.from_state.value,t.to_state.value,t.state_version,t.occurred_at,t.actor_ref,t.cause_ref,t.transition_digest))
-
-    def _release_resources(self, outcome, released_at: str) -> None:
-        ref=outcome.lease.created.ticket.reservation.reservation_ref
-        row=self._fetchone("SELECT status FROM scheduler_resource_reservations WHERE reservation_ref="+self._p,(ref,))
-        if row is None or str(row[0]) != "active": raise SchedulerHandlerExecutionSqlAuthorityError("réservation non active")
-        reqs=self._fetchall("SELECT resource_ref, amount FROM scheduler_resource_reservation_requirements WHERE reservation_ref="+self._p+" ORDER BY ordinal",(ref,))
-        for resource_ref, amount in reqs:
-            current=self._fetchone("SELECT reserved, state_version FROM scheduler_resource_inventory WHERE resource_ref="+self._p,(resource_ref,))
+    def _release_resources(self, reservation_ref: str, released_at: str) -> None:
+        row = self._fetchone(
+            "SELECT status FROM scheduler_resource_reservations "
+            "WHERE reservation_ref=" + self._p,
+            (reservation_ref,),
+        )
+        if row is None or str(row[0]) != "active":
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "réservation non active"
+            )
+        requirements = self._fetchall(
+            "SELECT resource_ref, amount "
+            "FROM scheduler_resource_reservation_requirements "
+            "WHERE reservation_ref=" + self._p + " ORDER BY ordinal",
+            (reservation_ref,),
+        )
+        for resource_ref, amount in requirements:
+            current = self._fetchone(
+                "SELECT reserved, state_version FROM scheduler_resource_inventory "
+                "WHERE resource_ref=" + self._p,
+                (resource_ref,),
+            )
             if current is None:
-                raise SchedulerHandlerExecutionSqlAuthorityError("inventaire incohérent")
+                raise SchedulerHandlerExecutionSqlAuthorityError(
+                    "inventaire incohérent"
+                )
             reserved = self._sql_integer(current[0], "reserved")
             required = self._sql_integer(amount, "amount")
             version = self._sql_integer(current[1], "state_version")
             if reserved < required:
-                raise SchedulerHandlerExecutionSqlAuthorityError("inventaire incohérent")
+                raise SchedulerHandlerExecutionSqlAuthorityError(
+                    "inventaire incohérent"
+                )
             changed = self._count(
                 "UPDATE scheduler_resource_inventory SET reserved=" + self._p
                 + ", state_version=state_version+1, updated_at=" + self._p
@@ -153,12 +437,19 @@ class DbApiSchedulerHandlerExecutionTransaction:
                 + " AND state_version=" + self._p,
                 (reserved - required, released_at, resource_ref, reserved, version),
             )
-            if changed != 1: raise SchedulerHandlerExecutionSqlAuthorityError("conflit de libération")
-        if self._count("UPDATE scheduler_resource_reservations SET status='released' WHERE reservation_ref="+self._p+" AND status='active'",(ref,)) != 1: raise SchedulerHandlerExecutionSqlAuthorityError("conflit de réservation")
-
-    def _touch_command(self, outcome, released_at: str) -> None:
-        ticket=outcome.lease.created.ticket
-        if self._count("UPDATE scheduler_command_states SET updated_at="+self._p+" WHERE command_ref="+self._p+" AND state='running' AND claimed_by="+self._p,(released_at,ticket.task_running.command_ref,ticket.scheduler_ref)) != 1: raise SchedulerHandlerExecutionSqlAuthorityError("commande non possédée")
+            if changed != 1:
+                raise SchedulerHandlerExecutionSqlAuthorityError(
+                    "conflit de libération"
+                )
+        changed = self._count(
+            "UPDATE scheduler_resource_reservations SET status='released' "
+            "WHERE reservation_ref=" + self._p + " AND status='active'",
+            (reservation_ref,),
+        )
+        if changed != 1:
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "conflit de réservation"
+            )
 
     def _load(self, transaction_ref: str):
         row=self._fetchone("SELECT scheduler_ref,command_ref,task_ref,attempt_ref,reservation_ref,outcome_ref,task_state,task_state_version,released_at FROM scheduler_handler_execution_transactions WHERE transaction_ref="+self._p,(transaction_ref,))
