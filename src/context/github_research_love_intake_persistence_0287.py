@@ -56,6 +56,7 @@ class GitHubResearchLoveIntakeBundle:
     subject_artifact: ContextArtifactDescriptor
     intake_object: ContextAuthorityObject
     work_package_ref: str
+    created_at: str
     provenance: Mapping[str, Any]
 
     def to_mapping(self) -> dict[str, object]:
@@ -68,6 +69,7 @@ class GitHubResearchLoveIntakeBundle:
             "subject_artifact": self.subject_artifact.to_mapping(),
             "intake_object": self.intake_object.to_mapping(),
             "work_package_ref": self.work_package_ref,
+            "created_at": self.created_at,
             "provenance": dict(self.provenance),
         }
 
@@ -235,6 +237,7 @@ def build_github_research_love_intake_bundle(
         subject_artifact=artifact,
         intake_object=intake_object,
         work_package_ref=work_package_ref,
+        created_at=created_at,
         provenance=dict(work_package),
     )
 
@@ -306,7 +309,6 @@ def rehydrate_github_research_love_study(
 
 
 def _revision_mapping(bundle: GitHubResearchLoveIntakeBundle) -> dict[str, object]:
-    from context.context_revision_sql_authority_0287 import ContextRevisionMembership
     return ContextRevision(
         schema=CONTEXT_REVISION_SCHEMA,
         revision_ref=bundle.revision_ref,
@@ -327,7 +329,7 @@ def _revision_mapping(bundle: GitHubResearchLoveIntakeBundle) -> dict[str, objec
         validation_status="accepted",
         significance="material",
         evidence_refs=tuple(sorted(set(_string_refs(bundle.provenance.get("evidence_refs")) + (bundle.subject_artifact.artifact_ref,)))),
-        created_at=str(bundle.intake_object.metadata.get("created_at", bundle.provenance.get("created_at", ""))),
+        created_at=bundle.created_at,
         metadata={
             "intake_ref": bundle.intake_ref,
             "work_package_ref": bundle.work_package_ref,
