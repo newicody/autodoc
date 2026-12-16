@@ -12,11 +12,10 @@ import json
 from collections.abc import AsyncGenerator, Mapping
 from typing import Any
 
-from context.laboratory_framework_contract_0273 import (
+from context.love_study_contracts_0287 import (
+    LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
     LOVE_STUDIES_LABORATORY_REF,
-    LaboratoryVisitResult,
 )
-from context.love_study_contracts_0287 import LOVE_CONCEPT_AFFECT_SPECIALIST_REF
 from context.native_love_laboratory_first_specialist_0287 import (
     execute_native_love_laboratory_inputs,
 )
@@ -26,7 +25,6 @@ from context.specialist_laboratory_request_codec_0289 import (
     specialist_task_request_from_mapping,
 )
 from contracts.component import Component
-from contracts.data_handle import DataHandle
 from contracts.event import CellMessageResponse, Event, EventType
 
 LOVE_CONCEPT_AFFECT_COMPONENT_REF = (
