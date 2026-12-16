@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, cast
@@ -220,6 +221,32 @@ def test_admitted_plan_is_committed_and_returns_typed_launch_ticket() -> None:
         "scheduler-launch-transaction:"
     )
     assert ticket.ticket_ref.startswith("scheduler-handler-launch:")
+
+
+def test_async_launch_transaction_is_awaited() -> None:
+    class AsyncRecordingTransaction(RecordingTransaction):
+        async def commit_launch(self, **kwargs: object) -> SchedulerTaskLaunchCommit:
+            return super().commit_launch(**kwargs)
+
+    transaction = AsyncRecordingTransaction()
+    candidate = _candidate()
+    ticket = asyncio.run(
+        SchedulerTaskLaunchPreparationService().apply_async(
+            scheduler_ref="scheduler:canonical",
+            command=DummyCommand(candidate.task.command_ref),
+            candidate=candidate,
+            plan=_plan(candidate),
+            catalog=SchedulerHandlerCatalog((DummyResearchHandler,)),
+            transaction=transaction,
+            applied_at=APPLIED_AT,
+        )
+    )
+
+    assert len(transaction.calls) == 1
+    assert ticket.task_running.state is SchedulerTaskState.RUNNING
+    assert ticket.launch_commit.transaction_ref.startswith(
+        "scheduler-launch-transaction:"
+    )
 
 
 def test_effective_priority_and_budget_charge_are_committed() -> None:
