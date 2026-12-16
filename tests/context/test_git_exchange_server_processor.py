@@ -506,3 +506,44 @@ async def test_server_context_publication_uses_cellular_publisher_when_configure
     assert snapshots[0]["component_ref"] == "component:scheduler"
     assert issue_number == 12
     assert cycle_ordinal == 2
+
+@pytest.mark.asyncio
+async def test_orientation_publication_uses_cellular_publisher_when_configured(monkeypatch):
+    import context.git_exchange_server_processor as processor_module
+
+    candidate = {
+        "issue_number": 12,
+        "cycle_ordinal": 2,
+        "server_context_artifact_ref": "artifact:server-context",
+        "orientation": {"summary": "research"},
+    }
+    publications = []
+
+    def publish(value):
+        publications.append(value)
+        return {
+            "schema": "missipy.github.copilot_orientation_publication.v1",
+            "valid": True,
+            "status": "created",
+            "artifact_ref": "artifact:orientation",
+            "artifact_path": "autodoc/exchanges/copilot_orientation.json",
+            "payload_digest": "b" * 64,
+        }
+
+    def forbidden_runner(*_args, **_kwargs):
+        raise AssertionError("runtime publication must use LocalProcess")
+
+    monkeypatch.setattr(
+        processor_module,
+        "validate_copilot_orientation_candidate",
+        lambda *_args, **_kwargs: candidate,
+    )
+    processor = GitExchangeServerProcessor(
+        scheduler=_scheduler(), repository="newicody/projects", branch="main",
+        run_process=forbidden_runner,
+        publish_orientation_candidate=publish,
+    )
+    await processor.on_orientation_candidate(
+        SimpleNamespace(candidate=candidate, source_revision="revision:test")
+    )
+    assert publications == [candidate]
