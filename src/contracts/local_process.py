@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -50,7 +51,7 @@ class LocalProcessRequest:
                 raise LocalProcessContractError("invalid GraphQL variable name")
             if value is not None and not isinstance(value, (str, int, float, bool)):
                 raise LocalProcessContractError("GraphQL variables must be scalar values")
-            if isinstance(value, float) and not __import__("math").isfinite(value):
+            if isinstance(value, float) and not math.isfinite(value):
                 raise LocalProcessContractError("GraphQL numeric variables must be finite")
             if isinstance(value, str) and len(value.encode("utf-8")) > _MAX_SCALAR_BYTES:
                 raise LocalProcessContractError("GraphQL variable exceeds the byte limit")
