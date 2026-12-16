@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 from contracts.component import Component
 from contracts.data_handle import DataHandle
 from contracts.event import Event, EventType, Request
-from contracts.execution import ExecutionRecorder
+from contracts.execution import ExecutionRecorder, current_execution_frame
 from contracts.lifecycle import ComponentState
 from runtime.memfd_data_block import MemfdDataBlock
 
@@ -379,6 +379,25 @@ class ComponentProxyBase(ABC):
             raise TypeError("cell request payload must be a JSON object")
         if timeout <= 0:
             raise ValueError("timeout must be positive")
+        request_metadata = dict(metadata or {})
+        if destination == "component:local-process":
+            frame = current_execution_frame()
+            if frame is None or frame.component_ref != self.name:
+                raise PermissionError(
+                    "local-process requests require the caller component execution scope"
+                )
+            placement = self.scheduler.registry.hierarchy.placement_for(destination)
+            if placement.parent_component_ref != self.name:
+                raise PermissionError(
+                    "local-process destination is not a child of the requesting component"
+                )
+            reserved = {"caller_component_ref", "caller_execution_ref"}
+            if reserved.intersection(request_metadata):
+                raise ValueError("local-process caller metadata is reserved by the proxy")
+            request_metadata.update({
+                "caller_component_ref": frame.component_ref,
+                "caller_execution_ref": frame.execution_ref,
+            })
         if self._cell_message_queue is None:
             raise RuntimeError("component cellular inbox is not started")
         supplied_handles = tuple(data_handles)
@@ -415,7 +434,7 @@ class ComponentProxyBase(ABC):
             payload={"kind": JSON_MESSAGE_ENVELOPE},
             correlation_id=request_id,
             request=Request(reply=future, timeout=timeout),
-            metadata=metadata or {},
+            metadata=request_metadata,
             data_handles=(json_handle, *supplied_handles),
         )
         try:
