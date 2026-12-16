@@ -225,6 +225,38 @@ class DbApiSchedulerHandlerExecutionTransaction:
             raise SchedulerHandlerExecutionSqlAuthorityError(
                 "référence ou digest d'issue mal formé"
             )
+        row = self._fetchone(
+            "SELECT scheduler_ref, command_ref, task_ref, attempt_ref, "
+            "reservation_ref FROM scheduler_task_launch_transactions "
+            "WHERE transaction_ref = " + self._p,
+            (launch_transaction_ref,),
+        )
+        expected_launch = (
+            scheduler_ref,
+            command_ref,
+            task_ref,
+            attempt_ref,
+            reservation_ref,
+        )
+        if row is None or tuple(map(str, row)) != expected_launch:
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "lancement SQL divergent"
+            )
+        replay = self._load_replay_by_attempt(
+            scheduler_ref=scheduler_ref,
+            command_ref=command_ref,
+            task_ref=task_ref,
+            attempt_ref=attempt_ref,
+            reservation_ref=reservation_ref,
+            outcome_ref=outcome_ref,
+            outcome_digest=outcome_digest,
+            terminal_ref=terminal_ref,
+            task_state=task_after.state.value,
+            task_state_version=task_after.state_version,
+            close_succeeded=close_succeeded,
+        )
+        if replay is not None:
+            return replay
         expected = SchedulerHandlerExecutionCommit.create(
             scheduler_ref=scheduler_ref,
             command_ref=command_ref,
@@ -236,31 +268,7 @@ class DbApiSchedulerHandlerExecutionTransaction:
             task_state_version=task_after.state_version,
             released_at=released_at,
         )
-        replay = self._load(expected.transaction_ref)
-        if replay is not None:
-            if replay != expected:
-                raise SchedulerHandlerExecutionSqlAuthorityError(
-                    "collision de reçu terminal"
-                )
-            return replay
         try:
-            row = self._fetchone(
-                "SELECT scheduler_ref, command_ref, task_ref, attempt_ref, "
-                "reservation_ref FROM scheduler_task_launch_transactions "
-                "WHERE transaction_ref = " + self._p,
-                (launch_transaction_ref,),
-            )
-            expected_launch = (
-                scheduler_ref,
-                command_ref,
-                task_ref,
-                attempt_ref,
-                reservation_ref,
-            )
-            if row is None or tuple(map(str, row)) != expected_launch:
-                raise SchedulerHandlerExecutionSqlAuthorityError(
-                    "lancement SQL divergent"
-                )
             if result is not None:
                 self._insert(
                     "scheduler_task_results",
@@ -451,19 +459,71 @@ class DbApiSchedulerHandlerExecutionTransaction:
                 "conflit de réservation"
             )
 
-    def _load(self, transaction_ref: str):
-        row=self._fetchone("SELECT scheduler_ref,command_ref,task_ref,attempt_ref,reservation_ref,outcome_ref,task_state,task_state_version,released_at FROM scheduler_handler_execution_transactions WHERE transaction_ref="+self._p,(transaction_ref,))
-        if row is None: return None
+    def _load_replay_by_attempt(
+        self,
+        *,
+        scheduler_ref: str,
+        command_ref: str,
+        task_ref: str,
+        attempt_ref: str,
+        reservation_ref: str,
+        outcome_ref: str,
+        outcome_digest: str,
+        terminal_ref: str,
+        task_state: str,
+        task_state_version: int,
+        close_succeeded: bool,
+    ) -> SchedulerHandlerExecutionCommit | None:
+        row = self._fetchone(
+            "SELECT scheduler_ref, command_ref, task_ref, attempt_ref, "
+            "reservation_ref, outcome_ref, outcome_digest, terminal_ref, "
+            "task_state, task_state_version, close_succeeded, released_at "
+            "FROM scheduler_handler_execution_transactions "
+            "WHERE attempt_ref=" + self._p,
+            (attempt_ref,),
+        )
+        if row is None:
+            return None
+        stored_semantics = (
+            str(row[0]),
+            str(row[1]),
+            str(row[2]),
+            str(row[3]),
+            str(row[4]),
+            str(row[5]),
+            str(row[6]),
+            str(row[7]),
+            str(row[8]),
+            self._sql_integer(row[9], "task_state_version"),
+            bool(row[10]),
+        )
+        requested_semantics = (
+            scheduler_ref,
+            command_ref,
+            task_ref,
+            attempt_ref,
+            reservation_ref,
+            outcome_ref,
+            outcome_digest,
+            terminal_ref,
+            task_state,
+            task_state_version,
+            close_succeeded,
+        )
+        if stored_semantics != requested_semantics:
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "collision de clôture pour une tentative déjà terminée"
+            )
         return SchedulerHandlerExecutionCommit.create(
-            scheduler_ref=str(row[0]),
-            command_ref=str(row[1]),
-            task_ref=str(row[2]),
-            attempt_ref=str(row[3]),
-            reservation_ref=str(row[4]),
-            outcome_ref=str(row[5]),
-            task_state=str(row[6]),
-            task_state_version=self._sql_integer(row[7], "task_state_version"),
-            released_at=str(row[8]),
+            scheduler_ref=scheduler_ref,
+            command_ref=command_ref,
+            task_ref=task_ref,
+            attempt_ref=attempt_ref,
+            reservation_ref=reservation_ref,
+            outcome_ref=outcome_ref,
+            task_state=task_state,
+            task_state_version=task_state_version,
+            released_at=str(row[11]),
         )
 
     def _insert(self, table, columns, values): self._execute(f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join(self._p for _ in columns)})",values)
