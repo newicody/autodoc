@@ -226,6 +226,11 @@ def execution_scope(
         _active_frame.reset(frame_token)
         _active_recorder.reset(recorder_token)
 
+def current_execution_frame() -> ExecutionFrame | None:
+    """Return the active component/execution identity for trusted nested services."""
+    return _active_frame.get()
+
+
 def _record(
     kind: str,
     *,
