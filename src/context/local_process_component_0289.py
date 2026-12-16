@@ -53,6 +53,12 @@ class LocalProcessComponent(Component):
     async def on_cell_message(self, event: Event) -> dict[str, Any]:
         if event.source != self.parent_component_ref:
             raise PermissionError("local-process accepts requests only from its parent component")
+        if (
+            event.metadata.get("caller_component_ref") != self.parent_component_ref
+            or not isinstance(event.metadata.get("caller_execution_ref"), str)
+            or not event.metadata.get("caller_execution_ref")
+        ):
+            raise PermissionError("local-process request lacks trusted caller execution metadata")
         if not isinstance(event.correlation_id, str) or not event.correlation_id:
             raise ValueError("local-process requests require a correlation id")
         if not isinstance(event.payload, dict):
