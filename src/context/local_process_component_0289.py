@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import signal
 from collections.abc import AsyncGenerator, Mapping
 from typing import Any
@@ -10,6 +11,7 @@ from typing import Any
 from contracts.component import Component
 from contracts.event import Event, EventType
 from contracts.local_process import (
+    LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
     LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
     LocalProcessContractError,
     LocalProcessRequest,
@@ -30,10 +32,14 @@ class LocalProcessComponent(Component):
         self,
         *,
         parent_component_ref: str = "component:git-exchange",
+        repository: str | None = None,
     ) -> None:
         if parent_component_ref != "component:git-exchange":
             raise ValueError("local-process currently accepts GitExchange as its parent")
+        if repository is not None and not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+            raise ValueError("repository must be owner/name")
         self.parent_component_ref = parent_component_ref
+        self.repository = repository
         self._status = "created"
         self._active_processes: dict[str, asyncio.subprocess.Process] = {}
         self._completed_count = 0
@@ -65,23 +71,31 @@ class LocalProcessComponent(Component):
             raise TypeError("local-process request payload must be an object")
 
         request = LocalProcessRequest.from_mapping(event.payload)
-        if request.operation != LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION:
-            raise LocalProcessContractError("unsupported local-process operation")
         if event.correlation_id in self._active_processes:
             raise ValueError("duplicate active local-process correlation id")
 
-        command = [
-            "gh",
-            "api",
-            "graphql",
-            "-H",
-            "GraphQL-Features: sub_issues",
-            "-f",
-            "query=" + request.query,
-        ]
-        for key, value in request.variables.items():
-            if value is not None:
-                command.extend(("-F", f"{key}={self._format_scalar(value)}"))
+        if request.operation == LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION:
+            command = [
+                "gh",
+                "api",
+                "graphql",
+                "-H",
+                "GraphQL-Features: sub_issues",
+                "-f",
+                "query=" + request.query,
+            ]
+            for key, value in request.variables.items():
+                if value is not None:
+                    command.extend(("-F", f"{key}={self._format_scalar(value)}"))
+        elif request.operation == LOCAL_PROCESS_GITHUB_API_READ_OPERATION:
+            if self.repository is None:
+                raise LocalProcessContractError("GitHub REST reads require a configured repository")
+            expected_prefix = f"repos/{self.repository}/"
+            if request.endpoint is None or not request.endpoint.startswith(expected_prefix):
+                raise PermissionError("GitHub REST endpoint is outside the configured repository")
+            command = ["gh", "api", request.endpoint]
+        else:
+            raise LocalProcessContractError("unsupported local-process operation")
 
         environment = self._github_environment()
         if event.request is None or event.request.reply is None:
@@ -153,7 +167,7 @@ class LocalProcessComponent(Component):
                 }
             result = json.loads(stdout.decode("utf-8"))
             if not isinstance(result, Mapping):
-                raise TypeError("GitHub GraphQL response must be an object")
+                raise TypeError("GitHub API response must be an object")
             self._completed_count += 1
             return {"ok": True, "result": dict(result), "returncode": 0}
         except asyncio.CancelledError:
@@ -193,7 +207,7 @@ class LocalProcessComponent(Component):
             "completed_count": self._completed_count,
             "failed_count": self._failed_count,
             "cancelled_count": self._cancelled_count,
-            "capabilities": ("github.graphql",),
+            "capabilities": ("github.graphql", "github.api.read"),
             "process_started_during_initialize": False,
             "cgroup_placement_verified": False,
         }
