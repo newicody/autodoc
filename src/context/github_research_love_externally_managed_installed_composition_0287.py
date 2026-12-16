@@ -22,6 +22,7 @@ from importlib import import_module
 from pathlib import Path
 from types import MappingProxyType
 
+from contracts.event import EventType
 from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
 from context.github_research_love_externally_managed_runtime_0287 import (
     BufferedPersistentHandlerInformationSink,
@@ -291,6 +292,11 @@ def compose_github_research_love_externally_managed_service(
     runtime = GitHubResearchLoveExternallyManagedRuntime(
         scheduler=components.scheduler,
         scheduler_ref=settings.scheduler_ref,
+        actor_ref=service_settings.actor_ref,
+        cause_ref=service_settings.cause_ref,
+        cycle_bound=SchedulerCanonicalCycleBound(
+            max_task_steps=service_settings.max_task_steps
+        ),
         command_store=components.command_store,
         bootstrap=bootstrap,
         cycle=cycle,
@@ -318,6 +324,19 @@ def compose_github_research_love_externally_managed_service(
         )
 
     runtime.passive_observers = observers
+
+    dispatcher = getattr(components.scheduler, "dispatcher", None)
+    if dispatcher is None or not isinstance(
+        getattr(dispatcher, "handlers", None), dict
+    ):
+        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+            "le Scheduler canonique doit exposer son Dispatcher existant"
+        )
+    if EventType.TICK in dispatcher.handlers:
+        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+            "EventType.TICK est déjà réservé dans le Dispatcher canonique"
+        )
+    dispatcher.register(EventType.TICK, runtime)
 
     service = GitHubResearchLoveOpenRcSchedulerService(
         scheduler=components.scheduler,
