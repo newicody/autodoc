@@ -774,8 +774,9 @@ et ProjectV2 ainsi que pour les lectures REST du watcher (commit, arbre Git,
 contenu d'artefact). Le watcher conserve un runner injectable comme seam de
 test, mais la composition installée lui fournit le callback cellulaire.
 
-**Non migré :** le processor lance encore des scripts locaux pour publier
-certains artefacts/issues GitHub ; le reconciler ProjectV2 conserve des appels
+**Non migré :** le processor conserve une lecture REST d'enrichissement passif
+du titre d'Issue et lance encore des scripts locaux pour publier certains
+artefacts/issues GitHub ; le reconciler ProjectV2 conserve des appels
 d'écriture via son runner. Ces chemins doivent être inventoriés et migrés vers
 des opérations métier explicitement allowlistées, sans endpoint d'écriture
 générique ni exécution de chemin fourni par l'appelant.
