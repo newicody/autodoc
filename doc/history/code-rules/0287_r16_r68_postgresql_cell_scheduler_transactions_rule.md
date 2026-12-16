@@ -1,7 +1,8 @@
 # Code Rule 0287 r16-r68 — transactions Scheduler par PostgreSQL cellulaire
 
 - Conserver un Scheduler B unique, son Dispatcher, son EventBus et son transport CELL_MESSAGE existant.
-- Le composant PostgreSQL est seul propriétaire de la connexion DB-API, des stores et des transactions Scheduler. Le binding installé ne retourne jamais son store SQL brut : il retourne la même instance PostgreSqlCellClient comme port de claim et de continuation.
+- Le composant PostgreSQL est seul propriétaire des stores et transactions d'autorité Scheduler pour les commandes, la continuation, le lancement et la clôture ; il conserve la connexion DB-API. Le binding installé ne retourne jamais son store SQL brut : il retourne la même instance PostgreSqlCellClient comme port de claim et de continuation.
+- Exception de périmètre explicitement conservée : le store append-only des observations temporelles utilise encore le LovePostgreSqlSharedAdapterPort sur la même connexion ; c'est une projection de télémétrie bufferisée, pas une autorité de cycle de vie et pas un port transmis au handler. Ne pas prétendre que r16-r68 a déplacé cette écriture vers CELL_MESSAGE.
 - Exposer uniquement les opérations allowlistées : claim/resume, lecture snapshot, commit promotion, commit lancement et commit clôture.
 - Utiliser des requêtes compactes, typées et versionnées ; refuser les blocs de données pour ces commandes de contrôle.
 - Écrire des encodeurs/décodeurs explicites par contrat Scheduler. Ne pas introduire de sérialiseur générique de dataclasses ou de modèles.
