@@ -97,6 +97,7 @@ class GitExchangeServerProcessor:
         run_process: ProcessRunner = subprocess.run,
         github_api_json: Callable[[str], Mapping[str, Any]] | None = None,
         publish_server_context: Callable[[Mapping[str, Any], tuple[Mapping[str, Any], ...], int, int], Mapping[str, Any]] | None = None,
+        publish_orientation_candidate: Callable[[Mapping[str, Any]], Mapping[str, Any]] | None = None,
     ) -> None:
         self.scheduler = scheduler
         self.repository = repository
@@ -106,6 +107,7 @@ class GitExchangeServerProcessor:
         self.run_process = run_process
         self.github_api_json = github_api_json
         self.publish_server_context = publish_server_context
+        self.publish_orientation_candidate = publish_orientation_candidate
         self.observation_errors: list[str] = []
         self._issue_titles: dict[tuple[int, int], str] = {}
         self._issue_title_attempted: set[tuple[int, int]] = set()
@@ -417,6 +419,16 @@ class GitExchangeServerProcessor:
         )
 
         def publish_candidate(directory: Path) -> None:
+            if self.publish_orientation_candidate is not None:
+                receipt = self.publish_orientation_candidate(candidate)
+                required_fields = ("status", "artifact_ref", "artifact_path", "payload_digest")
+                if (
+                    receipt.get("schema") != "missipy.github.copilot_orientation_publication.v1"
+                    or receipt.get("valid") is not True
+                    or any(not receipt.get(field) for field in required_fields)
+                ):
+                    raise RuntimeError("Copilot orientation LocalProcess returned an invalid publication receipt")
+                return
             candidate_path = directory / "copilot-orientation-candidate.json"
             candidate_path.write_text(
                 json.dumps(candidate, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
