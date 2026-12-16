@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import cast
 
@@ -234,6 +234,24 @@ def _apply(transaction: DbApiSchedulerTaskLaunchTransaction):
     )
 
 
+class _TransactionProbe:
+    def __init__(self, connection: sqlite3.Connection) -> None:
+        self.connection = connection
+        self.commits = 0
+        self.rollbacks = 0
+
+    def cursor(self) -> sqlite3.Cursor:
+        return self.connection.cursor()
+
+    def commit(self) -> None:
+        self.commits += 1
+        self.connection.commit()
+
+    def rollback(self) -> None:
+        self.rollbacks += 1
+        self.connection.rollback()
+
+
 def test_launch_commit_is_atomic_and_relational() -> None:
     connection, transaction = _database()
     ticket = _apply(transaction)
@@ -284,8 +302,12 @@ def test_launch_commit_is_atomic_and_relational() -> None:
 def test_exact_replay_returns_same_commit_without_double_charge() -> None:
     connection, transaction = _database()
     first = _apply(transaction)
+    probe = _TransactionProbe(connection)
+    transaction._connection = cast(_Connection, probe)
     second = _apply(transaction)
     assert second.launch_commit == first.launch_commit
+    assert probe.commits == 1
+    assert probe.rollbacks == 0
     assert connection.execute(
         "SELECT COUNT(*) FROM scheduler_task_launch_transactions"
     ).fetchone() == (1,)
@@ -296,6 +318,31 @@ def test_exact_replay_returns_same_commit_without_double_charge() -> None:
     assert connection.execute(
         "SELECT SUM(reserved) FROM scheduler_resource_inventory"
     ).fetchone() == (2,)
+
+
+def test_launch_replay_collision_rolls_back_read_transaction(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    connection, transaction = _database()
+    _apply(transaction)
+    probe = _TransactionProbe(connection)
+    transaction._connection = cast(_Connection, probe)
+    original_load = transaction._load_launch_commit
+
+    def conflicting_replay(transaction_ref: str):
+        replay = original_load(transaction_ref)
+        assert replay is not None
+        return replace(replay, committed_at="2026-07-19T13:00:00Z")
+
+    monkeypatch.setattr(transaction, "_load_launch_commit", conflicting_replay)
+    with pytest.raises(
+        SchedulerTaskLaunchSqlAuthorityError,
+        match="collision immuable",
+    ):
+        _apply(transaction)
+
+    assert probe.commits == 0
+    assert probe.rollbacks == 1
 
 
 def test_stale_resource_snapshot_rolls_back_every_write() -> None:
