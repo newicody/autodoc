@@ -1,0 +1,133 @@
+# Mémoire sémantique spécialisée — E5, PostgreSQL et Qdrant
+
+## Décision d'architecture
+
+Chaque spécialiste dispose de plusieurs profils E5 spécialisés, non mutualisés avec ceux des autres spécialistes. Un profil E5 est une capacité d'encodage sémantique dédiée à une fonction de mémoire ou de recherche. Il ne constitue ni une mémoire durable, ni un moteur de raisonnement, ni une autorité scientifique.
+
+Cette décision remplace la cible historique d'un composant E5 sémantique unique partagé par tous les laboratoires et spécialistes. Elle ne modifie pas les autorités ni le réseau d'exécution :
+
+- **Scheduler B** reste l'unique autorité d'admission, de réservation, de sélection de handler, de lancement, de continuation et d'annulation.
+- **EventBus**, appartenant au Scheduler, reste le transport cellulaire canonique. Aucun bus ni orchestrateur supplémentaire n'est créé.
+- **memfd et DataHandle** transportent les enveloppes CELL_MESSAGE et les blocs volumineux selon les contrats existants.
+- **PostgreSQL** conserve les objets, contenus, identités, révisions, relations, preuves, validations, qualifications, expériences et provenance.
+- **Qdrant** conserve uniquement une projection vectorielle reconstructible et fournit le rappel de candidats.
+- **OpenVINO Runtime** exécute les modèles E5 compatibles. Le pipeline d'embedding applique tokenisation, préfixes, pooling et normalisation.
+- **Les LLM** analysent, classent, synthétisent et proposent. Ils ne valident pas seuls les preuves et ne confèrent aucune autorisation d'exécution.
+
+## 1. Les profils E5 d'un spécialiste
+
+Les profils suivants sont des rôles sémantiques proposés pour organiser la mémoire. Ils ne sont pas six composants autonomes supplémentaires : ils sont des profils/capacités rattachés à l'identité et au cycle de vie du spécialiste.
+
+| Profil | Contenu indexé | Usage principal |
+|---|---|---|
+| concepts | concepts, vocabulaire métier, définitions, taxonomies, relations nommées | retrouver les notions et leurs formulations |
+| methods | méthodes, protocoles, procédures, outils, stratégies et conditions d'application | retrouver une méthode adaptée à une situation |
+| evidence | observations, sources, résultats, preuves, contradictions et limites | retrouver les éléments probants et leurs sources |
+| experiences | travaux terminés, réussites, échecs, résultats partiels et leçons | réutiliser l'expérience avec sa provenance |
+| problems | questions, hypothèses, contraintes, objectifs et cas non résolus | rapprocher un problème de cas antérieurs |
+| evaluation | critères, évaluations, incertitudes, risques, limites et justifications | retrouver les évaluations comparables sans réduire leur multidimensionnalité |
+
+Un spécialiste peut posséder plusieurs profils et plusieurs instances E5 pour un même rôle si une séparation de modèle, de version, de domaine ou de cycle de vie le justifie. Le nombre de profils n'est pas une obligation de charger tous les modèles simultanément : chargement, déchargement, quotas et concurrence restent pilotés par la composition du runtime et les capacités disponibles.
+
+La mémoire de travail d'une tâche peut rester temporaire et bornée. Elle ne devient pas un septième magasin durable : les éléments à conserver sont persistés par PostgreSQL selon les contrats métier, puis projetés vers Qdrant.
+
+## 2. Spécialistes connus et missions
+
+### Spécialistes Love déjà déclarés
+
+- specialist:love-concept-and-affect-analyst : extraction d'évidences textuelles, analyse de concepts et cartographie des affects. Capacités déclarées : love.evidence_extraction, love.concept_analysis, love.affect_mapping et analysis.local_synthesis.
+- specialist:love-relational-dynamics-analyst : analyse des dynamiques relationnelles, notamment réciprocité, communication, engagement, limites, asymétries, conflits, distance et confiance.
+
+Le premier spécialiste possède un backend natif réel mais lexical, stdlib_lexical_v1, dépendant du contenu fourni. Ce backend n'utilise pas OpenVINO et ne doit pas être décrit comme un modèle E5 ou un LLM. Les profils E5 décrits ici constituent son évolution sémantique future, pas une capacité déjà raccordée.
+
+Les deux spécialistes restent des capacités métier distinctes du laboratoire Love et de ses handlers. Le modèle générique ResearchScientist conserve l'identité portable, les aptitudes, les expériences et les connaissances ; il ne remplace pas les spécialistes métier.
+
+### SDF — cadrage scientifique initial
+
+specialist:sdf / research-scientist:sdf explore une proposition initiale : cadrage, hypothèses, consultations, variantes bornées, évaluation multidimensionnelle et options de Pareto. SDF est un spécialiste de recherche initial, pas un superviseur permanent des itérations.
+
+Son moteur actuel utilise un SDFResearchGateway injecté. La présence de ce moteur pur ne prouve pas qu'un LLM ou un runtime OpenVINO GenAI est composé et actif. SDF pourra solliciter ses profils E5 pour retrouver concepts, méthodes, preuves, expériences, problèmes et évaluations pertinents ; il ne lance pas directement les modèles, laboratoires ou spécialistes.
+
+### Familles de spécialistes envisagées
+
+Les familles suivantes sont des orientations de conception, pas des spécialistes déclarés ou des capacités opérationnelles : mathématiques, physique, mécanique, CAO/dessin technique, simulation numérique, logiciel/algorithmes, musique/acoustique, image/vidéo/rendu et synthèse scientifique. Les laboratoires et solveurs restent des environnements d'exécution, pas des spécialistes.
+
+## 3. Identité, indépendance et compatibilité des espaces vectoriels
+
+L'identité d'un profil E5 est versionnée et distincte de l'identité du spécialiste. Elle décrit au minimum :
+
+- spécialiste propriétaire et référence stable du profil ;
+- rôle sémantique et périmètre métier ;
+- modèle, révision des poids et tokenizer ;
+- version du pipeline, pooling, dimension et normalisation ;
+- politique de préfixe (query: pour les requêtes, passage: pour les passages avec multilingual-e5) ;
+- backend OpenVINO, paramètres de chargement, limites de ressources et provenance.
+
+L'isolation des spécialistes concerne les instances/profils, leurs mémoires, leurs autorisations et leurs cycles d'évolution. Elle n'implique pas que deux vecteurs soient mathématiquement incomparables lorsque deux profils utilisent exactement le même espace : modèle, poids, tokenizer, prétraitement, pooling, dimension et normalisation doivent tous être identiques pour considérer leurs vecteurs compatibles.
+
+En conséquence, Qdrant organise les collections par **espace vectoriel compatible et versionné**, et non par simple nom de spécialiste. Les points conservent obligatoirement les références du spécialiste et du profil ; les filtres isolent les mémoires. Si un profil utilise des poids spécialisés, un tokenizer, un pooling ou une dimension différents, il appartient à un autre espace et doit utiliser une collection/projection distincte. Une égalité de dimension seule ne prouve jamais la compatibilité.
+
+Les profils ne partagent pas leurs mémoires par défaut. Une recherche fédérée est une opération explicite : elle interroge les profils autorisés avec leur propre E5, conserve les scores dans leur contexte de modèle, réhydrate les candidats depuis SQL et fusionne les références/résultats qualifiés. Les scores bruts de modèles différents ne sont pas comparés comme s'ils étaient calibrés sur une échelle commune. Une synthèse LLM peut rapprocher les éléments après réhydratation, sans transformer cette synthèse en validation.
+
+## 4. Responsabilités de Qdrant
+
+Qdrant sert à :
+
+1. retrouver des passages ou objets textuels sémantiquement proches ;
+2. rappeler des concepts, méthodes, preuves, expériences, problèmes et évaluations à partir du profil E5 concerné ;
+3. fournir des candidats pour la préparation d'une tâche ou d'une consultation ;
+4. soutenir, sur autorisation explicite, une recherche inter-spécialistes ou une mémoire collective qualifiée ;
+5. permettre la reconstruction et la réconciliation des projections depuis les références SQL.
+
+Qdrant ne devient pas :
+
+- une base de documents ou une copie de la hiérarchie PostgreSQL ;
+- une base de graphe ou le registre des spécialistes ;
+- une autorité de vérité, de preuve, de qualification ou de validation ;
+- un moteur d'orchestration, une file de tâches ou un gestionnaire de mémoire ;
+- un espace de mélange automatique des mémoires privées des spécialistes.
+
+Chaque point conserve des métadonnées suffisantes pour retrouver sa source : sql_ref, scientist_ref, specialist_ref, memory_profile_ref, memory_type, project_ref, laboratory_ref, portée/visibilité, model_id, embedding_version, content_hash et provenance. Le contenu autoritatif est relu depuis PostgreSQL. Les filtres Qdrant optimisent le rappel ; ils ne constituent pas à eux seuls une frontière de sécurité. L'autorisation est vérifiée par les composants et les contrats SQL avant restitution du contenu.
+
+Les contenus provisoires peuvent être indexés uniquement dans un périmètre explicitement qualifié, isolé et borné. Leur présence dans Qdrant ne les promeut jamais au statut de connaissance validée. Les vecteurs sont supprimables et reconstructibles ; PostgreSQL reste la référence.
+
+## 5. Cycle d'une mémoire
+
+1. Un spécialiste produit un résultat métier, une observation, une expérience ou une proposition avec ses références et sa provenance.
+2. Le contenu et son statut sont persistés par les opérations PostgreSQL cellulaires. Les données volumineuses transitent par memfd/DataHandle.
+3. Une demande de projection est corrélée sur le chemin EventBus canonique. Le Scheduler décide/admet le travail de projection selon les contrats et ressources.
+4. Le profil E5 correspondant encode le texte sélectionné avec sa version exacte.
+5. Le vecteur et ses métadonnées sont transmis au composant Qdrant par le réseau cellulaire ; le corps volumineux n'est pas recopié dans l'enveloppe JSON.
+6. Qdrant renvoie un reçu et des références. L'état de projection et les erreurs/reprises sont conservés sous autorité PostgreSQL.
+7. Lors d'une recherche, le profil E5 encode la requête ; Qdrant renvoie des candidats ; le contenu et le statut sont réhydratés depuis PostgreSQL et vérifiés avant utilisation.
+
+La projection doit être idempotente, reprenable et réconciliable après panne. Aucune transaction distribuée PostgreSQL/Qdrant n'est supposée. La cohérence est obtenue par références, état durable de projection, reçus, rejeu et reconstruction.
+
+## 6. Contribution des LLM à l'évolution des spécialistes et des E5
+
+Un LLM peut assister l'évolution en proposant :
+
+- le classement de nouvelles expériences et connaissances dans les profils ;
+- des concepts, méthodes et relations candidates ;
+- des résumés reliés à leurs sources ;
+- des cas de test de recherche, paires positives, négatifs difficiles et exemples contrastifs ;
+- des diagnostics de dérive, lacunes de couverture et ambiguïtés.
+
+Ces propositions doivent conserver les sources, le modèle génératif, sa version, le prompt/protocole, les limites et le statut de validation. Un LLM ne valide pas seul une preuve et ne modifie pas directement les poids d'un E5 en production.
+
+L'entraînement ou l'ajustement d'un E5 est une étape distincte : corpus autorisé et dédupliqué, paires positives/négatives, jeux d'évaluation indépendants, métriques par profil, comparaison au modèle de référence, versionnement des poids et du pipeline, validation puis déploiement réversible. L'enrichissement de la mémoire n'est pas un entraînement de modèle.
+
+Le profil génératif LLM reste distinct du profil d'embedding E5. OpenVINO GenAI et son backend ne sont considérés actifs qu'après détection/configuration et preuve de composition réelle.
+
+## 7. Ordre de réalisation
+
+1. Corriger la documentation normative et les diagrammes pour supprimer le modèle E5 mutualisé.
+2. Auditer les profils E5, adaptateurs, projections Qdrant, contrats de provenance et composition OpenRC existants ; distinguer readiness, implémentation et exécution réelle.
+3. Définir les contrats immuables d'identité/version de profil E5 et de routage vers le profil d'un spécialiste, en réutilisant les contrats d'inférence existants.
+4. Ajouter les tests de compatibilité des espaces vectoriels et d'isolation des profils, sans nouveau registre ou manager.
+5. Raccorder le chemin cellulaire PostgreSQL → profil E5 du spécialiste → Qdrant, avec memfd/DataHandle, reçus, idempotence, outbox/état de projection et reprise.
+6. Adapter en premier les spécialistes Love déjà présents, sans prétendre que leur backend lexical actuel est déjà E5.
+7. Ajouter le rappel spécialisé au SDF, puis aux spécialistes ultérieurs, avec réhydratation SQL et consultations autorisées.
+8. Construire ensuite les jeux d'évaluation et le processus d'évolution/entraînement assisté par LLM.
+
+Chaque étape doit être validée sur le Scheduler B canonique. La présence d'un contrat, d'un adaptateur, d'une configuration ou d'un test de readiness ne prouve pas à elle seule qu'un modèle est chargé ou qu'un parcours complet est opérationnel.
