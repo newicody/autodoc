@@ -304,7 +304,7 @@ def compose_github_research_love_externally_managed_service(
                 "event_bus": event_bus,
                 "postgresql_client": components.command_store,
                 "command_store": components.command_store,
-                "continuation_store": components.command_store,
+                "continuation_store": components.continuation_store,
                 "task_launch_transaction": components.command_store,
                 "handler_execution_transaction": components.command_store,
             },
@@ -313,7 +313,7 @@ def compose_github_research_love_externally_managed_service(
     _method(step_runner, "run_ready_task")
 
     cycle = SchedulerCanonicalBoundedCycle(
-        store=components.command_store,
+        store=components.continuation_store,
         step_runner=step_runner,
         clock=runtime_clock,
         running_probe=lambda: bool(components.scheduler.running),
