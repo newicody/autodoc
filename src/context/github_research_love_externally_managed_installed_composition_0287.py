@@ -58,6 +58,7 @@ from context.love_installed_runtime_factory_0287 import (
     load_installed_runtime_factory_settings,
 )
 from kernel.event_bus import EventBus
+from kernel.scheduler import Scheduler
 from kernel.scheduler_canonical_continuation import (
     SchedulerCanonicalBoundedCycle,
     SchedulerDurableContinuationStore,
@@ -335,11 +336,18 @@ def compose_github_research_love_externally_managed_service(
 
 def build_github_research_love_openrc_service_bundle(
     *,
+    scheduler: Scheduler,
     config_path: str | os.PathLike[str] | None = None,
     environment: Mapping[str, str] | None = None,
 ) -> GitHubResearchLoveOpenRcServiceBundle:
-    """Installed factory consumed by the r57 OpenRC CLI."""
+    """Compose the Love runtime around the Scheduler B supplied by OpenRC."""
 
+    if not isinstance(scheduler, Scheduler):
+        raise TypeError("scheduler doit être le Scheduler B canonique")
+    if scheduler.running:
+        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+            "la composition installée doit précéder Scheduler.run()"
+        )
     env = os.environ if environment is None else environment
     settings = load_installed_runtime_factory_settings(config_path)
     if settings.scheduler_lifecycle != "externally-managed":
@@ -357,6 +365,7 @@ def build_github_research_love_openrc_service_bundle(
             component_factory,
             {
                 "settings": settings,
+                "scheduler": scheduler,
                 "config_path": Path(settings.config_path),
                 "environment": env,
             },
