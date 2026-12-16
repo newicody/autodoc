@@ -178,3 +178,11 @@ async def test_git_exchange_is_registered_as_a_scheduler_component():
     context = await proxy.context()
     assert context["component"]["schema"] == "missipy.git_exchange_component_context.v2"
     assert context["component"]["interval_seconds"] == 12.0
+    local_process = scheduler.registry.get("component:local-process")
+    assert local_process is not None
+    assert type(local_process).__name__ == "ComponentProxy"
+    placement = scheduler.registry.hierarchy.placement_for("component:local-process")
+    assert placement.parent_component_ref == "component:git-exchange"
+    assert set(placement.inherited_attributes) == {
+        "project_ref", "correlation_ref", "priority", "policy_refs"
+    }
