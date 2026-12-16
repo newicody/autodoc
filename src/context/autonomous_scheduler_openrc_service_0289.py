@@ -97,6 +97,7 @@ def build_autonomous_scheduler(
         )
     if git_exchange_repository is not None and git_exchange_branch is not None:
         from context.git_exchange_component_0289 import GitExchangeComponent
+        from context.local_process_component_0289 import LocalProcessComponent
 
         components.append(GitExchangeComponent(
             scheduler=scheduler,
@@ -106,9 +107,23 @@ def build_autonomous_scheduler(
             project_v2_id=git_exchange_project_v2_id,
             project_v2_status_field_id=git_exchange_project_v2_status_field_id,
         ))
+        components.append(LocalProcessComponent())
     for component in components:
         proxy = ComponentProxy(component, scheduler)
-        registry.register(proxy.name, proxy)
+        if proxy.name == "component:local-process":
+            registry.register(
+                proxy.name,
+                proxy,
+                parent_component_ref="component:git-exchange",
+                inherited_attributes=(
+                    "project_ref",
+                    "correlation_ref",
+                    "priority",
+                    "policy_refs",
+                ),
+            )
+        else:
+            registry.register(proxy.name, proxy)
     return scheduler
 
 
