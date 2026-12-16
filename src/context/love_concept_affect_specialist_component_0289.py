@@ -122,7 +122,7 @@ class LoveConceptAffectSpecialistComponent(Component):
             raw_text = self._data_blocks.read(handle.handle_id)
             if len(raw_text) != handle.size_bytes:
                 raise ValueError("study text size does not match DataHandle")
-            actual_digest = hashlib.sha256(raw_text).hexdigest()
+            actual_digest = "sha256:" + hashlib.sha256(raw_text).hexdigest()
             if actual_digest != handle.hash:
                 raise ValueError("study text digest does not match DataHandle")
             subject_text = raw_text.decode("utf-8", errors="strict")
