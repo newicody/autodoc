@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+from inspect import isawaitable
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -391,10 +392,15 @@ class SchedulerCanonicalBoundedCycle:
             )
 
         started_at = self._clock()
-        snapshot = self._store.load_snapshot(
+        snapshot_result = self._store.load_snapshot(
             command_ref=command_ref,
             scheduler_ref=scheduler_ref,
             loaded_at=started_at,
+        )
+        snapshot = (
+            await snapshot_result
+            if isawaitable(snapshot_result)
+            else snapshot_result
         )
         decisions: list[str] = []
         outcomes: list[str] = []
@@ -414,12 +420,17 @@ class SchedulerCanonicalBoundedCycle:
             )
             decisions.append(decision.decision_ref)
             if decision.promotion.changed:
-                snapshot = self._store.commit_promotion(
+                promotion_result = self._store.commit_promotion(
                     snapshot=snapshot,
                     promotion=decision.promotion,
                     committed_at=decided_at,
                     actor_ref=actor_ref,
                     cause_ref=cause_ref,
+                )
+                snapshot = (
+                    await promotion_result
+                    if isawaitable(promotion_result)
+                    else promotion_result
                 )
             final_status = decision.status
             if decision.status is not SchedulerContinuationStatus.READY:
@@ -438,10 +449,15 @@ class SchedulerCanonicalBoundedCycle:
             )
             outcomes.append(outcome_ref)
             reloaded_at = self._clock()
-            snapshot = self._store.load_snapshot(
+            snapshot_result = self._store.load_snapshot(
                 command_ref=command_ref,
                 scheduler_ref=scheduler_ref,
                 loaded_at=reloaded_at,
+            )
+            snapshot = (
+                await snapshot_result
+                if isawaitable(snapshot_result)
+                else snapshot_result
             )
             if snapshot.graph.task(task_ref).state is SchedulerTaskState.READY:
                 raise SchedulerCanonicalContinuationError(
