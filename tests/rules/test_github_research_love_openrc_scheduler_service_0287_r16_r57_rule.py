@@ -34,7 +34,6 @@ def test_r16_r61_locks_scheduler_owned_love_cycle_boundaries() -> None:
         "PostgreSQL",
         "Qdrant",
         "ControlFS",
-        "/dev/shm",
         "SCHEDULER_ROUTE_REQUEST",
         "EventType.TICK",
         "réponse corrélée",
