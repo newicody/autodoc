@@ -381,3 +381,18 @@ Ne pas modifier uniquement la signature de la fondation pour lui passer un Sched
 La correction doit se faire au niveau de la composition canonique : Scheduler B doit être propriétaire du noyau et des composants backend ; la composition Love doit recevoir les ports cellulaires et les transactions autorisées issus de cette composition, sans ouvrir de backend concurrent. Il faut ensuite implémenter la fabrique r16-r63 manquante pour les quatre providers et la réhydratation READY, en réutilisant le runner r16-r65. Le tick borné devra être déclenché par un événement du Scheduler B ou son cycle de vie existant, sans service OpenRC parallèle, sans seconde boucle, sans seconde queue et sans nouveau routeur après sélection.
 
 Aucun changement runtime n'est justifié tant que l'assemblage concret des ports cellulaires et des transactions SQL de Scheduler B n'est pas spécifié et couvert par un test de composition. Cette étape précède la migration des appels directs E5/Qdrant et les dispatchs cellulaires vers les spécialistes.
+
+
+### Frontière réelle des transactions PostgreSQL : point bloquant identifié
+
+Le composant `LovePostgreSqlAuthorityComponent` transporte bien les opérations de contexte et les octets CAS par CELL_MESSAGE + DataHandle/memfd (`context.object.*`, `context.revision.*`, `context.artifact.*`, `context.vector_projection.*`). Il ne publie toutefois pas d'opérations cellulaires pour `SchedulerTaskLaunchTransaction.commit_launch()` ni `SchedulerHandlerExecutionTransaction.commit_outcome()`. Dans son dispatch `_execute_operation()`, l'opération Scheduler exposée est actuellement `scheduler.task_context.mutation.apply`, distincte des transactions de lancement et de clôture.
+
+À l'inverse, la fondation Love ouvre `LovePostgreSqlAuthorityBinding` directement et injecte les deux transactions Python synchrones au runner r16-r65. Le runner les appelle synchroniquement. Le `PostgreSqlCellClient` existant expose un appel `request_cell()` asynchrone. Il ne suffit donc pas de remplacer les objets injectés par `PostgreSqlCellClient` : les contrats, le cycle d'exécution et la frontière transactionnelle doivent être examinés ensemble pour conserver l'atomicité et ne pas bloquer la boucle EventBus.
+
+C'est une différence concrète entre deux chemins :
+- chemin cellulaire du composant PostgreSQL : commandes allowlistées, enveloppes corrélées, DataHandle/memfd et CAS ;
+- chemin r16-r64/r16-r65 : objets de transaction SQL directs issus de la fondation Love.
+
+La migration vers un seul Scheduler B doit résoudre cette frontière au niveau du composant PostgreSQL et du runner, ou démontrer une autre frontière autorisée déjà existante. Ne pas injecter la connexion DB-API, les transactions directes ou le client SQL dans les handlers métier. Ne pas ajouter un deuxième client/manager/transport. Toute extension éventuelle doit être un contrat cellulaire transactionnel explicite, avec tests d'atomicité, corrélation, timeout/annulation, reprise et ownership des DataHandle, et doit préserver la séquence lancement → exécution → commit terminal.
+
+Cette vérification explique pourquoi la simple injection du Scheduler B dans la fondation n'est pas une correction suffisante.
