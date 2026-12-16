@@ -127,13 +127,11 @@ démontre pas encore cette séparation de processus. Le binding/lancement des
 composants concernés devra être adapté sans introduire un Scheduler ou un
 gestionnaire de processus parallèle.
 
-Un composant parent transmet ses
-contraintes à tous ses descendants.
-tentatives ou processus descendants. Un composant enfant peut disposer de son
-propre rattachement cgroup sous celui du parent, avec un budget calculé sur le
-budget effectif hérité. Ainsi, un parent à 50 % borne toute sa descendance à
-50 % au plus ; un enfant recevant 10 % du budget effectif de ce parent reçoit
-5 % de la capacité de référence.
+Un composant parent transmet ses contraintes à tous ses descendants. Un
+composant enfant peut disposer de son propre rattachement cgroup sous celui du
+parent, avec un budget calculé sur le budget effectif hérité. Ainsi, un parent
+à 50 % borne toute sa descendance à 50 % au plus ; un enfant recevant 10 % du
+budget effectif de ce parent reçoit 5 % de la capacité de référence.
 
 Les composants enfants peuvent partager explicitement les attributs de
 contexte, de projet/laboratoire, de corrélation, de priorité et de politique de
