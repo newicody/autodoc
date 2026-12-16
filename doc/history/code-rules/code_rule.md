@@ -1218,18 +1218,21 @@ code_rule_reason: ajout d'une règle explicite pour les providers local_process,
 
 
 
-## Addendum — Allocation hiérarchique et adaptative par cgroups v2
+## Addendum — Allocation hiérarchique par composants et cgroups v2 (règle verrouillée le 2026-12-16)
 
-- Le Scheduler est l'unique autorité qui réserve, modifie et libère les budgets de ressources. Aucun composant, laboratoire, proxy ou handler ne modifie directement les cgroups.
-- La hiérarchie de référence est MissiPy → laboratoire → composant → tâche/tentative isolable. Le budget effectif d'un enfant est calculé à partir du budget effectif de son parent ; les fractions locales ne sont jamais interprétées comme des pourcentages globaux indépendants.
-- Les allocations de référence, budgets temporaires, plafonds effectifs, consommations et marges disponibles sont des notions distinctes et traçables. Les réserves hôte/Scheduler ne sont pas redistribuables.
-- cpu.max exprime un plafond, cpu.weight une priorité relative ; les quotas enfants doivent être calculés explicitement. Les limites mémoire sont des octets (memory.high, memory.max) et les limites I/O sont dépendantes du périphérique (io.max, io.weight). pids.max borne les processus. Toute sémantique ou capacité indisponible reste explicitement indisponible.
-- L'adaptation prend en compte direction et validité des scores, incertitude, nouveauté, diversité, coût et rendement. Une découverte prometteuse ne supprime pas automatiquement les branches indépendantes ; l'exploration conserve un plancher et peut croître lorsque les ressources sont réellement inoccupées.
-- Hystérésis, délai minimal entre ajustements, limites de variation, budgets réservés et réduction progressive préviennent les oscillations, la famine et la saturation.
-- Une limite cgroup par tentative n'est possible que si le processus de cette tentative est isolé et placé dans le groupe correspondant. Des tâches exécutées dans un même processus ne sont pas isolables individuellement par cgroups.
-- En l'absence de délégation/contrôleur disponible, ne jamais prétendre appliquer un quota : rester en observation seule ou déclarer la capacité indisponible.
-- Le ralentissement, la suspension et l'annulation ne détruisent ni résultats, ni statistiques, ni provenance, ni checkpoints. Chaque ajustement est une décision Scheduler corrélée et auditable.
-
+- Le Scheduler B est l'unique autorité qui réserve, modifie et libère les budgets de ressources. Aucun composant, laboratoire, proxy ou handler ne modifie directement les cgroups.
+- **Le cgroup est attaché à un composant.** La hiérarchie de régulation est MissiPy → composant parent → composant enfant. Une tâche, une tentative, une opération ou un processus descendant n'est jamais un niveau d'attachement cgroup.
+- Tous les processus descendants d'un composant héritent de son cgroup et contribuent à sa consommation. Un composant enfant peut avoir son propre cgroup enfant, sous le plafond du parent ; il ne peut pas échapper à la contrainte de son ascendant.
+- Les budgets sont relatifs au parent et calculés explicitement par Scheduler. Un parent à 50 % borne toute sa descendance à 50 % au plus. Un enfant alloué à 10 % du budget effectif de ce parent reçoit 5 % de la référence initiale. Les cgroups imbriqués appliquent la contrainte hiérarchique ; ils ne calculent pas les fractions métier à la place du Scheduler.
+- Les composants enfants peuvent hériter/partager explicitement des attributs fonctionnels (projet, laboratoire, corrélation, priorité, politiques et contraintes) sans fusionner leurs identités, états, mesures ou cycles de vie.
+- Les tâches, tentatives, opérations et PID/PPID restent des unités d'observation et de corrélation. KernelTelemetry observe les événements de processus ; il ne contrôle pas les quotas et ne devient pas une autorité d'arrêt. Une action ciblée sur une opération passe par le composant propriétaire et son chemin d'exécution contrôlé.
+- Un composant local_process est un composant d'exécution local réutilisable, éventuellement enfant du composant demandeur. Il ne faut ni créer un composant par commande, ni déplacer toutes les commandes vers un exécuteur générique qui perd le rattachement hiérarchique.
+- Les opérations intercomposants passent par les contrats cellulaires/EventBus et le Scheduler ; DataHandle/memfd transporte les données. Aucun bus, manager, ProcessManager ou Scheduler parallèle n'est ajouté.
+- Les allocations de référence, budgets temporaires, plafonds effectifs hérités, consommations et marges disponibles sont distincts et traçables. Les réserves hôte/Scheduler ne sont pas redistribuables.
+- cpu.max exprime un plafond, cpu.weight une priorité relative ; les limites mémoire sont des octets (memory.high, memory.max) et les limites I/O dépendent du périphérique (io.max, io.weight). pids.max borne les processus. Toute capacité indisponible reste explicitement indisponible.
+- L'adaptation tient compte de l'incertitude, de la nouveauté, de la diversité, du coût et du rendement. Hystérésis, délai minimal, limites de variation et plancher d'exploration préviennent oscillations et famine.
+- En l'absence de délégation/contrôleur disponible, ne jamais prétendre appliquer un quota : rester en observation seule ou déclarer la capacité indisponible. Le ralentissement, la suspension et l'annulation ne détruisent ni résultats, ni statistiques, ni provenance, ni checkpoints.
+- Tout composant qui suppose un cgroup par tentative, l'absence d'héritage, un processus externe détaché ou un budget global indépendant doit être adapté avant validation de compatibilité.
 
 ## Addendum — Projets probabilistes, laboratoires et tâches Scheduler
 
