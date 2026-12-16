@@ -10,7 +10,6 @@ import asyncio
 import base64
 import json
 import re
-import subprocess
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
