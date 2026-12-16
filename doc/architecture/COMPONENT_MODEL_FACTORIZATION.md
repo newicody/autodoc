@@ -134,6 +134,29 @@ Décision : **ne pas créer de classe de base par famille, de DTO universel, ni 
 
 La prochaine preuve utile doit venir de la composition cellulaire du second spécialiste, ou d'un second composant d'autorité/exécution réellement raccordé. On pourra alors comparer les mêmes frontières de commande, résultat, état et transport et mesurer les objets/conversions évités. Les utilitaires textuels resteront spécifiques tant que leurs règles scientifiques diffèrent.
 
+## Audit initial 5.2 — publishers encore directs et première tranche
+
+L'inspection du code de la branche confirme les chemins suivants :
+
+- `GitExchangeComponent` transmet encore `run_process` à `GitExchangeServerProcessor`, au `GitExchangeArtifactWatcher` et au reconciler ProjectV2.
+- Les lectures GraphQL, les lectures REST et la mise à jour du corps d'une Issue utilisent déjà `ComponentCellAccess.request_cell()` vers `component:local-process` dans la composition GitExchange.
+- Le watcher utilise le callback REST cellulaire dans cette composition ; son fallback `gh` direct reste utile aux constructions isolées/tests, mais ne doit pas être le chemin runtime composé.
+- `GitExchangeServerProcessor._process_initial_artifact()` lance encore directement `tools/publish_git_exchange_server_issue.py` pour la publication `server_context`.
+- `GitExchangeServerProcessor.on_orientation_candidate()` lance encore directement `tools/publish_git_exchange_copilot_orientation.py`.
+- Le publisher server_context vérifie la filiation GitHub, crée ou retrouve idempotemment l'Issue résultat, vérifie son rattachement direct à la racine, construit la preuve de filiation et publie l'artefact v2 append-only. Ces règles restent métier GitExchange ; LocalProcess ne doit être que le propriétaire de l'exécution bornée.
+- Le publisher orientation recharge le server_context exact, vérifie les références et la filiation puis publie l'orientation canonique. Il doit rester une opération distincte, après server_context.
+
+### Ordre de migration retenu
+
+1. **server_context** : ajouter une commande LocalProcess explicitement typée pour exécuter le publisher existant avec son entrée initiale et ses instantanés ; retourner son reçu JSON validé. GitExchange garde collecte, validation métier, événements de cycle de vie et interprétation du reçu. LocalProcess garde allowlist, lancement, timeout, annulation, limites stdout/stderr et nettoyage.
+2. **orientation Copilot** : opération dédiée après stabilisation du premier chemin ; ne pas fusionner les deux publishers dans une commande générique « run script ».
+3. **Issue résultat et artefacts restants** : inventorier les chemins exacts, leurs marqueurs, idempotence, filiation, append-only et readback avant d'ajouter des opérations.
+4. Supprimer `run_process` de la composition runtime GitExchange une fois tous les chemins installés migrés. Les fallbacks isolés ne doivent pas être confondus avec le chemin OpenRC.
+
+La commande de publication doit porter uniquement les données métier validées nécessaires au publisher. Elle ne reçoit ni exécutable, ni chemin, ni argv, ni méthode HTTP, ni URL arbitraire du demandeur. Le résultat LocalProcess (code, sorties bornées, durée, timeout/annulation) reste distinct du reçu métier du publisher (Issue, artefact, digest, filiation et statut idempotent). Le stderr doit être conservé de façon bornée dans le résultat d'exécution plutôt que silencieusement écarté.
+
+La première tranche 5.2 porte donc sur la publication server_context. Elle ne modifie pas encore la persistance SQL des demandes : celle-ci vient après les publishers, avec les contrats complets de demande/étude/tâche et leurs révisions immuables.
+
 ## Décisions de factorisation pour la suite
 
 1. Garder `Component` comme contrat minimal et `ComponentProxyBase` comme frontière technique commune.
