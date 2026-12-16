@@ -11,10 +11,12 @@ from urllib.parse import unquote, urlsplit
 LOCAL_PROCESS_REQUEST_SCHEMA = "missipy.local_process.request.v1"
 LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION = "github.graphql"
 LOCAL_PROCESS_GITHUB_API_READ_OPERATION = "github.api.read"
+LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION = "github.issue.body.update"
 _GRAPHQL_VARIABLE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
 _MAX_QUERY_BYTES = 262_144
 _MAX_VARIABLES = 128
 _MAX_SCALAR_BYTES = 65_536
+_MAX_ISSUE_BODY_BYTES = 65_536
 
 
 class LocalProcessContractError(ValueError):
@@ -33,6 +35,8 @@ class LocalProcessRequest:
     query: str = ""
     variables: Mapping[str, str | int | float | bool | None] = field(default_factory=dict)
     endpoint: str | None = None
+    issue_number: int | None = None
+    body: str | None = None
     schema: str = LOCAL_PROCESS_REQUEST_SCHEMA
 
     def __post_init__(self) -> None:
@@ -41,14 +45,14 @@ class LocalProcessRequest:
         if self.schema != LOCAL_PROCESS_REQUEST_SCHEMA:
             raise LocalProcessContractError("unsupported local-process request schema")
         if self.operation == LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION:
-            if self.endpoint is not None:
+            if self.endpoint is not None or self.issue_number is not None or self.body is not None:
                 raise LocalProcessContractError("GraphQL requests cannot carry a REST endpoint")
             if not isinstance(self.query, str) or not self.query.strip():
                 raise LocalProcessContractError("GraphQL query must be non-empty text")
             if len(self.query.encode("utf-8")) > _MAX_QUERY_BYTES:
                 raise LocalProcessContractError("GraphQL query exceeds the byte limit")
         elif self.operation == LOCAL_PROCESS_GITHUB_API_READ_OPERATION:
-            if self.query or self.variables:
+            if self.query or self.variables or self.issue_number is not None or self.body is not None:
                 raise LocalProcessContractError("GitHub REST reads cannot carry GraphQL fields")
             if not isinstance(self.endpoint, str) or not self.endpoint:
                 raise LocalProcessContractError("GitHub REST endpoint must be non-empty text")
@@ -68,6 +72,15 @@ class LocalProcessRequest:
                 raise LocalProcessContractError("GitHub REST endpoint is not a safe relative API path")
             if parsed.query and not re.fullmatch(r"[A-Za-z0-9_.~%=&:/+-]+", parsed.query):
                 raise LocalProcessContractError("GitHub REST endpoint query is invalid")
+        elif self.operation == LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION:
+            if self.query or self.variables or self.endpoint is not None:
+                raise LocalProcessContractError("Issue body updates cannot carry GraphQL or REST endpoint fields")
+            if isinstance(self.issue_number, bool) or not isinstance(self.issue_number, int) or self.issue_number <= 0:
+                raise LocalProcessContractError("Issue body update requires a positive Issue number")
+            if not isinstance(self.body, str):
+                raise LocalProcessContractError("Issue body update requires text")
+            if len(self.body.encode("utf-8")) > _MAX_ISSUE_BODY_BYTES:
+                raise LocalProcessContractError("Issue body exceeds the byte limit")
         else:
             raise LocalProcessContractError("local-process operation is not allowlisted")
         if not isinstance(self.variables, Mapping):
@@ -94,13 +107,15 @@ class LocalProcessRequest:
             "query": self.query,
             "variables": dict(self.variables),
             "endpoint": self.endpoint,
+            "issue_number": self.issue_number,
+            "body": self.body,
         }
 
     @classmethod
     def from_mapping(cls, value: Mapping[str, Any]) -> LocalProcessRequest:
         if not isinstance(value, Mapping):
             raise LocalProcessContractError("local-process request must be a mapping")
-        expected = {"schema", "operation", "query", "variables", "endpoint"}
+        expected = {"schema", "operation", "query", "variables", "endpoint", "issue_number", "body"}
         if set(value) != expected:
             raise LocalProcessContractError("local-process request fields are incomplete or unknown")
         variables = value["variables"]
@@ -112,12 +127,15 @@ class LocalProcessRequest:
             query=value["query"],
             variables=variables,
             endpoint=value["endpoint"],
+            issue_number=value["issue_number"],
+            body=value["body"],
         )
 
 
 __all__ = (
     "LOCAL_PROCESS_GITHUB_API_READ_OPERATION",
     "LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION",
+    "LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION",
     "LOCAL_PROCESS_REQUEST_SCHEMA",
     "LocalProcessContractError",
     "LocalProcessRequest",
