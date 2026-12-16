@@ -168,7 +168,7 @@ async def test_live_scheduler_launch_and_finish_use_postgresql_cellular_authorit
     )
     service = AutonomousSchedulerOpenRcService(scheduler)
     stop_event = asyncio.Event()
-    service_task: asyncio.Task[object] | None = None
+    service_task: asyncio.Task[Any] | None = None
 
     token = uuid4().hex
     command_ref = f"scheduler-command:live-cell-{token}"
