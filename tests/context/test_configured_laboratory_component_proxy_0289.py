@@ -81,11 +81,10 @@ async def test_configured_laboratory_uses_component_proxy_cellular_memfd_path() 
         assert response.payload["context"]["execution_backend"] == (
             "not_configured"
         )
-        assert response.data_handles
-
-        for handle in response.data_handles:
-            requester._cell_access.data_blocks.release(handle.handle_id)
-
+        # This context response is small and stays in the CELL_MESSAGE
+        # envelope; the request itself still uses ComponentCellAccess and the
+        # proxy's existing memfd-backed cellular transport.
+        assert response.data_handles == ()
         assert event_bus._memfd_deliveries == {}
     finally:
         await requester_proxy.stop()
