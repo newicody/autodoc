@@ -10,6 +10,7 @@
 - Réutiliser le binding, la connexion, les transactions et le worker SQL protégé contre l'annulation déjà possédés par le composant.
 - Fermer explicitement chaque transaction DB-API de lecture sur la connexion partagée : commit après lecture/rejeu accepté, rollback sur collision ou erreur. Pour la promotion, garder la lecture de version dans la transaction d'écriture via le helper interne sans commit intermédiaire.
 - Le runtime, la continuation, le lancement et la clôture attendent leurs ports cellulaires asynchrones ; les interfaces synchrones historiques peuvent rester utilisables là où elles sont encore nécessaires.
+- Le port de continuation du cycle expose seulement load_snapshot et commit_promotion ; ne pas exiger put_initial_graph du client de runtime, car l'initialisation n'est pas un acte du cycle.
 - Ne pas transmettre foundation, authority_store ou postgresql_adapter_port à la fabrique du runner.
 - Ne pas transmettre foundation, postgresql_boundary, postgresql_execution_core ou postgresql_adapter_port à la fabrique des fournisseurs métier ; exposer le PostgreSqlCellClient et les ports explicites des autres composants nécessaires.
 - Refuser tout port de continuation fourni qui n'est pas l'instance exacte de foundation.postgresql_client.
