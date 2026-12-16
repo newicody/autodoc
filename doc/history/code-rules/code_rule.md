@@ -1378,3 +1378,8 @@ Les lectures Qdrant peuvent précéder la réhydratation SQL. Les connaissances 
 - Aucune valeur métier, contenu d'objet, secret ou donnée personnelle ne doit être capturé implicitement. Les identifiants d'objets ne sont valides que dans leur processus et leur durée de vie ; ils ne sont pas des identités durables.
 - Tant que cette capacité n'est pas spécifiée, implémentée et validée, elle reste inactive. Ne pas confondre ses futurs événements avec les événements eBPF ni avec les observations d'exécution déjà opt-in.
 
+
+
+### Opérations LocalProcess GitHub
+
+Les opérations GitHub exécutées par `component:local-process` doivent rester explicitement allowlistées et typées. Une écriture REST ne peut pas accepter une méthode, une URL, un chemin, un exécutable ou des arguments arbitraires : chaque mutation expose uniquement les champs métier nécessaires, vérifie le dépôt configuré, borne la taille des données et conserve les validations/idempotences du cas d'usage. Les composants appelants utilisent `CELL_MESSAGE` ; ils ne lancent pas eux-mêmes `gh` ni un script de publication.
