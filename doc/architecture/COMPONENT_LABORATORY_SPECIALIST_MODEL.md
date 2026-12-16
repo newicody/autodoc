@@ -253,3 +253,58 @@ composant autonome est déjà raccordé.
 - `memfd_transport_reuse: confirmed`
 - `new_external_dependency: none`
 
+
+
+### Premier composant spécialiste autonome — frontière de traitement livrée
+
+Le composant `LoveConceptAffectSpecialistComponent` est maintenant défini dans
+`src/context/love_concept_affect_specialist_component_0289.py`. Il reprend
+le contrat `Component` et la membrane `ComponentProxy` existante ; il ne
+crée ni proxy, ni Scheduler, ni bus, ni résolveur, ni connexion SQL.
+
+La commande CELL_MESSAGE transporte les mappings typés de visite, étude et
+tâche, ainsi que l'identifiant du bloc texte. Le texte d'étude est un unique
+DataHandle métier séparé, avec schéma, taille et digest contrôlés par le
+mécanisme memfd existant. Le composant lit le bloc avec
+`ComponentDataBlockAccess.read()`, reconstruit les contrats par le codec
+0289, exécute `execute_native_love_laboratory_inputs()`, crée le résultat
+avec `ComponentDataBlockAccess.create()` et répond par
+`CellMessageResponse`. Les blocs d'entrée reçus sont libérés dans le
+`finally` ; le bloc résultat reste détenu par le proxy selon son cycle de
+vie habituel.
+
+Le composant ne résout aucune référence SQL et ne donne aucun droit
+d'exécution. Il suppose que l'appelant a déjà obtenu les données depuis les
+autorités appropriées et que le Scheduler a admis la visite. Son compteur
+et son contexte déclarent explicitement le backend lexical local et
+`openvino_used=false`. Le handler/provider historique R10/R11 n'est pas
+encore remplacé ; aucune composition dans le Scheduler vivant n'est affirmée.
+
+Le test
+`tests/context/test_love_concept_affect_specialist_component_0289.py`
+vérifie l'exécution du composant sur des contrats réhydratés, la séparation du
+texte et du mapping, le DataHandle de sortie et la libération de l'entrée.
+C'est un test de frontière métier avec accès memfd simulé, pas un test de
+transport proxy ni un test Scheduler. Le transport réel reste couvert par les
+tests existants de `ComponentProxy`, `ComponentCellAccess` et
+`MemfdFdTransport` ; il n'est pas nécessaire de construire un Scheduler
+de test supplémentaire.
+
+### Reste à raccorder avant migration du chemin vivant
+
+- Un demandeur/composant autorisé doit lire et réhydrater visite, étude,
+  tâche et texte depuis PostgreSQL par la cellule d'autorité, puis adresser
+  ce spécialiste par `ComponentCellAccess.request_cell()`.
+- Le composant doit être ajouté à la composition existante de Scheduler B
+  et exposé à son proxy habituel ; aucun second Scheduler ne sera créé.
+- Le handler de visite doit déléguer au composant par le chemin cellulaire,
+  en conservant admission, corrélation, idempotence, annulation et retour
+  du résultat. Le provider en mémoire restera uniquement jusqu'à validation
+  de cette migration.
+- La réponse doit être rehydratée et persistée par l'autorité SQL selon les
+  contrats existants ; le composant spécialiste ne devient pas propriétaire
+  de la persistance.
+
+Statut : `specialist_component_boundary=implemented_not_composed`,
+`specialist_component_transport=existing_proxy_not_yet_wired`,
+`native_love_direct_provider_invocation=transition_to_remove`.
