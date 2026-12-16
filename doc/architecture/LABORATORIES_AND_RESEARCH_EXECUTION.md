@@ -845,3 +845,10 @@ PID n'est introduit.
 ### Opérations GitHub exécutées par LocalProcess
 
 La lecture REST passive du titre d'Issue et la mise à jour du corps d'Issue du reconciler ProjectV2 utilisent désormais `component:local-process` via `CELL_MESSAGE`. L'écriture est strictement dédiée au corps d'une Issue identifiée par un numéro positif dans le dépôt configuré ; elle n'accepte ni méthode, ni URL, ni chemin arbitraire. Les publishers d'artefacts et les scripts de publication restent distincts et ne sont pas déclarés migrés.
+
+
+## Règle de composition cellulaire des services de données et d'inférence
+
+Dans la composition canonique Scheduler B, PostgreSQL, Qdrant et OpenVINO/E5 sont raccordés par les interfaces cellulaires existantes. Scheduler orchestre l'adressage, l'admission et le cycle de vie ; EventBus/CELL_MESSAGE porte les commandes, références, corrélations et accusés de réception ; DataHandle/memfd transporte les données nécessaires (contenus et artefacts SQL, vecteurs/payloads Qdrant, entrées et sorties d'inférence). Le fait qu'un service ou runtime fonctionne dans un processus externe ne le sort pas de ce chemin d'intégration. Les composants consommateurs ne contournent pas ce raccord par des connexions directes ou des dépendances injectées. La composition effective, la propriété et la libération des handles, ainsi que les chemins d'erreur et d'annulation doivent être testés ; la seule présence d'un adapter ne constitue pas une preuve de raccordement.
+
+La factorisation des composants est menée par familles de comportements réellement communes. Elle vise un nombre minimal d'objets et de sérialisations, sans imposer un contrat universel : les composants partagent un noyau lorsqu'il est utile et conservent leurs contrats spécialisés lorsque leurs sémantiques diffèrent. Les contrats canoniques typés/versionnés sont sérialisés aux frontières cellulaires ; les contenus volumineux sont référencés par DataHandle/memfd plutôt que recopiés dans des enveloppes intermédiaires.
