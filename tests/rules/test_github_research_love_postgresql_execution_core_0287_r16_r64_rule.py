@@ -28,20 +28,23 @@ def test_r16_r64_documents_authority_and_process_boundaries() -> None:
         assert marker in combined
 
 
-def test_r16_r64_core_reuses_shared_sql_transactions() -> None:
+def test_r16_r68_core_reuses_cellular_scheduler_authority() -> None:
     source = CORE.read_text(encoding="utf-8")
     for marker in (
-        "adapter_port.build_adapter",
-        'required_connection_methods=("cursor", "commit", "rollback")',
-        "foundation.task_launch_transaction",
-        "foundation.handler_execution_transaction",
-        '("load_snapshot", "commit_promotion")',
-        '("commit_launch",)',
-        '("commit_outcome",)',
-        '("run_ready_task",)',
+        "client = foundation.postgresql_client",
+        '"claim_or_resume_active"',
+        '"load_snapshot"',
+        '"commit_promotion"',
+        '"commit_launch"',
+        '"commit_outcome"',
+        "continuation_store = client",
+        '"postgresql_client": postgresql_client',
     ):
         assert marker in source
     for forbidden in (
+        '"authority_store": foundation.authority_store',
+        '"postgresql_adapter_port": adapter_port',
+        '"foundation": foundation',
         "open_love_postgresql_authority",
         "Scheduler(",
         "Dispatcher(",
@@ -67,10 +70,10 @@ def test_r16_r64_composition_rejects_execution_object_replacement() -> None:
         assert marker in source
 
 
-def test_r16_r64_configuration_exposes_three_fail_closed_factories() -> None:
+def test_r16_r68_configuration_exposes_only_active_core_factories() -> None:
     text = CONFIG.read_text(encoding="utf-8")
+    assert "AUTODOC_GITHUB_RESEARCH_POSTGRESQL_CONTINUATION_STORE_FACTORY" not in text
     for marker in (
-        "AUTODOC_GITHUB_RESEARCH_POSTGRESQL_CONTINUATION_STORE_FACTORY",
         "AUTODOC_GITHUB_RESEARCH_TRANSACTIONAL_STEP_RUNNER_FACTORY",
         "AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_EXECUTION_COMPONENT_FACTORY",
     ):
