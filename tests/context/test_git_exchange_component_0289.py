@@ -165,3 +165,24 @@ def test_github_rest_read_uses_child_local_process_cell_from_worker_thread() -> 
             await component.finalize()
 
     asyncio.run(scenario())
+
+
+
+def test_issue_body_update_uses_child_local_process_cell_from_worker_thread() -> None:
+    async def scenario() -> None:
+        component = GitExchangeComponent(scheduler=_Scheduler(), repository="newicody/projects", branch="master")
+        access = _CellAccess()
+        component.bind_cell_access(access)
+        await component.initialize()
+        try:
+            result = await asyncio.to_thread(component._github_issue_body_update, 42, "New activity")
+            assert result["data"]["repository"]["nameWithOwner"] == "newicody/projects"
+            destination, payload, timeout = access.requests[0]
+            assert destination == "component:local-process"
+            assert payload["operation"] == "github.issue.body.update"
+            assert payload["issue_number"] == 42
+            assert payload["body"] == "New activity"
+            assert timeout == 12.0
+        finally:
+            await component.finalize()
+    asyncio.run(scenario())
