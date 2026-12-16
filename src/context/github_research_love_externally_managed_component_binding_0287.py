@@ -202,8 +202,8 @@ def build_github_research_love_externally_managed_installed_components(
             schema=EXTERNALLY_MANAGED_COMPONENTS_SCHEMA,
             scheduler=foundation.scheduler,
             scheduler_ref=foundation.scheduler_ref,
-            command_store=foundation.command_store,
-            continuation_store=provided.continuation_store,
+            command_store=foundation.postgresql_client,
+            continuation_store=foundation.postgresql_client,
             step_runner_builder=provided.step_runner_builder,
             first_visit_input_provider=provided.first_visit_input_provider,
             grouped_input_provider=provided.grouped_input_provider,
@@ -231,6 +231,7 @@ def _validate_foundation(
         "scheduler",
         "scheduler_ref",
         "command_store",
+        "postgresql_client",
         "authority_store",
         "task_launch_transaction",
         "handler_execution_transaction",
@@ -278,6 +279,10 @@ def _validate_alignment(
     if ports.embedding_dimension != 384:
         raise GitHubResearchLoveExternallyManagedComponentBindingError(
             "dimension des ports durables divergente"
+        )
+    if ports.continuation_store is not foundation.postgresql_client:
+        raise GitHubResearchLoveExternallyManagedComponentBindingError(
+            "le store de continuation n'utilise pas le client PostgreSQL cellulaire"
         )
 
 
