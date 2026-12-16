@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, Protocol
 
 from context.git_exchange_artifact_watcher import (
+    GitExchangeArtifactRejectedError,
     GitExchangeCopilotOrientationArtifactContext,
     GitExchangeServerPlanArtifactContext,
 )
@@ -34,7 +35,7 @@ class IssueRootResolver(Protocol):
     def resolve_issue_root(self, issue_number: int) -> tuple[int, tuple[int, ...]]: ...
 
 
-class GitExchangeServerPlanCellularIntakeError(ValueError):
+class GitExchangeServerPlanCellularIntakeError(GitExchangeArtifactRejectedError):
     """Raised when a Copilot proposal cannot be bound to durable Issue lineage."""
 
 

@@ -8,7 +8,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from context.git_exchange_artifact_watcher import GitExchangeArtifactWatcher
+from context.git_exchange_artifact_watcher import (
+    GitExchangeArtifactRejectedError,
+    GitExchangeArtifactWatcher,
+)
 from contracts.git_artifact_exchange import build_git_exchange_artifact
 
 
@@ -365,3 +368,63 @@ async def test_blocking_github_process_calls_do_not_block_the_scheduler_loop():
 
     assert ticks > 0
 
+
+
+
+@pytest.mark.asyncio
+async def test_permanent_orientation_rejection_is_quarantined_and_does_not_block_later_scans():
+    orientation_path = (
+        "autodoc/exchanges/issues/79/cycles/1/sources/79/copilot-orientation.json"
+    )
+    orientation = {
+        "artifact_path": orientation_path,
+        "artifact_ref": "git-artifact:orientation",
+        "payload_digest": "a" * 64,
+        "root_issue_ref": "github-frame:newicody/projects/issues/79",
+        "source_issue_ref": "github-frame:newicody/projects/issues/79",
+        "result_issue_ref": None,
+        "cycle_ordinal": 1,
+        "role": "copilot_orientation",
+        "predecessor_ref": "git-artifact:server-context",
+        "predecessor_digest": "b" * 64,
+    }
+    server_context = {
+        "artifact_path": (
+            "autodoc/exchanges/issues/79/cycles/1/sources/79/server-context.json"
+        ),
+        "artifact_ref": "git-artifact:server-context",
+        "payload_digest": "b" * 64,
+        "root_issue_ref": orientation["root_issue_ref"],
+        "source_issue_ref": orientation["source_issue_ref"],
+        "result_issue_ref": None,
+        "cycle_ordinal": 1,
+        "role": "server_context",
+    }
+    errors = []
+    attempts = 0
+
+    async def reject(_context):
+        nonlocal attempts
+        attempts += 1
+        raise GitExchangeArtifactRejectedError(
+            "server_context must identify its server response Issue"
+        )
+
+    watcher = GitExchangeArtifactWatcher(
+        repository="newicody/projects",
+        branch="master",
+        on_initial_artifact=lambda item: _append([], item),
+        on_copilot_orientation_artifact=reject,
+        run_process=_runner([], {}),
+        on_error=errors.append,
+    )
+    watcher._tree_snapshot = lambda: ("c" * 40, {orientation_path})  # type: ignore[method-assign]
+    watcher._read_v2_artifact = (  # type: ignore[method-assign]
+        lambda path, _role: orientation if path == orientation_path else server_context
+    )
+
+    assert await watcher.scan_once() == 0
+    assert await watcher.scan_once() == 0
+    assert attempts == 1
+    assert len(errors) == 1
+    assert isinstance(errors[0], GitExchangeArtifactRejectedError)

@@ -53,6 +53,10 @@ _SERVER_CONTEXT_PATH = re.compile(
 )
 
 
+class GitExchangeArtifactRejectedError(ValueError):
+    """A permanent artifact rejection that must not block later Git entries."""
+
+
 @dataclass(frozen=True, slots=True)
 class GitExchangeServerPlanArtifactContext:
     """Verified exchange provenance for one Copilot server-plan callback."""
@@ -473,11 +477,19 @@ class GitExchangeArtifactWatcher:
                     raise GitExchangeArtifactWatcherError(
                         "canonical orientation intake callback is not configured"
                     )
-                await callback(GitExchangeCopilotOrientationArtifactContext(
-                    artifact=artifact,
-                    server_context=server_context,
-                    source_revision=f"git-commit:{commit_sha}",
-                ))
+                try:
+                    await callback(GitExchangeCopilotOrientationArtifactContext(
+                        artifact=artifact,
+                        server_context=server_context,
+                        source_revision=f"git-commit:{commit_sha}",
+                    ))
+                except GitExchangeArtifactRejectedError as exc:
+                    # Immutable, structurally valid but permanently inadmissible
+                    # artifacts are quarantined by path. Keep scanning later entries.
+                    self._processed.add(path)
+                    if self._on_error is not None:
+                        self._on_error(exc)
+                    continue
                 self._processed.add(path)
                 dispatched += 1
                 continue
