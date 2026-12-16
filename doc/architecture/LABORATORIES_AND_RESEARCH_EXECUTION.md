@@ -840,3 +840,8 @@ Le composant `local_process` n'est pas encore déclaré ni raccordé ; il
 restera la prochaine étape pour donner une propriété de cycle de vie réelle
 aux commandes externes de GitExchange. Aucun quota par tâche, tentative ou
 PID n'est introduit.
+
+
+### Opérations GitHub exécutées par LocalProcess
+
+La lecture REST passive du titre d'Issue et la mise à jour du corps d'Issue du reconciler ProjectV2 utilisent désormais `component:local-process` via `CELL_MESSAGE`. L'écriture est strictement dédiée au corps d'une Issue identifiée par un numéro positif dans le dépôt configuré ; elle n'accepte ni méthode, ni URL, ni chemin arbitraire. Les publishers d'artefacts et les scripts de publication restent distincts et ne sont pas déclarés migrés.
