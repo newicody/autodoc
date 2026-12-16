@@ -461,6 +461,53 @@ class DbApiGitHubResearchSchedulerCommandStore(
             last_error_code=str(row[10]),
         )
 
+    def claim_or_resume_active(
+        self,
+        *,
+        scheduler_ref: str,
+        claimed_at: str,
+    ) -> str | None:
+        """Resume this Scheduler's active command before claiming another one.
+
+        A lost cellular reply or process restart must not consume a second
+        pending command while the first command remains claimed/running.
+        The canonical Scheduler serializes these requests through its own
+        EventBus; the existing claim CTE remains the atomic pending transition.
+        """
+        _require_scheduler_ref(scheduler_ref)
+        _require_utc("claimed_at", claimed_at)
+        try:
+            active = self._fetchone(
+                "SELECT command_ref FROM scheduler_command_states "
+                "WHERE claimed_by = " + self._placeholder
+                + " AND state IN (" + self._placeholder + ", "
+                + self._placeholder + ") "
+                "ORDER BY claimed_at, command_ref LIMIT 1",
+                (scheduler_ref, "claimed", "running"),
+            )
+            if active is not None:
+                command_ref = active[0]
+                if not isinstance(command_ref, str) or not command_ref:
+                    raise GitHubResearchSchedulerCommandSqlAuthorityError(
+                        "active Scheduler command reference is malformed"
+                    )
+                self._commit_if_needed()
+                return command_ref
+            claim = self.claim_next_pending(
+                scheduler_ref=scheduler_ref,
+                claimed_at=claimed_at,
+            )
+            return None if claim is None else claim.command.command_ref
+        except GitHubResearchSchedulerCommandSqlAuthorityError:
+            self._rollback_if_possible()
+            raise
+        except Exception as exc:  # noqa: BLE001 — pilote DB-API variable.
+            self._rollback_if_possible()
+            raise GitHubResearchSchedulerCommandSqlAuthorityError(
+                "Scheduler command claim/resume failed "
+                f"({type(exc).__name__})"
+            ) from None
+
     def claim_next_pending(
         self,
         *,
