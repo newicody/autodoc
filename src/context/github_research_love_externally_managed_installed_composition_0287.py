@@ -62,6 +62,7 @@ from kernel.event_bus import EventBus
 from kernel.scheduler import Scheduler
 from kernel.scheduler_canonical_continuation import (
     SchedulerCanonicalBoundedCycle,
+    SchedulerCanonicalCycleBound,
     SchedulerDurableContinuationStore,
     SchedulerReadyTaskStepRunner,
 )
