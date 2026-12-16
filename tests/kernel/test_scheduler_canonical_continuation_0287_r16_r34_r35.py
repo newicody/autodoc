@@ -109,6 +109,26 @@ class _Store:
         return self.snapshot
 
 
+class _AsyncStore(_Store):
+    async def load_snapshot(self, *, command_ref, scheduler_ref, loaded_at):
+        return super().load_snapshot(
+            command_ref=command_ref,
+            scheduler_ref=scheduler_ref,
+            loaded_at=loaded_at,
+        )
+
+    async def commit_promotion(
+        self, *, snapshot, promotion, committed_at, actor_ref, cause_ref
+    ):
+        return super().commit_promotion(
+            snapshot=snapshot,
+            promotion=promotion,
+            committed_at=committed_at,
+            actor_ref=actor_ref,
+            cause_ref=cause_ref,
+        )
+
+
 class _Runner:
     def __init__(self, store: _Store) -> None:
         self.store = store
@@ -189,6 +209,42 @@ def test_bounded_cycle_promotes_executes_reloads_and_stops_on_completion() -> No
     assert report.final_status is SchedulerContinuationStatus.COMPLETED
     assert report.bound_exhausted is False
     assert report.stopped_cooperatively is False
+    assert runner.calls == ["scheduler-task:root"]
+    assert store.commits == 1
+
+
+def test_bounded_cycle_awaits_cellular_continuation_operations() -> None:
+    global TIMES
+    TIMES = iter(
+        (
+            "2026-07-19T20:00:00Z",
+            "2026-07-19T20:00:01Z",
+            "2026-07-19T20:00:04Z",
+            "2026-07-19T20:00:05Z",
+            "2026-07-19T20:00:06Z",
+        )
+    )
+    store = _AsyncStore(_snapshot(_graph()))
+    runner = _Runner(store)
+    cycle = SchedulerCanonicalBoundedCycle(
+        store=store,
+        step_runner=runner,
+        clock=lambda: next(TIMES),
+        running_probe=lambda: True,
+    )
+
+    report = asyncio.run(
+        cycle.run(
+            command_ref="scheduler-command:test",
+            scheduler_ref="scheduler:canonical",
+            actor_ref="actor:scheduler",
+            cause_ref="cause:bounded-cycle",
+            bound=SchedulerCanonicalCycleBound(max_task_steps=4),
+        )
+    )
+
+    assert report.completed_task_steps == 1
+    assert report.final_status is SchedulerContinuationStatus.COMPLETED
     assert runner.calls == ["scheduler-task:root"]
     assert store.commits == 1
 
