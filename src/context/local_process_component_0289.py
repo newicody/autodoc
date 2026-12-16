@@ -1,0 +1,237 @@
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import signal
+from collections.abc import AsyncGenerator, Mapping
+from typing import Any
+
+from contracts.component import Component
+from contracts.event import Event, EventType
+from contracts.local_process import (
+    LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
+    LocalProcessContractError,
+    LocalProcessRequest,
+)
+
+_MAX_STDOUT_BYTES = 1_048_576
+_MAX_STDERR_BYTES = 65_536
+_MAX_TIMEOUT_SECONDS = 10.0
+_TERMINATE_GRACE_SECONDS = 1.0
+
+
+class LocalProcessComponent(Component):
+    """Own bounded local subprocesses requested by its declared parent component."""
+
+    name = "component:local-process"
+
+    def __init__(
+        self,
+        *,
+        parent_component_ref: str = "component:git-exchange",
+    ) -> None:
+        if parent_component_ref != "component:git-exchange":
+            raise ValueError("local-process currently accepts GitExchange as its parent")
+        self.parent_component_ref = parent_component_ref
+        self._status = "created"
+        self._active_processes: dict[str, asyncio.subprocess.Process] = {}
+        self._completed_count = 0
+        self._failed_count = 0
+        self._cancelled_count = 0
+
+    async def initialize(self) -> None:
+        # No executable is started during component initialization.
+        self._status = "ready"
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        if False:
+            yield Event(EventType.TICK, source=self.name)
+        self._status = "running"
+        await asyncio.Event().wait()
+
+    async def on_cell_message(self, event: Event) -> dict[str, Any]:
+        if event.source != self.parent_component_ref:
+            raise PermissionError("local-process accepts requests only from its parent component")
+        if not isinstance(event.correlation_id, str) or not event.correlation_id:
+            raise ValueError("local-process requests require a correlation id")
+        if not isinstance(event.payload, dict):
+            raise TypeError("local-process request payload must be an object")
+
+        request = LocalProcessRequest.from_mapping(event.payload)
+        if request.operation != LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION:
+            raise LocalProcessContractError("unsupported local-process operation")
+        if event.correlation_id in self._active_processes:
+            raise ValueError("duplicate active local-process correlation id")
+
+        command = [
+            "gh",
+            "api",
+            "graphql",
+            "-H",
+            "GraphQL-Features: sub_issues",
+            "-f",
+            "query=" + request.query,
+        ]
+        for key, value in request.variables.items():
+            if value is not None:
+                command.extend(("-F", f"{key}={self._format_scalar(value)}"))
+
+        environment = self._github_environment()
+        process: asyncio.subprocess.Process | None = None
+        try:
+            process = await asyncio.create_subprocess_exec(
+                *command,
+                stdin=asyncio.subprocess.DEVNULL,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+                env=environment,
+                start_new_session=True,
+            )
+            self._active_processes[event.correlation_id] = process
+            stdout_task = asyncio.create_task(
+                self._read_bounded(process.stdout, _MAX_STDOUT_BYTES)
+            )
+            stderr_task = asyncio.create_task(
+                self._read_bounded(process.stderr, _MAX_STDERR_BYTES)
+            )
+            try:
+                await asyncio.wait_for(process.wait(), timeout=_MAX_TIMEOUT_SECONDS)
+            except TimeoutError:
+                await self._terminate_process(process)
+                await asyncio.gather(stdout_task, stderr_task, return_exceptions=True)
+                self._failed_count += 1
+                return {
+                    "ok": False,
+                    "error": "local_process_timeout",
+                    "timeout_seconds": _MAX_TIMEOUT_SECONDS,
+                    "returncode": process.returncode,
+                }
+            stdout_result, stderr_result = await asyncio.gather(
+                stdout_task,
+                stderr_task,
+            )
+            stdout, stdout_truncated = stdout_result
+            _stderr, stderr_truncated = stderr_result
+            if stdout_truncated or stderr_truncated:
+                self._failed_count += 1
+                return {
+                    "ok": False,
+                    "error": "local_process_output_limit_exceeded",
+                    "stdout_limit_bytes": _MAX_STDOUT_BYTES,
+                    "stderr_limit_bytes": _MAX_STDERR_BYTES,
+                    "returncode": process.returncode,
+                }
+            if process.returncode != 0:
+                self._failed_count += 1
+                return {
+                    "ok": False,
+                    "error": "github_cli_failed",
+                    "returncode": process.returncode,
+                }
+            result = json.loads(stdout.decode("utf-8"))
+            if not isinstance(result, Mapping):
+                raise TypeError("GitHub GraphQL response must be an object")
+            self._completed_count += 1
+            return {"ok": True, "result": dict(result), "returncode": 0}
+        except asyncio.CancelledError:
+            if process is not None:
+                await self._terminate_process(process)
+            self._cancelled_count += 1
+            raise
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, TypeError):
+            self._failed_count += 1
+            raise
+        finally:
+            self._active_processes.pop(event.correlation_id, None)
+
+    async def finalize(self) -> None:
+        processes = tuple(self._active_processes.values())
+        if processes:
+            await asyncio.gather(
+                *(self._terminate_process(process) for process in processes),
+                return_exceptions=True,
+            )
+        self._active_processes.clear()
+        self._status = "stopped"
+
+    async def context(self) -> dict[str, Any]:
+        return {
+            "schema": "missipy.local_process_component_context.v1",
+            "component_ref": self.name,
+            "parent_component_ref": self.parent_component_ref,
+            "status": self._status,
+            "active_process_count": len(self._active_processes),
+            "completed_count": self._completed_count,
+            "failed_count": self._failed_count,
+            "cancelled_count": self._cancelled_count,
+            "capabilities": ("github.graphql",),
+            "process_started_during_initialize": False,
+            "cgroup_placement_verified": False,
+        }
+
+    @staticmethod
+    def _format_scalar(value: str | int | float | bool) -> str:
+        if isinstance(value, bool):
+            return "true" if value else "false"
+        return str(value)
+
+    @staticmethod
+    def _github_environment() -> dict[str, str]:
+        allowed = (
+            "PATH",
+            "HOME",
+            "XDG_CONFIG_HOME",
+            "GH_CONFIG_DIR",
+            "GH_HOST",
+            "GH_TOKEN",
+            "GITHUB_TOKEN",
+        )
+        return {
+            key: os.environ[key]
+            for key in allowed
+            if key in os.environ
+        }
+
+    @staticmethod
+    async def _read_bounded(
+        stream: asyncio.StreamReader | None,
+        limit: int,
+    ) -> tuple[bytes, bool]:
+        if stream is None:
+            return b"", False
+        chunks: list[bytes] = []
+        retained = 0
+        exceeded = False
+        while chunk := await stream.read(65_536):
+            remaining = max(0, limit - retained)
+            if remaining:
+                kept = chunk[:remaining]
+                chunks.append(kept)
+                retained += len(kept)
+            if len(chunk) > remaining:
+                exceeded = True
+        return b"".join(chunks), exceeded
+
+    @staticmethod
+    async def _terminate_process(process: asyncio.subprocess.Process) -> None:
+        if process.returncode is not None:
+            return
+        try:
+            os.killpg(process.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            await asyncio.wait_for(
+                process.wait(),
+                timeout=_TERMINATE_GRACE_SECONDS,
+            )
+        except TimeoutError:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            await process.wait()
+
+
+__all__ = ("LocalProcessComponent",)
