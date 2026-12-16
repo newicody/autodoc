@@ -388,7 +388,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         """Preserve the in-process port while sharing its atomic SQL path."""
         return self.commit_launch_cell_request(
             scheduler_ref=scheduler_ref,
-            admission_plan_digest=admission_plan_digest,
+            admission_plan_digest=plan.plan_digest,
             decision=decision,
             task_before=task_before,
             attempt_start=attempt_start,
@@ -535,7 +535,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             task_ref=task_running.task_ref,
             attempt_ref=attempt.attempt_ref,
             reservation_ref=reservation.reservation_ref,
-            admission_plan_digest=plan.plan_digest,
+            admission_plan_digest=admission_plan_digest,
             task_state_version=task_running.state_version,
             scheduler_steps_after=budget_mutation.scheduler_steps_after,
             specialist_visits_after=budget_mutation.specialist_visits_after,
