@@ -3,9 +3,10 @@ from __future__ import annotations
 import asyncio
 import json
 import subprocess
+from collections.abc import Mapping
+from typing import Any
 
 import pytest
-from collections.abc import Mapping
 from typing import Any
 
 from context.github_project_v2_status_reconciler_0289 import (
