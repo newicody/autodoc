@@ -549,6 +549,13 @@ class GitHubResearchLoveExternallyManagedRuntime:
             )
         if event.source != SCHEDULER_CLOCK_TICK_SOURCE:
             return {"ok": True, "ignored": True}
+        reply = event.request.reply if event.request is not None else None
+        if not event.correlation_id or reply is None:
+            raise GitHubResearchLoveExternallyManagedRuntimeError(
+                "le tick de l'horloge Scheduler doit être corrélé"
+            )
+        if reply.cancelled():
+            return {"ok": True, "ignored": True}
         if (
             event.dest != "scheduler"
             or event.payload != {"schema": SCHEDULER_CLOCK_TICK_SCHEMA}
