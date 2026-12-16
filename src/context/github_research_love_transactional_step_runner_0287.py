@@ -95,7 +95,9 @@ class GitHubResearchLoveReadyTaskExecutionInput:
             if not isinstance(
                 self.research_context_manifest, ResearchTaskContextManifest
             ):
-                raise TypeError("research_context_manifest doit être un manifeste typé")
+                raise TypeError(
+                    "research_context_manifest doit être un manifeste typé"
+                )
             if (
                 self.research_context_manifest.task_ref != self.candidate.task.task_ref
                 or self.research_context_manifest.attempt_ref is not None

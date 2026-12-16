@@ -27,6 +27,7 @@ from context.github_research_scheduler_command_0287 import (
     GitHubResearchSchedulerCommand,
     GitHubResearchSchedulerCommandStore,
 )
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from context.research_task_context_resolver_0287 import (
     LaboratoryContextReference,
     ResearchTaskContextPostgreSqlCellClient,
@@ -378,7 +379,6 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
             cancellation_signal=self.cancellation_signal,
         )
 
-
     async def _load_research_task_context(
         self, task: SchedulerTask
     ) -> ResearchTaskContextManifest | None:
@@ -492,6 +492,7 @@ def build_github_research_love_canonical_ready_task_execution_input_provider(
     closer: SchedulerHandlerCloser,
     utc_now: Callable[[], str],
     cancellation_signal: SchedulerCancellationSignal | None = None,
+    scheduler_cell_access: LaboratoryContextCellAccess | None = None,
     postgresql_client: ResearchTaskContextPostgreSqlCellClient | None = None,
     laboratory_context_access: LaboratoryContextCellAccess | None = None,
     require_research_context: bool = False,
@@ -502,7 +503,18 @@ def build_github_research_love_canonical_ready_task_execution_input_provider(
     ),
     **_available: object,
 ) -> GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
-    """Fabrique explicite destinée à la composition installée suivante."""
+    """Fabrique le binding avec le Scheduler B comme accès cellulaire partagé."""
+    if scheduler_cell_access is not None:
+        if (
+            laboratory_context_access is not None
+            and laboratory_context_access is not scheduler_cell_access
+        ):
+            raise TypeError(
+                "les requêtes laboratoire et PostgreSQL doivent utiliser le même Scheduler"
+            )
+        laboratory_context_access = scheduler_cell_access
+        if postgresql_client is None:
+            postgresql_client = PostgreSqlCellClient(scheduler_cell_access)
 
     return GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider(
         command_store=command_store,

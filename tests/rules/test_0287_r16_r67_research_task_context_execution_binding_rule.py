@@ -1,8 +1,12 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BINDING = ROOT / "src/context/github_research_love_canonical_ready_task_binding_0287.py"
-RUNNER = ROOT / "src/context/github_research_love_transactional_step_runner_0287.py"
+BINDING = (
+    ROOT / "src/context/github_research_love_canonical_ready_task_binding_0287.py"
+)
+RUNNER = (
+    ROOT / "src/context/github_research_love_transactional_step_runner_0287.py"
+)
 LIFECYCLE = ROOT / "src/kernel/scheduler_handler_instance_lifecycle.py"
 
 
