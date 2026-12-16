@@ -115,8 +115,9 @@ class LocalProcessRequest:
     def from_mapping(cls, value: Mapping[str, Any]) -> LocalProcessRequest:
         if not isinstance(value, Mapping):
             raise LocalProcessContractError("local-process request must be a mapping")
-        expected = {"schema", "operation", "query", "variables", "endpoint", "issue_number", "body"}
-        if set(value) != expected:
+        legacy_fields = {"schema", "operation", "query", "variables", "endpoint"}
+        current_fields = legacy_fields | {"issue_number", "body"}
+        if set(value) not in (legacy_fields, current_fields):
             raise LocalProcessContractError("local-process request fields are incomplete or unknown")
         variables = value["variables"]
         if not isinstance(variables, Mapping):
@@ -127,8 +128,8 @@ class LocalProcessRequest:
             query=value["query"],
             variables=variables,
             endpoint=value["endpoint"],
-            issue_number=value["issue_number"],
-            body=value["body"],
+            issue_number=value.get("issue_number"),
+            body=value.get("body"),
         )
 
 
