@@ -41,6 +41,15 @@ scheduler_ref. À défaut, il réutilise le claim SQL atomique existant. Le runt
 ne reçoit qu'une référence de commande ; le store DB-API reste propriété du
 composant.
 
+Les lectures DB-API du store de continuation ferment explicitement leur
+transaction : load_snapshot committe sa lecture ou rollbacke en erreur ;
+commit_promotion utilise au contraire _load_snapshot dans sa transaction de
+mise à jour conditionnelle, puis committe le rejeu accepté ou le commit réel.
+Les chemins de rejeu des transactions de lancement et de clôture ferment
+également leur transaction de lecture par commit ; toute collision ou preuve
+invalide provoque un rollback avant retour d'erreur. Cela évite de laisser la
+connexion partagée en transaction ouverte entre deux opérations cellulaires.
+
 La fondation construit le store de continuation sur le port PostgreSQL partagé
 et l'attache au binding du composant. La fabrique de binding installée conserve
 le store SQL brut dans ce binding et retourne la même instance
