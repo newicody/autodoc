@@ -244,6 +244,26 @@ def compose_github_research_love_externally_managed_service(
             "scheduler_ref du service diverge de la configuration installée"
         )
 
+    dispatcher = getattr(components.scheduler, "dispatcher", None)
+    if (
+        dispatcher is None
+        or not isinstance(getattr(dispatcher, "handlers", None), dict)
+        or not callable(getattr(dispatcher, "register", None))
+    ):
+        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+            "le Scheduler canonique doit exposer son Dispatcher existant"
+        )
+    if EventType.TICK in dispatcher.handlers:
+        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+            "EventType.TICK est déjà réservé dans le Dispatcher canonique"
+        )
+    event_bus_value = getattr(components.scheduler, "event_bus", None)
+    if not isinstance(event_bus_value, EventBus):
+        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+            "le Scheduler doit exposer son EventBus canonique"
+        )
+    event_bus: EventBus = event_bus_value
+
     env = os.environ if environment is None else environment
     runtime_clock = clock or _utc_now
     bootstrap = build_github_research_love_full_grouped_scheduler_bootstrap(
@@ -258,12 +278,6 @@ def compose_github_research_love_externally_managed_service(
         )
 
     components.observation_store.initialize_schema()
-    event_bus_value = getattr(components.scheduler, "event_bus", None)
-    if event_bus_value is not None and not isinstance(event_bus_value, EventBus):
-        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
-            "le Scheduler expose un EventBus non canonique"
-        )
-    event_bus: EventBus | None = event_bus_value
     information_sink = BufferedPersistentHandlerInformationSink(
         scheduler_ref=settings.scheduler_ref,
         clock=runtime_clock,
@@ -326,17 +340,6 @@ def compose_github_research_love_externally_managed_service(
 
     runtime.passive_observers = observers
 
-    dispatcher = getattr(components.scheduler, "dispatcher", None)
-    if dispatcher is None or not isinstance(
-        getattr(dispatcher, "handlers", None), dict
-    ):
-        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
-            "le Scheduler canonique doit exposer son Dispatcher existant"
-        )
-    if EventType.TICK in dispatcher.handlers:
-        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
-            "EventType.TICK est déjà réservé dans le Dispatcher canonique"
-        )
     dispatcher.register(EventType.TICK, runtime)
 
     service = GitHubResearchLoveOpenRcSchedulerService(
