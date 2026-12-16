@@ -3,9 +3,10 @@
 ## Objectif
 
 Relier la fondation PostgreSQL/OpenVINO/Qdrant existante au bundle de
-composants r16-r58, sans créer de nouveau noyau. Le Scheduler B est construit
-par `build_autonomous_scheduler()` dans le lanceur OpenRC Love et injecté dans
-la fabrique de composants.
+composants r16-r58, sans créer de nouveau noyau. Scheduler B est le Scheduler
+canonique unique du processus. Il est construit par
+`build_autonomous_scheduler()` dans le lanceur OpenRC Love et injecté dans la
+fabrique de composants.
 
 La fabrique durable reçoit la fondation déjà ouverte et construit uniquement
 des adaptateurs autour de ses ressources et ports. Elle ne construit ni
