@@ -749,3 +749,40 @@ Cette règle complète et corrige toute formulation antérieure qui plaçait une
 8. **Frontières cellulaires :** les demandes entre composants passent par les contrats cellulaires/EventBus et le Scheduler. Les gros contenus utilisent les DataHandle/memfd existants. Aucun appel direct entre composants ni nouveau bus, manager, ProcessManager ou Scheduler n'est introduit.
 
 Le composant local_process est une capacité portée par un composant d'exécution local réutilisable, qui peut être déclaré enfant du composant demandeur. Il ne s'agit pas d'un composant créé pour chaque commande.
+
+### État d'implémentation — frontière local_process sous GitExchange
+
+L'audit du runtime confirme que GitExchange est déjà un composant enregistré
+dans le Scheduler B, mais que ses appels gh api graphql passent encore par
+un callable run_process injecté et fondé par défaut sur subprocess.run.
+Le même runner est transmis au watcher, au processeur et au reconciler
+ProjectV2. Certains enrichissements passifs utilisent asyncio.to_thread,
+mais cela ne donne pas une propriété de processus ni un cycle de vie
+d'exécution géré comme composant.
+
+La cible est un composant d'exécution local réutilisable, déclaré enfant de
+component:git-exchange dans la hiérarchie des composants. GitExchange lui
+adresse une demande cellulaire corrélée ; le composant enfant valide la
+commande autorisée, crée et possède le processus, collecte des sorties
+bornées et assure timeout, annulation, terminaison, attente et récolte. Le
+Scheduler demeure seul responsable de l'admission, de la priorité, du budget
+et de la décision d'annulation. Le composant enfant ne devient ni un
+ProcessManager ni un ordonnanceur.
+
+La hiérarchie est une relation de composants, pas une hiérarchie de tâches :
+le cgroup est attaché au composant enfant et reste sous le plafond du parent.
+Les opérations et tentatives sont des corrélateurs transmis à l'exécution,
+pas des unités cgroup. Les attributs hérités (projet, laboratoire,
+corrélation, priorité et politiques) sont explicitement propagés sans fusion
+des identités ou cycles de vie.
+
+**État : non raccordé.** La composition OpenRC actuelle enregistre une liste
+plate de proxies ; le contrat Component ne porte pas encore de relation
+parent/enfant exploitable. Le runner injectable actuel ne doit donc pas être
+présenté comme une exécution local_process déjà gérée. La prochaine tranche
+doit définir le binding hiérarchique minimal et le protocole cellulaire du
+composant enfant, puis migrer un premier appel GitExchange sans créer de
+gestionnaire parallèle. Le passage de descripteurs memfd entre processus
+distincts reste une capacité séparée à démontrer ; le transport intra-processus
+actuel ne suffit pas à le prouver.
+
