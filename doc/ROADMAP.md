@@ -274,6 +274,27 @@ Le dépôt contient déjà une chaîne historique de préparation des routes : �
 
 **Résultat attendu :** les tâches peuvent être exécutées, suivies, persistées et reprises sans perdre l'autorité du Scheduler.
 
+### État du raccordement transactionnel PostgreSQL cellulaire — r16-r68
+
+Le claim/reprise de commande, la lecture et la promotion de continuation, le
+lancement et la clôture du handler utilisent maintenant le même
+`PostgreSqlCellClient` sur le `CELL_MESSAGE` existant. Le composant PostgreSQL
+conserve le binding, la connexion et les transactions ; aucun store SQL ou
+gestionnaire transactionnel parallèle n'est transmis au runner. Le lancement
+reste atomique avec ses réservations et budgets. La clôture persiste le résultat,
+l'échec ou l'interruption et libère la réservation dans une transaction unique ;
+un rejeu accepté restitue le reçu initial sans nouvelle insertion ni seconde
+libération.
+
+**Validation locale :** Ruff passe sur les fichiers de la tranche et les 14
+modules de tests ciblés donnent 90 réussites. Cela ne vaut pas encore validation
+du lancement puis de la clôture sur le PostgreSQL installé ; les tests
+d'intégration live existants couvrent notamment CAS/memfd et la hiérarchie
+durable. La reprise après crash d'une tentative déjà `RUNNING` reste un travail
+distinct : aucune tentative ne doit être relancée aveuglément. Il faudra définir
+la décision du Scheduler et la transaction de récupération avec l'état des
+réservations et des budgets, puis vérifier un redémarrage réel.
+
 ## 06. Recherche, contexte et collaboration des laboratoires
 
 **Objectif :** faire travailler ensemble les capacités de recherche, le premier spécialiste SDF et les laboratoires, puis rendre le parcours de recherche durable et adaptatif.

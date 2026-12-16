@@ -138,8 +138,16 @@ réel. La tranche r16-r68 ne revendique donc pas la reprise complète après cra
 
 ## Validation
 
-Les tests unitaires couvrent le claim/resume, la requête du client cellulaire,
-son dispatch PostgreSQL, l'attente de ports asynchrones et le rejeu de clôture
-avec horodatage ultérieur. Les validations locales Ruff/Pyright/pytest et les
-readbacks d'intégration PostgreSQL restent à exécuter après synchronisation de
-la branche ; aucun résultat local n'est revendiqué ici.
+Après synchronisation de la branche, la validation locale transmise
+confirme le passage de Ruff sur les fichiers concernés et **90 tests réussis**
+sur les 14 modules de cette tranche. Ces résultats couvrent les contrats, le
+dispatch cellulaire, les transactions DB-API, l'attente des ports asynchrones,
+les rejeux et les règles d'architecture.
+
+Cette validation ne comprend pas Pyright ni un parcours réel
+`scheduler.task.launch.commit` → `scheduler.handler_execution.commit` sur le
+PostgreSQL installé. Le test d'intégration PostgreSQL actuellement présent
+vérifie notamment le CAS/memfd et la hiérarchie durable, pas encore ces deux
+transactions Scheduler bout-en-bout. Cette preuve reste à obtenir avant de
+déclarer le parcours installé entièrement validé. La limite de reprise après
+crash décrite ci-dessus demeure inchangée.
