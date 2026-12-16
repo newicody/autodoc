@@ -159,6 +159,7 @@ def test_bundle_keeps_subject_body_out_of_sql_object() -> None:
     payload = bundle.intake_object.body
     assert body not in payload
     assert body not in str(bundle.provenance)
+    assert body not in str(bundle.intake_object.metadata)
     assert bundle.subject_artifact.content_digest == _handle(body).hash
     assert bundle.created_at == "2026-12-16T12:00:00Z"
 
