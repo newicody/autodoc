@@ -370,11 +370,11 @@ class SDFResearchSpecialist:
 
 
 __all__ = (
+    "SDF_SCIENTIST_REF",
+    "SDF_SPECIALIST_REF",
     "SDFResearchGateway",
     "SDFResearchResult",
     "SDFResearchSpecialist",
-    "SDF_SCIENTIST_REF",
-    "SDF_SPECIALIST_REF",
     "SDFResearchSpecialistError",
     "SDFVariantBatch",
 )
