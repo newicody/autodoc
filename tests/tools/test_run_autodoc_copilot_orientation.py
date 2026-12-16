@@ -233,6 +233,7 @@ def test_main_requires_and_includes_server_response_issue_when_context_reference
         "--output", str(output_path),
     ]) == 0
     assert "Observed server state" in calls[0][2]
+    assert "prioritize the verified structured context" in calls[0][2]
     assert "laboratory_candidates" in calls[0][2]
     candidate = json.loads(output_path.read_text(encoding="utf-8"))
     assert candidate["server_context_digest"] == context["payload_digest"]

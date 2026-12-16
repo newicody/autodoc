@@ -65,8 +65,11 @@ lecture GitHub avant publication et avant persistance.
 
 Le workflow source
 `templates/github/projects-repository/.github/workflows/autodoc-controlled-research.yml`
-réagit à `issues.opened` dans `newicody/projects`. Pour une Issue de recherche,
-il construit la demande, demande le premier avis Copilot et publie
+réagit à `issues.opened` dans `newicody/projects`, en excluant explicitement
+les Issues de réponse MissiPy (titre `[MissiPy]` ou marqueur
+`autodoc:server-result:`) pour éviter une nouvelle demande initiale en boucle.
+Pour une Issue de recherche, il construit la demande, demande le premier avis
+Copilot et publie
 `copilot-initial.json` avec `AUTODOC_EXCHANGE_GIT_TOKEN`. Cet artefact décrit
 l'objectif, le résultat attendu, les représentations, les données, analyses,
 visualisations, preuves et livrables envisagés. Il reste consultatif et ne

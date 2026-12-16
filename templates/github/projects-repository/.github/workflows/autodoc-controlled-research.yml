@@ -17,6 +17,8 @@ jobs:
         github.repository == 'newicody/projects'
         && github.event_name == 'issues'
         && github.event.action == 'opened'
+        && !startsWith(github.event.issue.title, '[MissiPy] ')
+        && !contains(github.event.issue.body, 'autodoc:server-result:')
         && (
           startsWith(github.event.issue.title, '[Recherche] ')
           || (
