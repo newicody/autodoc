@@ -35,6 +35,10 @@ class GitHubResearchLoveIntakePersistenceError(RuntimeError):
 
 
 class PostgreSqlIntakeCellClient(Protocol):
+    def iter_artifact_chunks(self, handle_id: str) -> Any: ...
+
+    def release_artifact(self, handle_id: str) -> None: ...
+
     async def execute(
         self,
         operation: str,
@@ -281,6 +285,30 @@ async def persist_github_research_love_intake_cellular(
         raise GitHubResearchLoveIntakePersistenceError("intake revision readback mismatch")
     _assert_same_or_absent(object_readback.get("object"), bundle.intake_object.to_mapping(), "intake object")
     _assert_same_or_absent(artifact_readback.get("artifact"), bundle.subject_artifact.to_mapping(), "subject artifact")
+    content_readback = await client.execute(
+        "context.artifact.get",
+        {"artifact_ref": bundle.subject_artifact.artifact_ref},
+    )
+    returned_descriptor = content_readback.get("artifact")
+    returned_handle = content_readback.get("artifact_data_handle")
+    if returned_descriptor != bundle.subject_artifact.to_mapping() or not isinstance(returned_handle, Mapping):
+        raise GitHubResearchLoveIntakePersistenceError("CAS content readback metadata mismatch")
+    handle_id = returned_handle.get("handle_id")
+    if not isinstance(handle_id, str) or not handle_id:
+        raise GitHubResearchLoveIntakePersistenceError("CAS content readback handle is missing")
+    digest = hashlib.sha256()
+    byte_count = 0
+    try:
+        for chunk in client.iter_artifact_chunks(handle_id):
+            digest.update(chunk)
+            byte_count += len(chunk)
+    finally:
+        client.release_artifact(handle_id)
+    if (
+        "sha256:" + digest.hexdigest() != bundle.subject_artifact.content_digest
+        or byte_count != bundle.subject_artifact.byte_count
+    ):
+        raise GitHubResearchLoveIntakePersistenceError("CAS content readback digest mismatch")
     return GitHubResearchLoveIntakeReceipt(
         intake_ref=bundle.intake_ref,
         revision_ref=bundle.revision_ref,
