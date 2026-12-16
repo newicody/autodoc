@@ -119,8 +119,17 @@ sont décrits dans
 ## Hiérarchie des composants et propagation des ressources
 
 La régulation cgroups v2 est attachée aux composants, et non aux tâches,
-tentatives ou processus descendants. Un composant parent transmet ses
-contraintes à tous ses descendants. Un composant enfant peut disposer de son
+tentatives ou processus descendants. Cette attache suppose une frontière OS
+de processus : plusieurs objets composants co-localisés dans le même processus
+Scheduler ne peuvent pas recevoir des cgroups indépendants. La composition
+Scheduler B actuelle enregistre les proxies dans un registre plat et ne
+démontre pas encore cette séparation de processus. Le binding/lancement des
+composants concernés devra être adapté sans introduire un Scheduler ou un
+gestionnaire de processus parallèle.
+
+Un composant parent transmet ses
+contraintes à tous ses descendants.
+tentatives ou processus descendants. Un composant enfant peut disposer de son
 propre rattachement cgroup sous celui du parent, avec un budget calculé sur le
 budget effectif hérité. Ainsi, un parent à 50 % borne toute sa descendance à
 50 % au plus ; un enfant recevant 10 % du budget effectif de ce parent reçoit
