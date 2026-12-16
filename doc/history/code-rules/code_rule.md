@@ -1359,3 +1359,12 @@ PostgreSQL est un composant de service autonome, pas un port injecté dans tous 
 - Les transactions restent locales au composant PostgreSQL. Aucun verrou transactionnel ou transaction distribuée n'est transporté par EventBus ou memfd.
 
 Les lectures Qdrant peuvent précéder la réhydratation SQL. Les connaissances durables validées sont enregistrées dans PostgreSQL avant leur projection Qdrant asynchrone, idempotente et versionnée. OpenVINO/E5 produit les vecteurs dans un espace explicitement identifié par modèle, version et dimension. La présence d'un vecteur ne valide jamais une connaissance.
+
+## Règle — observation Python et traçage fin des objets (prévu, non activé)
+
+- La télémétrie eBPF/KernelTelemetry observe les processus et leur filiation OS ; elle ne décrit pas le graphe des objets Python.
+- Le mécanisme Python de scopes/observations existant reste opt-in. Ne pas installer de hook global permanent (sys.settrace, sys.setprofile) et ne pas activer un traçage exhaustif des objets, références ou mutations dans le runtime courant.
+- Le traçage fin des objets Python est une capacité future à concevoir : périmètre explicitement sélectionné, activation contrôlée par composant, coûts/budgets bornés, corrélation component_ref/execution_ref/task_ref/attempt_ref/process_ref, rétention limitée et publication cellulaire sélective.
+- Aucune valeur métier, contenu d'objet, secret ou donnée personnelle ne doit être capturé implicitement. Les identifiants d'objets ne sont valides que dans leur processus et leur durée de vie ; ils ne sont pas des identités durables.
+- Tant que cette capacité n'est pas spécifiée, implémentée et validée, elle reste inactive. Ne pas confondre ses futurs événements avec les événements eBPF ni avec les observations d'exécution déjà opt-in.
+
