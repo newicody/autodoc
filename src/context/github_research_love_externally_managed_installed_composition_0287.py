@@ -22,7 +22,6 @@ from importlib import import_module
 from pathlib import Path
 from types import MappingProxyType
 
-from contracts.event import EventType
 from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
 from context.github_research_love_externally_managed_runtime_0287 import (
     BufferedPersistentHandlerInformationSink,
@@ -67,6 +66,7 @@ from kernel.scheduler_canonical_continuation import (
     SchedulerReadyTaskStepRunner,
 )
 from observability.cell_lens_linux_runtime_observer import CellLensLinuxRuntimeObserver
+from contracts.event import EventType
 
 EXTERNALLY_MANAGED_INSTALLED_COMPOSITION_SCHEMA = (
     "missipy.github.research_love_externally_managed_installed_composition.v1"
