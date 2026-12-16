@@ -176,7 +176,7 @@ def test_component_executes_rehydrated_visit_and_returns_result_handle() -> None
         "love.concept_affect_analysis.v1"
     )
     assert blocks.released == [input_handle.handle_id]
-    assert (await component.context())["completed_visits"] == 1
+    assert asyncio.run(component.context())["completed_visits"] == 1
     assert subject_text == study.subject_text
 
 
