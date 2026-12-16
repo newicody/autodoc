@@ -134,16 +134,26 @@ def laboratory_visit_request_from_mapping(
 
 def love_study_request_from_mapping(
     value: object,
+    *,
+    subject_text: str,
 ) -> LoveStudyRequest:
-    """Rebuild a study contract; callers must supply the text separately."""
+    """Rebuild study metadata with text supplied separately from its JSON envelope."""
     raw = _mapping(value, "love study request")
+    if "subject_text" in raw:
+        raise SpecialistLaboratoryRequestCodecError(
+            "subject_text must be transported separately from the JSON mapping"
+        )
+    if not isinstance(subject_text, str):
+        raise SpecialistLaboratoryRequestCodecError(
+            "subject_text must be supplied as a separate string"
+        )
     try:
         return LoveStudyRequest(
             schema=_required_string(raw, "schema"),
             study_ref=_required_string(raw, "study_ref"),
             source_issue_ref=_required_string(raw, "source_issue_ref"),
             objective=_required_string(raw, "objective"),
-            subject_text=_required_string(raw, "subject_text"),
+            subject_text=subject_text,
             constraints=_strings(raw.get("constraints"), "constraints"),
             success_criteria=_strings(
                 raw.get("success_criteria"), "success_criteria"
