@@ -9,6 +9,7 @@ from contracts.execution import (
     ExecutionRecorder,
     ExecutionRecorderCapacityError,
     ObservableObject,
+    current_execution_frame,
     execution_scope,
     observed_descriptor,
     observed_function,
@@ -239,3 +240,18 @@ async def test_observed_coroutine_records_entry_suspend_resume_and_completion() 
     ]
     assert scope_exits
     assert all(item.outcome == "completed" for item in scope_exits)
+
+
+def test_current_execution_frame_exposes_only_active_scope() -> None:
+    assert current_execution_frame() is None
+    recorder = ExecutionRecorder()
+    with execution_scope(
+        recorder,
+        component_ref="component:git-exchange",
+        execution_ref="execution:git-scan",
+        function_ref="GitExchangeComponent.tick",
+    ) as frame:
+        assert current_execution_frame() is frame
+        assert current_execution_frame().component_ref == "component:git-exchange"
+        assert current_execution_frame().execution_ref == "execution:git-scan"
+    assert current_execution_frame() is None
