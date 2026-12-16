@@ -32,6 +32,7 @@ from contracts.event import Event, EventType
 from contracts.local_process import (
     LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
     LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
+    LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
     LocalProcessRequest,
 )
 
@@ -95,6 +96,7 @@ class GitExchangeComponent(Component):
             repository=repository,
             branch=branch,
             run_process=run_process,
+            github_api_json=self._github_api_json,
         )
         self.server_plan_lineage_resolver = GitHubIssueProjectGraphQLLineageResolver(
             repository=repository,
@@ -105,7 +107,10 @@ class GitExchangeComponent(Component):
                 repository=repository, project_id=project_v2_id,
                 status_field_id=project_v2_status_field_id, scheduler=scheduler,
                 resolve_issue_root=self.server_plan_lineage_resolver.resolve_issue_root,
-                graphql_query=self._graphql_query, run_process=run_process,
+                graphql_query=self._graphql_query,
+                github_api_json=self._github_api_json,
+                github_issue_body_update=self._github_issue_body_update,
+                run_process=run_process,
             )
             if project_v2_id is not None and project_v2_status_field_id is not None
             else None
@@ -243,6 +248,15 @@ class GitExchangeComponent(Component):
         request = LocalProcessRequest(
             operation=LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
             endpoint=endpoint,
+        )
+        return self._request_local_process(request)
+
+    def _github_issue_body_update(self, issue_number: int, body: str) -> Mapping[str, Any]:
+        """Update one Issue body in the configured repository through LocalProcess."""
+        request = LocalProcessRequest(
+            operation=LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
+            issue_number=issue_number,
+            body=body,
         )
         return self._request_local_process(request)
 
