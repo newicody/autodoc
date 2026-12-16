@@ -42,6 +42,8 @@ def test_r16_r57_locks_openrc_process_and_single_scheduler_boundaries() -> None:
     assert "PassiveLifecycleObserver" not in module
     assert "observers" not in module
     assert "module:function" in tool
+    assert "build_autonomous_scheduler" in tool
+    assert '"scheduler": scheduler' in tool
     assert "SIGTERM" in tool
     assert "need localmount postgresql-18 qdrant" in openrc
     assert "AUTODOC_ENV_FILE" in conf
