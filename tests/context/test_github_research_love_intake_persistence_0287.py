@@ -139,6 +139,7 @@ def test_bundle_keeps_subject_body_out_of_sql_object() -> None:
     bundle, _, body = _bundle()
     payload = bundle.intake_object.body
     assert body not in payload
+    assert body not in str(bundle.provenance)
     assert bundle.subject_artifact.content_digest == _handle(body).hash
     assert bundle.created_at == "2026-12-16T12:00:00Z"
 
@@ -199,3 +200,19 @@ def test_rehydration_restores_authoritative_subject_text() -> None:
     )
     assert restored["subject_text"] == body
     assert restored["request_authoritative"] is True
+
+
+
+@pytest.mark.asyncio
+async def test_cellular_persistence_rejects_immutable_object_collision() -> None:
+    bundle, parent, body = _bundle()
+    client = _CellClient(parent)
+    client.entities[bundle.intake_object.object_ref] = {
+        **bundle.intake_object.to_mapping(),
+        "title": "different intake",
+    }
+    with pytest.raises(GitHubResearchLoveIntakePersistenceError, match="collision"):
+        await persist_github_research_love_intake_cellular(
+            client, bundle, _handle(body)
+        )
+    assert "context.artifact.put" not in client.calls
