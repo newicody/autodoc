@@ -14,6 +14,7 @@ from context.love_postgresql_shared_adapter_port_0287 import (
     LOVE_POSTGRESQL_SHARED_ADAPTER_PORT_SCHEMA,
     LovePostgreSqlSharedAdapterPort,
 )
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 
 
 class _Connection:
@@ -86,6 +87,7 @@ def _foundation(
         "scheduler_ref": "scheduler:love-installed",
         "authority_store": object(),
         "postgresql_adapter_port": port,
+        "postgresql_client": PostgreSqlCellClient(object()),
         "command_store": object(),
         "task_launch_transaction": launch,
         "handler_execution_transaction": finish,
@@ -151,7 +153,7 @@ def test_core_reuses_shared_connection_and_installed_transactions(
     assert "foundation" not in runner_values
     assert "authority_store" not in runner_values
     assert "postgresql_adapter_port" not in runner_values
-    assert runner_values["postgresql_client"] is not None
+    assert runner_values["postgresql_client"] is foundation.postgresql_client
     assert runner_values["custom_ref"] == "custom:test"
 
     mapping = core.to_mapping()
