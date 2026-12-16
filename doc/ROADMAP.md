@@ -650,6 +650,7 @@ toute projection du graphe et toute soumission au Scheduler.
 - Calculer les budgets effectifs relativement au parent et vérifier la propagation : un parent à 50 % limite toute sa descendance à 50 % au plus ; un enfant à 10 % de ce parent reçoit 5 % de la référence.
 - Définir les attributs de contexte/politique héritables et préserver l'identité, le cycle de vie et les mesures propres à chaque composant enfant.
 - Auditer les composants existants et adapter ceux qui supposent une régulation par tentative, un processus externe non corrélé ou une rupture d'héritage.
+- Vérifier les frontières OS réelles : la composition Scheduler B actuelle enregistre des ComponentProxy dans un registre plat au sein du processus Scheduler ; les composants co-localisés ne peuvent pas recevoir de cgroups indépendants. Adapter le binding/lancement des composants qui nécessitent une enveloppe distincte.
 - Raccorder local_process comme composant d'exécution local réutilisable, potentiellement enfant du composant demandeur (premier cas : Git Exchange), avec demande autorisée/corrélée par Scheduler.
 - Appliquer CPU, mémoire, I/O et limites de processus au niveau composant avec les sémantiques propres à chaque contrôleur.
 - Ajouter l'adaptation exploitation/exploration, les réserves hôte/Scheduler, l'hystérésis et les protections anti-famine.
