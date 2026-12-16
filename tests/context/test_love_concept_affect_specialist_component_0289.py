@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
+import json
 
 import pytest
 
@@ -145,7 +147,7 @@ def test_component_executes_rehydrated_visit_and_returns_result_handle() -> None
     study_mapping = study.to_mapping()
     subject_text = study_mapping.pop("subject_text")
 
-    response = pytest.importorskip("asyncio").run(
+    response = asyncio.run(
         component.on_cell_message(
             Event(
                 type=EventType.CELL_MESSAGE,
@@ -167,8 +169,6 @@ def test_component_executes_rehydrated_visit_and_returns_result_handle() -> None
     assert response.payload["ok"] is True
     assert response.data_handles[0].content_schema == LOVE_CONCEPT_AFFECT_RESULT_SCHEMA
     result = blocks.read(response.data_handles[0].handle_id)
-    import json
-
     decoded = json.loads(result)
     assert decoded["schema"] == LOVE_SPECIALIST_RESULT_SCHEMA
     assert decoded["visit_ref"] == visit.visit_ref
@@ -195,8 +195,6 @@ def test_component_rejects_inline_study_text_and_releases_input() -> None:
     study_mapping = study.to_mapping()
 
     with pytest.raises(ValueError, match="subject_text must be transported separately"):
-        import asyncio
-
         asyncio.run(
             component.on_cell_message(
                 Event(
