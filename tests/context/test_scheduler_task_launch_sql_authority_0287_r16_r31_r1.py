@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
@@ -33,6 +33,7 @@ from kernel.scheduler_task_admission import (
     SchedulerTaskExecutionBudget,
 )
 from kernel.scheduler_task_launch_preparation import (
+    SchedulerTaskLaunchCommit,
     SchedulerTaskLaunchPreparationService,
 )
 from kernel.scheduler_task_model import SchedulerTask
@@ -332,7 +333,18 @@ def test_launch_replay_collision_rolls_back_read_transaction(
     def conflicting_replay(transaction_ref: str):
         replay = original_load(transaction_ref)
         assert replay is not None
-        return replace(replay, committed_at="2026-07-19T13:00:00Z")
+        return SchedulerTaskLaunchCommit.create(
+            scheduler_ref=replay.scheduler_ref,
+            command_ref=replay.command_ref,
+            task_ref=replay.task_ref,
+            attempt_ref=replay.attempt_ref,
+            reservation_ref=replay.reservation_ref,
+            admission_plan_digest=replay.admission_plan_digest,
+            task_state_version=replay.task_state_version,
+            scheduler_steps_after=replay.scheduler_steps_after,
+            specialist_visits_after=replay.specialist_visits_after,
+            committed_at="2026-07-19T13:00:00Z",
+        )
 
     monkeypatch.setattr(transaction, "_load_launch_commit", conflicting_replay)
     with pytest.raises(
