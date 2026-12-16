@@ -8,6 +8,7 @@ resolver, Scheduler, EventBus, queue, registry, or alternate transport.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 from collections.abc import AsyncGenerator, Mapping
 from typing import Any
@@ -121,6 +122,9 @@ class LoveConceptAffectSpecialistComponent(Component):
             raw_text = self._data_blocks.read(handle.handle_id)
             if len(raw_text) != handle.size_bytes:
                 raise ValueError("study text size does not match DataHandle")
+            actual_digest = hashlib.sha256(raw_text).hexdigest()
+            if actual_digest != handle.hash:
+                raise ValueError("study text digest does not match DataHandle")
             subject_text = raw_text.decode("utf-8", errors="strict")
 
             visit = laboratory_visit_request_from_mapping(payload.get("visit"))
