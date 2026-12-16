@@ -45,7 +45,18 @@ def test_success_is_persisted_and_resources_are_released_atomically():
     assert c.execute('SELECT state FROM scheduler_tasks').fetchone() == ('completed',)
     assert c.execute('SELECT status FROM scheduler_resource_reservations').fetchone() == ('released',)
     assert c.execute('SELECT reserved FROM scheduler_resource_inventory').fetchone() == (0,)
-    assert tx.commit_outcome(outcome=cast(Any, outcome),released_at='2026-07-19T10:01:01Z') == receipt
+    replay = tx.commit_outcome(
+        outcome=cast(Any, outcome),
+        released_at="2026-07-19T10:02:59Z",
+    )
+    assert replay == receipt
+    assert replay.released_at == "2026-07-19T10:01:01Z"
+    assert c.execute(
+        "SELECT COUNT(*) FROM scheduler_handler_execution_transactions"
+    ).fetchone() == (1,)
+    assert c.execute(
+        "SELECT reserved FROM scheduler_resource_inventory"
+    ).fetchone() == (0,)
 
 
 class _FailingRollbackConnection:
