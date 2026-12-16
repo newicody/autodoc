@@ -156,6 +156,28 @@ Le résultat du processus conserve désormais stdout/stderr bornés avec le reç
 
 Cette tranche ne migre pas encore l'orientation Copilot, ne supprime pas le fallback de test et ne rend pas la publication opérationnelle validée : les tests ciblés et une lecture réelle GitHub restent nécessaires.
 
+### Deuxième tranche 5.2 — orientation Copilot raccordée à LocalProcess
+
+La publication de l'orientation possède désormais sa propre opération allowlistée
+`github.copilot_orientation.publish`. GitExchange transmet le candidat validé
+et la branche configurée par CELL_MESSAGE à son composant enfant LocalProcess.
+Celui-ci écrit le candidat dans un répertoire temporaire privé et lance le
+publisher existant avec le dépôt configuré ; aucun chemin, exécutable ou argv
+n'est fourni par l'appelant.
+
+Le publisher conserve la vérification du digest et de l'identité du
+`server_context` exact, la relecture GitHub, la preuve de filiation Issue et la
+publication canonique append-only. Le reçu
+`missipy.github.copilot_orientation_publication.v1` est vérifié par
+GitExchange. Le résultat d'exécution LocalProcess reste distinct de ce reçu
+métier. Le fallback direct demeure pour les constructions isolées/tests ; la
+composition GitExchange utilise le callback cellulaire.
+
+La tranche ne vaut pas encore validation réelle sur GitHub : restent les tests
+locaux, le readback de publication et la migration des autres publishers. Le
+contrat borne l'entrée à 1 Mio ; les données plus volumineuses devront utiliser
+les DataHandle/memfd existants plutôt que grossir l'enveloppe.
+
 ### Ordre de migration retenu
 
 1. **server_context** : ajouter une commande LocalProcess explicitement typée pour exécuter le publisher existant avec son entrée initiale et ses instantanés ; retourner son reçu JSON validé. GitExchange garde collecte, validation métier, événements de cycle de vie et interprétation du reçu. LocalProcess garde allowlist, lancement, timeout, annulation, limites stdout/stderr et nettoyage.
