@@ -191,7 +191,8 @@ def test_specialist_task_request_roundtrips_through_plan_validator() -> None:
 
     tampered = task.to_mapping()
     tampered["scheduler_submission_required"] = False
-    assert specialist_task_request_from_mapping(tampered) == task
+    with pytest.raises(SpecialistMultitaskContractError, match="submission requirement"):
+        specialist_task_request_from_mapping(tampered)
 
 
 def _deep_request() -> DeepAnalysisRequest:
