@@ -43,7 +43,7 @@ class ClockTickHandler:
             self.active -= 1
 
 @pytest.mark.asyncio
-async def test_scheduler_clock_dispatches_ticks_through_its_queue_and_awaits_reply() -> None:
+async def test_clock_dispatches_correlated_ticks_without_overlap() -> None:
     event_bus = EventBus()
     dispatcher = Dispatcher(event_bus)
     scheduler = Scheduler(
