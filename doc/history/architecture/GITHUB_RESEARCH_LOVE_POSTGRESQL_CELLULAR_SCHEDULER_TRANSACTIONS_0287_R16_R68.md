@@ -144,10 +144,15 @@ sur les 14 modules de cette tranche. Ces résultats couvrent les contrats, le
 dispatch cellulaire, les transactions DB-API, l'attente des ports asynchrones,
 les rejeux et les règles d'architecture.
 
-Cette validation ne comprend pas Pyright ni un parcours réel
-`scheduler.task.launch.commit` → `scheduler.handler_execution.commit` sur le
-PostgreSQL installé. Le test d'intégration PostgreSQL actuellement présent
-vérifie notamment le CAS/memfd et la hiérarchie durable, pas encore ces deux
-transactions Scheduler bout-en-bout. Cette preuve reste à obtenir avant de
-déclarer le parcours installé entièrement validé. La limite de reprise après
-crash décrite ci-dessus demeure inchangée.
+Cette validation ne comprend pas Pyright ni un résultat d'exécution
+sur le PostgreSQL installé. Un test live opt-in dédié est maintenant présent
+dans `tests/context/test_love_postgresql_live_scheduler_execution_0287.py`.
+Il prépare un command claim et une ressource de test, réalise le lancement via
+`SchedulerTaskLaunchPreparationService.apply_async()` et
+`PostgreSqlCellClient`, exécute un handler factice, puis réalise la clôture
+et son rejeu via le même client. Il relit ensuite les états SQL de la tâche,
+de la tentative, du reçu, du budget et de la réservation. Ce test doit être
+exécuté sur le serveur avec
+`AUTODOC_RUN_POSTGRESQL_INTEGRATION=1` ; son ajout ne vaut pas encore preuve
+de réussite. La limite de reprise après crash décrite ci-dessus demeure
+inchangée.

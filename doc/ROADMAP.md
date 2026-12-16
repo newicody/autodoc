@@ -287,13 +287,17 @@ un rejeu accepté restitue le reçu initial sans nouvelle insertion ni seconde
 libération.
 
 **Validation locale :** Ruff passe sur les fichiers de la tranche et les 14
-modules de tests ciblés donnent 90 réussites. Cela ne vaut pas encore validation
-du lancement puis de la clôture sur le PostgreSQL installé ; les tests
-d'intégration live existants couvrent notamment CAS/memfd et la hiérarchie
-durable. La reprise après crash d'une tentative déjà `RUNNING` reste un travail
-distinct : aucune tentative ne doit être relancée aveuglément. Il faudra définir
-la décision du Scheduler et la transaction de récupération avec l'état des
-réservations et des budgets, puis vérifier un redémarrage réel.
+modules de tests ciblés donnent 90 réussites. Un test live opt-in est ajouté
+dans `tests/context/test_love_postgresql_live_scheduler_execution_0287.py` :
+il passe par `SchedulerTaskLaunchPreparationService.apply_async()` et
+`PostgreSqlCellClient` pour le lancement, exécute un handler factice, clôture
+l'issue, rejoue le reçu et vérifie les lignes SQL. Il doit encore être exécuté
+sur le serveur avec `AUTODOC_RUN_POSTGRESQL_INTEGRATION=1` ; son existence ne
+constitue pas un résultat de test. La reprise après crash d'une tentative déjà
+`RUNNING` reste un travail distinct : aucune tentative ne doit être relancée
+aveuglément. Il faudra définir la décision du Scheduler et la transaction de
+récupération avec l'état des réservations et des budgets, puis vérifier un
+redémarrage réel.
 
 ## 06. Recherche, contexte et collaboration des laboratoires
 
