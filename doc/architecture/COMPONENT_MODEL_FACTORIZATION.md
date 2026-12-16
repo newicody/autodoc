@@ -287,3 +287,50 @@ La règle historique `0287_r16_r58_externally_managed_installed_composition_rule
 - **5.2 :** migrer les publishers et faire évoluer commandes/résultats avec les besoins métier réels.
 
 Aucun nouveau composant, manager, registre, queue, bus, proxy, transport, couche de sérialisation ou stockage n'est créé par cette factorisation.
+
+
+## Audit d'intégration Scheduler B — point d'extension et limite du cycle borné
+
+Relecture du code et des Code Rules de la branche, le 16 décembre 2026.
+
+### Scheduler B possède déjà un emplacement de délégation
+
+`src/kernel/scheduler.py` construit son handler interne `_SchedulerRouteRequestHandler` pour `EventType.SCHEDULER_ROUTE_REQUEST`. La méthode publique `Scheduler.bind_route_request_handler(handler)` permet de lui attacher un unique délégué. Le handler conserve l'événement corrélé dans `received_route_requests`, puis transmet l'événement au délégué. Cet emplacement réutilise donc le Dispatcher, l'EventBus et le Scheduler existants.
+
+Cette extension est une frontière de réception/délégation d'événements. Elle ne constitue pas, à elle seule, un moteur de graphes : elle ne charge pas de snapshot SQL, ne promeut pas les tâches, ne réserve pas de tâche, ne crée pas de tentative et ne garantit pas la persistance d'une transition.
+
+### Le cycle Love actuel est une boucle d'exécution distincte
+
+`SchedulerCanonicalBoundedCycle.run()` (dans `src/kernel/scheduler_canonical_continuation.py`) :
+- vérifie que le Scheduler fourni est déjà actif ;
+- charge un snapshot de graphe via `SchedulerDurableContinuationStore` ;
+- calcule la promotion des tâches prêtes ;
+- commit cette promotion ;
+- appelle `SchedulerReadyTaskStepRunner.run_ready_task()` pour la prochaine tâche ;
+- recharge le graphe et vérifie que la tâche a durablement quitté l'état READY ;
+- borne le nombre d'étapes par cycle.
+
+Le runtime Love appelle ce cycle depuis `GitHubResearchLoveExternallyManagedRuntime.run_tick()`, après avoir revendiqué une commande dans le command store. Cette méthode est invoquée par le service OpenRC Love ; elle n'est pas appelée par la boucle `Scheduler.run()`. Le cycle est donc un exécuteur applicatif distinct, même s'il reçoit un Scheduler déjà actif. Il ne faut pas le présenter comme une fonctionnalité native déjà intégrée dans la boucle B.
+
+### Divergence de composition vérifiée
+
+`build_autonomous_scheduler()` dans `autonomous_scheduler_openrc_service_0289.py` construit le Scheduler B canonique, son EventBus, son Dispatcher et son Registry, puis enregistre les composants.
+
+À l'inverse, `build_github_research_love_externally_managed_installed_components()` appelle la fondation Love ; `build_love_externally_managed_installed_backend_foundation()` appelle `_build_scheduler_stack()`, qui construit un nouvel EventBus, Dispatcher, PriorityQueue, Registry et Scheduler. Le service Love reçoit ensuite ce Scheduler. Le fait que le service l'accepte par injection ne signifie donc pas que ce Scheduler est celui de `build_autonomous_scheduler()`.
+
+Les dix handlers Love sont assemblés dans un catalogue et une fabrique explicites ; ils sont exécutés par le `step_runner_builder` fourni à `SchedulerCanonicalBoundedCycle`. Ils ne sont pas, par ce seul catalogue, enregistrés dans le Dispatcher de Scheduler B. Les quatre providers fournissent les entrées métier des étapes ; ils ne sont ni des composants ni des transports.
+
+### Décision d'intégration — ne pas ajouter de couche
+
+- Conserver le Scheduler B, son Dispatcher, son EventBus, son Registry, sa queue et son proxy comme seuls noyau et transport.
+- Ne pas appeler `_build_scheduler_stack()` dans la composition Love installée ; la fondation doit recevoir/réutiliser les objets possédés par la composition canonique au lieu de les recréer.
+- Conserver les dix handlers et les quatre providers tant que leurs responsabilités métier restent utiles ; ne pas transformer chaque handler en composant.
+- Évaluer l'usage de `bind_route_request_handler()` comme point de réception de commande, mais ne pas lui attribuer artificiellement les responsabilités de continuation, réservation et exécution durable.
+- Avant tout changement runtime, définir précisément comment les transitions du graphe durable et les étapes des handlers sont déclenchées et suivies par Scheduler B, sans deuxième boucle d'ordonnancement ni deuxième queue.
+- Réutiliser les transactions SQL, le continuation store, les contrats cellulaires et les composants existants. Aucun nouveau manager, registry, dispatcher, bus, proxy ou scheduler.
+
+### Code Rules à réconcilier
+
+Les règles r16-r57 et r16-r58 exigent un Scheduler injecté et interdisent à la composition de créer Dispatcher/EventBus/queue/Scheduler. La règle r16-r59 demande au contraire à la fondation de construire le Scheduler. Le code actuel suit r16-r59, en contradiction avec les deux premières. La règle r16-r63 exige aussi la réutilisation de la fondation et de ses ports durables.
+
+Cette contradiction doit être résolue dans les règles et dans le code de composition au même moment. Il ne faut pas modifier une règle isolément pour justifier l'implémentation actuelle. La cible retenue est l'unique Scheduler B construit par `build_autonomous_scheduler()` ; la fondation Love devient un assemblage de ports autour de ce Scheduler et ne possède plus de constructeur de noyau.
