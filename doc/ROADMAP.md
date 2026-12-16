@@ -2749,6 +2749,13 @@ Code Rules : revue effectuée, aucune mise à jour requise. Les règles actuelle
 couvrent déjà ces frontières ; le code doit s'y conformer. Aucun nouveau
 paquet externe n'est nécessaire.
 
+Une première preuve de la membrane Laboratoire est ajoutée dans
+`tests/context/test_configured_laboratory_component_proxy_0289.py` :
+deux `ComponentProxy` enregistrés au Scheduler échangent une requête/réponse
+via `ComponentCellAccess.request_cell()`, avec enveloppes memfd et libération
+du DataHandle de réponse. Cette preuve couvre le transport du composant
+Laboratoire configuré, pas l'exécution d'un solveur ni le raccord spécialiste.
+
 ### Résultat de l'audit initial — modèle Laboratoire/Spécialiste
 
 Le modèle de référence est maintenant documenté dans
