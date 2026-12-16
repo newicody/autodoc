@@ -104,13 +104,13 @@ Points à surveiller :
 
 Le code actuel montre une frontière encore en transition :
 
-- `GitExchangeComponent` conserve un `run_process` injectable et le transmet encore à plusieurs sous-composants métier (processor, watcher et reconciler).
+- `GitExchangeComponent` ne reçoit plus et ne transmet plus de `run_process`. La composition OpenRC fournit les callbacks cellulaires vers `component:local-process` ; watcher, processor et reconciler n'ont aucun runner implicite.
 - Une requête cellulaire vers `LocalProcessComponent` existe déjà pour certaines opérations, avec contrôle du parent, métadonnées d'exécution, corrélation et timeout.
 - `LocalProcessRequest` est un contrat unique discriminé par `operation`, mais contient actuellement des champs communs et des champs spécifiques (GraphQL, endpoint REST, numéro/body d'Issue), avec une forme de mapping qui expose aussi des champs nuls.
 - `LocalProcessComponent` construit une commande autorisée, borne stdout/stderr, applique timeout/annulation et nettoie le processus. Le stderr est actuellement lu mais pas conservé dans le résultat métier ; les réponses sont des mappings plutôt qu'un contrat de résultat versionné dédié.
 - Les opérations `github.server_context.publish` et `github.copilot_orientation.publish` sont maintenant dédiées et cellulaires. La première englobe déjà la création/réutilisation idempotente de l'Issue résultat et la publication de l'artefact `server_context` ; il ne faut pas créer une opération `server_issue` séparée.
 - Le rôle v1 `server_response` relève du protocole historique `copilot_initial → server_response → copilot_refined`. Le workflow GitHub Actions de refinement le consomme depuis Git ; il ne constitue pas un publisher du chemin runtime Scheduler B v2.
-- Le fallback `run_process` reste injecté dans certains objets de GitExchange pour les constructions isolées/tests. L'étape suivante doit retirer cette dépendance de la composition OpenRC installée sans supprimer les fallbacks utiles aux tests, puis traiter la persistance/réhydratation SQL des demandes complètes.
+- Les chemins de fallback des objets de bas niveau exigent maintenant un runner explicitement fourni ; ils échouent fermés s'il manque à la fois le callback cellulaire et ce runner. Ils restent utilisables par les tests/constructions isolées, mais ne sont pas activés par la composition OpenRC. La prochaine unité 5.2 traite la persistance/réhydratation SQL des demandes complètes.
 
 En conséquence, **ne pas figer maintenant un contrat universel de processus ni factoriser les publishers GitExchange autour de l'ancien `LocalProcessRequest`**. La 5.1 fixe les frontières et les invariants. La 5.2 fera évoluer les contrats de commande/résultat au fil des opérations métier réellement migrées, puis la factorisation éventuelle sera revue sur cette forme stabilisée.
 
@@ -140,7 +140,7 @@ La prochaine preuve utile doit venir de la composition cellulaire du second spé
 
 L'inspection du code de la branche confirme les chemins suivants :
 
-- `GitExchangeComponent` transmet encore `run_process` à `GitExchangeServerProcessor`, au `GitExchangeArtifactWatcher` et au reconciler ProjectV2.
+- `GitExchangeComponent` ne transmet aucun runner de processus. Les appels GitHub runtime utilisent les callbacks cellulaires ; les chemins isolés exigent un runner explicite.
 - Les lectures GraphQL, les lectures REST et la mise à jour du corps d'une Issue utilisent déjà `ComponentCellAccess.request_cell()` vers `component:local-process` dans la composition GitExchange.
 - Le watcher utilise le callback REST cellulaire dans cette composition ; son fallback `gh` direct reste utile aux constructions isolées/tests, mais ne doit pas être le chemin runtime composé.
 - `GitExchangeServerProcessor._process_initial_artifact()` lance encore directement `tools/publish_git_exchange_server_issue.py` pour la publication `server_context`.
@@ -152,7 +152,7 @@ L'inspection du code de la branche confirme les chemins suivants :
 
 La commande `github.server_context.publish` est maintenant un contrat LocalProcess dédié. Elle transporte l'Issue, le cycle, la branche, l'enveloppe initiale et les instantanés ; elle ne permet pas de choisir un exécutable, un chemin ou des arguments arbitraires. Le composant LocalProcess écrit les deux entrées JSON dans un répertoire temporaire privé, lance le publisher existant avec l'interpréteur Python courant, borne les sorties et nettoie le répertoire à la fin du cycle du processus.
 
-Dans la composition GitExchange, `GitExchangeServerProcessor` délègue désormais cette publication via le callback cellulaire vers `component:local-process`. Le publisher conserve la validation d'identité de l'artefact initial, la résolution de filiation, l'idempotence de l'Issue résultat, la preuve de parenté, la validation de l'artefact v2 et la publication append-only. GitExchange valide le reçu métier structuré avant de signaler la réussite. Le lancement direct reste uniquement comme fallback de construction isolée ; il n'est pas choisi par la composition OpenRC, qui injecte le callback cellulaire.
+Dans la composition GitExchange, `GitExchangeServerProcessor` délègue désormais cette publication via le callback cellulaire vers `component:local-process`. Le publisher conserve la validation d'identité de l'artefact initial, la résolution de filiation, l'idempotence de l'Issue résultat, la preuve de parenté, la validation de l'artefact v2 et la publication append-only. GitExchange valide le reçu métier structuré avant de signaler la réussite. Le lancement direct reste uniquement comme fallback explicite de construction isolée ; il n'est pas choisi par la composition OpenRC, qui injecte le callback cellulaire et ne fournit aucun runner.
 
 Le résultat du processus conserve désormais stdout/stderr bornés avec le reçu JSON, séparément des événements de cycle de vie GitExchange. Le contrat d'entrée est plafonné à 1 Mio ; ce plafond est une protection fail-closed, pas un remplacement du transport DataHandle/memfd pour les charges plus volumineuses. Les transferts de données de grande taille restent à traiter avec les mécanismes cellulaires existants.
 
@@ -186,14 +186,14 @@ Le chemin v2 réellement composé ne contient pas trois publishers indépendants
 
 `publish_git_exchange_server_response.py` construit un artefact v1 `server_response`. Ce rôle est conservé pour les anciens cycles. Le workflow `autodoc-copilot-refinement.yml` consomme cet artefact déjà publié, produit `copilot_refined` et le publie depuis GitHub Actions. Le watcher du runtime v2 n'appelle pas ce publisher. Aucune opération LocalProcess `server_response` ou `server_issue` supplémentaire n'est donc justifiée par le parcours courant.
 
-Les deux opérations v2 ont passé Ruff et 66 tests ciblés ; cela ne constitue pas un readback réel sur le dépôt GitHub configuré. Le reliquat de 5.2 est le retrait de `run_process` de la composition installée (fallback isolé/test conservé), puis la persistance/réhydratation SQL des demandes métier complètes.
+Les deux opérations v2 ont passé Ruff et 66 tests ciblés ; cela ne constitue pas un readback réel sur le dépôt GitHub configuré. Le retrait de `run_process` de la composition installée est réalisé : les fallbacks sont explicites et échouent fermés sans runner. Le reliquat de 5.2 est la persistance/réhydratation SQL des demandes métier complètes et les readbacks GitHub réels.
 
 ### Ordre de migration retenu
 
 1. **server_context** : ajouter une commande LocalProcess explicitement typée pour exécuter le publisher existant avec son entrée initiale et ses instantanés ; retourner son reçu JSON validé. GitExchange garde collecte, validation métier, événements de cycle de vie et interprétation du reçu. LocalProcess garde allowlist, lancement, timeout, annulation, limites stdout/stderr et nettoyage.
 2. **orientation Copilot** : opération dédiée après stabilisation du premier chemin ; ne pas fusionner les deux publishers dans une commande générique « run script ».
-3. **Issue résultat et artefacts restants** : inventorier les chemins exacts, leurs marqueurs, idempotence, filiation, append-only et readback avant d'ajouter des opérations.
-4. Supprimer `run_process` de la composition runtime GitExchange une fois tous les chemins installés migrés. Les fallbacks isolés ne doivent pas être confondus avec le chemin OpenRC.
+3. Vérifier les readbacks GitHub réels des publications `server_context` et `copilot_orientation`, y compris l'idempotence et la filiation après écriture.
+4. Persister et réhydrater les demandes, études et tâches spécialistes complètes par l'autorité PostgreSQL existante, avec provenance et pièces jointes.
 
 La commande de publication doit porter uniquement les données métier validées nécessaires au publisher. Elle ne reçoit ni exécutable, ni chemin, ni argv, ni méthode HTTP, ni URL arbitraire du demandeur. Le résultat LocalProcess (code, sorties bornées, durée, timeout/annulation) reste distinct du reçu métier du publisher (Issue, artefact, digest, filiation et statut idempotent). Le stderr doit être conservé de façon bornée dans le résultat d'exécution plutôt que silencieusement écarté.
 
