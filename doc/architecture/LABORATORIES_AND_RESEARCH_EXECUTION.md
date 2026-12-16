@@ -568,7 +568,7 @@ Les valeurs inconnues restent inconnues, jamais remplacées par zéro. Les métr
 
 - PostgreSQL est la source durable des projets, révisions, expériences, tâches, tentatives, transitions, mesures agrégées, résultats candidats, checkpoints, événements de décision et références d'artefacts. Les écritures sont transactionnelles, versionnées et idempotentes.
 - Qdrant sert à retrouver résultats, hypothèses, documents, méthodes et expériences similaires par représentation vectorielle. Il ne remplace pas PostgreSQL et ne stocke pas seul les mesures numériques ni les tableaux Monte-Carlo. Ses projections sont reconstructibles.
-- OpenVINO / E5 encode les textes utiles (objectifs, hypothèses, descriptions de résultats, erreurs, observations, publications) pour le rappel sémantique. Les embeddings ne sont ni les résultats bruts ni une autorité de classement scientifique.
+- Les profils OpenVINO / E5 dédiés à chaque spécialiste encodent les textes utiles (objectifs, hypothèses, descriptions de résultats, erreurs, observations, publications) pour le rappel sémantique. Qdrant organise les vecteurs par espace strictement compatible et versionné, et filtre par spécialiste/profil. Les embeddings ne sont ni les résultats bruts ni une autorité de classement scientifique ; les mémoires restent isolées par défaut.
 - Les gros tableaux, tenseurs, nuages de points et séries restent des artefacts binaires typés, adressés par digest et référence. Les transferts inter-composants utilisent les blocs memfd.
 - Les résultats et statistiques restent consultables après la fin d'une tentative. Une nouvelle révision ne détruit pas les anciennes observations.
 
