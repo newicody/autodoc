@@ -29,6 +29,8 @@ def test_r16_r60_keeps_factories_explicit_and_source_without_parallel_backend() 
     source = SOURCE.read_text(encoding="utf-8")
     config = CONFIG.read_text(encoding="utf-8")
     assert "AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_DURABLE_PORT_FACTORY" in source
+    assert "scheduler: Scheduler" in source
+    assert "scheduler=scheduler" in source
     assert "AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_COMPONENT_FACTORY" in config
     assert "AUTODOC_GITHUB_RESEARCH_OPENRC_SERVICE_FACTORY" in config
     assert 'AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_DURABLE_PORT_FACTORY=""' in config
