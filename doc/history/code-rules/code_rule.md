@@ -1369,6 +1369,7 @@ Les lectures Qdrant peuvent précéder la réhydratation SQL. Les connaissances 
 - Le contrat de placement est intégré au Registry canonique existant : ComponentProxy et placement sont enregistrés/validés ensemble. `Registry.hierarchy` est une vue contractuelle dérivée des placements, pas un second registre runtime. Scheduler B reste l'autorité d'admission et de cycle de vie.
 - Toute exécution de processus externe doit être possédée par son composant d'exécution déclaré et corrélée à la demande d'origine. Une fonction injectable fondée sur subprocess.run n'est pas, à elle seule, une frontière d'exécution gérée.
 - L'identité de l'appelant d'une requête cellulaire imbriquée doit provenir du scope d'exécution actif (`current_execution_frame()`), puis être vérifiée par Scheduler/Registry ; ne jamais faire confiance à un `requester_ref` librement fourni dans le payload. L'identité de scope n'est pas une autorisation d'exécution.
+- Les requêtes `local_process` décrivent une opération métier allowlistée, jamais une commande, un shell, un argv, un répertoire ou un environnement arbitraire. Les lectures GitHub REST sont bornées au dépôt configuré ; toute opération d'écriture doit avoir son propre contrat et ses propres validations.
 
 
 - La télémétrie eBPF/KernelTelemetry observe les processus et leur filiation OS ; elle ne décrit pas le graphe des objets Python.
