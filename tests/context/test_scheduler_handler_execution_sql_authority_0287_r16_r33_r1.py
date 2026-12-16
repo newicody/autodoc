@@ -39,7 +39,7 @@ def test_success_is_persisted_and_resources_are_released_atomically():
     transition=SimpleNamespace(transition_ref='scheduler-transition:x',task_ref='scheduler-task:x',from_state=SchedulerTaskState.RUNNING,to_state=SchedulerTaskState.COMPLETED,state_version=3,occurred_at='2026-07-19T10:01:00Z',actor_ref='scheduler:canonical',cause_ref='handler-execution:x',transition_digest='sha256:'+'d'*64)
     completion=SimpleNamespace(task=task_after,attempt=attempt,result=result,transition=transition)
     ticket=SimpleNamespace(scheduler_ref='scheduler:canonical',task_running=task_before,attempt=SimpleNamespace(attempt_ref='scheduler-attempt:x'),reservation=SimpleNamespace(reservation_ref='scheduler-reservation:x'),launch_commit=SimpleNamespace(transaction_ref='scheduler-launch-transaction:x'))
-    outcome=SimpleNamespace(lease=SimpleNamespace(created=SimpleNamespace(ticket=ticket)),completion=completion,failure_outcome=None,interruption=None,outcome_ref='handler-outcome:x',outcome_digest='sha256:'+'e'*64,terminal_ref='scheduler-task-result:x',task_state=SchedulerTaskState.COMPLETED,close_receipt=SimpleNamespace(closed=True))
+    outcome=SimpleNamespace(lease=SimpleNamespace(created=SimpleNamespace(ticket=ticket)),completion=completion,failure_outcome=None,interruption=None,outcome_ref='handler-outcome:x',outcome_digest='sha256:'+'e'*64,terminal_ref='scheduler-task-result:x',status=SimpleNamespace(value='succeeded'),task_state=SchedulerTaskState.COMPLETED,close_receipt=SimpleNamespace(closed=True))
     receipt=tx.commit_outcome(outcome=cast(Any, outcome),released_at='2026-07-19T10:01:01Z')
     assert receipt.task_state == 'completed'
     assert c.execute('SELECT state FROM scheduler_tasks').fetchone() == ('completed',)
@@ -51,6 +51,22 @@ def test_success_is_persisted_and_resources_are_released_atomically():
     )
     assert replay == receipt
     assert replay.released_at == "2026-07-19T10:01:01Z"
+    assert c.execute(
+        "SELECT COUNT(*) FROM scheduler_handler_execution_transactions"
+    ).fetchone() == (1,)
+    assert c.execute(
+        "SELECT reserved FROM scheduler_resource_inventory"
+    ).fetchone() == (0,)
+
+    outcome.outcome_digest = "sha256:" + "f" * 64
+    with pytest.raises(
+        SchedulerHandlerExecutionSqlAuthorityError,
+        match="collision de clôture",
+    ):
+        tx.commit_outcome(
+            outcome=cast(Any, outcome),
+            released_at="2026-07-19T10:03:59Z",
+        )
     assert c.execute(
         "SELECT COUNT(*) FROM scheduler_handler_execution_transactions"
     ).fetchone() == (1,)
