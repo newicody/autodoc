@@ -7,8 +7,8 @@ import re
 import signal
 import sys
 import tempfile
-from pathlib import Path
 from collections.abc import AsyncGenerator, Mapping
+from pathlib import Path
 from typing import Any
 
 from contracts.component import Component
@@ -82,17 +82,18 @@ class LocalProcessComponent(Component):
         if event.correlation_id in self._active_processes:
             raise ValueError("duplicate active local-process correlation id")
 
-        temporary_directory = tempfile.TemporaryDirectory(prefix="missipy-local-process-") if request.operation == LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION else None
-        command = self._build_command(request, temporary_directory.name if temporary_directory else None)
-
-        environment = self._github_environment()
         if event.request is None or event.request.reply is None:
             raise ValueError("local-process requires a cancellable request/reply channel")
+        environment = self._github_environment()
+        temporary_directory: tempfile.TemporaryDirectory[str] | None = None
         process: asyncio.subprocess.Process | None = None
         stdout_task: asyncio.Task[tuple[bytes, bool]] | None = None
         stderr_task: asyncio.Task[tuple[bytes, bool]] | None = None
         wait_task: asyncio.Task[int] | None = None
         try:
+            if request.operation == LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION:
+                temporary_directory = tempfile.TemporaryDirectory(prefix="missipy-local-process-")
+            command = self._build_command(request, temporary_directory.name if temporary_directory else None)
             process = await asyncio.create_subprocess_exec(
                 *command,
                 stdin=asyncio.subprocess.DEVNULL,
@@ -131,6 +132,7 @@ class LocalProcessComponent(Component):
                     "error": "local_process_timeout",
                     "timeout_seconds": _MAX_TIMEOUT_SECONDS,
                     "returncode": process.returncode,
+                    "stderr": (await asyncio.gather(stderr_task, return_exceptions=True))[0][0].decode("utf-8", errors="replace") if stderr_task is not None else "",
                 }
             stdout_result, stderr_result = await asyncio.gather(
                 stdout_task,
@@ -146,6 +148,8 @@ class LocalProcessComponent(Component):
                     "stdout_limit_bytes": _MAX_STDOUT_BYTES,
                     "stderr_limit_bytes": _MAX_STDERR_BYTES,
                     "returncode": process.returncode,
+                    "stdout": stdout.decode("utf-8", errors="replace"),
+                    "stderr": stderr.decode("utf-8", errors="replace"),
                 }
             if process.returncode != 0:
                 self._failed_count += 1
@@ -153,6 +157,8 @@ class LocalProcessComponent(Component):
                     "ok": False,
                     "error": "github_cli_failed",
                     "returncode": process.returncode,
+                    "stdout": stdout.decode("utf-8", errors="replace"),
+                    "stderr": stderr.decode("utf-8", errors="replace"),
                 }
             result = json.loads(stdout.decode("utf-8"))
             if not isinstance(result, Mapping):
