@@ -27,9 +27,11 @@ d'évolution de capacité spécialiste, sans approbation ni autorisation d'exéc
 ## Parcours et statut
 
 Le workflow initial et les outils de publication/restauration ont déjà fait
-l'objet d'une validation d'intégration ponctuelle. Cette validation ne vaut
-pas installation permanente du bundle ni preuve que tous les composants
-ultérieurs sont raccordés.
+l'objet d'une validation ponctuelle. Le parcours v2 contexte serveur → Issue
+de réponse → orientation Copilot → relecture et persistance SQL est maintenant
+composé dans Autodoc. La validation de bout en bout avec le bundle installé
+dans `newicody/projects`, les permissions GitHub Actions, le compte GitHub du
+service et PostgreSQL reste à effectuer dans l'environnement d'exécution.
 
 Le premier avis Copilot v2 décrit notamment les représentations scientifiques,
 les données, analyses, visualisations, preuves et le plan de rapport attendus.
