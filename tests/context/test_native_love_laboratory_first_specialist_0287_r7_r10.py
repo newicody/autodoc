@@ -328,6 +328,16 @@ async def test_existing_scheduler_path_executes_native_provider() -> None:
         async def shutdown(self) -> None:
             return None
 
+        async def request_cell(
+            self,
+            destination: str,
+            payload: dict[str, object],
+            *,
+            timeout: float = 5.0,
+            metadata: dict[str, object] | None = None,
+        ) -> dict[str, object]:
+            raise NotImplementedError
+
     receipt = await submit_native_love_laboratory_visit(
         InlineScheduler(),
         _visit(task, study),
