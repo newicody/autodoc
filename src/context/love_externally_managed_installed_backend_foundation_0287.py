@@ -42,6 +42,10 @@ from context.love_postgresql_authority_component_0287 import (
 from context.love_postgresql_shared_adapter_port_0287 import (
     LovePostgreSqlSharedAdapterPort,
 )
+from context.github_research_love_postgresql_continuation_store_0287 import (
+    build_github_research_love_postgresql_continuation_store,
+)
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from context.love_qdrant_hybrid_query_adapter_0287 import (
     build_love_qdrant_hybrid_query_adapter,
 )
@@ -105,6 +109,7 @@ class LoveExternallyManagedInstalledBackendFoundation:
         repr=False,
         compare=False,
     )
+    postgresql_client: PostgreSqlCellClient = field(repr=False, compare=False)
     command_store: SchedulerCommandClaimStore = field(repr=False, compare=False)
     task_launch_transaction: object = field(repr=False, compare=False)
     handler_execution_transaction: object = field(repr=False, compare=False)
@@ -147,6 +152,14 @@ class LoveExternallyManagedInstalledBackendFoundation:
                 "postgresql_adapter_port doit être le port PostgreSQL partagé"
             )
         _method(self.command_store, "claim_next_pending")
+        for name in (
+            "claim_or_resume_active",
+            "load_snapshot",
+            "commit_promotion",
+            "commit_launch",
+            "commit_outcome",
+        ):
+            _method(self.postgresql_client, name)
         if self.task_launch_transaction is None:
             raise TypeError("task_launch_transaction est requis")
         if self.handler_execution_transaction is None:
@@ -179,6 +192,7 @@ class LoveExternallyManagedInstalledBackendFoundation:
                 "evidence_refs": self.evidence_refs,
                 "postgresql_durable_authority": True,
                 "postgresql_shared_adapter_port": True,
+                "scheduler_database_operations_cellular": True,
                 "qdrant_projection_and_recall": True,
                 "openvino_e5_real": True,
                 "scheduler_lifecycle": "externally-managed",
@@ -271,6 +285,14 @@ def build_love_externally_managed_installed_backend_foundation(
     qdrant_executor: QdrantClientProjectionExecutor | None = None
     try:
         postgres_binding = open_love_postgresql_authority(manual, environment=env)
+        continuation_store = postgres_binding.shared_adapter_port.build_adapter(
+            build_github_research_love_postgresql_continuation_store,
+            required_methods=("load_snapshot", "commit_promotion"),
+            required_connection_methods=("cursor", "commit", "rollback"),
+            initialize_schema=True,
+            keyword_arguments={"scheduler_ref": settings.scheduler_ref},
+        )
+        postgres_binding.scheduler_continuation_store = continuation_store
         scheduler_command_store = postgres_binding.scheduler_command_store
         if scheduler_command_store is None:
             raise LoveExternallyManagedInstalledBackendFoundationError(
@@ -366,6 +388,7 @@ def build_love_externally_managed_installed_backend_foundation(
             scheduler_ref=settings.scheduler_ref,
             authority_store=postgres_binding.authority_store,
             postgresql_adapter_port=postgres_binding.shared_adapter_port,
+            postgresql_client=PostgreSqlCellClient(scheduler),
             command_store=scheduler_command_store,
             task_launch_transaction=(
                 postgres_binding.scheduler_task_launch_transaction
