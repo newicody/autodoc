@@ -151,6 +151,21 @@ comme test de non-régression, mais son invocation directe doit devenir une
 transition explicitement bornée, puis être remplacée par une requête cellulaire
 adressée au composant spécialiste.
 
+### Première validation proxy du laboratoire configuré
+
+Le test
+`tests/context/test_configured_laboratory_component_proxy_0289.py` ajoute
+maintenant un appel réel au composant Laboratoire via deux `ComponentProxy`
+enregistrés dans un Scheduler, et non par appel direct à
+`on_cell_message()`. Le composant demande son contexte par
+`ComponentCellAccess.request_cell()`, reçoit la réponse décodée et libère
+explicitement le DataHandle de réponse. L'enveloppe JSON de la requête et de
+la réponse utilise le chemin memfd du proxy existant.
+
+Ce test valide le raccord cellulaire du laboratoire configuré ; il ne valide
+pas l'exécution d'un solveur et ne ferme pas la migration des spécialistes.
+Le champ `execution_backend=not_configured` reste attendu.
+
 ### Prochaine migration runtime
 
 1. Extraire la responsabilité d'exécution spécialiste du provider laboratoire
