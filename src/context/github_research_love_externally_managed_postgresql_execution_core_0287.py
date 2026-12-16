@@ -35,9 +35,6 @@ from kernel.scheduler_canonical_continuation import (
 POSTGRESQL_EXECUTION_CORE_SCHEMA = (
     "missipy.github.research_love_postgresql_execution_core.v1"
 )
-CONTINUATION_STORE_FACTORY_ENV = (
-    "AUTODOC_GITHUB_RESEARCH_POSTGRESQL_CONTINUATION_STORE_FACTORY"
-)
 TRANSACTIONAL_STEP_RUNNER_FACTORY_ENV = (
     "AUTODOC_GITHUB_RESEARCH_TRANSACTIONAL_STEP_RUNNER_FACTORY"
 )
@@ -292,7 +289,6 @@ def _typed_ref(name: str, value: object) -> None:
 
 
 __all__ = (
-    "CONTINUATION_STORE_FACTORY_ENV",
     "POSTGRESQL_EXECUTION_CORE_SCHEMA",
     "TRANSACTIONAL_STEP_RUNNER_FACTORY_ENV",
     "GitHubResearchLovePostgreSqlExecutionCore",
