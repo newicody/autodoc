@@ -6,6 +6,8 @@ RULE = ROOT / "doc/history/code-rules/0287_r16_r68_postgresql_cell_scheduler_tra
 CLIENT = ROOT / "src/context/postgresql_cell_client_0287.py"
 COMPONENT = ROOT / "src/context/love_postgresql_authority_component_0287.py"
 SQL_FINISH = ROOT / "src/context/scheduler_handler_execution_sql_authority_0287.py"
+SQL_LAUNCH = ROOT / "src/context/scheduler_task_launch_sql_authority_0287.py"
+CONTINUATION = ROOT / "src/context/github_research_love_postgresql_continuation_store_0287.py"
 EXECUTION_CORE = ROOT / "src/context/github_research_love_externally_managed_postgresql_execution_core_0287.py"
 CLAIM_PORT = ROOT / "src/context/github_research_scheduler_command_claim_0287.py"
 BINDING = ROOT / "src/context/github_research_love_externally_managed_component_binding_0287.py"
@@ -65,6 +67,19 @@ def test_terminal_commit_replay_uses_attempt_identity_and_original_receipt() -> 
     assert "WHERE attempt_ref=" in source
     assert "released_at=str(row[11])" in source
     assert "collision de clôture pour une tentative déjà terminée" in source
+
+
+def test_shared_connection_reads_close_their_dbapi_transactions() -> None:
+    finish = SQL_FINISH.read_text(encoding="utf-8")
+    launch = SQL_LAUNCH.read_text(encoding="utf-8")
+    continuation = CONTINUATION.read_text(encoding="utf-8")
+    assert "self._connection.commit()" in finish
+    assert "self._rollback(exc)" in finish
+    assert "self._connection.commit()" in launch
+    assert "self._rollback_quietly()" in launch
+    assert "def _load_snapshot(" in continuation
+    assert "self._connection.commit()" in continuation
+    assert "self._rollback_quietly()" in continuation
 
 
 def test_runner_factory_does_not_receive_raw_postgresql_authority() -> None:
