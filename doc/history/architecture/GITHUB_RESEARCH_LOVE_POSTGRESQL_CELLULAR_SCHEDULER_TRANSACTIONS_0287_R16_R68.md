@@ -1,0 +1,111 @@
+# Transactions Scheduler B via le composant PostgreSQL cellulaire — 0287 r16-r68
+
+## Portée
+
+Cette tranche termine le déplacement des opérations d'autorité du cycle Love qui
+restaient synchrones dans le runtime ou directement injectées au runner. Elle
+réutilise le composant PostgreSQL, son binding, sa connexion, son worker SQL et
+les transactions déjà construites par open_love_postgresql_authority().
+
+Les opérations exposées par l'allowlist de LovePostgreSqlAuthorityComponent
+sont désormais :
+
+- scheduler.command.claim_or_resume ;
+- scheduler.continuation.snapshot.load ;
+- scheduler.continuation.promotion.commit ;
+- scheduler.task.launch.commit ;
+- scheduler.handler_execution.commit.
+
+Il ne s'agit pas de cinq nouvelles autorités : ce sont les accès cellulaires
+aux stores et transactions existants, conservés dans le même binding.
+
+## Frontière et contrats
+
+PostgreSqlCellClient adresse le composant existant via Scheduler.request_cell(),
+donc via le transport CELL_MESSAGE du Scheduler canonique. Les demandes sont
+compactes et versionnées. Les opérations SQL synchrones continuent d'être
+exécutées par le worker déjà possédé par le composant, protégé par
+asyncio.shield ; l'annulation attend la fin effective du worker avant le
+nettoyage des handles.
+
+Les modèles Scheduler ne sont pas sérialisés par introspection générique.
+Chaque contrat traversant cette frontière a son encodeur et son décodeur
+explicites dans le client : tâche, tentative, transition, graphe, snapshot,
+promotion, décision d'admission, réservation, mutation de budget, résultat,
+échec et reçus transactionnels. Les schémas des requêtes sont versionnés
+(...v1). La requête ne transporte ni objet handler, ni plan d'admission
+complet, ni lease, ni notice EventBus, ni corps de résultat métier arbitraire.
+
+Le claim reprend d'abord une commande claimed ou running appartenant au même
+scheduler_ref. À défaut, il réutilise le claim SQL atomique existant. Le runtime
+ne reçoit qu'une référence de commande ; le store DB-API reste propriété du
+composant.
+
+La lecture et la promotion du graphe utilisent le store de continuation construit
+sur le port PostgreSQL partagé. La révision durable et les comparaisons de
+digest/version restent contrôlées par ce store.
+
+Le lancement cellulaire transmet les preuves minimales consommées par
+DbApiSchedulerTaskLaunchTransaction : digest du plan, décision, état de tâche
+source, tentative de départ, mutation de budget, réservation, référence du
+handler résolu et horodatage. L'allowlist appelle
+commit_launch_cell_request(), qui réutilise la transaction atomique existante.
+Le reçu conserve le contrôle optimiste des versions et le rollback intégral.
+Le rejeu du lancement reste un rejeu exact du reçu calculé à partir de la même
+requête ; il ne constitue pas un mécanisme de récupération d'une tâche déjà
+passée à RUNNING.
+
+La clôture transmet les références du lancement/réservation et le bundle
+terminal typé : tâche et tentative avant/après, transition, résultat ou échec,
+ou type d'interruption, statut et preuve de fermeture. La transaction existante
+persiste l'issue et libère la réservation dans le même commit. Avant toute
+nouvelle écriture, elle cherche un commit antérieur par attempt_ref, compare
+les références et le digest sémantique de l'issue, l'état/version terminale et
+la preuve de fermeture, puis retourne le reçu initial avec son released_at.
+Une collision sémantique est rejetée. Un rejeu accepté ne réinsère pas le
+résultat et ne libère pas une seconde fois les ressources.
+
+## Chaîne asynchrone
+
+- Le runtime attend le claim cellulaire.
+- Le cycle canonique attend la lecture et la promotion asynchrones du snapshot.
+- SchedulerTaskLaunchPreparationService.apply_async() réutilise exactement
+  la préparation/admission existante puis attend le commit cellulaire.
+- Le runner attend le commit terminal asynchrone.
+- Les ports acceptent encore les implémentations synchrones historiques là où
+  elles restent utiles aux tests et aux chemins déjà établis.
+
+La fabrique du runner reçoit les ports cellulaires et les dépendances métier
+nécessaires. Elle ne reçoit plus foundation, authority_store ou
+postgresql_adapter_port, qui permettraient de contourner le composant et
+d'accéder directement à l'autorité SQL.
+
+## Invariants conservés
+
+Un seul Scheduler B, son Dispatcher et son EventBus. Aucun second bus, queue,
+orchestrateur, client SQL, transaction manager, thread ou processus. Aucune
+nouvelle connexion PostgreSQL. PostgreSQL reste l'autorité durable ; Scheduler
+reste l'autorité d'admission, de réservation, de lancement, de continuation et
+de cycle de vie. Qdrant reste une projection/rappel reconstructible.
+
+## Limite de reprise à ne pas masquer
+
+Le claim peut retrouver une commande active et la clôture peut rejouer un commit
+dont la réponse a été perdue. Cela ne suffit pas à reprendre une tentative dont
+le lancement a été commis mais dont le processus s'est arrêté avant le démarrage
+ou la fin du handler.
+
+Le cycle actuel ne sélectionne que les tâches READY. Une tâche durablement
+RUNNING après cet arrêt reste donc non reprise par cette tranche. Aucun
+handler ne doit être relancé aveuglément : la prochaine unité doit définir une
+politique Scheduler de récupération/expiration des tentatives orphelines,
+atomique avec l'état de réservation et le budget, puis tester le redémarrage
+réel. La tranche r16-r68 ne revendique donc pas la reprise complète après crash.
+
+## Validation
+
+Les tests unitaires couvrent le claim/resume, la requête du client cellulaire,
+son dispatch PostgreSQL, l'attente de ports asynchrones et le rejeu de clôture
+avec horodatage ultérieur. Les validations locales Ruff/Pyright/pytest et les
+readbacks d'intégration PostgreSQL restent à exécuter après synchronisation de
+la branche ; aucun résultat local n'est revendiqué ici.
