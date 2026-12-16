@@ -19,6 +19,7 @@ from contracts.local_process import (
     LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
     LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
     LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION,
+    LOCAL_PROCESS_GITHUB_COPILOT_ORIENTATION_PUBLISH_OPERATION,
     LocalProcessContractError,
     LocalProcessRequest,
 )
@@ -93,7 +94,7 @@ class LocalProcessComponent(Component):
         wait_task: asyncio.Task[int] | None = None
         started_at = time.monotonic()
         try:
-            if request.operation == LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION:
+            if request.operation in (LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION, LOCAL_PROCESS_GITHUB_COPILOT_ORIENTATION_PUBLISH_OPERATION):
                 temporary_directory = tempfile.TemporaryDirectory(prefix="missipy-local-process-")
             command = self._build_command(request, temporary_directory.name if temporary_directory else None)
             process = await asyncio.create_subprocess_exec(
@@ -214,7 +215,7 @@ class LocalProcessComponent(Component):
             "completed_count": self._completed_count,
             "failed_count": self._failed_count,
             "cancelled_count": self._cancelled_count,
-            "capabilities": ("github.graphql", "github.api.read", "github.issue.body.update", "github.server_context.publish"),
+            "capabilities": ("github.graphql", "github.api.read", "github.issue.body.update", "github.server_context.publish", "github.copilot_orientation.publish"),
             "process_started_during_initialize": False,
             "cgroup_placement_verified": False,
         }
@@ -266,6 +267,21 @@ class LocalProcessComponent(Component):
                 "--cycle-ordinal", str(request.issue_cycle_ordinal),
                 "--initial-envelope", str(initial_path),
                 "--component-snapshots", str(snapshots_path),
+            ]
+        if request.operation == LOCAL_PROCESS_GITHUB_COPILOT_ORIENTATION_PUBLISH_OPERATION:
+            if self.repository is None or temporary_directory is None:
+                raise LocalProcessContractError("Copilot orientation publication requires repository and temporary input storage")
+            candidate_path = Path(temporary_directory) / "copilot-orientation-candidate.json"
+            candidate_path.write_text(
+                json.dumps(dict(request.candidate_envelope or {}), ensure_ascii=False, sort_keys=True) + "\\n",
+                encoding="utf-8",
+            )
+            return [
+                sys.executable,
+                str(_REPO_ROOT / "tools" / "publish_git_exchange_copilot_orientation.py"),
+                "--repository", self.repository,
+                "--branch", str(request.branch),
+                "--candidate-envelope", str(candidate_path),
             ]
         raise LocalProcessContractError("unsupported local-process operation")
 
