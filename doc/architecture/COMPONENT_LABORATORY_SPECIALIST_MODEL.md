@@ -220,6 +220,27 @@ et son résolveur ne sont pas encore remplacés ; la prochaine tranche doit
 fournir le demandeur SQL cellulaire autorisé et le composant spécialiste
 autonome avant de migrer le dispatch.
 
+### Extraction du moteur spécialiste sans résolveur
+
+Le moteur Love dispose maintenant d'une entrée typée sans résolveur :
+`execute_native_love_laboratory_inputs(request, study, task)`. Elle valide
+la visite, les références croisées, les capacités et le résultat, puis appelle
+le même algorithme métier lexical existant. Le provider historique délègue
+désormais à cette fonction après résolution de ses entrées.
+
+Cette séparation permet au futur composant spécialiste de consommer les
+contrats déjà réhydratés par le chemin PostgreSQL cellulaire, sans construire
+un `InMemoryLoveLaboratoryInputResolver` en production et sans injecter un
+provider/exécuteur. La fonction ne résout aucune référence SQL, n'admet aucune
+tâche et ne remplace pas l'autorité Scheduler. Le dispatch historique R10
+reste inchangé jusqu'à validation du chemin autonome.
+
+Le test
+`tests/context/test_native_love_laboratory_first_specialist_0287_r7_r10.py`
+couvre l'appel sans résolveur et le rejet d'une tâche ne correspondant pas à
+la visite. Il s'ajoute aux tests existants du provider, sans prétendre que le
+composant autonome est déjà raccordé.
+
 ### Statut de l'audit
 
 - `code_rule_review: done`
