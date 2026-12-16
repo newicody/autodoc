@@ -199,7 +199,7 @@ class LocalProcessComponent(Component):
         }
 
     @staticmethod
-    def _format_scalar(value: str | int | float | bool) -> str:
+    def _format_scalar(value: str | float | bool) -> str:
         if isinstance(value, bool):
             return "true" if value else "false"
         return str(value)
