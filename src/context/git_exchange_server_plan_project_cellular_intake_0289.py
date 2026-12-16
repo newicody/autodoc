@@ -318,8 +318,8 @@ class GitExchangeServerPlanProjectCellularIntake:
                 issue_number,
             )
         except Exception as exc:
-            raise GitExchangeServerPlanCellularIntakeError(
-                f"GitHub Issue lineage could not be verified: {type(exc).__name__}"
+            raise RuntimeError(
+                f"GitHub Issue lineage lookup failed: {type(exc).__name__}"
             ) from exc
         if (
             isinstance(root, bool)
