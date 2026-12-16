@@ -269,7 +269,7 @@ class SDFResearchSpecialist:
                 stop_reason = "model_budget"
                 break
             if tool_calls_used >= budget.max_tool_calls:
-                stop_reason = "model_budget"
+                stop_reason = "tool_budget"
                 break
             if len(candidates) + len(queue) >= budget.max_candidates:
                 stop_reason = "candidate_budget"
