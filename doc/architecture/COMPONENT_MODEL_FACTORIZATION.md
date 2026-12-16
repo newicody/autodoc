@@ -263,7 +263,7 @@ L'audit des corps de handlers révèle les frontières actuelles, à ne pas conf
 
 Conclusion de cette tranche : conserver les dix handlers et les quatre providers comme logique métier existante, mais ne pas ajouter de couche de « raccordement » générique. Il faut remplacer uniquement les accès inter-composants directs identifiés par les contrats CELL_MESSAGE existants, réutiliser `PostgreSqlCellClient` pour SQL et les mécanismes `ComponentCellAccess`/`DataHandle`/memfd pour les données. Les calculs locaux purs restent dans les handlers. Aucun handler ne devient un composant par défaut.
 
-### Conflit de règles à résoudre avant modification runtime
+### Règles de composition après correction r16-r57 à r16-r60
 
 Le conflit historique entre r16-r58 et r16-r59 est maintenant résolu dans le code et les règles : le lanceur Love reçoit/build le Scheduler B via `build_autonomous_scheduler()`, puis l'injecte dans la fondation. La fondation vérifie l'identité du Dispatcher et de l'EventBus, puis enregistre PostgreSQL dans la Registry de B via le ComponentProxy existant. Elle ne construit plus de Scheduler, queue, Dispatcher, EventBus ni Registry. Cette correction règle seulement la propriété du noyau ; les ports DB-API directs et les adaptateurs E5/Qdrant restent à intégrer dans le chemin cellulaire.
 
@@ -312,7 +312,7 @@ Cette extension est une frontière de réception/délégation d'événements. El
 
 Le runtime Love appelle ce cycle depuis `GitHubResearchLoveExternallyManagedRuntime.run_tick()`, après avoir revendiqué une commande dans le command store. Cette méthode est invoquée par le service OpenRC Love ; elle n'est pas appelée par la boucle `Scheduler.run()`. Le cycle est donc un exécuteur applicatif distinct, même s'il reçoit un Scheduler déjà actif. Il ne faut pas le présenter comme une fonctionnalité native déjà intégrée dans la boucle B.
 
-### Divergence de composition vérifiée
+### Divergence de composition corrigée — vérification du 16 décembre 2026
 
 `build_autonomous_scheduler()` dans `autonomous_scheduler_openrc_service_0289.py` construit le Scheduler B canonique, son EventBus, son Dispatcher et son Registry, puis enregistre les composants.
 
@@ -329,7 +329,7 @@ Les dix handlers Love sont assemblés dans un catalogue et une fabrique explicit
 - Avant tout changement runtime, définir précisément comment les transitions du graphe durable et les étapes des handlers sont déclenchées et suivies par Scheduler B, sans deuxième boucle d'ordonnancement ni deuxième queue.
 - Réutiliser les transactions SQL, le continuation store, les contrats cellulaires et les composants existants. Aucun nouveau manager, registry, dispatcher, bus, proxy ou scheduler.
 
-### Code Rules à réconcilier
+### Code Rules après réconciliation r16-r57 à r16-r60
 
 Les règles r16-r57 à r16-r60 sont désormais alignées sur le Scheduler unique construit par `build_autonomous_scheduler()`. Le lanceur Love injecte ce noyau dans la fondation ; celle-ci réutilise son Dispatcher/EventBus/Registry et enregistre le composant PostgreSQL sur la Registry canonique. Les règles r16-r63 à r16-r65 restent à appliquer pour les providers READY, les ports PostgreSQL et le runner transactionnel. L'injection du noyau ne prouve pas que le cycle borné Love est déjà intégré à `Scheduler.run()` ni que ses accès SQL/E5/Qdrant sont cellulaires.
 
