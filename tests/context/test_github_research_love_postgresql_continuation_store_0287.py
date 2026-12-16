@@ -18,6 +18,24 @@ NOW = "2026-07-20T12:00:00Z"
 PROMOTED = "2026-07-20T12:00:01Z"
 
 
+class _TransactionProbe:
+    def __init__(self, connection: sqlite3.Connection) -> None:
+        self.connection = connection
+        self.commits = 0
+        self.rollbacks = 0
+
+    def cursor(self) -> sqlite3.Cursor:
+        return self.connection.cursor()
+
+    def commit(self) -> None:
+        self.commits += 1
+        self.connection.commit()
+
+    def rollback(self) -> None:
+        self.rollbacks += 1
+        self.connection.rollback()
+
+
 def _shared_tables(connection: sqlite3.Connection) -> None:
     statements = (
         "CREATE TABLE scheduler_tasks (task_ref TEXT PRIMARY KEY, command_ref TEXT NOT NULL, task_kind_ref TEXT NOT NULL, capability_ref TEXT NOT NULL, contract_version INTEGER NOT NULL, state TEXT NOT NULL, state_version INTEGER NOT NULL, initial_priority INTEGER NOT NULL, effective_priority INTEGER NOT NULL, max_attempts INTEGER NOT NULL, attempt_count INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, parent_task_ref TEXT NOT NULL, task_digest TEXT NOT NULL)",
@@ -102,6 +120,8 @@ def test_register_promote_and_reload_graph_on_same_connection() -> None:
         scheduler_ref="scheduler:canonical",
         source_transaction_ref="scheduler-graph-bootstrap:research-15",
     )
+    probe = _TransactionProbe(connection)
+    store._connection = cast(Any, probe)
     assert initial.durable_revision == 1
     assert initial.graph.graph_digest == graph.graph_digest
     promotion = initial.graph.promote_ready(
@@ -120,6 +140,19 @@ def test_register_promote_and_reload_graph_on_same_connection() -> None:
     assert committed.graph.task(task.task_ref).state is SchedulerTaskState.READY
     assert committed.graph.graph_digest == promotion.graph.graph_digest
     assert committed.source_transaction_ref.startswith("scheduler-graph-promotion:")
+    assert probe.commits == 2
+    assert probe.rollbacks == 0
+
+    replayed = store.commit_promotion(
+        snapshot=initial,
+        promotion=promotion,
+        committed_at=PROMOTED,
+        actor_ref="scheduler:canonical",
+        cause_ref="scheduler-command:research-15",
+    )
+    assert replayed == committed
+    assert probe.commits == 3
+    assert probe.rollbacks == 0
 
 
 @pytest.mark.parametrize(
@@ -146,6 +179,37 @@ def test_snapshot_rejects_malformed_numeric_task_fields(statement: str) -> None:
             scheduler_ref="scheduler:canonical",
             loaded_at=NOW,
         )
+
+
+def test_snapshot_read_commits_and_failed_read_rolls_back() -> None:
+    connection, store, task, _initial = _registered_store()
+    probe = _TransactionProbe(connection)
+    store._connection = cast(Any, probe)
+
+    snapshot = store.load_snapshot(
+        command_ref=task.command_ref,
+        scheduler_ref="scheduler:canonical",
+        loaded_at=NOW,
+    )
+    assert snapshot.durable_revision == 1
+    assert probe.commits == 1
+    assert probe.rollbacks == 0
+
+    connection.execute(
+        "UPDATE scheduler_tasks SET state_version = ? WHERE task_ref = ?",
+        ("invalid", task.task_ref),
+    )
+    with pytest.raises(
+        GitHubResearchLovePostgreSqlContinuationStoreError,
+        match="SQL doit être un entier",
+    ):
+        store.load_snapshot(
+            command_ref=task.command_ref,
+            scheduler_ref="scheduler:canonical",
+            loaded_at=NOW,
+        )
+    assert probe.commits == 1
+    assert probe.rollbacks == 1
 
 
 def test_factory_rejects_non_string_authority_reference() -> None:
