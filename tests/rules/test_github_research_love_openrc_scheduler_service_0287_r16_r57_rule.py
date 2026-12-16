@@ -61,6 +61,7 @@ def test_r16_r61_locks_scheduler_owned_love_cycle_boundaries() -> None:
     assert "async def handle(" in runtime
     assert "event: Event" in runtime
     assert "await self.run_tick(" in runtime
+    assert "reply.cancelled()" in runtime
     assert "SchedulerCanonicalBoundedCycle" in runtime
     assert "module:function" in tool
     assert "build_autonomous_scheduler" in tool
