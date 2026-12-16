@@ -5,7 +5,6 @@ import asyncio
 import json
 import math
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -96,6 +95,7 @@ class GitExchangeServerProcessor:
         work_dir: Path | None = None,
         request_timeout: float = 5.0,
         run_process: ProcessRunner = subprocess.run,
+        github_api_json: Callable[[str], Mapping[str, Any]] | None = None,
     ) -> None:
         self.scheduler = scheduler
         self.repository = repository
@@ -103,6 +103,7 @@ class GitExchangeServerProcessor:
         self.work_dir = work_dir
         self.request_timeout = request_timeout
         self.run_process = run_process
+        self.github_api_json = github_api_json
         self.observation_errors: list[str] = []
         self._issue_titles: dict[tuple[int, int], str] = {}
         self._issue_title_attempted: set[tuple[int, int]] = set()
@@ -199,16 +200,16 @@ class GitExchangeServerProcessor:
             issue_title = self._issue_titles[title_key]
         elif title_key not in self._issue_title_attempted:
             self._issue_title_attempted.add(title_key)
-            if shutil.which("gh"):
+            if self.github_api_json is not None:
                 try:
-                    result = await asyncio.to_thread(
-                        subprocess.run,
-                        ["gh", "api", f"repos/{self.repository}/issues/{issue}", "--jq", ".title"],
-                        text=True, capture_output=True, check=False, timeout=4.0,
+                    issue_value = await asyncio.to_thread(
+                        self.github_api_json,
+                        f"repos/{self.repository}/issues/{issue}",
                     )
-                    if result.returncode == 0:
-                        issue_title = result.stdout.strip()
-                except (OSError, subprocess.SubprocessError):
+                    title_value = issue_value.get("title")
+                    if isinstance(title_value, str):
+                        issue_title = title_value.strip()
+                except Exception:  # noqa: BLE001 - passive enrichment must not block exchange.
                     # The title enriches a passive visualization; it must not
                     # affect Scheduler operation or the Git exchange response.
                     issue_title = ""
