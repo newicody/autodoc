@@ -5,6 +5,7 @@ import pytest
 from context.local_process_component_0289 import LocalProcessComponent
 from contracts.event import Event, EventType
 from contracts.local_process import (
+    LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
     LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
     LocalProcessRequest,
 )
@@ -66,3 +67,27 @@ async def test_local_process_rejects_missing_trusted_execution_metadata() -> Non
 
     with pytest.raises(PermissionError, match="trusted caller execution metadata"):
         await component.on_cell_message(event)
+
+
+
+def test_local_process_builds_only_repository_scoped_rest_read_command() -> None:
+    component = LocalProcessComponent(repository="newicody/projects")
+    request = LocalProcessRequest(
+        operation=LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
+        endpoint="repos/newicody/projects/git/trees/master?recursive=1",
+    )
+
+    assert component._build_command(request) == [
+        "gh", "api", "repos/newicody/projects/git/trees/master?recursive=1",
+    ]
+
+
+def test_local_process_rejects_rest_read_outside_configured_repository() -> None:
+    component = LocalProcessComponent(repository="newicody/projects")
+    request = LocalProcessRequest(
+        operation=LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
+        endpoint="repos/another/repository/issues",
+    )
+
+    with pytest.raises(PermissionError, match="outside the configured repository"):
+        component._build_command(request)
