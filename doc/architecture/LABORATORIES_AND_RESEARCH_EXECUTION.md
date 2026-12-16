@@ -769,6 +769,18 @@ Scheduler demeure seul responsable de l'admission, de la priorité, du budget
 et de la décision d'annulation. Le composant enfant ne devient ni un
 ProcessManager ni un ordonnanceur.
 
+L'origine d'une demande imbriquée ne doit pas être acceptée comme un simple
+champ `requester_ref` fourni par l'appelant. Les scopes d'exécution existants
+portent déjà le `component_ref` et l'`execution_ref` actifs ;
+`current_execution_frame()` les expose sans installer de hook global. Le
+futur point d'entrée Scheduler devra dériver l'identité appelante de ce scope,
+la vérifier contre le Registry et la placer dans les métadonnées corrélées.
+Le composant enfant vérifiera alors que l'origine autorisée est bien
+`component:git-exchange`. Une requête sans scope actif ou provenant d'un autre
+composant sera refusée. Cette identité de contexte n'accorde pas à elle seule
+l'autorisation d'exécuter : le Scheduler conserve le contrôle de destination,
+de capacité et d'admission.
+
 La hiérarchie est une relation de composants, pas une hiérarchie de tâches :
 le cgroup est attaché au composant enfant et reste sous le plafond du parent.
 Les opérations et tentatives sont des corrélateurs transmis à l'exécution,
