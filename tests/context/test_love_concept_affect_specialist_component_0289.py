@@ -72,7 +72,7 @@ def _handle(
         uri=f"memfd://{handle_id}",
         content_schema=content_schema,
         size_bytes=len(content),
-        hash=hashlib.sha256(content).hexdigest(),
+        hash="sha256:" + hashlib.sha256(content).hexdigest(),
         producer="component-test-specialist",
         zone=zone,
         created_at="2026-12-16T00:00:00Z",
@@ -232,7 +232,7 @@ def test_component_rejects_study_text_digest_mismatch_and_releases_input() -> No
         LOVE_STUDY_TEXT_SCHEMA,
         "study-input",
     )
-    tampered_handle = replace(valid_handle, hash="0" * 64)
+    tampered_handle = replace(valid_handle, hash="sha256:" + "0" * 64)
     blocks = _DataBlocks(tampered_handle, text_bytes)
     component = LoveConceptAffectSpecialistComponent()
     component.bind_data_blocks_access(blocks)
