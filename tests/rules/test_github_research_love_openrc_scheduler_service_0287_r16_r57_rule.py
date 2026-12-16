@@ -13,7 +13,7 @@ ARCHITECTURE = ROOT / "doc/history/architecture/GITHUB_RESEARCH_LOVE_SCHEDULER_O
 RULE = ROOT / "doc/history/code-rules/0287_r16_r61_scheduler_owned_love_cycle_rule.md"
 
 
-def test_r16_r57_locks_openrc_process_and_single_scheduler_boundaries() -> None:
+def test_r16_r61_locks_scheduler_owned_love_cycle_boundaries() -> None:
     module = MODULE.read_text(encoding="utf-8")
     runtime = RUNTIME.read_text(encoding="utf-8")
     composition = COMPOSITION.read_text(encoding="utf-8")
