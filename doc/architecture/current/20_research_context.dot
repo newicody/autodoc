@@ -55,7 +55,7 @@ digraph Research {
   ResearchHandlers [label="Handlers recherche", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   ContextServices [label="Services contexte / spécialistes", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   AnalysisPersistence [label="Use-case SQL cellulaire\npréparation → inspection → écritures ordonnées → readback", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
-  SemanticProjection [label="Projection sémantique cellulaire cible\nOpenVINO/E5 + Qdrant / EventBus + memfd", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+  SemanticProjection [label="Projection sémantique cellulaire cible\nE5 dédiés par spécialiste + Qdrant\nEventBus + memfd", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   PostgreSQL [label="PostgreSQL Authority Component\nservice cellulaire autonome / SQL durable", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
   PostgreSqlCellClient [label="PostgreSqlCellClient\nopérations typées / réponse memfd", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
   Scheduler -> PostgreSqlCellClient [label="PostgreSqlCellClient(scheduler) / Scheduler.request_cell()"];
