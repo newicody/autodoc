@@ -203,7 +203,7 @@ def build_github_research_love_intake_bundle(
             "request_authoritative": True,
         },
     )
-    revision = ContextRevision(
+    ContextRevision(
         schema=CONTEXT_REVISION_SCHEMA,
         revision_ref=revision_ref,
         context_ref=context_ref,
