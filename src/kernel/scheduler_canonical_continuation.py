@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 from inspect import isawaitable
 import re
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Protocol
@@ -213,7 +213,7 @@ class SchedulerDurableContinuationStore(Protocol):
         command_ref: str,
         scheduler_ref: str,
         loaded_at: str,
-    ) -> SchedulerDurableGraphSnapshot: ...
+    ) -> SchedulerDurableGraphSnapshot | Awaitable[SchedulerDurableGraphSnapshot]: ...
 
     def commit_promotion(
         self,
@@ -223,7 +223,7 @@ class SchedulerDurableContinuationStore(Protocol):
         committed_at: str,
         actor_ref: str,
         cause_ref: str,
-    ) -> SchedulerDurableGraphSnapshot: ...
+    ) -> SchedulerDurableGraphSnapshot | Awaitable[SchedulerDurableGraphSnapshot]: ...
 
 
 class SchedulerReadyTaskStepRunner(Protocol):
