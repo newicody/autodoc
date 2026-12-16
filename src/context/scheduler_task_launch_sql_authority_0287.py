@@ -423,13 +423,24 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             handler_ref=handler_ref,
             committed_at=committed_at,
         )
-        replay = self._load_launch_commit(expected.transaction_ref)
-        if replay is not None:
-            if replay != expected:
-                raise SchedulerTaskLaunchSqlAuthorityError(
-                    "collision immuable du reçu de lancement"
-                )
-            return replay
+        try:
+            replay = self._load_launch_commit(expected.transaction_ref)
+            if replay is not None:
+                if replay != expected:
+                    raise SchedulerTaskLaunchSqlAuthorityError(
+                        "collision immuable du reçu de lancement"
+                    )
+                self._connection.commit()
+                return replay
+        except SchedulerTaskLaunchSqlAuthorityError:
+            self._rollback_quietly()
+            raise
+        except Exception as exc:  # noqa: BLE001 — lecture DB-API variable.
+            self._rollback_quietly()
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "lecture du reçu de lancement impossible "
+                f"({type(exc).__name__})"
+            ) from None
 
         try:
             self._lock_command_for_launch(
