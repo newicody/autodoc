@@ -2722,21 +2722,39 @@ L'objectif est de démontrer un parcours réel : demande GitHub → contexte dur
 
 ## 5.1 — Modèles de composants et factorisation
 
-**But :** réduire la complexité de développement, le nombre d'objets intermédiaires et les sérialisations, sans imposer un modèle universel à tous les composants.
+**But :** réduire le nombre d'objets intermédiaires, les conversions et les sérialisations répétées, sans imposer un modèle universel.
 
-1. Inventorier les composants existants et prévus, leur composition Scheduler B, leurs contrats, états, cycles de vie, entrées/sorties, capacités, dépendances, besoins de persistance et modes de transport.
-2. Identifier les familles qui partagent réellement une structure : composants de service/autorité, spécialistes, laboratoires/exécuteurs, collecteurs/observateurs, intégrations et processus délégués. Cette classification est issue du code et peut évoluer ; elle n'est pas une taxonomie forcée.
-3. Définir pour chaque famille un noyau commun minimal et ses extensions propres. Factoriser uniquement les champs, validations, codecs, événements, résultats et comportements réellement communs.
-4. Réduire les conversions successives : privilégier un contrat canonique typé et versionné, sérialisé à la frontière cellulaire, et des références DataHandle/memfd pour les contenus volumineux. Éviter les DTO, enveloppes et copies redondants.
-5. Garder des types distincts lorsque les sémantiques diffèrent : commande, capacité, état, résultat métier, artefact et observation ne deviennent pas un objet universel.
-6. Réutiliser Scheduler B, Registry, ComponentProxy, EventBus/CELL_MESSAGE et les accès DataHandle/memfd existants. Ne créer ni nouvelle base de composants, ni registre, bus, proxy, manager ou couche de sérialisation parallèle.
-7. Mesurer les gains : nombre d'objets et de conversions, taille des enveloppes, copies/allocation, complexité des contrats, lisibilité, testabilité et compatibilité ascendante. Migrer progressivement sans casser les contrats versionnés utiles.
+L'inventaire initial est consigné dans `doc/architecture/COMPONENT_MODEL_FACTORIZATION.md`. Il confirme que le socle technique est déjà présent : `Component`, `ComponentProxyBase`, `ComponentProxy`, `ComponentCellAccess`, `ComponentDataBlockAccess`, `Event`, `CellMessageResponse` et `DataHandle`. La factorisation doit donc viser les modèles métier et les répétitions réellement observées, pas créer une nouvelle couche technique.
 
-**État de départ :** la hiérarchie des composants est intégrée au Registry canonique ; LocalProcess est enfant de GitExchange. Le lot précédent de migration des lectures GitHub et de mise à jour du corps d'Issue a été validé par le mainteneur (Ruff et 53 tests ciblés). Les composants PostgreSQL, Qdrant, OpenVINO/E5, spécialistes et laboratoires ont des niveaux de maturité différents : l'inventaire doit distinguer code livré, raccord réel et capacité simplement déclarée.
+Familles observées, encore révisables :
+1. intégrations/adaptateurs de systèmes externes (GitExchange, LocalProcess) ;
+2. autorités de données/services d'infrastructure (PostgreSQL, puis Qdrant et OpenVINO/E5 une fois leur composition vérifiée) ;
+3. spécialistes ;
+4. laboratoires/exécuteurs scientifiques ;
+5. collecteurs/observateurs.
 
-**Sortie attendue :** carte des familles, noyaux communs et variations légitimes ; stratégie de sérialisation minimale ; première factorisation limitée, testée et mesurable.
+Les ressemblances ne suffisent pas à fusionner les sémantiques : GitExchange garde protocole, filiation, digests et append-only ; LocalProcess garde propriété OS, allowlist, timeouts, annulation et capture ; PostgreSQL reste autorité transactionnelle, Qdrant index reconstructible et OpenVINO/E5 moteur d'inférence/embedding ; les spécialistes gardent missions et résultats scientifiques distincts ; les collecteurs gardent leur nature passive.
 
-**Validation :** aucune abstraction universelle forcée, aucune perte sémantique, contrats versionnés préservés, diminution vérifiable des objets/conversions ou de la complexité.
+### Anticipation de 5.2 — contrats GitExchange / LocalProcess
+
+Le code actuel de GitExchange conserve encore un `run_process` injectable transmis au processor, watcher et reconciler. Une requête cellulaire vers LocalProcess existe déjà pour certaines opérations, mais la frontière de publication n'est pas terminée. `LocalProcessRequest` est aujourd'hui un contrat discriminé par opération avec plusieurs champs spécifiques et un mapping exposant aussi des champs nuls. LocalProcess borne les sorties, gère timeout/annulation et nettoie ses processus ; son stderr est lu mais n'est pas encore conservé dans le résultat métier, qui reste un mapping.
+
+La 5.2 ajoutera et fera évoluer les opérations typées de publication `server_context`, orientation Copilot, Issue résultat et artefacts. Il ne faut donc pas figer l'ancien `LocalProcessRequest` comme modèle générique ni factoriser les publishers sur cette forme transitoire. La 5.1 définit les invariants et les frontières ; la 5.2 fera évoluer les contrats de commande, résultat d'exécution et reçu métier avec les opérations effectivement migrées. Le résultat LocalProcess et le reçu GitExchange doivent rester deux sémantiques reliées par corrélation, pas un objet métier fusionné.
+
+### Réalisation
+
+1. Terminer l'inventaire des composants, contrats, états, cycles de vie, entrées/sorties, capacités, dépendances, persistance et transport.
+2. Choisir un candidat de factorisation partagé par au moins deux usages réels, avec même invariant et même sémantique ; mesurer le nombre d'objets, conversions, copies et sérialisations avant modification.
+3. Définir un noyau commun minimal par famille seulement si le code le justifie. Garder commande, capacité, état, résultat métier, artefact et observation distincts.
+4. Préférer un contrat canonique et des fonctions pures/helpers privés à une hiérarchie générique de composants. Garder une représentation canonique en mémoire et convertir seulement à la frontière requise.
+5. Réutiliser les mécanismes existants ; aucune nouvelle base de composants, aucun manager, registre, bus, proxy, transport, queue ou couche de sérialisation.
+6. Préserver schémas, provenance, corrélation, permissions, idempotence, validation et compatibilité utile. Les contenus lourds restent référencés par DataHandle/memfd.
+7. Réaliser une première factorisation limitée, tests de contrat/non-régression et comparaison avant/après.
+8. Faire une revue croisée avec les contrats réels issus de 5.2 avant de déclarer les modèles de famille stabilisés.
+
+**Sortie attendue :** inventaire et familles documentés, frontières communes et variations explicites, première factorisation mesurable et compatible avec les nouveaux contrats de 5.2.
+
+**Validation :** aucune abstraction universelle forcée ; aucune perte sémantique ; réduction démontrée des objets/conversions ou de la complexité ; tests ciblés ; revue explicite de compatibilité 5.2.
 
 ## 5.2 — GitExchange, LocalProcess et persistance durable
 
