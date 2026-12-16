@@ -88,6 +88,13 @@ def test_love_study_request_roundtrips_and_revalidates_authority() -> None:
 
     assert restored == request
 
+    legacy_mapping = request.to_mapping()
+    legacy_mapping.pop("requested_specialist_refs")
+    assert LoveStudyRequest.from_mapping(legacy_mapping).requested_specialist_refs == (
+        LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
+        LOVE_RELATIONAL_DYNAMICS_SPECIALIST_REF,
+    )
+
     tampered = request.to_mapping()
     tampered["global_synthesis_created"] = True
     with pytest.raises(LoveStudyContractError, match="global_synthesis_created"):
