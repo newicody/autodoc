@@ -74,28 +74,7 @@ class LocalProcessComponent(Component):
         if event.correlation_id in self._active_processes:
             raise ValueError("duplicate active local-process correlation id")
 
-        if request.operation == LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION:
-            command = [
-                "gh",
-                "api",
-                "graphql",
-                "-H",
-                "GraphQL-Features: sub_issues",
-                "-f",
-                "query=" + request.query,
-            ]
-            for key, value in request.variables.items():
-                if value is not None:
-                    command.extend(("-F", f"{key}={self._format_scalar(value)}"))
-        elif request.operation == LOCAL_PROCESS_GITHUB_API_READ_OPERATION:
-            if self.repository is None:
-                raise LocalProcessContractError("GitHub REST reads require a configured repository")
-            expected_prefix = f"repos/{self.repository}/"
-            if request.endpoint is None or not request.endpoint.startswith(expected_prefix):
-                raise PermissionError("GitHub REST endpoint is outside the configured repository")
-            command = ["gh", "api", request.endpoint]
-        else:
-            raise LocalProcessContractError("unsupported local-process operation")
+        command = self._build_command(request)
 
         environment = self._github_environment()
         if event.request is None or event.request.reply is None:
@@ -211,6 +190,30 @@ class LocalProcessComponent(Component):
             "process_started_during_initialize": False,
             "cgroup_placement_verified": False,
         }
+
+    def _build_command(self, request: LocalProcessRequest) -> list[str]:
+        if request.operation == LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION:
+            command = [
+                "gh", "api", "graphql",
+                "-H", "GraphQL-Features: sub_issues",
+                "-f", "query=" + request.query,
+            ]
+            for key, value in request.variables.items():
+                if value is not None:
+                    command.extend(("-F", f"{key}={self._format_scalar(value)}"))
+            return command
+        if request.operation == LOCAL_PROCESS_GITHUB_API_READ_OPERATION:
+            if self.repository is None:
+                raise LocalProcessContractError(
+                    "GitHub REST reads require a configured repository"
+                )
+            expected_prefix = f"repos/{self.repository}/"
+            if request.endpoint is None or not request.endpoint.startswith(expected_prefix):
+                raise PermissionError(
+                    "GitHub REST endpoint is outside the configured repository"
+                )
+            return ["gh", "api", request.endpoint]
+        raise LocalProcessContractError("unsupported local-process operation")
 
     @staticmethod
     def _format_scalar(value: str | float | bool) -> str:
