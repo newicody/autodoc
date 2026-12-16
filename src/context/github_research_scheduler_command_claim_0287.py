@@ -14,6 +14,10 @@ from context.github_research_scheduler_command_sql_authority_0287 import (
     SchedulerCommandSqlClaim,
 )
 
+from context.github_research_scheduler_command_sql_authority_0287 import (
+    SchedulerCommandSqlClaim,
+)
+
 CANONICAL_SCHEDULER_CLAIM_RESULT_SCHEMA = (
     "missipy.github.research_canonical_scheduler_claim_result.v1"
 )
@@ -31,7 +35,21 @@ class RunningSchedulerView(Protocol):
 
 @runtime_checkable
 class SchedulerCommandClaimStore(Protocol):
-    def claim_or_resume_active(
+    """Synchronous SQL authority owned by the PostgreSQL component."""
+
+    def claim_next_pending(
+        self,
+        *,
+        scheduler_ref: str,
+        claimed_at: str,
+    ) -> SchedulerCommandSqlClaim | None: ...
+
+
+@runtime_checkable
+class SchedulerCommandClaimCellClient(Protocol):
+    """Async CELL_MESSAGE surface used by the running Scheduler runtime."""
+
+    async def claim_or_resume_active(
         self,
         *,
         scheduler_ref: str,
