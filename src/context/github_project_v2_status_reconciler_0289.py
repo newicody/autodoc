@@ -81,6 +81,8 @@ class GitHubProjectV2StatusReconciler:
         scheduler: Any,
         resolve_issue_root: Callable[[int], tuple[int, tuple[int, ...]]],
         graphql_query: Callable[[str, Mapping[str, object]], Mapping[str, Any]],
+        github_api_json: Callable[[str], Mapping[str, Any]] | None = None,
+        github_issue_body_update: Callable[[int, str], Mapping[str, Any]] | None = None,
         run_process: Callable[..., Any] = subprocess.run,
     ) -> None:
         if not repository.strip() or "/" not in repository:
@@ -97,6 +99,8 @@ class GitHubProjectV2StatusReconciler:
         self.scheduler = scheduler
         self.resolve_issue_root = resolve_issue_root
         self.graphql_query = graphql_query
+        self.github_api_json = github_api_json
+        self.github_issue_body_update = github_issue_body_update
         self.run_process = run_process
         self.last_receipt: Mapping[str, object] | None = None
 
@@ -342,6 +346,13 @@ class GitHubProjectV2StatusReconciler:
         raise RuntimeError("GitHub ProjectV2 exceeds the 100-page polling bound")
 
     def _read_issue(self, repository: str, issue_number: int) -> Mapping[str, object]:
+        if repository != self.repository:
+            raise ValueError("Issue read repository differs from the configured repository")
+        if self.github_api_json is not None:
+            value = self.github_api_json(f"repos/{repository}/issues/{issue_number}")
+            if not isinstance(value, Mapping):
+                raise TypeError("GitHub Issue activity response must be an object")
+            return value
         result = self.run_process(
             ["gh", "api", f"repos/{repository}/issues/{issue_number}"],
             text=True, capture_output=True, check=False, timeout=10,
@@ -356,6 +367,13 @@ class GitHubProjectV2StatusReconciler:
     def _update_issue(
         self, repository: str, issue_number: int, body: str,
     ) -> Mapping[str, object]:
+        if repository != self.repository:
+            raise ValueError("Issue update repository differs from the configured repository")
+        if self.github_issue_body_update is not None:
+            value = self.github_issue_body_update(issue_number, body)
+            if not isinstance(value, Mapping):
+                raise TypeError("GitHub Issue update response must be an object")
+            return value
         result = self.run_process(
             [
                 "gh", "api", "--method", "PATCH",
