@@ -107,7 +107,7 @@ def build_autonomous_scheduler(
             project_v2_id=git_exchange_project_v2_id,
             project_v2_status_field_id=git_exchange_project_v2_status_field_id,
         ))
-        components.append(LocalProcessComponent())
+        components.append(LocalProcessComponent(repository=git_exchange_repository))
     for component in components:
         proxy = ComponentProxy(component, scheduler)
         if proxy.name == "component:local-process":
