@@ -409,3 +409,48 @@ de stockage n'est justifiée à ce stade. Si l'écriture du contrat d'entrée
 est absente, elle doit s'appuyer sur les objets/révisions/artefacts génériques
 existants. Le graphe Scheduler reste l'autorité d'exécution ; il ne devient
 pas le stockage du contrat métier.
+
+
+### Fabrique du fournisseur de première visite : frontière vérifiée
+
+La composition installée ne construit pas elle-même les données de la
+première visite. Le chemin exact est :
+
+1. La fabrique explicitement configurée par
+   `AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_DURABLE_COMPONENT_FACTORY`
+   retourne un bundle `GitHubResearchLoveExternallyManagedDurableComponents`.
+2. Ce bundle contient le `first_visit_input_provider`.
+3. La composition OpenRC transmet ce fournisseur au bootstrap des handlers
+   du Scheduler B.
+4. `GitHubResearchLovePrepareFirstVisitHandler` appelle
+   `load(command, execution_context)`, valide le work package retourné,
+   puis construit la surface de visite.
+
+Le protocole du fournisseur ne décrit que la méthode `load()` et le type
+`GitHubResearchLoveFirstVisitInput`. Il ne porte aucun contrat attestant
+que les entrées sont relues depuis PostgreSQL ou que les références, digests,
+droits et versions ont été vérifiés. Les tests de composition actuellement
+présents injectent des fournisseurs factices ; ils ne constituent pas une
+preuve de la fabrique déployée.
+
+La référence `module:function` de la fabrique est fournie par la
+configuration d'installation. Son implémentation effective n'a pas été
+retrouvée dans les sources du dépôt examinées. Il faut donc retrouver cette
+configuration et son module sur l'installation avant de modifier le chemin
+vivant. Ne pas remplacer cette inconnue par un résolveur mémoire ou un
+provider de démonstration.
+
+La cible reste un unique fournisseur injecté dans le bundle existant. Il
+réutilise les ports et connexions déjà possédés par la fondation pour la
+persistance/relecture générique, puis le composant demandeur utilise
+`PostgreSqlCellClient` via `ComponentCellAccess` pour la lecture cellulaire.
+Il vérifie le contenu et l'autorisation avant de transmettre les contrats
+légers au spécialiste par CELL_MESSAGE et le corps par DataHandle/memfd.
+Aucun client SQL, connexion, résolveur ou appel de méthode métier n'est
+transmis entre spécialistes et laboratoires.
+
+Tant que le module de fabrique installé n'est pas identifié et audité, le
+statut reste `provider_implementation_unverified` et
+`live_specialist_dispatch=not_migrated`. Les tests des interfaces seules ne
+permettent pas de relever ce statut.
+
