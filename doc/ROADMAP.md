@@ -2713,6 +2713,42 @@ Les fondations Scheduler B/EventBus/proxies, PostgreSQL cellulaire, hiérarchie 
 
 Sortie attendue : matrice des raccords existants, migrés et restant à migrer, avec tests associés.
 
+### Résultat de l'audit runtime — premier raccord spécialiste
+
+Le patron concret de composant autonome est
+`LovePostgreSqlAuthorityComponent` : il implémente `Component`, est hébergé
+par `ComponentProxy`, reçoit `ComponentDataBlockAccess` et traite les
+`CELL_MESSAGE` avec `CellMessageResponse`. Le test
+`tests/context/test_love_postgresql_authority_component_0287.py` confirme
+l'enregistrement par le constructeur Scheduler B. Il faut reprendre ce patron,
+pas créer une classe proxy ou un transport parallèle.
+
+L'audit du chemin Love R10/R11 révèle cependant une frontière encore à migrer :
+`NativeLoveLaboratoryVisitRequestHandler.handle()` appelle directement
+`execute_native_love_laboratory_visit()`, qui exécute
+`NativeLoveLaboratoryProvider.execute()`. Ce provider résout localement
+`LoveStudyRequest` et `SpecialistTaskRequest` via
+`LoveLaboratoryInputResolver`, puis appelle la logique métier du spécialiste.
+Le chemin utilise bien le Scheduler existant pour l'admission de la visite,
+mais il ne constitue pas encore une consultation cellulaire d'un composant
+Spécialiste autonome.
+
+La prochaine tranche 5.0/5.1 doit donc extraire la capacité spécialiste sans
+réécrire son algorithme, l'enregistrer comme composant dans Scheduler B et
+remplacer l'invocation directe par une demande CELL_MESSAGE adressée et
+corrélée. Les références et le contrôle restent dans l'enveloppe ; le texte,
+les pièces et les résultats volumineux transitent par DataHandle/memfd. La
+lecture, la duplication, le transfert et la libération doivent reprendre
+`ComponentDataBlockAccess`, `ComponentProxyBase`,
+`CellMessageMemfdConsumer` et, seulement pour le vrai transfert
+interprocessus, `MemfdFdTransport`. Le résolveur mémoire de test ne doit pas
+devenir le chemin installé : les entrées doivent être réhydratées depuis les
+autorités SQL via leurs interfaces cellulaires.
+
+Code Rules : revue effectuée, aucune mise à jour requise. Les règles actuelles
+couvrent déjà ces frontières ; le code doit s'y conformer. Aucun nouveau
+paquet externe n'est nécessaire.
+
 ### Résultat de l'audit initial — modèle Laboratoire/Spécialiste
 
 Le modèle de référence est maintenant documenté dans
