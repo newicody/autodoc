@@ -2988,3 +2988,40 @@ La représentation canonique du digest memfd est
 `sha256:<64 caractères hexadécimaux>`, conformément à
 `MemfdDataBlock`. Le contrôle du composant spécialiste et sa fixture
 utilisent désormais ce format complet.
+
+
+### Précision de l'audit — persistance des entrées métier et tâches Scheduler
+
+L'inspection du store
+`github_research_love_postgresql_continuation_store_0287.py` confirme
+qu'il relit les graphes et les `SchedulerTask` depuis les tables
+`scheduler_tasks`, `scheduler_task_graph_members` et leurs tables de
+dépendances, de références de contexte et de preuves. Le contrat relu contient
+notamment `task_ref`, `task_kind_ref`, `capability_ref`, état, tentatives,
+dépendances, `context_refs` et `evidence_refs`. Ce stockage ne reconstruit
+pas le contrat métier `SpecialistTaskRequest` : une référence de tâche du
+Scheduler ne suffit donc pas à fabriquer ce contrat.
+
+L'opération cellulaire PostgreSQL expose les objets, révisions, bundles,
+descripteurs et contenus d'artefacts. Le dispatch actuellement inspecté ne
+déclare aucune opération de lecture d'un `SpecialistTaskRequest` typé. Le
+writer `github_research_love_sql_persistence_0287.py` reçoit les résultats
+des deux spécialistes et persiste leurs objets/artefacts d'analyse et leur
+révision ; il ne constitue pas un writer de la demande d'étude initiale ni du
+contrat de tâche d'entrée.
+
+**Décision :** conserver les tables de tâches Scheduler et l'autorité de
+contexte existantes. Avant de coder le demandeur, identifier la représentation
+d'entrée déjà créée par le flux Git Exchange/Copilot et ses références
+contextuelles exactes. Si la demande ou le binding métier n'est actuellement
+pas persisté, le constater comme un manque fonctionnel et proposer son
+raccord dans le modèle de contexte existant, après examen des producteurs ;
+ne pas créer une table parallèle ni déduire le contrat métier des seules
+colonnes de `scheduler_tasks`.
+
+Le composant spécialiste reste un consommateur de contrats réhydratés. La
+réhydratation doit être effectuée par un composant autorisé via
+`PostgreSqlCellClient` et `ComponentCellAccess`, puis transmise par
+CELL_MESSAGE et DataHandle/memfd. La politique de permission doit être
+vérifiée dans le runtime cellulaire avant le dispatch ; un nom d'opération
+allowlisté ne constitue pas, à lui seul, une autorisation métier.
