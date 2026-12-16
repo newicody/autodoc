@@ -1,7 +1,7 @@
 # Règle 0287 r16 r60 — liaison des composants OpenRC
 
-1. Recevoir le Scheduler B déjà construit par le lanceur canonique ; ne jamais
-   en construire un autre.
+1. Scheduler B est le Scheduler canonique unique du processus. Recevoir
+   cette instance déjà construite par le lanceur ; ne jamais en construire une autre.
 2. Ouvrir exactement une fondation installée r16-r59 autour de ce Scheduler.
 3. Vérifier que le Scheduler de la fondation est l'objet injecté et que son
    Dispatcher/EventBus restent ceux du noyau canonique.
