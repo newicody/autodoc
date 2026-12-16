@@ -6,18 +6,25 @@ Les capacités présentes couvrent l'ingestion et la revue de sources, la mémoi
 
 Les laboratoires sont des cadres d'exécution spécialisés, pas des orchestrateurs. Ils réutilisent le Scheduler canonique, les contrats de visite et de transfert, les handlers et les providers explicitement composés. Aucun laboratoire ne crée son propre Scheduler, queue, EventBus, Dispatcher ou registre. Voir [Laboratoires spécialisés et exécution des recherches](LABORATORIES_AND_RESEARCH_EXECUTION.md).
 
-## Cadrage Copilot et itérations
+## Cadrage Copilot, SDF et itérations
 
-Le flux courant est asynchrone et versionné dans le dépôt `newicody/projects` :
+Le flux d'entrée reste asynchrone et versionné dans le dépôt `newicody/projects` :
 
 1. Copilot publie `copilot-initial.json` dans le cycle Git de l'Issue initiale.
 2. Le serveur collecte les contextes via le Scheduler, puis publie son évaluation comme Issue enfant dans le ProjectV2 `newicody/projects` n° 3. Il ne publie pas `server-response.json`.
 3. Le workflow Copilot lit l'Issue résultat et l'artefact initial, puis publie `copilot-server-plan.json` dans le même cycle.
 4. Le watcher valide l'identité, le digest et la filiation, puis remet le plan à `GitExchangeServerPlanArtifactReceiver`.
-5. Le récepteur soumet une demande consultative au Scheduler. Cela ne crée pas à lui seul une commande de recherche durable ni une exécution.
+5. Le récepteur soumet une demande consultative. Le plan Copilot reste une proposition non fiable ; sa réception ne crée pas à elle seule une commande durable ni une exécution.
+6. Le SDF reçoit cette proposition et le contexte serveur au début du nouveau processus de recherche. Il consulte, si nécessaire, les laboratoires et spécialistes, recueille des évaluations et preuves, explore des variantes de façon récursive mais bornée, puis produit un plan consolidé.
+7. Le résultat SDF retourne dans le chemin normal de contrôle de politique, d'autorisation et de commande durable. Scheduler B décide seul de l'admission et de l'exécution.
 
-Le plan Copilot est une proposition non fiable. Le Scheduler reste l'autorité d'admission, de politique, de priorité, de lancement et de reprise. Le raccordement du callback du watcher et du handler métier qui transforme le plan en commande durable doit être vérifié dans la composition installée.
+Le SDF est un ResearchScientist portable sans laboratoire propriétaire. Il ne devient pas un composant d'orchestration : ses consultations passent par les contrats cellulaires et les capacités existantes ; ses plans sont des propositions. Il n'est sollicité qu'au cadrage initial, pas à chaque itération de résultats.
 
+Les évaluations du SDF conservent séparément leurs dimensions (faisabilité, validité scientifique, pertinence, ressources, coût/durée, risques, confiance), leurs méthodes, sources, dates, preuves et incertitudes. Les avis d'un modèle d'IA, d'un spécialiste qualifié et d'un laboratoire ayant exécuté une mesure ne sont pas interchangeables. Le SDF peut comparer plusieurs variantes sans réduire ces informations à un score opaque.
+
+L'exploration récursive du SDF avant admission est distincte de la boucle probabiliste de recherche. Après le démarrage, les résultats et preuves alimentent ResearchProbabilityAssessment ; ResearchPortfolioPolicy propose des ajustements bornés et le SchedulerTaskAdmissionPlanner conserve l'autorité d'admission, de réservation et de lancement. Cette boucle de recherche adaptative ne dépend pas de la présence permanente du SDF.
+
+Copilot et SDF conseillent ; les politiques contrôlent ; Scheduler B décide. Le raccordement runtime de la réception Copilot, de la consultation SDF et de la production de commande durable doit être validé dans la composition installée avant d'être considéré comme opérationnel.
 ## Recherches durables et laboratoires
 
 Une commande durable est décomposée en graphe de tâches typées. Le Scheduler vérifie les dépendances, budgets et ressources, crée les tentatives, instancie les handlers depuis les bindings explicites, exécute les capacités bornées puis persiste les issues dans PostgreSQL. Qdrant demeure une projection/rappel reconstructible. Les laboratoires exécutent les capacités métier derrière les handlers ; ils ne choisissent ni la tâche suivante ni les politiques de reprise.
