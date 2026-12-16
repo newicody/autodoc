@@ -201,6 +201,7 @@ def test_missing_durable_factory_fails_closed(monkeypatch) -> None:
     ):
         module.build_github_research_love_externally_managed_installed_components(
             settings=_settings(),
+            scheduler=scheduler,
             environment={},
         )
 
