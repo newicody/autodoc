@@ -1,14 +1,14 @@
-"""Compose the durable OpenRC components around the shared SQL boundary.
+"""Compose durable Love ports around one installed PostgreSQL cell client.
 
-The PostgreSQL observation store is built by the r16-r62 boundary on the
-connection already owned by the installed foundation.  The r16-r64 execution
-core builds durable continuation on that same port and binds the ready-task
-runner to the launch and completion transactions already owned by the
-foundation.  The explicit r16-r63 factory then supplies the four typed handler
-input providers around those imposed execution objects.
+The observation-only adapter reuses the foundation's PostgreSQL connection.
+Scheduler command/continuation/launch/closure operations use the existing
+PostgreSqlCellClient through CELL_MESSAGE. The external factory receives that
+client plus explicit Scheduler, Qdrant and OpenVINO ports; it never receives
+the raw foundation or PostgreSQL adapter. The step runner uses the same cell
+client for graph, launch and terminal commits.
 
-This module opens no backend and owns no process.  It verifies exact object
-reuse and returns the r16-r61 typed durable component bundle.
+This module opens no backend and owns no process. It verifies exact client and
+runner reuse and returns the typed durable component bundle.
 """
 
 from __future__ import annotations
@@ -171,7 +171,7 @@ def build_github_research_love_externally_managed_durable_components(
     config_path: str | os.PathLike[str] | None = None,
     environment: Mapping[str, str] | None = None,
 ) -> GitHubResearchLoveExternallyManagedDurableComponents:
-    """Build seven durable ports around the shared r16-r64 SQL core."""
+    """Build durable ports around the installed PostgreSQL cell client."""
 
     if not isinstance(settings, InstalledRuntimeFactorySettings):
         raise TypeError("settings doit être InstalledRuntimeFactorySettings")
