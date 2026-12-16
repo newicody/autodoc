@@ -83,7 +83,7 @@ class GitHubProjectV2StatusReconciler:
         graphql_query: Callable[[str, Mapping[str, object]], Mapping[str, Any]],
         github_api_json: Callable[[str], Mapping[str, Any]] | None = None,
         github_issue_body_update: Callable[[int, str], Mapping[str, Any]] | None = None,
-        run_process: Callable[..., Any] = subprocess.run,
+        run_process: Callable[..., Any] | None = None,
     ) -> None:
         if not repository.strip() or "/" not in repository:
             raise ValueError("repository must use owner/name form")
@@ -353,6 +353,10 @@ class GitHubProjectV2StatusReconciler:
             if not isinstance(value, Mapping):
                 raise TypeError("GitHub Issue activity response must be an object")
             return value
+        if self.run_process is None:
+            raise RuntimeError(
+                "GitHub Issue cellular read is unavailable and no isolated process runner was supplied"
+            )
         result = self.run_process(
             ["gh", "api", f"repos/{repository}/issues/{issue_number}"],
             text=True, capture_output=True, check=False, timeout=10,
@@ -374,6 +378,10 @@ class GitHubProjectV2StatusReconciler:
             if not isinstance(value, Mapping):
                 raise TypeError("GitHub Issue update response must be an object")
             return value
+        if self.run_process is None:
+            raise RuntimeError(
+                "GitHub Issue cellular update is unavailable and no isolated process runner was supplied"
+            )
         result = self.run_process(
             [
                 "gh", "api", "--method", "PATCH",
