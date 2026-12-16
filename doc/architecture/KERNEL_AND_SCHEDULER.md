@@ -154,3 +154,31 @@ le composant enfant exécute et possède le processus. Les restrictions du paren
 se propagent à l'enfant. La compatibilité des composants existants, le
 raccordement effectif des cgroups et le nettoyage des processus externes
 restent à auditer et à démontrer.
+
+## Observation du runtime Python : capacité future, instrumentation inactive
+
+L'observation eBPF de KernelTelemetry porte sur les processus, PID/PPID et
+événements du noyau. Elle ne permet pas de reconstruire les objets Python,
+leurs références ou leurs mutations.
+
+Le dépôt contient déjà un mécanisme distinct et opt-in de scopes d'exécution
+et d'observations Python (ExecutionRecorder, execution_scope,
+ObservableObject et descripteurs observables). Il ne repose pas sur un hook
+global permanent. Sa présence dans le code ne signifie pas que le traçage
+général des objets est activé : seules les zones explicitement instrumentées
+et exécutées dans un scope peuvent produire ces observations.
+
+**Décision actuelle : ne pas étendre ni activer le traçage fin des objets.**
+Il est prévu comme capacité future, après définition de son périmètre, de ses
+budgets, de sa rétention et de ses règles de confidentialité. Il devra être
+sélectif par composant et corrélé aux références d'exécution et, lorsque
+disponibles, aux task/attempt/process refs. Les identifiants Python dérivés
+d'une adresse mémoire ne seront jamais considérés comme des identifiants
+durables. Aucune valeur d'objet ne sera capturée implicitement.
+
+Ce mécanisme futur restera distinct de KernelTelemetry : l'eBPF observe la
+filiation des processus ; l'instrumentation Python observe éventuellement des
+événements applicatifs sélectionnés. Les deux pourront partager des
+références de corrélation, sans fusionner leurs responsabilités ni publier
+chaque événement brut sur EventBus.
+
