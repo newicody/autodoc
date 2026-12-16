@@ -50,6 +50,11 @@ Les chemins de rejeu des transactions de lancement et de clôture ferment
 invalide provoque un rollback avant retour d'erreur. Cela évite de laisser la
 connexion partagée en transaction ouverte entre deux opérations cellulaires.
 
+Le port de continuation du cycle n'expose que les deux opérations réellement
+consommées : load_snapshot et commit_promotion. put_initial_graph reste une
+opération du store PostgreSQL d'initialisation et n'est pas artificiellement
+imposée au client cellulaire du runtime.
+
 La fondation construit le store de continuation sur le port PostgreSQL partagé
 et l'attache au binding du composant. La fabrique de binding installée conserve
 le store SQL brut dans ce binding et retourne la même instance
