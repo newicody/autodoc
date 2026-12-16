@@ -81,6 +81,16 @@ class _Scheduler(SchedulerContract):
     async def shutdown(self) -> None:
         self.shutdown_called = True
 
+    async def request_cell(
+        self,
+        destination: str,
+        payload: dict[str, object],
+        *,
+        timeout: float = 5.0,
+        metadata: dict[str, object] | None = None,
+    ) -> dict[str, object]:
+        raise NotImplementedError
+
 
 def _fixture(
     text: str = (
