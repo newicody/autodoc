@@ -428,3 +428,35 @@ async def test_permanent_orientation_rejection_is_quarantined_and_does_not_block
     assert attempts == 1
     assert len(errors) == 1
     assert isinstance(errors[0], GitExchangeArtifactRejectedError)
+
+@pytest.mark.asyncio
+async def test_invalid_orientation_candidate_is_quarantined_and_does_not_repeat():
+    path = (
+        "autodoc/exchange-candidates/copilot-orientation/issues/79/"
+        "cycles/1/sources/79/candidate.json"
+    )
+    errors = []
+    callbacks = []
+
+    watcher = GitExchangeArtifactWatcher(
+        repository="newicody/projects",
+        branch="master",
+        on_initial_artifact=lambda item: _append([], item),
+        on_copilot_orientation_candidate=lambda item: _append(callbacks, item),
+        run_process=_runner([], {}),
+        on_error=errors.append,
+    )
+    watcher._tree_snapshot = lambda: ("c" * 40, {path})  # type: ignore[method-assign]
+
+    def reject(_path):
+        raise GitExchangeArtifactRejectedError(
+            "orientation candidate failed permanent schema validation"
+        )
+
+    watcher._read_orientation_candidate = reject  # type: ignore[method-assign]
+
+    assert await watcher.scan_once() == 0
+    assert await watcher.scan_once() == 0
+    assert callbacks == []
+    assert len(errors) == 1
+    assert isinstance(errors[0], GitExchangeArtifactRejectedError)
