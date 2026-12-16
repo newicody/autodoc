@@ -2680,3 +2680,119 @@ Tout raccord inter-composants, notamment spécialiste → PostgreSQL, spécialis
 Les appels directs de méthodes ou l'injection d'un exécuteur d'un composant dans un autre ne constituent pas un raccord runtime valide. En particulier, les bindings contrôlés Qdrant 0283 et les cas d'usage 0262/0263 réutilisent actuellement un exécuteur injecté localement : ils ne démontrent pas le chemin cellulaire. La prochaine étape doit auditer et adapter ces frontières au moyen de ComponentCellAccess, ComponentProxyBase et des contrats DataHandle/memfd existants, sans créer de bus, proxy, gestionnaire ou Scheduler supplémentaire.
 
 Le cycle de vie des descripteurs (propriété, duplication, corrélation, ACK, libération, erreur et annulation) fait partie du contrat et des tests. Le Scheduler B reste l'unique autorité d'admission et d'exécution ; il ne remplace jamais le transport de données.
+
+# Plan directeur de clôture du point 5 — câblage complet des spécialistes et de la recherche
+
+Ce plan remplace l'ordre d'intégration antérieur du point 5. Il conserve les lots 5.1 à 5.6, mais place l'audit des frontières cellulaires en préalable et organise les développements par flux fonctionnels complets. L'objectif est de terminer un cycle réel de recherche sur le Scheduler B canonique, et non de juxtaposer des contrats, des adapters et des probes indépendants.
+
+## Architecture verrouillée
+
+- Scheduler B (build_autonomous_scheduler / OpenRC) est l'unique autorité d'admission, de réservation, de lancement, de continuation, d'annulation et de clôture.
+- EventBus/CELL_MESSAGE transporte commandes, événements, destinataires, références, corrélations, métadonnées de contrôle et ACK.
+- memfd/DataHandle transporte contenus, blocs volumineux, vecteurs et artefacts. Les deux transports sont combinés lorsque le flux a besoin de contrôle et de données.
+- Un transfert memfd hors EventBus est permis uniquement via un canal explicite, autorisé et corrélé, en réutilisant le transport de descripteurs existant.
+- Aucun appel direct de méthode ni injection d'un exécuteur d'un composant dans un autre ne constitue un raccord runtime valide.
+- PostgreSQL est l'autorité durable des contenus, relations, versions, preuves, expériences, états et reçus. Qdrant est une projection vectorielle reconstructible et un moteur de rappel ; il ne valide aucune connaissance.
+- Chaque spécialiste possède plusieurs profils E5 indépendants. Les espaces vectoriels incompatibles restent isolés, même si leur dimension est identique.
+- E5/OpenVINO Runtime (embedding) et OpenVINO GenAI (génération) sont deux capacités distinctes. Aucun backend n'est déclaré actif sans preuve de composition et d'exécution réelles.
+- Les spécialistes et laboratoires ne s'appellent jamais directement. Toute consultation inter-composants est adressée et corrélée par les mécanismes cellulaires.
+- Aucune nouvelle couche parallèle de Scheduler, bus, queue, registry, manager, stockage ou identité ne sera créée.
+
+## État acquis à préserver
+
+Les fondations Scheduler B/EventBus/proxies, PostgreSQL cellulaire, hiérarchie projet-campagne-expérience, scientifique portable, qualification contextualisée et résolution du contexte scientifique au lancement existent déjà à différents niveaux d'intégration. Le moteur et les contrats SDF sont livrés, mais son gateway runtime et les consultations réelles restent à raccorder. Les deux spécialistes Love présents utilisent encore un backend lexical local : ils ne constituent pas une preuve d'inférence OpenVINO/LLM. Les contrats de profils E5 multi-profils sont livrés ; le routage runtime ne l'est pas. Les adapters, cas d'usage et bindings Qdrant existent, mais les chemins injectés 0262/0263/0283 ne prouvent pas le raccord cellulaire complet. La composition réelle des laboratoires et des backends d'inférence doit être vérifiée avant toute déclaration de disponibilité.
+
+## 5.0 — Audit des raccords et migration des frontières
+
+1. Inventorier tous les appels directs, ports authority_store, runtime_ports, exécuteurs injectés et appels entre composants encore utilisés.
+2. Pour chaque échange, désigner le composant propriétaire, le destinataire, le contrat, le plan de contrôle, le plan de données et la corrélation.
+3. Réutiliser ComponentCellAccess, ComponentProxyBase, EventBus, DataHandle, memfd_data_block et memfd_fd_transport.
+4. Définir les règles de propriété, duplication, transfert, ACK, libération, erreur et annulation des descripteurs.
+5. Distinguer strictement tests locaux/readiness, adapters disponibles, composition configurée et exécution réelle.
+6. Mettre à jour Code Rules, documentation et diagrammes ; aucune nouvelle infrastructure parallèle.
+
+Sortie attendue : matrice des raccords existants, migrés et restant à migrer, avec tests associés.
+
+## 5.1 — Modèle commun des spécialistes et intégration du SDF
+
+1. Conserver ResearchScientist comme identité portable, indépendante des laboratoires, avec aptitudes, expériences, connaissances, preuves et qualifications contextualisées.
+2. Raccorder SDFResearchGateway à des consultations cellulaires réelles via EventBus et DataHandle/memfd.
+3. Permettre au SDF de consulter spécialistes et laboratoires autorisés sans appel direct et sans devenir un superviseur permanent.
+4. Persister dans PostgreSQL hypothèses, variantes bornées, consultations, évaluations multidimensionnelles, incertitudes et options Pareto.
+5. Retourner une proposition consultative ; seul le Scheduler décide de l'admission et de l'exécution.
+
+Sortie attendue : une demande traverse Scheduler B, le SDF consulte au moins un composant autorisé, persiste son résultat et retourne une proposition traçable sans pouvoir lancer de tâche.
+
+## 5.2 — Entrée Git Exchange et admission des demandes
+
+1. Récupérer demande, projet, objectifs, contexte serveur et filiation depuis Git Exchange.
+2. Transformer la demande en objectif scientifique structuré et demander une proposition au SDF.
+3. Construire un graphe de recherche avec dépendances, contraintes, budgets et critères de sortie.
+4. Soumettre ce graphe au Scheduler B pour admission, réservation et lancement.
+5. Maintenir les propositions Copilot/SDF en proposal_only=true et execution_authorized=false jusqu'à décision du Scheduler.
+
+Sortie attendue : chaque demande produit un graphe admis ou refusé, avec motifs, références et historique SQL ; une proposition reçue ne lance jamais une tâche à elle seule.
+
+## 5.3 — Graphe, affectation et cycle de vie des tâches
+
+1. Terminer la projection canonique specialist-task → scheduler-task, sans heuristique sur context_refs.
+2. Sélectionner spécialiste et laboratoire selon aptitudes, expériences, qualifications contextualisées, disponibilité, droits et ressources.
+3. Vérifier prérequis et budgets, réserver et lancer transactionnellement.
+4. Persister tentatives, résultats, erreurs, délais, annulations, clôtures et libérations.
+5. Assurer reprise idempotente après interruption ; le Scheduler B demeure l'unique autorité runtime.
+
+Sortie attendue : un graphe complet exécuté par Scheduler B avec traçabilité durable de chaque tentative et de chaque décision.
+
+## 5.4 — Laboratoires et outils d'exécution
+
+1. Décrire capacités, versions, prérequis et disponibilité par les contrats cellulaires existants.
+2. Recevoir tâches et entrées via EventBus + DataHandle/memfd.
+3. Retourner résultats, artefacts et observations par les mêmes mécanismes.
+4. Corréler chaque échange à la tâche, tentative, laboratoire et décision Scheduler.
+5. Tester ACK, annulation, expiration, nettoyage, libération et checkpoints/reprises lorsque le backend les supporte.
+6. Configurer et prouver chaque backend réel avant de déclarer un laboratoire opérationnel.
+
+Sortie attendue : une tâche admise est réellement exécutée par un laboratoire configuré et son résultat revient au Scheduler par le transport cellulaire.
+
+## 5.5 — Inférence, profils E5 indépendants et cycle PostgreSQL/Qdrant
+
+### Inférence
+Séparer le profil d'embedding E5 sous OpenVINO Runtime du profil génératif sous OpenVINO GenAI. Versionner modèle, tokenizer, paramètres, limites, budgets, timeouts, annulation et provenance. Ne déclarer actif qu'un backend effectivement chargé et composé.
+
+### Profils E5
+Chaque spécialiste possède plusieurs profils indépendants, au minimum : concepts, méthodes, evidence, expériences, problèmes et évaluation. Les profils ont leurs propres identités, instances, versions, rôles mémoire et filtres d'accès. Le contrat specialist_e5_profile.py est livré ; le routage, la composition et la persistance runtime restent à réaliser.
+
+L'espace vectoriel est identifié par modèle/révision, tokenizer/révision, prétraitement, pooling, dimension, normalisation, préfixes et métrique. Utiliser query: pour les requêtes et passage: pour les contenus. Ne jamais mélanger ou comparer directement les scores de modèles/espaces incompatibles. Les recherches entre spécialistes nécessitent une autorisation explicite.
+
+### Projection
+1. Persister contenu, provenance et état de projection dans PostgreSQL.
+2. Déclencher le travail via l'état/outbox SQL idempotent et le Scheduler B.
+3. Envoyer commande et corrélation par EventBus ; transférer le contenu via DataHandle/memfd.
+4. Encoder par le profil E5 spécialisé puis transmettre vecteur et métadonnées au composant Qdrant par le réseau cellulaire.
+5. Enregistrer reçu, version et erreurs/reprises sous autorité PostgreSQL.
+6. Réconcilier et reconstruire Qdrant depuis SQL après panne.
+
+Les payloads Qdrant contiennent les références nécessaires (sql_ref, specialist_ref, memory_profile_ref, memory_type, embedding_space_ref, model_id, embedding_version, content_hash et provenance). Ils ne contiennent pas une autorité de connaissance dupliquée.
+
+### Rappel
+La requête est encodée par le profil E5 visé ; Qdrant retourne des références ; le contenu est réhydraté depuis PostgreSQL ; statut, provenance, droits, versions et validité sont vérifiés avant retour au spécialiste par la cellule. Les filtres Qdrant ne sont jamais une frontière de sécurité.
+
+Sortie attendue : un spécialiste mémorise et retrouve ses contenus par plusieurs profils E5 indépendants, avec transport cellulaire, réhydratation SQL, isolation, idempotence et reprise testés.
+
+## 5.6 — Évaluation, évolution, rafraîchissement et validation de bout en bout
+
+1. Distinguer observation, résultat, hypothèse, expérience et connaissance validée ; conserver contradictions, réfutations et preuves.
+2. Autoriser les LLM à proposer classement, enrichissements, méthodes et jeux de tests, mais pas à valider seuls les connaissances ni à modifier les poids E5 en production.
+3. Construire jeux positifs/négatifs et évaluations indépendantes par profil ; versionner corpus, modèles, métriques et résultats.
+4. Ajouter évolution contrôlée, comparaison au modèle de référence, déploiement réversible et rollback.
+5. Raccorder le rafraîchissement de contexte pendant les calculs, les checkpoints et reprises compatibles.
+6. Vérifier le cycle probabiliste borné : nouvelles variantes, actualisation du contexte, budgets, provenance et critères d'arrêt.
+7. Réaliser les tests intégrés et opérationnels sur Scheduler B/OpenRC avec PostgreSQL, profils E5/OpenVINO, Qdrant, spécialistes et laboratoires effectivement configurés.
+
+Sortie attendue : un cycle complet de recherche, exécution, persistance, rappel, évaluation et évolution est traçable, reprenable et validé sans autorité parallèle.
+
+## Ordre de validation et clôture
+
+Chaque lot est validé successivement par tests unitaires des contrats et règles d'architecture ; tests cellulaires des messages, corrélations, DataHandle et cycle de vie memfd ; tests d'intégration avec les composants propriétaires ; tests du Scheduler B canonique ; validation opérationnelle OpenRC et readback PostgreSQL/Qdrant lorsque le backend réel est configuré.
+
+Le point 5 ne sera déclaré terminé que lorsque les sorties attendues 5.0 à 5.6 sont acquises. La présence d'un contrat, d'un adapter, d'une configuration, d'un probe ou d'un test isolé ne vaut pas preuve d'un flux runtime complet.
