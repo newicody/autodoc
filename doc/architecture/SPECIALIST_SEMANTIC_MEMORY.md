@@ -126,6 +126,21 @@ L'entraînement ou l'ajustement d'un E5 est une étape distincte : corpus autori
 
 Le profil génératif LLM reste distinct du profil d'embedding E5. OpenVINO GenAI et son backend ne sont considérés actifs qu'après détection/configuration et preuve de composition réelle.
 
+### Invariant obligatoire de raccordement cellulaire
+
+Aucun spécialiste, profil E5, composant PostgreSQL ou composant Qdrant ne communique par appel direct de méthode à un autre composant. Tout raccord inter-composants emprunte le transport cellulaire existant :
+
+- **EventBus / CELL_MESSAGE** transporte l'identité de la commande, le destinataire, les références typées, la corrélation, les métadonnées de contrôle et les accusés de réception.
+- **memfd / DataHandle** transporte les corps de données : contenus, lots, vecteurs, résultats volumineux et artefacts. Les enveloppes EventBus ne recopient pas ces corps.
+- **EventBus + memfd** associe les deux plans lorsqu'une opération a besoin d'une commande corrélée et d'un contenu hors enveloppe.
+- **Transfert memfd hors EventBus** est permis uniquement via le transport de descripteurs existant et un canal autorisé/corrélé (par exemple AF_UNIX/SOCK_SEQPACKET avec SCM_RIGHTS). Il ne constitue pas un raccourci d'accès direct entre composants.
+
+Le chemin intra-composant peut appeler ses propres fonctions et adapters. En revanche, la frontière entre deux composants doit toujours être explicite, adressée et corrélée. Les références et reçus restent légers ; les données sont lues via les DataHandle. Chaque transfert définit le propriétaire du descripteur, les règles de duplication, la durée de vie, l'ACK, la libération et le comportement en cas d'erreur ou d'annulation.
+
+Le Scheduler B demeure l'autorité d'admission et d'exécution ; il n'est ni un bus de données alternatif ni un moyen de contourner le transport cellulaire.
+
+**État de l'existant à ne pas confondre avec le runtime cellulaire :** les bindings contrôlés Qdrant 0283 injectent actuellement un exécuteur dans les cas d'usage 0262/0263. Cette injection est une frontière locale de test/usage contrôlé, pas une preuve de raccord inter-composants par EventBus/memfd. Elle ne doit pas être réutilisée telle quelle comme chemin de communication du runtime spécialisé. La tranche runtime devra adapter ces opérations derrière les contrats cellulaires existants, en réutilisant ComponentCellAccess, ComponentProxyBase, DataHandle et les blocs memfd, sans créer un bus, un proxy ou un Scheduler supplémentaire.
+
 ## 7. Ordre de réalisation
 
 1. Corriger la documentation normative et les diagrammes pour supprimer le modèle E5 mutualisé.
