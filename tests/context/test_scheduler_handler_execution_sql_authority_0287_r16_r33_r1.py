@@ -75,6 +75,17 @@ def test_success_is_persisted_and_resources_are_released_atomically():
         "SELECT reserved FROM scheduler_resource_inventory"
     ).fetchone() == (0,)
 
+    ticket.launch_commit.transaction_ref = "scheduler-launch-transaction:missing"
+    with pytest.raises(
+        SchedulerHandlerExecutionSqlAuthorityError,
+        match="lancement SQL divergent",
+    ):
+        tx.commit_outcome(
+            outcome=cast(Any, outcome),
+            released_at="2026-07-19T10:04:59Z",
+        )
+    assert c.in_transaction is False
+
 
 class _FailingRollbackConnection:
     def __init__(self, connection: sqlite3.Connection) -> None:
