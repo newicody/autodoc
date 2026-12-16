@@ -17,7 +17,8 @@ dans les unités de composition durable suivantes.
 ## Autorités et cycle de vie
 
 - OpenRC possède le processus.
-- Scheduler B reste l'unique autorité d'orchestration.
+- Scheduler B est le Scheduler canonique unique du processus et reste
+  l'unique autorité d'orchestration.
 - PostgreSQL reste l'autorité durable des commandes, graphes, analyses et preuves.
 - Qdrant reste une projection et une surface de rappel par références.
 - OpenVINO E5 fournit les embeddings réels en dimension 384.
