@@ -250,7 +250,7 @@ class GitHubResearchLoveTransactionalStepRunner:
             )
 
         applied_at = runtime_input.utc_now()
-        ticket = self._launch_service.apply(
+        ticket = await self._launch_service.apply_async(
             scheduler_ref=self._scheduler_ref,
             command=runtime_input.command,
             candidate=runtime_input.candidate,
@@ -288,9 +288,14 @@ class GitHubResearchLoveTransactionalStepRunner:
             cancellation_signal=runtime_input.cancellation_signal,
         )
         released_at = runtime_input.utc_now()
-        completion = self._handler_execution_transaction.commit_outcome(
+        completion_result = self._handler_execution_transaction.commit_outcome(
             outcome=outcome,
             released_at=released_at,
+        )
+        completion = (
+            await completion_result
+            if isawaitable(completion_result)
+            else completion_result
         )
         self._validate_completion(outcome, completion, task_ref)
         self._last_commit = GitHubResearchLoveTransactionalStepCommit(
