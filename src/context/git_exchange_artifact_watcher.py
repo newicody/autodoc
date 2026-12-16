@@ -155,6 +155,7 @@ class GitExchangeArtifactWatcher:
         interval_seconds: float = 30.0,
         gh_command: str = "gh",
         run_process: Callable[..., Any] = subprocess.run,
+        github_api_json: Callable[[str], Mapping[str, Any]] | None = None,
         on_error: Callable[[Exception], None] | None = None,
         on_scan: Callable[[Mapping[str, Any]], None] | None = None,
     ) -> None:
@@ -179,11 +180,17 @@ class GitExchangeArtifactWatcher:
         self.interval_seconds = interval_seconds
         self.gh_command = gh_command
         self._run_process = run_process
+        self._github_api_json = github_api_json
         self._on_error = on_error
         self._on_scan = on_scan
         self._processed: set[str] = set()
 
     def _gh_json(self, endpoint: str) -> Mapping[str, Any]:
+        if self._github_api_json is not None:
+            value = self._github_api_json(endpoint)
+            if not isinstance(value, Mapping):
+                raise GitExchangeArtifactWatcherError("GitHub API response must be an object")
+            return value
         process = self._run_process(
             [self.gh_command, "api", endpoint],
             text=True,
