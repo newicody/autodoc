@@ -53,7 +53,6 @@ class SchedulerCommandClaimCellClient(Protocol):
     ) -> str | None: ...
 
 
-
 @dataclass(frozen=True, slots=True)
 class CanonicalSchedulerCommandClaimResult:
     schema: str
@@ -118,6 +117,7 @@ __all__ = (
     "CanonicalSchedulerCommandClaimError",
     "CanonicalSchedulerCommandClaimResult",
     "RunningSchedulerView",
+    "SchedulerCommandClaimCellClient",
     "SchedulerCommandClaimStore",
     "claim_next_for_running_canonical_scheduler",
 )
