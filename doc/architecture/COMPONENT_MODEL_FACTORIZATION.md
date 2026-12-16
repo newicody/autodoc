@@ -323,7 +323,7 @@ Les dix handlers Love sont assemblés dans un catalogue et une fabrique explicit
 ### Décision d'intégration — ne pas ajouter de couche
 
 - Conserver le Scheduler B, son Dispatcher, son EventBus, son Registry, sa queue et son proxy comme seuls noyau et transport.
-- Ne pas appeler `_build_scheduler_stack()` dans la composition Love installée ; la fondation doit recevoir/réutiliser les objets possédés par la composition canonique au lieu de les recréer.
+- La fondation Love reçoit désormais le Scheduler B injecté par le lanceur et réutilise ses objets ; `_build_scheduler_stack()` a été supprimé.
 - Conserver les dix handlers et les quatre providers tant que leurs responsabilités métier restent utiles ; ne pas transformer chaque handler en composant.
 - Évaluer l'usage de `bind_route_request_handler()` comme point de réception de commande, mais ne pas lui attribuer artificiellement les responsabilités de continuation, réservation et exécution durable.
 - Avant tout changement runtime, définir précisément comment les transitions du graphe durable et les étapes des handlers sont déclenchées et suivies par Scheduler B, sans deuxième boucle d'ordonnancement ni deuxième queue.
