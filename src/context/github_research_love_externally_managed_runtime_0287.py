@@ -460,7 +460,10 @@ class GitHubResearchLoveExternallyManagedRuntime:
             raise GitHubResearchLoveExternallyManagedRuntimeError(
                 "scheduler_ref doit être typé"
             )
-        if not self.actor_ref.startswith("actor:") or not self.cause_ref.startswith("cause:"):
+        if (
+            not self.actor_ref.startswith("actor:")
+            or not self.cause_ref.startswith("cause:")
+        ):
             raise GitHubResearchLoveExternallyManagedRuntimeError(
                 "actor_ref et cause_ref doivent être des références typées"
             )
@@ -514,6 +517,7 @@ class GitHubResearchLoveExternallyManagedRuntime:
             await event_bus.publish(Event(EventType.CELL_MESSAGE, source=component_id, dest="*", payload=state))
         except Exception as exc:  # noqa: BLE001 - observation publication must not change the durable outcome.
             self.observer_errors.append(f"persistence publication:{type(exc).__name__}: {exc}")
+
     def build_scientific_framing_assessment(self) -> dict[str, Any]:
         """Collect component-owned snapshots through the injected installed provider."""
         provider = self.component_state_provider
@@ -536,14 +540,18 @@ class GitHubResearchLoveExternallyManagedRuntime:
     async def handle(self, event: Event) -> ExternallyManagedSchedulerTickReport:
         """Run one Love continuation tick as a normal Scheduler dispatch."""
 
+        if event.type is not EventType.TICK:
+            raise GitHubResearchLoveExternallyManagedRuntimeError(
+                "le runtime Love ne traite que les événements TICK"
+            )
+        if event.source != SCHEDULER_CLOCK_TICK_SOURCE:
+            return {"ok": True, "ignored": True}
         if (
-            event.type is not EventType.TICK
-            or event.source != SCHEDULER_CLOCK_TICK_SOURCE
-            or event.dest != "scheduler"
+            event.dest != "scheduler"
             or event.payload != {"schema": SCHEDULER_CLOCK_TICK_SCHEMA}
         ):
             raise GitHubResearchLoveExternallyManagedRuntimeError(
-                "le runtime Love accepte uniquement le tick corrélé de l'horloge Scheduler"
+                "le tick de l'horloge Scheduler est mal formé"
             )
         report = await self.run_tick(
             actor_ref=self.actor_ref,
