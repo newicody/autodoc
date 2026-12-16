@@ -2865,8 +2865,17 @@ Les transactions SQL ne sont toujours pas recréées : open_love_postgresql_auth
 instancie DbApiSchedulerTaskLaunchTransaction et
 DbApiSchedulerHandlerExecutionTransaction sur la connexion possédée par
 LovePostgreSqlAuthorityBinding. Le composant PostgreSQL détient les stores et
-transactions via son binding. La tranche r16-r68 ajoute uniquement les
-opérations allowlistées qui manquaient dans LovePostgreSqlAuthorityComponent.
+transactions d'autorité de commandes, continuation, lancement et clôture via
+son binding. La tranche r16-r68 ajoute uniquement les opérations allowlistées
+qui manquaient dans LovePostgreSqlAuthorityComponent.
+
+La persistance append-only des observations temporelles reste sur le store
+DB-API existant construit depuis LovePostgreSqlSharedAdapterPort, avec la même
+connexion possédée par la fondation. Elle ne contient aucune autorité de tâche,
+commande, admission ou réservation ; le runtime ne fait qu'y flusher son buffer
+de notices et aucun handler ne reçoit ce store. Elle n'est pas migrée vers
+CELL_MESSAGE par r16-r68 et doit rester identifiée comme une frontière de
+projection/télémétrie résiduelle, pas comme une transaction de cycle de vie.
 
 Le client PostgreSQL cellulaire existant expose maintenant cinq opérations
 compactes/versionnées : claim/resume d'une commande active, lecture du snapshot,
