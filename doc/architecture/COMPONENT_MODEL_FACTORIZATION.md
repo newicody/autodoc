@@ -331,9 +331,7 @@ Les dix handlers Love sont assemblés dans un catalogue et une fabrique explicit
 
 ### Code Rules à réconcilier
 
-Les règles r16-r57 et r16-r58 exigent un Scheduler injecté et interdisent à la composition de créer Dispatcher/EventBus/queue/Scheduler. La règle r16-r59 demande au contraire à la fondation de construire le Scheduler. Le code actuel suit r16-r59, en contradiction avec les deux premières. La règle r16-r63 exige aussi la réutilisation de la fondation et de ses ports durables.
-
-Cette contradiction doit être résolue dans les règles et dans le code de composition au même moment. Il ne faut pas modifier une règle isolément pour justifier l'implémentation actuelle. La cible retenue est l'unique Scheduler B construit par `build_autonomous_scheduler()` ; la fondation Love devient un assemblage de ports autour de ce Scheduler et ne possède plus de constructeur de noyau.
+Les règles r16-r57 à r16-r60 sont désormais alignées sur le Scheduler unique construit par `build_autonomous_scheduler()`. Le lanceur Love injecte ce noyau dans la fondation ; celle-ci réutilise son Dispatcher/EventBus/Registry et enregistre le composant PostgreSQL sur la Registry canonique. Les règles r16-r63 à r16-r65 restent à appliquer pour les providers READY, les ports PostgreSQL et le runner transactionnel. L'injection du noyau ne prouve pas que le cycle borné Love est déjà intégré à `Scheduler.run()` ni que ses accès SQL/E5/Qdrant sont cellulaires.
 
 
 ### Primitives Scheduler déjà présentes à réutiliser — audit complémentaire
