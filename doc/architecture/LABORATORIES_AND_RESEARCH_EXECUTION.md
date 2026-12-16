@@ -415,7 +415,7 @@ Les dépendances facultatives sont chargées paresseusement. L'indisponibilité 
 ### 3.3 Trois frontières d'exécution
 
 - **`in_process`** : bibliothèque Python ou API native légère, sans besoin d'isolation de processus. Les imports restent dans l'adaptateur du laboratoire, jamais dans le noyau.
-- **`local_process`** : application native, GUI automatisée ou solveur long/vulnérable. Le processus appartient à une tentative Scheduler précise ; il n'est pas un service d'orchestration autonome. Il est lancé par un port d'exécution explicitement injecté, avec arguments séparés (pas de shell implicite), environnement filtré, répertoire de travail dédié, budgets, capture de sortie bornée et fermeture/reaping garantis.
+- **`local_process`** : application native, GUI automatisée ou solveur long/vulnérable. Son exécution est portée par un composant d'exécution local géré par le Scheduler, qui peut être déclaré comme composant enfant du composant métier demandeur (par exemple LocalProcessComponent sous GitExchangeComponent). Ce composant réutilisable n'est pas créé à chaque commande et ne constitue ni un ProcessManager ni un ordonnanceur parallèle. La commande reste une opération/tentative corrélée au demandeur et autorisée par le Scheduler ; le composant enfant possède le processus et son cycle de vie. Il lance avec arguments séparés (pas de shell implicite), environnement filtré, répertoire de travail dédié, budget hérité/éventuellement resserré, sorties bornées et fermeture/récolte garanties.
 - **`remote_service`** : service distant explicitement configuré, avec autorisation réseau, identité, délais, quotas et politique de reprise. Aucun accès réseau n'est implicite.
 
 Le contrat `execution_boundary` existe déjà. En revanche, le dépôt ne démontre pas encore un adaptateur générique et complet de gestion de processus scientifiques locaux pour toutes ces frontières. Il faudra le raccorder au cycle de vie des handlers existants, sans créer un ProcessManager ou un orchestrateur parallèle.
@@ -431,7 +431,7 @@ Le contrat `execution_boundary` existe déjà. En revanche, le dépôt ne démon
 7. À la fin, à l'échec, à l'annulation ou à l'expiration, fermer le backend et libérer les ressources.
 8. Persister l'issue corrélée et reprendre le graphe par la continuation canonique.
 
-Pour un processus externe, annuler la coroutine Python ne prouve pas que le processus enfant est arrêté. Le closer du handler doit donc arrêter le processus exact qu'il possède, attendre sa terminaison et récolter son code de retour. Une future implémentation devra gérer explicitement les descendants/process groups, les délais de grâce et le nettoyage après timeout ou arrêt du serveur. Aucun `pkill` par nom de programme ni arrêt global d'un logiciel partagé n'est acceptable.
+Pour un processus externe, annuler la coroutine Python ne prouve pas que le processus est arrêté. Le composant d'exécution qui possède le processus doit arrêter le processus exact, attendre sa terminaison et récolter son code de retour. Il doit gérer explicitement ses descendants/process groups, les délais de grâce et le nettoyage après timeout ou arrêt du serveur. Aucun `pkill` par nom de programme ni arrêt global d'un logiciel partagé n'est acceptable. Le Scheduler contrôle l'admission et l'annulation de l'opération ; le composant d'exécution assure le nettoyage concret de ce qu'il possède. Les références task/attempt servent à la corrélation et au suivi, pas à créer un cgroup par tentative.
 
 ### 3.5 Actualisation, révision et annulation pendant le travail
 
@@ -701,9 +701,11 @@ Copilot ne doit pas imposer une liste exhaustive de logiciels à chaque projet, 
 
 ### 10.1 Hiérarchie des budgets
 
-L'allocation matérielle suit la hiérarchie MissiPy → laboratoire → composant → tâche/tentative de solveur lorsqu'une frontière de processus existe. Le cgroup racine MissiPy ne reçoit que la capacité que l'hôte peut lui déléguer après réserve explicite pour le système et le service Scheduler. Chaque laboratoire dispose d'une enveloppe ; les composants se partagent cette enveloppe selon leurs allocations ; les tentatives isolées peuvent recevoir une enveloppe enfant.
+L'allocation matérielle et les cgroups suivent une hiérarchie de composants : MissiPy → laboratoire/composant parent → composant enfant. **Le cgroup est attaché au composant, jamais à une tâche, une tentative ou à chacun de ses processus descendants.** Tous les processus descendants d'un composant appartiennent à son enveloppe et en héritent. Un composant enfant possède son propre rattachement dans la hiérarchie, placé sous celui de son parent ; ses processus descendants héritent à leur tour de cette enveloppe enfant.
 
-Les fractions sont relatives au parent. Ainsi, un laboratoire limité à 50 % de la capacité CPU globale et un composant prévu à 10 % du budget de ce laboratoire produisent un plafond effectif de 5 % de la capacité CPU globale. Le Scheduler calcule cette valeur et l'applique : les quotas cgroups imbriqués ne réalisent pas cette multiplication automatiquement.
+Les fractions sont relatives au parent et le Scheduler calcule explicitement les budgets effectifs. Ainsi, si un composant parent est limité à 50 % de la capacité de référence, tous ses descendants restent nécessairement dans cette enveloppe de 50 %. Si un composant enfant reçoit 10 % du budget effectif de ce parent, son plafond effectif est de 5 % de la référence initiale. La propagation découle de la hiérarchie des cgroups ; le calcul des allocations locales et effectives reste une responsabilité du Scheduler. Les quotas cgroups imbriqués ne calculent pas à eux seuls les fractions métier.
+
+Les tâches, tentatives, opérations et processus sont des unités logiques d'observation et de corrélation. KernelTelemetry peut relier leurs PID/PPID et événements à une opération/attempt_ref ; ces références ne créent pas de sous-cgroups. Le Scheduler peut agir sur le composant et demander l'arrêt ciblé d'une opération par son chemin d'exécution contrôlé, sans prétendre lui appliquer un quota cgroup indépendant.
 
 ### 10.2 Sémantique des contrôleurs
 
@@ -723,8 +725,27 @@ Les ajustements sont bornés, progressifs et soumis à hystérésis et à un dé
 
 ### 10.4 Frontières d'exécution et état réel
 
-Le Scheduler est l'unique autorité d'allocation. Les composants déclarent besoins/capacités et exposent leurs mesures ; un adaptateur cgroups v2 injecté dans le chemin d'exécution existant applique les décisions. Il ne constitue pas un nouveau manager.
+Le Scheduler est l'unique autorité d'allocation et de modification des budgets. Les composants déclarent besoins/capacités et exposent leurs mesures ; un adaptateur cgroups v2 raccordé au chemin d'exécution existant applique les décisions. Il ne constitue pas un nouveau manager. Aucun composant, laboratoire, proxy ou handler ne modifie directement les cgroups.
 
-Une limite par tentative nécessite que le processus du solveur soit réellement placé dans son cgroup enfant. Des bibliothèques concurrentes dans le même processus Python ne peuvent pas recevoir des quotas CPU indépendants. La capacité de déplacer et de récolter tous les descendants d'un solveur externe doit être démontrée avant de déclarer l'isolation complète.
+L'unité de placement et de régulation est le composant. Le cgroup d'un composant contient son processus d'exécution et tous ses descendants ; une réduction du budget du composant contraint donc toute sa descendance. Un composant enfant peut disposer d'un cgroup enfant et d'une allocation plus restrictive, jamais supérieure au plafond effectif hérité. Il peut aussi partager, par contrat explicite, des attributs de contexte, d'identité fonctionnelle, de priorité ou de politique de son ascendant, sans fusionner leurs identités ni leurs cycles de vie.
 
-État audité au 2026-12-12 : Scheduler possède admission et dispatch mais n'expose pas encore de contrat de ressources ni d'adaptateur cgroups. LinuxHardwareCollector conserve des échantillons matériels ; KernelTelemetry observe des événements de processus bpftrace ; aucun ne contrôle les cgroups. La queue du noyau transporte des événements, pas les tentatives de solveur. Les mécanismes de cancellation et de révision de contexte ne prouvent pas encore le placement et le nettoyage d'un arbre de processus externe. L'intégration cgroups reste à développer et à tester.
+Les opérations/tentatives et les processus sont corrélés aux composants pour l'observation : KernelTelemetry suit notamment fork/exec/exit et les liens PID/PPID ; les mesures peuvent être ventilées par arbre de processus et reliées à une tentative. Cette attribution ne change pas l'unité cgroup. L'arrêt d'une opération précise passe par le composant qui possède son processus et par le mécanisme d'annulation/fermeture contrôlé ; une limite cgroup indépendante par tentative n'est pas prévue.
+
+Un composant local_process peut donc être un composant enfant réutilisable du composant métier demandeur. Exemple : LocalProcessComponent sous GitExchangeComponent. Le Scheduler autorise et corrèle la demande ; le composant enfant exécute et possède les processus ; les restrictions de ressources du parent se propagent à l'enfant. Il ne faut ni créer un composant par commande, ni placer toutes les commandes dans un exécuteur générique sans lien hiérarchique avec leur demandeur.
+
+État audité au 2026-12-16 : Scheduler B possède admission et dispatch ; LinuxHardwareCollector observe l'état matériel global ; KernelTelemetry observe les événements de processus bpftrace ; aucun de ces deux collecteurs ne contrôle les cgroups. La composition et les mécanismes de mesure ne prouvent pas encore l'application opérationnelle de cgroups par composant, la propagation hiérarchique ni le nettoyage complet des processus externes. L'intégration cgroups reste à développer et à tester.
+
+## 11. Règle verrouillée — hiérarchie des composants et héritage des ressources
+
+Cette règle complète et corrige toute formulation antérieure qui plaçait une tentative ou un processus descendant comme niveau d'attachement cgroup.
+
+1. **Unité de régulation :** le cgroup est attaché à un composant. Un composant peut être parent ou enfant d'un autre composant dans la composition Scheduler.
+2. **Héritage :** les processus descendants d'un composant héritent de son cgroup. Les composants enfants sont placés sous le cgroup de leur parent et ne peuvent pas dépasser son plafond effectif.
+3. **Réduction propagée :** réduire un composant à 50 % réduit à 50 % au plus l'enveloppe disponible à toute sa descendance. Les fractions des enfants sont calculées sur le budget effectif du parent ; un enfant à 10 % d'un parent à 50 % reçoit 5 % de la référence.
+4. **Attributs héritables :** identité fonctionnelle de rattachement, références de projet/laboratoire, corrélation, priorité, contraintes et politiques peuvent être héritées ou partagées explicitement. L'identité propre, le cycle de vie, les mesures et la responsabilité d'exécution du composant enfant restent distincts.
+5. **Unités d'observation :** tâches, tentatives, opérations et PID/PPID sont suivis et corrélés ; ils ne reçoivent pas de cgroup dédié. Une action ciblée sur une opération passe par le propriétaire du processus et son mécanisme de fermeture.
+6. **Autorité :** seul Scheduler B calcule, réserve, ajuste et libère les budgets. L'adaptateur cgroups applique les décisions ; KernelTelemetry observe et corrèle, sans agir sur les quotas ou arrêter les processus.
+7. **Compatibilité :** tout composant qui suppose un cgroup par tentative, un processus détaché de son ascendant, une absence d'héritage ou une exécution externe non corrélée doit être adapté avant d'être déclaré compatible.
+8. **Frontières cellulaires :** les demandes entre composants passent par les contrats cellulaires/EventBus et le Scheduler. Les gros contenus utilisent les DataHandle/memfd existants. Aucun appel direct entre composants ni nouveau bus, manager, ProcessManager ou Scheduler n'est introduit.
+
+Le composant local_process est une capacité portée par un composant d'exécution local réutilisable, qui peut être déclaré enfant du composant demandeur. Il ne s'agit pas d'un composant créé pour chaque commande.
