@@ -1,0 +1,103 @@
+# Modèle commun des composants Laboratoire et Spécialiste
+
+## Objet
+
+Ce document fixe le modèle de développement commun des composants Laboratoire et Spécialiste. Il s'appuie sur les contrats et mécanismes déjà présents ; il ne crée ni framework parallèle, ni proxy, ni bus, ni registre, ni Scheduler supplémentaire.
+
+Le but est d'unifier le cycle de vie, les frontières cellulaires, l'accès aux données et les preuves d'exécution, sans fusionner les responsabilités métier.
+
+## Sources de référence auditées
+
+- `doc/history/code-rules/code_rule.md` : composant coopératif, hooks `initialize()`, `tick()`, `context()`, messages cellulaires optionnels, ComponentProxy obligatoire, Scheduler comme autorité.
+- `src/contracts/component.py` : contrat de composant du noyau.
+- `src/runtime/component_proxy_base.py` : membrane proxy, `ComponentCellAccess`, `ComponentDataBlockAccess`, inbox EventBus et propriété des blocs memfd.
+- `src/runtime/cell_message_memfd.py` : acquisition et duplication des blocs associés à un CELL_MESSAGE.
+- `src/runtime/memfd_data_block.py` : création, scellement, lecture, duplication et fermeture des blocs.
+- `src/runtime/memfd_fd_transport.py` : transfert interprocessus corrélé par AF_UNIX/SOCK_SEQPACKET et SCM_RIGHTS.
+- `src/context/configured_laboratory_component_0289.py` : composant Laboratoire concret conforme au contrat Component.
+- `src/context/native_love_laboratory_first_specialist_0287.py` et `native_love_laboratory_second_specialist_0287.py` : capacités métier spécialistes actuellement portées par des providers exécutés dans le contexte d'une visite de laboratoire.
+- `src/context/native_love_laboratory_scheduler_binding_0287.py` et `native_love_laboratory_collaboration_scheduler_binding_0287.py` : raccords au Scheduler existant.
+- `src/context/specialist_laboratory_message_v2_0287.py` : échanges typés, corrélation, idempotence, artefacts et continuation.
+- `src/experts/sdf_research_specialist.py` : moteur SDF pur derrière un gateway injecté ; ce gateway doit être implémenté par les capacités cellulaires existantes.
+
+## Constat d'audit 5.0
+
+| Surface | État observé | Conséquence |
+|---|---|---|
+| Laboratoires configurés 0289 | Implémentent directement `Component`, les hooks communs et `on_cell_message()`. | Référence de cycle de vie à conserver. |
+| Spécialistes Love | Leur logique métier est aujourd'hui portée par des providers/visites, pas par des instances `Component` autonomes. | Leurs contrats métier sont réutilisables, mais leur modèle d'hébergement n'est pas encore uniforme avec les composants Laboratoire. |
+| Échanges spécialiste/laboratoire | Contrats v2 avec identité, conversation, visite, corrélation, idempotence, artefacts et références. | À conserver comme protocole métier ; il ne remplace pas le transport EventBus/memfd. |
+| Scheduler | Les bindings réutilisent le Scheduler et ses handlers. | Aucun spécialiste ni laboratoire ne crée son propre ordonnanceur ou n'admet sa propre tâche. |
+| Accès cellulaire | `ComponentCellAccess.request_cell()` et `data_blocks` existent déjà via le proxy. | Tout nouveau raccord doit utiliser cette façade, pas un port direct injecté d'un autre composant. |
+| Données volumineuses | `DataHandle` référence les blocs ; le proxy possède les blocs locaux ; le consommateur acquiert une duplication indépendante. | Reprendre exactement cette propriété et cette durée de vie. |
+| Transfert interprocessus | `send_memfd_fds()` / `recv_memfd_fds()` existent et exigent un canal AF_UNIX/SOCK_SEQPACKET. | Pas de nouveau protocole FD ; le contrôle et la corrélation restent liés au message cellulaire. |
+| Inférence et solveurs | La déclaration/probe d'un logiciel ne prouve pas qu'un backend est configuré ou exécuté. | Les contextes doivent distinguer capacité déclarée, disponibilité détectée, backend configuré et exécution prouvée. |
+
+## Modèle de développement unifié cible
+
+Un Laboratoire et un Spécialiste qui doivent participer au runtime comme composants sont construits selon la même membrane du noyau :
+
+1. Identité stable et version de contrat explicite.
+2. Implémentation de `Component` avec `initialize()`, `tick()` coopératif et `context()`.
+3. Réception des messages par `on_cell_message(event)` derrière le `ComponentProxy` existant.
+4. Liaison des accès via `bind_cell_access(ComponentCellAccess)` et, si nécessaire, `bind_data_blocks_access(ComponentDataBlockAccess)`.
+5. Contrats métier immuables, typés et versionnés ; politiques et budgets explicites.
+6. Résultats avec références, provenance, statut, erreurs et preuves ; aucune autorité implicite.
+7. Arrêt, annulation et libération des ressources dans le cycle de vie du composant/proxy.
+
+Le modèle commun porte le cycle de vie et le transport. Les spécialisations restent distinctes :
+
+- **Laboratoire** : décrit un environnement d'exécution, ses outils, versions, prérequis, capacités, ressources et résultats de solveur. Il exécute uniquement une tâche admise et adressée par le Scheduler.
+- **Spécialiste** : porte une mission scientifique, des aptitudes, méthodes, expériences, profils E5 et une logique d'analyse. Il formule des propositions et résultats ; il ne s'auto-admet pas et ne lance pas un laboratoire.
+- **ResearchScientist** : reste l'identité portable, les aptitudes, qualifications et expériences. Ce n'est ni un composant supplémentaire ni un registre parallèle.
+- **Visite / conversation spécialiste-laboratoire** : reste le contrat métier de collaboration. Les messages v2 sont transportés par CELL_MESSAGE ; les références d'artefacts restent légères et leurs octets passent par DataHandle/memfd.
+
+Un spécialiste peut être hébergé par un composant spécialisé ou participer à une visite d'un laboratoire selon la composition réelle. Dans les deux cas, toute frontière entre composants est une requête cellulaire adressée et corrélée. Un appel de fonction interne à un même composant reste autorisé ; un appel direct à la méthode d'un autre composant ne l'est pas.
+
+## Règles d'accès memfd à appliquer sans variante
+
+### Même processus / EventBus
+
+1. Le producteur crée le bloc avec l'accès `ComponentDataBlockAccess.create()` ou `create_from_chunks()`.
+2. Il joint le `DataHandle` à `Event.data_handles` et envoie le message par `ComponentCellAccess.request_cell()` ou le chemin EventBus existant.
+3. Le proxy destinataire reçoit les références et les blocs associés selon le mécanisme existant.
+4. Le consommateur utilise `CellMessageMemfdConsumer.acquire()` lorsqu'une acquisition indépendante est requise ; il ne recherche pas de bloc par URI et ne crée pas de registre.
+5. Le consommateur ferme ses duplications ou transfère explicitement leur propriété avec `detach_blocks()`.
+6. Le producteur conserve la propriété initiale jusqu'à la libération explicite ; les ACK, erreurs, délais et annulations suivent le contrat du message et le cycle de vie du proxy.
+
+### Entre processus
+
+Le plan de contrôle est d'abord adressé et corrélé sur le chemin cellulaire autorisé. Le transfert des descripteurs réutilise exclusivement `send_memfd_fds()` et `recv_memfd_fds()` sur un socket AF_UNIX/SOCK_SEQPACKET autorisé. Le récepteur valide l'identifiant d'événement, les DataHandle, le nombre de descripteurs et prend la propriété des FD reçus. Toute erreur ferme les FD partiellement acquis. Aucun transfert anonyme ou non corrélé n'est admis.
+
+### Interdictions
+
+- Ne pas sérialiser le corps volumineux ou un vecteur dans le payload JSON EventBus.
+- Ne pas rouvrir un DataHandle par URI, ni rechercher des blocs dans un registre inventé.
+- Ne pas partager le même FD propriétaire entre deux composants sans duplication.
+- Ne pas libérer le bloc producteur avant l'acquittement et la fin de la durée de vie convenue.
+- Ne pas ajouter de proxy, bus, queue, manager, registry ou transport memfd parallèle.
+- Ne pas considérer les filtres Qdrant comme une autorisation ; la vérification d'accès reste côté composant/SQL.
+
+## Séquence de migration
+
+1. Garder `Component`, `ComponentProxyBase`, `ComponentCellAccess` et `ComponentDataBlockAccess` comme unique socle.
+2. Extraire des providers spécialistes les responsabilités de composant uniquement lorsque cela apporte une frontière runtime réelle ; ne pas envelopper artificiellement chaque fonction métier.
+3. Faire recevoir aux spécialistes leurs demandes via CELL_MESSAGE et DataHandle, sans appel direct du laboratoire vers le spécialiste.
+4. Faire transiter les consultations SDF par le même contrat de demande/réponse cellulaire.
+5. Aligner les contextes, résultats, erreurs, annulations, budgets et preuves sur les mêmes exigences.
+6. Migrer ensuite les raccords PostgreSQL, E5 et Qdrant en conservant SQL comme autorité et les projections Qdrant comme reconstructibles.
+
+## Revue des Code Rules
+
+- `code_rule_review: done`
+- `code_rule_update_required: false`
+- `code_rule_reason: les règles existantes couvrent déjà le cycle Component/ComponentProxy, l'interdiction des appels directs, le chemin Scheduler et la réutilisation des mécanismes existants ; cette tranche les applique sans introduire de nouvelle technique.`
+- `live_path_status: transition`
+- `live_path_uses_real_backend: n/a`
+- `context_contract_version: n/a`
+- `context_contract_changed: false`
+- `search_commands_bounded: n/a`
+
+## Limites de cette tranche
+
+Cet audit documentaire ne prouve pas encore que chaque raccord actuel respecte le modèle cible, ni qu'un spécialiste autonome est déjà composé comme composant. Les migrations runtime, les tests de frontière et le chemin vivant Scheduler B restent à réaliser. Aucune capacité de laboratoire ou d'inférence n'est déclarée opérationnelle par ce document.
