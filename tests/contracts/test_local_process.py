@@ -5,6 +5,7 @@ import pytest
 from contracts.local_process import (
     LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
     LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
+    LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
     LOCAL_PROCESS_REQUEST_SCHEMA,
     LocalProcessContractError,
     LocalProcessRequest,
@@ -101,3 +102,14 @@ def test_github_rest_read_rejects_unsafe_endpoint(endpoint: str) -> None:
             operation=LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
             endpoint=endpoint,
         )
+
+
+def test_github_issue_body_update_request_round_trips() -> None:
+    request = LocalProcessRequest(operation=LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION, issue_number=42, body="Status update")
+    assert LocalProcessRequest.from_mapping(request.to_mapping()) == request
+
+
+@pytest.mark.parametrize(("issue_number", "body"), [(0, "body"), (-1, "body"), (True, "body"), (42, None), (42, "x" * 65_537)])
+def test_github_issue_body_update_rejects_invalid_fields(issue_number: object, body: object) -> None:
+    with pytest.raises(LocalProcessContractError):
+        LocalProcessRequest(operation=LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION, issue_number=issue_number, body=body)  # type: ignore[arg-type]
