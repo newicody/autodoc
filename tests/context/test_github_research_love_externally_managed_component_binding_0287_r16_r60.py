@@ -6,17 +6,10 @@ from typing import Any, cast
 import pytest
 
 import context.github_research_love_externally_managed_component_binding_0287 as module
+from context.autonomous_scheduler_openrc_service_0289 import (
+    build_autonomous_scheduler,
+)
 from context.love_installed_runtime_factory_0287 import InstalledRuntimeFactorySettings
-
-
-class _Scheduler:
-    running = False
-
-    async def run(self) -> None:
-        return None
-
-    async def shutdown(self) -> None:
-        return None
 
 
 class _Continuation:
@@ -87,9 +80,9 @@ def _step_runner_builder(**kwargs: Any) -> _StepRunner:
     return _StepRunner()
 
 
-def _foundation(closed: list[str]):
+def _foundation(closed: list[str], scheduler):
     return SimpleNamespace(
-        scheduler=_Scheduler(),
+        scheduler=scheduler,
         scheduler_ref="scheduler:main",
         command_store=_CommandStore(),
         authority_store=object(),
@@ -132,21 +125,30 @@ def _settings():
 
 def test_binding_returns_r16_r58_components_without_new_backend(monkeypatch) -> None:
     closed: list[str] = []
-    foundation = _foundation(closed)
+    scheduler = build_autonomous_scheduler()
+    foundation = _foundation(closed, scheduler)
     ports = _ports()
+    foundation_arguments: dict[str, Any] = {}
+
+    def build_foundation(**kwargs: Any):
+        foundation_arguments.update(kwargs)
+        return foundation
+
     monkeypatch.setattr(
         module,
         "build_love_externally_managed_installed_backend_foundation",
-        lambda **kwargs: foundation,
+        build_foundation,
     )
     monkeypatch.setattr(module, "_load_factory", lambda value: lambda **kwargs: ports)
 
     result = module.build_github_research_love_externally_managed_installed_components(
         settings=_settings(),
+        scheduler=scheduler,
         environment={module.DURABLE_PORT_FACTORY_ENV: "installed:build"},
     )
 
-    assert result.scheduler is foundation.scheduler
+    assert foundation_arguments["scheduler"] is scheduler
+    assert result.scheduler is scheduler
     assert result.command_store is foundation.command_store
     assert result.continuation_store is ports.continuation_store
     assert result.observation_store is ports.observation_store
@@ -160,7 +162,8 @@ def test_binding_returns_r16_r58_components_without_new_backend(monkeypatch) -> 
 
 def test_alignment_error_closes_foundation_in_reverse_order(monkeypatch) -> None:
     closed: list[str] = []
-    foundation = _foundation(closed)
+    scheduler = build_autonomous_scheduler()
+    foundation = _foundation(closed, scheduler)
     ports = _ports(collection_name="wrong-collection")
     monkeypatch.setattr(
         module,
@@ -175,6 +178,7 @@ def test_alignment_error_closes_foundation_in_reverse_order(monkeypatch) -> None
     ):
         module.build_github_research_love_externally_managed_installed_components(
             settings=_settings(),
+            scheduler=scheduler,
             environment={module.DURABLE_PORT_FACTORY_ENV: "installed:build"},
         )
 
@@ -183,7 +187,8 @@ def test_alignment_error_closes_foundation_in_reverse_order(monkeypatch) -> None
 
 def test_missing_durable_factory_fails_closed(monkeypatch) -> None:
     closed: list[str] = []
-    foundation = _foundation(closed)
+    scheduler = build_autonomous_scheduler()
+    foundation = _foundation(closed, scheduler)
     monkeypatch.setattr(
         module,
         "build_love_externally_managed_installed_backend_foundation",
@@ -204,7 +209,8 @@ def test_missing_durable_factory_fails_closed(monkeypatch) -> None:
 
 def test_cleanup_failure_is_recorded_without_masking_alignment_error(monkeypatch) -> None:
     closed: list[str] = []
-    foundation = _foundation(closed)
+    scheduler = build_autonomous_scheduler()
+    foundation = _foundation(closed, scheduler)
     ports = _ports(collection_name="wrong-collection")
 
     def fail_qdrant_close() -> None:
@@ -228,6 +234,7 @@ def test_cleanup_failure_is_recorded_without_masking_alignment_error(monkeypatch
     ) as captured:
         module.build_github_research_love_externally_managed_installed_components(
             settings=_settings(),
+            scheduler=scheduler,
             environment={module.DURABLE_PORT_FACTORY_ENV: "installed:build"},
         )
 
