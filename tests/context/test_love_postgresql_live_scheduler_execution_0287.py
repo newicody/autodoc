@@ -152,9 +152,9 @@ class _LiveCellInformationSink:
 
 
 def _utc_stamp(base: datetime, offset_seconds: int) -> str:
-    return (
-        base + timedelta(seconds=offset_seconds)
-    ).isoformat().replace("+00:00", "Z")
+    return (base + timedelta(seconds=offset_seconds)).isoformat().replace(
+        "+00:00", "Z"
+    )
 
 
 @pytest.mark.asyncio
@@ -168,7 +168,7 @@ async def test_live_scheduler_launch_and_finish_use_postgresql_cellular_authorit
     )
     service = AutonomousSchedulerOpenRcService(scheduler)
     stop_event = asyncio.Event()
-    service_task = asyncio.create_task(service.run(stop_event))
+    service_task: asyncio.Task[object] | None = None
 
     token = uuid4().hex
     command_ref = f"scheduler-command:live-cell-{token}"
@@ -176,7 +176,8 @@ async def test_live_scheduler_launch_and_finish_use_postgresql_cellular_authorit
     resource_ref = f"resource:live-cell-{token}"
     budget_ref = f"scheduler-command-budget:live-cell-{token}"
     base = datetime.now(UTC).replace(microsecond=0)
-    stamp = lambda offset: _utc_stamp(base, offset)
+    def stamp(offset_seconds: int) -> str:
+        return _utc_stamp(base, offset_seconds)
 
     try:
         # Seed only the pre-existing claimed command and resource inventory.
@@ -223,6 +224,7 @@ async def test_live_scheduler_launch_and_finish_use_postgresql_cellular_authorit
             updated_at=stamp(-1),
         )
 
+        service_task = asyncio.create_task(service.run(stop_event))
         for _ in range(256):
             if scheduler.running:
                 break
@@ -329,7 +331,7 @@ async def test_live_scheduler_launch_and_finish_use_postgresql_cellular_authorit
             factory=ExplicitSchedulerHandlerFactory(
                 {
                     _LiveCellHandler.HANDLER_REF: (
-                        lambda binding_value, ticket_value: _LiveCellHandler()
+                        lambda _binding_value, _ticket_value: _LiveCellHandler()
                     )
                 }
             ),
@@ -355,6 +357,7 @@ async def test_live_scheduler_launch_and_finish_use_postgresql_cellular_authorit
             utc_now=utc_now,
         )
         assert outcome.status.value == "succeeded"
+        assert outcome.completion is not None
 
         receipt = await client.commit_outcome(
             outcome=outcome,
@@ -415,5 +418,8 @@ async def test_live_scheduler_launch_and_finish_use_postgresql_cellular_authorit
             cursor.close()
         connection.commit()
     finally:
-        stop_event.set()
-        await asyncio.wait_for(service_task, timeout=5)
+        if service_task is None:
+            binding.close()
+        else:
+            stop_event.set()
+            await asyncio.wait_for(service_task, timeout=5)
