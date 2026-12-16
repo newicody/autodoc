@@ -329,10 +329,7 @@ class GitExchangeArtifactWatcher:
             ) from exc
         match = _ORIENTATION_PATH.fullmatch(path)
         if expected_role == "server_context":
-            match = re.fullmatch(
-                r"autodoc/exchanges/issues/(\d+)/cycles/(\d+)/sources/(\d+)/server-context\.json",
-                path,
-            )
+            match = _SERVER_CONTEXT_PATH.fullmatch(path)
         if (
             match is None
             or artifact.get("role") != expected_role
@@ -395,7 +392,7 @@ class GitExchangeArtifactWatcher:
                 response_path = artifact_path(issue_number, cycle_ordinal, "server_response")
                 refined_path = artifact_path(issue_number, cycle_ordinal, "copilot_refined")
                 server_plan_path = artifact_path(issue_number, cycle_ordinal, "copilot_server_plan")
-                # New cycles publish their result directly as a ProjectV2 Issue.
+                # New cycles publish a distinct server response Issue under the root.
                 # Existing response/refined artifacts identify legacy cycles
                 # whose initial callback has already advanced.
                 server_context_exists = False

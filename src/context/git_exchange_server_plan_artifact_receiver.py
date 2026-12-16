@@ -67,7 +67,7 @@ class GitExchangeServerPlanArtifactReceiver:
                 created_at[:-1] + "+00:00" if created_at.endswith("Z") else created_at
             )
         except ValueError as exc:
-            raise ValueError("server plan created_at must be ISO-8601 UTC") from exc
+            raise ValueError("Copilot artifact created_at must be ISO-8601 UTC") from exc
         if parsed.tzinfo is None or parsed.utcoffset() != timedelta(0):
             raise ValueError("Copilot artifact created_at must be UTC")
         for name, value, prefix in (
