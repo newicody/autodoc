@@ -10,7 +10,13 @@ from datetime import UTC, datetime
 from context.engine import ContextEngine
 from context.handlers import ContextRequestHandler
 from contracts.cell import CellState
-from contracts.event import Event, EventType, Request
+from contracts.event import (
+    SCHEDULER_CLOCK_TICK_SCHEMA,
+    SCHEDULER_CLOCK_TICK_SOURCE,
+    Event,
+    EventType,
+    Request,
+)
 from contracts.policy import Decision
 from contracts.scheduler import SCHEDULER_RUNTIME_COMPONENT_SPECS, SchedulerContract
 from contracts.telemetry import NullTelemetry, TelemetryRecorder
@@ -90,6 +96,19 @@ class Scheduler(SchedulerContract):
                 "Scheduler route handler slot is not owned by the default Scheduler handler"
             )
         return self._scheduler_route_request_handler.bind(handler)
+
+    def configure_context_interval(self, interval: float) -> None:
+        """Configure the Scheduler-owned clock before its run loop starts."""
+
+        if self._running or self._clock_task is not None:
+            raise RuntimeError("context interval cannot change after Scheduler startup")
+        if (
+            isinstance(interval, bool)
+            or not isinstance(interval, (int, float))
+            or not interval > 0
+        ):
+            raise ValueError("context interval must be a positive number")
+        self.context_interval = float(interval)
 
     @property
     def running(self) -> bool:
@@ -542,6 +561,35 @@ class Scheduler(SchedulerContract):
             if self.registry.all():
                 await self.context_engine.execute_tick()
                 self.telemetry.record_context_tick(self.queue.qsize())
+            # Love (and any other explicitly registered tick consumer) runs
+            # through the canonical Scheduler queue. Awaiting the correlated
+            # reply coalesces ticks: a slow cycle cannot accumulate stale ticks.
+            if EventType.TICK in self.dispatcher.handlers:
+                await self._dispatch_clock_tick()
+
+    async def _dispatch_clock_tick(self) -> None:
+        reply: asyncio.Future[object] = (
+            asyncio.get_running_loop().create_future()
+        )
+        event = Event(
+            type=EventType.TICK,
+            source=SCHEDULER_CLOCK_TICK_SOURCE,
+            dest="scheduler",
+            payload={"schema": SCHEDULER_CLOCK_TICK_SCHEMA},
+            correlation_id=uuid.uuid4().hex,
+            request=Request(reply=reply),
+        )
+        await self.emit(event)
+        try:
+            result = await reply
+        except asyncio.CancelledError:
+            if not reply.done():
+                reply.cancel()
+            raise
+        if isinstance(result, Decision) and not result.allowed:
+            raise PermissionError(
+                f"Scheduler clock tick was denied: {result.reason_code}"
+            )
 
     async def _finalize(self) -> None:
         self._running = False
