@@ -478,3 +478,13 @@ def test_watcher_prefers_cellular_github_api_reader_when_configured() -> None:
 
     assert result == {"sha": "a" * 40}
     assert endpoints == ["repos/newicody/projects/commits/master"]
+
+
+def test_watcher_fails_closed_without_cellular_api_or_explicit_runner() -> None:
+    watcher = GitExchangeArtifactWatcher(
+        repository="newicody/projects",
+        branch="master",
+        on_initial_artifact=lambda _artifact: asyncio.sleep(0),
+    )
+    with pytest.raises(GitExchangeArtifactWatcherError, match="cellular access is unavailable"):
+        watcher._gh_json("repos/newicody/projects/commits/master")
