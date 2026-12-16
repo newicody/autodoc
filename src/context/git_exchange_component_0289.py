@@ -362,7 +362,7 @@ class GitExchangeComponent(Component):
 
     async def _submit_trigger_to_scheduler(
         self,
-        trigger: object,
+        trigger: Any,
         lineage: GitHubIssueProjectLineage,
         revision_ref: str,
     ) -> None:
