@@ -1,0 +1,376 @@
+"""Durable GitHub research intake on the existing PostgreSQL cellular authority.
+
+The request, study, specialist task and visit are committed as one immutable
+intake object/revision. The authoritative subject body is stored separately in
+the existing CAS through context.artifact.put and its memfd DataHandle.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+from context.context_revision_sql_authority_0287 import (
+    CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
+    CONTEXT_AUTHORITY_OBJECT_SCHEMA,
+    CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
+    CONTEXT_REVISION_SCHEMA,
+    ContextArtifactDescriptor,
+    ContextAuthorityObject,
+    ContextRevision,
+    ContextRevisionMembership,
+)
+from contracts.data_handle import DataHandle
+
+INTAKE_SCHEMA = "missipy.github.research_love_intake_bundle.v1"
+INTAKE_OBJECT_KIND = "github-research-intake"
+INTAKE_CONTENT_SCHEMA = "missipy.github.research_love_intake_bundle_content.v1"
+SUBJECT_CONTENT_SCHEMA = "missipy.github.research_love_subject_text.v1"
+
+
+class GitHubResearchLoveIntakePersistenceError(RuntimeError):
+    """The immutable intake could not be committed or rehydrated safely."""
+
+
+class PostgreSqlIntakeCellClient(Protocol):
+    async def execute(
+        self,
+        operation: str,
+        arguments: Mapping[str, Any],
+        *,
+        data_handles: tuple[DataHandle, ...] = (),
+    ) -> dict[str, Any]: ...
+
+
+@dataclass(frozen=True, slots=True)
+class GitHubResearchLoveIntakeBundle:
+    """Canonical typed intake bundle, excluding the separately stored body."""
+
+    schema: str
+    intake_ref: str
+    revision_ref: str
+    parent_revision_ref: str
+    context_ref: str
+    subject_artifact: ContextArtifactDescriptor
+    intake_object: ContextAuthorityObject
+    work_package_ref: str
+    provenance: Mapping[str, Any]
+
+    def to_mapping(self) -> dict[str, object]:
+        return {
+            "schema": self.schema,
+            "intake_ref": self.intake_ref,
+            "revision_ref": self.revision_ref,
+            "parent_revision_ref": self.parent_revision_ref,
+            "context_ref": self.context_ref,
+            "subject_artifact": self.subject_artifact.to_mapping(),
+            "intake_object": self.intake_object.to_mapping(),
+            "work_package_ref": self.work_package_ref,
+            "provenance": dict(self.provenance),
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class GitHubResearchLoveIntakeReceipt:
+    """Readback proof for one immutable, replay-safe intake commit."""
+
+    intake_ref: str
+    revision_ref: str
+    subject_artifact_ref: str
+    readback_verified: bool
+    action: str
+
+    def to_mapping(self) -> dict[str, object]:
+        return {
+            "schema": "missipy.github.research_love_intake_receipt.v1",
+            "intake_ref": self.intake_ref,
+            "revision_ref": self.revision_ref,
+            "subject_artifact_ref": self.subject_artifact_ref,
+            "readback_verified": self.readback_verified,
+            "action": self.action,
+            "postgresql_is_authority": True,
+            "cas_is_content_store": True,
+            "memfd_used_for_subject_body": True,
+            "qdrant_write_performed": False,
+            "scheduler_authorization_granted": False,
+        }
+
+
+def build_github_research_love_intake_bundle(
+    *,
+    work_package: Mapping[str, Any],
+    study: Mapping[str, Any],
+    task: Mapping[str, Any],
+    visit: Mapping[str, Any],
+    subject_handle: DataHandle,
+    parent_revision: Mapping[str, Any],
+    created_at: str,
+) -> GitHubResearchLoveIntakeBundle:
+    """Build deterministic immutable SQL records from validated contracts."""
+    if not all(isinstance(value, Mapping) for value in (work_package, study, task, visit, parent_revision)):
+        raise TypeError("intake inputs and parent revision must be mappings")
+    if study.get("request_authoritative") is not True:
+        raise GitHubResearchLoveIntakePersistenceError("study request is not authoritative")
+    if study.get("global_synthesis_created") is not False or study.get("scheduler_route_created") is not False:
+        raise GitHubResearchLoveIntakePersistenceError("study contains derived authority claims")
+    if task.get("scheduler_submission_required") is not True:
+        raise GitHubResearchLoveIntakePersistenceError("task must require Scheduler submission")
+    if task.get("scheduler_decision_embedded") is not False or task.get("specialist_can_launch_followups") is not False:
+        raise GitHubResearchLoveIntakePersistenceError("task embeds execution authority")
+    work_package_ref = _required_text(work_package, "work_package_ref")
+    if not work_package_ref.startswith("research-work-package:"):
+        raise GitHubResearchLoveIntakePersistenceError("invalid work_package_ref")
+    parent_ref = _required_text(parent_revision, "revision_ref")
+    context_ref = _required_text(parent_revision, "context_ref")
+    if not parent_ref.startswith("context-revision:"):
+        raise GitHubResearchLoveIntakePersistenceError("invalid parent revision")
+    if parent_revision.get("validation_status") != "accepted":
+        raise GitHubResearchLoveIntakePersistenceError("parent revision is not accepted")
+    if subject_handle.content_schema != SUBJECT_CONTENT_SCHEMA:
+        raise GitHubResearchLoveIntakePersistenceError("subject DataHandle schema mismatch")
+    if not subject_handle.hash.startswith("sha256:"):
+        raise GitHubResearchLoveIntakePersistenceError("subject DataHandle must carry SHA-256")
+    body = study.get("subject_text")
+    if not isinstance(body, str) or not body:
+        raise GitHubResearchLoveIntakePersistenceError("study subject_text is empty")
+    body_bytes = body.encode("utf-8")
+    digest = "sha256:" + hashlib.sha256(body_bytes).hexdigest()
+    if subject_handle.hash != digest or subject_handle.size_bytes != len(body_bytes):
+        raise GitHubResearchLoveIntakePersistenceError("subject DataHandle does not match authoritative body")
+    suffix = hashlib.sha256(work_package_ref.encode("utf-8")).hexdigest()[:20]
+    intake_ref = f"github-research-intake:{suffix}"
+    artifact_ref = f"artifact:github-research-subject-{suffix}"
+    object_ref = f"context-object:github-research-intake-{suffix}"
+    revision_ref = f"context-revision:github-research-intake-{suffix}"
+    storage_ref = "cas:sha256:" + digest.removeprefix("sha256:")
+    artifact = ContextArtifactDescriptor(
+        schema=CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
+        artifact_ref=artifact_ref,
+        content_schema_ref=SUBJECT_CONTENT_SCHEMA,
+        content_digest=digest,
+        storage_ref=storage_ref,
+        media_type="text/plain; charset=utf-8",
+        byte_count=len(body_bytes),
+        created_at=created_at,
+        metadata={
+            "intake_ref": intake_ref,
+            "work_package_ref": work_package_ref,
+            "role": "authoritative-subject-text",
+        },
+    )
+    study_without_body = dict(study)
+    study_without_body.pop("subject_text", None)
+    payload = {
+        "schema": INTAKE_SCHEMA,
+        "intake_ref": intake_ref,
+        "work_package_ref": work_package_ref,
+        "study": study_without_body,
+        "subject_artifact_ref": artifact_ref,
+        "specialist_task": dict(task),
+        "laboratory_visit": dict(visit),
+        "provenance": dict(work_package),
+        "created_at": created_at,
+        "execution_authorized": False,
+        "proposal_only": True,
+    }
+    encoded = _canonical_json(payload)
+    object_digest = "sha256:" + hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+    intake_object = ContextAuthorityObject(
+        schema=CONTEXT_AUTHORITY_OBJECT_SCHEMA,
+        object_ref=object_ref,
+        object_kind=INTAKE_OBJECT_KIND,
+        content_schema_ref=INTAKE_CONTENT_SCHEMA,
+        content_digest=object_digest,
+        title=f"GitHub research intake {work_package_ref}",
+        body=encoded,
+        media_type="application/json",
+        byte_count=len(encoded.encode("utf-8")),
+        metadata={
+            "intake_ref": intake_ref,
+            "work_package_ref": work_package_ref,
+            "subject_artifact_ref": artifact_ref,
+            "source_issue": work_package.get("source_issue"),
+            "source_candidate_ref": work_package.get("source_candidate_ref"),
+            "request_authoritative": True,
+        },
+    )
+    revision = ContextRevision(
+        schema=CONTEXT_REVISION_SCHEMA,
+        revision_ref=revision_ref,
+        context_ref=context_ref,
+        parent_revision_refs=(parent_ref,),
+        memberships=(
+            ContextRevisionMembership(
+                schema=CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
+                object_ref=object_ref,
+                state="active",
+            ),
+            ContextRevisionMembership(
+                schema=CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
+                object_ref=artifact_ref,
+                state="active",
+            ),
+        ),
+        validation_status="accepted",
+        significance="material",
+        evidence_refs=tuple(sorted(set(_string_refs(work_package.get("evidence_refs")) + (artifact_ref,)))),
+        created_at=created_at,
+        metadata={
+            "intake_ref": intake_ref,
+            "work_package_ref": work_package_ref,
+            "intake_object_ref": object_ref,
+            "subject_artifact_ref": artifact_ref,
+            "proposal_only": True,
+            "execution_authorized": False,
+        },
+    )
+    return GitHubResearchLoveIntakeBundle(
+        schema=INTAKE_SCHEMA,
+        intake_ref=intake_ref,
+        revision_ref=revision_ref,
+        parent_revision_ref=parent_ref,
+        context_ref=context_ref,
+        subject_artifact=artifact,
+        intake_object=intake_object,
+        work_package_ref=work_package_ref,
+        provenance=dict(work_package),
+    )
+
+
+async def persist_github_research_love_intake_cellular(
+    client: PostgreSqlIntakeCellClient,
+    bundle: GitHubResearchLoveIntakeBundle,
+    subject_handle: DataHandle,
+) -> GitHubResearchLoveIntakeReceipt:
+    """Persist CAS bytes, descriptor, intake object and revision via CELL_MESSAGE."""
+    if not isinstance(bundle, GitHubResearchLoveIntakeBundle):
+        raise TypeError("bundle must be GitHubResearchLoveIntakeBundle")
+    if not isinstance(subject_handle, DataHandle):
+        raise TypeError("subject_handle must be DataHandle")
+    if subject_handle.hash != bundle.subject_artifact.content_digest or subject_handle.size_bytes != bundle.subject_artifact.byte_count:
+        raise GitHubResearchLoveIntakePersistenceError("subject handle differs from planned artifact")
+    parent_result = await client.execute("context.revision.get", {"revision_ref": bundle.parent_revision_ref})
+    parent = parent_result.get("revision")
+    if not isinstance(parent, Mapping) or parent.get("validation_status") != "accepted":
+        raise GitHubResearchLoveIntakePersistenceError("accepted parent revision is unavailable")
+    existing_revision = await client.execute("context.revision.get", {"revision_ref": bundle.revision_ref})
+    existing_object = await client.execute("context.object.get", {"object_ref": bundle.intake_object.object_ref})
+    existing_artifact = await client.execute("context.artifact.descriptor.get", {"artifact_ref": bundle.subject_artifact.artifact_ref})
+    _assert_same_or_absent(existing_object.get("object"), bundle.intake_object.to_mapping(), "intake object")
+    _assert_same_or_absent(existing_artifact.get("artifact"), bundle.subject_artifact.to_mapping(), "subject artifact")
+    expected_revision = _revision_mapping(bundle)
+    _assert_same_or_absent(existing_revision.get("revision"), expected_revision, "intake revision")
+    if existing_revision.get("revision") is None:
+        await client.execute(
+            "context.artifact.put",
+            {**bundle.subject_artifact.to_mapping(), "input_handle_id": subject_handle.handle_id},
+            data_handles=(subject_handle,),
+        )
+        await client.execute("context.object.put", bundle.intake_object.to_mapping())
+        await client.execute("context.revision.put", expected_revision)
+    revision_readback = await client.execute("context.revision.get", {"revision_ref": bundle.revision_ref})
+    object_readback = await client.execute("context.object.get", {"object_ref": bundle.intake_object.object_ref})
+    artifact_readback = await client.execute("context.artifact.descriptor.get", {"artifact_ref": bundle.subject_artifact.artifact_ref})
+    if revision_readback.get("revision") != expected_revision:
+        raise GitHubResearchLoveIntakePersistenceError("intake revision readback mismatch")
+    _assert_same_or_absent(object_readback.get("object"), bundle.intake_object.to_mapping(), "intake object")
+    _assert_same_or_absent(artifact_readback.get("artifact"), bundle.subject_artifact.to_mapping(), "subject artifact")
+    return GitHubResearchLoveIntakeReceipt(
+        intake_ref=bundle.intake_ref,
+        revision_ref=bundle.revision_ref,
+        subject_artifact_ref=bundle.subject_artifact.artifact_ref,
+        readback_verified=True,
+        action="replay" if existing_revision.get("revision") is not None else "created",
+    )
+
+
+def rehydrate_github_research_love_study(
+    intake_object: Mapping[str, Any],
+    subject_text: str,
+) -> dict[str, Any]:
+    """Restore the full LoveStudyRequest mapping after authorized CAS retrieval."""
+    if intake_object.get("object_kind") != INTAKE_OBJECT_KIND:
+        raise GitHubResearchLoveIntakePersistenceError("object is not a GitHub research intake")
+    try:
+        payload = json.loads(str(intake_object["body"]))
+    except (KeyError, json.JSONDecodeError) as exc:
+        raise GitHubResearchLoveIntakePersistenceError("intake object body is invalid") from exc
+    if not isinstance(payload, dict) or payload.get("schema") != INTAKE_SCHEMA:
+        raise GitHubResearchLoveIntakePersistenceError("unsupported intake payload")
+    study = payload.get("study")
+    if not isinstance(study, dict):
+        raise GitHubResearchLoveIntakePersistenceError("intake study is missing")
+    return {**study, "subject_text": subject_text}
+
+
+def _revision_mapping(bundle: GitHubResearchLoveIntakeBundle) -> dict[str, object]:
+    from context.context_revision_sql_authority_0287 import ContextRevisionMembership
+    return ContextRevision(
+        schema=CONTEXT_REVISION_SCHEMA,
+        revision_ref=bundle.revision_ref,
+        context_ref=bundle.context_ref,
+        parent_revision_refs=(bundle.parent_revision_ref,),
+        memberships=(
+            ContextRevisionMembership(
+                schema=CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
+                object_ref=bundle.intake_object.object_ref,
+                state="active",
+            ),
+            ContextRevisionMembership(
+                schema=CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
+                object_ref=bundle.subject_artifact.artifact_ref,
+                state="active",
+            ),
+        ),
+        validation_status="accepted",
+        significance="material",
+        evidence_refs=tuple(sorted(set(_string_refs(bundle.provenance.get("evidence_refs")) + (bundle.subject_artifact.artifact_ref,)))),
+        created_at=str(bundle.intake_object.metadata.get("created_at", bundle.provenance.get("created_at", ""))),
+        metadata={
+            "intake_ref": bundle.intake_ref,
+            "work_package_ref": bundle.work_package_ref,
+            "intake_object_ref": bundle.intake_object.object_ref,
+            "subject_artifact_ref": bundle.subject_artifact.artifact_ref,
+            "proposal_only": True,
+            "execution_authorized": False,
+        },
+    ).to_mapping()
+
+
+def _assert_same_or_absent(existing: object, expected: Mapping[str, Any], label: str) -> None:
+    if existing is not None and dict(existing) != dict(expected):
+        raise GitHubResearchLoveIntakePersistenceError(f"immutable {label} collision")
+
+
+def _required_text(value: Mapping[str, Any], key: str) -> str:
+    result = value.get(key)
+    if not isinstance(result, str) or not result.strip():
+        raise GitHubResearchLoveIntakePersistenceError(f"{key} must be non-empty text")
+    return result
+
+
+def _string_refs(value: object) -> tuple[str, ...]:
+    if value is None:
+        return ()
+    if not isinstance(value, (tuple, list)) or not all(isinstance(item, str) for item in value):
+        raise GitHubResearchLoveIntakePersistenceError("evidence_refs must be strings")
+    return tuple(value)
+
+
+def _canonical_json(value: Mapping[str, Any]) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+__all__ = (
+    "INTAKE_CONTENT_SCHEMA",
+    "INTAKE_SCHEMA",
+    "SUBJECT_CONTENT_SCHEMA",
+    "GitHubResearchLoveIntakeBundle",
+    "GitHubResearchLoveIntakePersistenceError",
+    "GitHubResearchLoveIntakeReceipt",
+    "build_github_research_love_intake_bundle",
+    "persist_github_research_love_intake_cellular",
+    "rehydrate_github_research_love_study",
+)
