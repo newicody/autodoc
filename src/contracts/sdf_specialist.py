@@ -23,7 +23,7 @@ SDF_SEARCH_REPORT_SCHEMA = "missipy.research.sdf_search_report.v1"
 _TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\\s].*$")
 _SCORE_DIRECTIONS = frozenset({"maximize", "minimize"})
 _STOP_REASONS = frozenset(
-    {"frontier_exhausted", "candidate_budget", "depth_budget", "model_budget", "consultation_budget"}
+    {"frontier_exhausted", "candidate_budget", "depth_budget", "model_budget", "tool_budget", "consultation_budget"}
 )
 
 
@@ -257,7 +257,7 @@ class SDFSearchReport:
     model_calls_used: int
     consultations_used: int
     tool_calls_used: int
-    stop_reason: Literal["frontier_exhausted", "candidate_budget", "depth_budget", "model_budget", "consultation_budget"]
+    stop_reason: Literal["frontier_exhausted", "candidate_budget", "depth_budget", "model_budget", "tool_budget", "consultation_budget"]
 
     def __post_init__(self) -> None:
         if self.schema != SDF_SEARCH_REPORT_SCHEMA:
