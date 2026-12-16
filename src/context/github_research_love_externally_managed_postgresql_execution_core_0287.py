@@ -159,7 +159,6 @@ def build_github_research_love_postgresql_execution_core(
     continuation_store = client
     step_runner_builder = _build_bound_step_runner_builder(
         foundation=foundation,
-        adapter_port=adapter_port,
         postgresql_client=client,
         continuation_store=continuation_store,
         factory=step_runner_factory,
@@ -188,7 +187,6 @@ def build_github_research_love_postgresql_execution_core(
 def _build_bound_step_runner_builder(
     *,
     foundation: LoveExternallyManagedInstalledBackendFoundation,
-    adapter_port: LovePostgreSqlSharedAdapterPort,
     postgresql_client: PostgreSqlCellClient,
     continuation_store: object,
     factory: Callable[..., object],
@@ -197,14 +195,13 @@ def _build_bound_step_runner_builder(
 
     def build_step_runner(**runtime_components: object) -> object:
         available = dict(runtime_components)
+        for forbidden in ("foundation", "authority_store", "postgresql_adapter_port"):
+            available.pop(forbidden, None)
         available.update(
             {
-                "foundation": foundation,
                 "scheduler": foundation.scheduler,
                 "dispatcher": foundation.dispatcher,
                 "scheduler_ref": foundation.scheduler_ref,
-                "authority_store": foundation.authority_store,
-                "postgresql_adapter_port": adapter_port,
                 "postgresql_client": postgresql_client,
                 "command_store": postgresql_client,
                 "continuation_store": continuation_store,
