@@ -1,5 +1,10 @@
 # Noyau d'exécution PostgreSQL partagé — 0287 r16-r64
 
+> État historique r16-r64. La frontière transactionnelle décrite ici a été
+> remplacée par r16-r68 : le cycle et le runner utilisent désormais
+> PostgreSqlCellClient via CELL_MESSAGE ; ils ne reçoivent plus le store de
+> continuation direct ni les transactions DB-API.
+
 Cette unité sépare les quatre fournisseurs métier du noyau durable d'exécution.
 Le noyau reçoit la fondation OpenRC déjà ouverte et réutilise exactement son
 port PostgreSQL partagé, son Scheduler canonique, sa transaction de lancement
