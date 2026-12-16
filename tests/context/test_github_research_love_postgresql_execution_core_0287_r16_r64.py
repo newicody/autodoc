@@ -38,34 +38,6 @@ class _FinishTransaction:
         return kwargs
 
 
-class _ContinuationStore:
-    def __init__(
-        self,
-        connection,
-        *,
-        paramstyle,
-        scheduler_ref,
-        task_launch_transaction,
-        handler_execution_transaction,
-        **unused,
-    ) -> None:
-        self.connection = connection
-        self.paramstyle = paramstyle
-        self.scheduler_ref = scheduler_ref
-        self.task_launch_transaction = task_launch_transaction
-        self.handler_execution_transaction = handler_execution_transaction
-        self.schema_initialized = False
-
-    def initialize_schema(self) -> None:
-        self.schema_initialized = True
-
-    def load_snapshot(self, **kwargs):
-        return kwargs
-
-    def commit_promotion(self, **kwargs):
-        return kwargs
-
-
 class _Runner:
     def __init__(self, **values) -> None:
         self.values = values
@@ -99,7 +71,7 @@ def _foundation(
     return value
 
 
-def test_core_reuses_shared_connection_and_installed_transactions(
+def test_core_reuses_cellular_client_over_shared_postgresql_authority(
     monkeypatch,
 ) -> None:
     connection = _Connection()
@@ -113,20 +85,13 @@ def test_core_reuses_shared_connection_and_installed_transactions(
     finish = _FinishTransaction()
     foundation = _foundation(port=port, launch=launch, finish=finish)
 
-    def continuation_factory(connection, **kwargs):
-        return _ContinuationStore(connection, **kwargs)
-
     def runner_factory(**kwargs):
         return _Runner(**kwargs)
 
     monkeypatch.setattr(
         module,
         "_load_required_factory",
-        lambda environment, variable_name: (
-            continuation_factory
-            if variable_name == module.CONTINUATION_STORE_FACTORY_ENV
-            else runner_factory
-        ),
+        lambda environment, variable_name: runner_factory,
     )
 
     core = module.build_github_research_love_postgresql_execution_core(
@@ -135,11 +100,9 @@ def test_core_reuses_shared_connection_and_installed_transactions(
     )
 
     assert core.adapter_port is port
-    continuation_store = cast(Any, core.continuation_store)
-    assert continuation_store.connection is connection
-    assert continuation_store.schema_initialized is True
-    assert core.task_launch_transaction is launch
-    assert core.handler_execution_transaction is finish
+    assert core.continuation_store is foundation.postgresql_client
+    assert core.task_launch_transaction is foundation.postgresql_client
+    assert core.handler_execution_transaction is foundation.postgresql_client
 
     replacement_launch = object()
     runner = core.step_runner_builder(
@@ -147,8 +110,8 @@ def test_core_reuses_shared_connection_and_installed_transactions(
         task_launch_transaction=replacement_launch,
     )
     runner_values = cast(Any, runner).values
-    assert runner_values["task_launch_transaction"] is launch
-    assert runner_values["handler_execution_transaction"] is finish
+    assert runner_values["task_launch_transaction"] is foundation.postgresql_client
+    assert runner_values["handler_execution_transaction"] is foundation.postgresql_client
     assert runner_values["continuation_store"] is core.continuation_store
     assert "foundation" not in runner_values
     assert "authority_store" not in runner_values
@@ -163,12 +126,12 @@ def test_core_reuses_shared_connection_and_installed_transactions(
     assert mapping["new_backend_opened"] is False
 
 
-def test_missing_factory_fails_closed() -> None:
+def test_missing_step_runner_factory_fails_closed() -> None:
     with pytest.raises(
         module.GitHubResearchLovePostgreSqlExecutionCoreError,
-        match=module.CONTINUATION_STORE_FACTORY_ENV,
+        match=module.TRANSACTIONAL_STEP_RUNNER_FACTORY_ENV,
     ):
         module._load_required_factory(
             {},
-            module.CONTINUATION_STORE_FACTORY_ENV,
+            module.TRANSACTIONAL_STEP_RUNNER_FACTORY_ENV,
         )
