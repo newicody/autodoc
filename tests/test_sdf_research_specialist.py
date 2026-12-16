@@ -26,7 +26,6 @@ from experts.sdf_research_specialist import (
     SDFVariantBatch,
 )
 
-
 _TIMESTAMP = "2026-12-16T06:00:00Z"
 _PROPOSAL_REF = "copilot-proposal:initial"
 _WORK_PACKAGE_REF = "research-work-package:demo"
