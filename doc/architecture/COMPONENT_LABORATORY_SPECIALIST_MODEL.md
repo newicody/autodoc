@@ -314,3 +314,33 @@ Statut : `specialist_component_boundary=implemented_not_composed`,
 
 
 Le digest des DataHandle memfd suit le format canonique `sha256:<64 caractères hexadécimaux>` produit par `MemfdDataBlock`. Les composants consommateurs doivent comparer ce format complet, et les tests de frontière doivent utiliser les DataHandle produits par ce contrat plutôt qu'un digest hexadécimal simplifié.
+
+
+### Distinction entre persistance Scheduler et contrat métier
+
+L'audit du store de continuation PostgreSQL confirme que son
+`load_snapshot()` reconstruit les `SchedulerTask` du graphe, avec leurs
+références, dépendances, états et tentatives. Il ne reconstruit pas un
+`SpecialistTaskRequest`. Le `task_ref` est une identité de tâche Scheduler,
+pas une sérialisation implicite du contrat métier envoyé au spécialiste.
+
+De même, le writer SQL Love actuellement inspecté persiste les résultats
+d'analyse des spécialistes, leurs artefacts et leur révision de contexte.
+Il ne prouve pas la persistance de la demande `LoveStudyRequest` initiale.
+Le composant PostgreSQL expose des lectures génériques d'objets, de révisions,
+de bundles et d'artefacts, mais aucune opération spécialisée de lecture du
+contrat `SpecialistTaskRequest` n'est déclarée dans son dispatch actuel.
+
+La migration doit donc retrouver les producteurs existants des demandes
+Git Exchange/Copilot et les références de contexte effectivement produites.
+Elle ne doit ni assimiler `SchedulerTask` à `SpecialistTaskRequest`, ni
+inventer une nouvelle table ou une opération SQL avant d'avoir établi que
+l'entrée métier n'est pas déjà portée par les objets/artefacts du contexte.
+Si un manque de persistance est confirmé, il sera raccordé au modèle de
+contexte PostgreSQL existant, avec provenance, révision et droits explicites.
+
+Le demandeur autorisé effectuera ensuite la réhydratation via
+`PostgreSqlCellClient` sur `ComponentCellAccess`. Il transmettra les
+contrats de contrôle dans CELL_MESSAGE et les contenus volumineux dans les
+DataHandle/memfd existants. L'allowlist d'opérations PostgreSQL ne remplace
+pas le contrôle d'autorisation du runtime cellulaire.
