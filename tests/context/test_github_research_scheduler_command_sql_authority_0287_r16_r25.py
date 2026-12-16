@@ -216,6 +216,29 @@ def test_pending_order_uses_priority_then_issued_time() -> None:
     assert store.list_pending_command_refs(limit=1) == (command.command_ref,)
 
 
+def test_claim_or_resume_returns_the_existing_active_command() -> None:
+    _connection, store = _store()
+    command = _command()
+    store.put_command(command)
+
+    claimed = store.claim_or_resume_active(
+        scheduler_ref="scheduler:canonical",
+        claimed_at="2026-07-19T07:00:00Z",
+    )
+    assert claimed == command.command_ref
+    first_state = store.get_state(command.command_ref)
+    assert first_state is not None
+    assert first_state.state == "claimed"
+
+    resumed = store.claim_or_resume_active(
+        scheduler_ref="scheduler:canonical",
+        claimed_at="2026-07-19T07:05:00Z",
+    )
+    assert resumed == command.command_ref
+    assert store.get_state(command.command_ref) == first_state
+    assert store.list_pending_command_refs() == ()
+
+
 @pytest.mark.parametrize(
     ("statement", "reader", "message"),
     [
