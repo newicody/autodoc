@@ -5,7 +5,10 @@ import asyncio
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, Protocol
 
-from context.git_exchange_artifact_watcher import GitExchangeServerPlanArtifactContext
+from context.git_exchange_artifact_watcher import (
+    GitExchangeCopilotOrientationArtifactContext,
+    GitExchangeServerPlanArtifactContext,
+)
 from context.git_exchange_server_plan_artifact_receiver import (
     GitExchangeServerPlanArtifactReceiver,
 )
@@ -20,7 +23,11 @@ from context.research_project_durable_snapshot_0287 import (
     load_research_project_snapshot_cellular,
     persist_research_project_snapshot_cellular,
 )
-from contracts.git_artifact_exchange import validate_git_exchange_artifact
+from contracts.copilot_orientation_candidate import validate_orientation
+from contracts.git_artifact_exchange import (
+    validate_git_exchange_artifact,
+    validate_git_exchange_artifact_v2,
+)
 
 
 class IssueRootResolver(Protocol):
@@ -95,9 +102,13 @@ class GitExchangeServerPlanProjectCellularIntake:
             )
         source_root, source_chain = await self._resolve_root(source_number)
         result_root, result_chain = await self._resolve_root(result_number)
-        if source_root != result_root or source_number not in result_chain:
+        if (
+            source_root != result_root
+            or len(result_chain) != 2
+            or result_chain[-1] != result_root
+        ):
             raise GitExchangeServerPlanCellularIntakeError(
-                "result Issue must descend from the source under one verified root"
+                "result Issue must be a direct child of the shared verified root"
             )
         root_ref = issue_ref(self.repository, source_root)
         verified_refs = tuple(
@@ -141,6 +152,142 @@ class GitExchangeServerPlanProjectCellularIntake:
             created_at=artifact["created_at"],
             approval_state="proposed",
             proposal=payload["research_proposal"],
+            parent_revision_ref=parent_revision_ref or None,
+        )
+        receipt = await persist_research_project_snapshot_cellular(
+            snapshot,
+            postgresql_client=client,
+        )
+        self.last_persistence_receipt = receipt
+        await self.receiver(
+            artifact,
+            durable_project_ref=receipt.project_ref,
+            durable_snapshot_ref=receipt.snapshot_ref,
+            durable_revision_ref=receipt.revision_ref,
+        )
+
+    async def accept_orientation(
+        self,
+        context: GitExchangeCopilotOrientationArtifactContext,
+    ) -> None:
+        """Retrieve, validate and persist the canonical orientation before research intake."""
+        if not isinstance(context, GitExchangeCopilotOrientationArtifactContext):
+            raise TypeError("context must carry a canonical Copilot orientation and predecessor")
+        artifact = validate_git_exchange_artifact_v2(context.artifact)
+        server_context = validate_git_exchange_artifact_v2(context.server_context)
+        if (
+            artifact["role"] != "copilot_orientation"
+            or server_context["role"] != "server_context"
+            or artifact["repository"] != self.repository
+            or server_context["repository"] != self.repository
+            or artifact["predecessor_ref"] != server_context["artifact_ref"]
+            or artifact["predecessor_digest"] != server_context["payload_digest"]
+            or artifact["root_issue_ref"] != server_context["root_issue_ref"]
+            or artifact["source_issue_ref"] != server_context["source_issue_ref"]
+            or artifact["result_issue_ref"] != server_context["result_issue_ref"]
+            or artifact["cycle_ordinal"] != server_context["cycle_ordinal"]
+        ):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "canonical orientation does not bind the exact server_context"
+            )
+        result_issue_ref = artifact.get("result_issue_ref")
+        if not isinstance(result_issue_ref, str):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "server_context must identify its server response Issue"
+            )
+        source_number = int(str(artifact["source_issue_ref"]).rsplit("/", 1)[-1])
+        result_number = int(result_issue_ref.rsplit("/", 1)[-1])
+        source_root, source_chain = await self._resolve_root(source_number)
+        result_root, result_chain = await self._resolve_root(result_number)
+        if (
+            source_root != result_root
+            or result_root != int(str(artifact["root_issue_ref"]).rsplit("/", 1)[-1])
+            or len(result_chain) != 2
+            or result_chain[-1] != result_root
+        ):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "server response Issue must be a direct child of the source Issue root"
+            )
+        payload = artifact["payload"]
+        context_payload = server_context["payload"]
+        if (
+            payload.get("server_context_artifact_ref") != server_context["artifact_ref"]
+            or payload.get("server_context_digest") != server_context["payload_digest"]
+            or payload.get("proposal_only") is not True
+            or payload.get("execution_authorized") is not False
+            or payload.get("trusted") is not False
+            or payload.get("usable_as_authority") is not False
+            or context_payload.get("server_issue_number") != result_number
+            or context_payload.get("server_issue_url")
+            != f"https://github.com/{self.repository}/issues/{result_number}"
+        ):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "orientation flags, server context or response Issue identity mismatch"
+            )
+        request = context_payload.get("request")
+        if not isinstance(request, Mapping):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "server_context has no initial request provenance"
+            )
+        initial_ref = request.get("initial_artifact_ref")
+        initial_digest = request.get("initial_payload_digest")
+        if (
+            not isinstance(initial_ref, str)
+            or not initial_ref
+            or not isinstance(initial_digest, str)
+            or len(initial_digest) != 64
+        ):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "server_context initial artifact provenance is incomplete"
+            )
+        try:
+            orientation_payload = validate_orientation(payload.get("orientation"))
+        except (TypeError, ValueError) as exc:
+            raise GitExchangeServerPlanCellularIntakeError(
+                f"canonical orientation failed schema validation: {exc}"
+            ) from exc
+        root_ref = issue_ref(self.repository, source_root)
+        verified_refs = tuple(
+            issue_ref(self.repository, number)
+            for number in dict.fromkeys((*source_chain, *result_chain))
+        )
+        ordinal = int(artifact["cycle_ordinal"])
+        client = PostgreSqlCellClient(self.scheduler)
+        project_identity = project_ref(self.repository, root_ref)
+        parent_revision_ref = ""
+        if ordinal > 1:
+            parent_revision_ref = await self._find_parent_revision(
+                client,
+                project_ref=project_identity,
+                root_issue_ref=root_ref,
+                previous_ordinal=ordinal - 1,
+            )
+        lineage = GitHubIssueProjectLineage(
+            repository=self.repository,
+            root_issue_ref=root_ref,
+            cycle_ordinal=ordinal,
+            source_issue_ref=issue_ref(self.repository, source_number),
+            result_issue_ref=issue_ref(self.repository, result_number),
+            verified_issue_refs=verified_refs,
+            parent_revision_ref=parent_revision_ref,
+            metadata=(("lineage_source", "github_graphql_issue_parent"),),
+        )
+        snapshot = ResearchProjectSnapshot(
+            repository=self.repository,
+            root_issue_ref=root_ref,
+            source_issue_ref=lineage.source_issue_ref,
+            result_issue_ref=lineage.result_issue_ref,
+            project_id=self.project_id,
+            cycle_ref=lineage.cycle_ref,
+            cycle_ordinal=ordinal,
+            initial_artifact_ref=initial_ref,
+            initial_artifact_digest=initial_digest,
+            copilot_artifact_ref=str(artifact["artifact_ref"]),
+            copilot_response_digest=str(artifact["payload_digest"]),
+            source_revision=context.source_revision,
+            created_at=str(artifact["created_at"]),
+            approval_state="proposed",
+            proposal=orientation_payload,
             parent_revision_ref=parent_revision_ref or None,
         )
         receipt = await persist_research_project_snapshot_cellular(

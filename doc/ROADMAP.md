@@ -49,179 +49,116 @@ Le cycle cible est : changement significatif signalé par un composant → réf�
 Ordre de réalisation : (1) raccorder les ports d'impact aux liaisons et états de tâches réellement persistés ; (2) relier les changements de révision au Scheduler/Dispatcher actif et aux notifications cellulaires ; (3) définir et tester l'échange checkpoint/reprise des solveurs ; (4) seulement ensuite, brancher l'assemblage du contexte des visites Love sur les références SQL, le rappel Qdrant réhydraté et les blocs memfd ; (5) démontrer un calcul long qui reçoit une nouvelle preuve, évalue son impact et reprend sur une révision cohérente. Aucune nouvelle queue, aucun gestionnaire de contexte et aucun orchestrateur ne sont introduits.
 
 
-## 01. Issue racine, contexte serveur et réponses Copilot
+## 01. Échange GitHub Actions, Git Exchange et Copilot
 
-L'Issue racine de `newicody/projects` est l'identité durable du projet
-et la carte globale. Les travaux détaillés sont suivis dans des Issues enfants
-rattachées explicitement à cette racine ; elles ne constituent jamais de
-nouveaux projets. Les artefacts append-only sont rangés dans Git sous
-`autodoc/exchanges/issues/<root>/cycles/<cycle>/`, avec références croisées
-vers l'Issue enfant concernée. ProjectV2 reste une projection de pilotage et
-de métadonnées, pas l'identité du projet.
+L'Issue racine de `newicody/projects` est l'identité durable du projet de
+recherche. Les Issues de réponse et de travail sont des enfants vérifiés de
+cette racine ; elles ne créent pas de nouveaux projets. L'identité SQL reste
+Issue-first (`repository + root_issue_ref`). ProjectV2 est une association
+facultative de pilotage : ses colonnes peuvent évoluer manuellement ou
+automatiquement selon les habitudes de l'opérateur, mais elles ne déclenchent
+ni ne conditionnent l'initialisation d'une recherche.
 
-L'artefact initial `copilot-initial.json` existe pour l'Issue racine #79.
-L'Issue #80 historique ne doit pas être considérée comme enfant sans relation
-parent-enfant vérifiée. Le flux cible crée ou réutilise une Issue enfant
-rattachée à #79 pour porter le fil de travail du cycle.
+Le parcours nominal est un échange asynchrone par artefacts Git, avec GitHub
+Actions comme pont de traitement Copilot :
 
-Le contexte serveur n'est pas construit par un agrégateur extérieur au modèle cellulaire. Les informations sont demandées aux composants propriétaires (Scheduler et composants concernés) au moyen des contrats de requête/réponse existants. Le composant MissiPy responsable de la production Git Exchange assemble les réponses bornées dans l'artefact ; il ne lit pas directement l'état interne d'un autre composant et ne devient pas une autorité de disponibilité. Si la responsabilité de production n'est pas déjà portée par un composant dans la composition B, son raccordement doit être réalisé dans un composant existant ou faire l'objet d'un composant explicitement déclaré, sans ajouter un manager parallèle.
+1. **Issue initiale.** L'opérateur crée l'Issue de recherche dans la hiérarchie
+   GitHub. Le workflow `autodoc-controlled-research.yml` lit la demande et
+   produit le premier artefact consultatif `copilot-initial.json`, publié dans
+   le dépôt Git. Il ne lance aucun calcul.
+2. **Collecte serveur périodique.** Le composant `component:git-exchange`,
+   enregistré dans le Scheduler B, interroge périodiquement l'arbre Git. À la
+   réception du nouvel artefact initial, il demande le contexte aux composants
+   propriétaires par le contrat cellulaire existant. Il collecte les états,
+   activités, disponibilités, capacités, interfaces, réservations, mesures,
+   fraîcheurs et inconnues effectivement exposés ; il ne déduit pas une
+   disponibilité d'une simple déclaration de capacité.
+3. **Issue de réponse serveur.** MissiPy crée ou retrouve de manière idempotente
+   une nouvelle Issue enfant directe de l'Issue racine. Cette Issue décrit
+   l'état réel du serveur, son activité en cours, son architecture exposée,
+   ses capacités et ses possibilités, en conservant les valeurs inconnues et
+   les limites. Elle ne remplace jamais l'Issue initiale et ne se contente pas
+   d'en modifier le corps. Le marqueur stable permet la reprise sans doublon.
+4. **Artefact de contexte serveur.** MissiPy publie dans Git
+   `server-context.json` (rôle v2 `server_context`) avec les références de
+   l'Issue racine, de l'Issue source et de la nouvelle Issue de réponse. Le
+   digest et la preuve de filiation lient l'artefact à cette hiérarchie. La
+   publication Git déclenche le workflow
+   `autodoc-copilot-orientation.yml`.
+5. **Orientation Copilot affinée.** GitHub Actions récupère le contexte v2
+   exact et relit l'Issue de réponse serveur. Copilot confronte la demande
+   initiale à l'activité réelle du serveur et précise l'orientation : forme
+   du problème, architecture, laboratoires candidats, rôles spécialistes,
+   capacités nécessaires, livrables, critères, alternatives et inconnues.
+   Les laboratoires et spécialistes sont des candidats proposés, pas des
+   affectations ni des ressources réservées. Actions publie un candidat de
+   transport non autoritatif dans `autodoc/exchange-candidates/`.
+6. **Retour et intake serveur.** Au scan suivant, Git Exchange récupère ce
+   candidat, vérifie son digest de contexte et la filiation GitHub réelle,
+   puis publie l'artefact canonique append-only `copilot-orientation.json`
+   (rôle v2 `copilot_orientation`). Un scan ultérieur relit cet artefact
+   canonique et son prédécesseur exact. Le composant l'importe dans le snapshot
+   durable du projet via le composant PostgreSQL existant, puis transmet une
+   proposition au Scheduler B. Cette proposition n'autorise ni admission ni
+   exécution : le Scheduler conserve seul ces autorités.
 
-La chaîne cible comporte deux contributions Copilot distinctes :
-1. le Scheduler et les composants concernés fournissent les informations
-   réelles disponibles ; le serveur construit `server-context.json`, typé,
-   borné, horodaté et accompagné de provenance, en conservant explicitement
-   les valeurs inconnues ;
-2. le serveur publie/référence ce contexte dans l'Issue enfant du cycle ;
-3. Copilot produit une **orientation de recherche** : axe directeur,
-   formulation du problème, représentation de la solution recherchée et
-   forme attendue (architecture, composants, interactions, livrables et
-   critères de réussite). Cette première réponse reste à un niveau
-   intermédiaire et ne constitue pas encore un plan d'exécution ;
-4. Copilot produit ensuite un **plan détaillé** fondé sur cette orientation
-   et le même contexte versionné : méthodes, outils candidats, laboratoires,
-   étapes, dépendances, budgets et validations ;
-5. le serveur arbitre indépendamment ce plan : il vérifie les contrats,
-   versions, disponibilités opérationnelles, compatibilités et ressources.
-   Il peut rejeter, corriger, recomposer ou remplacer une méthode si une
-   solution mieux adaptée est connue et vérifiable. Il publie un artefact
-   d'arbitrage motivé ;
-6. seule la proposition arbitrée est transmise au Scheduler, qui reste
-   l'unique autorité d'admission, de priorité, de graphe, de lancement et de
-   continuation.
+Le watcher Git est un lecteur périodique et un validateur de transport ; il
+n'est ni un planificateur ni un arbitre. Les échanges ne reposent sur aucun
+webhook entrant, endpoint HTTP, secret HMAC ou transition obligatoire de
+statut ProjectV2. Les erreurs temporaires sont reprises au scan suivant. Les
+artefacts restent append-only et leurs références, digests, cycles et
+provenances sont conservés.
 
-Le watcher reste un transporteur et validateur d'artefacts : il ne devient
-ni planificateur ni arbitre. Le workflow produit désormais une orientation
-Copilot intermédiaire depuis le `server_context` v2 exact et dépose dans Git
-un candidat non autoritatif sous `autodoc/exchange-candidates/`. Le watcher
-transmet ce candidat au processeur serveur ; celui-ci recharge le contexte
-canonique, vérifie son digest, relit la filiation Issue GitHub en direct et
-reconstruit l'enveloppe `copilot_orientation` v2 avant publication append-only.
-Le candidat de transport n'est jamais un artefact canonique ni une preuve de
-filiation. La réception de l'orientation ne vaut jamais admission, lancement
-ou recherche effective.
+Les deux Issues ont des rôles distincts : l'Issue initiale porte la demande et
+son intention opérateur ; l'Issue de réponse porte l'instantané du serveur
+utilisé par Copilot. La réponse est rattachée directement à la racine, même
+lorsque l'Issue source est elle-même une sous-Issue. La hiérarchie est vérifiée
+par les interfaces GitHub de parenté ; un simple numéro, un titre ou une
+appartenance au board ne constitue pas une preuve de filiation.
 
-Un défaut de classification a également été corrigé dans la collecte actuelle :
-une disponibilité de laboratoire `declared` n'est plus promue en
-`available` au seul motif que son ComponentProxy est démarré. Elle devient
-`unknown` tant qu'un provider opérationnel n'a pas établi sa disponibilité.
-Le contexte détaillé (rôle, profils logiciels sondés, backend d'exécution et
-charge inconnue) doit encore être conservé dans le futur artefact
-`server-context.json` ; le snapshot synthétique existant ne suffit pas.
-Le workflow historique monophasé de production du plan détaillé est remplacé
-dans le modèle de dépôt par cette première étape d'orientation. Le plan détaillé,
-l'arbitrage serveur et l'intake v2 restent à réaliser dans des unités distinctes.
+Les protocoles v1 `copilot-initial.json` → `server-response.json` →
+`copilot-refined.json` et `copilot-server-plan.json` restent lisibles pour
+les cycles historiques. Le parcours nominal nouveau utilise les rôles v2
+`server_context` puis `copilot_orientation`, liés par digest. Les deux
+protocoles ne doivent pas être mélangés ni faire dépendre l'identité durable
+d'un ProjectV2.
 
-Les contrats existants restent distincts :
-- `CorrelatedResearchWorkPackage` porte l'identité d'une demande et ses
-  références de contexte ; il ne remplace pas l'Issue racine ;
-- `GitHubIssueProjectLineage` porte l'identité Issue-first ; ProjectV2 est
-  facultatif et ne définit pas le projet ;
-- `copilot_server_plan` reste une proposition consultative non autoritative ;
-- `SpecialistTaskPlan` est un contrat validé de tâches typées, dépendances
-  et parallélisme demandé ;
-- `SchedulerDurableContinuationStore` porte le graphe Scheduler, pas à lui
-  seul l'identité complète du projet ni les plans spécialistes sources.
+**Résultat attendu :** Issue initiale → artefact Copilot initial → collecte
+cellulaire → nouvelle Issue enfant de réponse serveur → artefact
+`server_context` → GitHub Actions/Copilot → candidat d'orientation → artefact
+canonique `copilot_orientation` → relecture et persistance SQL → proposition
+au Scheduler B.
 
-Aucun payload Copilot ne sera interprété directement comme une commande ou un
-plan exécutable. L'orientation, le plan détaillé et l'arbitrage serveur sont
-des artefacts distincts, immuables et récupérables par cycle ; ils sont
-rattachés à une Issue enfant dont la relation à la racine est vérifiée.
+### Identité durable et compatibilité
 
-**Résultat attendu :** Issue racine #79 → Issue enfant rattachée → contexte
-serveur réel → orientation Copilot → plan détaillé → arbitrage serveur →
-proposition au Scheduler → admission et orchestration par le Scheduler.
+Le contrat `GitHubIssueProjectLineage` et les snapshots v2/v3 utilisent
+`repository + root_issue_ref` comme identité ; ProjectV2 reste facultatif.
+Les cycles sont chaînés par révisions SQL. Les anciennes écritures v1 restent
+lisibles sans être réécrites. Chaque artefact conserve séparément l'Issue
+source et l'Issue résultat ; l'Issue résultat doit être un enfant direct de la
+racine vérifiée.
 
-### Migration nécessaire vers l'identité Issue-first
+Le snapshot durable conserve la demande initiale, le contexte de réponse, le
+candidat Copilot, les digests, le commit source, le cycle, la proposition et
+son état d'approbation. Une orientation reçue est toujours `proposed` ;
+aucune réception Git, création d'Issue ou modification de colonne ne vaut
+approbation.
 
-Le contrat pur `GitHubIssueProjectLineage` (0288) exprime désormais la bonne
-identité : `repository + root_issue_ref`, avec un ProjectV2 facultatif.
-Cette règle n'est pas encore celle du stockage durable historique :
+### Composition runtime
 
-- `ResearchProjectSnapshot` (0287) exige toujours un `project_id` ProjectV2 ;
-- sa référence de cycle utilise encore le préfixe historique
-  `github-project-v2-cycle:` ;
-- `build_research_project_snapshot` inclut encore le `project_id` dans le
-  calcul de `research-project:` ;
-- l'ancien intake vérifie les révisions parentes avec cette même identité
-  ProjectV2 et suppose que l'Issue des artefacts est l'Issue racine.
+La collecte et le retour Git Exchange sont portés par
+`GitExchangeComponent`, enregistré dans la composition canonique
+`build_autonomous_scheduler()`. Le composant utilise le `ContextRequestHandler`
+et les interfaces cellulaires existantes ; il ne lit pas directement les
+internes des composants et ne crée ni agrégateur, ni manager, ni Scheduler
+parallèle. La persistance réutilise `PostgreSqlCellClient` et l'autorité SQL
+existante. Les observations Cell Lens restent passives.
 
-Il est donc interdit de raccorder le déclencheur 0288 à cet intake en l'état :
-cela créerait une identité durable différente selon la présence du board et
-ne couvrirait pas correctement les artefacts et commentaires rattachés directement à l'Issue racine.
-
-Le snapshot durable a commencé sa migration : les nouvelles écritures utilisent le schéma v2, calculent `research-project:` uniquement depuis `repository + root_issue_ref` et acceptent l'absence de `project_id`/`cycle_ref`. Le lecteur conserve la validation des payloads v1 historiques et vérifie leur ancienne identité sans les réécrire. Les tests ajoutent le cas sans board et l'indépendance vis-à-vis de deux IDs ProjectV2. L'intake 0287 et la validation de la révision parente restent à migrer avant tout raccordement runtime.
-
-La prochaine tranche doit faire évoluer le snapshot durable de façon
-rétrocompatible : conserver la lecture des objets/révisions 0287, introduire
-l'identité canonique Issue-first pour les nouvelles écritures, distinguer
-l'Issue racine comme référence directe de chaque artefact et accepter l'absence de
-ProjectV2. Les cycles doivent rester chaînés par révision SQL, sans dépendre
-du board. Les tests doivent couvrir la lecture d'un ancien snapshot,
-l'identité stable sans board, un artefact provenant d'une sous-Issue et la
-continuité d'une révision de cycle suivant.
-
-Après cette migration seulement, l'intake Copilot sera adapté au nouveau
-contrat et branché à la composition runtime existante. Les événements
-GitHub ne seront que des signaux de réveil : le serveur relira l'état réel,
-persistera une transition idempotente dans PostgreSQL, puis publiera vers
-l'EventBus/Scheduler. La projection label + section `<details>` dans l'Issue
-racine viendra après la validation de cette chaîne durable.
-
-### Identité durable du projet et hiérarchie des Issues GitHub
-
-Une recherche est représentée par **une Issue parent unique** dans le dépôt
-de projet `newicody/projects`, membre du ProjectV2 qui sert de Kanban. Cette
-Issue parent est l'identité GitHub visible du projet de recherche : elle porte
-son objectif, ses contraintes, sa révision courante et son état global. Elle
-n'est pas remplacée à chaque échange.
-
-Les réponses structurées et les travaux détaillés sont publiés dans le fil
-d'une **Issue enfant explicitement rattachée** à cette Issue racine. Les
-artefacts correspondants sont stockés séparément dans Git, sous le chemin de
-l'Issue racine et du cycle concerné, avec référence à l'enfant. Une réponse ne
-crée jamais une Issue indépendante ou une seconde racine. ProjectV2 reste une
-projection Kanban facultative et ne constitue pas l'identité du projet.
-Les publications sont idempotentes afin qu'une reprise du watcher ne crée pas
-de doublon.
-
-L'Issue parent reste la carte Kanban de référence. Son statut et ses champs
-ProjectV2 évoluent automatiquement à partir des transitions durables réellement
-validées par le Scheduler (cadrage, prêt, en cours, attente, terminé, bloqué,
-etc.). La création d'une sous-Issue ou la réception d'une proposition Copilot
-ne suffit pas à faire avancer le projet : seule une transition métier confirmée
-met à jour la carte parent. Les sous-Issues apportent la traçabilité détaillée
-et peuvent elles-mêmes être suivies sur le même board, sans se substituer à la
-carte parent.
-
-Le flux de publication doit donc vérifier à chaque fois : identité de l'Issue
-parent, relation parent-enfant, appartenance au ProjectV2 attendu, cycle/révision
-et marqueur d'idempotence. Une réponse ne doit jamais être publiée comme une
-Issue autonome sans relation parent.
-
-
-### Reprise du contexte de recherche — tranches 4C et suivantes
-
-La tranche 4B (contrat et résolveur du contexte structuré) est validée. L'audit 4C.1 du chemin Scheduler B est effectué ; l'intégration n'est pas encore réalisée. La suite doit respecter l'invariant « tout est un composant » et le cycle Git Exchange déjà décrit ci-dessus :
-
-1. **4C.2 — collecte cellulaire du contexte serveur :** l'audit confirme que la collecte existe déjà dans `GitExchangeServerProcessor._collect_component_snapshots()`. Le processeur demande `CONTEXT_REQUEST` au Scheduler ; `ContextRequestHandler` interroge les `ComponentProxy` enregistrés, isole les erreurs par composant et renvoie leurs contextes. Le processeur ajoute les compteurs du Scheduler, normalise disponibilité, fraîcheur, capacités, interfaces, réservations, données disponibles/manquantes et erreurs, puis conserve explicitement les inconnues. Les tests ciblés couvrent notamment les échantillons matériels périmés/partiels, les composants sans réponse et les laboratoires seulement déclarés. La publication actuelle est le rôle v2 `server_context`, dans `server-context.json`, avec identité Issue-first, filiation vérifiée et digest. **La collecte est donc présente ; le raccordement architectural reste incomplet :** `GitExchangeServerProcessor` est actuellement construit hors Registry et lancé comme tâche applicative sœur du Scheduler dans `tools/run_autonomous_scheduler_openrc_0289.py`. Il faut décider et réaliser son intégration comme composant cellulaire dans la composition B, sans second Scheduler ni agrégateur parallèle.
-2. **4C.3 — orientation Copilot :** publier le contexte exact dans le cycle GitHub, puis faire produire par Copilot une orientation intermédiaire liée au digest de ce contexte. L'orientation reste consultative et non exécutable.
-3. **4C.4 — plan détaillé et arbitrage :** obtenir le plan détaillé depuis l'orientation et le même contexte versionné ; un composant MissiPy vérifie indépendamment les contrats, versions, compatibilités, disponibilités communiquées et ressources, puis publie l'arbitrage motivé.
-4. **4C.5 — intake et préparation :** importer les artefacts vérifiés dans les contrats durables du projet et de la tâche ; conserver séparément orientation, plan, arbitrage et manifeste de contexte. Aucune proposition Copilot ne devient directement une commande.
-5. **4C.6 — contexte hybride et exécution :** enrichir le contexte structuré avec des références sémantiques retrouvées via les composants E5/Qdrant, vérifier les sources durables selon le besoin, puis transmettre les références et données utiles aux composants opératoires via le chemin Scheduler B existant.
-
-Les étapes ne créent pas un « ServerContextManager », un service d'agrégation hors composants ou un orchestrateur de recherche parallèle. Le Scheduler reste l'autorité d'admission, de priorité, de graphe, de lancement et de continuation. Les composants de collecte, Git Exchange, mémoire, sémantique et outils scientifiques conservent chacun leur responsabilité et communiquent par le réseau cellulaire.
-
-#### Audit 4C.2 — état constaté dans le dépôt
-
-Deux contrats de transport coexistent et ne doivent pas être confondus :
-
-- Le protocole historique v1 utilise `copilot-initial.json` → `server-response.json` → `copilot-refined.json`. Le watcher conserve sa validation de filiation et sa compatibilité avec ces artefacts.
-- Le protocole Issue-first v2 utilise `server-context.json` (rôle `server_context`) → `copilot-orientation.json` → `copilot-detailed-plan.json` → `server-adjudication.json`. Il lie chaque artefact à l'Issue racine, à l'Issue source, au cycle et au digest exact de son prédécesseur. C'est le protocole cible pour les nouveaux cycles ; il ne faut pas renommer ses artefacts en noms v1.
-
-Le producteur v2 vérifie la filiation GitHub réelle avant publication. Le contexte actuel contient les snapshots des composants enregistrés et une évaluation scientifique ; il ne constitue pas encore un inventaire exhaustif de tous les profils logiciels, backends, réservations et charges métier. Ces informations ne peuvent être ajoutées que si le composant propriétaire les expose réellement. La prochaine unité 4C.2 doit donc porter sur le statut cellulaire du producteur Git Exchange et sur la couverture vérifiable des contextes exposés, pas réécrire le collecteur déjà testé.
-
-
-Après ce raccordement, les tranches E5/Qdrant poursuivent la mutualisation de la capacité sémantique et la projection reconstructible des connaissances acquises. La recherche vectorielle peut découvrir des éléments pertinents, mais ne valide ni une connaissance, ni une disponibilité, ni une qualification, ni une autorisation.
+La suite de la recherche (plan détaillé, arbitrage serveur, qualification,
+construction du contexte de tâche et admission des tâches) demeure séparée.
+L'orientation Copilot donne une direction et des candidats ; le Scheduler B
+vérifie les capacités déclarées, disponibilités, ressources, politiques et
+autorisations avant toute exécution.
 
 ## 02. Communication à la demande et état propre des composants
 
@@ -679,18 +616,29 @@ Le premier retour de validation du contexte watcher a révélé un défaut du se
 
 La direction est désormais clarifiée : l'identité durable d'un projet est le couple dépôt + Issue racine vérifiée. Le ProjectV2 n'est plus un composant de cette identité ; il devient un binding de pilotage facultatif, qui doit désigner explicitement le board, l'item et le champ Status contrôlant le projet. Un changement de statut d'un autre board ne doit pas déclencher le serveur. Les cycles ultérieurs exigent toujours une révision parente SQL ; la hiérarchie des Issues doit être vérifiée par lecture GitHub complète avant d'être acceptée.
 
-Le contrat pur `GitHubIssueProjectLineage` pose cette identité et permet d'attacher un board de contrôle optionnel. Il vérifie que l'Issue racine, l'Issue source et l'Issue résultat appartiennent à la hiérarchie vérifiée. Le renderer `github_issue_project_activity_view_0288` produit une section Markdown GitHub maintenable dans le corps de l'Issue racine, avec groupes natifs `details/summary`, titres cliquables, états et dates d'activité issues des sources. Le remplacement de cette section préserve le texte rédigé par l'opérateur.
+Le contrat pur `GitHubIssueProjectLineage` pose l'identité Issue-first et vérifie que l'Issue racine, l'Issue source et l'Issue résultat appartiennent à la hiérarchie réelle. `project_id` reste une association ProjectV2 facultative ; les colonnes du board ne sont ni l'identité ni un déclencheur du processus.
 
-Le contrat pur et son renderer sont raccordés au composant Git Exchange. Le snapshot durable v3 et l'intake cellulaire sont Issue-first : `repository + root_issue_ref` définissent `research-project:`, tandis que `project_id` reste une association ProjectV2 facultative ; les Issues source et résultat sont conservées distinctement et les snapshots v1/v2 restent lisibles. Le watcher transmet les plans Copilot à l'intake serveur ; celui-ci vérifie les chaînes parentales GraphQL, persiste le snapshot et sa révision via `PostgreSqlCellClient`, retrouve la révision du cycle précédent pour les cycles ultérieurs, puis publie la proposition consultative au Scheduler. L'admission et l'autorisation restent au Scheduler B.
+Le snapshot durable v3 et l'intake cellulaire distinguent la racine, l'Issue source et l'Issue résultat. Le watcher récupère le candidat d'orientation Copilot, le processeur le vérifie et publie l'artefact canonique ; un scan suivant relit cet artefact et son contexte serveur, persiste le snapshot et sa révision via `PostgreSqlCellClient`, retrouve la révision du cycle précédent pour les cycles ultérieurs, puis transmet la proposition au Scheduler. L'admission et l'autorisation restent au Scheduler B.
 
-La vue d'activité ne doit pas publier un commentaire par événement brut. Le corps de l'Issue porte une projection synthétique actualisée et idempotente ; les commentaires sont réservés aux transitions ou résultats importants. Les dates affichées sont les dates d'activité de la source (Issue, commentaire, artefact, commit, révision ou tentative), jamais l'heure de rendu. Le Scheduler reste l'unique autorité d'admission et d'exécution.
+L'Issue de réponse serveur est une nouvelle Issue enfant directe de la racine. Le corps de l'Issue racine n'est pas utilisé comme réponse au contexte serveur. Les vues de pilotage et les déplacements de colonnes restent une présentation facultative opérée manuellement ou automatiquement ; ils ne changent pas le flux d'artefacts.
 
 
-### Déclenchement automatique et pilotage Kanban — contrat initial
+### Pilotage Kanban — distinction avec le flux de recherche
 
-Le contrat pur `GitHubIssueProjectTrigger` unifie les deux origines de déclenchement : création vérifiée de l'Issue racine (initialisation automatique du projet) et changement de statut sur l'unique binding ProjectV2 explicitement configuré. Les Issues enfants ne créent pas de nouveaux projets. Les changements provenant d'un autre board, d'un autre item ou d'un autre champ sont rejetés. Chaque transition exige une stratégie serveur explicitement mappée ; un statut inconnu ne déclenche aucune démarche. Les références de déclenchement sont déterministes afin que webhook et réconciliation puissent converger vers la même clé d'idempotence. Le contrat ne donne aucune autorisation d'exécution et ne réalise aucune admission Scheduler.
+Les anciens contrats de déclenchement racine/ProjectV2 et les modules
+d'observation de statut sont conservés comme historique de conception, mais
+ne sont pas composés dans le Git Exchange runtime. Le parcours nominal ne
+dépend ni d'un webhook, ni d'une transition de colonne, ni d'une stratégie
+statut → exécution. L'Issue initiale est traitée par GitHub Actions, puis
+MissiPy découvre les artefacts par interrogation périodique du dépôt Git.
 
-La vue `github_issue_project_activity_view_0288` est publiée par `GitHubIssueProjectActivityPublisher` dans le corps de l'Issue racine. Elle agrège les révisions de proposition Copilot, les déclencheurs, les observations initiales et les transitions ProjectV2 ; les titres et dates proviennent des révisions SQL et des artefacts, et le remplacement idempotent préserve le texte opérateur. Les livraisons webhook sont authentifiées HMAC-SHA256, bornées, vérifiées pour le dépôt configuré et persistées par identifiant avant l'accusé 202. Une création d'Issue racine produit un déclencheur initial après vérification GraphQL ; les Issues enfants ne créent pas de projet. Les événements `projects_v2_item` vérifient le board, l'item, le champ Status configuré et la valeur courante par GraphQL avant de persister une transition. Le composant réconcilie aussi périodiquement toutes les pages du ProjectV2, conserve des baselines et détecte les transitions manquées ; les déclencheurs et états sont append-only dans PostgreSQL. L'ingress reste facultatif et s'active par configuration OpenRC (secret dans un fichier protégé, port/host, identifiant ProjectV2, identifiant du champ Status et table explicite statut→stratégie).
+Le board ProjectV2 peut être configuré comme association de suivi et ses
+colonnes peuvent être déplacées manuellement ou automatiquement selon les
+préférences de l'opérateur. Une telle modification n'initialise pas le projet,
+ne déclenche pas l'intake d'une proposition et ne confère aucune autorisation.
+Le retour du serveur est une nouvelle Issue enfant de la racine, avec son
+propre artefact de contexte ; une simple mise à jour du corps de l'Issue
+racine ne constitue pas un retour serveur.
 
 
 ### Projet Issue-first — snapshot v3 et intake Git Exchange

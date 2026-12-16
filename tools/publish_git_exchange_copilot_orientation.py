@@ -8,6 +8,7 @@ import json
 import subprocess
 import sys
 from collections.abc import Callable, Mapping
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -106,6 +107,52 @@ def _publish_envelope(
     return result
 
 
+def _verify_server_result_issue(
+    *,
+    repository: str,
+    root_issue_number: int,
+    result_issue_ref: str,
+    marker: str,
+    gh_command: str,
+    run_process: JsonRunner,
+) -> dict[str, Any]:
+    prefix = f"github-frame:{repository}/issues/"
+    if not result_issue_ref.startswith(prefix):
+        raise ValueError("server response Issue reference is not canonical")
+    number_text = result_issue_ref.removeprefix(prefix)
+    if not number_text.isdigit() or int(number_text) <= 0:
+        raise ValueError("server response Issue reference has an invalid number")
+    number = int(number_text)
+    issue = _gh_json(
+        gh_command,
+        f"repos/{repository}/issues/{number}",
+        run_process=run_process,
+    )
+    if issue is None:
+        raise ValueError("server response Issue no longer exists")
+    if (
+        issue.get("number") != number
+        or issue.get("html_url") != f"https://github.com/{repository}/issues/{number}"
+        or not isinstance(issue.get("body"), str)
+        or issue["body"].count(marker) != 1
+    ):
+        raise ValueError("server response Issue does not match the canonical context marker")
+    parent = _gh_json(
+        gh_command,
+        f"repos/{repository}/issues/{number}/parent",
+        run_process=run_process,
+    )
+    if parent is None or parent.get("number") != root_issue_number:
+        raise ValueError("server response Issue is no longer a direct child of the root")
+    owner, name = repository.split("/", 1)
+    return {
+        "parent_issue_ref": f"github-frame:{repository}/issues/{root_issue_number}",
+        "child_issue_ref": result_issue_ref,
+        "verification_endpoint": f"/repos/{owner}/{name}/issues/{number}/parent",
+        "observed_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+    }
+
+
 def publish_candidate(
     candidate: Mapping[str, Any],
     *,
@@ -137,7 +184,21 @@ def publish_candidate(
     if root_live != root_number:
         raise ValueError("live GitHub Issue ancestry differs from server_context root")
     fresh_context = dict(context)
-    fresh_context["lineage_proof"] = live_proof
+    fresh_proof = dict(live_proof)
+    result_issue_ref = context.get("result_issue_ref")
+    if result_issue_ref is not None:
+        marker = context["payload"].get("server_issue_marker")
+        if not isinstance(marker, str) or not marker:
+            raise ValueError("server_context has no server response Issue marker")
+        fresh_proof["result_parent"] = _verify_server_result_issue(
+            repository=repository,
+            root_issue_number=root_number,
+            result_issue_ref=str(result_issue_ref),
+            marker=marker,
+            gh_command=gh_command,
+            run_process=run_process,
+        )
+    fresh_context["lineage_proof"] = fresh_proof
     envelope = build_orientation_envelope(
         server_context=fresh_context,
         orientation=validated["orientation"],

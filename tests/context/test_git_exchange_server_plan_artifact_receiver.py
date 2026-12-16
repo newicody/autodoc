@@ -7,7 +7,12 @@ import pytest
 from context.git_exchange_server_plan_artifact_receiver import (
     GitExchangeServerPlanArtifactReceiver,
 )
-from contracts.git_artifact_exchange import build_git_exchange_artifact
+from contracts.git_artifact_exchange import (
+    LINEAGE_PROOF_SCHEMA,
+    build_git_exchange_artifact,
+    build_git_exchange_artifact_v2,
+)
+from tools.run_autodoc_copilot_orientation import build_orientation_envelope
 
 
 def _plan():
@@ -84,3 +89,74 @@ async def test_rejects_non_utc_timestamp_before_scheduler_submission():
     with pytest.raises(ValueError, match="UTC"):
         await receiver(artifact)
     assert calls == []
+
+
+@pytest.mark.asyncio
+async def test_submits_canonical_orientation_to_scheduler_as_non_authoritative_proposal():
+    proof = {
+        "schema": LINEAGE_PROOF_SCHEMA,
+        "verified_at": "2026-11-30T12:00:00Z",
+        "source_ancestry": [],
+        "result_parent": {
+            "parent_issue_ref": "github-frame:newicody/projects/issues/42",
+            "child_issue_ref": "github-frame:newicody/projects/issues/108",
+            "verification_endpoint": "/repos/newicody/projects/issues/108/parent",
+            "observed_at": "2026-11-30T12:00:00Z",
+        },
+    }
+    context = build_git_exchange_artifact_v2(
+        repository="newicody/projects",
+        root_issue_ref="github-frame:newicody/projects/issues/42",
+        source_issue_ref="github-frame:newicody/projects/issues/42",
+        result_issue_ref="github-frame:newicody/projects/issues/108",
+        cycle_ordinal=3,
+        role="server_context",
+        payload={
+            "schema": "missipy.github.server_context.v1",
+            "request": {
+                "initial_artifact_ref": "git-artifact:newicody/projects:autodoc/exchanges/issues/42/cycles/3/copilot-initial.json",
+                "initial_payload_digest": "a" * 64,
+            },
+        },
+        created_at="2026-11-30T12:00:00Z",
+        lineage_proof=proof,
+    ).to_mapping()
+    orientation = {
+        "problem_formulation": "Model the measured system.",
+        "guiding_axis": "Build a reproducible model.",
+        "target_solution_form": "A modular model.",
+        "architecture_elements": ["Model", "Evidence store"],
+        "component_responsibilities": ["Model", "Evidence"],
+        "interaction_model": ["Evidence informs model"],
+        "expected_deliverables": ["Model specification"],
+        "success_criteria": ["Traceability"],
+        "laboratory_candidates": ["Candidate laboratory"],
+        "specialist_roles": ["Independent validator"],
+        "capability_requirements": ["Reproducible validation"],
+        "alternatives_and_tradeoffs": [],
+        "open_questions": [],
+    }
+    artifact = build_orientation_envelope(
+        server_context=context,
+        orientation=orientation,
+        created_at="2026-11-30T12:05:00Z",
+    )
+    calls = []
+
+    async def emit(event):
+        calls.append(event)
+
+    receiver = GitExchangeServerPlanArtifactReceiver(
+        repository="newicody/projects",
+        scheduler=SimpleNamespace(emit=emit),
+    )
+    await receiver(artifact)
+
+    assert len(calls) == 1
+    event = calls[0]
+    assert event.source == "git-exchange.copilot-orientation"
+    assert event.payload == artifact
+    assert event.metadata["role"] == "copilot_orientation"
+    assert event.metadata["server_issue_number"] == 108
+    assert event.metadata["proposal_only"] is True
+    assert event.metadata["execution_authorized"] is False

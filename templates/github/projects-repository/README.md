@@ -13,10 +13,10 @@ n'est effectuée pendant le développement du bundle.
 d'évolution de capacité spécialiste, sans approbation ni autorisation d'exécution ;
 - `.github/workflows/autodoc-controlled-research.yml` : cadrage initial à
   l'ouverture d'une Issue de recherche ;
-- `.github/workflows/autodoc-copilot-server-plan.yml` : réponse Copilot à
-  l'Issue résultat serveur, publiée comme nouvel artefact Git ;
-- `.github/workflows/autodoc-copilot-refinement.yml` : workflow historique
-  des cycles utilisant encore `server-response.json` ;
+- `.github/workflows/autodoc-copilot-orientation.yml` : orientation Copilot
+  affinée à partir du contexte serveur v2 et de l'Issue de réponse ;
+- `.github/workflows/autodoc-copilot-refinement.yml` : compatibilité des cycles
+  historiques utilisant encore `server-response.json` ;
 - `scripts/` : construction des demandes, diagnostic, audit du bundle,
   publication consultative et réconciliation ProjectV2 ;
 - `projectv2_views.json` : déclaration des champs et vues ;
@@ -35,15 +35,27 @@ Le premier avis Copilot v2 décrit notamment les représentations scientifiques,
 les données, analyses, visualisations, preuves et le plan de rapport attendus.
 Il ne prouve pas que le serveur possède déjà ces données ou capacités.
 
-Le serveur publie désormais l'évaluation opérationnelle dans une Issue enfant
-du ProjectV2, puis le workflow `autodoc-copilot-server-plan.yml` répond à
-l'ouverture de cette Issue. Il lit l'artefact initial, prend connaissance du
-résultat serveur, demande à Copilot une proposition de recherche structurée
-et publie `copilot-server-plan.json` dans le même cycle Git. Le serveur
-récupère ce retour avec le watcher et le remet au Scheduler ; un handler métier
-doit encore être lié à `SCHEDULER_ROUTE_REQUEST` pour transformer cette
-proposition en travail de recherche durable. Le workflow historique de
-raffinement après `server-response.json` reste uniquement pour compatibilité.
+Le serveur récupère périodiquement l'artefact initial, collecte l'état des
+composants MissiPy et crée ou retrouve une nouvelle Issue enfant directe de
+l'Issue racine. Cette Issue décrit les disponibilités, l'activité, l'architecture,
+les capacités et les possibilités réellement observées ; elle ne remplace pas
+l'Issue source et ne se réduit pas à une mise à jour de son corps. MissiPy
+publie ensuite `server-context.json` (rôle v2 `server_context`) avec les
+références de filiation et le digest correspondant.
+
+Le workflow `autodoc-copilot-orientation.yml` est déclenché par la publication
+Git du contexte serveur. Il relit le contexte exact et l'Issue de réponse,
+puis demande à Copilot de préciser les laboratoires candidats, les rôles
+spécialistes, les capacités et l'architecture au regard de l'activité réelle.
+GitHub Actions publie un candidat non autoritatif. Git Exchange le récupère au
+scan suivant, vérifie le contexte et la filiation, publie l'artefact canonique
+`copilot-orientation.json`, puis le relit et le persiste dans le snapshot
+durable SQL avant de transmettre une proposition au Scheduler B.
+
+ProjectV2 reste un tableau de pilotage facultatif. Les colonnes peuvent être
+gérées manuellement ou automatiquement selon le processus de l'opérateur ;
+elles ne déclenchent pas l'échange ni l'initialisation de la recherche. Aucun
+webhook entrant ou secret HMAC n'est requis.
 
 Aucun artefact n'autorise l'exécution : l'intention opérateur, les politiques
 et l'admission du Scheduler restent les portes d'entrée du travail.

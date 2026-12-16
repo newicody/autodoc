@@ -55,6 +55,9 @@ def _orientation():
         "interaction_model": ["Evidence flows into the model", "Validation consumes model outputs"],
         "expected_deliverables": ["Model specification", "Evidence report"],
         "success_criteria": ["Traceability", "Reproducible validation"],
+        "laboratory_candidates": ["Candidate laboratory, subject to live availability"],
+        "specialist_roles": ["independent validator"],
+        "capability_requirements": ["reproducible validation"],
         "alternatives_and_tradeoffs": ["Compare a reduced model with a full model"],
         "open_questions": ["Some operating constraints remain unknown"],
     }
@@ -171,3 +174,100 @@ def test_main_writes_validated_orientation_envelope(tmp_path, monkeypatch):
     assert candidate["server_context_artifact_ref"] == context["artifact_ref"]
     assert candidate["proposal_only"] is True
     assert candidate["execution_authorized"] is False
+
+
+def test_main_requires_and_includes_server_response_issue_when_context_references_it(
+    tmp_path, monkeypatch,
+):
+    context = build_git_exchange_artifact_v2(
+        repository="newicody/projects",
+        root_issue_ref="github-frame:newicody/projects/issues/17",
+        source_issue_ref="github-frame:newicody/projects/issues/17",
+        result_issue_ref="github-frame:newicody/projects/issues/18",
+        cycle_ordinal=2,
+        role="server_context",
+        payload={
+            "schema": "missipy.github.server_context.v1",
+            "server_issue_marker": "autodoc:server-result:0123456789abcdef01234567",
+            "request": {"objective": "Study a physical system"},
+        },
+        created_at="2026-12-13T00:00:00Z",
+        lineage_proof={
+            "schema": "missipy.github.issue_lineage_proof.v1",
+            "verified_at": "2026-12-13T00:00:00Z",
+            "source_ancestry": [],
+            "result_parent": {
+                "parent_issue_ref": "github-frame:newicody/projects/issues/17",
+                "child_issue_ref": "github-frame:newicody/projects/issues/18",
+                "verification_endpoint": "/repos/newicody/projects/issues/18/parent",
+                "observed_at": "2026-12-13T00:00:00Z",
+            },
+        },
+    ).to_mapping()
+    context_path = tmp_path / "server-context.json"
+    context_path.write_text(json.dumps(context), encoding="utf-8")
+    issue_path = tmp_path / "server-issue.json"
+    issue_path.write_text(json.dumps({
+        "number": 18,
+        "html_url": "https://github.com/newicody/projects/issues/18",
+        "title": "Server response",
+        "body": "Observed server state <!-- autodoc:server-result:0123456789abcdef01234567 -->",
+    }), encoding="utf-8")
+    output_path = tmp_path / "candidate.json"
+    calls = []
+
+    class Completed:
+        returncode = 0
+        stdout = json.dumps(_orientation())
+        stderr = ""
+
+    def run(command, **_kwargs):
+        calls.append(command)
+        return Completed()
+
+    monkeypatch.setattr(producer.subprocess, "run", run)
+    assert producer.main([
+        "--repository", "newicody/projects",
+        "--server-context-envelope", str(context_path),
+        "--server-issue-envelope", str(issue_path),
+        "--output", str(output_path),
+    ]) == 0
+    assert "Observed server state" in calls[0][2]
+    assert "laboratory_candidates" in calls[0][2]
+    candidate = json.loads(output_path.read_text(encoding="utf-8"))
+    assert candidate["server_context_digest"] == context["payload_digest"]
+
+
+def test_main_rejects_context_with_result_issue_when_issue_file_is_missing(tmp_path):
+    context = build_git_exchange_artifact_v2(
+        repository="newicody/projects",
+        root_issue_ref="github-frame:newicody/projects/issues/17",
+        source_issue_ref="github-frame:newicody/projects/issues/17",
+        result_issue_ref="github-frame:newicody/projects/issues/18",
+        cycle_ordinal=2,
+        role="server_context",
+        payload={
+            "schema": "missipy.github.server_context.v1",
+            "server_issue_marker": "autodoc:server-result:0123456789abcdef01234567",
+        },
+        created_at="2026-12-13T00:00:00Z",
+        lineage_proof={
+            "schema": "missipy.github.issue_lineage_proof.v1",
+            "verified_at": "2026-12-13T00:00:00Z",
+            "source_ancestry": [],
+            "result_parent": {
+                "parent_issue_ref": "github-frame:newicody/projects/issues/17",
+                "child_issue_ref": "github-frame:newicody/projects/issues/18",
+                "verification_endpoint": "/repos/newicody/projects/issues/18/parent",
+                "observed_at": "2026-12-13T00:00:00Z",
+            },
+        },
+    ).to_mapping()
+    context_path = tmp_path / "server-context.json"
+    context_path.write_text(json.dumps(context), encoding="utf-8")
+    with pytest.raises(ValueError, match="server response Issue is required"):
+        producer.main([
+            "--repository", "newicody/projects",
+            "--server-context-envelope", str(context_path),
+            "--output", str(tmp_path / "candidate.json"),
+        ])

@@ -159,35 +159,5 @@ async def test_git_exchange_is_registered_as_a_scheduler_component():
     assert type(proxy).__name__ == "ComponentProxy"
     assert proxy.name == GitExchangeComponent.name
     context = await proxy.context()
-    assert context["component"]["schema"] == "missipy.git_exchange_component_context.v1"
+    assert context["component"]["schema"] == "missipy.git_exchange_component_context.v2"
     assert context["component"]["interval_seconds"] == 12.0
-
-
-
-def test_github_webhook_ingress_requires_postgresql_and_git_exchange() -> None:
-    with pytest.raises(ValueError, match="PostgreSQL authority component"):
-        build_autonomous_scheduler(
-            git_exchange_repository="newicody/projects",
-            git_exchange_branch="master",
-            git_exchange_webhook_port=8765,
-            git_exchange_webhook_secret="test-secret",
-        )
-
-
-def test_github_webhook_ingress_requires_port_and_secret_together() -> None:
-    with pytest.raises(ValueError, match="fournis ensemble"):
-        build_autonomous_scheduler(
-            git_exchange_repository="newicody/projects",
-            git_exchange_branch="master",
-            git_exchange_webhook_port=8765,
-        )
-
-
-
-def test_project_v2_control_requires_an_explicit_status_strategy_map() -> None:
-    with pytest.raises(ValueError, match="configured together"):
-        build_autonomous_scheduler(
-            git_exchange_repository="newicody/projects",
-            git_exchange_branch="master",
-            git_exchange_project_v2_id="PVT_control",
-        )

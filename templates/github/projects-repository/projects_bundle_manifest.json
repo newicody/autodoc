@@ -1,6 +1,6 @@
 {
   "bundle_ref": "projects-bundle:newicody-projects",
-  "bundle_version": "0296-copilot-server-plan",
+  "bundle_version": "0297-server-context-orientation-roundtrip",
   "destination_repository": "newicody/projects",
   "digest_policy": {
     "algorithm": "sha256",
@@ -58,10 +58,10 @@
       "state": "active"
     },
     {
-      "destination_path": ".github/workflows/autodoc-copilot-server-plan.yml",
+      "destination_path": ".github/workflows/autodoc-copilot-orientation.yml",
       "managed_by": "newicody/autodoc",
-      "role": "copilot-server-plan-response",
-      "source_path": ".github/workflows/autodoc-copilot-server-plan.yml",
+      "role": "copilot-orientation-after-server-context",
+      "source_path": ".github/workflows/autodoc-copilot-orientation.yml",
       "state": "active"
     },
     {
@@ -247,6 +247,13 @@
       "managed_by": "newicody/autodoc",
       "reason": "A research Issue already supports multiple groups, tickets, results, repositories, paths, attachments and URLs.",
       "role": "retired-issue-template",
+      "state": "retired"
+    },
+    {
+      "destination_path": ".github/workflows/autodoc-copilot-server-plan.yml",
+      "managed_by": "newicody/autodoc",
+      "reason": "Remplacé par le workflow d'orientation v2 déclenché par l'artefact server_context et relié à l'Issue de réponse serveur.",
+      "role": "retired-copilot-workflow",
       "state": "retired"
     }
   ],

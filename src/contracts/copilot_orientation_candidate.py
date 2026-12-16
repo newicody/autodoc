@@ -11,7 +11,8 @@ CANDIDATE_SCHEMA = "missipy.github.copilot_orientation_candidate.v1"
 ORIENTATION_FIELDS = frozenset({
     "problem_formulation", "guiding_axis", "target_solution_form",
     "architecture_elements", "component_responsibilities", "interaction_model",
-    "expected_deliverables", "success_criteria", "alternatives_and_tradeoffs",
+    "expected_deliverables", "success_criteria", "laboratory_candidates",
+    "specialist_roles", "capability_requirements", "alternatives_and_tradeoffs",
     "open_questions",
 })
 _REQUIRED_LIST_FIELDS = frozenset({

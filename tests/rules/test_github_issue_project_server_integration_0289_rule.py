@@ -1,35 +1,42 @@
 from __future__ import annotations
 
-import ast
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-TRIGGER = ROOT / "src/context/github_issue_project_trigger_durable_0289.py"
-WEBHOOK = ROOT / "src/context/github_project_webhook_0289.py"
 COMPONENT = ROOT / "src/context/git_exchange_component_0289.py"
+WATCHER = ROOT / "src/context/git_exchange_artifact_watcher.py"
 INTAKE = ROOT / "src/context/git_exchange_server_plan_project_cellular_intake_0289.py"
 
 
-def test_trigger_persistence_reuses_existing_cellular_sql_authority() -> None:
-    source = TRIGGER.read_text(encoding="utf-8")
-    tree = ast.parse(source)
-    functions = {
-        node.name: node
-        for node in ast.walk(tree)
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-    }
-    assert "persist_github_issue_project_trigger_cellular" in functions
-    function_source = ast.get_source_segment(
-        source, functions["persist_github_issue_project_trigger_cellular"]
-    )
-    assert function_source is not None
-    for operation in (
-        "context.object.get",
-        "context.object.put",
-        "context.revision.get",
-        "context.revision.put",
-    ):
-        assert operation in function_source
+def test_git_exchange_uses_periodic_git_polling_without_webhook_ingress() -> None:
+    source = COMPONENT.read_text(encoding="utf-8")
+    assert "GitExchangeArtifactWatcher(" in source
+    assert "await self.watcher.scan_once()" in source
+    assert "asyncio.start_server(" not in source
+    assert "_handle_webhook_request" not in source
+    assert "hmac" not in source.lower()
+    assert "persist_github_webhook_delivery_cellular" not in source
+
+
+def test_project_board_association_is_not_a_research_trigger() -> None:
+    source = COMPONENT.read_text(encoding="utf-8")
+    assert "project_v2_id" in source
+    assert "project_v2_association" in source
+    assert "controls_research_admission" in source
+    assert "_reconcile_project_v2_statuses" not in source
+    assert "project_status_strategies" not in source
+    assert "SCHEDULER_ROUTE_REQUEST" not in source
+
+
+def test_server_response_and_orientation_are_imported_through_shared_sql_authority() -> None:
+    source = INTAKE.read_text(encoding="utf-8")
+    assert "async def accept_orientation(" in source
+    assert "validate_git_exchange_artifact_v2(" in source
+    assert "PostgreSqlCellClient(self.scheduler)" in source
+    assert "persist_research_project_snapshot_cellular(" in source
+    assert "context.revision.list" in source
+    assert "load_research_project_snapshot_cellular(" in source
+    assert "direct child of the source Issue root" in source
     for forbidden in (
         "psycopg",
         "sqlite3",
@@ -41,49 +48,9 @@ def test_trigger_persistence_reuses_existing_cellular_sql_authority() -> None:
         assert forbidden not in source
 
 
-def test_webhook_boundary_authenticates_and_limits_untrusted_requests() -> None:
-    source = WEBHOOK.read_text(encoding="utf-8")
-    assert "hmac.new(" in source
-    assert "hmac.compare_digest(" in source
-    assert "_MAX_BODY_BYTES" in source
-    assert "expected_repository" in source
-    assert '"execution_authorized": True' not in source
-
-
-
-def test_git_exchange_owns_webhook_listener_and_cellular_persistence() -> None:
-    source = COMPONENT.read_text(encoding="utf-8")
-    assert "asyncio.start_server(" in source
-    assert "persist_github_webhook_delivery_cellular(" in source
-    assert "persist_github_issue_project_trigger_cellular(" in source
-    assert "PostgreSqlCellClient(self.scheduler)" in source
-    assert "GitHubIssueProjectGraphQLLineageResolver(" in source
-    assert "EventBus(" not in source
-    assert "build_autonomous_scheduler(" not in source
-
-
-
-def test_project_v2_reconciliation_and_activity_publication_stay_in_git_exchange() -> None:
-    source = COMPONENT.read_text(encoding="utf-8")
-    assert "ProjectV2Reconciliation" in source
-    assert '"context.revision.list"' in source
-    assert "persist_github_project_v2_status_observation_cellular(" in source
-    assert "GitHubIssueProjectActivityPublisher(" in source
-    assert "await asyncio.to_thread(publisher.publish, view)" in source
-
-
-
-def test_server_plan_intake_uses_the_existing_postgresql_cell_authority() -> None:
-    source = INTAKE.read_text(encoding="utf-8")
-    assert "PostgreSqlCellClient(self.scheduler)" in source
-    assert "persist_research_project_snapshot_cellular(" in source
-    assert "context.revision.list" in source
-    assert "load_research_project_snapshot_cellular(" in source
-    for forbidden in (
-        "psycopg",
-        "sqlite3",
-        "CREATE TABLE",
-        "EventBus(",
-        "build_autonomous_scheduler(",
-    ):
-        assert forbidden not in source
+def test_watcher_reads_back_the_canonical_orientation_after_candidate_publication() -> None:
+    source = WATCHER.read_text(encoding="utf-8")
+    assert "_ORIENTATION_PATH" in source
+    assert "on_copilot_orientation_artifact" in source
+    assert "predecessor_digest" in source
+    assert "GitExchangeCopilotOrientationArtifactContext" in source

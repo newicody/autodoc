@@ -148,9 +148,11 @@ class ResearchProjectSnapshot:
             f"autodoc/exchanges/issues/{source_issue_number}/cycles/"
             f"{self.cycle_ordinal}/copilot-initial.json"
         )
-        copilot_path = (
+        copilot_paths = (
             f"autodoc/exchanges/issues/{source_issue_number}/cycles/"
-            f"{self.cycle_ordinal}/copilot-server-plan.json"
+            f"{self.cycle_ordinal}/copilot-server-plan.json",
+            f"autodoc/exchanges/issues/{int(self.root_issue_ref.rsplit('/', 1)[-1])}/cycles/"
+            f"{self.cycle_ordinal}/sources/{source_issue_number}/copilot-orientation.json",
         )
         if self.initial_artifact_ref != (
             f"git-artifact:{self.repository}:{initial_path}"
@@ -158,9 +160,9 @@ class ResearchProjectSnapshot:
             raise ResearchProjectDurabilityError(
                 "initial_artifact_ref does not match the project issue/cycle"
             )
-        if self.copilot_artifact_ref != (
-            f"git-artifact:{self.repository}:{copilot_path}"
-        ):
+        if self.copilot_artifact_ref not in {
+            f"git-artifact:{self.repository}:{path}" for path in copilot_paths
+        }:
             raise ResearchProjectDurabilityError(
                 "copilot_artifact_ref does not match the project issue/cycle"
             )

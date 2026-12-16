@@ -21,7 +21,9 @@ from contracts.copilot_orientation_candidate import (
 )
 from contracts.git_artifact_exchange import (
     artifact_path,
+    artifact_path_v2,
     validate_git_exchange_artifact,
+    validate_git_exchange_artifact_v2,
     validate_git_exchange_chain,
 )
 
@@ -40,6 +42,14 @@ _SERVER_PLAN_PATH = re.compile(
 _ORIENTATION_CANDIDATE_PATH = re.compile(
     r"^autodoc/exchange-candidates/copilot-orientation/issues/(\d+)/cycles/"
     r"(\d+)/sources/(\d+)/candidate\.json$"
+)
+_ORIENTATION_PATH = re.compile(
+    r"^autodoc/exchanges/issues/(\d+)/cycles/(\d+)/sources/(\d+)/"
+    r"copilot-orientation\.json$"
+)
+_SERVER_CONTEXT_PATH = re.compile(
+    r"^autodoc/exchanges/issues/(\d+)/cycles/(\d+)/sources/(\d+)/"
+    r"server-context\.json$"
 )
 
 
@@ -66,6 +76,30 @@ class GitExchangeServerPlanArtifactContext:
             self,
             "initial_artifact",
             MappingProxyType(dict(self.initial_artifact)),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class GitExchangeCopilotOrientationArtifactContext:
+    """Verified canonical orientation and its exact server_context predecessor."""
+
+    artifact: Mapping[str, Any]
+    server_context: Mapping[str, Any]
+    source_revision: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.artifact, Mapping):
+            raise TypeError("artifact must be a mapping")
+        if not isinstance(self.server_context, Mapping):
+            raise TypeError("server_context must be a mapping")
+        if (
+            not isinstance(self.source_revision, str)
+            or not re.fullmatch(r"git-commit:[0-9a-f]{40}", self.source_revision)
+        ):
+            raise ValueError("source_revision must be a full Git commit reference")
+        object.__setattr__(self, "artifact", MappingProxyType(dict(self.artifact)))
+        object.__setattr__(
+            self, "server_context", MappingProxyType(dict(self.server_context))
         )
 
 
@@ -110,6 +144,10 @@ class GitExchangeArtifactWatcher:
             Callable[[GitExchangeCopilotOrientationCandidateContext], Awaitable[None]]
             | None
         ) = None,
+        on_copilot_orientation_artifact: (
+            Callable[[GitExchangeCopilotOrientationArtifactContext], Awaitable[None]]
+            | None
+        ) = None,
         interval_seconds: float = 30.0,
         gh_command: str = "gh",
         run_process: Callable[..., Any] = subprocess.run,
@@ -133,6 +171,7 @@ class GitExchangeArtifactWatcher:
         self.on_server_plan_artifact = on_server_plan_artifact
         self.on_server_plan_context = on_server_plan_context
         self.on_copilot_orientation_candidate = on_copilot_orientation_candidate
+        self.on_copilot_orientation_artifact = on_copilot_orientation_artifact
         self.interval_seconds = interval_seconds
         self.gh_command = gh_command
         self._run_process = run_process
@@ -263,11 +302,79 @@ class GitExchangeArtifactWatcher:
                 f"orientation candidate {path} failed validation: {exc}"
             ) from exc
 
+    def _read_v2_artifact(self, path: str, expected_role: str) -> dict[str, Any]:
+        endpoint = f"repos/{self.repository}/contents/{path}?ref={self.branch}"
+        content = self._gh_json(endpoint)
+        if content.get("encoding") != "base64" or not isinstance(
+            content.get("content"), str
+        ):
+            raise GitExchangeArtifactWatcherError(
+                "GitHub Contents response is not base64 content"
+            )
+        try:
+            value = json.loads(base64.b64decode(content["content"]).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise GitExchangeArtifactWatcherError(
+                f"v2 artifact {path} is not valid UTF-8 JSON"
+            ) from exc
+        if not isinstance(value, Mapping):
+            raise GitExchangeArtifactWatcherError(
+                f"v2 artifact {path} must contain an object"
+            )
+        try:
+            artifact = validate_git_exchange_artifact_v2(value)
+        except (TypeError, ValueError) as exc:
+            raise GitExchangeArtifactWatcherError(
+                f"v2 artifact {path} failed validation: {exc}"
+            ) from exc
+        match = _ORIENTATION_PATH.fullmatch(path)
+        if expected_role == "server_context":
+            match = re.fullmatch(
+                r"autodoc/exchanges/issues/(\d+)/cycles/(\d+)/sources/(\d+)/server-context\.json",
+                path,
+            )
+        if (
+            match is None
+            or artifact.get("role") != expected_role
+            or artifact.get("repository") != self.repository
+            or tuple(map(int, match.groups())) != (
+                int(str(artifact["root_issue_ref"]).rsplit("/", 1)[-1]),
+                artifact.get("cycle_ordinal"),
+                int(str(artifact["source_issue_ref"]).rsplit("/", 1)[-1]),
+            )
+        ):
+            raise GitExchangeArtifactWatcherError(
+                f"v2 artifact {path} identity does not match its Git path"
+            )
+        expected_path = artifact_path_v2(
+            int(str(artifact["root_issue_ref"]).rsplit("/", 1)[-1]),
+            int(artifact["cycle_ordinal"]),
+            int(str(artifact["source_issue_ref"]).rsplit("/", 1)[-1]),
+            expected_role,
+        )
+        if artifact.get("artifact_path") != expected_path:
+            raise GitExchangeArtifactWatcherError("v2 artifact path is not canonical")
+        return artifact
+
     async def scan_once(self) -> int:
         """Dispatch every currently pending initial artifact exactly once per run."""
         commit_sha, paths = await asyncio.to_thread(self._tree_snapshot)
         candidates: list[tuple[int, int, str, str]] = []
         for path in paths:
+            canonical_orientation_match = _ORIENTATION_PATH.fullmatch(path)
+            if canonical_orientation_match is not None:
+                if self.on_copilot_orientation_artifact is None:
+                    raise GitExchangeArtifactWatcherError(
+                        "canonical Copilot orientation found but no server intake callback is configured"
+                    )
+                root_number, cycle_ordinal, issue_number = map(
+                    int, canonical_orientation_match.groups()
+                )
+                if path not in self._processed:
+                    candidates.append((
+                        issue_number, cycle_ordinal, "orientation", path
+                    ))
+                continue
             orientation_match = _ORIENTATION_CANDIDATE_PATH.fullmatch(path)
             if orientation_match is not None:
                 if self.on_copilot_orientation_candidate is None:
@@ -291,10 +398,21 @@ class GitExchangeArtifactWatcher:
                 # New cycles publish their result directly as a ProjectV2 Issue.
                 # Existing response/refined artifacts identify legacy cycles
                 # whose initial callback has already advanced.
+                server_context_exists = False
+                for candidate_path in paths:
+                    context_match = _SERVER_CONTEXT_PATH.fullmatch(candidate_path)
+                    if (
+                        context_match is not None
+                        and int(context_match.group(2)) == cycle_ordinal
+                        and int(context_match.group(3)) == issue_number
+                    ):
+                        server_context_exists = True
+                        break
                 if (
                     response_path not in paths
                     and refined_path not in paths
                     and server_plan_path not in paths
+                    and not server_context_exists
                     and path not in self._processed
                 ):
                     candidates.append((issue_number, cycle_ordinal, "initial", path))
@@ -328,6 +446,44 @@ class GitExchangeArtifactWatcher:
 
         dispatched = 0
         for _issue, _cycle, role, path in sorted(candidates):
+            if role == "orientation":
+                match = _ORIENTATION_PATH.fullmatch(path)
+                if match is None:
+                    raise GitExchangeArtifactWatcherError("canonical orientation path is invalid")
+                root_number, cycle_ordinal, source_number = map(int, match.groups())
+                artifact = await asyncio.to_thread(
+                    self._read_v2_artifact, path, "copilot_orientation"
+                )
+                context_path = artifact_path_v2(
+                    root_number, cycle_ordinal, source_number, "server_context"
+                )
+                server_context = await asyncio.to_thread(
+                    self._read_v2_artifact, context_path, "server_context"
+                )
+                if (
+                    artifact.get("predecessor_ref") != server_context.get("artifact_ref")
+                    or artifact.get("predecessor_digest") != server_context.get("payload_digest")
+                    or artifact.get("root_issue_ref") != server_context.get("root_issue_ref")
+                    or artifact.get("source_issue_ref") != server_context.get("source_issue_ref")
+                    or artifact.get("result_issue_ref") != server_context.get("result_issue_ref")
+                    or artifact.get("cycle_ordinal") != server_context.get("cycle_ordinal")
+                ):
+                    raise GitExchangeArtifactWatcherError(
+                        "canonical orientation does not bind its exact server_context"
+                    )
+                callback = self.on_copilot_orientation_artifact
+                if callback is None:
+                    raise GitExchangeArtifactWatcherError(
+                        "canonical orientation intake callback is not configured"
+                    )
+                await callback(GitExchangeCopilotOrientationArtifactContext(
+                    artifact=artifact,
+                    server_context=server_context,
+                    source_revision=f"git-commit:{commit_sha}",
+                ))
+                self._processed.add(path)
+                dispatched += 1
+                continue
             if role == "orientation_candidate":
                 candidate = await asyncio.to_thread(
                     self._read_orientation_candidate, path
@@ -400,6 +556,9 @@ class GitExchangeArtifactWatcher:
                 "pending_server_plan": sum(1 for item in candidates if item[2] == "server_plan"),
                 "pending_orientation_candidate": sum(
                     1 for item in candidates if item[2] == "orientation_candidate"
+                ),
+                "pending_orientation": sum(
+                    1 for item in candidates if item[2] == "orientation"
                 ),
             })
         return dispatched

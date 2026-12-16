@@ -115,7 +115,7 @@ def test_self_parent_is_rejected(monkeypatch):
         publisher._resolve_lineage("gh", "newicody/projects", 55)
 
 
-def test_builds_server_context_v2_without_result_issue(monkeypatch, tmp_path, capsys):
+def test_builds_server_context_v2_with_idempotent_child_issue(monkeypatch, tmp_path, capsys):
     from contracts.git_artifact_exchange import LINEAGE_PROOF_SCHEMA
     from contracts.server_component_state import ServerComponentStateSnapshot
 
@@ -161,6 +161,16 @@ def test_builds_server_context_v2_without_result_issue(monkeypatch, tmp_path, ca
     monkeypatch.setattr(
         publisher, "_resolve_lineage", lambda *_args: (42, [], proof),
     )
+    monkeypatch.setattr(
+        publisher,
+        "_ensure_server_issue",
+        lambda **kwargs: {
+            "id": 4300,
+            "number": 43,
+            "html_url": "https://github.com/newicody/projects/issues/43",
+            "body": kwargs["body"],
+        },
+    )
     captured = {}
     def publish(**kwargs):
         captured.update(kwargs["envelope"])
@@ -176,8 +186,95 @@ def test_builds_server_context_v2_without_result_issue(monkeypatch, tmp_path, ca
     assert captured["role"] == "server_context"
     assert captured["root_issue_ref"] == "github-frame:newicody/projects/issues/42"
     assert captured["source_issue_ref"] == captured["root_issue_ref"]
-    assert captured["result_issue_ref"] is None
-    assert captured["lineage_proof"]["result_parent"] is None
+    assert captured["result_issue_ref"] == "github-frame:newicody/projects/issues/43"
+    assert captured["lineage_proof"]["result_parent"]["parent_issue_ref"] == (
+        "github-frame:newicody/projects/issues/42"
+    )
+    assert captured["payload"]["server_issue_number"] == 43
+    assert captured["payload"]["server_issue_marker"].startswith("autodoc:server-result:")
     assert captured["payload"]["schema"] == "missipy.github.server_context.v1"
     assert captured["payload"]["scheduler_component_snapshots"][0]["component_ref"] == "component:scheduler"
-    assert json.loads(capsys.readouterr().out)["result_issue_ref"] is None
+    receipt = json.loads(capsys.readouterr().out)
+    assert receipt["result_issue_ref"] == "github-frame:newicody/projects/issues/43"
+    assert receipt["server_issue_number"] == 43
+
+
+
+def test_server_response_issue_creation_attaches_one_child_and_reuses_marker(monkeypatch):
+    calls = []
+    marker = publisher._server_issue_marker(
+        "newicody/projects", 41, 42, 3, "a" * 64,
+    )
+    body = f"Server context <!-- {marker} -->"
+
+    def api(_gh, arguments, *, allow_404=False):
+        calls.append((tuple(arguments), allow_404))
+        endpoint = arguments[2] if arguments and arguments[0] == "--method" else arguments[0]
+        if endpoint.startswith("search/issues?"):
+            return {"items": []}
+        if endpoint == "repos/newicody/projects/issues":
+            return {
+                "id": 10800,
+                "number": 108,
+                "html_url": "https://github.com/newicody/projects/issues/108",
+                "body": body,
+            }
+        if endpoint == "repos/newicody/projects/issues/108/parent":
+            return None if allow_404 else {"number": 41}
+        if endpoint == "repos/newicody/projects/issues/41/sub_issues":
+            return {"sub_issue": {"number": 108}}
+        raise AssertionError(f"unexpected GitHub API call: {arguments}")
+
+    monkeypatch.setattr(publisher, "_gh_json", api)
+    issue = publisher._ensure_server_issue(
+        gh_command="gh",
+        repository="newicody/projects",
+        root_issue_number=41,
+        source_issue_number=42,
+        cycle_ordinal=3,
+        initial_digest="a" * 64,
+        body=body,
+    )
+    assert issue["number"] == 108
+    assert any(
+        args[2] == "repos/newicody/projects/issues/41/sub_issues"
+        and "-F" in args
+        and "sub_issue_id=10800" in args
+        for args, _allow_404 in calls
+    )
+
+
+def test_server_response_issue_replay_does_not_create_or_attach_duplicate(monkeypatch):
+    marker = publisher._server_issue_marker(
+        "newicody/projects", 41, 42, 3, "a" * 64,
+    )
+    body = f"Server context <!-- {marker} -->"
+    calls = []
+
+    def api(_gh, arguments, *, allow_404=False):
+        calls.append(tuple(arguments))
+        endpoint = arguments[2] if arguments and arguments[0] == "--method" else arguments[0]
+        if endpoint.startswith("search/issues?"):
+            return {"items": [{
+                "id": 10800,
+                "number": 108,
+                "html_url": "https://github.com/newicody/projects/issues/108",
+                "repository_url": "https://api.github.com/repos/newicody/projects",
+                "body": body,
+            }]}
+        if endpoint == "repos/newicody/projects/issues/108/parent":
+            return {"number": 41}
+        raise AssertionError(f"unexpected GitHub API call: {arguments}")
+
+    monkeypatch.setattr(publisher, "_gh_json", api)
+    issue = publisher._ensure_server_issue(
+        gh_command="gh",
+        repository="newicody/projects",
+        root_issue_number=41,
+        source_issue_number=42,
+        cycle_ordinal=3,
+        initial_digest="a" * 64,
+        body=body,
+    )
+    assert issue["number"] == 108
+    assert not any(args[:2] == ("--method", "POST") for args in calls)

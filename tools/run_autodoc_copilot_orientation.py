@@ -36,6 +36,9 @@ _ORIENTATION_FIELDS = {
     "interaction_model",
     "expected_deliverables",
     "success_criteria",
+    "laboratory_candidates",
+    "specialist_roles",
+    "capability_requirements",
     "alternatives_and_tradeoffs",
     "open_questions",
 }
@@ -231,37 +234,51 @@ def build_orientation_candidate(
     return validate_copilot_orientation_candidate(candidate, repository=repository)
 
 
-def _prompt(server_context: Mapping[str, Any]) -> str:
+def _prompt(
+    server_context: Mapping[str, Any],
+    server_issue: Mapping[str, Any] | None = None,
+) -> str:
+    issue_context = None
+    if server_issue is not None:
+        issue_context = {
+            "number": server_issue.get("number"),
+            "html_url": server_issue.get("html_url"),
+            "title": server_issue.get("title"),
+            "body": server_issue.get("body"),
+        }
     return (
-        "Produce an intermediate research orientation, not an execution plan. "
-        "Interpret the objective and expected result in the supplied verified server context. "
-        "State the problem formulation, one guiding research axis, and the form of solution "
-        "that should be developed. Describe a conceptual architecture, component responsibilities, "
-        "their interactions, expected deliverables, and success criteria. Identify meaningful "
-        "alternative directions and trade-offs, and explicitly list unresolved questions or "
-        "unknowns. Keep this at solution-shape and research-direction level: do not enumerate "
-        "execution steps, commands, tool invocations, software installation, resource budgets, "
-        "laboratory assignments, schedules, or detailed methods. Do not infer availability from "
-        "declared capabilities. Use only facts in the supplied server context; preserve unknowns. "
-        "Do not call tools, modify files, publish artifacts, or authorize execution. "
+        "Produce the research orientation that will guide the proposed research process; "
+        "this is a proposal, never an execution command. Use both the verified server_context "
+        "and the server response Issue, which describes current component activity, availability, "
+        "architecture, interfaces and possibilities. Refine the initial research objective "
+        "against what the server actually reports. Identify candidate laboratories only where "
+        "the observed component context supports them, and identify the specialist roles and "
+        "capabilities needed. Clearly distinguish an existing/observed capability from a "
+        "candidate or missing capability; do not claim that a laboratory or specialist is "
+        "available merely because it is declared. Do not assign, launch or authorize work. "
+        "State the problem formulation, guiding axis and target solution form; describe the "
+        "architecture, component responsibilities, interactions, deliverables, success criteria, "
+        "trade-offs and unresolved questions. Do not produce a detailed execution schedule, "
+        "commands, installation instructions or resource reservations. Preserve unknowns. "
         "Return exactly one JSON object with exactly these fields: "
         '{"problem_formulation":"string","guiding_axis":"string",'
         '"target_solution_form":"string","architecture_elements":["string"],'
         '"component_responsibilities":["string"],"interaction_model":["string"],'
         '"expected_deliverables":["string"],"success_criteria":["string"],'
+        '"laboratory_candidates":["string"],"specialist_roles":["string"],'
+        '"capability_requirements":["string"],'
         '"alternatives_and_tradeoffs":["string"],"open_questions":["string"]}.\n'
-        + json.dumps(
-            server_context["payload"],
-            ensure_ascii=False,
-            sort_keys=True,
-        )
+        + json.dumps({
+            "server_context": server_context["payload"],
+            "server_response_issue": issue_context,
+        }, ensure_ascii=False, sort_keys=True)
     )
-
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repository", required=True)
     parser.add_argument("--server-context-envelope", type=Path, required=True)
+    parser.add_argument("--server-issue-envelope", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
 
@@ -272,12 +289,32 @@ def main(argv: list[str] | None = None) -> int:
     if server_context.get("role") != "server_context":
         raise ValueError("server_context envelope role mismatch")
 
+    server_issue = None
+    result_issue_ref = server_context.get("result_issue_ref")
+    if result_issue_ref is not None:
+        if args.server_issue_envelope is None:
+            raise ValueError("server response Issue is required for this server_context")
+        server_issue = _load(args.server_issue_envelope)
+        expected_number = int(str(result_issue_ref).rsplit("/", 1)[-1])
+        marker = server_context["payload"].get("server_issue_marker")
+        body = server_issue.get("body")
+        if (
+            server_issue.get("number") != expected_number
+            or not isinstance(body, str)
+            or not isinstance(marker, str)
+            or body.count(marker) != 1
+            or server_issue.get("html_url") != (
+                f"https://github.com/{args.repository}/issues/{expected_number}"
+            )
+        ):
+            raise ValueError("server response Issue does not match server_context lineage")
+
     command = os.environ.get("AUTODOC_COPILOT_COMMAND", "copilot")
     process = subprocess.run(
         [
             command,
             "-p",
-            _prompt(server_context),
+            _prompt(server_context, server_issue),
             "--output-format=json",
             "--stream=off",
             "--no-color",

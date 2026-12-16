@@ -32,9 +32,21 @@ et à l'admission du Scheduler.
 
 ## Échange ultérieur
 
-Le cadrage complet prévu est un échange unique par artefacts Git :
-`copilot-initial.json` → `server-response.json` →
-`copilot-refined.json`. Le premier avis et sa publication Git sont validés.
-Le fournisseur d'état serveur et la reformulation après réponse ne sont pas
-encore validés en parcours vivant. Voir
-[`doc/architecture/COPILOT_SCIENTIFIC_FRAMING.md`](../../../doc/architecture/COPILOT_SCIENTIFIC_FRAMING.md).
+Le cycle v2 est un aller-retour distinct par artefacts Git :
+`copilot-initial.json` → `server-context.json` + Issue enfant de réponse
+serveur → `copilot-orientation.json`. Le serveur collecte les états et
+l'activité des composants avant que GitHub Actions relance Copilot. La seconde
+contribution affine les laboratoires candidats, les rôles spécialistes et les
+capacités nécessaires au regard des disponibilités réellement observées.
+
+Git Exchange récupère le candidat, vérifie le digest du contexte et la filiation
+de l'Issue de réponse, publie l'orientation canonique, puis la relit et la
+persiste dans le snapshot durable SQL. Cette orientation reste consultative ;
+elle ne constitue ni une affectation, ni une admission, ni une autorisation
+d'exécution. Le Scheduler B conserve ces autorités.
+
+Le protocole v1 `copilot-initial.json` → `server-response.json` →
+`copilot-refined.json` reste pris en charge pour les cycles historiques. La
+validation de bout en bout avec le dépôt Projects installé, les permissions
+GitHub Actions, le compte GitHub du service et PostgreSQL en fonctionnement
+doit être effectuée dans l'environnement d'exécution.

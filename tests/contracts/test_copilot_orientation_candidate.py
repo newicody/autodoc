@@ -39,6 +39,9 @@ def _orientation():
         "interaction_model": ["Evidence flows into the model"],
         "expected_deliverables": ["Model specification"],
         "success_criteria": ["Traceability"],
+        "laboratory_candidates": ["Laboratoire de modélisation si disponibilité confirmée"],
+        "specialist_roles": ["spécialiste de modélisation"],
+        "capability_requirements": ["validation reproductible"],
         "alternatives_and_tradeoffs": [],
         "open_questions": [],
     }

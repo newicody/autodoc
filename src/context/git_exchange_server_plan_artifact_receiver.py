@@ -1,6 +1,6 @@
-"""Validate a Copilot server-plan artifact and submit it to the Scheduler.
+"""Validate a canonical Copilot orientation/plan and submit its proposal to Scheduler.
 
-The plan is an untrusted research proposal bound to the Project result Issue.
+The artifact is untrusted research direction bound to the server response Issue.
 It is never an execution command or an admission decision.
 """
 from __future__ import annotations
@@ -10,11 +10,14 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from contracts.event import Event, EventType
-from contracts.git_artifact_exchange import validate_git_exchange_artifact
+from contracts.git_artifact_exchange import (
+    validate_git_exchange_artifact,
+    validate_git_exchange_artifact_v2,
+)
 
 
 class GitExchangeServerPlanArtifactReceiver:
-    """Submit a validated Copilot proposal through the canonical Scheduler."""
+    """Submit a validated Copilot orientation or legacy plan through Scheduler."""
 
     def __init__(self, *, repository: str, scheduler: Any) -> None:
         if not isinstance(repository, str) or not repository.strip():
@@ -32,14 +35,33 @@ class GitExchangeServerPlanArtifactReceiver:
         durable_snapshot_ref: str | None = None,
         durable_revision_ref: str | None = None,
     ) -> None:
-        validated = validate_git_exchange_artifact(artifact)
+        if artifact.get("schema") == "missipy.github.git_artifact_exchange_envelope.v2":
+            validated = validate_git_exchange_artifact_v2(artifact)
+            if validated.get("role") != "copilot_orientation":
+                raise ValueError("v2 artifact role must be copilot_orientation")
+            result_issue_ref = validated.get("result_issue_ref")
+            if not isinstance(result_issue_ref, str):
+                raise ValueError("canonical orientation must reference its server response Issue")
+            server_issue_number = int(result_issue_ref.rsplit("/", 1)[-1])
+            role = "copilot_orientation"
+            source = "git-exchange.copilot-orientation"
+        else:
+            validated = validate_git_exchange_artifact(artifact)
+            if validated.get("role") != "copilot_server_plan":
+                raise ValueError("artifact role must be copilot_server_plan")
+            payload_for_identity = validated.get("payload")
+            if not isinstance(payload_for_identity, Mapping):
+                raise TypeError("server plan payload must be an object")
+            server_issue_number = payload_for_identity.get("server_issue_number")
+            if isinstance(server_issue_number, bool) or not isinstance(server_issue_number, int) or server_issue_number <= 0:
+                raise ValueError("server plan result Issue number must be positive")
+            role = "copilot_server_plan"
+            source = "git-exchange.copilot-server-plan"
         if validated.get("repository") != self.repository:
-            raise ValueError("server plan repository mismatch")
-        if validated.get("role") != "copilot_server_plan":
-            raise ValueError("artifact role must be copilot_server_plan")
+            raise ValueError("Copilot artifact repository mismatch")
         created_at = validated.get("created_at")
         if not isinstance(created_at, str):
-            raise TypeError("server plan created_at must be ISO-8601 UTC")
+            raise TypeError("Copilot artifact created_at must be ISO-8601 UTC")
         try:
             parsed = datetime.fromisoformat(
                 created_at[:-1] + "+00:00" if created_at.endswith("Z") else created_at
@@ -47,7 +69,7 @@ class GitExchangeServerPlanArtifactReceiver:
         except ValueError as exc:
             raise ValueError("server plan created_at must be ISO-8601 UTC") from exc
         if parsed.tzinfo is None or parsed.utcoffset() != timedelta(0):
-            raise ValueError("server plan created_at must be UTC")
+            raise ValueError("Copilot artifact created_at must be UTC")
         for name, value, prefix in (
             ("durable_project_ref", durable_project_ref, "research-project:"),
             (
@@ -74,12 +96,16 @@ class GitExchangeServerPlanArtifactReceiver:
         if not isinstance(payload, Mapping):
             raise TypeError("server plan payload must be an object")
 
-        issue_number = int(validated["issue_number"])
+        issue_number = (
+            int(str(validated["source_issue_ref"]).rsplit("/", 1)[-1])
+            if role == "copilot_orientation"
+            else int(validated["issue_number"])
+        )
         cycle_ordinal = int(validated["cycle_ordinal"])
         artifact_ref = str(validated["artifact_ref"])
         await self.scheduler.emit(Event(
             type=EventType.SCHEDULER_ROUTE_REQUEST,
-            source="git-exchange.copilot-server-plan",
+            source=source,
             dest="scheduler",
             payload=dict(validated),
             correlation_id=artifact_ref,
@@ -89,8 +115,8 @@ class GitExchangeServerPlanArtifactReceiver:
                 "repository": self.repository,
                 "issue_number": issue_number,
                 "cycle_ordinal": cycle_ordinal,
-                "server_issue_number": payload["server_issue_number"],
-                "role": "copilot_server_plan",
+                "server_issue_number": server_issue_number,
+                "role": role,
                 "proposal_only": True,
                 "execution_authorized": False,
                 **(
