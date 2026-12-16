@@ -439,20 +439,6 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
             raise GitHubResearchLovePostgreSqlContinuationStoreError(
                 "committed_at doit correspondre à l'horodatage de promotion"
             )
-        current = self.load_snapshot(
-            command_ref=snapshot.command_ref,
-            scheduler_ref=snapshot.scheduler_ref,
-            loaded_at=committed_at,
-        )
-        if (
-            current.durable_revision != snapshot.durable_revision
-            or current.graph.graph_digest != snapshot.graph.graph_digest
-            or current.source_transaction_ref != snapshot.source_transaction_ref
-        ):
-            raise GitHubResearchLovePostgreSqlContinuationStoreError(
-                "conflit de révision du graphe durable"
-            )
-
         commit_digest = _promotion_commit_digest(
             scheduler_ref=snapshot.scheduler_ref,
             command_ref=snapshot.command_ref,
@@ -479,10 +465,29 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
                 raise GitHubResearchLovePostgreSqlContinuationStoreError(
                     "collision immuable du reçu de promotion"
                 )
-            return self.load_snapshot(
+            replayed = self.load_snapshot(
                 command_ref=snapshot.command_ref,
                 scheduler_ref=snapshot.scheduler_ref,
                 loaded_at=committed_at,
+            )
+            if replayed.graph.graph_digest != promotion.graph.graph_digest:
+                raise GitHubResearchLovePostgreSqlContinuationStoreError(
+                    "le reçu de promotion rejoué diverge du graphe durable"
+                )
+            return replayed
+
+        current = self.load_snapshot(
+            command_ref=snapshot.command_ref,
+            scheduler_ref=snapshot.scheduler_ref,
+            loaded_at=committed_at,
+        )
+        if (
+            current.durable_revision != snapshot.durable_revision
+            or current.graph.graph_digest != snapshot.graph.graph_digest
+            or current.source_transaction_ref != snapshot.source_transaction_ref
+        ):
+            raise GitHubResearchLovePostgreSqlContinuationStoreError(
+                "conflit de révision du graphe durable"
             )
 
         before_by_ref = {task.task_ref: task for task in snapshot.graph.tasks}
