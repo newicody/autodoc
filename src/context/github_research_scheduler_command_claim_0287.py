@@ -31,12 +31,13 @@ class RunningSchedulerView(Protocol):
 
 @runtime_checkable
 class SchedulerCommandClaimStore(Protocol):
-    def claim_next_pending(
+    def claim_or_resume_active(
         self,
         *,
         scheduler_ref: str,
         claimed_at: str,
-    ) -> SchedulerCommandSqlClaim | None: ...
+    ) -> str | None: ...
+
 
 
 @dataclass(frozen=True, slots=True)
