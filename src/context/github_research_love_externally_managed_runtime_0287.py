@@ -537,7 +537,10 @@ class GitHubResearchLoveExternallyManagedRuntime:
                 f"état des composants invalide: {exc}"
             ) from exc
 
-    async def handle(self, event: Event) -> ExternallyManagedSchedulerTickReport:
+    async def handle(
+        self,
+        event: Event,
+    ) -> ExternallyManagedSchedulerTickReport | Mapping[str, bool]:
         """Run one Love continuation tick as a normal Scheduler dispatch."""
 
         if event.type is not EventType.TICK:
