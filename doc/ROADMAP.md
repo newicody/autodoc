@@ -2856,26 +2856,72 @@ Le binding r16-r60 reçoit désormais le Scheduler B depuis le lanceur Love. Cel
 
 ## Prochaine unité de développement
 
-La conception 5.1 est terminée sans abstraction artificielle. En 5.2, les publishers GitExchange sont cellulaires et une première primitive d'intake immuable, CAS/memfd et readback PostgreSQL existe ; son branchement au producteur/dispatch et les readbacks GitHub opérationnels restent requis. Les compositions OpenRC `externally-managed`, les dix handlers, la continuation SQL, les adaptateurs E5/Qdrant et les mécanismes de rappel déjà présents doivent être raccordés à la composition canonique unique, pas dupliqués. Les 5.3–5.5 restent ouvertes sur l'exécution cellulaire autonome des spécialistes/SDF, les solveurs réels et la boucle de recherche/reprise complète.
+La conception 5.1 est terminée sans abstraction artificielle. En 5.2, les publishers GitExchange sont cellulaires et une première primitive d'intake immuable, CAS/memfd et readback PostgreSQL existe ; son branchement au producteur/dispatch et les readbacks GitHub opérationnels restent requis. En 5.3, la tranche r16-r68 raccorde désormais le claim, la continuation, le lancement et la clôture du cycle Love au composant PostgreSQL existant, sans créer de transport ou d'autorité parallèle. Restent notamment la récupération transactionnelle des tentatives orphelines RUNNING, la démonstration de la composition réelle des fournisseurs métier et des spécialistes autonomes, le raccord SDF et la validation d'exécutions réelles. Les 5.4–5.5 restent ouvertes pour les composants Qdrant/OpenVINO réellement intégrés, les solveurs réels, la mémoire scientifique et la boucle de recherche/reprise complète.
 
 
-### Précision sur la frontière transactionnelle Scheduler B
+### Frontière transactionnelle Scheduler B — état après r16-r68
 
-Les deux transactions SQL ne sont pas à créer : `open_love_postgresql_authority()` instancie déjà `DbApiSchedulerTaskLaunchTransaction` et `DbApiSchedulerHandlerExecutionTransaction` sur la connexion possédée par `LovePostgreSqlAuthorityBinding`. Le composant PostgreSQL détient donc déjà ces objets via `binding`. Le manque exact est leur absence dans le dispatch allowlisté `_execute_operation()` ; la fondation les injecte encore directement au runner.
+Les transactions SQL ne sont toujours pas recréées : open_love_postgresql_authority()
+instancie DbApiSchedulerTaskLaunchTransaction et
+DbApiSchedulerHandlerExecutionTransaction sur la connexion possédée par
+LovePostgreSqlAuthorityBinding. Le composant PostgreSQL détient les stores et
+transactions via son binding. La tranche r16-r68 ajoute uniquement les
+opérations allowlistées qui manquaient dans LovePostgreSqlAuthorityComponent.
 
-Le composant possède aussi déjà le mécanisme d'exécution des opérations SQL synchrones sur worker (`asyncio.to_thread` protégé par `asyncio.shield`), avec drainage du worker avant libération des handles en cas d'annulation. Les nouvelles opérations cellulaires doivent réutiliser cette frontière et les transactions existantes sur la même connexion. Aucune seconde connexion, aucun worker et aucun transaction manager ne sont à ajouter.
+Le client PostgreSQL cellulaire existant expose maintenant cinq opérations
+compactes/versionnées : claim/resume d'une commande active, lecture du snapshot,
+commit de promotion, commit du lancement et commit terminal. Elles utilisent
+Scheduler.request_cell() et CELL_MESSAGE du Scheduler canonique. Les opérations
+SQL synchrones réutilisent le worker déjà présent, protégé par
+asyncio.to_thread/asyncio.shield et drainage effectif avant le nettoyage lors
+d'une annulation. Aucun worker, connexion, client, manager, queue ou transport
+supplémentaire n'est ajouté.
 
-La prochaine tranche consiste uniquement à :
-1. définir deux requêtes typées/versionnées et compactes, limitées aux champs effectivement consommés par les transactions existantes ;
-2. ajouter les deux opérations allowlistées dans `LovePostgreSqlAuthorityComponent`, qui appellent les transactions déjà présentes dans le binding ;
-3. rendre awaitable le port de lancement jusqu'au runner et awaiter la clôture, via `PostgreSqlCellClient` existant ;
-4. tester rejeu/collision, versions concurrentes, rollback, libération unique, annulation et reprise après réponse perdue.
+Les contrats cellulaires ont des encodeurs/décodeurs explicites par modèle.
+Aucun sérialiseur global de dataclasses ou de modèles n'est introduit. Le
+lancement transmet le digest du plan, la décision, les preuves tâche/tentative,
+la réservation, la mutation de budget et le handler_ref résolu ; il ne transmet
+ni plan complet ni objet handler. La clôture transmet le bundle terminal typé
+et les références du lancement/réservation ; elle ne transmet ni lease, ni
+notices EventBus, ni résultat métier arbitraire.
 
-La requête de lancement transmet les preuves tâche/tentative/transition, la réservation, la mutation de budget, le digest du plan et l'identité/version du binding résolu ; elle ne transporte ni le plan complet ni l'objet handler. La clôture transmet le bundle terminal typé et les références du lancement/réservation ; elle ne transporte ni le lease complet, ni les notices EventBus, ni le résultat métier arbitraire.
+Les ports du runtime, du cycle, du lancement et de la clôture acceptent
+l'attente des réponses asynchrones. Le runner réutilise la préparation
+d'admission et les services de cycle de vie existants. Sa fabrique ne reçoit
+plus foundation, authority_store ou postgresql_adapter_port ; elle reçoit le
+client cellulaire imposé par la composition. Les transactions DB-API ne sont
+donc plus injectées directement au runner.
 
-Scheduler reste l'autorité d'admission et de cycle de vie ; PostgreSQL reste l'autorité du commit atomique. Pas de sérialisation globale des modèles, pas de nouveau client/manager/transport, pas de connexion SQL exposée aux handlers. Cette précision remplace toute formulation qui laisserait entendre que les transactions ou leur connexion doivent être recréées/déplacées.
+Le claim reprend d'abord une commande déjà claimed/running appartenant au même
+scheduler_ref ; il ne consomme pas une nouvelle commande à la suite d'une
+réponse perdue. La clôture recherche un commit antérieur par attempt_ref,
+compare les références et le digest sémantique de l'issue, l'état/version
+terminale et la preuve de fermeture, puis retourne le reçu initial avec le
+released_at déjà persisté. Le rejeu n'insère pas de seconde issue et ne libère
+pas les ressources une seconde fois. Le lancement conserve son rejeu exact,
+fondé sur le reçu calculé depuis la requête ; ce comportement ne constitue pas
+une récupération d'une tâche déjà passée à RUNNING.
 
-### Mise à jour du cycle Scheduler B — 16 décembre 2026, r16-r61
+**Limite importante non résolue :** si le lancement a été commis mais que le
+processus s'arrête avant le démarrage ou la clôture du handler, la tâche reste
+durablement RUNNING. Le cycle actuel ne sélectionne que les tâches READY ; il
+ne récupère donc pas cette tentative orpheline. Aucun redémarrage aveugle du
+handler n'est autorisé. Il faut une unité spécifique pour définir sous
+l'autorité du Scheduler l'expiration/récupération transactionnelle d'une
+tentative orpheline, avec réservation, budget, versionnement et tests de crash.
+
+La description détaillée est
+doc/history/architecture/GITHUB_RESEARCH_LOVE_POSTGRESQL_CELLULAR_SCHEDULER_TRANSACTIONS_0287_R16_R68.md ;
+la règle est
+doc/history/code-rules/0287_r16_r68_postgresql_cell_scheduler_transactions_rule.md.
+Des tests unitaires ciblent le claim/resume, la requête client, le dispatch du
+composant, les ports asynchrones et le rejeu de clôture avec un horodatage
+ultérieur. Leur validation locale Ruff/Pyright/pytest ainsi que les readbacks
+d'intégration PostgreSQL restent à effectuer après pull ; aucun résultat local
+n'est revendiqué ici.
+
+
+### Historique du cycle Scheduler B — 16 décembre 2026, r16-r61
 
 Le cycle Love borné est maintenant déclenché depuis le Scheduler B lui-même :
 la composition installe le runtime Love comme handler du `EventType.TICK`
@@ -2896,7 +2942,7 @@ commandes Love : il reste le point d'entrée de demandes de routes ControlFS
 déjà autorisées. Le cycle Love utilise donc le TICK dédié de son horloge, pas le
 slot de délégation des routes.
 
-**Limites non levées par r16-r61 :** le handler Love exécute encore le claim
+**État historique au r16-r61 (supplanté sur la frontière transactionnelle par r16-r68) :** le handler Love exécute encore le claim
 PostgreSQL synchrone depuis le runtime, et le cycle continue d'utiliser
 directement le store de continuation. Les transactions de lancement et de
 clôture sont toujours injectées au step runner. Cette tranche déplace le
