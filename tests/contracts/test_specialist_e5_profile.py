@@ -86,7 +86,7 @@ def test_same_embedding_space_can_be_used_by_independent_specialist_instances() 
     assert embedding_spaces_compatible(left.embedding_space, right.embedding_space)
 
 
-def test_independent_specialists_can_use_compatible_spaces_without_sharing_instances() -> None:
+def test_specialists_keep_independent_instances_in_compatible_spaces() -> None:
     concepts = make_profile()
     relations = make_profile(
         profile_ref="specialist-e5-profile:love-relations-v1",
