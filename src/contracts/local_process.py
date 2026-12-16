@@ -36,6 +36,8 @@ class LocalProcessRequest:
     schema: str = LOCAL_PROCESS_REQUEST_SCHEMA
 
     def __post_init__(self) -> None:
+        if not isinstance(self.query, str):
+            raise LocalProcessContractError("local-process query field must be text")
         if self.schema != LOCAL_PROCESS_REQUEST_SCHEMA:
             raise LocalProcessContractError("unsupported local-process request schema")
         if self.operation == LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION:
