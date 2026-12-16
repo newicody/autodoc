@@ -16,9 +16,10 @@ class _Scheduler:
     def __init__(self) -> None:
         self.objects: dict[str, dict[str, object]] = {}
         self.revisions: dict[str, dict[str, object]] = {}
+        self.events: list[object] = []
 
-    def emit(self, _event: object) -> None:
-        return None
+    async def emit(self, event: object) -> None:
+        self.events.append(event)
 
     async def request_cell(
         self,
