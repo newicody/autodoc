@@ -14,12 +14,10 @@ from typing import Any
 
 from context.laboratory_framework_contract_0273 import (
     LABORATORY_RESOURCE_BUDGET_SCHEMA,
-    LABORATORY_VISIT_REQUEST_SCHEMA,
     LaboratoryResourceBudget,
     LaboratoryVisitRequest,
 )
 from context.love_study_contracts_0287 import (
-    LOVE_STUDY_REQUEST_SCHEMA,
     LoveStudyRequest,
 )
 from context.specialist_laboratory_message_v2_0287 import (
@@ -27,7 +25,6 @@ from context.specialist_laboratory_message_v2_0287 import (
 )
 from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_EXECUTION_BINDING_SCHEMA,
-    SPECIALIST_TASK_REQUEST_SCHEMA,
     SpecialistTaskExecutionBinding,
     SpecialistTaskRequest,
 )
