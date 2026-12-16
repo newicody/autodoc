@@ -3025,3 +3025,60 @@ réhydratation doit être effectuée par un composant autorisé via
 CELL_MESSAGE et DataHandle/memfd. La politique de permission doit être
 vérifiée dans le runtime cellulaire avant le dispatch ; un nom d'opération
 allowlisté ne constitue pas, à lui seul, une autorisation métier.
+
+
+### Traçage des producteurs — demande Love et tâche spécialiste
+
+L'inspection du flux producteur confirme désormais où les contrats sont
+créés et pourquoi ils ne sont pas réhydratables aujourd'hui :
+
+- `GitExchangeServerPlanProjectCellularIntake` persiste un
+  `ResearchProjectSnapshot` immuable : filiation Issue, références/digests
+  des artefacts Git, proposition Copilot et état d'approbation. Ce snapshot
+  n'est pas un `LoveStudyRequest` et ne contient pas le corps d'étude comme
+  contrat spécialiste.
+- `build_correlated_research_work_package()` construit un work package
+  typé à partir de la requête GitHub autoritative et de ses pièces. C'est un
+  constructeur pur : il ne persiste rien.
+- `build_github_research_love_first_visit_surface()` crée ensuite le
+  `LoveStudyRequest`, le `SpecialistTaskRequest` et la visite. Le texte
+  d'étude vient de `work_package["authoritative_request"]["body"]`.
+  `_register_or_reuse_handler()` place l'étude et la tâche dans le
+  `GitHubResearchLoveRuntimeResolver` en mémoire. Ce chemin est donc
+  explicitement transitoire et non réhydratable après redémarrage.
+- `project_specialist_plans_to_scheduler_graph()` projette les tâches
+  spécialistes en `SchedulerTask`. Les références source sont conservées
+  dans le mapping de projection et certaines références sont propagées dans
+  `context_refs`, mais la projection Scheduler ne sérialise pas le contrat
+  complet `SpecialistTaskRequest`.
+- Le store de continuation relit le graphe Scheduler et ses tâches ; il ne
+  reconstruit pas les plans métier ni les contrats spécialistes. Le store
+  SQL de commande GitHub conserve notamment `work_package_ref`, les
+  références de contexte/preuves et l'état de commande, pas le corps du
+  work package ni le `LoveStudyRequest`.
+
+Le binding canonique des tâches ready sait déjà résoudre par cellule le
+manifest de contexte scientifique (scientifique, projet, campagne,
+expérience, laboratoire, relations et qualifications). Il ne réhydrate pas
+pour autant le contrat Love de visite/étude/tâche : ces deux responsabilités
+restent distinctes.
+
+**Conclusion vérifiée :** dans le chemin Love R10/R11 inspecté, la demande
+d'étude et la tâche spécialiste sont créées en mémoire et injectées dans le
+résolveur du handler. Les données SQL existantes conservent la proposition
+projet et le graphe Scheduler, mais aucune représentation durable typée
+complète de ces deux contrats n'a été identifiée dans les producteurs et
+stores inspectés.
+
+**Conséquence pour la migration :** raccorder le work package autoritatif et
+les contrats de plan/tâche au modèle générique existant
+`ContextAuthorityObject` + `ContextRevision`, en gardant les gros corps
+dans les artefacts CAS/DataHandle. Les références et révisions doivent être
+ajoutées aux context_refs/evidence_refs nécessaires au graphe Scheduler.
+Réutiliser les opérations cellulaires PostgreSQL déjà disponibles. Ne pas
+créer de table parallèle, ne pas déduire le contrat métier du seul
+`SchedulerTask`, et ne pas envoyer le corps dans l'enveloppe JSON.
+Le producteur doit d'abord définir une écriture immuable/idempotente avec
+provenance GitHub, digest, révision, droits et readback ; le demandeur
+autorisé pourra alors réhydrater les contrats et transmettre le texte par
+memfd au composant spécialiste.
