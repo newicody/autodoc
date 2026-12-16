@@ -2713,6 +2713,36 @@ Les fondations Scheduler B/EventBus/proxies, PostgreSQL cellulaire, hiérarchie 
 
 Sortie attendue : matrice des raccords existants, migrés et restant à migrer, avec tests associés.
 
+### Résultat de l'audit initial — modèle Laboratoire/Spécialiste
+
+Le modèle de référence est maintenant documenté dans
+`doc/architecture/COMPONENT_LABORATORY_SPECIALIST_MODEL.md`. L'audit confirme
+que les laboratoires configurés 0289 implémentent déjà le contrat `Component`
+et que les mécanismes de membrane et de données existent dans
+`ComponentProxyBase`, `ComponentCellAccess`,
+`ComponentDataBlockAccess`, `CellMessageMemfdConsumer`,
+`MemfdDataBlock` et `MemfdFdTransport`.
+
+Les spécialistes Love sont aujourd'hui des providers métier exécutés dans le
+cadre de visites et de handlers Scheduler ; ils ne sont pas encore des
+instances `Component` autonomes. Leurs contrats v2 de conversation, visite,
+corrélation, idempotence et artefact sont à préserver. L'unification ne doit
+pas transformer chaque fonction métier en composant artificiel : elle doit
+donner la même membrane Component/ComponentProxy aux capacités qui ont besoin
+d'une identité et d'un cycle de vie runtime propres, et maintenir les autres
+fonctions dans leur composant propriétaire.
+
+La règle memfd est fixée sur les implémentations existantes : création par
+l'accès données du proxy, DataHandle dans l'événement cellulaire, duplication
+indépendante côté consommateur, ACK/corrélation et libération explicite ; entre
+processus, réutilisation exclusive de `send_memfd_fds()` /
+`recv_memfd_fds()` sur AF_UNIX/SOCK_SEQPACKET. Aucun corps volumineux dans
+l'enveloppe JSON, aucun accès par URI, aucun registre ou transport parallèle.
+
+La tranche documentaire est acquise ; l'audit exhaustif des appels directs et
+la migration runtime restent ouverts. Revue Code Rules : done,
+update_required=false, car les règles existantes couvrent déjà ces invariants.
+
 ## 5.1 — Modèle commun des spécialistes et intégration du SDF
 
 1. Conserver ResearchScientist comme identité portable, indépendante des laboratoires, avec aptitudes, expériences, connaissances, preuves et qualifications contextualisées.
