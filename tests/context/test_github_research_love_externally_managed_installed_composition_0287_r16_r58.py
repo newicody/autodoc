@@ -55,6 +55,9 @@ class CommandStore:
         del scheduler_ref, claimed_at
         return None
 
+    def put_initial_graph(self, **kwargs: Any) -> Any:
+        raise AssertionError(kwargs)
+
     def load_snapshot(self, **kwargs: Any) -> Any:
         raise AssertionError(kwargs)
 
