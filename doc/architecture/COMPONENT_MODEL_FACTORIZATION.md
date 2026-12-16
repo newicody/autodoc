@@ -334,3 +334,20 @@ Les dix handlers Love sont assemblés dans un catalogue et une fabrique explicit
 Les règles r16-r57 et r16-r58 exigent un Scheduler injecté et interdisent à la composition de créer Dispatcher/EventBus/queue/Scheduler. La règle r16-r59 demande au contraire à la fondation de construire le Scheduler. Le code actuel suit r16-r59, en contradiction avec les deux premières. La règle r16-r63 exige aussi la réutilisation de la fondation et de ses ports durables.
 
 Cette contradiction doit être résolue dans les règles et dans le code de composition au même moment. Il ne faut pas modifier une règle isolément pour justifier l'implémentation actuelle. La cible retenue est l'unique Scheduler B construit par `build_autonomous_scheduler()` ; la fondation Love devient un assemblage de ports autour de ce Scheduler et ne possède plus de constructeur de noyau.
+
+
+### Primitives Scheduler déjà présentes à réutiliser — audit complémentaire
+
+La relecture du noyau révèle que l'exécution durable des handlers n'est pas à reconstruire. Les primitives suivantes existent déjà :
+
+- `SchedulerCommandClaimStore` et `claim_next_for_running_canonical_scheduler()` réalisent la revendication atomique d'une commande SQL, uniquement lorsque le Scheduler injecté est actif.
+- `SchedulerTaskAdmissionPlanner` calcule une décision d'admission à partir des budgets, priorités, ressources, disponibilités et contraintes.
+- `SchedulerHandlerInstanceLifecycleService` crée l'instance de handler puis son lease d'exécution à partir d'un launch ticket ; il publie les phases de cycle de vie.
+- `SchedulerHandlerExecutionService` exécute `handler.execute(command, context)` sous deadline/annulation, projette le résultat, classe les échecs, ferme le handler et produit un `SchedulerHandlerExecutionOutcome` typé.
+- `SchedulerCanonicalBoundedCycle` et son store durable gèrent déjà promotion, bornage et relecture du graphe.
+
+Le point à vérifier maintenant n'est donc pas « comment ajouter un moteur d'exécution », mais **si le step runner fourni par la fabrique Love compose déjà ces primitives, et s'il les utilise avec les transactions de lancement/fin PostgreSQL de la même fondation**. Il faut suivre sa fabrique concrète et ses tests avant de modifier le runtime.
+
+La voie d'intégration la plus légère à évaluer est le délégué existant de `SCHEDULER_ROUTE_REQUEST` : une requête autorisée peut déclencher un tick borné dans le contexte du Scheduler B déjà actif, en réutilisant claim, admission, launch ticket, lifecycle, execution et continuation. Cela doit rester un seul chemin d'exécution ; aucun poller ou deuxième event loop n'est requis. Il reste à vérifier la politique d'admission, les effets de réentrance et les garanties de commit/reprise avant d'en faire la décision d'implémentation.
+
+Ne pas créer de nouvelles classes qui doublonnent `SchedulerTaskAdmissionPlanner`, `SchedulerHandlerInstanceLifecycleService`, `SchedulerHandlerExecutionService`, le command claim ou le continuation store. Ne pas déplacer leur autorité dans le step runner : celui-ci doit seulement assembler les opérations existantes et fournir les handlers métier du catalogue.
