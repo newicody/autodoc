@@ -8,6 +8,7 @@ COMPONENT = ROOT / "src/context/love_postgresql_authority_component_0287.py"
 SQL_FINISH = ROOT / "src/context/scheduler_handler_execution_sql_authority_0287.py"
 EXECUTION_CORE = ROOT / "src/context/github_research_love_externally_managed_postgresql_execution_core_0287.py"
 CLAIM_PORT = ROOT / "src/context/github_research_scheduler_command_claim_0287.py"
+BINDING = ROOT / "src/context/github_research_love_externally_managed_component_binding_0287.py"
 
 
 def test_r16_r68_documents_the_cellular_transaction_boundary() -> None:
@@ -69,6 +70,13 @@ def test_runner_factory_does_not_receive_raw_postgresql_authority() -> None:
     assert '"postgresql_adapter_port": adapter_port' not in source
     assert '"foundation": foundation' not in source
     assert '"postgresql_client": postgresql_client' in source
+
+
+def test_installed_binding_returns_one_cell_client_for_claim_and_continuation() -> None:
+    source = BINDING.read_text(encoding="utf-8")
+    assert "command_store=foundation.postgresql_client" in source
+    assert "continuation_store=foundation.postgresql_client" in source
+    assert "ports.continuation_store is not foundation.postgresql_client" in source
 
 
 def test_sql_store_and_scheduler_runtime_claim_ports_are_separate() -> None:
