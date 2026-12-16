@@ -15,7 +15,7 @@ _ALLOWED_INHERITED_ATTRIBUTES = frozenset({
     "priority",
     "policy_refs",
 })
-_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\\s]+$")
+_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\s]+$")
 
 
 class ComponentHierarchyContractError(ValueError):
