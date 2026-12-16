@@ -3153,8 +3153,9 @@ fourni par l'appelant.
 GraphQL et les lectures REST du watcher par `CELL_MESSAGE` vers
 `component:local-process`. Le watcher conserve ses tests unitaires avec
 runner injecté, mais la composition installée privilégie le lecteur cellulaire.
-Les chemins de publication GitHub par scripts externes dans le processor et
-les opérations d'écriture du reconciler ProjectV2 ne sont pas encore migrés.
+Le processor conserve aussi une lecture REST d'enrichissement passif du titre
+d'Issue, ainsi que des publications GitHub par scripts externes. Les opérations
+d'écriture du reconciler ProjectV2 ne sont pas encore migrées.
 
 **Limites restantes :** le placement cgroup effectif n'est pas démontré
 (`cgroup_placement_verified=False`) ; le code des composants Python reste
