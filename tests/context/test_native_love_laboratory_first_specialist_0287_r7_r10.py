@@ -26,6 +26,7 @@ from context.native_love_laboratory_first_specialist_0287 import (
     build_native_love_laboratory_descriptor,
     build_native_love_laboratory_provider,
     build_native_love_laboratory_registration,
+    execute_native_love_laboratory_inputs,
     execute_native_love_laboratory_visit,
 )
 from context.scheduler_owned_runtime_registry_0257 import (
@@ -179,6 +180,40 @@ def test_concept_analysis_depends_on_supplied_text() -> None:
     assert first_record.real_specialist_executed is True
     assert first_record.content_dependent_result is True
     assert first_record.openvino_used is False
+
+
+def test_specialist_execution_core_accepts_rehydrated_inputs_without_resolver() -> None:
+    study = _study(
+        "Je ressens de la tendresse et de la confiance.",
+        "resolver-free",
+    )
+    task = _task(suffix="resolver-free")
+    visit = _visit(task, study)
+
+    result = execute_native_love_laboratory_inputs(
+        request=visit,
+        study=study,
+        task=task,
+    )
+
+    assert result.visit_ref == visit.visit_ref
+    assert result.specialist_ref == LOVE_CONCEPT_AFFECT_SPECIALIST_REF
+    assert result.machine_result["schema"] == LOVE_CONCEPT_AFFECT_ANALYSIS_SCHEMA
+    assert "trust" in result.machine_result["concepts"]
+
+
+def test_specialist_execution_core_rejects_task_visit_mismatch() -> None:
+    study = _study("Nous parlons avec confiance.", "mismatch")
+    task = _task(suffix="mismatch")
+    visit = _visit(task, study)
+    other_task = _task(suffix="another-task")
+
+    with pytest.raises(NativeLoveLaboratoryError, match="task_ref does not match"):
+        execute_native_love_laboratory_inputs(
+            request=visit,
+            study=study,
+            task=other_task,
+        )
 
 
 def test_evidence_extraction_is_a_real_multitask_capability() -> None:
