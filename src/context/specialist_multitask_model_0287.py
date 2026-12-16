@@ -1503,6 +1503,27 @@ def specialist_task_plan_from_mapping(
     return plan
 
 
+def specialist_task_request_from_mapping(
+    value: Mapping[str, Any],
+) -> SpecialistTaskRequest:
+    """Rehydrate one task through the canonical task-plan validator."""
+    if not isinstance(value, Mapping):
+        raise TypeError("specialist task request mapping must be a mapping")
+    plan_mapping = {
+        "schema": SPECIALIST_TASK_PLAN_SCHEMA,
+        "plan_ref": value.get("plan_ref"),
+        "mission_ref": value.get("mission_ref"),
+        "specialist_ref": value.get("specialist_ref"),
+        "tasks": [dict(value)],
+        "dependencies": [],
+        "requested_parallelism": 1,
+        "initial_ready_task_refs": [value.get("task_ref")],
+        "scheduler_execution_started": False,
+        "specialist_self_scheduling": False,
+    }
+    return specialist_task_plan_from_mapping(plan_mapping).tasks[0]
+
+
 def _thaw_json(value: Any) -> Any:
     if isinstance(value, Mapping):
         return {key: _thaw_json(item) for key, item in value.items()}
@@ -1540,4 +1561,5 @@ __all__ = (
     "project_deep_analysis_contribution_to_task_result",
     "project_deep_analysis_request_to_task",
     "specialist_task_plan_from_mapping",
+    "specialist_task_request_from_mapping",
 )
