@@ -58,7 +58,6 @@ _LOG = logging.getLogger("missipy.git_exchange")
 _MAX_WEBHOOK_BODY_BYTES = 1_000_000
 
 
-
 def _latest_status_revision(
     revisions: list[Mapping[str, Any]],
     *,
@@ -1055,6 +1054,7 @@ class GitExchangeComponent(Component):
                     "item_ref": item_ref,
                     "status_field_ref": field_ref,
                     "current_status": current_status,
+                    "status_observation": True,
                     "source_ref": source_ref,
                 },
             })
@@ -1136,6 +1136,7 @@ class GitExchangeComponent(Component):
                     "project_v2_id": self.project_v2_id,
                     "item_ref": item_ref,
                     "status_field_ref": field_ref,
+                    "trigger_kind": "project_v2.status_changed",
                     "previous_status": previous_status,
                     "current_status": current_status,
                     "strategy_ref": trigger.strategy_ref,
@@ -1165,6 +1166,7 @@ class GitExchangeComponent(Component):
                     "status_field_ref": field_ref,
                     "previous_status": previous_status,
                     "current_status": current_status,
+                    "status_observation": True,
                     "source_ref": source_ref,
                 },
             })
