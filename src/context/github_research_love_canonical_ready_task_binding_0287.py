@@ -12,8 +12,6 @@ processus, stockage JSON ou file JSONL n'est créé ici.
 
 from __future__ import annotations
 
-import hashlib
-import json
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -33,6 +31,7 @@ from context.research_task_context_resolver_0287 import (
     LaboratoryContextReference,
     ResearchTaskContextPostgreSqlCellClient,
     ResearchTaskContextResolutionError,
+    canonical_research_context_digest,
     resolve_research_task_context_cellular,
 )
 from contracts.research_task_context import (
@@ -103,7 +102,9 @@ def _research_context_sources(
     selected = {prefix: _refs_with_prefix(refs, prefix) for prefix in prefixes}
     relation_refs = _refs_with_prefix(refs, "context-relation:")
     operation_refs = _refs_with_prefix(refs, "research-operation:")
-    qualification_refs = _refs_with_prefix(refs, "scientist-qualification:")
+    qualification_refs = _refs_with_prefix(
+        refs, "scientist-qualification:"
+    )
     assessment_refs = _refs_with_prefix(
         refs, "scientist-qualification-assessment:"
     )
@@ -137,7 +138,10 @@ def _research_context_sources(
         raise GitHubResearchLoveCanonicalReadyTaskBindingError(
             "le contexte de recherche exige au moins une opération"
         )
-    if len(qualification_refs) != len(assessment_refs) or len(qualification_refs) > 1:
+    if (
+        len(qualification_refs) != len(assessment_refs)
+        or len(qualification_refs) > 1
+    ):
         raise GitHubResearchLoveCanonicalReadyTaskBindingError(
             "les références de qualification doivent former une paire unique"
         )
@@ -156,7 +160,9 @@ def _research_context_sources(
         component_capability_ref=selected["component-capability:"][0],
         relation_refs=cast(tuple[str, str], relation_refs),
         required_operations=operations,
-        qualification_request_ref=qualification_refs[0] if qualification_refs else None,
+        qualification_request_ref=(
+            qualification_refs[0] if qualification_refs else None
+        ),
         qualification_assessment_ref=assessment_refs[0] if assessment_refs else None,
     )
 
@@ -263,8 +269,12 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
         compare=False,
     )
     evidence_refs: tuple[str, ...] = ()
-    postgresql_client: ResearchTaskContextPostgreSqlCellClient | None = field(default=None, repr=False, compare=False)
-    laboratory_context_access: LaboratoryContextCellAccess | None = field(default=None, repr=False, compare=False)
+    postgresql_client: ResearchTaskContextPostgreSqlCellClient | None = field(
+        default=None, repr=False, compare=False
+    )
+    laboratory_context_access: LaboratoryContextCellAccess | None = field(
+        default=None, repr=False, compare=False
+    )
     require_research_context: bool = False
     schema: str = CANONICAL_READY_TASK_BINDING_SCHEMA
 
@@ -406,14 +416,7 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
             raise GitHubResearchLoveCanonicalReadyTaskBindingError(
                 "le laboratoire n'a pas fourni fraîcheur et disponibilité explicites"
             )
-        laboratory_digest = hashlib.sha256(
-            json.dumps(
-                dict(raw_context),
-                ensure_ascii=False,
-                sort_keys=True,
-                separators=(",", ":"),
-            ).encode("utf-8")
-        ).hexdigest()
+        laboratory_digest = canonical_research_context_digest(raw_context)
         laboratory = LaboratoryContextReference(
             laboratory_ref=sources.laboratory_ref,
             context_digest=laboratory_digest,
@@ -463,8 +466,12 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
                 "handler_resolution_delegated_to_launch_service": True,
                 "bootstrap_catalog_reused": True,
                 "bootstrap_factory_reused": True,
-                "research_context_resolved_on_demand": self.postgresql_client is not None,
-                "laboratory_context_requested_cellularly": self.laboratory_context_access is not None,
+                "research_context_resolved_on_demand": (
+                    self.postgresql_client is not None
+                ),
+                "laboratory_context_requested_cellularly": (
+                    self.laboratory_context_access is not None
+                ),
                 "scheduler_created": False,
                 "capability_router_created": False,
                 "dispatcher_created": False,

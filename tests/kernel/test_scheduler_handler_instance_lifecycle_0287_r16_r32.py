@@ -144,7 +144,10 @@ def test_create_and_start_publish_advanced_information_without_execute() -> None
     )
 
     assert lease.context.research_task_context is not None
-    assert lease.context.research_task_context["attempt_ref"] == "scheduler-attempt:test-1"
+    assert (
+        lease.context.research_task_context["attempt_ref"]
+        == "scheduler-attempt:test-1"
+    )
     assert isinstance(created.handler, _Handler)
     assert created.handler.dependency is dependency
     assert isinstance(created.handler, _Handler)

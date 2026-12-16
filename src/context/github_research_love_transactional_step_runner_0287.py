@@ -17,6 +17,7 @@ from dataclasses import dataclass, field, replace
 from inspect import isawaitable
 from typing import Any, Protocol, runtime_checkable
 
+from contracts.research_task_context import ResearchTaskContextManifest
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
 from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_handler_contract import HandlerInformationSink
@@ -45,7 +46,6 @@ from kernel.scheduler_task_launch_preparation import (
     SchedulerTaskLaunchTransaction,
 )
 from kernel.scheduler_task_model import SchedulerTaskState
-from contracts.research_task_context import ResearchTaskContextManifest
 
 TRANSACTIONAL_STEP_RUNNER_VERSION = "0287.r16.r65"
 
@@ -92,7 +92,9 @@ class GitHubResearchLoveReadyTaskExecutionInput:
                 "la commande et le candidat ne sont pas corrélés"
             )
         if self.research_context_manifest is not None:
-            if not isinstance(self.research_context_manifest, ResearchTaskContextManifest):
+            if not isinstance(
+                self.research_context_manifest, ResearchTaskContextManifest
+            ):
                 raise TypeError("research_context_manifest doit être un manifeste typé")
             if (
                 self.research_context_manifest.task_ref != self.candidate.task.task_ref
@@ -229,11 +231,15 @@ class GitHubResearchLoveTransactionalStepRunner:
             raise GitHubResearchLoveTransactionalStepRunnerError(
                 "le runner n'accepte qu'une tâche ready"
             )
-        provider_result = self._ready_task_input_provider.load_ready_task_execution_input(
-            snapshot=snapshot,
-            task_ref=task_ref,
+        provider_result = (
+            self._ready_task_input_provider.load_ready_task_execution_input(
+                snapshot=snapshot,
+                task_ref=task_ref,
+            )
         )
-        runtime_input = await provider_result if isawaitable(provider_result) else provider_result
+        runtime_input = (
+            await provider_result if isawaitable(provider_result) else provider_result
+        )
         if not isinstance(runtime_input, GitHubResearchLoveReadyTaskExecutionInput):
             raise TypeError("le provider doit retourner le contrat typé r16-r65")
         if runtime_input.candidate.task != task:

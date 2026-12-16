@@ -72,6 +72,11 @@ def _canonical_digest(value: object) -> str:
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
+def canonical_research_context_digest(context: Mapping[str, object]) -> str:
+    """Return the canonical digest for one observed component context."""
+    return _canonical_digest(context)
+
+
 def _required_mapping(value: object, label: str) -> Mapping[str, object]:
     if not isinstance(value, Mapping):
         raise ResearchTaskContextResolutionError(
@@ -303,6 +308,7 @@ async def resolve_research_task_context_cellular(
 
 __all__ = (
     "LaboratoryContextReference",
+    "canonical_research_context_digest",
     "ResearchTaskContextPostgreSqlCellClient",
     "ResearchTaskContextResolutionError",
     "resolve_research_task_context_cellular",
