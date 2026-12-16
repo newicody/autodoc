@@ -217,3 +217,27 @@ def test_server_context_publication_uses_local_process_cell_from_worker_thread()
         finally:
             await component.finalize()
     asyncio.run(scenario())
+
+def test_copilot_orientation_publication_uses_local_process_cell_from_worker_thread() -> None:
+    async def scenario() -> None:
+        component = GitExchangeComponent(
+            scheduler=_Scheduler(), repository="newicody/projects", branch="main",
+        )
+        access = _CellAccess()
+        component.bind_cell_access(access)
+        await component.initialize()
+        candidate = {"issue_number": 12, "orientation": {"summary": "research"}}
+        try:
+            result = await asyncio.to_thread(
+                component._publish_orientation_candidate_cellular, candidate,
+            )
+            assert result["data"]["repository"]["nameWithOwner"] == "newicody/projects"
+            destination, payload, timeout = access.requests[0]
+            assert destination == "component:local-process"
+            assert payload["operation"] == "github.copilot_orientation.publish"
+            assert payload["branch"] == "main"
+            assert payload["candidate_envelope"] == candidate
+            assert timeout == 12.0
+        finally:
+            await component.finalize()
+    asyncio.run(scenario())
