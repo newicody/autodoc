@@ -1,7 +1,8 @@
 # Règle 0287 r16 r59 — fondation backend externally-managed
 
-1. La fondation reçoit et réutilise le Scheduler B déjà construit par
-   build_autonomous_scheduler ; elle ne construit aucun Scheduler.
+1. Scheduler B est le Scheduler canonique unique du processus. La fondation
+   le reçoit et le réutilise après sa construction par build_autonomous_scheduler ;
+   elle ne construit aucun Scheduler.
 2. Le Dispatcher, l'EventBus, la PriorityQueue et la Registry sont ceux du
    Scheduler injecté ; leur identité doit être vérifiée.
 3. La fondation ouvre les ressources backend installées, puis enregistre
