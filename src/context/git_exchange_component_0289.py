@@ -5,7 +5,9 @@ import asyncio
 import json
 import logging
 import subprocess
+import threading
 from collections.abc import AsyncGenerator, Callable, Mapping
+from concurrent.futures import TimeoutError as FutureTimeoutError
 from typing import Any
 
 from context.git_exchange_artifact_watcher import (
@@ -28,8 +30,13 @@ from context.github_project_v2_status_reconciler_0289 import (
 )
 from contracts.component import Component
 from contracts.event import Event, EventType
+from contracts.local_process import (
+    LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
+    LocalProcessRequest,
+)
 
 _LOG = logging.getLogger("missipy.git_exchange")
+_LOCAL_PROCESS_REQUEST_TIMEOUT_SECONDS = 12.0
 
 
 class GitExchangeComponent(Component):
@@ -76,6 +83,9 @@ class GitExchangeComponent(Component):
         self.project_v2_id = project_v2_id
         self.project_v2_status_field_id = project_v2_status_field_id
         self._run_process = run_process
+        self._cell_access: Any | None = None
+        self._event_loop: asyncio.AbstractEventLoop | None = None
+        self._event_loop_thread_id: int | None = None
         self._status = "created"
         self._scan_count = 0
         self._last_scan: Mapping[str, Any] | None = None
@@ -124,7 +134,17 @@ class GitExchangeComponent(Component):
             on_scan=self._record_scan,
         )
 
+    def bind_cell_access(self, cell_access: Any) -> None:
+        """Receive the proxy-owned cellular facade; never retain a peer component."""
+        if not callable(getattr(cell_access, "request_cell", None)):
+            raise TypeError("cell_access must expose request_cell()")
+        if self._cell_access is not None:
+            raise RuntimeError("GitExchange cellular access is already bound")
+        self._cell_access = cell_access
+
     async def initialize(self) -> None:
+        self._event_loop = asyncio.get_running_loop()
+        self._event_loop_thread_id = threading.get_ident()
         self._status = "ready"
 
     async def tick(self) -> AsyncGenerator[Event, Any]:
@@ -146,6 +166,8 @@ class GitExchangeComponent(Component):
 
     async def finalize(self) -> None:
         self._status = "stopped"
+        self._event_loop = None
+        self._event_loop_thread_id = None
 
     async def context(self) -> dict[str, Any]:
         return {
@@ -207,28 +229,45 @@ class GitExchangeComponent(Component):
         query: str,
         variables: Mapping[str, object],
     ) -> Mapping[str, Any]:
-        command = [
-            "gh",
-            "api",
-            "graphql",
-            "-H",
-            "GraphQL-Features: sub_issues",
-            "-f",
-            "query=" + query,
-        ]
-        for key, value in variables.items():
-            if value is not None:
-                command.extend(("-F", f"{key}={value}"))
-        result = self._run_process(
-            command,
-            text=True,
-            capture_output=True,
-            check=False,
-            timeout=10,
+        """Bridge legacy synchronous resolver callers to the child process cell.
+
+        Both current callers execute this method inside asyncio.to_thread(),
+        which preserves the active execution ContextVar without blocking the
+        Scheduler's event loop. ComponentProxy supplies trusted caller identity
+        and owns EventBus/memfd correlation and cancellation.
+        """
+        if self._cell_access is None:
+            raise RuntimeError("GitExchange cellular access is not bound")
+        if self._event_loop is None or not self._event_loop.is_running():
+            raise RuntimeError("GitExchange event loop is not active")
+        if threading.get_ident() == self._event_loop_thread_id:
+            raise RuntimeError("GitHub GraphQL bridge must run outside the Scheduler loop")
+        request = LocalProcessRequest(
+            operation=LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
+            query=query,
+            variables=variables,
         )
-        if result.returncode:
-            raise RuntimeError("GitHub GraphQL Issue parent query failed")
-        value = json.loads(result.stdout)
+        future = asyncio.run_coroutine_threadsafe(
+            self._cell_access.request_cell(
+                "component:local-process",
+                request.to_mapping(),
+                timeout=_LOCAL_PROCESS_REQUEST_TIMEOUT_SECONDS,
+            ),
+            self._event_loop,
+        )
+        try:
+            response = future.result(timeout=_LOCAL_PROCESS_REQUEST_TIMEOUT_SECONDS)
+        except FutureTimeoutError as exc:
+            future.cancel()
+            raise TimeoutError("GitHub GraphQL local-process request timed out") from exc
+        payload = getattr(response, "payload", None)
+        if not isinstance(payload, Mapping) or payload.get("ok") is not True:
+            error = payload.get("error") if isinstance(payload, Mapping) else None
+            raise RuntimeError(
+                "GitHub GraphQL local-process request failed"
+                + (f": {error}" if isinstance(error, str) else "")
+            )
+        value = payload.get("result")
         if not isinstance(value, Mapping):
             raise TypeError("GitHub GraphQL response must be an object")
         return value
