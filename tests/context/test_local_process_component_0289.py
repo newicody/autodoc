@@ -7,6 +7,7 @@ from contracts.event import Event, EventType
 from contracts.local_process import (
     LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
     LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
+    LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
     LocalProcessRequest,
 )
 
@@ -91,3 +92,13 @@ def test_local_process_rejects_rest_read_outside_configured_repository() -> None
 
     with pytest.raises(PermissionError, match="outside the configured repository"):
         component._build_command(request)
+
+
+
+def test_local_process_builds_only_configured_issue_body_update() -> None:
+    component = LocalProcessComponent(repository="newicody/projects")
+    request = LocalProcessRequest(operation=LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION, issue_number=42, body="Updated activity")
+    assert component._build_command(request) == [
+        "gh", "api", "--method", "PATCH",
+        "repos/newicody/projects/issues/42", "-f", "body=Updated activity",
+    ]
