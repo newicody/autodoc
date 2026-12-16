@@ -1368,6 +1368,7 @@ Les lectures Qdrant peuvent précéder la réhydratation SQL. Les connaissances 
 - La hiérarchie ne crée pas de cgroup par tâche, tentative, opération ou PID. Le cgroup reste attaché au composant et l'enveloppe effective du parent contraint tous ses descendants.
 - Le contrat de placement est intégré au Registry canonique existant : ComponentProxy et placement sont enregistrés/validés ensemble. `Registry.hierarchy` est une vue contractuelle dérivée des placements, pas un second registre runtime. Scheduler B reste l'autorité d'admission et de cycle de vie.
 - Toute exécution de processus externe doit être possédée par son composant d'exécution déclaré et corrélée à la demande d'origine. Une fonction injectable fondée sur subprocess.run n'est pas, à elle seule, une frontière d'exécution gérée.
+- L'identité de l'appelant d'une requête cellulaire imbriquée doit provenir du scope d'exécution actif (`current_execution_frame()`), puis être vérifiée par Scheduler/Registry ; ne jamais faire confiance à un `requester_ref` librement fourni dans le payload. L'identité de scope n'est pas une autorisation d'exécution.
 
 
 - La télémétrie eBPF/KernelTelemetry observe les processus et leur filiation OS ; elle ne décrit pas le graphe des objets Python.
