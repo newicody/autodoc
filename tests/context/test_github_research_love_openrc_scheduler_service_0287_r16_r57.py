@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
 
 import pytest
 
@@ -18,10 +17,14 @@ class Scheduler:
         self._finished = asyncio.Event()
         self.run_calls = 0
         self.shutdown_calls = 0
+        self.context_interval: float | None = None
 
     @property
     def running(self) -> bool:
         return self._running
+
+    def configure_context_interval(self, interval: float) -> None:
+        self.context_interval = interval
 
     async def run(self) -> None:
         self.run_calls += 1
@@ -31,22 +34,18 @@ class Scheduler:
 
     async def shutdown(self) -> None:
         self.shutdown_calls += 1
-        self._running = False
         self._finished.set()
 
 
-@dataclass(frozen=True)
-class TickReport:
-    status: str
-
-
 class Runtime:
-    def __init__(self, stop: asyncio.Event) -> None:
-        self.stop_event = stop
-        self.calls = 0
-        self.bounds: list[int] = []
+    def __init__(self) -> None:
         self.started = False
         self.stopped = False
+        self._tick_counts = (0, 0, 0)
+
+    @property
+    def tick_counts(self) -> tuple[int, int, int]:
+        return self._tick_counts
 
     async def start(self) -> None:
         self.started = True
@@ -54,23 +53,20 @@ class Runtime:
     async def stop(self) -> None:
         self.stopped = True
 
-    async def run_tick(self, *, actor_ref, cause_ref, bound):
-        assert actor_ref == "actor:openrc-autodoc-scheduler"
-        assert cause_ref == "cause:openrc-service-tick"
-        self.calls += 1
-        self.bounds.append(bound.max_task_steps)
-        if self.calls == 2:
-            self.stop_event.set()
-            return TickReport("cycle-executed")
-        return TickReport("idle")
+
+async def _wait_until_running(scheduler: Scheduler) -> None:
+    for _ in range(128):
+        if scheduler.running:
+            return
+        await asyncio.sleep(0)
+    raise AssertionError("Scheduler did not start")
 
 
 @pytest.mark.asyncio
-async def test_service_owns_one_scheduler_and_stops_cooperatively() -> None:
+async def test_service_owns_scheduler_lifecycle_without_a_second_tick_loop() -> None:
     stop = asyncio.Event()
     scheduler = Scheduler()
-    runtime = Runtime(stop)
-    times = iter(("2026-07-20T06:00:00Z", "2026-07-20T06:00:01Z"))
+    runtime = Runtime()
     service = GitHubResearchLoveOpenRcSchedulerService(
         scheduler=scheduler,
         runtime=runtime,
@@ -78,21 +74,25 @@ async def test_service_owns_one_scheduler_and_stops_cooperatively() -> None:
             poll_interval_seconds=0.05,
             max_task_steps=10,
         ),
-        clock=lambda: next(times),
+        clock=lambda: "2026-07-20T06:00:00Z",
     )
 
-    receipt = await service.run(stop)
+    service_task = asyncio.create_task(service.run(stop))
+    await _wait_until_running(scheduler)
+    runtime._tick_counts = (2, 1, 1)
+    stop.set()
+    receipt = await asyncio.wait_for(service_task, timeout=1)
 
     assert scheduler.run_calls == 1
     assert scheduler.shutdown_calls == 1
     assert scheduler.running is False
-    assert runtime.calls == 2
-    assert runtime.bounds == [10, 10]
+    assert scheduler.context_interval == 0.05
     assert receipt.tick_count == 2
     assert receipt.idle_tick_count == 1
     assert receipt.executed_tick_count == 1
     assert receipt.scheduler_task_joined is True
     assert receipt.boundaries["new_scheduler_created"] is False
+    assert receipt.boundaries["scheduler_clock_drives_love_ticks"] is True
     assert receipt.boundaries["postgresql_remains_durable_authority"] is True
 
 
@@ -103,7 +103,7 @@ async def test_service_refuses_scheduler_already_owned_elsewhere() -> None:
     scheduler._running = True
     service = GitHubResearchLoveOpenRcSchedulerService(
         scheduler=scheduler,
-        runtime=Runtime(stop),
+        runtime=Runtime(),
         settings=OpenRcSchedulerServiceSettings(),
     )
 
@@ -118,14 +118,17 @@ async def test_service_refuses_scheduler_already_owned_elsewhere() -> None:
 async def test_runtime_lifecycle_is_bracketed_by_main_service() -> None:
     stop = asyncio.Event()
     scheduler = Scheduler()
-    runtime = Runtime(stop)
+    runtime = Runtime()
     service = GitHubResearchLoveOpenRcSchedulerService(
         scheduler=scheduler,
         runtime=runtime,
         settings=OpenRcSchedulerServiceSettings(poll_interval_seconds=0.05),
     )
 
-    await service.run(stop)
+    service_task = asyncio.create_task(service.run(stop))
+    await _wait_until_running(scheduler)
+    stop.set()
+    await asyncio.wait_for(service_task, timeout=1)
 
     assert runtime.started is True
     assert runtime.stopped is True
