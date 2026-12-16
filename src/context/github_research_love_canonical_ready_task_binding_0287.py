@@ -497,7 +497,7 @@ def build_github_research_love_canonical_ready_task_execution_input_provider(
     laboratory_context_access: LaboratoryContextCellAccess | None = None,
     require_research_context: bool = False,
     evidence_refs: tuple[str, ...] = (
-        "evidence:github-research-love-canonical-ready-task-binding-r16-r66",
+        "evidence:github-research-love-canonical-ready-task-binding-r16-r67",
         "evidence:ready-task-selected-by-canonical-scheduler",
         "evidence:ten-handler-bootstrap-reused-without-router",
     ),

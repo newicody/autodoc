@@ -17,6 +17,7 @@ def test_contexte_scientifique_resolu_apres_selection_et_admission() -> None:
     assert "SchedulerAdmissionStatus.ADMITTED" in binding
     assert "resolve_research_task_context_cellular(" in binding
     assert '"kind": "laboratory.context.request"' in binding
+    assert "PostgreSqlCellClient(scheduler_cell_access)" in binding
     assert "SchedulerTaskAdmissionPlanner" not in binding
     assert "SchedulerTaskAdmissionPlanner" not in runner
     assert "research_context_manifest" in runner
