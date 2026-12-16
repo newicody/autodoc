@@ -88,10 +88,14 @@ résultat et ne libère pas une seconde fois les ressources.
 - Les ports acceptent encore les implémentations synchrones historiques là où
   elles restent utiles aux tests et aux chemins déjà établis.
 
-La fabrique du runner reçoit les ports cellulaires et les dépendances métier
-nécessaires. Elle ne reçoit plus foundation, authority_store ou
-postgresql_adapter_port, qui permettraient de contourner le composant et
-d'accéder directement à l'autorité SQL. Le paramètre historique
+La fabrique des quatre fournisseurs métier reçoit les références explicites du
+Scheduler, les ports Qdrant/OpenVINO dont elle a besoin et le même client
+PostgreSqlCellClient pour ses besoins SQL. Elle ne reçoit pas foundation,
+postgresql_boundary, postgresql_execution_core ou postgresql_adapter_port. La
+fabrique du runner reçoit ensuite les ports cellulaires et les dépendances
+métier nécessaires ; elle ne reçoit pas foundation, authority_store ou
+postgresql_adapter_port. Ces deux frontières évitent de contourner le
+composant pour atteindre l'autorité SQL. Le paramètre historique
 AUTODOC_GITHUB_RESEARCH_POSTGRESQL_CONTINUATION_STORE_FACTORY a été retiré :
 la fondation construit le store dans le binding, il n'y a pas de seconde fabrique
 ni de seconde instance de store.
