@@ -64,6 +64,10 @@ class EventType(Enum):
 
 
 
+SCHEDULER_CLOCK_TICK_SCHEMA = "missipy.scheduler.clock_tick.v1"
+SCHEDULER_CLOCK_TICK_SOURCE = "scheduler:clock"
+
+
 @dataclass(frozen=True, slots=True)
 class CellMessageResponse:
     """Typed response metadata plus memfd blocks for a cellular request."""
