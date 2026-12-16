@@ -176,9 +176,11 @@ métier. Le fallback direct demeure pour les constructions isolées/tests ; la
 composition GitExchange utilise le callback cellulaire.
 
 La tranche ne vaut pas encore validation réelle sur GitHub : restent les tests
-locaux, le readback de publication et la migration des autres publishers. Le
-contrat borne l'entrée à 1 Mio ; les données plus volumineuses devront utiliser
-les DataHandle/memfd existants plutôt que grossir l'enveloppe.
+locaux et le readback de publication. Les publishers v2 réellement utilisés
+sont désormais identifiés et migrés ; le rôle v1 `server_response` reste
+externe au runtime Scheduler B. Le contrat borne l'entrée à 1 Mio ; les données
+plus volumineuses devront utiliser les DataHandle/memfd existants plutôt que
+grossir l'enveloppe.
 
 ### Résultat de l'audit des rôles de publication — 16 décembre 2026
 
@@ -197,7 +199,22 @@ Les deux opérations v2 ont passé Ruff et 66 tests ciblés ; cela ne constitue 
 
 La commande de publication doit porter uniquement les données métier validées nécessaires au publisher. Elle ne reçoit ni exécutable, ni chemin, ni argv, ni méthode HTTP, ni URL arbitraire du demandeur. Le résultat LocalProcess (code, sorties bornées, durée, timeout/annulation) reste distinct du reçu métier du publisher (Issue, artefact, digest, filiation et statut idempotent). Le stderr doit être conservé de façon bornée dans le résultat d'exécution plutôt que silencieusement écarté.
 
-La première tranche 5.2 porte donc sur la publication server_context. Elle ne modifie pas encore la persistance SQL des demandes : celle-ci vient après les publishers, avec les contrats complets de demande/étude/tâche et leurs révisions immuables.
+La publication `server_context` et l'orientation Copilot sont migrées ; le
+runner direct a été retiré de la composition GitExchange installée. Le travail
+de persistance des demandes a commencé par deux codecs de réhydratation
+strictement validés : `LoveStudyRequest.from_mapping()` et
+`specialist_task_request_from_mapping()`. Le second réutilise le validateur
+canonique de plan, reconstruit les références d'artefacts et le binding
+d'exécution, et refuse les indicateurs qui attribueraient une autorité de
+planification au spécialiste. Ces codecs ne sont pas encore une persistance :
+le bundle d'intake, sa provenance GitHub, ses révisions immuables et leur
+readback restent à construire.
+
+Point de vigilance confirmé pendant l'audit : `context.artifact.put` valide le
+bloc memfd et enregistre le descripteur SQL, mais ne persiste pas encore les
+octets dans un backend CAS durable. La reprise des pièces jointes exige donc
+d'identifier/réutiliser un stockage adressé par digest réellement disponible ;
+un descripteur SQL seul ne suffit pas.
 
 ## Décisions de factorisation pour la suite
 
