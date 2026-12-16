@@ -303,7 +303,7 @@ class GitHubResearchLoveTransactionalStepRunner:
             launch_transaction_ref=ticket.launch_commit.transaction_ref,
             outcome_ref=outcome.outcome_ref,
             completion_transaction_ref=completion.transaction_ref,
-            released_at=released_at,
+            released_at=completion.released_at,
         )
         return outcome
 
