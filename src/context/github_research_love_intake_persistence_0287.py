@@ -164,6 +164,7 @@ def build_github_research_love_intake_bundle(
     )
     study_without_body = dict(study)
     study_without_body.pop("subject_text", None)
+    provenance = _without_inline_content(work_package)
     payload = {
         "schema": INTAKE_SCHEMA,
         "intake_ref": intake_ref,
@@ -172,7 +173,7 @@ def build_github_research_love_intake_bundle(
         "subject_artifact_ref": artifact_ref,
         "specialist_task": dict(task),
         "laboratory_visit": dict(visit),
-        "provenance": dict(work_package),
+        "provenance": provenance,
         "created_at": created_at,
         "execution_authorized": False,
         "proposal_only": True,
@@ -238,7 +239,7 @@ def build_github_research_love_intake_bundle(
         intake_object=intake_object,
         work_package_ref=work_package_ref,
         created_at=created_at,
-        provenance=dict(work_package),
+        provenance=provenance,
     )
 
 
@@ -359,6 +360,27 @@ def _string_refs(value: object) -> tuple[str, ...]:
     if not isinstance(value, (tuple, list)) or not all(isinstance(item, str) for item in value):
         raise GitHubResearchLoveIntakePersistenceError("evidence_refs must be strings")
     return tuple(value)
+
+
+def _without_inline_content(value: Mapping[str, Any]) -> dict[str, Any]:
+    """Keep provenance identifiers and metadata, never duplicate source bytes."""
+    forbidden = {"body", "subject_text", "raw_body", "content"}
+
+    def clean(item: Any) -> Any:
+        if isinstance(item, Mapping):
+            return {
+                str(key): clean(child)
+                for key, child in item.items()
+                if str(key).lower() not in forbidden
+            }
+        if isinstance(item, (list, tuple)):
+            return [clean(child) for child in item]
+        return item
+
+    result = clean(value)
+    if not isinstance(result, dict):
+        raise GitHubResearchLoveIntakePersistenceError("provenance is not JSON-compatible")
+    return result
 
 
 def _canonical_json(value: Mapping[str, Any]) -> str:
