@@ -302,8 +302,8 @@ class GitExchangeArtifactWatcher:
                 value, repository=self.repository, expected_path=path,
             )
         except (TypeError, ValueError) as exc:
-            raise GitExchangeArtifactWatcherError(
-                f"orientation candidate {path} failed validation: {exc}"
+            raise GitExchangeArtifactRejectedError(
+                f"orientation candidate {path} failed permanent schema validation: {exc}"
             ) from exc
 
     def _read_v2_artifact(self, path: str, expected_role: str) -> dict[str, Any]:
@@ -494,27 +494,35 @@ class GitExchangeArtifactWatcher:
                 dispatched += 1
                 continue
             if role == "orientation_candidate":
-                candidate = await asyncio.to_thread(
-                    self._read_orientation_candidate, path
-                )
-                if (
-                    candidate.get("issue_number") != _issue
-                    or candidate.get("cycle_ordinal") != _cycle
-                ):
-                    raise GitExchangeArtifactWatcherError(
-                        "orientation candidate identity differs from its Git path"
+                try:
+                    candidate = await asyncio.to_thread(
+                        self._read_orientation_candidate, path
                     )
-                callback = self.on_copilot_orientation_candidate
-                if callback is None:
-                    raise GitExchangeArtifactWatcherError(
-                        "Copilot orientation candidate callback is not configured"
+                    if (
+                        candidate.get("issue_number") != _issue
+                        or candidate.get("cycle_ordinal") != _cycle
+                    ):
+                        raise GitExchangeArtifactRejectedError(
+                            "orientation candidate identity differs from its Git path"
+                        )
+                    callback = self.on_copilot_orientation_candidate
+                    if callback is None:
+                        raise GitExchangeArtifactWatcherError(
+                            "Copilot orientation candidate callback is not configured"
+                        )
+                    await callback(
+                        GitExchangeCopilotOrientationCandidateContext(
+                            candidate=candidate,
+                            source_revision=f"git-commit:{commit_sha}",
+                        )
                     )
-                await callback(
-                    GitExchangeCopilotOrientationCandidateContext(
-                        candidate=candidate,
-                        source_revision=f"git-commit:{commit_sha}",
-                    )
-                )
+                except GitExchangeArtifactRejectedError as exc:
+                    # Candidate schema/identity failures are permanent for this
+                    # immutable Git path; quarantine it and continue scanning.
+                    self._processed.add(path)
+                    if self._on_error is not None:
+                        self._on_error(exc)
+                    continue
                 self._processed.add(path)
                 dispatched += 1
                 continue
