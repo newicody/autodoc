@@ -28,6 +28,8 @@ def test_r16_r68_documents_the_cellular_transaction_boundary() -> None:
         "Ne jamais relancer aveuglément une tentative RUNNING",
         "released_at",
         "CELL_MESSAGE",
+        "store append-only des observations temporelles",
+        "pas une autorité de cycle de vie",
     ):
         assert marker in rule
 
