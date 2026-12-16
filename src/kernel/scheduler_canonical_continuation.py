@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import hashlib
-from inspect import isawaitable
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from enum import Enum
+from inspect import isawaitable
 from typing import Any, Protocol
 
 from kernel.scheduler_task_graph import (
