@@ -276,7 +276,7 @@ Le dépôt contient déjà une chaîne historique de préparation des routes : �
 
 ## 06. Recherche, contexte et collaboration des laboratoires
 
-**Objectif :** faire travailler ensemble les capacités de recherche, les spécialistes et les laboratoires.
+**Objectif :** faire travailler ensemble les capacités de recherche, le premier spécialiste SDF et les laboratoires, puis rendre le parcours de recherche durable et adaptatif.
 
 Composants :
 - Context Engine
@@ -285,12 +285,50 @@ Composants :
 - OpenVINO
 - Qdrant
 - Research Tools
-- Laboratory Framework
-- Laboratories
-- Specialists
+- Research Scientists et aptitudes portables
+- SDF — spécialiste de cadrage scientifique initial
+- Laboratory Framework et Laboratories
+- SpecialistTaskPlan et SpecialistLaboratoryMessageV2
 - Handler Catalog
+- ResearchSpecialistSchedulerGraphProjection
+- ResearchProbabilityAssessment et ResearchPortfolioPolicy
 
-Neuf composants génériques de laboratoire sont maintenant enregistrés dans Scheduler B : mécanique analytique, physique, dessin technique, mathématiques, production de rendu, dessin/illustration, vidéo, schémas et musique. Chaque instance lit son profil ConfigObj dans `config/laboratories/`, expose ses capacités et sonde les logiciels déclarés. Ces composants restent des composants MissiPy ordinaires, derrière ComponentProxy, et répondent aux messages cellulaires via l'EventBus canonique. Ils ne créent aucun bus, registre, gestionnaire ou ordonnanceur parallèle. Les logiciels détectés ne sont pas automatiquement exécutés ; les providers de domaine devront être raccordés aux handlers et aux tâches admises par le Scheduler.
+### 06.1 Modèle commun des spécialistes et SDF
+
+Le modèle commun repose sur ResearchScientist, ses aptitudes techniques et scientifiques, ses connaissances, ses expériences append-only, ses qualifications à la demande, LaboratoryVisitRequest, SpecialistTaskPlan et SpecialistLaboratoryMessageV2. L'identité du scientifique est portable et n'appartient à aucun laboratoire. Une visite rattache une mission à un laboratoire donné ; elle ne transfère ni l'identité ni l'expérience accumulée.
+
+Le SDF est le premier spécialiste construit sur ce modèle. Il n'appartient à aucun laboratoire et n'est pas un nouvel orchestrateur. Sa mission est limitée au début d'un nouveau processus de recherche : recevoir la proposition Copilot et le contexte serveur, examiner l'objectif et les contraintes, consulter les laboratoires et spécialistes susceptibles de contribuer, recueillir leurs avis et évaluations, puis produire un plan scientifique consolidé.
+
+Le SDF peut construire plusieurs variantes, solliciter des critiques croisées, utiliser plusieurs modèles d'IA et outils scientifiques, et explorer récursivement les plans par recherche arborescente, simulations Monte-Carlo ou optimisation multiobjectif lorsque ces méthodes sont justifiées. Ces appels et itérations sont bornés par un budget, une profondeur/quantité d'exploration et des critères d'arrêt explicites. Les résultats conservent leurs dimensions de score séparées, leurs preuves, leur provenance, leur méthode d'évaluation, leur date, leur confiance et leurs incertitudes ; un score d'IA ne vaut pas une mesure ou une validation expérimentale.
+
+Le résultat du SDF est une proposition structurée : variantes examinées, choix ou alternatives non dominées, lots de travail, dépendances, laboratoires/spécialistes candidats, capacités requises, critères de réussite, livrables attendus, budgets indicatifs, preuves, inconnues et justification. Il ne réserve aucune ressource, ne qualifie pas lui-même un spécialiste pour une visite et n'autorise aucun lancement.
+
+Le SDF intervient au cadrage initial seulement. Il n'est pas le superviseur permanent des recherches et ne participe pas automatiquement à chaque boucle de résultats. Les autres spécialistes réutilisent le même modèle de coopération, consultation, évaluation et production de plans, avec des missions propres à leur domaine ; leur participation est déclenchée par les besoins des tâches et les décisions du Scheduler.
+
+### 06.2 Autorité et séparation des deux boucles
+
+La chaîne d'entrée est : proposition Copilot validée par Git Exchange → analyse initiale SDF et consultations → plan consolidé → contrôles de politique et d'autorisation → admission par Scheduler B. Copilot et SDF restent consultatifs. Une qualification scientifique, un score de faisabilité, une recommandation de laboratoire ou un plan spécialiste ne sont jamais une autorisation d'exécution.
+
+Scheduler B, construit par build_autonomous_scheduler(), reste l'unique autorité pour l'admission, les priorités, le graphe exécutable, les réservations, le lancement, la continuation, la reprise et l'annulation. Le SDF ne possède ni Scheduler, ni queue, ni Dispatcher, ni registre, ni store ou orchestrateur parallèle.
+
+Deux boucles ne doivent pas être confondues :
+- **Exploration initiale SDF** : comparaison et amélioration récursive de variantes avant l'admission du processus.
+- **Évolution de recherche** : évaluations probabilistes produites à partir des résultats réels, puis arbitrage par ResearchPortfolioPolicy et SchedulerTaskAdmissionPlanner pendant la recherche.
+
+La seconde boucle reste active après le départ du SDF et n'est ni remplacée ni pilotée en permanence par lui.
+
+### 06.3 Raccordements et ordre de réalisation
+
+1. Finaliser le modèle commun, les contrats d'entrée/sortie, l'identité durable et le profil de mission du SDF.
+2. Construire le premier SDF : réception de la proposition, collecte de contexte, consultations cellulaires, évaluations multidimensionnelles, exploration bornée de variantes et plan consolidé.
+3. Raccorder le retour du SDF au chemin d'autorisation et de commande durable, sans transformer une proposition en commande autorisée implicitement.
+4. Raccorder les plans de spécialistes à l'instance active du HandlerCatalog, projeter tous les plans dans un unique SchedulerTaskGraph et persister ce graphe via la continuation SQL canonique.
+5. Raccorder les providers de laboratoires aux handlers admis, vérifier les logiciels réellement installés, et assurer le cycle de vie des processus externes, les checkpoints et l'annulation.
+6. Raccorder les évaluations des laboratoires/spécialistes, leurs preuves et leur calibration à ResearchProbabilityAssessment et ResearchPortfolioPolicy.
+7. Raccorder les révisions de contexte aux tâches/tentatives réelles et intégrer les changements aux frontières sûres des calculs.
+8. Valider le parcours complet sur le Scheduler B installé, y compris multi-laboratoires, provenance, persistance, reprise et évolution probabiliste.
+
+Neuf composants génériques de laboratoire sont maintenant enregistrés dans Scheduler B : mécanique analytique, physique, dessin technique, mathématiques, production de rendu, dessin/illustration, vidéo, schémas et musique. Chaque instance lit son profil ConfigObj dans config/laboratories/, expose ses capacités et sonde les logiciels déclarés. Ces composants restent des composants MissiPy ordinaires, derrière ComponentProxy, et répondent aux messages cellulaires via l'EventBus canonique. Les logiciels détectés ne sont pas automatiquement exécutés ; les providers de domaine devront être raccordés aux handlers et aux tâches admises par le Scheduler.
 
 Les laboratoires collaborent au moyen de leurs interfaces et contrats. Ils peuvent partager des résultats par PostgreSQL : un laboratoire peut donc lire une version persistée qui n'est pas le tout dernier état en mémoire ou en cours de production chez un autre laboratoire.
 
@@ -307,8 +345,7 @@ PostgreSQL demeure l'autorité des connaissances durables et validées. Qdrant f
 
 E5/OpenVINO est exposé comme capacité mutualisée par son composant MissiPy ; les laboratoires, SALOME, les outils vidéo et les solveurs ne reçoivent pas chacun une copie du moteur et ne sont pas obligés de l'utiliser. Un composant opératoire expose ses capacités natives et peut solliciter le composant E5 lorsqu'une opération sémantique est utile. Les composants de traitement non textuel conservent leurs formats et algorithmes natifs : E5 n'est pas un encodeur vidéo, géométrique ou numérique universel. Toute extraction textuelle ou descriptive préalable relève du composant spécialisé qui connaît le format.
 
-**Résultat attendu :** les laboratoires et spécialistes collaborent sans orchestrateur parallèle, avec une fraîcheur et une provenance explicites des données échangées.
-
+**Résultat attendu :** un parcours initial Copilot → SDF → Scheduler B → laboratoires/spécialistes, puis une recherche durable, actualisable et adaptative, sans orchestrateur parallèle.
 ## 07. Résultats, preuves et synthèse
 
 **Objectif :** consolider les résultats produits pendant la recherche.
