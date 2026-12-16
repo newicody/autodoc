@@ -31,6 +31,9 @@ class ClockTickHandler:
         assert event.dest == "scheduler"
         assert event.payload == {"schema": SCHEDULER_CLOCK_TICK_SCHEMA}
         assert event.correlation_id
+        assert event.request is not None
+        assert event.request.reply is not None
+        assert not event.request.reply.cancelled()
 
         self.active += 1
         self.max_active = max(self.max_active, self.active)
@@ -41,6 +44,7 @@ class ClockTickHandler:
             return {"tick": self.calls}
         finally:
             self.active -= 1
+
 
 @pytest.mark.asyncio
 async def test_clock_dispatches_correlated_ticks_without_overlap() -> None:
