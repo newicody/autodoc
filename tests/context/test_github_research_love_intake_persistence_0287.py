@@ -92,6 +92,8 @@ class _CellClient:
             parent["revision_ref"]: parent,
         }
         self.calls: list[str] = []
+        self.subject_bytes = b"Texte source autoritaire."
+        self.subject_handle: DataHandle | None = None
 
     async def execute(
         self,
@@ -110,15 +112,32 @@ class _CellClient:
         if operation == "context.artifact.put":
             assert len(data_handles) == 1
             assert data_handles[0].handle_id == arguments["input_handle_id"]
+            self.subject_handle = data_handles[0]
             descriptor = dict(arguments)
             descriptor.pop("input_handle_id")
             self.entities[descriptor["artifact_ref"]] = descriptor
             return {"entity_ref": descriptor["artifact_ref"]}
+        if operation == "context.artifact.get":
+            descriptor = self.entities[arguments["artifact_ref"]]
+            assert self.subject_handle is not None
+            return {
+                "artifact": descriptor,
+                "artifact_data_handle": self.subject_handle.to_mapping(),
+            }
         if operation in {"context.object.put", "context.revision.put"}:
             key = "object_ref" if operation == "context.object.put" else "revision_ref"
             self.entities[arguments[key]] = dict(arguments)
             return {"entity_ref": arguments[key]}
         raise AssertionError(operation)
+
+    def iter_artifact_chunks(self, handle_id: str):
+        assert self.subject_handle is not None
+        assert handle_id == self.subject_handle.handle_id
+        yield self.subject_bytes
+
+    def release_artifact(self, handle_id: str) -> None:
+        assert self.subject_handle is not None
+        assert handle_id == self.subject_handle.handle_id
 
 
 def _bundle():
@@ -179,6 +198,7 @@ async def test_cellular_persistence_writes_cas_before_revision_and_reads_back() 
         "context.revision.get",
         "context.object.get",
         "context.artifact.descriptor.get",
+        "context.artifact.get",
     ]
 
 
