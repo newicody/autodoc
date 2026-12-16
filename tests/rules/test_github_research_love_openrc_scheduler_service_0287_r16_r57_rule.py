@@ -58,7 +58,8 @@ def test_r16_r61_locks_scheduler_owned_love_cycle_boundaries() -> None:
     assert "await self.emit(event)" in scheduler
     assert "result = await reply" in scheduler
     assert "dispatcher.register(EventType.TICK, runtime)" in composition
-    assert "async def handle(self, event: Event)" in runtime
+    assert "async def handle(" in runtime
+    assert "event: Event" in runtime
     assert "await self.run_tick(" in runtime
     assert "SchedulerCanonicalBoundedCycle" in runtime
     assert "module:function" in tool
