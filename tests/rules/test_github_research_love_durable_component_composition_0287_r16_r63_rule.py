@@ -31,3 +31,11 @@ def test_r16_r63_source_reuses_boundaries_without_opening_backends() -> None:
     assert "build_multilingual_e5_small_pipeline" not in source
     assert "Scheduler(" not in source
     assert "Dispatcher(" not in source
+    for forbidden in (
+        '"foundation": foundation',
+        '"postgresql_boundary": postgresql',
+        '"postgresql_adapter_port": postgresql.adapter_port',
+        '"postgresql_execution_core": execution_core',
+    ):
+        assert forbidden not in source
+    assert '"postgresql_client": foundation.postgresql_client' in source
