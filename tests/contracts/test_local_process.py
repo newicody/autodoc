@@ -142,7 +142,7 @@ def test_server_context_publication_request_round_trips_with_bounded_typed_input
     assert restored.component_snapshots[0]["component_ref"] == "component:scheduler"
 
 
-@pytest.mark.parametrize("branch", ["../main", "-x", "main;rm -rf /"])
+@pytest.mark.parametrize("branch", ["../main", "-x", "feature/-x", "main;rm -rf /"])
 def test_server_context_publication_rejects_unsafe_branch(branch: str) -> None:
     with pytest.raises(LocalProcessContractError):
         LocalProcessRequest(
