@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Awaitable
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
@@ -45,7 +46,7 @@ class SchedulerHandlerExecutionCommit:
 @runtime_checkable
 class SchedulerHandlerExecutionTransaction(Protocol):
     def commit_outcome(self, *, outcome: SchedulerHandlerExecutionOutcome[object],
-                       released_at: str) -> SchedulerHandlerExecutionCommit: ...
+                       released_at: str) -> SchedulerHandlerExecutionCommit | Awaitable[SchedulerHandlerExecutionCommit]: ...
 
 
 __all__ = ["SCHEMA", "SchedulerHandlerExecutionCommit", "SchedulerHandlerExecutionTransaction"]
