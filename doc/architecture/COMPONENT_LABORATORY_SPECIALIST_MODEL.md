@@ -158,13 +158,18 @@ Le test
 maintenant un appel réel au composant Laboratoire via deux `ComponentProxy`
 enregistrés dans un Scheduler, et non par appel direct à
 `on_cell_message()`. Le composant demande son contexte par
-`ComponentCellAccess.request_cell()`, reçoit la réponse décodée et libère
-explicitement le DataHandle de réponse. L'enveloppe JSON de la requête et de
-la réponse utilise le chemin memfd du proxy existant.
+`ComponentCellAccess.request_cell()`. Le proxy transporte l'enveloppe JSON
+de la requête et de la réponse dans des blocs memfd, puis décode l'enveloppe
+et libère son bloc JSON avant de rendre l'événement au demandeur. Le résultat
+de contexte est assez petit pour rester dans cette enveloppe : après décodage,
+`response.data_handles == ()` est donc attendu. Aucun bloc binaire métier
+supplémentaire n'est créé dans ce scénario et aucune libération manuelle d'un
+DataHandle de réponse n'est nécessaire.
 
-Ce test valide le raccord cellulaire du laboratoire configuré ; il ne valide
-pas l'exécution d'un solveur et ne ferme pas la migration des spécialistes.
-Le champ `execution_backend=not_configured` reste attendu.
+Ce test valide le raccord cellulaire du laboratoire configuré et le nettoyage
+du transport d'enveloppe ; il ne valide pas l'exécution d'un solveur et ne
+ferme pas la migration des spécialistes. Le champ
+`execution_backend=not_configured` reste attendu.
 
 ### Prochaine migration runtime
 
