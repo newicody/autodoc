@@ -2874,3 +2874,52 @@ La prochaine tranche consiste uniquement à :
 La requête de lancement transmet les preuves tâche/tentative/transition, la réservation, la mutation de budget, le digest du plan et l'identité/version du binding résolu ; elle ne transporte ni le plan complet ni l'objet handler. La clôture transmet le bundle terminal typé et les références du lancement/réservation ; elle ne transporte ni le lease complet, ni les notices EventBus, ni le résultat métier arbitraire.
 
 Scheduler reste l'autorité d'admission et de cycle de vie ; PostgreSQL reste l'autorité du commit atomique. Pas de sérialisation globale des modèles, pas de nouveau client/manager/transport, pas de connexion SQL exposée aux handlers. Cette précision remplace toute formulation qui laisserait entendre que les transactions ou leur connexion doivent être recréées/déplacées.
+
+### Mise à jour du cycle Scheduler B — 16 décembre 2026, r16-r61
+
+Le cycle Love borné est maintenant déclenché depuis le Scheduler B lui-même :
+la composition installe le runtime Love comme handler du `EventType.TICK`
+existant dans le Dispatcher canonique. L'horloge interne `Scheduler._clock()`
+émet ce tick par `Scheduler.emit()`, donc par la politique, la queue et le
+Dispatcher de B. Elle attend la réponse corrélée du handler avant de poursuivre ;
+un cycle long ne provoque pas l'accumulation de ticks. Aucun nouveau Scheduler,
+bus, Dispatcher, queue ou orchestrateur n'a été ajouté.
+
+Le service OpenRC ne possède plus de boucle applicative de polling. Il démarre
+les observateurs, lance `Scheduler.run()`, attend le signal d'arrêt, demande
+`Scheduler.shutdown()` et rejoint la tâche du Scheduler avant la fermeture du
+runtime. Le réglage historiquement appelé `poll_interval_seconds` configure
+désormais l'intervalle de l'horloge Scheduler avant son démarrage.
+
+L'audit a confirmé que `SCHEDULER_ROUTE_REQUEST` n'est pas le déclencheur des
+commandes Love : il reste le point d'entrée de demandes de routes ControlFS
+déjà autorisées. Le cycle Love utilise donc le TICK dédié de son horloge, pas le
+slot de délégation des routes.
+
+**Limites non levées par r16-r61 :** le handler Love exécute encore le claim
+PostgreSQL synchrone depuis le runtime, et le cycle continue d'utiliser
+directement le store de continuation. Les transactions de lancement et de
+clôture sont toujours injectées au step runner. Cette tranche déplace le
+déclenchement dans la file canonique, mais ne rend pas ces opérations
+cellulaires : claim, lecture/commit de continuation, `commit_launch` et
+`commit_outcome` doivent être migrés ensemble derrière le composant
+PostgreSQL existant, avec `PostgreSqlCellClient` et son worker SQL protégé
+contre l'annulation. Le fonctionnement synchrone direct restant peut encore
+bloquer la coroutine de dispatch.
+
+La fondation conserve aussi les ressources E5 et Qdrant comme adaptateurs
+ouverts, sans preuve qu'ils soient tous deux enregistrés comme composants
+cellulaires de B. La fabrique READY externe et les fournisseurs métier ne sont
+pas démontrés dans la composition réelle. Les composants autonomes des deux
+spécialistes Love, le raccord SDF et l'exécution effective de solveurs restent
+à faire. En conséquence, le point 5.3 et le point 5 dans son ensemble ne sont
+pas terminés.
+
+La règle de verrouillage est
+`doc/history/code-rules/0287_r16_r61_scheduler_owned_love_cycle_rule.md` ;
+la description d'architecture est
+`doc/history/architecture/GITHUB_RESEARCH_LOVE_SCHEDULER_OWNED_TICK_0287_R16_R61.md`.
+Les tests r16-r61 et Scheduler clock tick sont ajoutés, mais leur validation
+locale reste à effectuer après pull. Les lanceurs autonome B et Love restent
+deux entrées alternatives et ne doivent pas être démarrés simultanément pour
+un même travail.
