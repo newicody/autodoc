@@ -210,7 +210,10 @@ class LocalProcessComponent(Component):
                     "GitHub REST reads require a configured repository"
                 )
             expected_prefix = f"repos/{self.repository}/"
-            if request.endpoint is None or not request.endpoint.startswith(expected_prefix):
+            if (
+                request.endpoint is None
+                or not request.endpoint.startswith(expected_prefix)
+            ):
                 raise PermissionError(
                     "GitHub REST endpoint is outside the configured repository"
                 )
