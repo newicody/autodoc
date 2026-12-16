@@ -2924,3 +2924,30 @@ Sortie attendue : un cycle complet de recherche, exécution, persistance, rappel
 Chaque lot est validé successivement par tests unitaires des contrats et règles d'architecture ; tests cellulaires des messages, corrélations, DataHandle et cycle de vie memfd ; tests d'intégration avec les composants propriétaires ; tests du Scheduler B canonique ; validation opérationnelle OpenRC et readback PostgreSQL/Qdrant lorsque le backend réel est configuré.
 
 Le point 5 ne sera déclaré terminé que lorsque les sorties attendues 5.0 à 5.6 sont acquises. La présence d'un contrat, d'un adapter, d'une configuration, d'un probe ou d'un test isolé ne vaut pas preuve d'un flux runtime complet.
+
+
+### Tranche 5.0 — composant autonome du premier spécialiste Love
+
+Le composant `src/context/love_concept_affect_specialist_component_0289.py`
+est livré comme frontière métier autonome fondée sur `Component`. Il
+réutilise l'accès memfd lié par `ComponentProxyBase`, le codec de contrats
+0289 et le moteur spécialiste sans résolveur. La commande et les références
+restent dans CELL_MESSAGE ; le texte d'étude et le résultat utilisent des
+DataHandle distincts. Le composant libère systématiquement les blocs d'entrée
+et laisse le proxy gérer la durée de vie du bloc de résultat.
+
+Le test
+`tests/context/test_love_concept_affect_specialist_component_0289.py`
+vérifie l'exécution et le nettoyage de la frontière métier avec un accès
+memfd simulé. Il ne prétend pas tester le transport proxy ni l'enregistrement
+dans Scheduler B. Les tests existants couvrent déjà le vrai Scheduler et le
+transport ComponentProxy ; aucun Scheduler de test supplémentaire n'est
+ajouté.
+
+**État :** moteur indépendant du résolveur, codec et composant autonome
+disponibles. **Non terminé :** composition de ce composant dans le Scheduler
+B vivant, demandeur cellulaire autorisé pour la réhydratation PostgreSQL,
+dispatch CELL_MESSAGE depuis le handler de visite, persistance du résultat
+et migration du chemin provider R10/R11. Le composant ne confère aucune
+autorisation et ne remplace jamais l'admission du Scheduler. Backend actuel :
+`stdlib_lexical_v1`, sans OpenVINO/LLM.
