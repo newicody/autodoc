@@ -308,3 +308,6 @@ de test supplémentaire.
 Statut : `specialist_component_boundary=implemented_not_composed`,
 `specialist_component_transport=existing_proxy_not_yet_wired`,
 `native_love_direct_provider_invocation=transition_to_remove`.
+
+
+**Intégrité memfd du spécialiste :** avant tout décodage ou traitement, le composant vérifie la taille annoncée et recalcule le SHA-256 du contenu lu pour le comparer au digest du DataHandle. Un écart provoque le rejet et la libération du bloc d'entrée.
