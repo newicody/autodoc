@@ -12,6 +12,10 @@ from typing import Any
 from contracts.data_handle import DataHandle
 
 
+SCHEDULER_CLOCK_TICK_SCHEMA = "missipy.scheduler.clock_tick.v1"
+SCHEDULER_CLOCK_TICK_SOURCE = "scheduler:clock"
+
+
 class EventType(Enum):
     """Types d'événements connus du micro-kernel."""
 
@@ -61,11 +65,6 @@ class EventType(Enum):
     # Sélection de révision spécialiste — Phase 0285-r6
     SPECIALIST_REVISION_SELECTION = auto()
     SPECIALIST_REVISION_SELECTION_RESULT = auto()
-
-
-
-SCHEDULER_CLOCK_TICK_SCHEMA = "missipy.scheduler.clock_tick.v1"
-SCHEDULER_CLOCK_TICK_SOURCE = "scheduler:clock"
 
 
 @dataclass(frozen=True, slots=True)
