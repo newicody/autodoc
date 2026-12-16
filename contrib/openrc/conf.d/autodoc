@@ -20,6 +20,10 @@ AUTODOC_EXCHANGE_GIT_REPOSITORY="newicody/projects"
 AUTODOC_EXCHANGE_GIT_BRANCH="master"
 AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS="30"
 
+# ProjectV2 status reconciliation (both node IDs are required together).
+AUTODOC_EXCHANGE_PROJECT_V2_ID="PVT_kwHOA3ouXM4BdJZr"
+AUTODOC_EXCHANGE_PROJECT_V2_STATUS_FIELD_ID="PVTSSF_lAHOA3ouXM4BdJZrzhXtB6Q"
+
 # Optional explicit Cell Lens journal paths; defaults are below AUTODOC_ROOT.
 # AUTODOC_CELL_LENS_JOURNAL_PATH="/home/eric/projet/git/autodoc/.var/state/cell-lens/cells.jsonl"
 # AUTODOC_CELL_LENS_TRANSPORT_JOURNAL_PATH="/home/eric/projet/git/autodoc/.var/state/cell-lens/cell-transport.jsonl"
