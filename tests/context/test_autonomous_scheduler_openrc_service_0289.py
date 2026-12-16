@@ -9,6 +9,10 @@ from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
 )
+from context.love_postgresql_authority_binding_0287 import LovePostgreSqlAuthorityBinding
+from context.love_postgresql_authority_component_0287 import (
+    LovePostgreSqlAuthorityComponent,
+)
 from kernel.scheduler import Scheduler
 
 
@@ -149,7 +153,15 @@ async def test_configured_laboratory_answers_through_the_canonical_cell_bus():
 async def test_git_exchange_is_registered_as_a_scheduler_component():
     from context.git_exchange_component_0289 import GitExchangeComponent
 
+    with pytest.raises(ValueError, match="PostgreSQL authority component"):
+        build_autonomous_scheduler(
+            git_exchange_repository="newicody/projects",
+            git_exchange_branch="master",
+        )
     scheduler = build_autonomous_scheduler(
+        postgresql_component=LovePostgreSqlAuthorityComponent(
+            lambda: cast(LovePostgreSqlAuthorityBinding, object())
+        ),
         git_exchange_repository="newicody/projects",
         git_exchange_branch="master",
         git_exchange_interval_seconds=12.0,

@@ -177,7 +177,9 @@ autonome en parallèle, ni manager, ni Scheduler supplémentaire.
 La collecte des contextes utilise le `ContextRequestHandler` existant et les
 composants propriétaires. La persistance réutilise `PostgreSqlCellClient` et
 le composant PostgreSQL ; aucune connexion SQL directe ni nouvelle couche de
-stockage n'est introduite par Git Exchange. Les observations Cell Lens restent
+stockage n'est introduite par Git Exchange. Le builder canonique refuse
+d'enregistrer Git Exchange si le composant d'autorité PostgreSQL n'est pas
+également enregistré. Les observations Cell Lens restent
 passives.
 
 ProjectV2 peut être conservé comme association de pilotage sur le snapshot.

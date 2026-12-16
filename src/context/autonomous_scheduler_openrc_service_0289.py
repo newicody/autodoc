@@ -89,6 +89,10 @@ def build_autonomous_scheduler(
         components.append(postgresql_component)
     if (git_exchange_repository is None) != (git_exchange_branch is None):
         raise ValueError("git_exchange_repository et git_exchange_branch doivent être fournis ensemble")
+    if git_exchange_repository is not None and postgresql_component is None:
+        raise ValueError(
+            "Git Exchange requires the PostgreSQL authority component for durable orientation intake"
+        )
     if git_exchange_repository is not None and git_exchange_branch is not None:
         from context.git_exchange_component_0289 import GitExchangeComponent
 

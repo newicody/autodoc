@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 COMPONENT = ROOT / "src/context/git_exchange_component_0289.py"
 WATCHER = ROOT / "src/context/git_exchange_artifact_watcher.py"
 INTAKE = ROOT / "src/context/git_exchange_server_plan_project_cellular_intake_0289.py"
+BUILDER = ROOT / "src/context/autonomous_scheduler_openrc_service_0289.py"
 
 
 def test_git_exchange_uses_periodic_git_polling_without_webhook_ingress() -> None:
@@ -54,3 +55,9 @@ def test_watcher_reads_back_the_canonical_orientation_after_candidate_publicatio
     assert "on_copilot_orientation_artifact" in source
     assert "predecessor_digest" in source
     assert "GitExchangeCopilotOrientationArtifactContext" in source
+
+
+def test_git_exchange_requires_the_existing_postgresql_authority_component() -> None:
+    source = BUILDER.read_text(encoding="utf-8")
+    assert "Git Exchange requires the PostgreSQL authority component" in source
+    assert "PostgreSqlCellClient" not in source
