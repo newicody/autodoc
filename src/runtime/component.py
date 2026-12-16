@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import logging
 import json
 import time
 from contextlib import suppress
@@ -13,6 +14,9 @@ from contracts.event import CellMessageResponse, Event, EventType, Request
 from contracts.execution import execution_scope, observed_function
 from contracts.lifecycle import ComponentState
 from runtime.component_proxy_base import ComponentProxyBase
+
+_LOG = logging.getLogger(__name__)
+
 
 if TYPE_CHECKING:
     from kernel.scheduler import Scheduler
@@ -456,6 +460,27 @@ class ComponentProxy(ComponentProxyBase):
                                 if inspect.isawaitable(payload):
                                     payload = await payload
                         except Exception as exc:  # noqa: BLE001 - isolate handler failures from the inbox loop
+                            message = event.payload
+                            message_kind = (
+                                message.get("kind")
+                                if isinstance(message, dict)
+                                else None
+                            )
+                            operation = (
+                                message.get("operation")
+                                if isinstance(message, dict)
+                                else None
+                            )
+                            _LOG.exception(
+                                "Échec du traitement cellulaire "
+                                "component=%s source=%s kind=%s operation=%s "
+                                "correlation_id=%s",
+                                self.name,
+                                event.source,
+                                message_kind,
+                                operation,
+                                event.correlation_id,
+                            )
                             payload = {
                                 "ok": False,
                                 "error": "component_cell_message_failed",
