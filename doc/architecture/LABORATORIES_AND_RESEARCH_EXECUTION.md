@@ -326,6 +326,8 @@ Le plan consolidé contient les variantes considérées, la solution retenue ou 
 
 Le SDF intervient uniquement au début du processus. Il n'est pas un superviseur permanent et ne doit pas être ajouté à chaque boucle de résultats. Les autres spécialistes reprennent le modèle commun de coopération, consultation et évaluation, mais leur mission est propre à leur domaine et leur intervention dépend des tâches et décisions du Scheduler.
 
+**État du premier incrément SDF :** les contrats de candidat, d'évaluation multidimensionnelle, de consultation, de budget et de rapport sont présents dans `contracts.sdf_specialist`. Le moteur `experts.sdf_research_specialist` réalise une exploration bornée, conserve les consultations et évaluations et calcule une frontière de Pareto sans score agrégé opaque. Son `SDFResearchGateway` est encore un port : l'adaptateur cellulaire réel vers les laboratoires, spécialistes et modèles, la réception du plan Copilot dans la composition B, la persistance du rapport et la projection durable des plans restent à raccorder. Ce premier incrément n'est donc pas encore un parcours SDF opérationnel.
+
 L'exploration récursive SDF avant admission est distincte de la boucle probabiliste de recherche alimentée par les résultats réels. Cette dernière continue après le départ du SDF via ResearchProbabilityAssessment, ResearchPortfolioPolicy et SchedulerTaskAdmissionPlanner ; Scheduler B demeure l'unique autorité d'admission, de réservation, de lancement et de continuation.
 
 ## 2. Contrats et code déjà présents
