@@ -21,7 +21,6 @@ from typing import Any, Protocol
 from context.github_research_scheduler_command_claim_0287 import (
     RunningSchedulerView,
     SchedulerCommandClaimStore,
-    claim_next_for_running_canonical_scheduler,
 )
 from context.server_scientific_framing_assessment_0287 import (
     build_server_scientific_framing_assessment,
@@ -587,13 +586,19 @@ class GitHubResearchLoveExternallyManagedRuntime:
         bound: SchedulerCanonicalCycleBound,
     ) -> ExternallyManagedSchedulerTickReport:
         claimed_at = self.clock()
-        claim_result = claim_next_for_running_canonical_scheduler(
-            scheduler=self.scheduler,
-            command_store=self.command_store,
+        if not isinstance(self.scheduler, RunningSchedulerView):
+            raise GitHubResearchLoveExternallyManagedRuntimeError(
+                "scheduler doit exposer le cycle de vie canonique"
+            )
+        if self.scheduler.running is not True:
+            raise GitHubResearchLoveExternallyManagedRuntimeError(
+                "le Scheduler canonique doit être actif avant le claim SQL"
+            )
+        command_ref = await self.command_store.claim_or_resume_active(
             scheduler_ref=self.scheduler_ref,
             claimed_at=claimed_at,
         )
-        if claim_result.claim is None:
+        if command_ref is None:
             inserted, error_type = self.observation_sink.flush(
                 self.observation_store
             )
@@ -608,7 +613,6 @@ class GitHubResearchLoveExternallyManagedRuntime:
                 observations_inserted=inserted,
                 observation_error_type=error_type,
             )
-        command_ref = claim_result.claim.command.command_ref
         cycle_report = await self.cycle.run(
             command_ref=command_ref,
             scheduler_ref=self.scheduler_ref,
