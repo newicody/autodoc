@@ -25,3 +25,16 @@ def test_r16_r59_has_no_jsonl_or_parallel_orchestrator() -> None:
     assert "subprocess" not in source
     assert "threading.Thread" not in source
     assert "LaboratoryManager" not in source
+
+def test_r16_r59_reuses_scheduler_b_instead_of_building_a_parallel_stack() -> None:
+    source = SOURCE.read_text(encoding="utf-8")
+
+    assert "scheduler: Scheduler," in source
+    assert "_build_scheduler_stack" not in source
+    assert "Scheduler(" not in source
+    assert "EventBus(" not in source
+    assert "Dispatcher(" not in source
+    assert "PriorityQueue(" not in source
+    assert "Registry(" not in source
+    assert "scheduler.registry.register(" in source
+    assert "ComponentProxy(postgresql_component, scheduler)" in source
