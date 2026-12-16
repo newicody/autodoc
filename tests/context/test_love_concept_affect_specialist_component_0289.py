@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -219,3 +220,42 @@ def test_component_rejects_inline_study_text_and_releases_input() -> None:
             )
         )
     assert blocks.released == [input_handle.handle_id]
+
+
+
+def test_component_rejects_study_text_digest_mismatch_and_releases_input() -> None:
+    visit, study, task = _inputs()
+    text_bytes = study.subject_text.encode("utf-8")
+    valid_handle = _handle(
+        "block:study-text-tampered",
+        text_bytes,
+        LOVE_STUDY_TEXT_SCHEMA,
+        "study-input",
+    )
+    tampered_handle = replace(valid_handle, hash="0" * 64)
+    blocks = _DataBlocks(tampered_handle, text_bytes)
+    component = LoveConceptAffectSpecialistComponent()
+    component.bind_data_blocks_access(blocks)
+    study_mapping = study.to_mapping()
+    study_mapping.pop("subject_text")
+
+    with pytest.raises(ValueError, match="digest does not match DataHandle"):
+        asyncio.run(
+            component.on_cell_message(
+                Event(
+                    type=EventType.CELL_MESSAGE,
+                    source="component:authorized-dispatcher",
+                    dest=LOVE_CONCEPT_AFFECT_COMPONENT_REF,
+                    payload={
+                        "kind": "specialist.visit.execute",
+                        "schema": LOVE_CONCEPT_AFFECT_COMMAND_SCHEMA,
+                        "visit": visit.to_mapping(),
+                        "study": study_mapping,
+                        "task": task.to_mapping(),
+                        "subject_text_handle_id": tampered_handle.handle_id,
+                    },
+                    data_handles=(tampered_handle,),
+                )
+            )
+        )
+    assert blocks.released == [tampered_handle.handle_id]
