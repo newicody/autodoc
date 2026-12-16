@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import TYPE_CHECKING
 
 from contracts.component_hierarchy import (
     ComponentHierarchy,
     ComponentPlacement,
 )
-
-from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from runtime.component import ComponentProxy
