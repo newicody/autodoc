@@ -41,9 +41,13 @@ scheduler_ref. À défaut, il réutilise le claim SQL atomique existant. Le runt
 ne reçoit qu'une référence de commande ; le store DB-API reste propriété du
 composant.
 
-La lecture et la promotion du graphe utilisent le store de continuation construit
-sur le port PostgreSQL partagé. La révision durable et les comparaisons de
-digest/version restent contrôlées par ce store.
+La fondation construit le store de continuation sur le port PostgreSQL partagé
+et l'attache au binding du composant. La fabrique de binding installée conserve
+le store SQL brut dans ce binding et retourne la même instance
+PostgreSqlCellClient pour le claim et la continuation. Le port annoncé par la
+fabrique doit être cette instance exacte ; une substitution est rejetée. La
+révision durable et les comparaisons de digest/version restent contrôlées par
+le store détenu par le composant.
 
 Le lancement cellulaire transmet les preuves minimales consommées par
 DbApiSchedulerTaskLaunchTransaction : digest du plan, décision, état de tâche
@@ -78,7 +82,10 @@ résultat et ne libère pas une seconde fois les ressources.
 La fabrique du runner reçoit les ports cellulaires et les dépendances métier
 nécessaires. Elle ne reçoit plus foundation, authority_store ou
 postgresql_adapter_port, qui permettraient de contourner le composant et
-d'accéder directement à l'autorité SQL.
+d'accéder directement à l'autorité SQL. Le paramètre historique
+AUTODOC_GITHUB_RESEARCH_POSTGRESQL_CONTINUATION_STORE_FACTORY a été retiré :
+la fondation construit le store dans le binding, il n'y a pas de seconde fabrique
+ni de seconde instance de store.
 
 ## Invariants conservés
 
