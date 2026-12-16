@@ -5,8 +5,8 @@ import json
 import re
 import uuid
 from abc import ABC, abstractmethod
-from contextlib import suppress
 from collections.abc import Iterable, Iterator
+from contextlib import suppress
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
@@ -511,7 +511,7 @@ class ComponentProxyBase(ABC):
                     response,
                     consumer_id=self.name,
                 )
-            except Exception as cleanup_error:  # noqa: BLE001 - preserve invalid response
+            except Exception as cleanup_error:
                 raise ValueError(
                     "cell response is invalid and its memfd delivery could not be released"
                 ) from cleanup_error
