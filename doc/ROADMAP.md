@@ -2467,11 +2467,12 @@ Code Rules :
 cellulaire existants ; aucune nouvelle frontière d'IO ni technique normative
 n'est introduite.`
 
-État : code et 3 tests ciblés livrés ; validation locale Ruff et pytest à
-effectuer après récupération. Le raccordement au runtime Scheduler/handler
-et le rafraîchissement en cours d'exécution restent hors de cette tranche.
-`live_path_status: transition` — ce resolver n'est pas encore invoqué par
-un handler du Scheduler B.
+État : code livré et validé localement (Ruff et 15 tests ciblés). Le resolver
+est raccordé au binding ready-task du Scheduler B par la tranche 4C.2.b.
+Le rafraîchissement d'un contexte pendant un calcul reste une priorité
+transversale distincte et n'est pas couvert par cette validation.
+`live_path_status: integrated` — le manifeste est résolu avant lancement et
+lié à la tentative réelle après commit du lancement.
 
 
 ## Tranche 4C.2.a — intégration du Git Exchange au Scheduler B
@@ -2501,8 +2502,7 @@ Code Rules :
 existant ; aucune dépendance, frontière de transport ou règle normative nouvelle
 n'est introduite.`
 
-État : code et tests ciblés ajoutés ; validation locale Ruff et pytest à
-effectuer après récupération.
+État : code livré et validé par l'utilisateur (Ruff et 25 tests ciblés).
 
 
 ## 4C.2.b — contexte scientifique sur le chemin canonique d'exécution
@@ -2535,8 +2535,73 @@ Revue Code Rules : `code_rule_review: done` ;
 la sélection préalable, l'usage des références typées, la collecte cellulaire,
 la corrélation tâche/tentative et l'absence d'autorité parallèle.
 
-État : code et documentation ajoutés ; validation Ruff et pytest locale à
-effectuer avant clôture de la tranche. La composition OpenRC du catalogue Love
-reste une étape distincte : ce lot raccorde le provider au runner transactionnel
-existant sans prétendre que le pipeline Love complet est déjà composé dans
-`build_autonomous_scheduler()`.
+État : code et documentation livrés et validés par l'utilisateur (Ruff et
+34 tests ciblés). Le provider est raccordé au runner transactionnel canonique.
+La composition OpenRC du catalogue Love et le pipeline Love complet dans
+`build_autonomous_scheduler()` restent distincts de cette tranche.
+
+
+## Tranche 4C.3 — aller-retour serveur et seconde orientation Copilot
+
+Le workflow d'orientation récupère le commit exact qui a déclenché son
+exécution, et non un HEAD mouvant de la branche. Il peut aussi être relancé
+explicitement pour un cycle existant à partir des références racine/cycle/source.
+Le candidat est immuable : le workflow refuse de remplacer un candidat déjà
+publié. Le modèle de chemin est validé sur le SHA de l'événement et le workflow
+déployé dans `newicody/projects` est synchronisé avec le template du dépôt.
+
+Le cycle #90 possède une Issue de retour serveur distincte (#95), enfant de
+l'Issue racine #90. Le contexte serveur v2 référence explicitement #90 comme
+racine/source et #95 comme résultat ; la preuve de filiation et le marqueur de
+l'Issue de réponse sont présents. Les corrections de diagnostic des artefacts
+Copilot historiques invalides ont été livrées et validées (Ruff et 4 tests).
+Les scans observés détectent 28 candidats et en distribuent 20 ; ce compteur
+est agrégé et ne prouve pas, à lui seul, que le cycle #90 est celui qui a été
+intégré.
+
+Code Rules : revue effectuée ; le contrôle de filiation reste strict et les
+messages de rejet exposent maintenant les références utiles sans assouplir le
+contrat.
+
+État : aller-retour Issue/contexte serveur et workflow Actions/Copilot
+opérationnels au niveau des artefacts et de la hiérarchie vérifiée. La lecture
+SQL indépendante du snapshot du cycle #90 reste requise pour confirmer la
+révision, le digest, les références #90/#95 et l'état `proposed`, ainsi que
+l'absence d'autorisation d'exécution. La clôture de cette vérification n'est
+pas déduite des compteurs agrégés du watcher.
+
+## Tranche 4C.4 — observations de statut ProjectV2
+
+Le composant Git Exchange interroge périodiquement le tableau ProjectV2
+configuré et son champ `Status`. Les changements sont enregistrés comme
+observations SQL append-only, chaînées par révision pour chaque élément et
+champ. Un statut inchangé ne crée pas de révision. L'historique est projeté
+comme étapes d'activité dans le corps de l'Issue racine ; le tableau reste un
+outil de gestion, et son statut enrichit le contexte sans déclencher
+l'admission ou l'exécution du Scheduler.
+
+La configuration installée utilise le ProjectV2 `PVT_kwHOA3ouXM4BdJZr` et
+le champ `Status` `PVTSSF_lAHOA3ouXM4BdJZrzhXtB6Q`. Le service a été redémarré
+avec ces deux valeurs. Aucun webhook entrant, endpoint HTTP ou transition de
+statut obligatoire n'est introduit.
+
+Code Rules : l'implémentation réutilise GitExchangeComponent, le client
+PostgreSQL cellulaire, le Scheduler et le publisher d'activité existants ;
+aucun composant de surveillance ou stockage parallèle n'est ajouté.
+
+État : implémentation et configuration installée présentes. La validation
+opérationnelle d'une vraie transition reste à effectuer : déplacer un élément
+Issue vers une autre colonne, constater une seule nouvelle révision SQL avec
+ancien/nouveau statut, puis vérifier l'étape publiée sur l'Issue racine et
+l'absence de route/admission/exécution déclenchée par ce changement.
+
+## Clôture de la tranche 4
+
+Les lots 4A, 4B, 4C.1, 4C.2.a et 4C.2.b sont livrés et leurs validations ciblées
+sont acquises. Le parcours d'échange Copilot est raccordé ; sa preuve SQL
+indépendante sur le cycle #90 reste ouverte. La réconciliation ProjectV2 est
+implémentée et configurée ; sa transition réelle de bout en bout reste ouverte.
+La tranche 4 ne sera déclarée entièrement close qu'après ces deux contrôles.
+Le rafraîchissement du contexte pendant un calcul, les checkpoints/reprises
+des solveurs et la composition complète des laboratoires/spécialistes restent
+hors de la tranche 4 et ne sont pas déclarés terminés ici.
