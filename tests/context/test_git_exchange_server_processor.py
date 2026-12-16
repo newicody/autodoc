@@ -480,6 +480,15 @@ async def test_server_context_publication_uses_cellular_publisher_when_configure
             "schema": "missipy.github.server_context_publication.v1",
             "valid": True,
             "status": "created",
+            "artifact_ref": "artifact:server-context-test",
+            "artifact_path": "autodoc/exchanges/server_context.json",
+            "payload_digest": "a" * 64,
+            "root_issue_ref": "issue:root",
+            "source_issue_ref": "issue:source",
+            "result_issue_ref": "issue:result",
+            "server_issue_number": 13,
+            "server_issue_url": "https://github.com/newicody/projects/issues/13",
+            "server_issue_marker": "marker:test",
         }
 
     def forbidden_runner(*_args, **_kwargs):
