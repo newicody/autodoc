@@ -31,6 +31,10 @@ from kernel.scheduler_canonical_continuation import (
     SchedulerDurableContinuationStore,
     SchedulerReadyTaskStepRunner,
 )
+from kernel.scheduler_handler_execution_completion import (
+    SchedulerHandlerExecutionTransaction,
+)
+from kernel.scheduler_task_launch_preparation import SchedulerTaskLaunchTransaction
 
 POSTGRESQL_EXECUTION_CORE_SCHEMA = (
     "missipy.github.research_love_postgresql_execution_core.v1"
@@ -61,8 +65,11 @@ class GitHubResearchLovePostgreSqlExecutionCore:
         repr=False,
         compare=False,
     )
-    task_launch_transaction: object = field(repr=False, compare=False)
-    handler_execution_transaction: object = field(
+    task_launch_transaction: SchedulerTaskLaunchTransaction = field(
+        repr=False,
+        compare=False,
+    )
+    handler_execution_transaction: SchedulerHandlerExecutionTransaction = field(
         repr=False,
         compare=False,
     )
