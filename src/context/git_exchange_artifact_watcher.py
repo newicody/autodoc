@@ -154,7 +154,7 @@ class GitExchangeArtifactWatcher:
         ) = None,
         interval_seconds: float = 30.0,
         gh_command: str = "gh",
-        run_process: Callable[..., Any] = subprocess.run,
+        run_process: Callable[..., Any] | None = None,
         github_api_json: Callable[[str], Mapping[str, Any]] | None = None,
         on_error: Callable[[Exception], None] | None = None,
         on_scan: Callable[[Mapping[str, Any]], None] | None = None,
@@ -191,6 +191,10 @@ class GitExchangeArtifactWatcher:
             if not isinstance(value, Mapping):
                 raise GitExchangeArtifactWatcherError("GitHub API response must be an object")
             return value
+        if self._run_process is None:
+            raise GitExchangeArtifactWatcherError(
+                "GitHub API cellular access is unavailable and no isolated process runner was supplied"
+            )
         process = self._run_process(
             [self.gh_command, "api", endpoint],
             text=True,
