@@ -12,6 +12,7 @@ from contracts.specialist_e5_profile import (
     embedding_spaces_compatible,
 )
 
+
 def make_space(*, ref: str = "embedding-space:e5-small-v1") -> E5EmbeddingSpace:
     return E5EmbeddingSpace(
         embedding_space_ref=ref,
@@ -49,8 +50,12 @@ def test_embedding_space_identity_includes_full_pipeline_not_only_dimension() ->
     original = make_space()
     same = make_space()
     different_model = replace(original, model_revision="sha256:model-revision-2")
-    different_tokenizer = replace(original, tokenizer_revision="sha256:tokenizer-revision-2")
-    different_preprocessing = replace(original, preprocessing_revision="missipy-e5-preprocess-v2")
+    different_tokenizer = replace(
+        original, tokenizer_revision="sha256:tokenizer-revision-2"
+    )
+    different_preprocessing = replace(
+        original, preprocessing_revision="missipy-e5-preprocess-v2"
+    )
     different_prefix = replace(original, query_prefix="query-v2:")
 
     assert embedding_spaces_compatible(original, same)
@@ -136,7 +141,9 @@ def test_profile_set_rejects_duplicate_profile_or_instance_identity() -> None:
         ("normalized", "yes", "normalized"),
     ],
 )
-def test_embedding_space_rejects_invalid_vector_contract(field: str, value: object, message: str) -> None:
+def test_embedding_space_rejects_invalid_vector_contract(
+    field: str, value: object, message: str
+) -> None:
     with pytest.raises(SpecialistE5ProfileContractError, match=message):
         replace(make_space(), **{field: value})
 
