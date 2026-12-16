@@ -68,7 +68,7 @@ class ExternallyManagedResearchRuntime(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class OpenRcSchedulerServiceSettings:
-    """Réglages immuables de la boucle coopérative possédée par OpenRC."""
+    """Réglages immuables de l'horloge Scheduler et de sa borne métier."""
 
     schema: str = OPENRC_SCHEDULER_SERVICE_SCHEMA
     service_ref: str = "service:autodoc-github-research-scheduler"
@@ -212,7 +212,7 @@ class OpenRcSchedulerServiceReceipt:
 
 @dataclass(slots=True)
 class GitHubResearchLoveOpenRcSchedulerService:
-    """Boucle coopérative du Scheduler unique possédé par le processus OpenRC."""
+    """Propriétaire OpenRC du Scheduler unique et du cycle de vie runtime."""
 
     scheduler: CanonicalSchedulerProcess
     runtime: ExternallyManagedResearchRuntime
