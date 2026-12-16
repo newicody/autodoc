@@ -20,7 +20,7 @@ SDF_CONSULTATION_SCHEMA = "missipy.research.sdf_consultation.v1"
 SDF_SEARCH_BUDGET_SCHEMA = "missipy.research.sdf_search_budget.v1"
 SDF_SEARCH_REPORT_SCHEMA = "missipy.research.sdf_search_report.v1"
 
-_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\\s].*$")
+_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\s].*$")
 _SCORE_DIRECTIONS = frozenset({"maximize", "minimize"})
 _STOP_REASONS = frozenset(
     {"frontier_exhausted", "candidate_budget", "depth_budget", "model_budget", "tool_budget", "consultation_budget"}
