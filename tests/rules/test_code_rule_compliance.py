@@ -26,6 +26,9 @@ OPTIONAL_EXTERNAL_IMPORT_SITES: dict[str, set[str]] = {
     "numpy": {"src/inference/openvino_runtime.py"},
     # Transformers is imported lazily only by the explicit tokenizer adapter.
     "transformers": {"src/inference/transformers_tokenizer.py"},
+    # ConfigObj is loaded lazily by the configured-laboratory component; its
+    # dedicated optional runtime requirements are isolated from Scheduler core.
+    "configobj": {"src/context/configured_laboratory_component_0289.py"},
 }
 
 
