@@ -3135,14 +3135,15 @@ ComponentProxy existant. Aucun nouveau Scheduler de test n'est nécessaire.
 
 ### Tranche suivante — hiérarchie de composants et exécution local_process
 
-**État vérifié au 2026-12-16 :** Scheduler B construit encore un registre
-plat de ComponentProxy. Le contrat Component n'exprime pas de relation
-parent/enfant. GitExchange est un composant Scheduler-managed, mais ses
-appels GitHub CLI passent encore par un runner injectable basé sur
-subprocess.run; le processus n'est pas possédé par un composant enfant
-réutilisable. Les appels synchrones du chemin principal peuvent bloquer la
-boucle asyncio. Les usages asyncio.to_thread ponctuels ne constituent pas
-une frontière de processus gérée.
+**État vérifié au 2026-12-16 :** Scheduler B utilise toujours un seul
+Registry de ComponentProxy. Ce Registry porte désormais aussi les placements
+validés, mais la composition actuelle enregistre tous les composants comme
+racines : aucun composant enfant local_process n'est encore déclaré. GitExchange
+est Scheduler-managed, mais ses appels GitHub CLI passent encore par un runner
+injectable basé sur subprocess.run ; le processus n'est pas possédé par un
+composant enfant réutilisable. Les appels synchrones du chemin principal
+peuvent bloquer la boucle asyncio. Les usages asyncio.to_thread ponctuels ne
+constituent pas une frontière de processus gérée.
 
 **Décision verrouillée :** introduire uniquement la relation hiérarchique
 minimale entre composants existants et un composant local_process
