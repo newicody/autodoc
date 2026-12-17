@@ -50,13 +50,13 @@ from pathlib import Path
 from typing import Any, Literal
 
 from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
+from runtime.controlfs_manifest import normalize_route_id
 from runtime.controlproxy_active_routes import (
     ACTIVE_ROUTE_STATUS_SCHEMA,
     ActiveRouteMaterializationError,
     active_route_dir,
     active_status_path,
 )
-from runtime.controlfs_manifest import normalize_route_id
 from runtime.route_generation_lock import acquire_route_generation_lock
 from runtime.route_generation_table import load_route_generation_table
 
