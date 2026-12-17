@@ -291,7 +291,7 @@ qu'il faut supprimer son interface cellulaire. La frontière est fixée ainsi :
   il ne reçoit pas les blocs memfd comme une cellule.
 - KernelTelemetry et LinuxHardwareCollector conservent et actualisent leurs
   observations localement sans publication spontanée ; leurs sélections sont
-  consultables sur demande. Ils restent des composants cellulaires. 
+  consultables sur demande. Ils restent des composants cellulaires.
   LocalProcess possède ses sous-processus, timeouts, annulations et nettoyages ;
   son interface d'appel reste cellulaire, mais la vie du groupe de processus
   n'est pas pilotée par EventBus. Le service peut avoir plusieurs appelants
