@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any, cast
 
@@ -461,7 +460,9 @@ def test_external_provider_closure_proof_is_persisted_and_digest_bound() -> None
         provider_proof_ref=original_receipt.provider_proof_ref,
         provider_proof_digest="sha256:" + "e" * 64,
     )
-    altered_outcome = replace(outcome, close_receipt=altered_receipt)
+    altered_outcome = SimpleNamespace(
+        **{**vars(outcome), "close_receipt": altered_receipt}
+    )
     with pytest.raises(
         SchedulerHandlerExecutionSqlAuthorityError,
         match="collision de reçu de fermeture",
