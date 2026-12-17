@@ -17,35 +17,59 @@ participate in delivery decisions.
 The EventBus transports messages. It does not admit work, select handlers,
 assign priorities, schedule tasks, or execute component logic.
 
-## Direct cellular exchange
+## Component communication and Scheduler admission
 
-A component-to-component request is admitted by the Scheduler before
-publication. Its response is also admitted by the Scheduler; both directions
-use the same EventBus and the shared component-proxy memfd encoder:
+Two existing paths have distinct responsibilities. They both use the same
+EventBus and the same JSON/memfd envelope contract; neither creates a second
+bus or a second Scheduler.
+
+### Service request between registered components
+
+`ComponentCellAccess.request_cell()` delegates to
+`ComponentProxyBase.request_cell()`. That method evaluates the request with
+the Scheduler's `PolicyEngine`, then calls `EventBus.publish()` directly and
+waits for the correlated response. It does **not** enter
+`PriorityQueue` or `Dispatcher`: it is a component service exchange, not a
+new Scheduler task or handler dispatch. The nested `Scheduler.request_cell()`
+uses the same policy-then-EventBus pattern for Scheduler-owned service calls
+and deliberately does not enqueue a second dispatch while the current handler
+is waiting for the result.
+
+The standard proxy encodes the JSON request body in a sealed memfd and
+attaches optional binary blocks separately through their `DataHandle`
+references. For a registered component requester, the receiving proxy sends
+its correlated response through `Scheduler.emit()`; the Scheduler admits it
+and sends it through PriorityQueue → Dispatcher → EventBus. A response to a
+non-Registry endpoint such as the Scheduler's own cell identity uses the
+EventBus correlated reply path directly. Both paths resolve the original
+request Future and preserve the correlation id and
+`metadata["in_reply_to"]`.
+
+### Event/handler dispatch through Scheduler
+
+When a component emits an event for normal Scheduler processing,
+`ComponentProxyBase.emit_event()` delegates to `Scheduler.emit()`:
 
 ```text
-component A proxy
-  -> Scheduler.emit(request)
-  -> PolicyEngine -> PriorityQueue -> Dispatcher -> EventBus
-  -> component B proxy inbox
-  -> Scheduler.emit(correlated response)
-  -> PolicyEngine -> PriorityQueue -> Dispatcher -> EventBus
-  -> component A request Future
+component proxy
+  -> Scheduler.emit(event)
+  -> PolicyEngine
+  -> PriorityQueue
+  -> Scheduler.run()
+  -> Dispatcher
+  -> EventBus publication / Handler
 ```
 
-The response keeps the original correlation id and identifies the request in
-`metadata["in_reply_to"]`. The EventBus resolves the waiting Future only after
-the admitted response has been published. A Scheduler-mediated response is
-returned through that Future rather than being delivered a second time to the
-requester's component inbox; its memfd attachment is acquired by the waiting
-proxy.
+This is the path for events requiring queue ordering, handler selection or
+Scheduler dispatch. The PriorityQueue is independent of EventBus as a
+mechanism, but retains the admitted memfd descriptor references until
+`get_with_data()`; Dispatcher then passes those blocks to EventBus.
 
-`EventBus.request()` and `EventBus.reply()` remain low-level transport
-compatibility APIs for callers outside the registered cellular component
-runtime. They do not constitute an alternate component-to-component
-communication path. A request/reply has one destination and one response
-channel. Broadcast is a one-to-many publication, not a request/reply operation;
-use `publish()` for broadcast messages.
+`EventBus.request()` and `EventBus.reply()` remain low-level correlated
+transport compatibility APIs for callers outside the registered component
+proxy path. They use the same sealed JSON/memfd envelope; they do not form a
+second component communication architecture. Broadcast is a one-to-many
+publication, not a request/reply operation; use `publish()` for broadcasts.
 
 A broadcast query that expects multiple component results uses a fan-out/fan-in
 message pattern rather than a shared Request future:
@@ -89,7 +113,11 @@ become a second Scheduler, dispatcher, queue, or policy engine.
 A component may publish its own `CellState` as the payload of a
 `CELL_MESSAGE`. The source identity must match the owning component identity.
 The existing Cell Lens bridge subscribes to the EventBus and observes these
-messages; it does not route, authorize, or alter them.
+messages; it does not route, authorize, or alter them. The Scheduler also
+publishes compact `CellState` observations directly to the reserved
+`observer:cell-lens` destination. These observer-only notifications may carry
+the small state object without a memfd body: they are not component-to-component
+business messages and do not create an alternate cellular data path.
 
 The bridge records transport metadata for every observed `CELL_MESSAGE`, but
 adds a cell-population record only when that message carries a valid
@@ -420,11 +448,13 @@ Les échanges utilisent deux plans complémentaires, pas deux bus concurrents :
 - **Blocs memfd :** contenu de chaque échange de données métier, quelle que
   soit sa taille.
 
-Chaque message cellulaire CELL_MESSAGE, y compris les commandes de contrôle,
-les requêtes et les réponses corrélées, transporte son enveloppe JSON UTF-8
-dans un bloc memfd scellé. L'enveloppe porte le type, l'identité, la
-corrélation, les paramètres simples et les références DataHandle. Le chemin
-compatibilité EventBus.request/reply utilise lui aussi cette enveloppe memfd.
+Les messages métier `CELL_MESSAGE` émis par les proxies cellulaires,
+y compris les commandes, les requêtes et les réponses corrélées, transportent
+leur enveloppe JSON UTF-8 dans un bloc memfd scellé. Le chemin de compatibilité
+`EventBus.request/reply` utilise le même format. Les notifications compactes
+`CellState` adressées uniquement à `observer:cell-lens` constituent
+l'exception d'observation : le Scheduler peut les publier directement sans
+bloc memfd, car elles ne transportent aucun corps métier ni donnée binaire.
 
 Les blocs de données métier volumineux restent des memfd bruts séparés,
 référencés par DataHandle ; ils ne sont pas sérialisés dans l'enveloppe,
@@ -434,9 +464,10 @@ composant destinataire puisse valider l'opération et construire ses appels
 métier/SQL typés. Les formats structurés binaires utilisent un schéma typé et
 versionné ; Pickle n'est pas un format de communication inter-composants.
 
-Event.payload ne contient pas une seconde copie du corps métier : il conserve
-uniquement les champs minimaux de l'enveloppe et les références des blocs.
-Il n'existe pas de chemin de communication cellulaire sans memfd en parallèle.
+Pour les messages métier, Event.payload ne contient pas une seconde copie du
+corps : il conserve uniquement le marqueur d'enveloppe et les références des
+blocs. L'exception Cell Lens reste une notification d'observation compacte,
+pas un chemin métier sans memfd ni un transport parallèle.
 
 ## Relations logiques entre blocs
 
@@ -471,14 +502,17 @@ l'acquitte jamais.
 
 ## État d'implémentation
 
-Les proxies créent et conservent des blocs memfd scellés. Les corps JSON de
-CELL_MESSAGE sont placés dans un bloc dédié ; des blocs binaires préexistants
-peuvent être joints au même message. Scheduler/PolicyEngine/PriorityQueue/
-Dispatcher/EventBus conservent les références pendant l'admission et la
-livraison. Le proxy destinataire conserve ensuite ses propres références
-jusqu'à leur libération explicite. Le chemin EventBus reste intra-processus. Une primitive SCM_RIGHTS interprocessus
-est maintenant disponible sur socket Unix SOCK_SEQPACKET déjà connectée ; le
-raccordement au contrôle de route est décrit ci-dessous.
+Les proxies créent et conservent des blocs memfd scellés. Les corps JSON des
+messages métier CELL_MESSAGE sont placés dans un bloc dédié ; des blocs
+binaires préexistants peuvent être joints au même message. Sur le chemin
+`Scheduler.emit()`, Scheduler/PolicyEngine/PriorityQueue/Dispatcher/EventBus
+conservent les références pendant l'admission et la livraison. Les requêtes
+de service `ComponentProxyBase.request_cell()` et `Scheduler.request_cell()`
+passent par PolicyEngine puis EventBus sans traverser PriorityQueue/Dispatcher.
+Le proxy destinataire conserve ensuite ses propres références jusqu'à leur
+libération explicite. Le chemin EventBus reste intra-processus. Une primitive
+SCM_RIGHTS interprocessus est disponible sur socket Unix SOCK_SEQPACKET déjà
+connectée ; le raccordement au contrôle de route est décrit ci-dessous.
 
 
 ## Appartenance au groupe Core
