@@ -376,6 +376,263 @@ class ComponentProxy(ComponentProxyBase):
                             period_seconds=period_seconds,
                         )
                         records: list[dict[str, Any]] = []
+                        for item in observations:
+                            record = {
+                                "observation_ref": item.observation_ref,
+                                "kind": item.kind,
+                                "component_ref": item.component_ref,
+                                "execution_ref": item.execution_ref,
+                                "parent_execution_ref": item.parent_execution_ref,
+                                "function_ref": item.function_ref,
+                                "object_ref": item.object_ref,
+                                "attribute": item.attribute,
+                                "outcome": item.outcome,
+                                "duration_ns": item.duration_ns,
+                                "observed_at_ns": item.observed_at_ns,
+                            }
+                            candidate = {
+                                "kind": "python.execution.observations.selection",
+                                "observations": [*records, record],
+                            }
+                            size = len(
+                                json.dumps(
+                                    candidate,
+                                    ensure_ascii=False,
+                                    separators=(",", ":"),
+                                ).encode("utf-8")
+                            )
+                            if size > max_bytes:
+                                if not records:
+                                    raise ValueError("one observation exceeds max_bytes")
+                                break
+                            records.append(record)
+                        selected_payload = {
+                            "kind": "python.execution.observations.selection",
+                            "observations": records,
+                        }
+                        payload = {
+                            "ok": True,
+                            **selected_payload,
+                            "observations": tuple(records),
+                            "selected_count": len(records),
+                            "pending_count": self._execution_recorder.pending_count,
+                            "selected_bytes": len(
+                                json.dumps(
+                                    selected_payload,
+                                    ensure_ascii=False,
+                                    separators=(",", ":"),
+                                ).encode("utf-8")
+                            ),
+                        }
+                    except (TypeError, ValueError) as exc:
+                        payload = {"ok": False, "error": "invalid_observation_selection", "detail": str(exc)}
+                elif (
+                    event.dest == self.name
+                    and event.request is not None
+                    and event.request.reply is not None
+                    and isinstance(event.payload, dict)
+                    and event.payload.get("kind") == "python.execution.observations.acknowledge"
+                ):
+                    refs = event.payload.get("observation_refs", ())
+                    if not isinstance(refs, (list, tuple)) or any(not isinstance(ref, str) for ref in refs):
+                        payload = {"ok": False, "error": "invalid_observation_refs"}
+                    else:
+                        acknowledged = self._execution_recorder.acknowledge(refs)
+                        payload = {
+                            "ok": True,
+                            "acknowledged_count": acknowledged,
+                            "pending_count": self._execution_recorder.pending_count,
+                        }
+                else:
+                    handler = getattr(self._real, "on_cell_message", None)
+                    if not callable(handler):
+                        if event.request is None or event.request.reply is None:
+                            continue
+                        payload = {"ok": True, "handled": False}
+                    else:
+                        try:
+                            with execution_scope(
+                                self._execution_recorder,
+                                component_ref=self.name,
+                                function_ref=f"{type(self._real).__qualname__}.on_cell_message",
+                            ):
+                                payload = observed_function(handler)(event)
+                                if inspect.isawaitable(payload):
+                                    payload = await payload
+                        except Exception as exc:  # noqa: BLE001 - isolate handler failures from the inbox loop
+                            message = event.payload
+                            message_kind = (
+                                message.get("kind")
+                                if isinstance(message, dict)
+                                else None
+                            )
+                            operation = (
+                                message.get("operation")
+                                if isinstance(message, dict)
+                                else None
+                            )
+                            _LOG.exception(
+                                "Échec du traitement cellulaire "
+                                "component=%s source=%s kind=%s operation=%s "
+                                "correlation_id=%s",
+                                self.name,
+                                event.source,
+                                message_kind,
+                                operation,
+                                event.correlation_id,
+                            )
+                            payload = {
+                                "ok": False,
+                                "error": "component_cell_message_failed",
+                                "error_type": type(exc).__name__,
+                            }
+
+                if event.request is not None and event.request.reply is not None:
+                    response_data_handles: tuple[Any, ...] = ()
+                    if isinstance(payload, CellMessageResponse):
+                        response_data_handles = payload.data_handles
+                        payload = dict(payload.payload)
+                    try:
+                        reply_handles = await self.reply_to(
+                            event,
+                            payload=payload,
+                            data_handles=response_data_handles,
+                        )
+                    except (RuntimeError, ValueError):
+                        # The requester may have timed out or cancelled its Future.
+                        for handle in response_data_handles:
+                            try:
+                                self.release_data_block(handle.handle_id)
+                            except KeyError:
+                                pass
+                    else:
+                        # The inbox owns this internally generated reply; no caller
+                        # receives its handles, so release them after Scheduler.emit()
+                        # has duplicated the descriptors for delivery.
+                        for handle in reply_handles:
+                            self.release_data_block(handle.handle_id)
+            finally:
+                queue.task_done()
+
+    async def _answer_broadcast_component_correlation_request(
+        self,
+        event: Event,
+    ) -> None:
+        """Return a bounded correlation selection to a broadcast requester."""
+        response_payload: dict[str, Any] = {
+            "kind": "component.correlation.selection",
+            "collection_id": event.correlation_id,
+            "component_ref": self.name,
+        }
+        try:
+            if not isinstance(event.correlation_id, str) or not event.correlation_id:
+                raise ValueError("broadcast correlation requests require a correlation_id")
+            handler = getattr(self._real, "on_cell_message", None)
+            if not callable(handler):
+                raise TypeError("component does not expose cellular message handling")
+            with execution_scope(
+                self._execution_recorder,
+                component_ref=self.name,
+                function_ref=f"{type(self._real).__qualname__}.on_cell_message",
+            ):
+                result = observed_function(handler)(event)
+                if inspect.isawaitable(result):
+                    result = await result
+            if not isinstance(result, dict):
+                raise TypeError("correlation selection handler must return a mapping")
+            response_payload.update(result)
+            response_payload["correlations"] = list(result.get("correlations", ()))
+            max_bytes = event.payload.get("max_bytes", 1_048_576)
+            if (
+                isinstance(max_bytes, bool)
+                or not isinstance(max_bytes, int)
+                or max_bytes < 1
+            ):
+                raise ValueError("max_bytes must be a positive integer")
+            selected_bytes = len(
+                json.dumps(
+                    response_payload,
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                ).encode("utf-8")
+            )
+            if selected_bytes > max_bytes:
+                response_payload.update({
+                    "ok": False,
+                    "error": "correlation_selection_exceeds_transmission_byte_budget",
+                    "correlations": [],
+                    "selected_count": 0,
+                    "selected_bytes": 0,
+                })
+            else:
+                response_payload["selected_bytes"] = selected_bytes
+        except Exception as exc:  # noqa: BLE001 - return a correlated component-level failure
+            response_payload.update({
+                "ok": False,
+                "error": "correlation_selection_failed",
+                "error_type": type(exc).__name__,
+                "detail": str(exc),
+            })
+        response = Event(
+            type=EventType.CELL_MESSAGE,
+            source=self.name,
+            dest=event.source,
+            payload=response_payload,
+            correlation_id=event.correlation_id,
+            metadata={"in_reply_to": event.id},
+        )
+        await self.emit_event(response)
+
+    async def _answer_broadcast_execution_observation_request(
+        self,
+        event: Event,
+    ) -> None:
+        """Return this component's selected observations as an individual cell message."""
+        if not isinstance(event.correlation_id, str) or not event.correlation_id:
+            raise ValueError("broadcast observation requests require a correlation_id")
+        if not isinstance(event.payload, dict):
+            raise TypeError("broadcast observation request payload must be a mapping")
+
+        request_payload = event.payload
+        limit = request_payload.get("limit", 100)
+        pending_only = request_payload.get("pending_only", True)
+        after_ref = request_payload.get("after_ref")
+        order = request_payload.get("order", "oldest")
+        max_bytes = request_payload.get("max_bytes", 1_048_576)
+        since_monotonic_ns = request_payload.get("since_monotonic_ns")
+        period_seconds = request_payload.get("period_seconds")
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 0 <= limit <= 4096:
+            raise ValueError("limit must be between 0 and 4096")
+        if not isinstance(pending_only, bool):
+            raise TypeError("pending_only must be a boolean")
+        if after_ref is not None and not isinstance(after_ref, str):
+            raise ValueError("after_ref must be a string or None")
+        if order not in {"oldest", "newest"}:
+            raise ValueError("order must be 'oldest' or 'newest'")
+        if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 1:
+            raise ValueError("max_bytes must be a positive integer")
+        if since_monotonic_ns is not None and (
+            isinstance(since_monotonic_ns, bool)
+            or not isinstance(since_monotonic_ns, int)
+            or since_monotonic_ns < 0
+        ):
+            raise ValueError("since_monotonic_ns must be a non-negative integer or None")
+        if period_seconds is not None and (
+            isinstance(period_seconds, bool)
+            or not isinstance(period_seconds, (int, float))
+            or period_seconds <= 0
+        ):
+            raise ValueError("period_seconds must be positive or None")
+
+        selected = self._execution_recorder.select(
+            limit=limit,
+            pending_only=pending_only,
+            after_ref=after_ref,
+            order=order,
+            since_monotonic_ns=since_monotonic_ns,
+            period_seconds=period_seconds,
+        )
+        records: list[dict[str, Any]] = []
         selected_refs: list[str] = []
         pending_count = self._execution_recorder.pending_count
 
@@ -446,132 +703,6 @@ class ComponentProxy(ComponentProxyBase):
             selected_refs.append(item.observation_ref)
             response_payload = candidate_payload
 
-        response = Event(
-            type=EventType.CELL_MESSAGE,
-            source=self.name,
-            dest=event.source,
-            payload=response_payload,
-            correlation_id=event.correlation_id,
-            metadata={"in_reply_to": event.id},
-        )
-        await self.emit_event(response)
-
-    async def _answer_broadcast_execution_observation_request(
-        self,
-        event: Event,
-    ) -> None:
-        """Return this component's selected observations as an individual cell message."""
-        if not isinstance(event.correlation_id, str) or not event.correlation_id:
-            raise ValueError("broadcast observation requests require a correlation_id")
-        if not isinstance(event.payload, dict):
-            raise TypeError("broadcast observation request payload must be a mapping")
-
-        request_payload = event.payload
-        limit = request_payload.get("limit", 100)
-        pending_only = request_payload.get("pending_only", True)
-        after_ref = request_payload.get("after_ref")
-        order = request_payload.get("order", "oldest")
-        max_bytes = request_payload.get("max_bytes", 1_048_576)
-        since_monotonic_ns = request_payload.get("since_monotonic_ns")
-        period_seconds = request_payload.get("period_seconds")
-        if not isinstance(limit, int) or isinstance(limit, bool) or not 0 <= limit <= 4096:
-            raise ValueError("limit must be between 0 and 4096")
-        if not isinstance(pending_only, bool):
-            raise TypeError("pending_only must be a boolean")
-        if after_ref is not None and not isinstance(after_ref, str):
-            raise ValueError("after_ref must be a string or None")
-        if order not in {"oldest", "newest"}:
-            raise ValueError("order must be 'oldest' or 'newest'")
-        if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 1:
-            raise ValueError("max_bytes must be a positive integer")
-        if since_monotonic_ns is not None and (
-            isinstance(since_monotonic_ns, bool)
-            or not isinstance(since_monotonic_ns, int)
-            or since_monotonic_ns < 0
-        ):
-            raise ValueError("since_monotonic_ns must be a non-negative integer or None")
-        if period_seconds is not None and (
-            isinstance(period_seconds, bool)
-            or not isinstance(period_seconds, (int, float))
-            or period_seconds <= 0
-        ):
-            raise ValueError("period_seconds must be positive or None")
-
-        selected = self._execution_recorder.select(
-            limit=limit,
-            pending_only=pending_only,
-            after_ref=after_ref,
-            order=order,
-            since_monotonic_ns=since_monotonic_ns,
-            period_seconds=period_seconds,
-        )
-        records: list[dict[str, Any]] = []
-        selected_refs: list[str] = []
-        candidate: dict[str, Any] = {
-            "kind": "python.execution.observations.selection",
-            "observation_refs": [],
-            "observations": [],
-        }
-        for item in selected:
-            record = {
-                "observation_ref": item.observation_ref,
-                "kind": item.kind,
-                "component_ref": item.component_ref,
-                "execution_ref": item.execution_ref,
-                "parent_execution_ref": item.parent_execution_ref,
-                "function_ref": item.function_ref,
-                "object_ref": item.object_ref,
-                "attribute": item.attribute,
-                "outcome": item.outcome,
-                "duration_ns": item.duration_ns,
-                "observed_at_ns": item.observed_at_ns,
-            }
-            candidate = {
-                "kind": "python.execution.observations.selection",
-                "observation_refs": [*selected_refs, item.observation_ref],
-                "observations": [*records, record],
-            }
-            candidate_size = len(
-                json.dumps(candidate, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-            )
-            if candidate_size > max_bytes:
-                if not records:
-                    candidate = {
-                        "kind": "python.execution.observations.selection",
-                        "ok": False,
-                        "error": "observation_exceeds_transmission_budget",
-                        "max_bytes": max_bytes,
-                    }
-                    records.clear()
-                    selected_refs.clear()
-                    break
-                break
-            records.append(record)
-            selected_refs.append(item.observation_ref)
-
-        response_payload: dict[str, Any] = {
-            "kind": "python.execution.observations.selection",
-            "collection_id": event.correlation_id,
-            "component_ref": self.name,
-            "ok": True,
-            "observation_refs": tuple(selected_refs),
-            "observations": tuple(records),
-            "selected_count": len(records),
-            "pending_count": self._execution_recorder.pending_count,
-        }
-        if not records and selected:
-            response_payload.update(candidate)
-        response_payload["selected_bytes"] = len(
-            json.dumps(
-                {
-                    "kind": "python.execution.observations.selection",
-                    "observation_refs": response_payload["observation_refs"],
-                    "observations": response_payload["observations"],
-                },
-                ensure_ascii=False,
-                separators=(",", ":"),
-            ).encode("utf-8")
-        )
         response = Event(
             type=EventType.CELL_MESSAGE,
             source=self.name,
