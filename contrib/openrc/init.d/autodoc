@@ -25,12 +25,17 @@ depend() {
 
 autodoc_cgroup_cleanup() {
     local mount parent child nested populated attempt
+    if [ "${AUTODOC_CGROUP_PATH}" != "/missipy.autodoc" ] ||
+        [ "${AUTODOC_CGROUP_MOUNT_POINT}" != "/sys/fs/cgroup" ]; then
+        echo "autodoc: refusing cleanup outside the dedicated MissiPy cgroup path" >&2
+        return 1
+    fi
     mount="${AUTODOC_CGROUP_MOUNT_POINT%/}"
     parent="${mount}${AUTODOC_CGROUP_PATH}"
     [ -d "$parent" ] || return 0
 
-    if [ "$(stat -c '%u' "$parent" 2>/dev/null)" != "0" ]; then
-        echo "autodoc: refusing to clean a cgroup parent not owned by root: $parent" >&2
+    if [ "$(stat -c '%u:%g:%a' "$parent" 2>/dev/null)" != "0:0:755" ]; then
+        echo "autodoc: refusing to clean a cgroup parent not protected as root:root 0755: $parent" >&2
         return 1
     fi
 
@@ -44,8 +49,8 @@ autodoc_cgroup_cleanup() {
                 return 1
                 ;;
         esac
-        if [ "$(stat -c '%u' "$child" 2>/dev/null)" != "0" ]; then
-            echo "autodoc: refusing to clean a cgroup leaf not owned by root: $child" >&2
+        if [ "$(stat -c '%u:%g:%a' "$child" 2>/dev/null)" != "0:0:755" ]; then
+            echo "autodoc: refusing to clean a cgroup leaf not protected as root:root 0755: $child" >&2
             return 1
         fi
         for nested in "$child"/*; do
@@ -179,16 +184,52 @@ autodoc_cgroup_prepare() {
 
     # The Scheduler may migrate LocalProcess children, but cannot administer
     # the tree, move itself, alter controller distribution, or change limits.
+    local scheduler_gid
+    scheduler_gid="$(getent group "$AUTODOC_GROUP" | awk -F: 'NR == 1 { print $3 }')"
+    if [ -z "$scheduler_gid" ]; then
+        autodoc_cgroup_prepare_failure "cannot resolve Scheduler group ID"
+        return 1
+    fi
     if ! chown "root:$AUTODOC_GROUP" "$parent/cgroup.procs" "$parent/local-process/cgroup.procs" ||
         ! chmod 0620 "$parent/cgroup.procs" "$parent/local-process/cgroup.procs"; then
         autodoc_cgroup_prepare_failure "cannot delegate process migration files"
         return 1
     fi
-    if [ "$(stat -c '%a' "$parent/cgroup.procs" 2>/dev/null)" != "620" ] ||
-        [ "$(stat -c '%a' "$parent/local-process/cgroup.procs" 2>/dev/null)" != "620" ]; then
-        autodoc_cgroup_prepare_failure "unexpected process migration file permissions"
+    if [ "$(stat -c '%u:%g:%a' "$parent/cgroup.procs" 2>/dev/null)" != "0:$scheduler_gid:620" ] ||
+        [ "$(stat -c '%u:%g:%a' "$parent/local-process/cgroup.procs" 2>/dev/null)" != "0:$scheduler_gid:620" ]; then
+        autodoc_cgroup_prepare_failure "unexpected process migration file owner or permissions"
         return 1
     fi
+
+    # All other writable control surfaces stay root-owned and non-writable
+    # to the Scheduler identity, including its own leaf membership file.
+    for leaf in scheduler local-process; do
+        if ! chown root:root "$parent/$leaf/cgroup.procs" ||
+            ! chmod 0644 "$parent/$leaf/cgroup.procs"; then
+            autodoc_cgroup_prepare_failure "cannot protect $leaf process membership file"
+            return 1
+        fi
+        for controller in cpu.max memory.max io.max pids.max; do
+            if ! chown root:root "$parent/$leaf/$controller" ||
+                ! chmod 0644 "$parent/$leaf/$controller"; then
+                autodoc_cgroup_prepare_failure "cannot protect $leaf/$controller"
+                return 1
+            fi
+        done
+    done
+    if ! chown root:root "$parent/cgroup.subtree_control" ||
+        ! chmod 0644 "$parent/cgroup.subtree_control"; then
+        autodoc_cgroup_prepare_failure "cannot protect controller distribution"
+        return 1
+    fi
+    for controller in cpu.max memory.max io.max pids.max; do
+        if ! chown root:root "$parent/$controller" ||
+            ! chmod 0644 "$parent/$controller"; then
+            autodoc_cgroup_prepare_failure "cannot protect parent $controller"
+            return 1
+        fi
+    done
+
     for controller in cpu io memory pids; do
         if ! grep -qw "$controller" "$parent/cgroup.subtree_control"; then
             autodoc_cgroup_prepare_failure "controller was not enabled for component leaves: $controller"
