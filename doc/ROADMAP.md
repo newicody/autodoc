@@ -3438,6 +3438,45 @@ active. Il faut définir cette correspondance et le rejeu dans le contrat de
 lease existant avant d'activer la rotation ; écraser le lease g1 ou autoriser
 `closed → active` ne serait pas une solution sûre.
 
+Le dépôt possède déjà un réconciliateur RouteProxy distinct :
+`build_routeproxy_plan()` compare les manifestes ControlFS désirés et actifs
+et produit un plan `create/delete/update/noop/error`. Le pump
+`tick_controlproxy()` consomme ce plan. Dans son implémentation actuelle, il
+matérialise les seules actions `create` via `materialize_active_route()` ;
+les actions `update` et `delete` sont explicitement différées. Ce
+réconciliateur est donc bien présent et appelé, mais il reste un planificateur
+dry-run des manifestes ; il ne fait pas la réconciliation de la table des
+générations, des leases ni des consommateurs du `RouteRuntimeManager`.
+
+Le memfd est par ailleurs déjà câblé dans le transport cellulaire
+**intra-processus**. `EventBus.publish(data_blocks=...)` valide les
+`DataHandle`, duplique les descripteurs pour chaque destinataire inscrit et
+conserve les livraisons en attente. `acquire_data_blocks()` les remet à
+`CellMessageMemfdConsumer`, qui fournit au composant ses propres références.
+`ComponentProxyBase` crée et détient les blocs, attache ses accès cellulaires,
+retient les blocs binaires reçus après décodage de l'enveloppe JSON et les
+libère explicitement ou à l'arrêt. Le chemin `Scheduler.emit()` conserve
+également les duplications au travers de `PriorityQueue.get_with_data()` et
+du dispatch avant leur fermeture. Les tests
+`test_component_request_reply_uses_scheduler_and_memfd_in_both_directions`,
+`test_component_proxy_retains_received_binary_memfd_until_explicit_release`
+et `test_priority_queue_preserves_memfd_attachments_with_event` couvrent
+ces raccords. Il ne faut donc pas requalifier le memfd cellulaire local de
+primitive isolée.
+
+Cette intégration locale reste distincte de SCM_RIGHTS. Le module
+`memfd_fd_transport` fournit l'envoi/réception de descripteurs sur un socket
+Unix `SOCK_SEQPACKET`, et `RouteMemfdBinding` ajoute la validation du pair
+`SO_PEERCRED`, de l'identité du lease actif et de son TTL avant le transfert.
+Les tests actuels vérifient le transport SCM_RIGHTS générique et la validation
+du binding ; ils ne démontrent pas un point d'entrée de réception de production
+qui raccorde ce transfert à la génération. `RouteGenerationMemfdConsumer`
+est une primitive existante et testée de conservation d'une référence de
+génération, mais son acquisition n'est pas appelée par le chemin EventBus
+local ni par le raccord Scheduler ControlProxy actuellement observé. La
+lacune porte donc sur la composition interprocessus
+lease/génération/consommateur, pas sur le câblage memfd local.
+
 Enfin, `send_route_memfd_fds()` et `recv_route_memfd_fds()` valident le lease
 et le pair Unix puis délèguent le transfert SCM_RIGHTS. Ils n'acquièrent ni ne
 libèrent de référence dans `RouteRuntimeManager`. Le
