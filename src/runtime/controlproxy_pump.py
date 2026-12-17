@@ -156,7 +156,7 @@ def tick_controlproxy(
                     runtime_root=runtime_root,
                     decision=decision,
                     desired_manifest=desired,
-                    replace=True,
+                    replace=False,
                 )
                 records.append(record)
                 actions.append(
