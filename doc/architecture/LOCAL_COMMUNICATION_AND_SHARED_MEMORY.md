@@ -113,7 +113,7 @@ demande de route déjà autorisée par Scheduler
   → acquisition / activation du RouteLease
 ```
 
-Le retrait logique suit les transitions de bail et de génération, puis le nettoyage des fichiers d'une génération fermée. Le pump courant ne traite pas les actions 'update' et 'delete' : il les reporte explicitement au chemin de génération/drain/cleanup. Sur l'action 'create', il ne remplace plus un ring existant : le chemin de réutilisation contrôle les dimensions du fichier mmap et refuse une incompatibilité sans réinitialiser son contenu.
+Le retrait logique suit les transitions de bail et de génération, puis le nettoyage des fichiers d'une génération fermée. Le pump courant ne traite pas les actions 'update' et 'delete' : il les reporte explicitement au chemin de génération/drain/cleanup. Sur l'action 'create', il ne remplace plus un ring existant : le chemin de réutilisation vérifie les dimensions et l'identité de la décision conservée dans le status mmap ; une incompatibilité est refusée sans toucher au ring, et une correspondance conserve le status existant sans le réécrire.
 
 ### Écarts à ne pas masquer
 
