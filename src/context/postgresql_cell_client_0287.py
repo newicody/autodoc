@@ -42,6 +42,7 @@ from kernel.scheduler_task_launch_preparation import (
     SchedulerTaskLaunchCommit,
 )
 from kernel.scheduler_task_model import (
+    SchedulerExecutionBoundary,
     SchedulerTask,
     SchedulerTaskAttempt,
     SchedulerTaskAttemptStart,
@@ -364,9 +365,18 @@ class PostgreSqlCellClient:
     ) -> SchedulerTaskLaunchCommit:
         plan_digest = getattr(plan, "plan_digest", None)
         handler_ref = getattr(handler_binding, "handler_ref", None)
-        if not isinstance(plan_digest, str) or not isinstance(handler_ref, str):
+        descriptor = getattr(handler_binding, "descriptor", None)
+        policy = getattr(descriptor, "execution_policy", None)
+        provider_ref = getattr(policy, "provider_ref", None)
+        execution_boundary = getattr(policy, "execution_boundary", None)
+        if (
+            not isinstance(plan_digest, str)
+            or not isinstance(handler_ref, str)
+            or not isinstance(provider_ref, str)
+            or not isinstance(execution_boundary, SchedulerExecutionBoundary)
+        ):
             raise PostgreSqlCellClientError(
-                "le plan d'admission ou le binding du handler est mal formé"
+                "le plan d'admission ou le binding d'exécution est mal formé"
             )
         result = await self.execute(
             "scheduler.task.launch.commit",
@@ -380,6 +390,8 @@ class PostgreSqlCellClient:
                 "budget_mutation": encode_scheduler_budget_mutation(budget_mutation),
                 "reservation": encode_scheduler_reservation(reservation),
                 "handler_ref": handler_ref,
+                "provider_ref": provider_ref,
+                "execution_boundary": execution_boundary.value,
                 "committed_at": committed_at,
             },
         )
@@ -542,6 +554,8 @@ def encode_scheduler_attempt(
         "handler_ref": attempt.handler_ref,
         "capability_ref": attempt.capability_ref,
         "contract_version": attempt.contract_version,
+        "provider_ref": attempt.provider_ref,
+        "execution_boundary": attempt.execution_boundary.value,
         "started_at": attempt.started_at,
         "deadline_at": attempt.deadline_at,
         "finished_at": attempt.finished_at,
@@ -828,6 +842,10 @@ def decode_scheduler_transition(value: object) -> SchedulerTaskTransition:
 def decode_scheduler_attempt(value: object) -> SchedulerTaskAttempt:
     raw = _wire_mapping(value, "SchedulerTaskAttempt")
     raw["state"] = SchedulerTaskAttemptState(raw["state"])
+    raw["provider_ref"] = raw.get("provider_ref", "")
+    raw["execution_boundary"] = SchedulerExecutionBoundary(
+        raw.get("execution_boundary", SchedulerExecutionBoundary.IN_PROCESS.value)
+    )
     return SchedulerTaskAttempt(**raw)
 
 

@@ -9,6 +9,8 @@ from string import Formatter
 from types import MappingProxyType
 from typing import Any, ClassVar, Generic, Protocol, TypeVar
 
+from kernel.scheduler_task_model import SchedulerExecutionBoundary
+
 CommandT = TypeVar("CommandT")
 ResultT = TypeVar("ResultT")
 
@@ -67,6 +69,10 @@ class HandlerExecutionPolicy:
     retry_policy_ref: str
     resource_profile_ref: str
     laboratory_compatibility: tuple[str, ...] = ()
+    provider_ref: str = ""
+    execution_boundary: SchedulerExecutionBoundary = (
+        SchedulerExecutionBoundary.IN_PROCESS
+    )
 
     def __post_init__(self) -> None:
         if not isinstance(self.idempotency, HandlerIdempotencyKind):
@@ -74,6 +80,16 @@ class HandlerExecutionPolicy:
         _require_typed_ref("timeout_policy_ref", self.timeout_policy_ref, "timeout-policy:")
         _require_typed_ref("retry_policy_ref", self.retry_policy_ref, "retry-policy:")
         _require_typed_ref("resource_profile_ref", self.resource_profile_ref, "resource-profile:")
+        if not isinstance(self.execution_boundary, SchedulerExecutionBoundary):
+            raise TypeError(
+                "execution_boundary doit être SchedulerExecutionBoundary"
+            )
+        if self.provider_ref:
+            _require_typed_ref("provider_ref", self.provider_ref, "provider:")
+        elif self.execution_boundary is not SchedulerExecutionBoundary.IN_PROCESS:
+            raise TypeError(
+                "provider_ref est obligatoire hors frontière in_process"
+            )
         if not isinstance(self.laboratory_compatibility, tuple):
             raise TypeError("laboratory_compatibility doit être un tuple")
         compatibilities = tuple(dict.fromkeys(self.laboratory_compatibility))

@@ -26,12 +26,13 @@ from kernel.scheduler_task_launch_preparation import (
     SchedulerTaskLaunchTransaction,
 )
 from kernel.scheduler_task_model import (
+    SchedulerExecutionBoundary,
     SchedulerTask,
     SchedulerTaskAttemptStart,
     SchedulerTaskState,
 )
 
-SCHEDULER_TASK_LAUNCH_SQL_AUTHORITY_VERSION = "0287.r16.r31.r1"
+SCHEDULER_TASK_LAUNCH_SQL_AUTHORITY_VERSION = "0287.r16.r31.r2"
 DEFAULT_SCHEDULER_TASK_LAUNCH_AUTHORITY_REF = (
     "sql-authority:scheduler-task-launches"
 )
@@ -213,6 +214,8 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                 handler_ref TEXT NOT NULL,
                 capability_ref TEXT NOT NULL,
                 contract_version INTEGER NOT NULL,
+                provider_ref TEXT NOT NULL,
+                execution_boundary TEXT NOT NULL,
                 started_at TEXT NOT NULL,
                 deadline_at TEXT NOT NULL,
                 finished_at TEXT NOT NULL,
@@ -297,6 +300,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         try:
             for statement in statements:
                 self._execute(statement)
+            self._ensure_execution_binding_columns()
             self._connection.commit()
         except Exception as exc:  # noqa: BLE001 - rollback any DB-API transaction failure
             self._rollback_quietly()
@@ -304,6 +308,36 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                 "initialisation SQL des lancements Scheduler impossible "
                 f"({type(exc).__name__})"
             ) from None
+
+    def _ensure_execution_binding_columns(self) -> None:
+        """Upgrade legacy attempt tables without rewriting their history."""
+        cursor = self._connection.cursor()
+        try:
+            if self._paramstyle == "qmark":
+                cursor.execute("PRAGMA table_info(scheduler_task_attempts)")
+                rows = cursor.fetchall()
+                columns = {str(row[1]) for row in rows if len(row) > 1}
+            else:
+                cursor.execute(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_schema = current_schema() "
+                    "AND table_name = %s",
+                    ("scheduler_task_attempts",),
+                )
+                rows = cursor.fetchall()
+                columns = {str(row[0]) for row in rows if row}
+        finally:
+            cursor.close()
+        if "provider_ref" not in columns:
+            self._execute(
+                "ALTER TABLE scheduler_task_attempts "
+                "ADD COLUMN provider_ref TEXT NOT NULL DEFAULT ''"
+            )
+        if "execution_boundary" not in columns:
+            self._execute(
+                "ALTER TABLE scheduler_task_attempts "
+                "ADD COLUMN execution_boundary TEXT NOT NULL DEFAULT 'unknown'"
+            )
 
     def put_resource_inventory_item(
         self,
@@ -395,6 +429,10 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             budget_mutation=budget_mutation,
             reservation=reservation,
             handler_ref=handler_binding.handler_ref,
+            provider_ref=handler_binding.descriptor.execution_policy.provider_ref,
+            execution_boundary=(
+                handler_binding.descriptor.execution_policy.execution_boundary
+            ),
             committed_at=committed_at,
         )
 
@@ -409,6 +447,8 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         budget_mutation: SchedulerCommandBudgetMutation,
         reservation: SchedulerResourceReservation,
         handler_ref: str,
+        provider_ref: str,
+        execution_boundary: SchedulerExecutionBoundary,
         committed_at: str,
     ) -> SchedulerTaskLaunchCommit:
         """Commit a compact typed cell request through the same SQL transaction."""
@@ -421,6 +461,8 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             budget_mutation=budget_mutation,
             reservation=reservation,
             handler_ref=handler_ref,
+            provider_ref=provider_ref,
+            execution_boundary=execution_boundary,
             committed_at=committed_at,
         )
         try:
@@ -487,6 +529,8 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         budget_mutation: SchedulerCommandBudgetMutation,
         reservation: SchedulerResourceReservation,
         handler_ref: str,
+        provider_ref: str,
+        execution_boundary: SchedulerExecutionBoundary,
         committed_at: str,
     ) -> SchedulerTaskLaunchCommit:
         task_running = attempt_start.task
@@ -531,6 +575,13 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         if handler_ref != attempt.handler_ref:
             raise SchedulerTaskLaunchSqlAuthorityError(
                 "le handler résolu diverge de la tentative"
+            )
+        if (
+            provider_ref != attempt.provider_ref
+            or execution_boundary is not attempt.execution_boundary
+        ):
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "le provider ou sa frontière divergent de la tentative"
             )
         if not admission_plan_digest or committed_at != attempt.started_at:
             raise SchedulerTaskLaunchSqlAuthorityError(
@@ -944,6 +995,8 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                 "handler_ref",
                 "capability_ref",
                 "contract_version",
+                "provider_ref",
+                "execution_boundary",
                 "started_at",
                 "deadline_at",
                 "finished_at",
@@ -958,6 +1011,8 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                 attempt.handler_ref,
                 attempt.capability_ref,
                 attempt.contract_version,
+                attempt.provider_ref,
+                attempt.execution_boundary.value,
                 attempt.started_at,
                 attempt.deadline_at,
                 attempt.finished_at,

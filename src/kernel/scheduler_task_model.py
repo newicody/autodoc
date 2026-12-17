@@ -59,6 +59,14 @@ class SchedulerTaskAttemptState(str, Enum):
         return self is not SchedulerTaskAttemptState.RUNNING
 
 
+class SchedulerExecutionBoundary(str, Enum):
+    """Frontière du provider effectivement sélectionné pour une tentative."""
+
+    IN_PROCESS = "in_process"
+    LOCAL_PROCESS = "local_process"
+    REMOTE_SERVICE = "remote_service"
+
+
 _ALLOWED_TRANSITIONS: Mapping[SchedulerTaskState, frozenset[SchedulerTaskState]] = {
     SchedulerTaskState.PLANNED: frozenset(
         {SchedulerTaskState.READY, SchedulerTaskState.CANCELLED}
@@ -196,6 +204,10 @@ class SchedulerTaskAttempt:
     finished_at: str = ""
     result_ref: str = ""
     failure_ref: str = ""
+    provider_ref: str = ""
+    execution_boundary: SchedulerExecutionBoundary = (
+        SchedulerExecutionBoundary.IN_PROCESS
+    )
 
     def __post_init__(self) -> None:
         _require_typed_ref("attempt_ref", self.attempt_ref, "scheduler-attempt:")
@@ -204,6 +216,10 @@ class SchedulerTaskAttempt:
         _require_typed_ref("handler_ref", self.handler_ref, "handler:")
         _require_typed_ref("capability_ref", self.capability_ref, "capability:")
         _require_positive_int("contract_version", self.contract_version)
+        _validate_execution_binding(
+            provider_ref=self.provider_ref,
+            execution_boundary=self.execution_boundary,
+        )
         _require_utc("started_at", self.started_at)
         _require_utc("deadline_at", self.deadline_at)
         if self.state is SchedulerTaskAttemptState.RUNNING:
@@ -237,7 +253,15 @@ class SchedulerTaskAttempt:
         contract_version: int,
         started_at: str,
         deadline_at: str,
+        provider_ref: str = "",
+        execution_boundary: SchedulerExecutionBoundary = (
+            SchedulerExecutionBoundary.IN_PROCESS
+        ),
     ) -> SchedulerTaskAttempt:
+        _validate_execution_binding(
+            provider_ref=provider_ref,
+            execution_boundary=execution_boundary,
+        )
         digest = _length_prefixed_digest(
             (
                 ("task_ref", task_ref),
@@ -245,6 +269,8 @@ class SchedulerTaskAttempt:
                 ("handler_ref", handler_ref),
                 ("capability_ref", capability_ref),
                 ("contract_version", contract_version),
+                ("provider_ref", provider_ref),
+                ("execution_boundary", execution_boundary.value),
                 ("started_at", started_at),
                 ("deadline_at", deadline_at),
             )
@@ -259,6 +285,8 @@ class SchedulerTaskAttempt:
             contract_version=contract_version,
             started_at=started_at,
             deadline_at=deadline_at,
+            provider_ref=provider_ref,
+            execution_boundary=execution_boundary,
         )
 
     def succeeded(self, *, result_ref: str, finished_at: str) -> SchedulerTaskAttempt:
@@ -627,6 +655,10 @@ class SchedulerTask:
         actor_ref: str,
         cause_ref: str,
         effective_priority: int | None = None,
+        provider_ref: str = "",
+        execution_boundary: SchedulerExecutionBoundary = (
+            SchedulerExecutionBoundary.IN_PROCESS
+        ),
     ) -> SchedulerTaskAttemptStart:
         if self.state is not SchedulerTaskState.READY:
             raise SchedulerTaskModelError("seule une tâche ready peut démarrer")
@@ -669,6 +701,8 @@ class SchedulerTask:
             contract_version=contract_version,
             started_at=started_at,
             deadline_at=deadline_at,
+            provider_ref=provider_ref,
+            execution_boundary=execution_boundary,
         )
         return SchedulerTaskAttemptStart(task=task, attempt=attempt, transition=transition)
 
@@ -973,6 +1007,23 @@ class SchedulerTaskAttemptFailureOutcome:
             raise SchedulerTaskModelError("l'état de tâche ne correspond pas à la décision de reprise")
 
 
+def _validate_execution_binding(
+    *,
+    provider_ref: str,
+    execution_boundary: SchedulerExecutionBoundary,
+) -> None:
+    if not isinstance(execution_boundary, SchedulerExecutionBoundary):
+        raise SchedulerTaskModelError(
+            "execution_boundary doit être SchedulerExecutionBoundary"
+        )
+    if provider_ref:
+        _require_typed_ref("provider_ref", provider_ref, "provider:")
+    elif execution_boundary is not SchedulerExecutionBoundary.IN_PROCESS:
+        raise SchedulerTaskModelError(
+            "un provider_ref est obligatoire hors frontière in_process"
+        )
+
+
 def _validate_running_attempt(task: SchedulerTask, attempt: SchedulerTaskAttempt) -> None:
     if task.state is not SchedulerTaskState.RUNNING:
         raise SchedulerTaskModelError("la tâche doit être running")
@@ -1201,6 +1252,7 @@ __all__ = (
     "SchedulerTaskAttemptInterruption",
     "SchedulerTaskAttemptStart",
     "SchedulerTaskAttemptState",
+    "SchedulerExecutionBoundary",
     "SchedulerTaskDependency",
     "SchedulerTaskDependencyKind",
     "SchedulerTaskFailure",

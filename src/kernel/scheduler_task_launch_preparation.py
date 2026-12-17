@@ -543,6 +543,10 @@ class SchedulerTaskLaunchPreparationService:
             actor_ref=scheduler_ref,
             cause_ref=cause_ref,
             effective_priority=decision.effective_priority,
+            provider_ref=binding.descriptor.execution_policy.provider_ref,
+            execution_boundary=(
+                binding.descriptor.execution_policy.execution_boundary
+            ),
         )
         return decision, reservation, binding, budget_mutation, attempt_start
 

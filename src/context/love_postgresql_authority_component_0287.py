@@ -42,6 +42,7 @@ from context.postgresql_cell_client_0287 import (
 from contracts.component import Component
 from contracts.data_handle import DataHandle
 from contracts.event import CellMessageResponse, Event, EventType
+from kernel.scheduler_task_model import SchedulerExecutionBoundary
 
 LOVE_POSTGRESQL_AUTHORITY_COMPONENT_REF = (
     "component:love-postgresql-authority"
@@ -400,6 +401,13 @@ class LovePostgreSqlAuthorityComponent(Component):
                 ),
                 reservation=decode_scheduler_reservation(arguments.get("reservation")),
                 handler_ref=self._required_ref(arguments, "handler_ref"),
+                provider_ref=self._optional_ref(arguments, "provider_ref"),
+                execution_boundary=SchedulerExecutionBoundary(
+                    arguments.get(
+                        "execution_boundary",
+                        SchedulerExecutionBoundary.IN_PROCESS.value,
+                    )
+                ),
                 committed_at=self._required_ref(arguments, "committed_at"),
             )
             return {"commit": encode_scheduler_launch_commit(commit)}
@@ -452,6 +460,13 @@ class LovePostgreSqlAuthorityComponent(Component):
         value = arguments.get(name)
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"{name} doit être une référence non vide")
+        return value
+
+    @staticmethod
+    def _optional_ref(arguments: Mapping[str, Any], name: str) -> str:
+        value = arguments.get(name, "")
+        if not isinstance(value, str):
+            raise ValueError(f"{name} doit être une chaîne")
         return value
 
     @staticmethod
