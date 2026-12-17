@@ -10,6 +10,7 @@ ADAPTER = ROOT / "src" / "runtime" / "controlproxy_scheduler_adapter.py"
 LEASE = ROOT / "src" / "runtime" / "controlproxy_route_lease.py"
 ACTIVE_ROUTES = ROOT / "src" / "runtime" / "controlproxy_active_routes.py"
 ARCH = ROOT / "doc" / "architecture" / "CONTROLPROXY_ROUTE_GENERATION_SCHEDULER_BINDING.md"
+CODE_RULE = ROOT / "doc" / "history" / "code-rules" / "0287_r16_r43_controlproxy_scheduler_adapter_rule.md"
 
 
 def _read(path: Path) -> str:
@@ -51,3 +52,12 @@ def test_recovery_keeps_scheduler_and_eventbus_authorities_unchanged() -> None:
     manager = _read(MANAGER)
     for forbidden in ("EventBus(", "PriorityQueue(", "Dispatcher(", "Thread("):
         assert forbidden not in manager
+
+
+def test_crash_recovery_code_rule_preserves_runtime_and_postgresql_boundaries() -> None:
+    rule = _read(CODE_RULE)
+    assert "seul état opérationnel" in rule
+    assert "remplacement de PostgreSQL" in rule
+    assert "next_generation" in rule
+    assert "Les références de consommateurs ne sont jamais effacées" in rule
+    assert "ni Scheduler, ni EventBus" in rule

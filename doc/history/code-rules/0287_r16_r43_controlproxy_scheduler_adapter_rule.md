@@ -22,3 +22,38 @@ Il est interdit à cette unité de construire ou démarrer un Scheduler,
 Dispatcher, PriorityQueue, EventBus, thread, processus, daemon ou service
 OpenRC. OpenRC reste uniquement l'autorité externe du futur processus Scheduler
 `externally-managed`.
+
+
+## Reprise après interruption du cycle de génération
+
+`generation_state.json` est le point de commit du **seul état opérationnel
+des générations de route**. Ce fichier ne devient pas une autorité métier,
+une mémoire de projet ou un remplacement de PostgreSQL. Il permet de décider
+si une génération ControlProxy candidate a été publiée.
+
+Les fichiers `generations/gN/status.json` sont des projections réparables.
+Leur contenu est réconcilié depuis la table canonique sous le verrou de route
+existant ; ils ne peuvent pas rendre active une génération dont le commit
+canonique est resté à l'état `candidate`.
+
+Les écritures critiques synchronisent le fichier temporaire, effectuent le
+remplacement atomique puis synchronisent le répertoire parent. Le ring mmap
+est flushé et synchronisé avant la publication de sa génération dans la table.
+La première allocation publie d'abord une table vide durable afin de
+distinguer une tentative interrompue d'un état canonique perdu.
+
+La reprise ne nettoie que les artefacts connus du numéro
+`next_generation`, absent de la table. Les chemins symboliques, leases,
+reçus de nettoyage, fichiers ou sous-répertoires inconnus provoquent un refus
+sans suppression partielle. Une génération présente dans la table n'est
+jamais reconstruite par cette procédure.
+
+Les références de consommateurs ne sont jamais effacées sur la seule base
+d'un redémarrage du Scheduler : leur disparition exige une preuve adaptée de
+fin de vie du processus détenteur. Les écritures table/lease/nettoyage ne
+constituent pas une transaction multi-fichiers ; les replays doivent rester
+idempotents et échouer fermés en cas d'incohérence.
+
+Cette reprise reste dans `RouteRuntimeManager`, l'adaptateur Scheduler
+existant et le verrou de génération existant. Elle n'ajoute ni Scheduler,
+ni EventBus, ni daemon, ni worker de réconciliation concurrent.
