@@ -960,10 +960,10 @@ __all__ = (
     "GitHubResearchSchedulerCommandError",
     "GitHubResearchSchedulerCommandReader",
     "GitHubResearchSchedulerCommandStore",
-    "decode_github_research_scheduler_command",
     "ResearchExecutionBudget",
     "SchedulerAuthorization",
     "SchedulerCommand",
     "SchedulerCommandSqlWriteResult",
     "build_typed_github_research_scheduler_command",
+    "decode_github_research_scheduler_command",
 )
