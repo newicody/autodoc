@@ -36,6 +36,7 @@ class SchedulerHandlerExecutionCommit:
     provider_proof_ref: str
     provider_proof_digest: str
     close_error_type: str
+    close_error_message: str
     commit_digest: str
 
     @classmethod
@@ -73,6 +74,7 @@ class SchedulerHandlerExecutionCommit:
             close_receipt.provider_proof_ref,
             close_receipt.provider_proof_digest,
             close_receipt.error_type,
+            close_receipt.error_message,
         )
         digest = hashlib.sha256()
         for value in parts:
@@ -99,6 +101,7 @@ class SchedulerHandlerExecutionCommit:
             provider_proof_ref=close_receipt.provider_proof_ref,
             provider_proof_digest=close_receipt.provider_proof_digest,
             close_error_type=close_receipt.error_type,
+            close_error_message=close_receipt.error_message,
             commit_digest=f"sha256:{bare_digest}",
         )
 
