@@ -3621,8 +3621,14 @@ adaptateur ou manager :**
    pair, expiration/incohérence, rejeu, rotation, consommateur actif pendant le
    drainage, libération, fermeture et nettoyage.
 
-Cet incrément n'est pas une validation d'exécution. Ruff et pytest ne sont pas
-encore exécutés sur la machine `bareaux` ; aucun résultat n'est revendiqué ici.
+**Validation sur `bareaux` après pull de `5ea36d1` (17 décembre 2026) :**
+`git diff --check` réussit ; Ruff réussit sur les sept modules/tests de cette
+tranche ; les treize suites ciblées donnent **109 passed** en 1,01 s. Cette
+validation confirme le binding SCM_RIGHTS generation-aware, la revalidation
+après réception, la rétention de référence pendant le drainage, la fermeture
+des FD en cas de refus et le refus non destructif du pump sur ring incompatible.
+Elle ne démontre pas encore le branchement du wrapper à un worker installé, ni
+la composition Scheduler/OpenRC et la rotation complète.
 
 ### Reliquats bloquants
 
