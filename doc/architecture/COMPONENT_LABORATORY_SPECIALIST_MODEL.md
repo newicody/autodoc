@@ -263,9 +263,12 @@ réutilise le moteur collaboratif r11 ; aucun second provider/registry/Scheduler
 ou stockage parallèle n'est créé.
 
 Le Scheduler transmet la visite et la tâche de continuation préparées par
-`prepare_second_specialist_collaboration()`, l'étude réhydratée sans texte,
+`prepare_second_specialist_collaboration()`, l'étude sans texte inline,
 et un bloc memfd JSON métier contenant le texte et le résultat de la première
-visite relu depuis l'autorité durable. Le composant vérifie le digest du bloc,
+visite. En production, la réhydratation de ce résultat depuis l'autorité durable
+et l'admission de la continuation doivent précéder le dispatch ; le test de
+parcours actuel relaie le résultat en mémoire et ne prouve pas ce readback.
+Le composant vérifie le digest du bloc,
 reconstruit `LaboratoryVisitResult`, vérifie le parentage de visite et
 recalcule l'analyse et l'artefact source déterministe. Le resolver en mémoire
 est strictement local à l'appel ; il n'est pas une autorité durable et n'est
@@ -281,9 +284,9 @@ raccordés au cycle vivant.
 Le test
 `tests/context/test_love_relational_dynamics_specialist_component_0290.py`
 exerce les deux composants enregistrés par Scheduler B via les requêtes
-cellulaires, avec résultat de première visite et continuation préparée entre
-les deux frontières. Cette preuve de transport et de traitement ne prouve pas
-encore l'admission SQL/CAS ni le readback PostgreSQL de production.
+cellulaires, avec résultat de première visite relayé en mémoire et continuation
+préparée entre les deux frontières. Cette preuve de transport et de traitement
+ne prouve pas encore l'admission SQL/CAS ni le readback PostgreSQL de production.
 
 ### Premier composant spécialiste autonome — frontière de traitement livrée
 

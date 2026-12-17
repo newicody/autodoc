@@ -5,6 +5,7 @@ import json
 
 import pytest
 
+from contracts.event import Event, EventType
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
@@ -32,7 +33,6 @@ from context.love_relational_dynamics_specialist_component_0290 import (
 from context.love_study_contracts_0287 import (
     LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
     LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
-    LOVE_RELATIONAL_DYNAMICS_ANALYSIS_CONTRACT_REF,
     LOVE_RELATIONAL_DYNAMICS_SPECIALIST_REF,
     LOVE_STUDIES_LABORATORY_REF,
     LOVE_STUDY_REQUEST_CONTRACT_REF,
@@ -51,7 +51,11 @@ from context.specialist_multitask_model_0287 import (
 )
 
 
-def _first_visit() -> tuple[LaboratoryVisitRequest, LoveStudyRequest, SpecialistTaskRequest]:
+def _first_visit() -> tuple[
+    LaboratoryVisitRequest,
+    LoveStudyRequest,
+    SpecialistTaskRequest,
+]:
     study = LoveStudyRequest(
         schema=LOVE_STUDY_REQUEST_SCHEMA,
         study_ref="love-study:two-specialist-component-test",
@@ -216,7 +220,10 @@ async def test_scheduler_executes_both_love_specialists_as_cellular_components()
 
         assert second_response["ok"] is True
         assert second_response["visit_ref"] == continuation.second_visit.visit_ref
-        assert second_response["result"]["schema"] == LOVE_RELATIONAL_DYNAMICS_OUTPUT_SCHEMA
+        assert (
+            second_response["result"]["schema"]
+            == LOVE_RELATIONAL_DYNAMICS_OUTPUT_SCHEMA
+        )
         assert second_response["result"]["source_analysis_ref"] == (
             continuation.first_analysis.analysis_ref
         )
@@ -226,7 +233,10 @@ async def test_scheduler_executes_both_love_specialists_as_cellular_components()
         assert second_response["result"]["result"]["schema"].endswith(
             "love.relational_dynamics_analysis.v1"
         )
-        assert second_response["result"]["result"]["parent_visit_ref"] == first_visit.visit_ref
+        assert (
+            second_response["result"]["result"]["parent_visit_ref"]
+            == first_visit.visit_ref
+        )
         assert second_response["result"]["durable_write_performed"] is False
         assert second_response["result"]["admission_granted"] is False
         assert second_response["result"]["global_synthesis_created"] is False
@@ -240,7 +250,13 @@ async def test_scheduler_executes_both_love_specialists_as_cellular_components()
 @pytest.mark.asyncio
 async def test_second_specialist_rejects_non_scheduler_sender():
     component = LoveRelationalDynamicsSpecialistComponent()
-    with pytest.raises(RuntimeError, match="memfd access is not bound"):
+    component.bind_data_blocks_access(object())
+    with pytest.raises(PermissionError, match="canonical Scheduler"):
         await component.on_cell_message(
-            type("CellEvent", (), {"dest": LOVE_RELATIONAL_DYNAMICS_COMPONENT_REF})()
+            Event(
+                type=EventType.CELL_MESSAGE,
+                source="component:untrusted-caller",
+                dest=LOVE_RELATIONAL_DYNAMICS_COMPONENT_REF,
+                payload={},
+            )
         )

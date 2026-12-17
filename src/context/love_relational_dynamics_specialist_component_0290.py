@@ -1,10 +1,11 @@
 """Autonomous cellular component for the second native Love specialist.
 
-The Scheduler supplies the already-admitted continuation task/visit, the
-first specialist result rehydrated from durable authority, and the study body.
-The component rebuilds the exact digest-backed source artifact and executes
-only the relational-dynamics specialist. It creates no Scheduler, store, SQL
-connection, resolver service, or parallel transport.
+The Scheduler supplies the continuation task/visit, first-specialist result,
+and study body. In production, the caller must perform admission and durable
+readback before this dispatch; this component does not prove those operations.
+It rebuilds the exact digest-backed source artifact and executes only the
+relational-dynamics specialist. It creates no Scheduler, store, SQL connection,
+resolver service, or parallel transport.
 """
 from __future__ import annotations
 
@@ -116,7 +117,9 @@ class LoveRelationalDynamicsSpecialistComponent(Component):
                     "specialist visits must be dispatched by the canonical Scheduler"
                 )
             if event.metadata.get("scheduler_admission_status") != "admitted":
-                raise PermissionError("specialist continuation has no Scheduler admission status")
+                raise PermissionError(
+                    "specialist continuation has no Scheduler admission status"
+                )
             admission_ref = event.metadata.get("scheduler_admission_ref")
             scheduler_task_ref = event.metadata.get("scheduler_task_ref")
             if (
@@ -171,7 +174,10 @@ class LoveRelationalDynamicsSpecialistComponent(Component):
                 raise ValueError("subject_text must be a non-empty string")
 
             study_mapping = payload.get("study")
-            if not isinstance(study_mapping, Mapping) or "subject_text" in study_mapping:
+            if (
+                not isinstance(study_mapping, Mapping)
+                or "subject_text" in study_mapping
+            ):
                 raise ValueError("study metadata must not carry inline subject_text")
             study = love_study_request_from_mapping(
                 study_mapping,
