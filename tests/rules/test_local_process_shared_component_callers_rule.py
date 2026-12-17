@@ -33,7 +33,7 @@ def test_local_process_is_a_shared_cell_service_with_explicit_callers() -> None:
         "plusieurs composants",
         "parent_component_ref",
         "caller_execution_ref",
-        "aucun exécutable",
+        "un exécutable",
         "GitExchange reste un consommateur",
     ):
         assert token in rule
