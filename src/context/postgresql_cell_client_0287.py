@@ -14,7 +14,11 @@ from typing import Any, Protocol
 from contracts.data_handle import DataHandle
 from contracts.event import Event
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
-from kernel.scheduler_handler_execution import SchedulerHandlerCloseReceipt
+from kernel.scheduler_handler_execution import (
+    SCHEDULER_HANDLER_RECOVERY_CANDIDATE_SCHEMA,
+    SchedulerHandlerCloseReceipt,
+    SchedulerHandlerRecoveryCandidate,
+)
 from kernel.scheduler_handler_execution_completion import (
     SchedulerHandlerExecutionCommit,
 )
@@ -399,6 +403,33 @@ class PostgreSqlCellClient:
         commit = result.get("commit")
         values = _wire_mapping(commit, "launch commit")
         return SchedulerTaskLaunchCommit(**values)
+
+    async def scan_orphaned_attempts(
+        self,
+        *,
+        scheduler_ref: str,
+        limit: int = 100,
+    ) -> tuple[SchedulerHandlerRecoveryCandidate, ...]:
+        """Read a bounded inventory without authorizing recovery or release."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 256:
+            raise PostgreSqlCellClientError("limit doit être compris entre 1 et 256")
+        result = await self.execute(
+            "scheduler.handler_execution.recovery.scan",
+            {
+                "schema": "missipy.scheduler.handler_execution_recovery_scan.v1",
+                "scheduler_ref": scheduler_ref,
+                "limit": limit,
+            },
+        )
+        if result.get("schema") != "missipy.scheduler.handler_execution_recovery_scan.v1":
+            raise PostgreSqlCellClientError("schéma d'inventaire de récupération invalide")
+        raw_candidates = result.get("candidates")
+        if not isinstance(raw_candidates, (list, tuple)) or len(raw_candidates) > limit:
+            raise PostgreSqlCellClientError("candidates d'inventaire mal formés")
+        return tuple(
+            decode_scheduler_handler_recovery_candidate(item)
+            for item in raw_candidates
+        )
 
     async def commit_outcome(
         self,
@@ -826,6 +857,47 @@ def decode_scheduler_handler_close_receipt(
     except (TypeError, ValueError) as exc:
         raise PostgreSqlCellClientError(
             f"reçu de fermeture provider invalide: {exc}"
+        ) from exc
+
+
+def decode_scheduler_handler_recovery_candidate(
+    value: object,
+) -> SchedulerHandlerRecoveryCandidate:
+    raw = _wire_mapping(value, "orphaned handler execution candidate")
+    if raw.get("schema") != SCHEDULER_HANDLER_RECOVERY_CANDIDATE_SCHEMA:
+        raise PostgreSqlCellClientError(
+            "schéma de candidat de récupération non pris en charge"
+        )
+    fields = (
+        "launch_transaction_ref",
+        "scheduler_ref",
+        "command_ref",
+        "task_ref",
+        "attempt_ref",
+        "reservation_ref",
+        "provider_ref",
+        "execution_boundary",
+        "attempt_number",
+        "handler_ref",
+        "capability_ref",
+        "contract_version",
+        "started_at",
+        "deadline_at",
+        "attempt_state",
+        "task_state",
+        "task_state_version",
+        "task_digest",
+        "reservation_status",
+        "command_state",
+        "claimed_by",
+    )
+    try:
+        return SchedulerHandlerRecoveryCandidate(**{
+            name: raw[name] for name in fields
+        })
+    except (KeyError, TypeError, ValueError) as exc:
+        raise PostgreSqlCellClientError(
+            f"candidat de récupération invalide: {exc}"
         ) from exc
 
 

@@ -274,7 +274,7 @@ Le dépôt contient déjà une chaîne historique de préparation des routes : �
 
 **Résultat attendu :** les tâches peuvent être exécutées, suivies, persistées et reprises sans perdre l'autorité du Scheduler.
 
-### État du raccordement transactionnel PostgreSQL cellulaire — r16-r68
+### État du raccordement transactionnel PostgreSQL cellulaire — r16-r69
 
 Le claim/reprise de commande, la lecture et la promotion de continuation, le
 lancement et la clôture du handler utilisent maintenant le même
@@ -320,12 +320,27 @@ garde-fou : lorsque la fermeture du handler n'est pas confirmée, le résultat
 terminal est persisté sans libérer la réservation. Ses nouveaux tests restent
 à exécuter après pull.
 
-La récupération après crash d'une tentative `RUNNING` demeure ouverte :
-connaître provider et frontière ne prouve pas sa fermeture. Aucun timeout,
-aucune expiration de réservation et aucune annulation de coroutine ne doivent
-déclencher seuls libération et relance. La prochaine unité devra obtenir une
-preuve de fermeture/réconciliation du provider avant le commit transactionnel
-de récupération sous autorité du Scheduler.
+**Évolution r16-r69 — inventaire des tentatives orphelines :** le composant
+PostgreSQL expose maintenant `scheduler.handler_execution.recovery.scan`
+sur le même `CELL_MESSAGE`, via `PostgreSqlCellClient.scan_orphaned_attempts()`
+et le contrat typé `SchedulerHandlerRecoveryCandidate`. La lecture est bornée
+(1 à 256 éléments), limitée au Scheduler demandeur et sélectionne les tentatives
+toujours `RUNNING` sans commit terminal. Elle restitue aussi l'état courant de
+la tâche, de la réservation et de la commande, afin de rendre visibles les
+incohérences plutôt que de les masquer. Cette opération est strictement
+descriptive : elle ne modifie ni tentative, ni tâche, ni réservation, ne
+demande pas au provider de s'arrêter et n'autorise aucune relance. Les frontières
+historiques `unknown` restent inconnues.
+
+La récupération après crash d'une tentative `RUNNING` demeure donc ouverte :
+l'inventaire identifie les cas à réconcilier mais ne prouve pas la disparition
+d'un processus local ou l'arrêt d'un service distant. Aucun timeout, aucune
+expiration de réservation et aucune annulation de coroutine ne déclenchent
+seuls libération et relance. L'unité suivante devra relier une preuve de
+fermeture/réconciliation propre au provider au commit transactionnel sous
+autorité du Scheduler. Les résultats des tests ciblés (84 passés) et du test
+PostgreSQL live (1 passé) rapportés le 17 décembre 2026 précèdent cette
+évolution ; les tests de l'inventaire sont à exécuter après pull.
 
 ## 06. Recherche, contexte et collaboration des laboratoires
 

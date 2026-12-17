@@ -7,6 +7,7 @@ from typing import Protocol
 from kernel.scheduler_handler_execution import (
     SchedulerHandlerCloseReceipt,
     SchedulerHandlerExecutionOutcome,
+    SchedulerHandlerRecoveryCandidate,
 )
 from kernel.scheduler_handler_execution_completion import (
     SchedulerHandlerExecutionCommit,
@@ -70,6 +71,102 @@ class DbApiSchedulerHandlerExecutionTransaction:
             self._rollback(exc)
             raise SchedulerHandlerExecutionSqlAuthorityError(
                 f"initialisation impossible ({type(exc).__name__})"
+            ) from None
+
+    def scan_orphaned_attempts(
+        self,
+        *,
+        scheduler_ref: str,
+        limit: int = 100,
+    ) -> tuple[SchedulerHandlerRecoveryCandidate, ...]:
+        """Read a bounded inventory; never changes task or reservation state."""
+        if not isinstance(scheduler_ref, str) or not scheduler_ref.startswith("scheduler:"):
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "scheduler_ref doit commencer par scheduler:"
+            )
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 256:
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "limit doit être compris entre 1 et 256"
+            )
+        sql = (
+            "SELECT launch.transaction_ref, launch.scheduler_ref, launch.command_ref, "
+            "launch.task_ref, launch.attempt_ref, launch.reservation_ref, "
+            "attempt.provider_ref, attempt.execution_boundary, attempt.attempt_number, "
+            "attempt.handler_ref, attempt.capability_ref, attempt.contract_version, "
+            "attempt.started_at, attempt.deadline_at, attempt.state, task.state, "
+            "task.state_version, task.task_digest, COALESCE(reservation.status, ''), "
+            "COALESCE(command_row.state, ''), COALESCE(command_row.claimed_by, '') "
+            "FROM scheduler_task_launch_transactions AS launch "
+            "JOIN scheduler_task_attempts AS attempt "
+            "ON attempt.attempt_ref = launch.attempt_ref "
+            "AND attempt.task_ref = launch.task_ref "
+            "JOIN scheduler_tasks AS task ON task.task_ref = launch.task_ref "
+            "LEFT JOIN scheduler_resource_reservations AS reservation "
+            "ON reservation.reservation_ref = launch.reservation_ref "
+            "LEFT JOIN scheduler_command_states AS command_row "
+            "ON command_row.command_ref = launch.command_ref "
+            "WHERE launch.scheduler_ref = " + self._p + " "
+            "AND attempt.state = 'running' "
+            "AND NOT EXISTS ("
+            "SELECT 1 FROM scheduler_handler_execution_transactions AS terminal "
+            "WHERE terminal.attempt_ref = launch.attempt_ref"
+            ") ORDER BY attempt.started_at, attempt.attempt_ref LIMIT " + self._p
+        )
+        try:
+            rows = self._fetchall(sql, (scheduler_ref, limit))
+            candidates: list[SchedulerHandlerRecoveryCandidate] = []
+            for row in rows:
+                if (
+                    isinstance(row, (str, bytes, bytearray))
+                    or not isinstance(row, Sequence)
+                    or len(row) != 21
+                ):
+                    raise SchedulerHandlerExecutionSqlAuthorityError(
+                        "ligne SQL mal formée pour l'inventaire des tentatives orphelines"
+                    )
+
+                def text_column(index: int, name: str) -> str:
+                    value = row[index]
+                    if not isinstance(value, str):
+                        raise SchedulerHandlerExecutionSqlAuthorityError(
+                            f"colonne SQL {name} mal typée"
+                        )
+                    return value
+
+                candidates.append(
+                    SchedulerHandlerRecoveryCandidate(
+                        launch_transaction_ref=text_column(0, "transaction_ref"),
+                        scheduler_ref=text_column(1, "scheduler_ref"),
+                        command_ref=text_column(2, "command_ref"),
+                        task_ref=text_column(3, "task_ref"),
+                        attempt_ref=text_column(4, "attempt_ref"),
+                        reservation_ref=text_column(5, "reservation_ref"),
+                        provider_ref=text_column(6, "provider_ref"),
+                        execution_boundary=text_column(7, "execution_boundary"),
+                        attempt_number=self._sql_integer(row[8], "attempt_number"),
+                        handler_ref=text_column(9, "handler_ref"),
+                        capability_ref=text_column(10, "capability_ref"),
+                        contract_version=self._sql_integer(row[11], "contract_version"),
+                        started_at=text_column(12, "started_at"),
+                        deadline_at=text_column(13, "deadline_at"),
+                        attempt_state=text_column(14, "attempt_state"),
+                        task_state=text_column(15, "task_state"),
+                        task_state_version=self._sql_integer(row[16], "task_state_version"),
+                        task_digest=text_column(17, "task_digest"),
+                        reservation_status=text_column(18, "reservation_status"),
+                        command_state=text_column(19, "command_state"),
+                        claimed_by=text_column(20, "claimed_by"),
+                    )
+                )
+            self._connection.commit()
+            return tuple(candidates)
+        except SchedulerHandlerExecutionSqlAuthorityError as exc:
+            self._rollback(exc)
+            raise
+        except Exception as exc:  # noqa: BLE001 — lecture DB-API variable.
+            self._rollback(exc)
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                f"inventaire des tentatives orphelines impossible ({type(exc).__name__})"
             ) from None
 
     def commit_outcome(

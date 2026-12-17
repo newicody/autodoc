@@ -412,6 +412,24 @@ class LovePostgreSqlAuthorityComponent(Component):
                 committed_at=self._required_ref(arguments, "committed_at"),
             )
             return {"commit": encode_scheduler_launch_commit(commit)}
+        if operation == "scheduler.handler_execution.recovery.scan":
+            self._require_no_input_blocks(event)
+            if arguments.get("schema") != "missipy.scheduler.handler_execution_recovery_scan.v1":
+                raise ValueError("schéma d'inventaire de récupération non pris en charge")
+            transaction = self.binding.scheduler_handler_execution_transaction
+            if transaction is None:
+                raise RuntimeError("la transaction de clôture Scheduler n'est pas configurée")
+            limit = arguments.get("limit", 100)
+            if isinstance(limit, bool) or not isinstance(limit, int):
+                raise TypeError("limit doit être un entier")
+            candidates = transaction.scan_orphaned_attempts(
+                scheduler_ref=self._required_ref(arguments, "scheduler_ref"),
+                limit=limit,
+            )
+            return {
+                "schema": "missipy.scheduler.handler_execution_recovery_scan.v1",
+                "candidates": [candidate.to_mapping() for candidate in candidates],
+            }
         if operation == "scheduler.handler_execution.commit":
             self._require_no_input_blocks(event)
             if arguments.get("schema") != "missipy.scheduler.handler_execution_commit_request.v2":

@@ -53,6 +53,9 @@ _SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 SCHEDULER_HANDLER_EXECUTION_OUTCOME_SCHEMA = (
     "missipy.scheduler.handler_execution_outcome.v1"
 )
+SCHEDULER_HANDLER_RECOVERY_CANDIDATE_SCHEMA = (
+    "missipy.scheduler.handler_execution_recovery_candidate.v1"
+)
 
 
 class SchedulerHandlerExecutionError(RuntimeError):
@@ -200,6 +203,102 @@ class SchedulerHandlerCloseReceipt:
             raise TypeError("une fermeture réussie ne porte pas d'erreur")
         if not self.closed and not self.error_type:
             raise TypeError("une fermeture échouée exige error_type")
+
+
+
+@dataclass(frozen=True, slots=True)
+class SchedulerHandlerRecoveryCandidate:
+    """Read-only SQL snapshot of one launched attempt still marked RUNNING."""
+
+    launch_transaction_ref: str
+    scheduler_ref: str
+    command_ref: str
+    task_ref: str
+    attempt_ref: str
+    reservation_ref: str
+    provider_ref: str
+    execution_boundary: str
+    attempt_number: int
+    handler_ref: str
+    capability_ref: str
+    contract_version: int
+    started_at: str
+    deadline_at: str
+    attempt_state: str
+    task_state: str
+    task_state_version: int
+    task_digest: str
+    reservation_status: str
+    command_state: str
+    claimed_by: str
+
+    def __post_init__(self) -> None:
+        for name, value, prefix in (
+            ("launch_transaction_ref", self.launch_transaction_ref, "scheduler-launch-transaction:"),
+            ("scheduler_ref", self.scheduler_ref, "scheduler:"),
+            ("command_ref", self.command_ref, "scheduler-command:"),
+            ("task_ref", self.task_ref, "scheduler-task:"),
+            ("attempt_ref", self.attempt_ref, "scheduler-attempt:"),
+            ("reservation_ref", self.reservation_ref, "scheduler-reservation:"),
+            ("handler_ref", self.handler_ref, "handler:"),
+            ("capability_ref", self.capability_ref, "capability:"),
+        ):
+            _require_typed_ref(name, value, prefix)
+        if self.provider_ref:
+            _require_typed_ref("provider_ref", self.provider_ref, "provider:")
+        if self.execution_boundary not in {
+            *(boundary.value for boundary in SchedulerExecutionBoundary),
+            "unknown",
+        }:
+            raise TypeError("execution_boundary de tentative orpheline invalide")
+        for name, value in (
+            ("attempt_number", self.attempt_number),
+            ("contract_version", self.contract_version),
+            ("task_state_version", self.task_state_version),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                raise TypeError(f"{name} doit être un entier strictement positif")
+        _parse_utc("started_at", self.started_at)
+        _parse_utc("deadline_at", self.deadline_at)
+        if self.attempt_state != "running":
+            raise TypeError("un candidat de récupération exige une tentative running")
+        if self.task_state not in {state.value for state in SchedulerTaskState}:
+            raise TypeError("task_state de tentative orpheline invalide")
+        _require_sha256("task_digest", self.task_digest)
+        for name, value in (
+            ("reservation_status", self.reservation_status),
+            ("command_state", self.command_state),
+        ):
+            if not isinstance(value, str):
+                raise TypeError(f"{name} doit être une chaîne")
+        if self.claimed_by:
+            _require_typed_ref("claimed_by", self.claimed_by, "scheduler:")
+
+    def to_mapping(self) -> dict[str, object]:
+        return {
+            "schema": SCHEDULER_HANDLER_RECOVERY_CANDIDATE_SCHEMA,
+            "launch_transaction_ref": self.launch_transaction_ref,
+            "scheduler_ref": self.scheduler_ref,
+            "command_ref": self.command_ref,
+            "task_ref": self.task_ref,
+            "attempt_ref": self.attempt_ref,
+            "reservation_ref": self.reservation_ref,
+            "provider_ref": self.provider_ref,
+            "execution_boundary": self.execution_boundary,
+            "attempt_number": self.attempt_number,
+            "handler_ref": self.handler_ref,
+            "capability_ref": self.capability_ref,
+            "contract_version": self.contract_version,
+            "started_at": self.started_at,
+            "deadline_at": self.deadline_at,
+            "attempt_state": self.attempt_state,
+            "task_state": self.task_state,
+            "task_state_version": self.task_state_version,
+            "task_digest": self.task_digest,
+            "reservation_status": self.reservation_status,
+            "command_state": self.command_state,
+            "claimed_by": self.claimed_by,
+        }
 
 
 @dataclass(frozen=True, slots=True)
@@ -874,6 +973,7 @@ def _bare_digest(value: str) -> str:
 
 __all__ = (
     "SCHEDULER_HANDLER_EXECUTION_OUTCOME_SCHEMA",
+    "SCHEDULER_HANDLER_RECOVERY_CANDIDATE_SCHEMA",
     "SchedulerCancellationSignal",
     "SchedulerHandlerCloseReceipt",
     "SchedulerHandlerCloser",
@@ -883,6 +983,7 @@ __all__ = (
     "SchedulerHandlerExecutionStatus",
     "SchedulerHandlerFailureClassification",
     "SchedulerHandlerFailureClassifier",
+    "SchedulerHandlerRecoveryCandidate",
     "SchedulerHandlerResultProjection",
     "SchedulerHandlerResultProjector",
 )

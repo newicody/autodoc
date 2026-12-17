@@ -33,7 +33,10 @@ from kernel.lifecycle import LifecycleManager
 from kernel.queue import PriorityQueue
 from kernel.registry import Registry
 from kernel.scheduler import Scheduler
-from kernel.scheduler_handler_execution import SchedulerHandlerCloseReceipt
+from kernel.scheduler_handler_execution import (
+    SchedulerHandlerCloseReceipt,
+    SchedulerHandlerRecoveryCandidate,
+)
 from kernel.scheduler_task_model import SchedulerExecutionBoundary
 from runtime.component import ComponentProxy
 
@@ -544,6 +547,135 @@ async def test_artifact_readback_returns_descriptor_and_raw_memfd_block() -> Non
     assert metadata["artifact_data_handle"]["handle_id"] == raw_handle.handle_id
     assert raw_handle.content_schema == descriptor.content_schema_ref
     assert blocks.created[raw_handle.handle_id] == raw
+
+
+
+@pytest.mark.asyncio
+async def test_orphan_scan_client_uses_typed_cellular_contract() -> None:
+    candidate = SchedulerHandlerRecoveryCandidate(
+        launch_transaction_ref="scheduler-launch-transaction:scan",
+        scheduler_ref="scheduler:canonical",
+        command_ref="scheduler-command:scan",
+        task_ref="scheduler-task:scan",
+        attempt_ref="scheduler-attempt:scan",
+        reservation_ref="scheduler-reservation:scan",
+        provider_ref="provider:scan",
+        execution_boundary="local_process",
+        attempt_number=1,
+        handler_ref="handler:scan",
+        capability_ref="capability:scan",
+        contract_version=1,
+        started_at="2026-12-17T10:00:00Z",
+        deadline_at="2026-12-17T10:05:00Z",
+        attempt_state="running",
+        task_state="running",
+        task_state_version=2,
+        task_digest="sha256:" + "a" * 64,
+        reservation_status="active",
+        command_state="running",
+        claimed_by="scheduler:canonical",
+    )
+
+    class _SchedulerCellAccess:
+        async def request_cell(
+            self,
+            destination,
+            payload,
+            *,
+            timeout=5.0,
+            metadata=None,
+        ):
+            self.destination = destination
+            self.payload = payload
+            self.metadata = metadata
+            return {
+                "ok": True,
+                "kind": "postgresql.result",
+                "schema": "missipy.postgresql.result-envelope.v1",
+                "operation": "scheduler.handler_execution.recovery.scan",
+                "result": {
+                    "schema": "missipy.scheduler.handler_execution_recovery_scan.v1",
+                    "candidates": [candidate.to_mapping()],
+                },
+            }
+
+    access = _SchedulerCellAccess()
+    client = PostgreSqlCellClient(access)
+    found = await client.scan_orphaned_attempts(
+        scheduler_ref="scheduler:canonical",
+        limit=4,
+    )
+
+    assert found == (candidate,)
+    assert access.destination == "component:love-postgresql-authority"
+    assert access.payload["operation"] == "scheduler.handler_execution.recovery.scan"
+    assert access.payload["arguments"] == {
+        "schema": "missipy.scheduler.handler_execution_recovery_scan.v1",
+        "scheduler_ref": "scheduler:canonical",
+        "limit": 4,
+    }
+    assert access.metadata["operation"] == "scheduler.handler_execution.recovery.scan"
+
+
+@pytest.mark.asyncio
+async def test_postgresql_component_dispatches_read_only_orphan_scan() -> None:
+    component, blocks, _store = _component()
+    candidate = SchedulerHandlerRecoveryCandidate(
+        launch_transaction_ref="scheduler-launch-transaction:scan",
+        scheduler_ref="scheduler:canonical",
+        command_ref="scheduler-command:scan",
+        task_ref="scheduler-task:scan",
+        attempt_ref="scheduler-attempt:scan",
+        reservation_ref="scheduler-reservation:scan",
+        provider_ref="provider:scan",
+        execution_boundary="local_process",
+        attempt_number=1,
+        handler_ref="handler:scan",
+        capability_ref="capability:scan",
+        contract_version=1,
+        started_at="2026-12-17T10:00:00Z",
+        deadline_at="2026-12-17T10:05:00Z",
+        attempt_state="running",
+        task_state="running",
+        task_state_version=2,
+        task_digest="sha256:" + "a" * 64,
+        reservation_status="active",
+        command_state="running",
+        claimed_by="scheduler:canonical",
+    )
+
+    class _RecoveryTransaction:
+        def scan_orphaned_attempts(self, *, scheduler_ref, limit):
+            assert scheduler_ref == "scheduler:canonical"
+            assert limit == 7
+            return (candidate,)
+
+    component.binding.scheduler_handler_execution_transaction = _RecoveryTransaction()
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:scheduler",
+        dest=component.name,
+        payload={
+            "kind": "postgresql.command",
+            "schema": "missipy.postgresql.command.v1",
+            "operation": "scheduler.handler_execution.recovery.scan",
+            "arguments": {
+                "schema": "missipy.scheduler.handler_execution_recovery_scan.v1",
+                "scheduler_ref": "scheduler:canonical",
+                "limit": 7,
+            },
+        },
+    )
+
+    response = await component.on_cell_message(event)
+
+    result_handle = response.data_handles[0]
+    result = json.loads(blocks.created[result_handle.handle_id])
+    assert result == {
+        "schema": "missipy.scheduler.handler_execution_recovery_scan.v1",
+        "candidates": [candidate.to_mapping()],
+    }
+    assert response.payload["operation"] == "scheduler.handler_execution.recovery.scan"
 
 
 class _CellRequester(Component):

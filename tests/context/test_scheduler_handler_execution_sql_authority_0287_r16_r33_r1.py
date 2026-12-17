@@ -40,7 +40,16 @@ def _execution_fixture(
         );
         CREATE TABLE scheduler_task_attempts (
             attempt_ref TEXT PRIMARY KEY,
+            task_ref TEXT,
+            attempt_number INTEGER,
             state TEXT,
+            handler_ref TEXT,
+            capability_ref TEXT,
+            contract_version INTEGER,
+            provider_ref TEXT,
+            execution_boundary TEXT,
+            started_at TEXT,
+            deadline_at TEXT,
             finished_at TEXT,
             result_ref TEXT,
             failure_ref TEXT
@@ -100,9 +109,25 @@ def _execution_fixture(
             "scheduler-reservation:x",
         ),
     )
+    provider_ref = "provider:sql-test"
     connection.execute(
-        "INSERT INTO scheduler_task_attempts VALUES (?,?,?,?,?)",
-        ("scheduler-attempt:x", "running", "", "", ""),
+        "INSERT INTO scheduler_task_attempts VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (
+            "scheduler-attempt:x",
+            "scheduler-task:x",
+            1,
+            "running",
+            "handler:sql-test",
+            "capability:sql-test",
+            1,
+            provider_ref,
+            execution_boundary.value,
+            "2026-07-19T10:00:00Z",
+            "2026-07-19T10:05:00Z",
+            "",
+            "",
+            "",
+        ),
     )
     connection.execute(
         "INSERT INTO scheduler_tasks VALUES (?,?,?,?,?)",
@@ -192,7 +217,6 @@ def _execution_fixture(
         result=result,
         transition=transition,
     )
-    provider_ref = "provider:sql-test"
     attempt_before = SimpleNamespace(
         attempt_ref="scheduler-attempt:x",
         task_ref="scheduler-task:x",
@@ -524,3 +548,55 @@ def test_failed_rollback_preserves_primary_and_rollback_errors() -> None:
         "commit failed",
         "rollback failed",
     ]
+
+
+def test_orphan_scan_is_read_only_and_excludes_committed_attempts() -> None:
+    connection, transaction, outcome = _execution_fixture(
+        execution_boundary=SchedulerExecutionBoundary.LOCAL_PROCESS,
+    )
+
+    candidates = transaction.scan_orphaned_attempts(
+        scheduler_ref="scheduler:canonical",
+        limit=10,
+    )
+
+    assert len(candidates) == 1
+    candidate = candidates[0]
+    assert candidate.attempt_ref == "scheduler-attempt:x"
+    assert candidate.launch_transaction_ref == "scheduler-launch-transaction:x"
+    assert candidate.provider_ref == "provider:sql-test"
+    assert candidate.execution_boundary == "local_process"
+    assert candidate.attempt_state == "running"
+    assert candidate.task_state == "running"
+    assert candidate.reservation_status == "active"
+    assert candidate.command_state == "running"
+    assert candidate.claimed_by == "scheduler:canonical"
+    assert connection.in_transaction is False
+    assert connection.execute(
+        "SELECT reserved FROM scheduler_resource_inventory"
+    ).fetchone() == (1,)
+
+    transaction.commit_outcome(
+        outcome=cast(Any, outcome),
+        released_at="2026-07-19T10:01:01Z",
+    )
+    assert transaction.scan_orphaned_attempts(
+        scheduler_ref="scheduler:canonical",
+    ) == ()
+    assert connection.execute(
+        "SELECT reserved FROM scheduler_resource_inventory"
+    ).fetchone() == (0,)
+
+
+@pytest.mark.parametrize("limit", [True, 0, 257, "10"])
+def test_orphan_scan_rejects_invalid_or_unbounded_limits(limit: object) -> None:
+    _connection, transaction, _outcome = _execution_fixture()
+
+    with pytest.raises(
+        SchedulerHandlerExecutionSqlAuthorityError,
+        match="limit",
+    ):
+        transaction.scan_orphaned_attempts(
+            scheduler_ref="scheduler:canonical",
+            limit=limit,  # type: ignore[arg-type]
+        )
