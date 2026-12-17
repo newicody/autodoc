@@ -2849,7 +2849,7 @@ Le binding r16-r60 reçoit désormais le Scheduler B depuis le lanceur Love. Cel
 
 **Frontière transactionnelle PostgreSQL vérifiée :** `LovePostgreSqlAuthorityComponent` expose les opérations cellulaires de contexte/CAS, mais pas les commits `SchedulerTaskLaunchTransaction.commit_launch()` et `SchedulerHandlerExecutionTransaction.commit_outcome()`. Le chemin r16-r64 injecte actuellement ces objets synchrones directement depuis la fondation Love au runner r16-r65. Le client PostgreSQL cellulaire existant est asynchrone : le remplacer directement ne respecte pas le contrat synchrone actuel du runner. Il faut donc résoudre cette frontière transactionnelle dans le contrat du composant et le cycle d'exécution, sans exposer la connexion DB-API ni ajouter un transport parallèle. Atomicité, corrélation, timeout/annulation et reprise doivent être testés. Cette découverte confirme que l'injection simple du Scheduler B ne suffirait pas.
 
-### Hiérarchie de composants et budgets hérités — calcul intégré, cgroups v2 encore ouverts
+### Hiérarchie de composants et budgets hérités — calcul intégré, intégration OpenRC ajoutée, validation machine restante
 
 Le socle `ComponentHierarchy` / `Registry.hierarchy` existant porte
 maintenant `ComponentResourceBudget`, avec des parts relatives CPU, mémoire,
@@ -2875,24 +2875,13 @@ Une référence inconnue est rejetée avec `KeyError` avant l'accès à `Registr
 
 Le diagnostic en lecture seule `tools/audit_local_process_cgroup_v2.py` inspecte maintenant une topologie explicite : le processus Scheduler doit être dans `/missipy.autodoc/scheduler`, son parent doit être un domaine vide qui distribue les contrôleurs, et les fichiers `/missipy.autodoc/cgroup.procs` (ancêtre commun requis pour un déplacement entre feuilles) ainsi que `/missipy.autodoc/local-process/cgroup.procs` doivent être accessibles en écriture à l'utilisateur du Scheduler. Les répertoires, `cgroup.subtree_control`, le `cgroup.procs` de la feuille Scheduler et les contrôles de ressources restent non inscriptibles par lui. Le noyau permet les migrations à l'intérieur du sous-arbre délégué, mais interdit de franchir sa frontière ; les plafonds agrégés root-owned du parent doivent donc rester la borne globale, même si un processus change de feuille. Le rapport distingue placement exploitable et présence de valeurs finies pour les quatre contrôleurs, tant au parent qu'à la feuille LocalProcess. Il reste strictement en lecture seule.
 
-**Résultat de l'inspection OpenRC 0.63.3 sur bareaux (17 décembre 2026) :** `openrc-run.sh` appelle `cgroup2_set_limits()` avant les commandes du service, et cette fonction déplace le processus `openrc-run` dans `/sys/fs/cgroup/openrc.autodoc/cgroup.procs` à chaque invocation, y compris au démarrage et à l'arrêt. Ce groupe ne peut donc pas servir de parent délégué vide. De plus, le nettoyage OpenRC utilise `cgroup.kill` sur ce groupe et ses descendants. La topologie retenue pour MissiPy est un arbre cgroup distinct, géré par le service root, frère de `openrc.autodoc` : `/sys/fs/cgroup/missipy.autodoc`, avec deux feuilles `scheduler` et `local-process`. La topologie cible conserve normalement le Scheduler dans sa feuille `scheduler` ; le futur raccordement devra déplacer chaque sous-processus possédé par LocalProcess vers la feuille partagée `local-process` au cours de son lancement et vérifier son appartenance effective. L'arbre indépendant doit être nettoyé explicitement par le service et n'est pas couvert par le nettoyage OpenRC standard.
+**Résultat de l'inspection OpenRC 0.63.3 sur bareaux (17 décembre 2026) :** `openrc-run.sh` place le processus `openrc-run` dans `/sys/fs/cgroup/openrc.autodoc` à chaque invocation ; son nettoyage peut tuer ce groupe et ses descendants. Cette branche OpenRC ne sert donc pas de parent délégué. L'arbre MissiPy reste un frère indépendant : `/sys/fs/cgroup/missipy.autodoc`, avec les feuilles `scheduler` et `local-process`.
 
-**État réel :** le Scheduler de bareaux est encore dans `/openrc.autodoc`. L'arbre `/missipy.autodoc` n'a pas été créé ni activé ; aucune modification système n'a été effectuée. L'audit ne confond plus une frontière de placement disponible avec l'application de quotas.
+**État du dépôt après l'incrément du 17 décembre 2026 :** le script OpenRC crée et prépare l'arbre indépendant, distribue cpu/io/memory/pids aux deux feuilles, délègue seulement les deux fichiers `cgroup.procs` nécessaires, place le wrapper Scheduler dans sa feuille avant le passage à l'identité `eric`, vérifie le placement côté lanceur Python et nettoie explicitement l'arbre MissiPy après arrêt. Le trampoline LocalProcess place et vérifie chaque sous-processus avant son `exec`. L'audit de placement demeure strictement en lecture seule et doit être lancé sous l'identité réelle du Scheduler.
 
-**Les cgroups v2 restent à réaliser et à vérifier.** Les proxies Python sont
-co-localisés dans le processus Scheduler et ne peuvent pas recevoir chacun un
-cgroup indépendant pour leur code. La frontière OS utilisable est le groupe
-des sous-processus possédés par LocalProcess ; son parent hiérarchique unique
-détermine l'enveloppe globale, et les appelants supplémentaires restent une
-ACL distincte. Le premier mécanisme de placement LocalProcess est maintenant
-présent dans le code : un trampoline déplace le processus enfant dans la feuille
-partagée avant l'exécution de la commande, vérifie son appartenance effective
-et fournit un reçu au composant parent. Cette option est explicitement
-configurable dans le builder et le lanceur, mais elle reste inactive tant que
-le service OpenRC ne crée pas l'arbre et ne place pas le Scheduler dans sa
-feuille. Le cycle de vie root-owned, la fermeture après arrêt/redémarrage et
-les limites finies des quatre contrôleurs restent à réaliser. Aucun cgroup par
-tâche, tentative ou PID ne sera créé.
+**Validation machine encore requise :** l'intégration du dépôt n'a pas encore été déployée sur `bareaux` ni exécutée contre le noyau. Il reste à installer la version root-owned du script OpenRC, redémarrer explicitement le service, vérifier le PID Scheduler dans `/missipy.autodoc/scheduler`, lancer l'audit sous `eric`, puis vérifier un vrai sous-processus dans `local-process` et le nettoyage à l'arrêt/redémarrage. Aucune écriture cgroup n'a été faite sur la machine pendant cette tranche.
+
+Les proxies Python restent co-localisés dans le processus Scheduler et ne reçoivent pas de cgroup indépendant. Les sous-processus possédés par LocalProcess sont la frontière OS exploitable ; LocalProcess conserve son parent de placement unique et les autres appelants restent une ACL. Aucun cgroup par tâche, tentative ou PID n'est créé. Les parts héritées restent relatives et aucun quota absolu n'est inventé : `cpu.max`, `memory.max`, `io.max` et `pids.max` restent sans limite configurée jusqu'à définition d'une politique sûre.
 
 Les parts CPU, mémoire, I/O et PID sont relatives : elles ne suffisent pas à
 elles seules à déterminer des valeurs absolues sûres pour tous les fichiers
@@ -3182,3 +3171,14 @@ incrément doit raccorder la préparation/permissions du cgroup parent, le
 démarrage du Scheduler dans `scheduler`, puis le nettoyage root-owned à l'arrêt
 et au redémarrage. Les contrôles de ressources restent non configurés tant
 qu'aucune base absolue sûre n'est validée.
+
+
+### Incrément cgroups v2 — service OpenRC, Scheduler et LocalProcess intégrés au dépôt (17 décembre 2026)
+
+Le service root-owned prépare un arbre dédié `/sys/fs/cgroup/missipy.autodoc`, frère du groupe OpenRC. Il vérifie la disponibilité des quatre contrôleurs et leur délégation à l'arbre, crée un parent domaine vide et ses deux feuilles. Seuls `missipy.autodoc/cgroup.procs` et `missipy.autodoc/local-process/cgroup.procs` sont rendus inscriptibles au groupe Unix du Scheduler ; les répertoires, la feuille Scheduler, `cgroup.subtree_control` et les fichiers de contrôle restent protégés.
+
+Le lancement OpenRC utilise un wrapper root qui déplace son propre PID dans `scheduler` avant d'abandonner les privilèges avec `setpriv`. L'exécution Python conserve le PID et revérifie son appartenance via `/proc/self/cgroup` avant toute initialisation. Le mécanisme LocalProcess existant déplace ensuite chaque trampoline dans `local-process`, attend son reçu de placement et n'exécute la commande allowlistée qu'après vérification. Aucun `preexec_fn` ni gestionnaire de processus supplémentaire n'est introduit.
+
+Le nettoyage OpenRC agit uniquement sur l'arbre réservé, vérifie son propriétaire et l'absence de descendants inconnus, utilise `cgroup.kill` si l'arbre reste peuplé, attend `populated=0`, puis retire les deux feuilles et le parent. Un arbre inattendu ou impossible à vider bloque le nettoyage. Aucun quota absolu n'est configuré et aucun fichier `cpu.max`, `memory.max`, `io.max` ou `pids.max` n'est écrit.
+
+**Clôture de cette tranche de code :** service, lanceur, permissions, cycle de vie et garde-fous sont raccordés dans le dépôt. **Clôture opérationnelle non encore acquise :** il faut déployer le script OpenRC root-owned sur `bareaux`, démarrer le service, exécuter l'audit sous `eric` et vérifier réellement le Scheduler, un enfant LocalProcess et le nettoyage. Les résultats Ruff/pytest de cette tranche doivent également être validés après pull. Cet incrément ne clôt pas le point 5 global ni les étapes 5.2 à 5.5 du plan directeur.
