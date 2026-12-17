@@ -13,8 +13,8 @@ processus, stockage JSON ou file JSONL n'est créé ici.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from inspect import isawaitable
 from dataclasses import dataclass, field
+from inspect import isawaitable
 from types import MappingProxyType
 from typing import Protocol, cast, runtime_checkable
 
