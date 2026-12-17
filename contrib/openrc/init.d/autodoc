@@ -243,8 +243,12 @@ start_pre() {
     # Gentoo's checkpath does not support --parents on all OpenRC versions.
     # mkdir/chown/chmod are executed here as root before dropping privileges.
     mkdir -p "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" "${AUTODOC_STATE_DIR}/logs" || return 1
-    chown "${AUTODOC_USER}:${AUTODOC_GROUP}" "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" "${AUTODOC_STATE_DIR}/logs" || return 1
-    chmod 0750 "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" "${AUTODOC_STATE_DIR}/logs" || return 1
+    # The PID file is a root-controlled stop target; its directory must not
+    # be writable by the unprivileged Scheduler account.
+    chown root:root "${AUTODOC_RUN_DIR}" || return 1
+    chmod 0750 "${AUTODOC_RUN_DIR}" || return 1
+    chown "${AUTODOC_USER}:${AUTODOC_GROUP}" "${AUTODOC_STATE_DIR}/cell-lens" "${AUTODOC_STATE_DIR}/logs" || return 1
+    chmod 0750 "${AUTODOC_STATE_DIR}/cell-lens" "${AUTODOC_STATE_DIR}/logs" || return 1
 
     if ! rc-service "${AUTODOC_POSTGRESQL_SERVICE}" status >/dev/null 2>&1; then
         echo "autodoc: PostgreSQL OpenRC service is not running: ${AUTODOC_POSTGRESQL_SERVICE}" >&2
