@@ -32,6 +32,8 @@ def test_hierarchical_budget_is_calculated_by_the_existing_registry() -> None:
     assert "aucun cgroup par tâche" in rule.lower()
     assert "openrc.autodoc" in rule
     assert "missipy.autodoc" in rule
+    assert "ancêtre commun" in rule
+    assert "delegated_parent_cgroup_procs_not_writable_by_scheduler" in audit
     assert "resource_limits_configured" in audit
     assert "audit_must_run_as_scheduler_user" in audit
     assert "read_only" in audit

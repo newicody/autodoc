@@ -259,7 +259,6 @@ def test_cgroup_audit_refuses_to_verify_permissions_as_root(
     assert "audit_must_run_as_scheduler_user" in report["blockers"]
 
 
-
 def test_cgroup_audit_requires_common_ancestor_migration_access(
     tmp_path: Path,
 ) -> None:
