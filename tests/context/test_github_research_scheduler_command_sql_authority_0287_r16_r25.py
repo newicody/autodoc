@@ -15,7 +15,9 @@ if str(SRC) not in sys.path:
 from context.github_research_scheduler_command_0287 import (
     ResearchExecutionBudget,
     build_typed_github_research_scheduler_command,
+    decode_github_research_scheduler_command,
 )
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from context.github_research_scheduler_command_sql_authority_0287 import (
     DbApiGitHubResearchSchedulerCommandStore,
     GitHubResearchSchedulerCommandSqlAuthorityError,
@@ -170,6 +172,55 @@ def test_round_trip_reconstructs_same_typed_command() -> None:
     assert state.state == "pending"
     assert state.state_version == 1
     assert store.list_pending_command_refs() == (command.command_ref,)
+
+
+def test_typed_command_codec_revalidates_the_complete_digest() -> None:
+    command = _command()
+
+    assert decode_github_research_scheduler_command(command.to_mapping()) == command
+
+    tampered = command.to_mapping()
+    tampered["priority"] = command.priority - 1
+    with pytest.raises(ValueError, match="digest mismatch"):
+        decode_github_research_scheduler_command(tampered)
+
+
+@pytest.mark.asyncio
+async def test_postgresql_cell_client_reads_typed_command_asynchronously() -> None:
+    command = _command()
+
+    class _SchedulerCellAccess:
+        async def request_cell(
+            self,
+            destination,
+            payload,
+            *,
+            timeout=5.0,
+            metadata=None,
+        ):
+            self.destination = destination
+            self.payload = payload
+            self.metadata = metadata
+            return {
+                "ok": True,
+                "kind": "postgresql.result",
+                "schema": "missipy.postgresql.result-envelope.v1",
+                "operation": "scheduler.command.get",
+                "result": {"command": command.to_mapping()},
+            }
+
+    access = _SchedulerCellAccess()
+    client = PostgreSqlCellClient(access)
+    loaded = await client.get_command(command.command_ref)
+
+    assert loaded == command
+    assert access.destination == "component:love-postgresql-authority"
+    assert access.payload["operation"] == "scheduler.command.get"
+    assert access.payload["arguments"] == {
+        "schema": "missipy.scheduler.command_get.v1",
+        "command_ref": command.command_ref,
+    }
+    assert access.metadata["operation"] == "scheduler.command.get"
 
 
 def test_exact_replay_is_idempotent() -> None:
