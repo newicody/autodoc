@@ -3545,50 +3545,64 @@ local ni par le raccord Scheduler ControlProxy actuellement observé. La
 lacune porte donc sur la composition interprocessus
 lease/génération/consommateur, pas sur le câblage memfd local.
 
-Enfin, `send_route_memfd_fds()` et `recv_route_memfd_fds()` valident le lease
-et le pair Unix puis délèguent le transfert SCM_RIGHTS. Ils n'acquièrent ni ne
-libèrent de référence dans `RouteRuntimeManager`. Le
-`RouteGenerationMemfdConsumer` existant gère correctement les duplications
-`MemfdDataBlock` dans le processus où il est instancié, mais aucun raccord
-n'enregistre le consommateur du côté récepteur après réception des descripteurs.
-Un descripteur transmis ne suffit donc pas à empêcher la fermeture prématurée
-de sa génération distante.
+### Incrément — réception SCM_RIGHTS liée à une génération — 17 décembre 2026
 
-Le transport fournit toutefois déjà une primitive suffisante pour raccorder
-cette réception sans nouveau backend : `recv_memfd_fds()` retourne un
-`MemfdFdDelivery` propriétaire de ses `MemfdDataBlock`. Après validation du
-handle de génération contre la table active, le récepteur peut passer
-`delivery.blocks` à `RouteGenerationMemfdConsumer.acquire()`, puis fermer la
-delivery initiale ; le consumer conserve ses propres descripteurs et la
-référence manager. L'acquisition sous le verrou existant refuse une génération
-déjà en drainage ; si elle réussit avant le drainage, sa référence interdit la
-fermeture jusqu'à sa libération. Cela évite toute copie des octets et ne demande
-pas de nouveau transport. Il reste à exposer ce cycle dans le point d'entrée de
-réception réellement utilisé, qui n'a pas encore été identifié dans la
-composition de production.
+Le wrapper de route `route_memfd_binding.py` relie maintenant la réception
+SCM_RIGHTS au cycle de vie génération-aware, sans modifier le transport bas
+niveau ni copier les octets :
 
-**Ordre de raccordement requis, sans nouveau Scheduler, bus, handler,
+- `RouteMemfdBinding` porte la génération attendue, le `RouteRuntimeManager`
+  et l'identité du consommateur. Le handle doit être exactement
+  `<route_id>@gN`.
+- `validate_route_memfd_binding()` vérifie, en plus du lease actif, de son
+  identité, de son TTL et du pair `SO_PEERCRED`, que la table du manager désigne
+  encore cette génération et ce handle comme actifs.
+- `recv_route_memfd_fds()` reçoit les descripteurs, acquiert ensuite
+  `RouteGenerationMemfdConsumer` sous le verrou de génération, puis ferme la
+  livraison temporaire. Le consommateur retourné conserve ses propres
+  duplicatas et sa référence logique jusqu'à `close()`.
+- Si le drainage gagne la course entre la première validation et l'acquisition,
+  l'acquisition est refusée et la livraison reçue est fermée ; aucun descripteur
+  reçu n'est retourné à l'appelant. Une génération ne peut pas être fermée tant
+  que sa référence de consommateur subsiste.
+
+Les tests ciblés ajoutés couvrent l'identité de génération, le refus d'une
+génération en drainage, l'état/TTL du lease, le pair Unix, le maintien d'une
+référence pendant le drainage et la fermeture des FD lorsque le drainage gagne
+la course. Cette intégration concerne le wrapper route-bound ; le transport
+générique `recv_memfd_fds()` continue de retourner son `MemfdFdDelivery`.
+
+**Limite importante : ce raccord reste au niveau du protocole de réception.**
+Le chemin Scheduler installé demeure
+`SCHEDULER_ROUTE_REQUEST` → adaptateur historique → pump historique →
+`ActiveRouteMaterializer` → `RouteLease`. Il ne construit pas encore ce
+`RouteMemfdBinding`, n'appelle pas le handler génération-aware et ne passe pas
+par `RouteRuntimeManager`. Le `RouteLease` persiste toujours un seul lease par
+route ; il ne sait pas encore conserver simultanément le lease de g1 pendant
+que g2 devient actif. La rotation g1→g2 et la réconciliation pump/manager ne
+sont donc pas intégrées au parcours Scheduler/OpenRC. Aucun endpoint/worker
+SCM_RIGHTS n'est raccordé à cette composition non plus.
+
+**Ordre de raccordement restant, sans nouveau Scheduler, bus, handler,
 adaptateur ou manager :**
 
-1. Faire converger le pump existant et l'adaptateur Scheduler vers une seule
-   matérialisation génération-aware, protégée par le verrou déjà fourni ; le
-   pump ne doit jamais recréer une génération ni réinitialiser son ring.
-2. Établir et tester l'identité commune entre `RouteLease.route_handle`,
-   l'état actif de la table de générations et le binding Unix, y compris le
-   rejeu idempotent et la rotation g1→g2 avec l'ancien lease conservé pendant
-   le drainage.
-3. Faire acquérir une référence de génération au consommateur qui reçoit les
-   descripteurs SCM_RIGHTS, puis fermer ses descripteurs avant de libérer cette
-   référence. Une fermeture ou un nettoyage de g1 doit rester refusé tant
-   qu'un consommateur distant est enregistré.
-4. Couvrir le chemin réel `SCHEDULER_ROUTE_REQUEST` de bout en bout :
-   autorisation refusée, transfert autorisé, mauvais pair, lease expiré ou
-   incohérent, rejeu, rotation, consommateur actif pendant le drainage,
-   libération, fermeture et nettoyage.
+1. Faire converger le pump et l'adaptateur Scheduler vers le matérialisateur
+   génération-aware unique, protégé par le verrou déjà fourni. Le pump ne doit
+   plus pouvoir réinitialiser un ring existant avec `replace=True`.
+2. Définir le contrat de lease par génération et son rejeu, afin de conserver
+   les références de g1 pendant l'activation puis le drainage de g2. Le binding
+   Unix vérifie désormais la génération active, mais le stockage historique
+   d'un lease par route n'est pas encore adapté à cette rotation.
+3. Raccorder le wrapper de réception à un véritable point d'entrée/worker si la
+   frontière interprocessus est retenue dans la composition installée ; le
+   cycle acquiert et libère déjà la référence au niveau du helper.
+4. Couvrir le parcours réel `SCHEDULER_ROUTE_REQUEST` de bout en bout :
+   refus d'autorisation, matérialisation, lease, transfert autorisé, mauvais
+   pair, expiration/incohérence, rejeu, rotation, consommateur actif pendant le
+   drainage, libération, fermeture et nettoyage.
 
-Cette inspection est un audit de code et de contrats, pas une validation
-d'exécution. Aucun changement runtime ni résultat Ruff/pytest n'est revendiqué
-par cet incrément documentaire.
+Cet incrément n'est pas une validation d'exécution. Ruff et pytest ne sont pas
+encore exécutés sur la machine `bareaux` ; aucun résultat n'est revendiqué ici.
 
 ### Reliquats bloquants
 
