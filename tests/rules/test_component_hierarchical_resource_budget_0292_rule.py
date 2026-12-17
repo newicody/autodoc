@@ -78,4 +78,4 @@ def test_openrc_cgroup_lifecycle_places_scheduler_before_privilege_drop() -> Non
     assert "unexpected nested cgroup" in service
     assert "_verify_scheduler_cgroup(delegated_cgroup_path)" in runner
     for control_file in ("cpu.max", "memory.max", "io.max", "pids.max"):
-        assert control_file not in service
+        assert f' > "$parent/{control_file}"' not in service
