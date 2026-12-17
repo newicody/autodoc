@@ -3570,10 +3570,12 @@ niveau ni copier les octets :
   encore cette génération et ce handle comme actifs et que son `task_id`
   correspond à celui du lease.
 - `recv_route_memfd_fds()` reçoit les descripteurs, revalide ensuite le
-  lease, le pair Unix et la génération active (la réception peut attendre et le
-  TTL peut expirer entre-temps), puis acquiert
-  `RouteGenerationMemfdConsumer` sous le verrou de génération et ferme la
-  livraison temporaire. Le consommateur retourné conserve ses propres
+  snapshot de lease fourni (notamment son TTL), le pair Unix et la génération
+  relue dans la table du manager. La réception peut attendre et le TTL expirer
+  entre-temps. Il acquiert ensuite `RouteGenerationMemfdConsumer` sous le
+  verrou de génération et ferme la livraison temporaire. Le helper ne recharge
+  pas lui-même `lease.json` : l'appelant doit lui fournir un lease lu depuis
+  ControlFS juste avant l'appel. Le consommateur retourné conserve ses propres
   duplicatas et sa référence logique jusqu'à `close()`.
 - Si la revalidation échoue ou si le drainage gagne la course avant
   l'acquisition, la livraison reçue est fermée et aucun descripteur n'est
