@@ -3569,19 +3569,22 @@ niveau ni copier les octets :
   identité, de son TTL et du pair `SO_PEERCRED`, que la table du manager désigne
   encore cette génération et ce handle comme actifs et que son `task_id`
   correspond à celui du lease.
-- `recv_route_memfd_fds()` reçoit les descripteurs, acquiert ensuite
-  `RouteGenerationMemfdConsumer` sous le verrou de génération, puis ferme la
+- `recv_route_memfd_fds()` reçoit les descripteurs, revalide ensuite le
+  lease, le pair Unix et la génération active (la réception peut attendre et le
+  TTL peut expirer entre-temps), puis acquiert
+  `RouteGenerationMemfdConsumer` sous le verrou de génération et ferme la
   livraison temporaire. Le consommateur retourné conserve ses propres
   duplicatas et sa référence logique jusqu'à `close()`.
-- Si le drainage gagne la course entre la première validation et l'acquisition,
-  l'acquisition est refusée et la livraison reçue est fermée ; aucun descripteur
-  reçu n'est retourné à l'appelant. Une génération ne peut pas être fermée tant
-  que sa référence de consommateur subsiste.
+- Si la revalidation échoue ou si le drainage gagne la course avant
+  l'acquisition, la livraison reçue est fermée et aucun descripteur n'est
+  retourné à l'appelant. Une génération ne peut pas être fermée tant que sa
+  référence de consommateur subsiste.
 
 Les tests ciblés ajoutés couvrent l'identité de génération et de tâche, le
 refus d'une génération en drainage, l'état/TTL du lease, le pair Unix, le
-maintien d'une référence pendant le drainage et la fermeture des FD lorsque le drainage gagne
-la course. Cette intégration concerne le wrapper route-bound ; le transport
+maintien d'une référence pendant le drainage, la fermeture des FD en cas de
+course avec le drainage et la revalidation négative après réception. Cette
+intégration concerne le wrapper route-bound ; le transport
 générique `recv_memfd_fds()` continue de retourner son `MemfdFdDelivery`.
 La règle `tests/rules/test_route_memfd_generation_binding_rule.py` verrouille
 l'identité de génération, l'acquisition/libération de la référence et les cas
