@@ -314,7 +314,7 @@ start() {
     # and Python exec in place, preserving the PID already in scheduler/.
     launch_command='
 set -eu
-printf "%s\\n" "$" > "${AUTODOC_CGROUP_MOUNT_POINT%/}${AUTODOC_CGROUP_PATH}/scheduler/cgroup.procs"
+printf "%s\n" "$" > "${AUTODOC_CGROUP_MOUNT_POINT%/}${AUTODOC_CGROUP_PATH}/scheduler/cgroup.procs"
 exec setpriv --reuid="$AUTODOC_USER" --regid="$AUTODOC_GROUP" --init-groups -- "$AUTODOC_PYTHON" "$AUTODOC_ROOT/tools/run_autonomous_scheduler_openrc_0289.py"
 '
     start-stop-daemon --start --background --make-pidfile --pidfile "$pidfile" \
