@@ -196,6 +196,18 @@ def test_controlproxy_pump_refuses_to_replace_existing_ring_with_new_dimensions(
     )
     route.close()
 
+    runtime_status_before = status_path.read_bytes()
+    active_manifest_path(controlfs_root, route_id).unlink()
+    active_status_path(controlfs_root, route_id).unlink()
+    reused = tick_controlproxy(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+        publish_bus=False,
+    )
+    assert reused.error_count == 0
+    assert reused.materialized_count == 1
+    assert status_path.read_bytes() == runtime_status_before
+
     active_manifest_path(controlfs_root, route_id).unlink()
     active_status_path(controlfs_root, route_id).unlink()
     desired_path = route_manifest_path(controlfs_root, route_id)
