@@ -272,7 +272,9 @@ a été exécuté sur `bareaux` avec
 `AUTODOC_RUN_POSTGRESQL_INTEGRATION=1` et réussit (`1 passed`). Ruff et
 `git diff --check` passent également.
 
-Le test prépare un command claim et une ressource de test, réalise le lancement
+Avant d'ouvrir le binding, le test appelle `install_love_postgresql_schema(settings)` : cette étape exécute la migration additive du schéma de lancement sur les bases déjà installées. L'ouverture normale du binding ne réalise pas de DDL.
+
+Le test prépare ensuite un command claim et une ressource de test, réalise le lancement
 via `SchedulerTaskLaunchPreparationService.apply_async()` et
 `PostgreSqlCellClient`, exécute un handler factice, puis réalise la clôture
 et son rejeu via le même client. Il relit les états SQL de la tâche, de la
