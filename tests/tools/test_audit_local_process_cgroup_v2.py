@@ -327,7 +327,10 @@ def test_cgroup_audit_requires_read_access_to_all_process_lists(
     unreadable = tmp_path / "sys" / "fs" / "cgroup" / relative_path
     original_access = os.access
 
-    def simulate_unreadable_process_list(path: str | os.PathLike[str], mode: int) -> bool:
+    def simulate_unreadable_process_list(
+        path: str | os.PathLike[str],
+        mode: int,
+    ) -> bool:
         if Path(path) == unreadable and mode == os.R_OK:
             return False
         return original_access(path, mode)
