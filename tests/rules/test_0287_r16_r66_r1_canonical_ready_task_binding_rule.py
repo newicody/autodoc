@@ -52,6 +52,15 @@ def test_r16_r66_relit_la_commande_et_l_admission_deja_decidee() -> None:
     assert '"admission_already_decided": True' in source
 
 
+def test_r16_r66_relit_la_commande_via_le_port_de_lecture_asynchrone() -> None:
+    source = _source()
+
+    assert "GitHubResearchSchedulerCommandReader" in source
+    assert "isawaitable(command_result)" in source
+    assert "await command_result" in source
+    assert "GitHubResearchSchedulerCommandStore" not in source
+
+
 def test_r16_r66_valide_structurellement_le_sink_sans_modifier_le_contrat() -> None:
     provider_source = _source()
     runner_source = RUNNER.read_text(encoding="utf-8")
