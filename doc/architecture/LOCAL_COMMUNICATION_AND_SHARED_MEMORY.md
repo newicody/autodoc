@@ -185,18 +185,16 @@ Le handler `ControlProxyRouteRuntimeHandler` actuel reçoit une `RouteDispatchFi
 Ce raccordement doit rester dans la composition process-local déjà existante. Il ne nécessite ni nouveau manager global, ni watcher permanent, ni boucle d'orchestration supplémentaire.
 ## Limites et points à valider avant implémentation
 
-La cible `memfd` est à raccorder ; `AF_UNIX / SOCK_SEQPACKET + SCM_RIGHTS` n'est pas une décision obligatoire pour les échanges internes et reste conditionnel à un besoin de transfert de descripteur entre processus. L'audit et les développements futurs devront vérifier et définir :
+Le transport memfd process-local des messages métier et la duplication des FD par destinataire sont déjà implémentés. Les travaux encore ouverts concernent leur raccordement au cycle de génération des routes : branchement de `RouteGenerationMemfdConsumer` aux véritables points d'entrée/sortie Scheduler, liaison du bail à une génération précise, drainage/révocation puis nettoyage. Les primitives `SCM_RIGHTS`/`SO_PEERCRED` existent et sont testées ; elles ne forment pas encore un transport interprocessus de bout en bout, faute d'endpoint/worker dans la composition actuelle. Leur intégration reste conditionnée à une frontière de processus identifiée.
 
-- l'existence effective du transport dans le runtime installé et son raccordement aux composants ;
-- les contrats de messages et de métadonnées des buffers ;
-- les règles de propriété, durée de vie, partage et révocation des descripteurs ;
-- la synchronisation entre producteur et consommateur ;
-- les limites de taille, quotas et pression mémoire ;
-- le nettoyage en cas d'échec, de timeout ou de terminaison d'un processus ;
-- les contrôles d'accès, l'isolation et l'audit des ouvertures/fermetures ;
-- l'intégration avec les interfaces de réponse des composants et les points d'entrée/sortie du Scheduler.
+Les validations restantes portent donc sur :
+- le raccord du consommateur memfd de génération à la composition existante ;
+- la propriété, la durée de vie et la révocation des FD lors du drainage ;
+- la synchronisation producteur/consommateur et le nettoyage après échec, timeout ou arrêt ;
+- les limites, quotas, pression mémoire et contrôles d'accès ;
+- des tests de composition démontrant ouverture, utilisation, drainage, fermeture, reprise et nettoyage.
 
-Aucune collecte omnisciente, aucun nouveau manager de communication, aucun bus parallèle et aucune autorité d'orchestration supplémentaire ne doivent être introduits pour réaliser ce mécanisme.
+Aucun gestionnaire global, socket anticipé, bus parallèle ou orchestrateur supplémentaire ne doit être introduit pour achever ce raccordement.
 
 
 ## Règle de stockage local et de transmission
