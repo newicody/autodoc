@@ -155,6 +155,19 @@ descriptor count, handle metadata, memfd type, size and seals, then owns the
 received descriptors through a `MemfdFdDelivery` that must be closed
 explicitly. The producer retains its original descriptors.
 
+For ControlProxy route-bound transfers, `runtime.route_memfd_binding` wraps
+this generic receive path. Its binding identifies the expected
+`route_id@generation`, lease and Unix peer; it checks that the same generation
+is still active in `RouteRuntimeManager`. The route-bound
+`recv_route_memfd_fds()` then acquires a `RouteGenerationMemfdConsumer`,
+closes the temporary delivery descriptors and returns the consumer-owned
+duplicates together with the generation reference. A generation entering
+drainage between validation and acquisition causes the receive to fail closed
+and close the received descriptors. This is a helper-level contract only: no
+SCM_RIGHTS endpoint/worker is yet wired into the installed Scheduler/OpenRC
+composition, and the historical Scheduler route handshake still uses its
+separate legacy materializer and route lease.
+
 This is an inter-process descriptor handoff primitive, not a second EventBus.
 It does not yet wire external processes into Scheduler registration, inbox
 delivery, lifecycle management, or crash recovery.
