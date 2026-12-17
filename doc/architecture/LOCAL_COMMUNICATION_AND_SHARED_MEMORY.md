@@ -113,7 +113,7 @@ demande de route déjà autorisée par Scheduler
   → acquisition / activation du RouteLease
 ```
 
-Le retrait logique suit les transitions de bail et de génération, puis le nettoyage des fichiers d'une génération fermée. Le pump courant ne traite pas les actions 'update' et 'delete' : il les reporte explicitement au chemin de génération/drain/cleanup.
+Le retrait logique suit les transitions de bail et de génération, puis le nettoyage des fichiers d'une génération fermée. Le pump courant ne traite pas les actions 'update' et 'delete' : il les reporte explicitement au chemin de génération/drain/cleanup. Sur l'action 'create', il ne remplace plus un ring existant : le chemin de réutilisation contrôle les dimensions du fichier mmap et refuse une incompatibilité sans réinitialiser son contenu.
 
 ### Écarts à ne pas masquer
 
@@ -122,7 +122,7 @@ Les éléments suivants ne sont pas démontrés comme achevés dans le runtime c
 1. 'RouteProxyReconciler' n'est pas un daemon passif qui surveille ControlFS ; il ne fait qu'un plan à la demande.
 2. Le pump matérialise des routes manquantes, mais ne réalise pas le cycle complet d'update/delete.
 3. Les transitions 'RouteLease' écrivent un état JSON ; elles ne prouvent pas à elles seules que tous les accès concurrents sont bloqués ou révoqués au niveau du transport.
-4. Le chemin Scheduler/ControlProxy historique utilise 'ActiveRouteMaterializer', tandis que 'RouteRuntimeManager' expose le cycle plus récent par générations. Leur raccordement complet dans une seule composition runtime doit être vérifié ; leur coexistence dans le dépôt ne prouve pas qu'ils forment déjà un seul parcours.
+4. Le chemin Scheduler/ControlProxy historique utilise 'ActiveRouteMaterializer', tandis que 'RouteRuntimeManager' expose le cycle plus récent par générations. Le pump historique est désormais fail-closed sur le remplacement : il demande une réutilisation non destructive et refuse les dimensions du ring incompatibles. Cette protection ne lui fait toujours pas consulter la table des générations et ne réalise pas la rotation. Leur raccordement complet dans une seule composition runtime doit être vérifié ; leur coexistence dans le dépôt ne prouve pas qu'ils forment déjà un seul parcours.
 5. Le transport mmap présent est un prototype de fichiers à slots fixes. Le module 'mmap_fixed_slot_route' le décrit comme file-backed et single-process, sans garantie de sûreté interprocessus.
 6. Le chemin memfd local des messages métier est raccordé : `ComponentProxyBase.emit_event()` passe par Scheduler → PolicyEngine → PriorityQueue → Dispatcher → EventBus ; `ComponentProxyBase.request_cell()` et `Scheduler.request_cell()` passent par PolicyEngine puis EventBus directement. Chaque destinataire local reçoit son propre descripteur. Pour les transferts de route, `runtime.route_memfd_binding.recv_route_memfd_fds()` instancie maintenant `RouteGenerationMemfdConsumer` : il valide le lease, le pair Unix et la génération active, acquiert une référence puis ferme les descripteurs temporaires reçus. Ce raccord existe au niveau du helper, mais aucun endpoint/worker de la composition Scheduler/OpenRC ne l'appelle encore. Le transport mmap reste un prototype distinct.
 
