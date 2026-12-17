@@ -268,6 +268,63 @@ Scheduler
 
 Les échanges doivent rendre identifiables le destinataire, l'interface utilisée, l'état de transmission, le résultat, les erreurs, les délais et les possibilités de reprise. Dans le processus local, EventBus transporte les messages cellulaires courts adressés ou diffusés et les événements observables ; il ne remplace pas le Scheduler pour les décisions d'exécution. Les échanges entre processus et le transfert éventuel de descripteurs `memfd` doivent être raccordés au mécanisme IPC réellement requis par la composition. `AF_UNIX / SOCK_SEQPACKET` et `SCM_RIGHTS` restent conditionnels à un besoin explicite, et ne sont pas imposés à tous les échanges. Les espaces `memfd` servent de buffers de données et de points d'entrée/sortie ; les modules dédiés gèrent leur création, attachement, détachement, libération et contrôle des accès (« vannes »). ControlProxy et les modules de routes gèrent l'état désiré, la matérialisation, les leases et le cycle de vie des routes déjà autorisées ; ils ne constituent pas une autorité de décision ni un canal de communication général. Aucun canal gRPC général n'est prévu.
 
+### Décision verrouillée pour la clôture du point 05 — 17 décembre 2026
+
+L'indépendance fonctionnelle d'un mécanisme ou d'un composant ne signifie pas
+qu'il faut supprimer son interface cellulaire. La frontière est fixée ainsi :
+
+- `PolicyEngine` est une décision pure d'autorisation : aucune dépendance à
+  EventBus ou memfd, aucune inbox, aucun FD.
+- `PriorityQueue` est une primitive interne sans abonnement EventBus. Elle
+  conserve néanmoins les duplicatas memfd admis jusqu'à
+  `get_with_data()` ; elle est découplée du bus, pas du transport local des FD.
+- `Dispatcher` est un mécanisme interne de remise, pas une cellule ni un
+  destinataire. Il utilise l'EventBus canonique et transmet les blocs admis.
+- `Scheduler` reste l'autorité unique. `Scheduler.emit()` suit
+  PolicyEngine → PriorityQueue → Dispatcher → EventBus. Les requêtes de service
+  `ComponentProxyBase.request_cell()` et `Scheduler.request_cell()` vérifient
+  PolicyEngine puis publient directement par EventBus, sans queue ni
+  Dispatcher ; elles ne constituent pas une seconde admission de tâche.
+- OpenRC, cgroups v2, les processus OS et les services externes restent à leur
+  frontière système. VisPy lit les journaux/projections et ne devient pas un
+  destinataire cellulaire. Le bridge Cell Lens observe passivement EventBus ;
+  il ne reçoit pas les blocs memfd comme une cellule.
+- KernelTelemetry et LinuxHardwareCollector conservent et actualisent leurs
+  observations localement sans publication spontanée ; leurs sélections sont
+  consultables sur demande. Ils restent des composants cellulaires. 
+  LocalProcess possède ses sous-processus, timeouts, annulations et nettoyages ;
+  son interface d'appel reste cellulaire, mais la vie du groupe de processus
+  n'est pas pilotée par EventBus. Le service peut avoir plusieurs appelants
+  autorisés ; son parent hiérarchique unique conserve le placement et
+  l'enveloppe de ressources partagée, sans cgroup distinct par appelant.
+- Le chemin proxy des messages métier `CELL_MESSAGE` transporte une enveloppe
+  JSON memfd ; les blocs binaires restent séparés et référencés par DataHandle.
+  Les notifications compactes `CellState` adressées uniquement à
+  `observer:cell-lens` sont l'exception d'observation sans FD. L'accès direct
+  aux blocs binaires reste une capacité opt-in du composant, pas une exigence
+  universelle du contrat `Component`.
+
+L'audit du code confirme le transfert local memfd : EventBus duplique les FD
+pour chaque destinataire ; PriorityQueue conserve les blocs admis ;
+ComponentProxyBase acquiert et libère les références selon leur propriété.
+Les tests existants couvrent notamment les pièces jointes de la file, la
+rétention du proxy, les requêtes/réponses dans les deux sens et le nettoyage
+des références. Les primitives SCM_RIGHTS/SO_PEERCRED existent, mais leur
+raccordement à un endpoint/worker interprocessus et au cycle de génération
+des routes n'est pas achevé.
+
+**Portée de la clôture :** la séparation des responsabilités et le transport
+cellulaire memfd process-local sont verrouillés. Cela ne clôt pas à lui seul
+l'étape 05 entière : le raccord Scheduler/ControlProxy/RouteRuntimeManager,
+la liaison bail↔génération, le drainage/révocation et le traitement complet
+des mises à jour/suppressions de routes restent des critères de clôture
+runtime distincts. Aucune nouvelle queue, aucun bus, aucun PolicyEngine,
+aucun proxy ni manager supplémentaire ne doit être ajouté pour les achever.
+
+Références : [Noyau et Scheduler](architecture/KERNEL_AND_SCHEDULER.md),
+[Transport cellulaire](architecture/CELLULAR_MESSAGE_TRANSPORT.md) et
+[Communication locale et espaces mémoire](architecture/LOCAL_COMMUNICATION_AND_SHARED_MEMORY.md).
+
 
 
 Le dépôt contient déjà une chaîne historique de préparation des routes : état désiré ControlFS, tick explicite ControlProxyPump, matérialisation mmap, statut actif, leases et cycle de génération (`candidate → active → draining → closed → cleanup`). Cette base n'est pas encore un transport `memfd / SCM_RIGHTS`. Le reconciler RouteProxy reste un plan dry-run, le pump reporte les suppressions/mises à jour, et le démarrage OpenRC du processus Python principal ne démontre pas le raccordement de cette chaîne au Dispatcher/Scheduler (OpenRC ne supervise pas les composants). L'étape doit donc réutiliser ces modules, choisir un cycle de génération canonique et achever leur raccordement avant de considérer les ouvertures/fermetures comme opérationnelles. L'audit de composition montre que la fondation OpenRC construit un Dispatcher vide, que le bundle installé ne l'expose pas comme port et que le service n'enregistre pas `ControlProxySchedulerRouteRequestHandler`. Le handler du `RouteRuntimeManager` et le handshake historique restent deux chemins distincts ; ils ne sont pas raccordés en un parcours unique. Le raccordement doit enregistrer le handler dans le Dispatcher canonique, construire un seul manager de routes, puis faire déléguer le handler existant au cycle de générations et prouver le drainage/révocation avant nettoyage. Attention : `RouteRuntimeManager` ne pilote actuellement pas `RouteLease`, tandis que l'ancien handshake crée un bail rattaché à l'ancien statut actif. Le bail devra être rattaché à une génération précise avant de fusionner ces chemins ; le `lease.json` indexé uniquement par route ne prouve pas la libération des consommateurs d'une génération donnée. Voir [Communication locale et espaces mémoire partagés](architecture/LOCAL_COMMUNICATION_AND_SHARED_MEMORY.md).
