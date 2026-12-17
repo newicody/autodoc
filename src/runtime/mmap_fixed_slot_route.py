@@ -205,7 +205,40 @@ def create_mmap_route_from_decision(
                 raise MmapFixedSlotRouteError(
                     "existing route dimensions do not match materialization decision"
                 )
-            route.write_status(extra={"materialized_from": decision.to_mapping()})
+            if not status_path.is_file():
+                raise MmapFixedSlotRouteError(
+                    "existing route is missing its materialization status"
+                )
+            existing_status = json.loads(status_path.read_text(encoding="utf-8"))
+            if (
+                not isinstance(existing_status, dict)
+                or existing_status.get("schema") != STATUS_SCHEMA
+                or existing_status.get("route_handle") != decision.route_handle
+            ):
+                raise MmapFixedSlotRouteError(
+                    "existing route status does not match materialization identity"
+                )
+            existing_decision = existing_status.get("materialized_from")
+            if not isinstance(existing_decision, dict):
+                raise MmapFixedSlotRouteError(
+                    "existing route has no materialization decision"
+                )
+            identity_fields = (
+                "task_id",
+                "zone",
+                "slot_size",
+                "slot_count",
+                "max_frame_bytes",
+                "notify",
+                "overflow_policy",
+            )
+            if any(
+                existing_decision.get(field_name) != getattr(decision, field_name)
+                for field_name in identity_fields
+            ):
+                raise MmapFixedSlotRouteError(
+                    "existing route identity does not match materialization decision"
+                )
         except BaseException:
             route.close()
             raise
