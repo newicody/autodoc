@@ -4,7 +4,6 @@ import os
 import sys
 from pathlib import Path, PurePosixPath
 
-
 _PLACEMENT_READY = b"\x01"
 
 
