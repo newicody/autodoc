@@ -481,7 +481,7 @@ class RouteRuntimeManager:
             "lease_state": "closed" if route_generation_lease_path(
                 self.controlfs_root, route_id, generation
             ).exists() else None,
-            "cleanup": cleanup.to_mapping(),
+            "cleanup": dict(cleanup.payload),
         }
 
     def _ensure_generation_lease_draining(
