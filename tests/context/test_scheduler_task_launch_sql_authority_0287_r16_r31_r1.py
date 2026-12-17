@@ -9,7 +9,10 @@ from typing import cast
 import pytest
 
 from context.scheduler_task_launch_sql_authority_0287 import (
+    MAX_SCHEDULER_ADMISSION_INVENTORY_ITEMS,
+    SCHEDULER_TASK_ADMISSION_SQL_SNAPSHOT_SCHEMA,
     DbApiSchedulerTaskLaunchTransaction,
+    SchedulerTaskAdmissionSqlSnapshot,
     SchedulerTaskLaunchSqlAuthorityError,
     _Connection,
 )
@@ -526,3 +529,159 @@ def test_source_has_no_json_dispatcher_or_handler_execution() -> None:
         "asyncio.create_task",
     ):
         assert forbidden not in source
+
+
+def test_admission_sql_snapshot_reads_claimed_budget_and_resource_inventory() -> None:
+    connection, transaction = _database()
+
+    snapshot = transaction.load_task_admission_inputs(
+        command_ref="scheduler-command:research-54",
+        scheduler_ref="scheduler:canonical",
+    )
+
+    assert snapshot.schema == SCHEDULER_TASK_ADMISSION_SQL_SNAPSHOT_SCHEMA
+    assert snapshot.command_ref == "scheduler-command:research-54"
+    assert snapshot.scheduler_ref == "scheduler:canonical"
+    assert snapshot.max_scheduler_steps == 16
+    assert snapshot.consumed_scheduler_steps == 0
+    assert snapshot.max_specialist_visits == 2
+    assert snapshot.consumed_specialist_visits == 0
+    assert snapshot.max_wall_time_seconds == 1800.0
+    assert snapshot.started_at == NOW
+    assert snapshot.budget_ref.startswith("scheduler-command-budget:")
+    assert tuple(
+        (item.resource_ref, item.capacity, item.reserved)
+        for item in snapshot.resource_inventory
+    ) == (
+        ("resource:cpu-slot", 2, 0),
+        ("resource:postgres-connection", 2, 0),
+    )
+    assert connection.execute(
+        "SELECT COUNT(*) FROM scheduler_command_budget_states"
+    ).fetchone() == (0,)
+    assert connection.execute(
+        "SELECT COUNT(*) FROM scheduler_resource_reservations"
+    ).fetchone() == (0,)
+
+
+def test_admission_sql_snapshot_reuses_committed_consumption_and_inventory() -> None:
+    _connection, transaction = _database()
+    _apply(transaction)
+
+    snapshot = transaction.load_task_admission_inputs(
+        command_ref="scheduler-command:research-54",
+        scheduler_ref="scheduler:canonical",
+    )
+
+    assert snapshot.budget_ref == "scheduler-command-budget:research-54"
+    assert snapshot.consumed_scheduler_steps == 1
+    assert snapshot.consumed_specialist_visits == 1
+    assert snapshot.started_at == APPLIED_AT
+    assert {
+        item.resource_ref: (item.capacity, item.reserved)
+        for item in snapshot.resource_inventory
+    } == {
+        "resource:cpu-slot": (2, 1),
+        "resource:postgres-connection": (2, 1),
+    }
+
+
+def test_admission_sql_snapshot_rejects_another_scheduler_claim() -> None:
+    _connection, transaction = _database(claimed_by="scheduler:other")
+
+    with pytest.raises(
+        SchedulerTaskLaunchSqlAuthorityError,
+        match="not claimed by the requesting Scheduler",
+    ):
+        transaction.load_task_admission_inputs(
+            command_ref="scheduler-command:research-54",
+            scheduler_ref="scheduler:canonical",
+        )
+
+
+def test_admission_sql_snapshot_treats_zero_specialist_visit_budget_as_valid() -> None:
+    connection, transaction = _database()
+    connection.execute(
+        "UPDATE scheduler_command_execution_budgets "
+        "SET max_specialist_visits = 0 "
+        "WHERE command_ref = ?",
+        ("scheduler-command:research-54",),
+    )
+    connection.commit()
+
+    snapshot = transaction.load_task_admission_inputs(
+        command_ref="scheduler-command:research-54",
+        scheduler_ref="scheduler:canonical",
+    )
+
+    assert snapshot.max_specialist_visits == 0
+    assert snapshot.consumed_specialist_visits == 0
+
+
+def test_admission_sql_snapshot_rejects_malformed_inventory_rows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _connection, transaction = _database()
+    original_fetchall = transaction._fetchall
+
+    def malformed_inventory(
+        sql: str,
+        parameters: Sequence[object],
+    ) -> tuple[Sequence[object], ...]:
+        rows = original_fetchall(sql, parameters)
+        if "FROM scheduler_resource_inventory" in sql:
+            return (("resource:cpu-slot", "2", 0),)
+        return rows
+
+    monkeypatch.setattr(transaction, "_fetchall", malformed_inventory)
+
+    with pytest.raises(
+        SchedulerTaskLaunchSqlAuthorityError,
+        match="ligne SQL mal formée pour Scheduler resource inventory",
+    ):
+        transaction.load_task_admission_inputs(
+            command_ref="scheduler-command:research-54",
+            scheduler_ref="scheduler:canonical",
+        )
+
+
+def test_admission_sql_snapshot_wire_mapping_roundtrips_exactly() -> None:
+    _connection, transaction = _database()
+
+    snapshot = transaction.load_task_admission_inputs(
+        command_ref="scheduler-command:research-54",
+        scheduler_ref="scheduler:canonical",
+    )
+
+    assert SchedulerTaskAdmissionSqlSnapshot.from_mapping(
+        snapshot.to_mapping()
+    ) == snapshot
+
+
+def test_admission_sql_snapshot_refuses_inventory_over_bound() -> None:
+    inventory = tuple(
+        SchedulerResourceInventoryItem(
+            resource_ref=f"resource:item-{index:03d}",
+            capacity=1,
+            reserved=0,
+        )
+        for index in range(MAX_SCHEDULER_ADMISSION_INVENTORY_ITEMS + 1)
+    )
+
+    with pytest.raises(
+        SchedulerTaskLaunchSqlAuthorityError,
+        match="exceeds its read bound",
+    ):
+        SchedulerTaskAdmissionSqlSnapshot(
+            schema=SCHEDULER_TASK_ADMISSION_SQL_SNAPSHOT_SCHEMA,
+            command_ref="scheduler-command:research-54",
+            scheduler_ref="scheduler:canonical",
+            budget_ref="scheduler-command-budget:research-54",
+            max_scheduler_steps=16,
+            consumed_scheduler_steps=0,
+            max_specialist_visits=0,
+            consumed_specialist_visits=0,
+            max_wall_time_seconds=1800.0,
+            started_at=NOW,
+            resource_inventory=inventory,
+        )

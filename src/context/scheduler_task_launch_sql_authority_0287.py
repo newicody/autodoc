@@ -11,11 +11,15 @@ connection already owned by the local PostgreSQL authority binding.
 
 from __future__ import annotations
 
+import hashlib
+import math
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Protocol
 
 from kernel.scheduler_handler_catalog import SchedulerHandlerBinding
 from kernel.scheduler_task_admission import (
+    SchedulerResourceInventoryItem,
     SchedulerResourceReservation,
     SchedulerTaskAdmissionDecision,
     SchedulerTaskAdmissionPlan,
@@ -40,6 +44,184 @@ DEFAULT_SCHEDULER_TASK_LAUNCH_AUTHORITY_REF = (
 
 class SchedulerTaskLaunchSqlAuthorityError(RuntimeError):
     """Raised when a launch transaction cannot fail closed atomically."""
+
+
+SCHEDULER_TASK_ADMISSION_SQL_SNAPSHOT_SCHEMA = (
+    "missipy.scheduler.task_admission_sql_snapshot.v1"
+)
+MAX_SCHEDULER_ADMISSION_INVENTORY_ITEMS = 256
+
+
+@dataclass(frozen=True, slots=True)
+class SchedulerTaskAdmissionSqlSnapshot:
+    """Read-only SQL facts needed to construct one admission candidate."""
+
+    schema: str
+    command_ref: str
+    scheduler_ref: str
+    budget_ref: str
+    max_scheduler_steps: int
+    consumed_scheduler_steps: int
+    max_specialist_visits: int
+    consumed_specialist_visits: int
+    max_wall_time_seconds: float
+    started_at: str
+    resource_inventory: tuple[SchedulerResourceInventoryItem, ...]
+
+    def __post_init__(self) -> None:
+        if self.schema != SCHEDULER_TASK_ADMISSION_SQL_SNAPSHOT_SCHEMA:
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "unsupported Scheduler admission SQL snapshot schema"
+            )
+        for name, value in (
+            ("command_ref", self.command_ref),
+            ("scheduler_ref", self.scheduler_ref),
+            ("budget_ref", self.budget_ref),
+        ):
+            if not isinstance(value, str) or not value.strip():
+                raise SchedulerTaskLaunchSqlAuthorityError(
+                    f"{name} must be a non-empty string"
+                )
+        if not self.command_ref.startswith("scheduler-command:"):
+            raise SchedulerTaskLaunchSqlAuthorityError("command_ref is invalid")
+        if not self.scheduler_ref.startswith("scheduler:"):
+            raise SchedulerTaskLaunchSqlAuthorityError("scheduler_ref is invalid")
+        if not self.budget_ref.startswith("scheduler-command-budget:"):
+            raise SchedulerTaskLaunchSqlAuthorityError("budget_ref is invalid")
+        if (
+            isinstance(self.max_scheduler_steps, bool)
+            or not isinstance(self.max_scheduler_steps, int)
+            or self.max_scheduler_steps < 1
+        ):
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "max_scheduler_steps must be a positive integer"
+            )
+        if (
+            isinstance(self.max_specialist_visits, bool)
+            or not isinstance(self.max_specialist_visits, int)
+            or self.max_specialist_visits < 0
+        ):
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "max_specialist_visits must be a non-negative integer"
+            )
+        for name, value in (
+            ("consumed_scheduler_steps", self.consumed_scheduler_steps),
+            ("consumed_specialist_visits", self.consumed_specialist_visits),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise SchedulerTaskLaunchSqlAuthorityError(
+                    f"{name} must be a non-negative integer"
+                )
+        if self.consumed_scheduler_steps > self.max_scheduler_steps:
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "scheduler step consumption exceeds its command budget"
+            )
+        if self.consumed_specialist_visits > self.max_specialist_visits:
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "specialist visit consumption exceeds its command budget"
+            )
+        if (
+            isinstance(self.max_wall_time_seconds, bool)
+            or not isinstance(self.max_wall_time_seconds, (int, float))
+            or not math.isfinite(float(self.max_wall_time_seconds))
+            or self.max_wall_time_seconds <= 0
+        ):
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "max_wall_time_seconds must be finite and positive"
+            )
+        if not isinstance(self.started_at, str) or not self.started_at.strip():
+            raise SchedulerTaskLaunchSqlAuthorityError("started_at is required")
+        try:
+            inventory = tuple(self.resource_inventory)
+        except TypeError as exc:
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "resource_inventory must be a sequence"
+            ) from exc
+        if len(inventory) > MAX_SCHEDULER_ADMISSION_INVENTORY_ITEMS:
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "Scheduler resource inventory exceeds its read bound"
+            )
+        if any(
+            not isinstance(item, SchedulerResourceInventoryItem)
+            for item in inventory
+        ):
+            raise TypeError(
+                "resource_inventory must contain SchedulerResourceInventoryItem values"
+            )
+        if len({item.resource_ref for item in inventory}) != len(inventory):
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "resource inventory contains duplicate resource references"
+            )
+        object.__setattr__(
+            self,
+            "resource_inventory",
+            tuple(sorted(inventory, key=lambda item: item.resource_ref)),
+        )
+
+    @classmethod
+    def from_mapping(cls, value: object) -> SchedulerTaskAdmissionSqlSnapshot:
+        if not isinstance(value, dict):
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "Scheduler admission SQL snapshot must be an object"
+            )
+        raw_inventory = value.get("resource_inventory")
+        if not isinstance(raw_inventory, list):
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "resource_inventory must be a list"
+            )
+        inventory: list[SchedulerResourceInventoryItem] = []
+        for raw in raw_inventory:
+            if not isinstance(raw, dict):
+                raise SchedulerTaskLaunchSqlAuthorityError(
+                    "resource inventory entry must be an object"
+                )
+            try:
+                inventory.append(
+                    SchedulerResourceInventoryItem(
+                        resource_ref=raw["resource_ref"],
+                        capacity=raw["capacity"],
+                        reserved=raw["reserved"],
+                    )
+                )
+            except (KeyError, TypeError, ValueError) as exc:
+                raise SchedulerTaskLaunchSqlAuthorityError(
+                    "resource inventory entry is malformed"
+                ) from exc
+        return cls(
+            schema=value.get("schema"),
+            command_ref=value.get("command_ref"),
+            scheduler_ref=value.get("scheduler_ref"),
+            budget_ref=value.get("budget_ref"),
+            max_scheduler_steps=value.get("max_scheduler_steps"),
+            consumed_scheduler_steps=value.get("consumed_scheduler_steps"),
+            max_specialist_visits=value.get("max_specialist_visits"),
+            consumed_specialist_visits=value.get("consumed_specialist_visits"),
+            max_wall_time_seconds=value.get("max_wall_time_seconds"),
+            started_at=value.get("started_at"),
+            resource_inventory=tuple(inventory),
+        )
+
+    def to_mapping(self) -> dict[str, object]:
+        return {
+            "schema": self.schema,
+            "command_ref": self.command_ref,
+            "scheduler_ref": self.scheduler_ref,
+            "budget_ref": self.budget_ref,
+            "max_scheduler_steps": self.max_scheduler_steps,
+            "consumed_scheduler_steps": self.consumed_scheduler_steps,
+            "max_specialist_visits": self.max_specialist_visits,
+            "consumed_specialist_visits": self.consumed_specialist_visits,
+            "max_wall_time_seconds": float(self.max_wall_time_seconds),
+            "started_at": self.started_at,
+            "resource_inventory": [
+                {
+                    "resource_ref": item.resource_ref,
+                    "capacity": item.capacity,
+                    "reserved": item.reserved,
+                }
+                for item in self.resource_inventory
+            ],
+        }
 
 
 def _require_sql_row(
@@ -338,6 +520,198 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                 "ALTER TABLE scheduler_task_attempts "
                 "ADD COLUMN execution_boundary TEXT NOT NULL DEFAULT 'unknown'"
             )
+
+    def load_task_admission_inputs(
+        self,
+        *,
+        command_ref: str,
+        scheduler_ref: str,
+    ) -> SchedulerTaskAdmissionSqlSnapshot:
+        """Read command budgets and inventory without applying any mutation."""
+
+        if not isinstance(command_ref, str) or not command_ref.startswith(
+            "scheduler-command:"
+        ):
+            raise SchedulerTaskLaunchSqlAuthorityError("command_ref is invalid")
+        if not isinstance(scheduler_ref, str) or not scheduler_ref.startswith(
+            "scheduler:"
+        ):
+            raise SchedulerTaskLaunchSqlAuthorityError("scheduler_ref is invalid")
+        try:
+            state = self._fetchone(
+                "SELECT state, claimed_by, claimed_at, started_at "
+                "FROM scheduler_command_states WHERE command_ref = "
+                f"{self._placeholder}",
+                (command_ref,),
+            )
+            if state is None:
+                raise SchedulerTaskLaunchSqlAuthorityError(
+                    "Scheduler command state is missing"
+                )
+            state = _require_sql_row(
+                state,
+                expected_length=4,
+                source="Scheduler command admission state",
+            )
+            state_name = _sql_text(
+                state, 0, source="Scheduler command admission state", column="state"
+            )
+            claimed_by = _sql_text(
+                state,
+                1,
+                source="Scheduler command admission state",
+                column="claimed_by",
+            )
+            claimed_at = _sql_text(
+                state,
+                2,
+                source="Scheduler command admission state",
+                column="claimed_at",
+            )
+            started_at = _sql_text(
+                state,
+                3,
+                source="Scheduler command admission state",
+                column="started_at",
+            )
+            if state_name not in {"claimed", "running"} or claimed_by != scheduler_ref:
+                raise SchedulerTaskLaunchSqlAuthorityError(
+                    "command is not claimed by the requesting Scheduler"
+                )
+            effective_started_at = started_at or claimed_at
+            if not effective_started_at:
+                raise SchedulerTaskLaunchSqlAuthorityError(
+                    "command has no durable claim/start timestamp"
+                )
+
+            budget = self._fetchone(
+                "SELECT max_scheduler_steps, max_specialist_visits, max_wall_time_s "
+                "FROM scheduler_command_execution_budgets WHERE command_ref = "
+                f"{self._placeholder}",
+                (command_ref,),
+            )
+            if budget is None:
+                raise SchedulerTaskLaunchSqlAuthorityError(
+                    "command execution budget is missing"
+                )
+            budget = _require_sql_row(
+                budget,
+                expected_length=3,
+                source="Scheduler command execution budget",
+            )
+            max_steps = _sql_integer(
+                budget, 0, source="Scheduler command execution budget",
+                column="max_scheduler_steps",
+            )
+            max_visits = _sql_integer(
+                budget, 1, source="Scheduler command execution budget",
+                column="max_specialist_visits",
+            )
+            max_wall_time = budget[2]
+            if (
+                isinstance(max_wall_time, bool)
+                or not isinstance(max_wall_time, (int, float))
+                or not math.isfinite(float(max_wall_time))
+                or max_wall_time <= 0
+            ):
+                raise SchedulerTaskLaunchSqlAuthorityError(
+                    "max_wall_time_s is malformed in SQL"
+                )
+
+            budget_state = self._fetchone(
+                "SELECT budget_ref, consumed_scheduler_steps, "
+                "consumed_specialist_visits FROM scheduler_command_budget_states "
+                "WHERE command_ref = " + self._placeholder,
+                (command_ref,),
+            )
+            if budget_state is None:
+                budget_ref = "scheduler-command-budget:" + hashlib.sha256(
+                    command_ref.encode("utf-8")
+                ).hexdigest()[:24]
+                consumed_steps = 0
+                consumed_visits = 0
+            else:
+                budget_state = _require_sql_row(
+                    budget_state,
+                    expected_length=3,
+                    source="Scheduler command budget state",
+                )
+                budget_ref = _sql_text(
+                    budget_state, 0, source="Scheduler command budget state",
+                    column="budget_ref",
+                )
+                consumed_steps = _sql_integer(
+                    budget_state, 1, source="Scheduler command budget state",
+                    column="consumed_scheduler_steps",
+                )
+                consumed_visits = _sql_integer(
+                    budget_state, 2, source="Scheduler command budget state",
+                    column="consumed_specialist_visits",
+                )
+
+            inventory_rows = self._fetchall(
+                "SELECT resource_ref, capacity, reserved "
+                "FROM scheduler_resource_inventory ORDER BY resource_ref LIMIT "
+                f"{MAX_SCHEDULER_ADMISSION_INVENTORY_ITEMS + 1}",
+                (),
+            )
+            if len(inventory_rows) > MAX_SCHEDULER_ADMISSION_INVENTORY_ITEMS:
+                raise SchedulerTaskLaunchSqlAuthorityError(
+                    "Scheduler resource inventory exceeds its read bound"
+                )
+            inventory: list[SchedulerResourceInventoryItem] = []
+            for row in inventory_rows:
+                row = _require_sql_row(
+                    row,
+                    expected_length=3,
+                    source="Scheduler resource inventory",
+                )
+                try:
+                    inventory.append(
+                        SchedulerResourceInventoryItem(
+                            resource_ref=_sql_text(
+                                row, 0, source="Scheduler resource inventory",
+                                column="resource_ref",
+                            ),
+                            capacity=_sql_integer(
+                                row, 1, source="Scheduler resource inventory",
+                                column="capacity",
+                            ),
+                            reserved=_sql_integer(
+                                row, 2, source="Scheduler resource inventory",
+                                column="reserved",
+                            ),
+                        )
+                    )
+                except (TypeError, ValueError) as exc:
+                    raise SchedulerTaskLaunchSqlAuthorityError(
+                        "Scheduler resource inventory is malformed"
+                    ) from exc
+
+            snapshot = SchedulerTaskAdmissionSqlSnapshot(
+                schema=SCHEDULER_TASK_ADMISSION_SQL_SNAPSHOT_SCHEMA,
+                command_ref=command_ref,
+                scheduler_ref=scheduler_ref,
+                budget_ref=budget_ref,
+                max_scheduler_steps=max_steps,
+                consumed_scheduler_steps=consumed_steps,
+                max_specialist_visits=max_visits,
+                consumed_specialist_visits=consumed_visits,
+                max_wall_time_seconds=float(max_wall_time),
+                started_at=effective_started_at,
+                resource_inventory=tuple(inventory),
+            )
+            self._connection.commit()
+            return snapshot
+        except SchedulerTaskLaunchSqlAuthorityError:
+            self._rollback_quietly()
+            raise
+        except Exception as exc:  # noqa: BLE001 - sanitize DB-API read failures.
+            self._rollback_quietly()
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "reading Scheduler admission SQL inputs failed "
+                f"({type(exc).__name__})"
+            ) from None
 
     def put_resource_inventory_item(
         self,
@@ -1181,6 +1555,18 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         finally:
             cursor.close()
 
+    def _fetchall(
+        self,
+        sql: str,
+        parameters: Sequence[object],
+    ) -> tuple[Sequence[object], ...]:
+        cursor = self._connection.cursor()
+        try:
+            cursor.execute(sql, parameters)
+            return tuple(cursor.fetchall())
+        finally:
+            cursor.close()
+
     def _fetchone(
         self,
         sql: str,
@@ -1202,7 +1588,9 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
 
 __all__ = (
     "DEFAULT_SCHEDULER_TASK_LAUNCH_AUTHORITY_REF",
+    "SCHEDULER_TASK_ADMISSION_SQL_SNAPSHOT_SCHEMA",
     "SCHEDULER_TASK_LAUNCH_SQL_AUTHORITY_VERSION",
+    "SchedulerTaskAdmissionSqlSnapshot",
     "DbApiSchedulerTaskLaunchTransaction",
     "SchedulerTaskLaunchSqlAuthorityError",
 )

@@ -15,6 +15,9 @@ from context.github_research_scheduler_command_0287 import (
     GitHubResearchSchedulerCommand,
     decode_github_research_scheduler_command,
 )
+from context.scheduler_task_launch_sql_authority_0287 import (
+    SchedulerTaskAdmissionSqlSnapshot,
+)
 from contracts.data_handle import DataHandle
 from contracts.event import Event
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
@@ -382,6 +385,26 @@ class PostgreSqlCellClient:
             },
         )
         return decode_scheduler_snapshot(result.get("snapshot"))
+
+    async def load_task_admission_inputs(
+        self,
+        *,
+        command_ref: str,
+        scheduler_ref: str,
+    ) -> SchedulerTaskAdmissionSqlSnapshot:
+        """Read command-owned budget and resource inventory via the SQL component."""
+
+        result = await self.execute(
+            "scheduler.task.admission.inputs.read",
+            {
+                "schema": "missipy.scheduler.task_admission_inputs_read.v1",
+                "command_ref": command_ref,
+                "scheduler_ref": scheduler_ref,
+            },
+        )
+        return SchedulerTaskAdmissionSqlSnapshot.from_mapping(
+            result.get("snapshot")
+        )
 
     async def commit_launch(
         self,

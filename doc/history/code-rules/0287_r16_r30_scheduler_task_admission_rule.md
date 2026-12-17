@@ -20,3 +20,17 @@
    frontières externes telles que GitHub.
 10. EventBus, PassiveSupervisor et VisPy observent les décisions sans les
     influencer.
+
+
+11. Le snapshot SQL `SchedulerTaskAdmissionSqlSnapshot` est une lecture
+    descriptive des budgets de commande déjà persistés et de l'inventaire réel.
+    Elle exige une commande claimée par le Scheduler demandeur, borne
+    l'inventaire à 256 ressources et ne crée ni budget, ni réservation, ni
+    candidate, ni plan.
+12. Le snapshot SQL ne résout pas les politiques timeout/retry/équité ni les
+    exigences d'un profil de ressources. Ces valeurs doivent provenir d'un
+    contrat ou d'une configuration explicitement autorisée ; aucune fixture de
+    test ni valeur par défaut implicite ne peut devenir une politique runtime.
+13. La lecture se fait via le composant PostgreSQL existant sur
+    `CELL_MESSAGE`. Elle ne transmet jamais la connexion DB-API au Scheduler
+    et n'ajoute ni table candidate/plan, ni store, ni connexion SQL.

@@ -3369,12 +3369,28 @@ canonique choisit une tâche READY par le graphe, puis délègue au runner ; il 
 construit pas de candidat et n'appelle pas `SchedulerTaskAdmissionPlanner`.
 Le reader r16-r66 ne fait que relire une admission déjà décidée.
 
-Les sources présentes ne suffisent pas à assembler honnêtement ce candidat :
+**Incrément — photographie SQL des entrées d'admission READY :**
+le composant PostgreSQL existant expose maintenant
+`scheduler.task.admission.inputs.read` sur `CELL_MESSAGE`, via
+`PostgreSqlCellClient.load_task_admission_inputs()`. Le contrat immuable
+`SchedulerTaskAdmissionSqlSnapshot` relit, pour une commande claimée par le
+Scheduler demandeur, les plafonds d'étapes/visites/durée, leur consommation
+persistée, l'horodatage de claim/démarrage et l'inventaire réel
+`scheduler_resource_inventory` (maximum 256 entrées). La lecture est
+descriptive : elle ne crée aucun état de budget ni réservation et n'applique
+aucune admission. Elle réutilise la connexion et le composant PostgreSQL
+existants, sans nouvelle table ni connexion. Les tests ajoutés couvrent la
+lecture avant/après lancement, le contrôle du propriétaire Scheduler, le
+budget zéro visite, le bornage et le transport cellulaire ; leur validation
+locale reste à exécuter après pull.
+
+Cette photographie ferme le manque de lecture du budget global et de capacité
+réelle, mais **ne suffit pas à construire le candidat**. Les sources présentes
+ne suffisent toujours pas à assembler honnêtement ce candidat :
 
 - La tâche SQL fournit `max_attempts`, `initial_priority`, `created_at` et
-  son état ; le budget de commande fournit les plafonds d'étapes/visites et la
-  durée globale. La durée/limite propre à une tentative n'est pas résolue depuis
-  le handler.
+  son état ; la photographie SQL fournit les plafonds/consommations globales.
+  La durée/limite propre à une tentative n'est pas résolue depuis le handler.
 - Les dix handlers Love déclarent des références `timeout-policy:`,
   `retry-policy:` et `resource-profile:` dans `HandlerExecutionPolicy`,
   mais ce descripteur ne contient pas les valeurs de timeout, de backoff ou
@@ -3394,12 +3410,14 @@ politique qui n'a jamais été autorisée. La règle r16-r30 exige au contraire 
 profil résolu depuis le descripteur du handler et des politiques explicites,
 sans registre global implicite.
 
-La prochaine tranche doit donc définir la source autoritative de ces valeurs
-dans les contrats/descripteurs existants ou dans la configuration Scheduler
-déjà prévue, puis construire et appliquer le plan dans le cycle canonique
-existant. Elle ne doit ni ajouter un registre de profils parallèle, ni créer
-une table candidate/plan artificielle, ni déduire les ressources de la charge
-physique seule.
+La prochaine tranche doit donc définir la source autoritative des valeurs
+timeout/retry/équité et des exigences de profil dans les contrats/descripteurs
+existants ou dans la configuration Scheduler déjà prévue, puis construire le
+candidat et appeler le planner dans le cycle canonique existant. La photographie
+SQL devient une entrée de ce fournisseur, pas une décision. Elle ne doit ni
+ajouter un registre de profils parallèle, ni créer une table candidate/plan
+artificielle, ni déduire les ressources de la charge physique seule, ni utiliser
+les valeurs fixtures des tests comme valeurs runtime.
 
 **Frontières effectivement déclarées par les dix handlers Love :** elles sont
 toutes `in_process` (les deux handlers spécialistes précisent explicitement

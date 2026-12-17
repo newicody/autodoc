@@ -38,6 +38,33 @@ de données rapide. Cette unité n’ajoute aucune file JSON ou JSONL.
 - ordre stable entre tâches de même priorité ;
 - motifs typés `admitted`, `deferred` et `rejected`.
 
+## Première photographie des autorités SQL — 17 décembre 2026
+
+Le composant PostgreSQL existant expose maintenant l'opération cellulaire
+`scheduler.task.admission.inputs.read`, consommée par
+`PostgreSqlCellClient.load_task_admission_inputs()`. Elle retourne un
+`SchedulerTaskAdmissionSqlSnapshot` immuable contenant :
+
+- les plafonds SQL de la commande (étapes, visites de spécialistes et durée) ;
+- la consommation déjà persistée et la référence de budget ;
+- l'horodatage durable de claim/démarrage ;
+- la photographie triée de l'inventaire de ressources
+  (`resource_ref`, `capacity`, `reserved`), bornée à 256 entrées.
+
+La lecture exige que la commande soit `claimed` ou `running` et que
+`claimed_by` corresponde au Scheduler demandeur. Elle est read-only : aucun
+état de budget, inventaire, réservation ou plan n'est modifié. Les réservations
+réelles restent vérifiées atomiquement au commit du lancement.
+
+**Cette photographie ne constitue pas encore une admission.** Elle ne fournit
+pas les valeurs des politiques timeout/retry/fairness ni les besoins détaillés
+des profils de ressources. Le cycle READY ne peut pas fabriquer ces valeurs
+depuis de simples références `timeout-policy:`, `retry-policy:` ou
+`resource-profile:`. Les contrats/descripteurs ou la configuration déjà
+autorisée doivent devenir leur source explicite avant de construire le
+`SchedulerTaskAdmissionCandidate` et d'appeler le planner dans le cycle
+Scheduler canonique.
+
 ## Exclusions
 
 Le planificateur ne démarre pas le Scheduler, ne modifie pas `Scheduler.run()`,

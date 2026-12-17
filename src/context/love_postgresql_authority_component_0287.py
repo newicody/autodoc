@@ -397,6 +397,23 @@ class LovePostgreSqlAuthorityComponent(Component):
                 cause_ref=self._required_ref(arguments, "cause_ref"),
             )
             return {"snapshot": encode_scheduler_snapshot(updated)}
+        if operation == "scheduler.task.admission.inputs.read":
+            self._require_no_input_blocks(event)
+            if (
+                arguments.get("schema")
+                != "missipy.scheduler.task_admission_inputs_read.v1"
+            ):
+                raise ValueError(
+                    "schéma de lecture des entrées d'admission non pris en charge"
+                )
+            transaction = self.binding.scheduler_task_launch_transaction
+            if transaction is None:
+                raise RuntimeError("la transaction de lancement Scheduler n'est pas configurée")
+            snapshot = transaction.load_task_admission_inputs(
+                command_ref=self._required_ref(arguments, "command_ref"),
+                scheduler_ref=self._required_ref(arguments, "scheduler_ref"),
+            )
+            return {"snapshot": snapshot.to_mapping()}
         if operation == "scheduler.task.launch.commit":
             self._require_no_input_blocks(event)
             if arguments.get("schema") != "missipy.scheduler.task_launch_commit_request.v1":

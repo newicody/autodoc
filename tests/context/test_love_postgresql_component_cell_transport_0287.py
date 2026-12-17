@@ -24,6 +24,10 @@ from context.postgresql_cell_client_0287 import (
     decode_scheduler_handler_close_receipt,
     encode_scheduler_handler_close_receipt,
 )
+from context.scheduler_task_launch_sql_authority_0287 import (
+    SCHEDULER_TASK_ADMISSION_SQL_SNAPSHOT_SCHEMA,
+    SchedulerTaskAdmissionSqlSnapshot,
+)
 from contracts.component import Component
 from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
 from contracts.event import CellMessageResponse, Event, EventType
@@ -37,6 +41,7 @@ from kernel.scheduler_handler_execution import (
     SchedulerHandlerCloseReceipt,
     SchedulerHandlerRecoveryCandidate,
 )
+from kernel.scheduler_task_admission import SchedulerResourceInventoryItem
 from kernel.scheduler_task_model import SchedulerExecutionBoundary
 from runtime.component import ComponentProxy
 
@@ -803,3 +808,105 @@ async def test_postgresql_artifact_roundtrip_through_real_component_proxies() ->
         await scheduler.shutdown()
         await scheduler_task
         bus.close()
+
+
+def _admission_snapshot() -> SchedulerTaskAdmissionSqlSnapshot:
+    return SchedulerTaskAdmissionSqlSnapshot(
+        schema=SCHEDULER_TASK_ADMISSION_SQL_SNAPSHOT_SCHEMA,
+        command_ref="scheduler-command:admission-cell",
+        scheduler_ref="scheduler:canonical",
+        budget_ref="scheduler-command-budget:admission-cell",
+        max_scheduler_steps=16,
+        consumed_scheduler_steps=3,
+        max_specialist_visits=4,
+        consumed_specialist_visits=1,
+        max_wall_time_seconds=1800.0,
+        started_at="2026-12-17T18:00:00Z",
+        resource_inventory=(
+            SchedulerResourceInventoryItem(
+                resource_ref="resource:cpu-slot",
+                capacity=8,
+                reserved=3,
+            ),
+        ),
+    )
+
+
+@pytest.mark.asyncio
+async def test_postgresql_component_dispatches_read_only_admission_inputs() -> None:
+    component, blocks, _store = _component()
+    expected = _admission_snapshot()
+
+    class _LaunchTransaction:
+        def load_task_admission_inputs(self, *, command_ref, scheduler_ref):
+            assert command_ref == expected.command_ref
+            assert scheduler_ref == expected.scheduler_ref
+            return expected
+
+    component._binding.scheduler_task_launch_transaction = _LaunchTransaction()
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:scheduler",
+        dest=component.name,
+        payload={
+            "kind": "postgresql.command",
+            "schema": "missipy.postgresql.command.v1",
+            "operation": "scheduler.task.admission.inputs.read",
+            "arguments": {
+                "schema": "missipy.scheduler.task_admission_inputs_read.v1",
+                "command_ref": expected.command_ref,
+                "scheduler_ref": expected.scheduler_ref,
+            },
+        },
+    )
+
+    response = await component.on_cell_message(event)
+
+    result_handle = response.data_handles[0]
+    result = json.loads(blocks.created[result_handle.handle_id])
+    assert response.payload["operation"] == "scheduler.task.admission.inputs.read"
+    assert result == {"snapshot": expected.to_mapping()}
+
+
+@pytest.mark.asyncio
+async def test_postgresql_cell_client_reads_admission_inputs_through_scheduler_cell(
+) -> None:
+    expected = _admission_snapshot()
+
+    class _SchedulerCellAccess:
+        async def request_cell(
+            self,
+            destination,
+            payload,
+            *,
+            timeout=5.0,
+            metadata=None,
+        ):
+            self.destination = destination
+            self.payload = payload
+            self.metadata = metadata
+            return {
+                "ok": True,
+                "kind": "postgresql.result",
+                "schema": "missipy.postgresql.result-envelope.v1",
+                "operation": "scheduler.task.admission.inputs.read",
+                "result": {"snapshot": expected.to_mapping()},
+            }
+
+    access = _SchedulerCellAccess()
+    client = PostgreSqlCellClient(access)
+
+    snapshot = await client.load_task_admission_inputs(
+        command_ref=expected.command_ref,
+        scheduler_ref=expected.scheduler_ref,
+    )
+
+    assert snapshot == expected
+    assert access.destination == "component:love-postgresql-authority"
+    assert access.payload["operation"] == "scheduler.task.admission.inputs.read"
+    assert access.payload["arguments"] == {
+        "schema": "missipy.scheduler.task_admission_inputs_read.v1",
+        "command_ref": expected.command_ref,
+        "scheduler_ref": expected.scheduler_ref,
+    }
+    assert access.metadata["service"] == "postgresql"
