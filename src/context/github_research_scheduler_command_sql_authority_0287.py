@@ -286,7 +286,13 @@ class DbApiGitHubResearchSchedulerCommandStore(
             )
         existing = self._load_command(command.command_ref)
         if existing is not None:
-            return self._replay_or_collision(existing, command)
+            try:
+                replay = self._replay_or_collision(existing, command)
+                self._commit_if_needed()
+                return replay
+            except Exception:
+                self._rollback_if_possible()
+                raise
 
         try:
             self._insert_command_graph(command)
