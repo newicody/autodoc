@@ -2959,6 +2959,28 @@ handler n'est autorisé. Il faut une unité spécifique pour définir sous
 l'autorité du Scheduler l'expiration/récupération transactionnelle d'une
 tentative orpheline, avec réservation, budget, versionnement et tests de crash.
 
+**Incrément de reçu provider durable — clôture PostgreSQL (17 décembre 2026) :**
+le contrat de commit terminal transporte maintenant le reçu typé complet de
+`SchedulerHandlerCloseReceipt`. La transaction PostgreSQL conserve ses champs
+dans `scheduler_handler_execution_closure_receipts`, dans la même transaction
+que le résultat/échec/interruption, l'état de tentative et le commit Scheduler.
+Le reçu lie provider, frontière, tentative, exécution, référence/digest de preuve
+et détail de l'échec. Le digest du commit lie ces champs ; un rejeu relit et
+compare le reçu complet avant de retourner le commit initial. Un reçu manquant
+sur une ancienne transaction ne vaut jamais preuve et bloque le rejeu sans
+mutation. Une fermeture non confirmée conserve le résultat terminal tout en
+gardant la réservation active.
+
+Le contrat cellulaire évolue vers
+`missipy.scheduler.handler_execution_commit_request.v2` ; le client encode le
+reçu et le composant PostgreSQL le décode avant l'appel SQL. Les tests unitaires
+et le test live PostgreSQL sont étendus au readback du reçu, y compris au cas
+d'une frontière `local_process`. **Validation de cette évolution à exécuter
+après pull :** Ruff, tests SQL unitaires, tests du client/composant cellulaire
+et test live PostgreSQL sur `bareaux`. Cette évolution ne réalise pas encore
+la réconciliation d'un provider après crash, ni la récupération d'une tentative
+`RUNNING` orpheline.
+
 La description détaillée est
 doc/history/architecture/GITHUB_RESEARCH_LOVE_POSTGRESQL_CELLULAR_SCHEDULER_TRANSACTIONS_0287_R16_R68.md ;
 la règle est
