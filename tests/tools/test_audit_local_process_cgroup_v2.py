@@ -18,7 +18,7 @@ def _fake_cgroup_tree(tmp_path: Path, *, processes: str = "") -> tuple[Path, Pat
         "0::/autodoc\n", encoding="utf-8"
     )
     (proc_root / "self" / "mountinfo").write_text(
-        "29 23 0:26 / /sys/fs/cgroup rw,nosuid,nodev,noexec,relatime "
+        f"29 23 0:26 / {cgroup_root} rw,nosuid,nodev,noexec,relatime "
         "- cgroup2 cgroup rw\n",
         encoding="utf-8",
     )
