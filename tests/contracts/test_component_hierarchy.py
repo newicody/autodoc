@@ -6,6 +6,7 @@ from contracts.component_hierarchy import (
     ComponentHierarchy,
     ComponentHierarchyContractError,
     ComponentPlacement,
+    ComponentResourceBudget,
 )
 
 
@@ -155,3 +156,78 @@ def test_component_hierarchy_does_not_invent_task_or_process_placements() -> Non
         "component:git-exchange",
         "component:local-process",
     }
+
+
+def test_component_resource_budget_multiplies_parent_and_child_shares() -> None:
+    hierarchy = ComponentHierarchy((
+        _placement(
+            "component:missipy-parent",
+            resource_budget=ComponentResourceBudget(
+                cpu_share=0.5,
+                memory_share=0.5,
+                io_share=0.5,
+                pids_share=0.5,
+            ),
+        ),
+        _placement(
+            "component:local-process",
+            parent_component_ref="component:missipy-parent",
+            resource_budget=ComponentResourceBudget(
+                cpu_share=0.1,
+                memory_share=0.2,
+                io_share=0.25,
+                pids_share=0.5,
+            ),
+        ),
+    ))
+
+    effective = hierarchy.effective_resource_budget_for(
+        "component:local-process"
+    )
+    assert effective.cpu_share == pytest.approx(0.05)
+    assert effective.memory_share == pytest.approx(0.1)
+    assert effective.io_share == pytest.approx(0.125)
+    assert effective.pids_share == pytest.approx(0.25)
+
+
+def test_component_resource_budget_defaults_to_full_inherited_share() -> None:
+    hierarchy = ComponentHierarchy((
+        _placement("component:root"),
+        _placement("component:child", parent_component_ref="component:root"),
+    ))
+
+    assert hierarchy.effective_resource_budget_for(
+        "component:child"
+    ) == ComponentResourceBudget()
+
+
+@pytest.mark.parametrize(
+    "budget",
+    [
+        {"cpu_share": 0.0},
+        {"memory_share": -0.1},
+        {"io_share": 1.01},
+        {"pids_share": float("nan")},
+        {"cpu_share": float("inf")},
+        {"memory_share": True},
+    ],
+)
+def test_component_resource_budget_rejects_invalid_shares(
+    budget: dict[str, object],
+) -> None:
+    with pytest.raises(ComponentHierarchyContractError, match="finite share"):
+        ComponentResourceBudget(**budget)
+
+
+def test_component_resource_budget_round_trips_with_component_placement() -> None:
+    placement = _placement(
+        "component:resource-bound",
+        resource_budget=ComponentResourceBudget(
+            cpu_share=0.5,
+            memory_share=0.25,
+            io_share=0.75,
+            pids_share=0.4,
+        ),
+    )
+
+    assert ComponentPlacement.from_mapping(placement.to_mapping()) == placement

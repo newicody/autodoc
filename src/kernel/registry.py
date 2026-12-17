@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from contracts.component_hierarchy import (
     ComponentHierarchy,
     ComponentPlacement,
+    ComponentResourceBudget,
 )
 
 if TYPE_CHECKING:
@@ -30,11 +31,17 @@ class Registry:
         *,
         parent_component_ref: str | None = None,
         inherited_attributes: tuple[str, ...] = (),
+        resource_budget: ComponentResourceBudget | None = None,
     ) -> None:
         placement = ComponentPlacement(
             component_ref=name,
             parent_component_ref=parent_component_ref,
             inherited_attributes=inherited_attributes,
+            resource_budget=(
+                resource_budget
+                if resource_budget is not None
+                else ComponentResourceBudget()
+            ),
         )
         candidate = {
             **self._placements,

@@ -1,0 +1,24 @@
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CONTRACT = ROOT / "src/contracts/component_hierarchy.py"
+REGISTRY = ROOT / "src/kernel/registry.py"
+ARCHITECTURE = ROOT / "doc/architecture/KERNEL_AND_SCHEDULER.md"
+RULE = ROOT / "doc/history/code-rules/0292_component_hierarchical_resource_budget_rule.md"
+
+
+def test_hierarchical_budget_is_calculated_by_the_existing_registry() -> None:
+    contract = CONTRACT.read_text(encoding="utf-8")
+    registry = REGISTRY.read_text(encoding="utf-8")
+    architecture = ARCHITECTURE.read_text(encoding="utf-8")
+    rule = RULE.read_text(encoding="utf-8")
+
+    assert "class ComponentResourceBudget" in contract
+    assert "effective_resource_budget_for" in contract
+    assert "resource_budget" in registry
+    assert "cpu_share" in contract
+    assert "memory_share" in contract
+    assert "io_share" in contract
+    assert "pids_share" in contract
+    assert "cpu.max" in architecture
+    assert "aucun cgroup par tâche" in rule.lower()

@@ -1,0 +1,11 @@
+# Règle 0292 — Budgets relatifs hérités par la hiérarchie des composants
+
+1. La hiérarchie est celle de `ComponentHierarchy` et `Registry.hierarchy`; ne pas créer un second registre ou un gestionnaire de hiérarchie.
+2. Chaque `ComponentPlacement` porte des parts relatives CPU, mémoire, I/O et PID dans l'intervalle strict (0, 1]. Une part absente vaut 1.0.
+3. Le budget effectif d'un composant est le produit des parts de tous ses ancêtres depuis la racine MissiPy jusqu'au composant. Un enfant ne peut donc jamais dépasser son plafond hérité.
+4. Le contrat calcule des parts effectives relatives à la référence ; il ne prétend pas appliquer des quotas système.
+5. Les proxies Python co-localisés dans le PID Scheduler ne reçoivent pas de cgroup indépendant. Le placement cgroup actuel doit viser une vraie frontière de processus, notamment les sous-processus dont LocalProcess possède le cycle de vie.
+6. LocalProcess a un unique parent de placement. Les appelants supplémentaires sont une ACL ; leurs restrictions plus fortes appartiennent à l'admission/allocation Scheduler, sans quotas OS indépendants non démontrés.
+7. L'application cgroups v2 exige contrôleurs délégués, permissions, écriture/lecture des fichiers cpu.max, memory.max, io.max et pids.max, ainsi que vérification de l'appartenance effective du processus.
+8. Aucun cgroup par tâche, tentative ou PID n'est créé. La télémétrie et les budgets calculés ne sont jamais présentés comme une preuve de limitation effective.
+9. Les tests doivent couvrir les parts valides, le rejet des valeurs invalides, le calcul multi-niveau, le round-trip et l'intégration au registre canonique.

@@ -118,42 +118,44 @@ sont décrits dans
 
 ## Hiérarchie des composants et propagation des ressources
 
-La régulation cgroups v2 est attachée aux composants, et non aux tâches,
-tentatives ou processus descendants. Plusieurs objets composants co-localisés
-dans le processus Scheduler ne peuvent pas recevoir des quotas indépendants
-pour leur propre code Python. Un composant sans processus propre peut porter
-un groupe parent contenant les groupes de ses composants enfants et les
-processus qu'ils exécutent. Les processus externes possédés par un composant
-sont placés dans son enveloppe cgroup ; isoler la consommation de son propre
-code exige une frontière OS de processus réelle. La composition Scheduler B
-actuelle enregistre les proxies dans un registre plat et ne matérialise pas
-encore cette hiérarchie. Le binding/lancement des processus concernés devra
-être adapté sans introduire un Scheduler ou un gestionnaire parallèle.
+La topologie canonique existe déjà dans `ComponentHierarchy` et dans
+`Registry.hierarchy`. Chaque proxy enregistré possède au plus un parent
+hiérarchique ; les enfants et les ancêtres sont validés contre les références
+réellement présentes au registre. `ComponentPlacement` porte désormais un
+`ComponentResourceBudget` avec des parts relatives CPU, mémoire, I/O et PID.
+Le Scheduler peut calculer le plafond effectif par multiplication de chaque
+part depuis la racine MissiPy jusqu'au composant demandé. Exemple vérifié :
+parent à 50 % et enfant à 10 % du budget du parent donnent 5 % de la référence.
 
-Un composant parent transmet ses contraintes à tous ses descendants. Un
-composant enfant peut disposer de son propre rattachement cgroup sous celui du
-parent, avec un budget calculé sur le budget effectif hérité. Ainsi, un parent
-à 50 % borne toute sa descendance à 50 % au plus ; un enfant recevant 10 % du
-budget effectif de ce parent reçoit 5 % de la capacité de référence.
+Ce calcul est une règle de budget, **pas encore une limitation OS appliquée**.
+Les parts ne prouvent ni l'existence d'un contrôleur cgroups v2 délégué, ni le
+droit d'écrire ses fichiers, ni le placement d'un processus. Aucun proxy Python
+co-localisé dans le processus Scheduler ne peut recevoir un cgroup indépendant
+pour son propre code : déplacer le PID déplacerait le Scheduler entier. Les
+frontières OS effectives nécessitent un processus distinct.
 
-Les composants enfants peuvent partager explicitement les attributs de
-contexte, de projet/laboratoire, de corrélation, de priorité et de politique de
-leur ascendant. Ils conservent leur identité, leur état, leurs mesures et leur
-cycle de vie propres. Le Scheduler B calcule et applique les allocations via
-l'adaptateur cgroups ; aucun composant ne modifie directement les cgroups.
+LocalProcess reste un composant de service partagé dont le parent hiérarchique
+unique détermine le placement et l'enveloppe globale ; ses autres appelants sont
+autorisés séparément par `allowed_caller_component_refs`. Ses sous-processus
+possédés sont la frontière OS actuellement exploitable pour un placement
+cgroup. Une politique d'appelant plus restrictive doit être prise en compte
+par l'admission et l'allocation Scheduler ; elle ne crée pas un quota OS
+indépendant par appelant, tâche, tentative ou PID.
 
-Les tâches, tentatives, opérations et processus sont des unités d'observation
-corrélées. KernelTelemetry suit les événements fork/exec/exit et la filiation
-PID/PPID ; cette télémétrie ne crée pas de cgroup par tentative et ne confère
-aucune autorité de régulation ou d'arrêt. Une annulation ciblée passe par le
-composant qui possède le processus.
+L'application réelle nécessitera la vérification des contrôleurs disponibles,
+de la délégation et des permissions, la création du sous-groupe sous le parent
+délégué, l'écriture puis la relecture des plafonds `cpu.max`,
+`memory.max`, `io.max`, `pids.max`, et la vérification de l'appartenance
+effective des processus possédés. Si un contrôleur ou une permission manque,
+l'état doit rester non vérifié et les opérations qui exigent cette isolation
+doivent être refusées ou déclarées dégradées ; la télémétrie seule ne vaut pas
+preuve d'application.
 
-Un composant d'exécution local_process peut être placé comme enfant
-réutilisable du composant demandeur. Scheduler autorise et corrèle l'opération ;
-le composant enfant exécute et possède le processus. Les restrictions du parent
-se propagent à l'enfant. La compatibilité des composants existants, le
-raccordement effectif des cgroups et le nettoyage des processus externes
-restent à auditer et à démontrer.
+Les tâches, tentatives, opérations et processus restent des unités
+d'observation corrélées. KernelTelemetry observe les événements fork/exec/exit
+et la filiation PID/PPID ; cette télémétrie ne crée pas de cgroup par tentative
+et ne confère aucune autorité de régulation ou d'arrêt. Une annulation ciblée
+passe par le composant qui possède le processus.
 
 ## Observation du runtime Python : capacité future, instrumentation inactive
 

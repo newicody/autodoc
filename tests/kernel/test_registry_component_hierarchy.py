@@ -4,7 +4,10 @@ from typing import cast
 
 import pytest
 
-from contracts.component_hierarchy import ComponentHierarchyContractError
+from contracts.component_hierarchy import (
+    ComponentHierarchyContractError,
+    ComponentResourceBudget,
+)
 from kernel.registry import Registry
 from runtime.component import ComponentProxy
 
@@ -62,3 +65,26 @@ def test_registry_rejects_cycle_when_replacing_a_placement() -> None:
 
     assert registry.hierarchy.roots()[0].component_ref == root.name
     assert registry.get(root.name) is root
+
+
+def test_registry_exposes_effective_inherited_resource_budget() -> None:
+    registry = Registry()
+    parent = _proxy("component:research-lab")
+    child = _proxy("component:local-process")
+    registry.register(
+        parent.name,
+        parent,
+        resource_budget=ComponentResourceBudget(cpu_share=0.5),
+    )
+    registry.register(
+        child.name,
+        child,
+        parent_component_ref=parent.name,
+        resource_budget=ComponentResourceBudget(cpu_share=0.1),
+    )
+
+    effective = registry.hierarchy.effective_resource_budget_for(child.name)
+    assert effective.cpu_share == pytest.approx(0.05)
+    assert effective.memory_share == 1.0
+    assert effective.io_share == 1.0
+    assert effective.pids_share == 1.0
