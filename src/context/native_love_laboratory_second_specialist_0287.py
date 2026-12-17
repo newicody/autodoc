@@ -64,8 +64,6 @@ from context.native_love_laboratory_first_specialist_0287 import (
     build_native_love_laboratory_descriptor,
     build_native_love_laboratory_provider,
 )
-from kernel.scheduler_task_model import SchedulerExecutionBoundary
-
 from context.scheduler_owned_runtime_registry_0257 import (
     SchedulerOwnedRuntimeComponentRegistration,
     SchedulerOwnedRuntimeRegistry,
@@ -88,6 +86,7 @@ from context.specialist_multitask_model_0287 import (
     SpecialistTaskRequest,
     SpecialistTaskResult,
 )
+from kernel.scheduler_task_model import SchedulerExecutionBoundary
 
 NATIVE_LOVE_COLLABORATION_VERSION = "0287.r7.r11"
 NATIVE_LOVE_COLLABORATIVE_PROVIDER_SCHEMA = (

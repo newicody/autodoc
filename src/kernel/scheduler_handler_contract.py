@@ -84,6 +84,8 @@ class HandlerExecutionPolicy:
             raise TypeError(
                 "execution_boundary doit être SchedulerExecutionBoundary"
             )
+        if not isinstance(self.provider_ref, str):
+            raise TypeError("provider_ref doit être une chaîne")
         if self.provider_ref:
             _require_typed_ref("provider_ref", self.provider_ref, "provider:")
         elif self.execution_boundary is not SchedulerExecutionBoundary.IN_PROCESS:

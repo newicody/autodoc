@@ -48,10 +48,10 @@ from context.github_research_scheduler_command_0287 import (
 from context.love_imported_actions_runtime_contract_0287 import (
     ImportedActionsRuntimePorts,
 )
-from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from context.native_love_laboratory_second_specialist_0287 import (
     NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF,
 )
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_handler_contract import (
     HandlerExecutionPolicy,
@@ -66,8 +66,8 @@ from kernel.scheduler_handler_instance_lifecycle import (
 )
 from kernel.scheduler_task_graph import SchedulerTaskGraph
 from kernel.scheduler_task_model import (
-    SchedulerTask,
     SchedulerExecutionBoundary,
+    SchedulerTask,
     SchedulerTaskDependency,
     SchedulerTaskDependencyKind,
 )

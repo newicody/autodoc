@@ -1016,6 +1016,8 @@ def _validate_execution_binding(
         raise SchedulerTaskModelError(
             "execution_boundary doit être SchedulerExecutionBoundary"
         )
+    if not isinstance(provider_ref, str):
+        raise SchedulerTaskModelError("provider_ref doit être une chaîne")
     if provider_ref:
         _require_typed_ref("provider_ref", provider_ref, "provider:")
     elif execution_boundary is not SchedulerExecutionBoundary.IN_PROCESS:

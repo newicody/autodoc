@@ -51,8 +51,6 @@ from context.love_study_contracts_0287 import (
     LoveStudyRequest,
     build_love_study_laboratory_descriptor,
 )
-from kernel.scheduler_task_model import SchedulerExecutionBoundary
-
 from context.scheduler_owned_runtime_registry_0257 import (
     SchedulerOwnedRuntimeComponentRegistration,
     SchedulerOwnedRuntimeRegistry,
@@ -68,6 +66,7 @@ from context.specialist_multitask_model_0287 import (
     SpecialistTaskRequest,
     SpecialistTaskResult,
 )
+from kernel.scheduler_task_model import SchedulerExecutionBoundary
 
 NATIVE_LOVE_LABORATORY_VERSION = "0287.r7.r10"
 NATIVE_LOVE_LABORATORY_PROVIDER_SCHEMA = (
