@@ -45,7 +45,11 @@ class UnixPeerCredentials:
 
 @dataclass(frozen=True, slots=True)
 class RouteMemfdBinding:
-    """Trusted Scheduler-side expectation for one route-bound FD transfer."""
+    """Trusted expectation for one route-bound FD transfer.
+
+    consumer_id identifies one live generation reference and must be unique
+    across concurrent receives for the same route generation.
+    """
 
     route_id: str
     route_handle: str
@@ -83,8 +87,18 @@ class RouteMemfdBinding:
             raise ValueError("route_handle must identify the supplied route generation")
         if not isinstance(self.manager, RouteRuntimeManager):
             raise TypeError("manager must be RouteRuntimeManager")
-        if not isinstance(self.consumer_id, str) or not self.consumer_id.strip():
-            raise ValueError("consumer_id must be a non-empty identifier")
+        if (
+            not isinstance(self.consumer_id, str)
+            or not self.consumer_id
+            or len(self.consumer_id) > 128
+            or any(
+                char not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.:-"
+                for char in self.consumer_id
+            )
+        ):
+            raise ValueError(
+                "consumer_id must be a valid generation-consumer identifier"
+            )
         if not isinstance(self.expected_peer, UnixPeerCredentials):
             raise TypeError("expected_peer must be UnixPeerCredentials")
 
