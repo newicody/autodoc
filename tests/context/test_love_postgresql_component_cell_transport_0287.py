@@ -19,7 +19,11 @@ from context.love_postgresql_authority_binding_0287 import (
 from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
 )
-from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from context.postgresql_cell_client_0287 import (
+    PostgreSqlCellClient,
+    decode_scheduler_handler_close_receipt,
+    encode_scheduler_handler_close_receipt,
+)
 from contracts.component import Component
 from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
 from contracts.event import CellMessageResponse, Event, EventType
@@ -29,7 +33,29 @@ from kernel.lifecycle import LifecycleManager
 from kernel.queue import PriorityQueue
 from kernel.registry import Registry
 from kernel.scheduler import Scheduler
+from kernel.scheduler_handler_execution import SchedulerHandlerCloseReceipt
+from kernel.scheduler_task_model import SchedulerExecutionBoundary
 from runtime.component import ComponentProxy
+
+
+def test_provider_closure_receipt_cell_codec_preserves_external_proof() -> None:
+    receipt = SchedulerHandlerCloseReceipt(
+        attempted=True,
+        closed=True,
+        provider_ref="provider:local-process",
+        execution_boundary=SchedulerExecutionBoundary.LOCAL_PROCESS,
+        attempt_ref="scheduler-attempt:codec",
+        execution_ref="handler-execution:codec",
+        provider_proof_ref="provider-closure:codec",
+        provider_proof_digest="sha256:" + "a" * 64,
+    )
+
+    encoded = encode_scheduler_handler_close_receipt(receipt)
+    decoded = decode_scheduler_handler_close_receipt(encoded)
+
+    assert decoded == receipt
+
+
 
 
 class _Store:
