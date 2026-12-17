@@ -3679,12 +3679,16 @@ la composition Scheduler/OpenRC et la rotation complète.
    réconcilient également les générations `draining` ou `closed` après une
    interruption, y compris un lease resté en retard.
 
-   **Reste à fermer :** rotations multiples et replays concurrents pendant une
-   candidate ; tests de crash à chaque frontière entre écritures ControlFS ;
-   intégration du consommateur memfd au vrai parcours de données ; et
+   Les rotations successives et les replays concurrents sont durcis dans la
+   tranche de validation dédiée : les replays identiques convergent vers la
+   même génération/lease, les demandes différentes sont refusées lorsqu'une
+   candidate est en attente, et les consommateurs des générations g1/g2 sont
+   libérés indépendamment après g2 puis g3.
+
+   **Reste à fermer :** tests de crash à chaque frontière entre écritures
+   ControlFS ; intégration du consommateur memfd au vrai parcours de données ;
    raccordement de la réception `SCM_RIGHTS` à un endpoint/worker
-   interprocessus. Cette tranche ne constitue pas encore une validation
-   opérationnelle complète Scheduler/OpenRC.
+   interprocessus ; et validation opérationnelle complète Scheduler/OpenRC.
 
 5. **Validation installée.** Le script OpenRC root-owned et l'arbre cgroups
    dédié sont dans le dépôt, mais ne sont pas encore déployés et vérifiés sur
