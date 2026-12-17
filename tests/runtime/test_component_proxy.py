@@ -206,7 +206,7 @@ async def test_component_proxy_answers_correlated_cellular_context_request() -> 
 
     await proxy.start()
     response = await bus.request(
-        source="ContextRequester",
+        source="component:context-requester",
         dest=proxy.name,
         payload={"kind": "component.context.request"},
         timeout=1.0,
