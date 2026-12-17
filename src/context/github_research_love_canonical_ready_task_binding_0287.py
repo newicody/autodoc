@@ -487,7 +487,7 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
 
 def build_github_research_love_canonical_ready_task_execution_input_provider(
     *,
-    command_store: GitHubResearchSchedulerCommandStore,
+    command_store: GitHubResearchSchedulerCommandReader,
     admission_reader: GitHubResearchLoveReadyTaskAdmissionReader,
     bootstrap: GitHubResearchLoveFullGroupedSchedulerBootstrap,
     information_sink: HandlerInformationSink,
