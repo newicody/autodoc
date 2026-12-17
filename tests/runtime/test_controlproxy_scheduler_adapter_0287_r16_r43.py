@@ -192,7 +192,7 @@ def test_scheduler_route_replay_repairs_a_lease_left_leased_after_switch(
     old_lease = json.loads(old_lease_path.read_text(encoding="utf-8"))
     old_lease["state"] = "leased"
     old_lease_path.write_text(
-        json.dumps(old_lease, sort_keys=True) + "\\n",
+        json.dumps(old_lease, sort_keys=True) + "\n",
         encoding="utf-8",
     )
 

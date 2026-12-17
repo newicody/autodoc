@@ -18,8 +18,8 @@ from runtime.route_generation_lifecycle import (
     mark_route_generation_closed,
     mark_route_generation_draining,
     release_route_generation_consumer,
-    switch_active_route_generation,
     route_generation_cleanup_path,
+    switch_active_route_generation,
 )
 from runtime.route_generation_table import (
     load_route_generation_table,

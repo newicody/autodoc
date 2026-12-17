@@ -27,7 +27,9 @@ from observability.kernel_telemetry import KernelTelemetry
 from observability.linux_hardware_collector import LinuxHardwareCollector
 from observability.telemetry import SchedulerTelemetry
 from runtime.component import ComponentProxy
-from runtime.controlproxy_scheduler_handler import ControlProxySchedulerRouteRequestHandler
+from runtime.controlproxy_scheduler_handler import (
+    ControlProxySchedulerRouteRequestHandler,
+)
 
 SCHEDULER_CORE_SERVICE_REF = "service:missipy-scheduler-core"
 
