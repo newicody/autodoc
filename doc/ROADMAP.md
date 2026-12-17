@@ -3662,15 +3662,25 @@ la composition Scheduler/OpenRC et la rotation complète.
    Cette récupération doit être définie par frontière d'exécution et validée
    par tests de crash ; pas de relance aveugle.
 
-4. **Raccordement des routes ControlProxy.** Le chemin Scheduler courant
-   `SCHEDULER_ROUTE_REQUEST` délègue à l'adaptateur historique basé sur
-   `RouteLease` par route. `RouteRuntimeManager` gère séparément les
-   générations, consommateurs, drainage, fermeture et nettoyage. Le handler
-   moderne attend un `RoutePrepareDecision` et une enveloppe de dispatch que
-   le contrat historique n'apporte pas tels quels. Ces chemins ne forment pas
-   encore un seul cycle génération-aware ; il faut l'unifier sans perdre les
-   références de génération ni fermer une génération qui a encore des
-   consommateurs.
+4. **Raccordement des routes ControlProxy — premier raccord génération-aware.**
+   `build_autonomous_scheduler()` lie maintenant le slot
+   `SCHEDULER_ROUTE_REQUEST` au `ControlProxySchedulerRouteRequestHandler`.
+   Son adaptateur ne délègue plus au pump/handshake singleton : il transmet la
+   décision de sizing déjà autorisée au `RouteRuntimeManager`, qui matérialise
+   les générations sous le verrou interprocessus existant. Le switch g1→g2
+   met l'ancienne génération en drainage et la nouvelle en actif dans une
+   mutation de table protégée, tout en conservant les références des
+   consommateurs g1. Les leases utilisent le même contrat `RouteLease`, avec
+   un fichier par génération sous `generations/gN/lease.json`. Le handler
+   historique et le pump restent présents pour compatibilité, mais ne sont
+   plus le chemin du Scheduler B lié ici.
+
+   **Reste à fermer :** rotations multiples et replays croisés pendant une
+   candidate ; réconciliation des leases/générations en cas de crash pendant
+   les écritures ControlFS ; fermeture/nettoyage automatique après libération
+   des consommateurs ; et raccordement de la réception `SCM_RIGHTS` à un
+   véritable worker/endpoint interprocessus. Cette tranche n'est donc pas
+   encore une validation de bout en bout Scheduler/OpenRC ni une clôture du sujet.
 
 5. **Validation installée.** Le script OpenRC root-owned et l'arbre cgroups
    dédié sont dans le dépôt, mais ne sont pas encore déployés et vérifiés sur

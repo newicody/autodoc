@@ -27,6 +27,7 @@ from observability.kernel_telemetry import KernelTelemetry
 from observability.linux_hardware_collector import LinuxHardwareCollector
 from observability.telemetry import SchedulerTelemetry
 from runtime.component import ComponentProxy
+from runtime.controlproxy_scheduler_handler import ControlProxySchedulerRouteRequestHandler
 
 SCHEDULER_CORE_SERVICE_REF = "service:missipy-scheduler-core"
 
@@ -85,6 +86,9 @@ def build_autonomous_scheduler(
         event_bus=event_bus,
         registry=registry,
         telemetry=SchedulerTelemetry(),
+    )
+    scheduler.bind_route_request_handler(
+        ControlProxySchedulerRouteRequestHandler()
     )
     from context.love_concept_affect_specialist_component_0289 import (
         LoveConceptAffectSpecialistComponent,

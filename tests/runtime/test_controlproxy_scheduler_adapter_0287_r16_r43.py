@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -10,12 +11,17 @@ from runtime.controlfs_manifest import (
     RouteManifest,
     route_manifest_path,
 )
+from runtime.controlproxy_route_lease import (
+    load_route_generation_lease,
+    route_generation_lease_path,
+)
 from runtime.controlproxy_scheduler_adapter import (
     CONTROLFS_ROOT_ENV,
     ControlProxySchedulerAdapterError,
     ensure_desired_scheduler_route_manifest,
     handle_scheduler_route_request,
 )
+from runtime.route_generation_table import load_route_generation_table
 from runtime.scheduler_route_adapter import scheduler_route_request_mapping
 
 
@@ -46,7 +52,7 @@ def test_handler_requires_explicit_controlfs_root(monkeypatch: pytest.MonkeyPatc
         handle_scheduler_route_request(_request())
 
 
-def test_handler_binds_controlfs_and_dev_shm_then_delegates(
+def test_handler_binds_controlfs_and_dev_shm_to_generation_runtime(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -58,21 +64,20 @@ def test_handler_binds_controlfs_and_dev_shm_then_delegates(
         "prepare_dev_shm_route_runtime_root",
         lambda: SimpleNamespace(runtime_root=str(runtime_root)),
     )
-    expected_reply = object()
-    observed: dict[str, object] = {}
-
-    def fake_handle(**kwargs: object) -> object:
-        observed.update(kwargs)
-        return expected_reply
-
-    monkeypatch.setattr(adapter, "_handle_scheduler_route_request", fake_handle)
 
     result = handle_scheduler_route_request(_request())
 
-    assert result is expected_reply
-    assert observed["controlfs_root"] == controlfs_root
-    assert observed["runtime_root"] == str(runtime_root)
-    assert observed["publish_bus"] is False
+    assert result.status == "ready"
+    assert result.route_handle == "github-research-laboratory-abc@g1"
+    assert result.lease_state == "active"
+    assert result.bus_event_count == 0
+    assert result.bus_context_count == 0
+    assert Path(result.ring_path).exists()
+    assert Path(result.mmap_status_path).exists()
+    assert Path(result.active_status_path).exists()
+    assert Path(result.lease_path).exists()
+    assert "/generations/g1/" in result.lease_path
+
     manifest = RouteManifest.from_path(
         route_manifest_path(controlfs_root, "github-research-laboratory-abc")
     )
@@ -80,6 +85,125 @@ def test_handler_binds_controlfs_and_dev_shm_then_delegates(
     assert manifest.zone == "scheduler"
     assert manifest.transport == "mmap.fixed_slot"
     assert manifest.sizing_source == "scheduler.route_request.refs_only"
+
+
+
+
+
+def test_scheduler_route_generation_replay_reuses_its_generation_lease(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "routes-runtime"
+    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setattr(
+        adapter,
+        "prepare_dev_shm_route_runtime_root",
+        lambda: SimpleNamespace(runtime_root=str(runtime_root)),
+    )
+
+    first = handle_scheduler_route_request(_request())
+    replay = handle_scheduler_route_request(_request())
+
+    assert first.route_handle == replay.route_handle
+    assert first.lease_id == replay.lease_id
+    assert first.reused_existing_lease is False
+    assert replay.reused_existing_lease is True
+    assert replay.lease_state == "active"
+
+
+
+
+
+def test_scheduler_route_switches_generations_and_drains_the_previous_lease(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "routes-runtime"
+    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setattr(
+        adapter,
+        "prepare_dev_shm_route_runtime_root",
+        lambda: SimpleNamespace(runtime_root=str(runtime_root)),
+    )
+
+    first_request = _request()
+    first_reply = handle_scheduler_route_request(first_request)
+    assert first_reply.route_handle.endswith("@g1")
+    assert first_reply.lease_state == "active"
+
+    larger_request = dict(first_request)
+    larger_request["request_id"] = "request:" + ("x" * 9000)
+    larger_request["requested_at"] = "2026-12-17T00:02:00Z"
+    second_reply = handle_scheduler_route_request(larger_request)
+
+    route_id = str(first_request["route_id"])
+    table = load_route_generation_table(controlfs_root, route_id)
+    assert second_reply.route_handle == f"{route_id}@g2"
+    assert second_reply.lease_state == "active"
+    assert table.active_generation == 2
+    assert [record.state for record in table.generations] == ["draining", "active"]
+    assert load_route_generation_lease(controlfs_root, route_id, 1).state == "draining"
+    assert load_route_generation_lease(controlfs_root, route_id, 2).state == "active"
+
+    # A replay of the superseded request must not roll the desired manifest back.
+    with pytest.raises(
+        adapter.ControlProxySchedulerAdapterError,
+        match="older or already allocated request",
+    ):
+        handle_scheduler_route_request(first_request)
+
+    desired = RouteManifest.from_path(
+        route_manifest_path(controlfs_root, route_id)
+    )
+    assert desired.slot_size == table.generations[1].slot_size
+
+
+
+def test_scheduler_route_replay_repairs_a_lease_left_leased_after_switch(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "routes-runtime"
+    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setattr(
+        adapter,
+        "prepare_dev_shm_route_runtime_root",
+        lambda: SimpleNamespace(runtime_root=str(runtime_root)),
+    )
+
+    first_request = _request()
+    handle_scheduler_route_request(first_request)
+    larger_request = dict(first_request)
+    larger_request["request_id"] = "request:" + ("y" * 9000)
+    larger_request["requested_at"] = "2026-12-17T00:03:00Z"
+    handle_scheduler_route_request(larger_request)
+
+    # Model interruption after the generation table switched but before the
+    # former generation's lease file reached the draining state.
+    old_lease_path = route_generation_lease_path(
+        controlfs_root,
+        str(first_request["route_id"]),
+        1,
+    )
+    old_lease = json.loads(old_lease_path.read_text(encoding="utf-8"))
+    old_lease["state"] = "leased"
+    old_lease_path.write_text(
+        json.dumps(old_lease, sort_keys=True) + "\\n",
+        encoding="utf-8",
+    )
+
+    replay = handle_scheduler_route_request(larger_request)
+
+    assert replay.route_handle.endswith("@g2")
+    assert load_route_generation_lease(
+        controlfs_root,
+        str(first_request["route_id"]),
+        1,
+    ).state == "draining"
 
 
 def test_desired_manifest_replay_is_idempotent(

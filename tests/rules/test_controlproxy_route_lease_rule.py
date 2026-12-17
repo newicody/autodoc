@@ -61,7 +61,10 @@ def test_route_lease_module_locks_non_goals() -> None:
         "write RouteMessage frames",
         "notify eventfd",
         "resize live mmap routes",
-        "implement inter-process locks",
+        "route_generation_lease_path",
+        "acquire_route_generation_lock",
+        "transition_route_generation_lease",
+        "recover_lease_drain",
         "implement VisPy",
         "lease state only, not the lease authority",
     ]

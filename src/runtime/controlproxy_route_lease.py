@@ -5,10 +5,15 @@ This module implements phase 0083.
 It adds a file-backed route lease state machine on top of the active route
 materializer from 0081.
 
-The lease state is explicit ControlFS state:
+The compatibility lease state is stored in ControlFS:
 
     active/routes/<route_id>/lease.json
     active/routes/<route_id>/status.json
+
+Generation-aware requests use separate files under
+`active/routes/<route_id>/generations/gN/lease.json`. Those records reuse
+the same RouteLease contract and the shared route-generation lock, so a new
+generation does not overwrite the draining generation's lease.
 
 Allowed transition path:
 
@@ -30,7 +35,7 @@ It deliberately does not:
 - write RouteMessage frames
 - notify eventfd
 - resize live mmap routes
-- implement inter-process locks
+- apply Scheduler policy or authorize a route
 - implement VisPy
 
 It is lease state only, not the lease authority.
@@ -40,12 +45,14 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
 
 from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 from runtime.controlfs_manifest import normalize_route_id
+from runtime.route_generation_lock import acquire_route_generation_lock
+from runtime.route_generation_table import load_route_generation_table
 from runtime.controlproxy_active_routes import (
     ACTIVE_ROUTE_STATUS_SCHEMA,
     ActiveRouteMaterializationError,
@@ -163,6 +170,191 @@ def lease_path(controlfs_root: Path | str, route_id: str) -> Path:
     """Return active/routes/<route_id>/lease.json."""
 
     return active_route_dir(controlfs_root, route_id) / "lease.json"
+
+
+def route_generation_lease_path(
+    controlfs_root: Path | str,
+    route_id: str,
+    generation: int,
+) -> Path:
+    """Return the lease path scoped to one materialized route generation."""
+    safe_route_id = normalize_route_id(route_id)
+    generation_number = _require_positive_literal_int(generation, "generation")
+    return (
+        Path(controlfs_root)
+        / "active"
+        / "routes"
+        / safe_route_id
+        / "generations"
+        / f"g{generation_number}"
+        / "lease.json"
+    )
+
+
+def load_route_generation_lease(
+    controlfs_root: Path | str,
+    route_id: str,
+    generation: int,
+) -> RouteLease:
+    """Load the independent lease record for one route generation."""
+    return RouteLease.from_path(
+        route_generation_lease_path(controlfs_root, route_id, generation)
+    )
+
+
+def acquire_route_generation_lease(
+    *,
+    controlfs_root: Path | str,
+    route_id: str,
+    generation: int,
+    holder: str,
+    scope: str,
+    task_id: str,
+    lease_id: str | None = None,
+    ttl_seconds: int = 300,
+    acquired_at: str = DEFAULT_LEASED_AT,
+) -> tuple[RouteLease, bool]:
+    """Create or replay one lease without overwriting another generation's lease."""
+    safe_route_id = normalize_route_id(route_id)
+    holder_id = _require_literal_id(holder, "holder")
+    scope_id = _require_literal_scope(scope, "scope")
+    task = _require_literal_id(task_id, "task_id")
+    ttl = _require_positive_literal_int(ttl_seconds, "ttl_seconds")
+    acquired = _require_literal_timestamp(acquired_at, "acquired_at")
+    path = route_generation_lease_path(controlfs_root, safe_route_id, generation)
+    expected_lease_id = _require_literal_id(
+        lease_id or f"lease:{safe_route_id}:g{generation}:{holder_id}",
+        "lease_id",
+    )
+
+    with acquire_route_generation_lock(
+        controlfs_root=controlfs_root,
+        route_id=safe_route_id,
+    ):
+        table = load_route_generation_table(controlfs_root, safe_route_id)
+        records = [
+            record for record in table.generations
+            if record.generation == generation
+        ]
+        if len(records) != 1:
+            raise RouteLeaseError("route generation record is missing or ambiguous")
+        record = records[0]
+        if record.state not in {"candidate", "active"}:
+            raise RouteLeaseError(
+                "a route-generation lease requires a candidate or active generation"
+            )
+        if record.task_id != task:
+            raise RouteLeaseError("route-generation lease task_id does not match the generation")
+        if path.is_symlink():
+            raise RouteLeaseError("route-generation lease path must not be a symlink")
+
+        if path.exists():
+            existing = RouteLease.from_path(path)
+            expected = (
+                ("route_id", safe_route_id),
+                ("route_handle", record.route_handle),
+                ("task_id", task),
+                ("holder", holder_id),
+                ("scope", scope_id),
+                ("lease_id", expected_lease_id),
+            )
+            for field_name, value in expected:
+                if getattr(existing, field_name) != value:
+                    raise RouteLeaseError(
+                        f"existing route-generation lease {field_name} conflicts with request"
+                    )
+            if existing.state not in {"leased", "active"}:
+                raise RouteLeaseError(
+                    f"route-generation lease cannot be reused from state {existing.state}"
+                )
+            return existing, True
+
+        lease = RouteLease(
+            schema=ROUTE_LEASE_SCHEMA,
+            lease_id=expected_lease_id,
+            route_id=safe_route_id,
+            route_handle=record.route_handle,
+            task_id=task,
+            holder=holder_id,
+            scope=scope_id,
+            state="leased",
+            acquired_at=acquired,
+            ttl_seconds=ttl,
+            updated_at=acquired,
+        )
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_json_report_atomic(
+            JsonReportWritePolicy(path=path),
+            lease.to_mapping(),
+        )
+        return lease, False
+
+
+def transition_route_generation_lease(
+    *,
+    controlfs_root: Path | str,
+    route_id: str,
+    generation: int,
+    next_state: RouteLeaseState,
+    transitioned_at: str = DEFAULT_LEASED_AT,
+    reason: str = "generation state transition requested",
+) -> RouteLeaseTransition:
+    """Transition one generation-scoped lease under the shared generation lock."""
+    safe_route_id = normalize_route_id(route_id)
+    if next_state not in ("leased", "active", "draining", "closed"):
+        raise RouteLeaseTransitionError("unsupported next route lease state")
+    timestamp = _require_literal_timestamp(transitioned_at, "transitioned_at")
+    path = route_generation_lease_path(controlfs_root, safe_route_id, generation)
+
+    with acquire_route_generation_lock(
+        controlfs_root=controlfs_root,
+        route_id=safe_route_id,
+    ):
+        table = load_route_generation_table(controlfs_root, safe_route_id)
+        records = [
+            record for record in table.generations
+            if record.generation == generation
+        ]
+        if len(records) != 1:
+            raise RouteLeaseError("route generation record is missing or ambiguous")
+        record = records[0]
+        lease = RouteLease.from_path(path)
+        if lease.route_id != safe_route_id or lease.route_handle != record.route_handle:
+            raise RouteLeaseError("route-generation lease does not match its generation")
+        if next_state == "active" and record.state != "active":
+            raise RouteLeaseTransitionError(
+                "route-generation lease can become active only with an active generation"
+            )
+        if next_state == "draining" and record.state != "draining":
+            raise RouteLeaseTransitionError(
+                "route-generation lease can drain only with a draining generation"
+            )
+        if next_state == "closed" and record.state != "closed":
+            raise RouteLeaseTransitionError(
+                "route-generation lease can close only with a closed generation"
+            )
+        recover_lease_drain = (
+            lease.state == "leased"
+            and next_state == "draining"
+            and record.state == "draining"
+        )
+        if not recover_lease_drain:
+            _ensure_transition(lease.state, next_state)
+        updated = replace(lease, state=next_state, updated_at=timestamp)
+        write_json_report_atomic(
+            JsonReportWritePolicy(path=path),
+            updated.to_mapping(),
+        )
+        return RouteLeaseTransition(
+            schema=ROUTE_LEASE_TRANSITION_SCHEMA,
+            lease_id=updated.lease_id,
+            route_id=updated.route_id,
+            route_handle=updated.route_handle,
+            previous_state=lease.state,
+            next_state=updated.state,
+            transitioned_at=timestamp,
+            reason=reason,
+        )
 
 
 def acquire_route_lease(

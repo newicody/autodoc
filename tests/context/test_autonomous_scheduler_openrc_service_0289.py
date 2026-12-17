@@ -17,6 +17,7 @@ from context.love_postgresql_authority_component_0287 import (
 )
 from contracts.component_hierarchy import ComponentResourceBudget
 from kernel.scheduler import Scheduler
+from runtime.controlproxy_scheduler_handler import ControlProxySchedulerRouteRequestHandler
 
 
 async def _wait_for_components_running(scheduler: Scheduler) -> None:
@@ -59,6 +60,10 @@ async def test_autonomous_scheduler_starts_without_managed_services_and_stops_cl
     assert not receipt.managed_services_required
     assert not receipt.service_runtime_started
     assert scheduler.dispatcher is not None and scheduler.event_bus is not None
+    assert isinstance(
+        scheduler._scheduler_route_request_handler._delegate,
+        ControlProxySchedulerRouteRequestHandler,
+    )
     assert receipt.boundaries["git_exchange_artifact_watcher_owned"] is False
 
 

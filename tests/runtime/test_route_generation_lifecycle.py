@@ -18,6 +18,7 @@ from runtime.route_generation_lifecycle import (
     mark_route_generation_closed,
     mark_route_generation_draining,
     release_route_generation_consumer,
+    switch_active_route_generation,
     route_generation_cleanup_path,
 )
 from runtime.route_generation_table import (
@@ -469,3 +470,71 @@ def test_generation_consumer_release_is_rejected_after_close_without_mutation(
     )
     assert status["state"] == "closed"
     assert status["active_consumers"] == []
+
+
+
+def test_generation_switch_drains_previous_generation_without_losing_consumers(
+    tmp_path: Path,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "runtime"
+    materialize_route_generation_candidate(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+        decision=_decision(generation=1),
+    )
+    activate_route_generation(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+    )
+    acquire_route_generation_consumer(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:reader-g1",
+    )
+    materialize_route_generation_candidate(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+        decision=_decision(
+            generation=2,
+            action="create_next_generation",
+            slot_size=1024,
+        ),
+    )
+
+    switched = switch_active_route_generation(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        previous_generation=1,
+        next_generation=2,
+    )
+
+    assert switched.table.active_generation == 2
+    assert switched.previous_record.state == "draining"
+    assert switched.previous_record.active_consumers == ("component:reader-g1",)
+    assert switched.active_record.state == "active"
+    with pytest.raises(RouteGenerationLifecycleError, match="consumers still hold"):
+        mark_route_generation_closed(
+            controlfs_root=controlfs_root,
+            route_id="route-a",
+            generation=1,
+        )
+
+    released = release_route_generation_consumer(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:reader-g1",
+    )
+    assert released.record.active_consumers == ()
+    closed = mark_route_generation_closed(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+    )
+    assert closed.record.state == "closed"
+    table = load_route_generation_table(controlfs_root, "route-a")
+    assert table.active_generation == 2
+    assert [record.state for record in table.generations] == ["closed", "active"]

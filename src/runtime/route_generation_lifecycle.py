@@ -21,7 +21,7 @@ Boundaries deliberately kept out of this module:
 - ControlProxy does not decide security.
 - Scheduler/policy/zone remain the authority.
 - No live mmap resize.
-- No inter-process lock yet.
+- Mutations use the shared per-route generation lock.
 - Cleanup is limited to closed generations only.
 """
 
@@ -99,6 +99,22 @@ class ClosedRouteGenerationCleanupResult:
         }
 
 
+@dataclass(frozen=True)
+class RouteGenerationSwitchResult:
+    """Atomic active-generation handoff preserving the previous generation."""
+
+    table: RouteGenerationTable
+    previous_record: RouteGenerationRecord
+    active_record: RouteGenerationRecord
+
+    def to_mapping(self) -> dict[str, Any]:
+        return {
+            "table": self.table.to_mapping(),
+            "previous_record": self.previous_record.to_mapping(),
+            "active_record": self.active_record.to_mapping(),
+        }
+
+
 def route_generation_cleanup_path(controlfs_root: Path | str, route_id: str, generation: int) -> Path:
     """Return active/routes/<route_id>/generations/gN/cleanup.json."""
 
@@ -141,6 +157,65 @@ def activate_route_generation(
             next_state="active",
             active_generation=record.generation,
             action="activate",
+        )
+
+
+def switch_active_route_generation(
+    *,
+    controlfs_root: Path | str,
+    route_id: str,
+    previous_generation: int,
+    next_generation: int,
+) -> RouteGenerationSwitchResult:
+    """Atomically switch the route's active pointer and drain its former target.
+
+    Existing consumers remain attached to the previous generation. New consumers
+    can only acquire the new active generation after this transition commits.
+    Both generation records and the authoritative table are updated while the
+    shared per-route generation lock is held.
+    """
+    if previous_generation == next_generation:
+        raise RouteGenerationLifecycleError("generation switch requires two distinct generations")
+
+    with acquire_route_generation_lock(controlfs_root=controlfs_root, route_id=route_id):
+        table = load_route_generation_table(controlfs_root, route_id)
+        if table.active_generation != previous_generation:
+            raise RouteGenerationLifecycleError(
+                "previous generation is not the route's active generation"
+            )
+        previous = _record_for_generation(table, previous_generation)
+        candidate = _record_for_generation(table, next_generation)
+        active_records = [
+            record for record in table.generations if record.state == "active"
+        ]
+        if len(active_records) != 1 or active_records[0].generation != previous_generation:
+            raise RouteGenerationLifecycleError(
+                "route generation table must contain exactly the expected active generation"
+            )
+        if previous.state != "active":
+            raise RouteGenerationLifecycleError("previous generation must be active")
+        if candidate.state != "candidate":
+            raise RouteGenerationLifecycleError("next generation must be a candidate")
+
+        draining = replace(previous, state="draining")
+        active = replace(candidate, state="active")
+        next_table = _replace_record(
+            table,
+            draining,
+            active_generation=None,
+        )
+        next_table = _replace_record(
+            next_table,
+            active,
+            active_generation=active.generation,
+        )
+        _write_generation_record(controlfs_root, draining)
+        _write_generation_record(controlfs_root, active)
+        write_route_generation_table(controlfs_root, next_table)
+        return RouteGenerationSwitchResult(
+            table=next_table,
+            previous_record=draining,
+            active_record=active,
         )
 
 

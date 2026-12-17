@@ -13,7 +13,7 @@ Scheduler, PolicyEngine, PriorityQueue, Dispatcher and Handler:
 - No policy decision and no zone authority in ControlProxy.
 - No EventBus creation and no bus duplication.
 - Route mmap/eventfd is a data plane, not EventBus.
-- EventBus remains observation only.
+- EventBus remains the canonical cellular transport owned by Scheduler; this manager never creates or duplicates it.
 - Dispatcher remains EventType -> Handler only.
 - PolicyEngine remains minimal admission before queue.
 - Specialist branch owns business logic.
@@ -42,6 +42,7 @@ from runtime.route_generation_lifecycle import (
     mark_route_generation_closed,
     mark_route_generation_draining,
     release_route_generation_consumer,
+    switch_active_route_generation,
 )
 from runtime.route_generation_locked_materializer import (
     materialize_route_generation_candidate_with_lock,
@@ -58,6 +59,7 @@ RouteRuntimeManagerAction = Literal[
     "reuse_active_route",
     "materialize_generation",
     "activate_generation",
+    "switch_generation",
     "mark_draining",
     "mark_closed",
     "cleanup_closed",
@@ -202,6 +204,30 @@ class RouteRuntimeManager:
             generation=generation,
         )
         return _result_from_lifecycle("activate_generation", result)
+
+    def switch_generation(
+        self,
+        *,
+        route_id: str,
+        previous_generation: int,
+        next_generation: int,
+    ) -> RouteRuntimeManagerResult:
+        """Switch the active route generation and retain the old one draining."""
+
+        result = switch_active_route_generation(
+            controlfs_root=self.controlfs_root,
+            route_id=route_id,
+            previous_generation=previous_generation,
+            next_generation=next_generation,
+        )
+        return RouteRuntimeManagerResult(
+            schema=ROUTE_RUNTIME_MANAGER_RESULT_SCHEMA,
+            action="switch_generation",
+            route_id=result.active_record.route_id,
+            generation=result.active_record.generation,
+            status="active",
+            payload=result.to_mapping(),
+        )
 
     def mark_draining(self, *, route_id: str, generation: int) -> RouteRuntimeManagerResult:
         """Mark an active generation draining."""

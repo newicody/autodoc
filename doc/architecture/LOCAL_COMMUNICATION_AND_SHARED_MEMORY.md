@@ -15,6 +15,18 @@ L'architecture conserve un seul flux cellulaire et une seule topologie de cellul
 - **Observation :** les abonnements `subscribe()` existants continuent de recevoir les événements publiés, y compris les messages cellulaires. Les observateurs, Cell Lens, PassiveSupervisor et VisPy ne prennent aucune décision. KernelTelemetry est un consommateur ordinaire, pas un collecteur exclusif ni un passage obligatoire.
 - **État et résultats à la demande :** le Scheduler conserve le chemin de requête/réponse corrélée existant. `ContextRequestHandler` peut interroger les `ComponentProxy` actifs ou un composant ciblé ; `ContextCollector` rassemble les réponses et publie des copies `CONTEXT_REPLY`. Les résultats métier et d'observation suivent le même principe de sélection explicite, non destructive et bornée ; aucune publication autonome ou périodique de résultats n'est activée par défaut.
 - **Échanges de travail par routes :** réutiliser les contrats de commandes, références et trames de routes sous `/dev/shm`, ainsi que les mécanismes existants de notification et de drainage.
+
+  Le chemin de requête de route du Scheduler B utilise le handler
+  `ControlProxySchedulerRouteRequestHandler` lié dans
+  `build_autonomous_scheduler()`. L'adaptateur s'appuie sur le
+  `RouteRuntimeManager` existant et sur la table de générations ControlFS.
+  Le verrou par route `generation.lock` sérialise allocation, switch,
+  transitions de cycle de vie et références de consommateurs. Un switch
+  conserve l'ancienne génération en drainage jusqu'à la libération de ses
+  consommateurs. Les leases réutilisent le contrat `RouteLease`, avec un
+  fichier distinct par génération. Ce raccord ne transforme pas EventBus en
+  transport interprocessus : `SCM_RIGHTS`/`SO_PEERCRED` restent des
+  primitives sans endpoint/worker raccordé à la composition actuelle.
 - **Blocs volumineux memfd :** `runtime.memfd_data_block` crée des blocs Linux `memfd` scellés. Le chemin `ComponentProxyBase.emit_event()` les fait transiter par Scheduler → PriorityQueue → Dispatcher → EventBus ; les requêtes de service `request_cell()` publient directement après décision PolicyEngine. Dans les deux cas, EventBus duplique les descripteurs pour chaque destinataire local. `runtime.route_generation_memfd` relie séparément des blocs aux baux logiques de génération et ferme les FD avant de libérer la référence de génération. Le `DataHandle` reste une métadonnée compacte et ne permet pas à lui seul de rouvrir un memfd. Le transfert interprocessus dispose désormais des primitives `SCM_RIGHTS` et `SO_PEERCRED`, mais elles ne sont pas raccordées à un worker ou à un endpoint de processus dans la composition Scheduler actuelle.
 
 `AF_UNIX / SOCK_SEQPACKET` n'est pas une exigence générale des échanges internes du Scheduler. Les primitives `SCM_RIGHTS` et `SO_PEERCRED` existent et sont testées, mais elles ne constituent pas encore un chemin interprocessus de bout en bout : aucun endpoint/worker n'est raccordé à la composition Scheduler actuelle. Leur utilisation reste conditionnée à une frontière de processus réelle et ne doit pas remplacer les interfaces internes existantes.
