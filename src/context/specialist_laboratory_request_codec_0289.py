@@ -10,12 +10,15 @@ calling :func:`love_study_request_from_mapping`.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, cast
 
 from context.laboratory_framework_contract_0273 import (
     LABORATORY_RESOURCE_BUDGET_SCHEMA,
+    LABORATORY_VISIT_RESULT_SCHEMA,
     LaboratoryResourceBudget,
     LaboratoryVisitRequest,
+    LaboratoryVisitResult,
+    LaboratoryVisitStatus,
 )
 from context.love_study_contracts_0287 import (
     LoveStudyRequest,
@@ -126,6 +129,76 @@ def laboratory_visit_request_from_mapping(
     except (KeyError, TypeError) as exc:
         raise SpecialistLaboratoryRequestCodecError(
             f"invalid laboratory visit request: {exc}"
+        ) from exc
+
+
+def laboratory_visit_result_from_mapping(
+    value: object,
+) -> LaboratoryVisitResult:
+    """Rebuild and revalidate a serialized laboratory visit result."""
+    raw = _mapping(value, "laboratory visit result")
+    machine_result = _mapping(raw.get("machine_result"), "machine_result")
+    status = raw.get("status")
+    allowed_statuses = {
+        "completed",
+        "needs_context",
+        "needs_specialist",
+        "rejected",
+        "failed",
+        "cancelled",
+    }
+    if not isinstance(status, str) or status not in allowed_statuses:
+        raise SpecialistLaboratoryRequestCodecError(
+            "status must be a supported laboratory visit status"
+        )
+    confidence = raw.get("confidence")
+    if (
+        isinstance(confidence, bool)
+        or not isinstance(confidence, (int, float))
+    ):
+        raise SpecialistLaboratoryRequestCodecError(
+            "confidence must be a number"
+        )
+    for optional_ref in ("conversation_ref", "parent_visit_ref"):
+        candidate = raw.get(optional_ref)
+        if candidate is not None and not isinstance(candidate, str):
+            raise SpecialistLaboratoryRequestCodecError(
+                f"{optional_ref} must be a string or null"
+            )
+    try:
+        return LaboratoryVisitResult(
+            schema=_required_string(raw, "schema"),
+            visit_ref=_required_string(raw, "visit_ref"),
+            laboratory_ref=_required_string(raw, "laboratory_ref"),
+            specialist_ref=_required_string(raw, "specialist_ref"),
+            status=cast(LaboratoryVisitStatus, status),
+            output_contract_ref=_required_string(raw, "output_contract_ref"),
+            machine_result=machine_result,
+            human_representation=_required_string(raw, "human_representation"),
+            confidence=float(confidence),
+            evidence_refs=_strings(raw.get("evidence_refs", []), "evidence_refs"),
+            assumptions=_strings(raw.get("assumptions", []), "assumptions"),
+            requested_context_refs=_strings(
+                raw.get("requested_context_refs", []), "requested_context_refs"
+            ),
+            requested_specialist_refs=_strings(
+                raw.get("requested_specialist_refs", []),
+                "requested_specialist_refs",
+            ),
+            requested_laboratory_refs=_strings(
+                raw.get("requested_laboratory_refs", []),
+                "requested_laboratory_refs",
+            ),
+            followup_request_refs=_strings(
+                raw.get("followup_request_refs", []), "followup_request_refs"
+            ),
+            provenance_refs=_strings(raw.get("provenance_refs", []), "provenance_refs"),
+            conversation_ref=raw.get("conversation_ref"),
+            parent_visit_ref=raw.get("parent_visit_ref"),
+        )
+    except (KeyError, TypeError) as exc:
+        raise SpecialistLaboratoryRequestCodecError(
+            f"invalid laboratory visit result: {exc}"
         ) from exc
 
 
@@ -276,6 +349,7 @@ def specialist_task_request_from_mapping(
 __all__ = [
     "SpecialistLaboratoryRequestCodecError",
     "laboratory_visit_request_from_mapping",
+    "laboratory_visit_result_from_mapping",
     "love_study_request_from_mapping",
     "specialist_task_request_from_mapping",
 ]

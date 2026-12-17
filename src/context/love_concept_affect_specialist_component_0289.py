@@ -101,7 +101,9 @@ class LoveConceptAffectSpecialistComponent(Component):
             if event.dest != self.name:
                 raise ValueError("specialist command targets another component")
             if event.source != "scheduler:main":
-                raise PermissionError("specialist visits must be dispatched by the canonical Scheduler")
+                raise PermissionError(
+                    "specialist visits must be dispatched by the canonical Scheduler"
+                )
             if event.metadata.get("scheduler_admission_status") != "admitted":
                 raise PermissionError("specialist visit has no Scheduler admission status")
             admission_ref = event.metadata.get("scheduler_admission_ref")
@@ -112,7 +114,9 @@ class LoveConceptAffectSpecialistComponent(Component):
                 or not isinstance(scheduler_task_ref, str)
                 or not scheduler_task_ref.startswith("scheduler-task:")
             ):
-                raise PermissionError("specialist visit requires Scheduler reservation references")
+                raise PermissionError(
+                    "specialist visit requires Scheduler reservation references"
+                )
             payload = event.payload
             if not isinstance(payload, Mapping):
                 raise TypeError("specialist command must be an object")

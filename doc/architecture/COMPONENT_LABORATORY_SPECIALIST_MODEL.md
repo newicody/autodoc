@@ -255,6 +255,36 @@ composant autonome est déjà raccordé.
 
 
 
+### Deuxième composant spécialiste autonome — continuation relationnelle
+
+Le composant `LoveRelationalDynamicsSpecialistComponent` est enregistré dans
+la composition canonique de Scheduler B à côté du premier spécialiste. Il
+réutilise le moteur collaboratif r11 ; aucun second provider/registry/Scheduler
+ou stockage parallèle n'est créé.
+
+Le Scheduler transmet la visite et la tâche de continuation préparées par
+`prepare_second_specialist_collaboration()`, l'étude réhydratée sans texte,
+et un bloc memfd JSON métier contenant le texte et le résultat de la première
+visite relu depuis l'autorité durable. Le composant vérifie le digest du bloc,
+reconstruit `LaboratoryVisitResult`, vérifie le parentage de visite et
+recalcule l'analyse et l'artefact source déterministe. Le resolver en mémoire
+est strictement local à l'appel ; il n'est pas une autorité durable et n'est
+pas transmis entre composants.
+
+Le provider exécute uniquement le spécialiste relationnel adressé, puis le
+composant renvoie un résultat memfd. Il ne prépare ni n'admet la continuation,
+n'écrit pas SQL/Qdrant et ne lance pas la synthèse globale. La création de la
+tâche Scheduler, sa réservation/admission atomique et la persistance SQL du
+résultat restent du ressort des mécanismes canoniques qui doivent encore être
+raccordés au cycle vivant.
+
+Le test
+`tests/context/test_love_relational_dynamics_specialist_component_0290.py`
+exerce les deux composants enregistrés par Scheduler B via les requêtes
+cellulaires, avec résultat de première visite et continuation préparée entre
+les deux frontières. Cette preuve de transport et de traitement ne prouve pas
+encore l'admission SQL/CAS ni le readback PostgreSQL de production.
+
 ### Premier composant spécialiste autonome — frontière de traitement livrée
 
 Le composant `LoveConceptAffectSpecialistComponent` est maintenant défini dans
@@ -277,8 +307,10 @@ Le composant ne résout aucune référence SQL et ne donne aucun droit
 d'exécution. Il suppose que l'appelant a déjà obtenu les données depuis les
 autorités appropriées et que le Scheduler a admis la visite. Son compteur
 et son contexte déclarent explicitement le backend lexical local et
-`openvino_used=false`. Le handler/provider historique R10/R11 n'est pas
-encore remplacé ; aucune composition dans le Scheduler vivant n'est affirmée.
+`openvino_used=false`. La frontière composant est maintenant composée dans Scheduler B pour les
+deux spécialistes. Le handler/provider historique R10/R11 reste utilisable
+dans les chemins de laboratoire qui ne sont pas encore migrés ; la preuve
+cellulaire ne prétend pas remplacer les écritures et readbacks SQL.
 
 Le test
 `tests/context/test_love_concept_affect_specialist_component_0289.py`
@@ -305,9 +337,11 @@ de test supplémentaire.
   contrats existants ; le composant spécialiste ne devient pas propriétaire
   de la persistance.
 
-Statut : `specialist_component_boundary=implemented_not_composed`,
-`specialist_component_transport=existing_proxy_not_yet_wired`,
-`native_love_direct_provider_invocation=transition_to_remove`.
+Statut : `specialist_component_boundary=implemented_and_composed`,
+`specialist_component_transport=scheduler_cell_message_memfd_test_added`,
+`native_love_direct_provider_invocation=legacy_path_still_present`.
+Le raccord d'admission durable, le readback des contrats métier depuis SQL
+et la persistance du résultat restent non validés.
 
 
 **Intégrité memfd du spécialiste :** avant tout décodage ou traitement, le composant vérifie la taille annoncée et recalcule le SHA-256 du contenu lu pour le comparer au digest du DataHandle. Un écart provoque le rejet et la libération du bloc d'entrée.

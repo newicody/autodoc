@@ -2864,16 +2864,20 @@ Cette règle d'architecture est déjà décidée ; son implémentation ne doit p
 Cette tranche appartient à 5.2 parce qu'elle conditionne la propriété et les limites des processus LocalProcess. L'allocation adaptative exploitation/exploration, l'hystérésis, les réserves hôte/Scheduler et les protections anti-famine restent dans la priorité générale d'allocation hiérarchique et adaptative des ressources ; elles ne sont pas déclarées terminées par ce raccordement minimal.
  
 
-**Raccord composant spécialiste natif — code ajouté, validation locale en attente :**
-`LoveConceptAffectSpecialistComponent` est désormais enregistré dans la
-composition canonique Scheduler B. `Scheduler.request_cell` sait joindre un
-bloc métier memfd séparé de l'enveloppe JSON ; le composant exige une origine
-Scheduler et des références d'admission/visite corrélées. Un test de parcours
-Scheduler→EventBus→ComponentProxy→CELL_MESSAGE→spécialiste→résultat memfd est
-ajouté. Ce raccord active uniquement le premier spécialiste lexical ; le
-second spécialiste, la création de tâches depuis une proposition GitExchange
-et la persistance du résultat restent ouverts. Les tests doivent être exécutés
-dans l'environnement local avant de considérer cette tranche validée.
+**Raccord des deux composants spécialistes natifs — code ajouté, validation locale en attente :**
+`LoveConceptAffectSpecialistComponent` et
+`LoveRelationalDynamicsSpecialistComponent` sont enregistrés dans la
+composition canonique Scheduler B. Le premier reçoit le texte d'étude par
+memfd ; le second reçoit, dans un bloc memfd métier distinct, l'étude,
+le résultat première visite et les références d'entrée. Il revalide le digest,
+reconstruit l'artefact source déterministe et n'exécute que la visite
+relationnelle déjà préparée. Le moteur collaboratif r11 est réutilisé sans
+resolver persistant ni service supplémentaire. Un test de parcours
+Scheduler→EventBus→ComponentProxy→CELL_MESSAGE→premier spécialiste→résultat
+memfd→continuation→second spécialiste→résultat memfd est ajouté.
+Cela ne réalise toujours pas l'admission SQL/CAS de la seconde tâche, la
+réhydratation PostgreSQL des contrats métier, ni la persistance du résultat ;
+ces points restent bloquants pour 5.3 et 5.5.
 
 ## 5.3 — Spécialistes, SDF, graphe et cycle de vie Scheduler B
 

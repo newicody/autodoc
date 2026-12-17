@@ -83,11 +83,15 @@ def build_autonomous_scheduler(
     from context.love_concept_affect_specialist_component_0289 import (
         LoveConceptAffectSpecialistComponent,
     )
+    from context.love_relational_dynamics_specialist_component_0290 import (
+        LoveRelationalDynamicsSpecialistComponent,
+    )
 
     components: list[Component] = [
         KernelTelemetry(),
         LinuxHardwareCollector(),
         LoveConceptAffectSpecialistComponent(),
+        LoveRelationalDynamicsSpecialistComponent(),
         *build_configured_laboratory_components(),
     ]
     if postgresql_component is not None:
