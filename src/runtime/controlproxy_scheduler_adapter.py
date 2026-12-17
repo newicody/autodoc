@@ -51,6 +51,7 @@ from runtime.route_generation_lock import acquire_route_generation_lock
 from runtime.route_generation_table import (
     RouteGenerationRecord,
     RouteGenerationTable,
+    RouteGenerationTableError,
     load_route_generation_table,
     route_handle_for_generation,
 )
@@ -265,7 +266,38 @@ def _resolve_scheduler_route_generation(
             else "materialize the first generation for the authorized Scheduler route"
         ),
     )
-    manager.materialize_generation(decision)
+    try:
+        manager.materialize_generation(decision)
+    except RouteGenerationTableError:
+        # Another identical Scheduler replay may have won the generation lock
+        # and persisted this exact request while this caller waited for it.
+        replay_table = load_route_generation_table(
+            manager.controlfs_root,
+            request.route_id,
+        )
+        replay_matches = [
+            item
+            for item in replay_table.generations
+            if item.source_request_id == decision.request_id
+        ]
+        if len(replay_matches) != 1 or replay_matches[0].state not in {
+            "candidate",
+            "active",
+        }:
+            raise
+        replayed = replay_matches[0]
+        if replayed.generation != generation:
+            raise ControlProxySchedulerAdapterError(
+                "concurrent Scheduler replay resolved to an unexpected generation"
+            )
+        _ensure_generation_matches_manifest(replayed, manifest, request)
+        replay_active = (
+            _generation_record(replay_table, replay_table.active_generation)
+            if replay_table.active_generation is not None
+            else None
+        )
+        return replayed, replay_active
+
     updated_table = load_route_generation_table(manager.controlfs_root, request.route_id)
     record = _generation_record(updated_table, generation)
     _ensure_generation_matches_manifest(record, manifest, request)
