@@ -15,5 +15,5 @@ def test_postgresql_inventory_targets_the_application_database() -> None:
     assert "${AUTODOC_POSTGRESQL_DATABASE:-autodoc}" in script
     assert "--dbname='$APPLICATION_DATABASE'" in script
     assert "--dbname=postgres" not in script
-    assert "le script cible `autodoc` par défaut" in runbook
+    assert "cible `autodoc` par défaut" in runbook
     assert "read-only SQL" in script
