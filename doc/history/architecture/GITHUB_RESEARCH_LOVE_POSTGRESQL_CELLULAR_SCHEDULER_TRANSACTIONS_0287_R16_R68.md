@@ -47,7 +47,12 @@ composant. Le port consommé par le binding READY est un lecteur typé distinct
 du store d'intake : l'implémentation DB-API reste confinée au composant et le
 client expose une méthode asynchrone qui revalide le digest complet de la
 commande après son transport. Cette lecture n'accorde aucun droit de mutation
-et ne contourne pas CELL_MESSAGE.
+et ne contourne pas CELL_MESSAGE. Les lectures publiques autonomes du
+store de commandes (commande, état, inventaire pending) clôturent aussi leur
+transaction en mode `auto_commit`. Les chemins composés d'écriture/claim
+utilisent les helpers internes sans commit intermédiaire et clôturent une
+seule fois après l'ensemble de la transaction, afin de ne pas fragmenter le
+claim atomique.
 
 Les lectures DB-API du store de continuation ferment explicitement leur
 transaction : load_snapshot committe sa lecture ou rollbacke en erreur ;
