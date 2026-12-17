@@ -119,6 +119,10 @@ def test_cgroup_audit_reports_openrc_independent_delegated_tree(
     assert report["scheduler_directory_writable"] is False
     assert report["scheduler_cgroup_procs_writable"] is False
     assert report["local_process_directory_writable"] is False
+    assert all(
+        not details["writable"]
+        for details in report["local_process_control_files"].values()
+    )
     assert report["resource_limits_configured"] is False
     assert set(report["resource_limit_blockers"]) == {
         "cpu.max:finite_limit_not_configured",
@@ -234,3 +238,15 @@ def test_cgroup_audit_blocks_scheduler_write_access_to_delegation_controls(
         "delegated_parent_subtree_control_writable_by_scheduler"
         in report["blockers"]
     )
+
+
+def test_cgroup_audit_refuses_to_verify_permissions_as_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    proc_root = _fake_cgroup_tree(tmp_path)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+
+    report = _audit(proc_root)
+
+    assert report["ready_for_component_child"] is False
+    assert "audit_must_run_as_scheduler_user" in report["blockers"]

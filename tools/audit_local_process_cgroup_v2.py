@@ -107,7 +107,9 @@ def _validate_cgroup_path(value: str) -> str:
         or str(path) != value
         or ".." in path.parts
     ):
-        raise ValueError("delegated_cgroup_path must be a normalized absolute cgroup path")
+        raise ValueError(
+            "delegated_cgroup_path must be a normalized absolute cgroup path"
+        )
     return value
 
 
@@ -323,7 +325,11 @@ def audit_cgroup_v2(
             report["blockers"].append(
                 "local_process_cgroup_directory_writable_by_scheduler"
             )
-    if local_process_cgroup.is_dir() and local_process_procs.is_file() and not os.access(local_process_procs, os.W_OK):
+    if (
+        local_process_cgroup.is_dir()
+        and local_process_procs.is_file()
+        and not os.access(local_process_procs, os.W_OK)
+    ):
         report["blockers"].append(
             "local_process_cgroup_procs_not_writable_by_audited_user"
         )
