@@ -34,6 +34,7 @@ from .scheduler_handler_instance_lifecycle import (
     SchedulerHandlerExecutionLease,
 )
 from .scheduler_task_model import (
+    SchedulerExecutionBoundary,
     SchedulerTaskAttemptCompletion,
     SchedulerTaskAttemptFailureOutcome,
     SchedulerTaskAttemptInterruption,
@@ -141,7 +142,7 @@ class SchedulerHandlerCloser(Protocol):
         *,
         handler: SchedulerHandler[Any, Any],
         lease: SchedulerHandlerExecutionLease[Any],
-    ) -> None: ...
+    ) -> SchedulerHandlerCloseReceipt | None: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,12 +151,45 @@ class SchedulerHandlerCloseReceipt:
 
     attempted: bool
     closed: bool
+    provider_ref: str = ""
+    execution_boundary: SchedulerExecutionBoundary = (
+        SchedulerExecutionBoundary.IN_PROCESS
+    )
+    attempt_ref: str = ""
+    execution_ref: str = ""
+    provider_proof_ref: str = ""
+    provider_proof_digest: str = ""
     error_type: str = ""
     error_message: str = ""
 
     def __post_init__(self) -> None:
         if not self.attempted:
             raise TypeError("la fermeture doit toujours être tentée")
+        if not isinstance(self.closed, bool):
+            raise TypeError("closed doit être booléen")
+        if not isinstance(self.execution_boundary, SchedulerExecutionBoundary):
+            raise TypeError("execution_boundary doit être SchedulerExecutionBoundary")
+        _require_typed_ref("attempt_ref", self.attempt_ref, "scheduler-attempt:")
+        _require_typed_ref("execution_ref", self.execution_ref, "handler-execution:")
+        if self.provider_ref:
+            _require_typed_ref("provider_ref", self.provider_ref, "provider:")
+        if self.execution_boundary is not SchedulerExecutionBoundary.IN_PROCESS:
+            _require_typed_ref("provider_ref", self.provider_ref, "provider:")
+        if self.provider_proof_ref:
+            _require_typed_ref(
+                "provider_proof_ref", self.provider_proof_ref, "provider-closure:"
+            )
+            _require_sha256("provider_proof_digest", self.provider_proof_digest)
+        elif self.provider_proof_digest:
+            raise TypeError("provider_proof_digest exige provider_proof_ref")
+        if (
+            self.closed
+            and self.execution_boundary is not SchedulerExecutionBoundary.IN_PROCESS
+            and not self.provider_proof_ref
+        ):
+            raise TypeError(
+                "une fermeture externe exige une preuve durable du provider"
+            )
         if self.closed and (self.error_type or self.error_message):
             raise TypeError("une fermeture réussie ne porte pas d'erreur")
         if not self.closed and not self.error_type:
@@ -204,6 +238,18 @@ class SchedulerHandlerExecutionOutcome(Generic[ResultT]):
             )
         if self.closed_notice.phase is not HandlerLifecyclePhase.CLOSED:
             raise SchedulerHandlerExecutionError("closed_notice doit être CLOSED")
+        policy = (
+            self.lease.created.ticket.handler_binding.descriptor.execution_policy
+        )
+        if (
+            self.close_receipt.provider_ref != policy.provider_ref
+            or self.close_receipt.execution_boundary is not policy.execution_boundary
+            or self.close_receipt.attempt_ref != self.lease.context.attempt_ref
+            or self.close_receipt.execution_ref != self.lease.execution_ref
+        ):
+            raise SchedulerHandlerExecutionError(
+                "le reçu de fermeture diverge du provider ou de la tentative"
+            )
         self._validate_variant()
         _require_sha256("outcome_digest", self.outcome_digest)
         expected = _outcome_digest(
@@ -212,7 +258,7 @@ class SchedulerHandlerExecutionOutcome(Generic[ResultT]):
             terminal_ref=self.terminal_ref,
             finished_at=self.finished_at,
             elapsed_ms=self.elapsed_ms,
-            close_succeeded=self.close_receipt.closed,
+            close_receipt=self.close_receipt,
         )
         if self.outcome_digest != expected:
             raise SchedulerHandlerExecutionError("outcome_digest incohérent")
@@ -447,7 +493,7 @@ class SchedulerHandlerExecutionService:
             terminal_ref=variant["terminal_ref"],
             finished_at=finished_at,
             elapsed_ms=elapsed_ms,
-            close_succeeded=close_receipt.closed,
+            close_receipt=close_receipt,
         )
         return SchedulerHandlerExecutionOutcome(
             schema=SCHEDULER_HANDLER_EXECUTION_OUTCOME_SCHEMA,
@@ -648,16 +694,53 @@ async def _close_best_effort(
     handler: SchedulerHandler[Any, Any],
     lease: SchedulerHandlerExecutionLease[Any],
 ) -> SchedulerHandlerCloseReceipt:
-    try:
-        await closer.close(handler=handler, lease=lease)
-    except Exception as exc:  # noqa: BLE001 - classify handler, lifecycle and notice-sink failures
+    policy = lease.created.ticket.handler_binding.descriptor.execution_policy
+    identity = {
+        "provider_ref": policy.provider_ref,
+        "execution_boundary": policy.execution_boundary,
+        "attempt_ref": lease.context.attempt_ref,
+        "execution_ref": lease.execution_ref,
+    }
+
+    def failed(error_type: str, message: str) -> SchedulerHandlerCloseReceipt:
         return SchedulerHandlerCloseReceipt(
             attempted=True,
             closed=False,
-            error_type=type(exc).__name__,
-            error_message=str(exc),
+            **identity,
+            error_type=error_type,
+            error_message=message,
         )
-    return SchedulerHandlerCloseReceipt(attempted=True, closed=True)
+
+    try:
+        provider_receipt = await closer.close(handler=handler, lease=lease)
+    except Exception as exc:  # noqa: BLE001 - classify handler, lifecycle and notice-sink failures
+        return failed(type(exc).__name__, str(exc))
+
+    if provider_receipt is None:
+        if policy.execution_boundary is not SchedulerExecutionBoundary.IN_PROCESS:
+            return failed(
+                "ProviderClosureProofMissing",
+                "le provider externe n'a pas fourni de preuve de fermeture",
+            )
+        return SchedulerHandlerCloseReceipt(
+            attempted=True,
+            closed=True,
+            **identity,
+        )
+    if not isinstance(provider_receipt, SchedulerHandlerCloseReceipt):
+        return failed(
+            "ProviderClosureReceiptInvalid",
+            "le provider a retourné un reçu de fermeture non typé",
+        )
+    if any(
+        getattr(provider_receipt, name) != expected
+        for name, expected in identity.items()
+    ):
+        return failed(
+            "ProviderClosureReceiptMismatch",
+            "le reçu de fermeture ne correspond pas au provider et à la tentative",
+        )
+    return provider_receipt
 
 
 def _publish_best_effort(
@@ -708,7 +791,7 @@ def _outcome_digest(
     terminal_ref: str,
     finished_at: str,
     elapsed_ms: int,
-    close_succeeded: bool,
+    close_receipt: SchedulerHandlerCloseReceipt,
 ) -> str:
     return _length_prefixed_digest(
         (
@@ -717,7 +800,14 @@ def _outcome_digest(
             ("terminal_ref", terminal_ref),
             ("finished_at", finished_at),
             ("elapsed_ms", elapsed_ms),
-            ("close_succeeded", close_succeeded),
+            ("close_succeeded", close_receipt.closed),
+            ("provider_ref", close_receipt.provider_ref),
+            ("execution_boundary", close_receipt.execution_boundary.value),
+            ("attempt_ref", close_receipt.attempt_ref),
+            ("close_execution_ref", close_receipt.execution_ref),
+            ("provider_proof_ref", close_receipt.provider_proof_ref),
+            ("provider_proof_digest", close_receipt.provider_proof_digest),
+            ("close_error_type", close_receipt.error_type),
         )
     )
 

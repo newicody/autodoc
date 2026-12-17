@@ -26,6 +26,8 @@ def test_r16_r33_documents_lock_controlled_execution_boundary() -> None:
         "ne réécrit pas le résultat métier",
         "Ne créer aucun Scheduler, Dispatcher, EventBus",
         "traces d'objets temporaires",
+        "preuve durable du provider",
+        "ne constituent pas une preuve après crash",
     ):
         assert token in rule
 
@@ -43,6 +45,11 @@ def test_r16_r33_source_uses_typed_outcomes_without_internal_json_storage() -> N
         "SchedulerTaskAttemptFailureOutcome",
         "SchedulerTaskAttemptInterruption",
         "await closer.close",
+        "ProviderClosureProofMissing",
+        "provider_proof_ref",
+        "provider_proof_digest",
+        "SchedulerExecutionBoundary.LOCAL_PROCESS",
+        "SchedulerExecutionBoundary.REMOTE_SERVICE",
     ):
         assert token in source
     for forbidden in (

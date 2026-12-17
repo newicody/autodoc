@@ -3088,3 +3088,23 @@ base, et non `autodoc`. Le script
 défaut via `AUTODOC_POSTGRESQL_DATABASE`, tout en conservant les lectures
 globales de l'instance. Les résultats « 0 table » de l'inventaire précédent
 ne permettent aucune conclusion sur le contenu de la base applicative.
+
+
+### Incrément de l'étape 2 — contrat du reçu de fermeture provider
+
+Le noyau d'exécution exige maintenant un reçu provider explicite pour les
+frontières `local_process` et `remote_service`. Le reçu confirme l'identité
+du provider et de la frontière, la tentative et l'exécution exactes, et porte
+une référence de preuve durable avec son digest. Ces attributs sont liés au
+digest de l'issue que la transaction Scheduler persiste déjà. Une clôture
+externe sans reçu, un reçu non typé ou un reçu d'un autre provider laisse
+`close_succeeded=false` : la réservation ne peut pas être libérée.
+
+Cet incrément ferme le contrat noyau, pas encore l'implémentation des
+fournisseurs. `LocalProcessComponent` reste le fils cellulaire de GitExchange,
+conserve ses handles en mémoire et ne vérifie pas le placement cgroup. Il ne
+doit donc pas être présenté comme un provider générique ni comme une preuve
+durable de fermeture après crash. Il reste à réaliser le reçu OS exact
+(processus/groupe et descendants ou isolation réellement vérifiée), la
+réconciliation du provider distant et le readback idempotent de leurs preuves.
+Le point 2 du plan reste ouvert jusqu'à ces implémentations concrètes.
