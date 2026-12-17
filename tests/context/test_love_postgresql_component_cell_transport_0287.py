@@ -234,6 +234,44 @@ async def test_postgresql_component_dispatches_scheduler_claim_operation() -> No
 
 
 @pytest.mark.asyncio
+async def test_postgresql_component_dispatches_scheduler_command_get() -> None:
+    component, blocks, _store = _component()
+    expected = {
+        "schema": "missipy.github.research_scheduler_command.v1",
+        "command_ref": "scheduler-command:reader-test",
+    }
+
+    class _CommandStore:
+        def get_command(self, command_ref):
+            assert command_ref == expected["command_ref"]
+            return SimpleNamespace(to_mapping=lambda: expected)
+
+    component._binding.scheduler_command_store = _CommandStore()
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:scheduler",
+        dest=component.name,
+        payload={
+            "kind": "postgresql.command",
+            "schema": "missipy.postgresql.command.v1",
+            "operation": "scheduler.command.get",
+            "arguments": {
+                "schema": "missipy.scheduler.command_get.v1",
+                "command_ref": expected["command_ref"],
+            },
+        },
+    )
+
+    response = await component.on_cell_message(event)
+
+    result_handle = response.data_handles[0]
+    assert json.loads(blocks.created[result_handle.handle_id]) == {
+        "command": expected
+    }
+    assert response.payload["operation"] == "scheduler.command.get"
+
+
+@pytest.mark.asyncio
 async def test_postgresql_cell_command_returns_result_in_memfd() -> None:
     component, blocks, _store = _component()
     event = Event(
