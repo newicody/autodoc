@@ -3473,9 +3473,11 @@ utilisent tous deux `runtime_root/routes/<route_id>@gN/ring.bin`. Le pump
 appelait `materialize_active_route()` avec `replace=True`, ce qui pouvait
 réinitialiser le fichier utilisé par une génération déjà matérialisée. Le
 correctif de ce point passe maintenant `replace=False` depuis le pump. En cas
-de réutilisation, `create_mmap_route_from_decision()` vérifie que les
-dimensions du ring existant correspondent à la décision ; sinon il ferme le
-mapping et échoue sans toucher au contenu. Le test
+de réutilisation, `create_mmap_route_from_decision()` vérifie les dimensions
+et l'identité de la décision conservée dans le status existant ; sinon il ferme
+le mapping et échoue sans modifier le ring. En cas de correspondance, il
+conserve aussi le `status.json` existant au lieu de réécrire celui de la
+génération. Le test
 `test_controlproxy_pump_refuses_to_replace_existing_ring_with_new_dimensions`
 conserve une trame dans le ring et vérifie qu'elle reste lisible après ce refus.
 
