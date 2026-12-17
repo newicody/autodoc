@@ -18,6 +18,9 @@
 - Le claim reprend une commande active du même Scheduler avant de réclamer une commande pending.
 - La clôture recherche le reçu existant par tentative, valide l'identité et le digest sémantique, puis restitue le released_at durable ; aucun double insert ou double release au rejeu.
 - Le lancement conserve son rejeu exact ; ne pas assimiler ce mécanisme à une reprise après arrêt d'une tâche RUNNING.
+- Le binding résolu est la source de `provider_ref` et `execution_boundary` ; ces valeurs entrent dans l'identité immuable de la tentative et sont comparées puis persistées dans la même transaction SQL atomique que tâche, budget et réservation.
+- Une référence de provider est distincte de la référence du laboratoire. Pour `local_process` et `remote_service`, elle est obligatoire ; un reçu métier doit confirmer l'identité déclarée avant acceptation.
+- Les lignes historiques sans identité de provider sont migrées en `execution_boundary='unknown'`. Ne jamais les convertir arbitrairement en `in_process` ni s'en servir comme preuve de fermeture.
 - Ne jamais relancer aveuglément une tentative RUNNING. La récupération des tentatives orphelines est une unité distincte, sous autorité du Scheduler et transaction PostgreSQL.
 - Ne créer aucun Scheduler, bus, queue, orchestrateur, client/manager transactionnel, connexion, worker, thread ou processus supplémentaire.
 - Mettre à jour roadmap, architecture et tests avec chaque évolution de cette frontière.

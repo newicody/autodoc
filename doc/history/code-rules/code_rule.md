@@ -1420,3 +1420,33 @@ PostgreSQL, Qdrant et OpenVINO/E5 doivent être intégrés à Scheduler B par le
 - Anticiper toute évolution contractuelle déjà prévue dans l'étape suivante avant de factoriser. En particulier, ne pas figer le `LocalProcessRequest` actuel comme contrat générique : les opérations GitExchange de l'étape 5.2 feront évoluer commandes, résultats d'exécution et reçus métier. Ne fusionner ni le résultat OS LocalProcess avec le reçu métier GitExchange, ni leurs responsabilités.
 - Mesurer la factorisation : objets créés, conversions, copies, taille des enveloppes, allocations lorsque mesurables, duplication de logique, complexité des tests et compatibilité.
 - Une factorisation n'est acceptée que si son gain est vérifiable et ne réduit ni la lisibilité ni les garanties du contrat.
+
+
+## Règle — identité du provider et frontière d'une tentative Scheduler
+
+- L'identité d'exécution est déterminée par le `SchedulerHandlerBinding`
+  effectivement résolu par le Scheduler. Le provider (`provider:`) est distinct
+  du laboratoire (`laboratory:`) et du handler (`handler:`).
+- `HandlerExecutionPolicy` déclare `provider_ref` et la frontière parmi
+  `in_process`, `local_process` et `remote_service`. Une frontière
+  `local_process` ou `remote_service` exige toujours une référence provider
+  non vide. Un handler purement interne peut laisser `provider_ref` vide si
+  le handler lui-même est l'unique capacité exécutée.
+- La préparation copie les attributs du binding résolu dans la tentative avant
+  lancement. Provider et frontière participent au digest de `attempt_ref` ;
+  ils ne sont ni inférés depuis le laboratoire ni recherchés après exécution.
+- Le commit SQL du lancement compare ces attributs au binding présenté et à la
+  tentative préparée, puis les écrit dans `scheduler_task_attempts` dans la
+  même transaction atomique que les versions, budget, réservation, tâche et
+  transition. La demande cellulaire utilise le `PostgreSqlCellClient` et le
+  `CELL_MESSAGE` existants ; aucun store ou gestionnaire parallèle n'est créé.
+- Un reçu métier doit confirmer le provider et sa frontière avant que le
+  dispatch accepte le résultat. Cette vérification ne remplace pas un reçu de
+  fermeture/récolte du processus possédé.
+- Les anciennes lignes SQL reçoivent `execution_boundary='unknown'` lors de
+  la migration additive. Ne jamais supposer que leur provider était
+  `in_process`.
+- Une échéance, un timeout, une annulation de coroutine ou une réservation
+  expirée ne prouve pas la terminaison d'un processus ni la révocation d'un
+  service distant. Aucune tentative RUNNING ne peut être relancée ou libérée
+  avant que le propriétaire de la frontière fournisse une preuve adaptée.

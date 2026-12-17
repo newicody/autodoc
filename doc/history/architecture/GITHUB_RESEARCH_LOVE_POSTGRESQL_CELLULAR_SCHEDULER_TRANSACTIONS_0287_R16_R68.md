@@ -114,6 +114,78 @@ AUTODOC_GITHUB_RESEARCH_POSTGRESQL_CONTINUATION_STORE_FACTORY a été retiré :
 la fondation construit le store dans le binding, il n'y a pas de seconde fabrique
 ni de seconde instance de store.
 
+
+## Identité du provider et frontière d'exécution de la tentative — r16-r31-r2
+
+Le lancement conserve maintenant dans l'objet immuable
+`SchedulerTaskAttempt` les deux attributs du binding de handler effectivement
+résolu :
+
+- `provider_ref` identifie le provider concret (référence typée `provider:`) ;
+- `execution_boundary` distingue `in_process`, `local_process` et
+  `remote_service`.
+
+La source est le même `SchedulerHandlerBinding` résolu par
+`SchedulerTaskLaunchPreparationService`, pas le nom du laboratoire ni une
+recherche effectuée après le lancement. Les deux valeurs font partie du
+digest qui détermine `attempt_ref` : deux providers sélectionnés pour le même
+handler ne produisent pas la même identité de tentative.
+
+La chaîne de commit existante est réutilisée sans créer d'opération ni
+d'autorité supplémentaire :
+
+1. `HandlerExecutionPolicy` déclare le provider et la frontière. Les frontières
+   autres que `in_process` exigent une référence `provider:` non vide ;
+2. le service de préparation copie ces valeurs depuis le binding résolu vers
+   `SchedulerTaskAttempt.start_attempt()` ;
+3. `PostgreSqlCellClient` encode explicitement l'identité dans la demande
+   `scheduler.task.launch.commit` ;
+4. `LovePostgreSqlAuthorityComponent` transmet les attributs typés à la
+   transaction détenue par son binding ;
+5. `DbApiSchedulerTaskLaunchTransaction` compare le provider/la frontière de
+   la requête aux attributs de la tentative, puis les écrit dans
+   `scheduler_task_attempts` au sein du commit qui persiste également
+   l'admission, la consommation de budget, la réservation, la tâche et la
+   transition.
+
+La migration du schéma est additive. Une ancienne table reçoit
+`provider_ref=''` et `execution_boundary='unknown'` sans réécriture de
+l'historique. `unknown` exprime une absence de preuve historique ; il n'est pas
+une frontière d'exécution sélectionnable et n'autorise aucune récupération.
+
+### Providers Love concrets
+
+L'identité du laboratoire (`laboratory:love-studies`) est désormais distincte
+de l'identité du provider. Le provider collaboratif effectivement réutilisé
+par les handlers des deux visites porte
+`provider:love-native-collaborative-v1` et déclare `in_process`. Son reçu
+d'exécution expose ces attributs. Les dispatchs de première et seconde visite
+refusent un reçu dont l'identité ou la frontière ne correspond pas au binding
+attendu ; la seconde visite revérifie aussi le reçu durable de la première.
+
+Le provider autonome historique du premier spécialiste conserve sa propre
+identité `provider:love-native-first-specialist-v1`. Il ne faut pas confondre
+son identité avec celle du provider collaboratif utilisé par le pipeline
+groupé.
+
+### Limite de la preuve
+
+Cette évolution prouve **quel provider et quelle frontière ont été sélectionnés
+et enregistrés au lancement**. Elle ne prouve ni que le provider a effectivement
+atteint son point d'exécution, ni que ses ressources externes ont été fermées
+après une panne. Le reçu métier Love permet de vérifier l'identité à la
+frontière de dispatch, mais ne constitue pas un reçu universel de fermeture
+OS ou de réconciliation d'un service distant.
+
+La récupération des tentatives orphelines reste donc interdite sur la seule
+base d'un timeout ou d'une échéance de réservation. Elle exige une preuve de
+fermeture/récolte par le propriétaire pour `local_process`, ou une preuve de
+réconciliation/idempotence côté service pour `remote_service`. Pour
+`in_process`, elle doit encore établir que l'instance d'exécution précédente
+n'est plus vivante. La transaction de récupération restera une décision du
+Scheduler, commise avec CAS sur tâche, tentative, réservation et budget dans
+le composant PostgreSQL existant.
+
 ## Invariants conservés
 
 Un seul Scheduler B, son Dispatcher et son EventBus. Aucun second bus, queue,

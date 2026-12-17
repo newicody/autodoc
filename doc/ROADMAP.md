@@ -286,18 +286,33 @@ l'échec ou l'interruption et libère la réservation dans une transaction uniqu
 un rejeu accepté restitue le reçu initial sans nouvelle insertion ni seconde
 libération.
 
-**Validation locale :** Ruff passe sur les fichiers de la tranche et les 14
-modules de tests ciblés donnent 90 réussites. Un test live opt-in est ajouté
-dans `tests/context/test_love_postgresql_live_scheduler_execution_0287.py` :
-il passe par `SchedulerTaskLaunchPreparationService.apply_async()` et
-`PostgreSqlCellClient` pour le lancement, exécute un handler factice, clôture
-l'issue, rejoue le reçu et vérifie les lignes SQL. Il doit encore être exécuté
-sur le serveur avec `AUTODOC_RUN_POSTGRESQL_INTEGRATION=1` ; son existence ne
-constitue pas un résultat de test. La reprise après crash d'une tentative déjà
-`RUNNING` reste un travail distinct : aucune tentative ne doit être relancée
-aveuglément. Il faudra définir la décision du Scheduler et la transaction de
-récupération avec l'état des réservations et des budgets, puis vérifier un
-redémarrage réel.
+**Validation du parcours nominal PostgreSQL :** sur `bareaux`, le
+17 décembre 2026, `git diff --check`, Ruff et le test live
+`AUTODOC_RUN_POSTGRESQL_INTEGRATION=1 pytest -q
+tests/context/test_love_postgresql_live_scheduler_execution_0287.py` ont réussi
+(`1 passed`). Ce test prouve le lancement cellulaire, l'exécution d'un handler
+factice, le commit terminal, son rejeu et les états SQL du budget/de la
+réservation. Il ne prouve pas une reprise après crash.
+
+**Évolution publiée r16-r31-r2 — identité du provider de tentative :** le
+`SchedulerHandlerBinding` résolu fournit maintenant `provider_ref` et
+`execution_boundary`. Ces valeurs entrent dans le digest de l'identité de la
+tentative, traversent le `PostgreSqlCellClient` existant et sont contrôlées
+puis persistées dans `scheduler_task_attempts` par le même commit atomique
+que tâche, budget et réservation. Les frontières typées sont
+`in_process`, `local_process` et `remote_service`. Les anciens enregistrements
+sont migrés avec la valeur `unknown` : leur frontière n'est pas devinée.
+Les handlers Love déclarent le provider natif collaboratif distinct du
+laboratoire, et les dispatchs contrôlent l'identité présente dans le reçu.
+
+Les tests ciblés de cette évolution et le readback PostgreSQL live étendu sont
+publiés, mais **leur validation locale reste à effectuer après pull**. La
+récupération après crash d'une tentative `RUNNING` demeure ouverte : connaître
+provider et frontière ne prouve pas sa fermeture. Aucun timeout, aucune
+expiration de réservation et aucune annulation de coroutine ne doivent
+déclencher seuls libération et relance. La prochaine unité devra obtenir une
+preuve de fermeture/réconciliation du provider avant le commit transactionnel
+de récupération sous autorité du Scheduler.
 
 ## 06. Recherche, contexte et collaboration des laboratoires
 
