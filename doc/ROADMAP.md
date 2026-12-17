@@ -3274,9 +3274,13 @@ Les lectures autonomes et les rejeux du store command ferment leur transaction
 en mode `auto_commit`, tandis que le claim composé conserve un seul commit
 après ses lectures internes.
 
-Code, tests de codec/transport/transaction et règle r16-r66 mis à jour. La
-validation Ruff/pytest de cet incrément est **à effectuer après pull** ; aucun
-résultat local n'est revendiqué ici.
+Code, tests de codec/transport/transaction et règle r16-r66 mis à jour.
+**Validation sur `bareaux`, après pull jusqu'au commit `424c7ef7` (17 décembre
+2026) :** Ruff passe sur les huit fichiers ciblés (`All checks passed!`) et
+les sept fichiers pytest ciblés donnent **44 passed**. Cette validation couvre
+le codec/digest de commande, le transport cellulaire, les frontières de
+transaction et le binding READY. Elle ne démontre ni l'admission métier ni
+l'exécution d'une tâche READY dans le runtime installé.
 
 Cet incrément ne fournit pas encore `GitHubResearchLoveReadyTaskAdmissionReader`
 ni les quatre providers métier. L'audit confirme qu'aucun plan d'admission
@@ -3286,6 +3290,49 @@ budget et l'état RUNNING. Il ne faut donc pas prétendre relire un plan durable
 inexistant, ni contourner ce manque par une nouvelle table. La frontière
 admission → lancement doit être corrigée dans le pipeline Scheduler existant
 avant la composition installée complète.
+
+### Audit du raccord ControlProxy génération-aware — 17 décembre 2026
+
+La lecture du code et des règles confirme le chemin réellement exécuté :
+
+`SCHEDULER_ROUTE_REQUEST` → `ControlProxySchedulerRouteRequestHandler` →
+`controlproxy_scheduler_adapter` → `scheduler_route_adapter` →
+`prepare_route_for_scheduler` → pump/materialisateur historique →
+`RouteLease`. Le handler moderne `ControlProxyRouteRuntimeHandler` et
+`RouteRuntimeManager` ne sont pas appelés par cet adaptateur.
+
+Le chemin moderne est déjà implémenté et testé comme tranche isolée :
+`RoutePrepareDecision` + enveloppe de dispatch → génération candidate →
+activation → drainage → fermeture → nettoyage. Le scénario live-path
+`test_controlproxy_route_runtime_live_path.py` pilote cependant lui-même les
+transitions ; il ne valide pas leur raccordement au handshake Scheduler ni au
+contrat de transfert historique.
+
+Les deux états ne sont pas interchangeables :
+
+- `RouteLease` porte l'identité du titulaire, la portée, le TTL et l'état
+  vérifiés par `RouteMemfdBinding` avec les credentials du pair Unix.
+- `RouteRuntimeManager` porte l'identité de génération et les consommateurs
+  qui bloquent la fermeture. `RouteGenerationMemfdConsumer` ferme ses
+  descripteurs dupliqués avant de libérer la référence de génération.
+
+La correspondance entre le lease actif et une génération précise n'est pas
+encore garantie par le chemin Scheduler courant. L'adaptateur actuel calcule
+déjà un dimensionnement `RoutePrepareDecision` pour le manifeste, mais délègue
+ensuite au handshake historique ; il ne matérialise pas/active pas la génération
+via le manager. L'adaptateur moderne ne peut donc pas simplement remplacer
+l'ancien : ce serait perdre le contrôle d'accès/TTL utilisé par
+`RouteMemfdBinding`. Il faut raccorder le lease existant à la génération
+exacte, et faire respecter ce lien pendant le drainage et la fermeture, sans
+perdre les références de consommateurs.
+
+Les règles 0102, 0104, 0109 et r16-r43 imposent de réutiliser le handler,
+l'adaptateur et le manager existants, sans second bus, handler, manager ou
+orchestrateur. Aucune modification runtime n'est faite sur la base de cet audit :
+il manque encore un invariant vérifiable entre lease, génération et références
+de consommateurs. La prochaine modification doit l'établir dans les chemins
+existants et couvrir le handshake, le transfert autorisé, le rejeu, la rotation
+g1→g2, le drainage avec consommateur actif et le refus de fermeture prématurée.
 
 ### Reliquats bloquants
 
