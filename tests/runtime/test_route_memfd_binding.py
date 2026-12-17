@@ -198,6 +198,31 @@ def test_route_binding_rejects_expired_lease(tmp_path: Path) -> None:
         sender.close()
 
 
+def test_route_binding_rejects_handle_that_does_not_match_generation(
+    tmp_path: Path,
+) -> None:
+    manager = _active_manager(tmp_path)
+    receiver, sender = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+    try:
+        peer = _peer_for(receiver)
+        with pytest.raises(ValueError, match="route_handle must identify"):
+            RouteMemfdBinding(
+                route_id="route-a",
+                route_handle="route-a@g1",
+                generation=2,
+                lease_id="lease:route-a:g1:worker-a",
+                holder="worker-a",
+                scope="route.write",
+                event_id="event-a",
+                expected_peer=peer,
+                manager=manager,
+                consumer_id="component:route-reader",
+            )
+    finally:
+        receiver.close()
+        sender.close()
+
+
 def test_route_binding_rejects_mismatched_route_lease_identity(tmp_path: Path) -> None:
     manager = _active_manager(tmp_path)
     receiver, sender = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
