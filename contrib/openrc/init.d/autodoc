@@ -216,6 +216,10 @@ autodoc_cgroup_prepare() {
         autodoc_cgroup_prepare_failure "cannot resolve Scheduler group ID"
         return 1
     fi
+    if ! id -G "$AUTODOC_USER" | tr ' ' '\\n' | grep -Fxq "$scheduler_gid"; then
+        autodoc_cgroup_prepare_failure "Scheduler user is not a member of the delegated cgroup group"
+        return 1
+    fi
     if ! chown "root:$AUTODOC_GROUP" "$parent/cgroup.procs" "$parent/local-process/cgroup.procs" ||
         ! chmod 0660 "$parent/cgroup.procs" "$parent/local-process/cgroup.procs"; then
         autodoc_cgroup_prepare_failure "cannot delegate process migration files"
@@ -301,6 +305,10 @@ start_pre() {
     if ! getent passwd "${AUTODOC_USER}" >/dev/null 2>&1 ||
         ! getent group "${AUTODOC_GROUP}" >/dev/null 2>&1; then
         echo "autodoc: configured scheduler user/group does not exist" >&2
+        return 1
+    fi
+    if [ "$(id -u "${AUTODOC_USER}" 2>/dev/null)" = "0" ]; then
+        echo "autodoc: the Scheduler must run as a non-root account" >&2
         return 1
     fi
 
