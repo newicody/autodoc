@@ -380,13 +380,15 @@ class ComponentProxy(ComponentProxyBase):
 
                         def build_payload(
                             candidate_records: list[dict[str, Any]],
+                            *,
+                            pending_count_value: int,
                         ) -> dict[str, Any]:
                             payload: dict[str, Any] = {
                                 "ok": True,
                                 "kind": "python.execution.observations.selection",
                                 "observations": tuple(candidate_records),
                                 "selected_count": len(candidate_records),
-                                "pending_count": pending_count,
+                                "pending_count": pending_count_value,
                                 "selected_bytes": 0,
                             }
                             while True:
@@ -401,7 +403,10 @@ class ComponentProxy(ComponentProxyBase):
                                     return payload
                                 payload["selected_bytes"] = payload_size
 
-                        payload = build_payload(records)
+                        payload = build_payload(
+                            records,
+                            pending_count_value=pending_count,
+                        )
                         for item in observations:
                             record = {
                                 "observation_ref": item.observation_ref,
@@ -417,7 +422,10 @@ class ComponentProxy(ComponentProxyBase):
                                 "observed_at_ns": item.observed_at_ns,
                             }
                             candidate_records = [*records, record]
-                            candidate_payload = build_payload(candidate_records)
+                            candidate_payload = build_payload(
+                                candidate_records,
+                                pending_count_value=pending_count,
+                            )
                             if candidate_payload["selected_bytes"] > max_bytes:
                                 if not records:
                                     raise ValueError("one observation exceeds max_bytes")
