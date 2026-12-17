@@ -155,9 +155,10 @@ trampoline existant, qui vérifie leur placement avant `exec` de la commande
 allowlistée. L'audit en lecture seule doit être exécuté sous l'identité réelle
 du Scheduler pour valider la délégation.
 
-Les seuls droits d'écriture du Scheduler sont ceux nécessaires à la migration
-interne : `/missipy.autodoc/cgroup.procs` et
-`/missipy.autodoc/local-process/cgroup.procs`. Il ne peut ni modifier
+Les seuls fichiers de délégation du Scheduler sont
+`/missipy.autodoc/cgroup.procs` et
+`/missipy.autodoc/local-process/cgroup.procs` ; le groupe Unix y dispose de
+lecture et écriture pour déplacer et auditer les PID. Il ne peut ni modifier
 l'arborescence, ni écrire dans `scheduler/cgroup.procs`, ni modifier
 `cgroup.subtree_control` ou les fichiers de contrôle. Cette délégation est
 opérationnelle, pas une frontière de sécurité entre processus de même
