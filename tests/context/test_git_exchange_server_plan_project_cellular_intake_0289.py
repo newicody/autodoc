@@ -521,12 +521,12 @@ def test_source_issue_must_match_the_initial_authoritative_request() -> None:
 def test_authoritative_issue_parser_extracts_multiline_constraints() -> None:
     issue = _authoritative_issue()
     issue["body"] = (
-        "### Question ou objectif\\nÉtudier le système.\\n\\n"
-        "### Résultat attendu\\nRapport argumenté.\\n\\n"
-        "### Paramètres et précisions\\n"
-        "Contraintes :\\nRespecter la traçabilité.\\n"
-        "Hypothèses :\\nLes mesures sont versionnées.\\n\\n"
-        "### Niveau de contexte\\nCondensé"
+        "### Question ou objectif\nÉtudier le système.\n\n"
+        "### Résultat attendu\nRapport argumenté.\n\n"
+        "### Paramètres et précisions\n"
+        "Contraintes :\nRespecter la traçabilité.\n"
+        "Hypothèses :\nLes mesures sont versionnées.\n\n"
+        "### Niveau de contexte\nCondensé"
     )
 
     parsed = GitExchangeServerPlanProjectCellularIntake._parse_authoritative_issue_request(
@@ -536,8 +536,8 @@ def test_authoritative_issue_parser_extracts_multiline_constraints() -> None:
     assert parsed["objective"] == "Étudier le système."
     assert parsed["success_criteria"] == ("Rapport argumenté.",)
     assert parsed["constraints"] == (
-        "Contraintes :\\nRespecter la traçabilité.\\n"
-        "Hypothèses :\\nLes mesures sont versionnées.",
+        "Contraintes :\nRespecter la traçabilité.\n"
+        "Hypothèses :\nLes mesures sont versionnées.",
     )
     assert parsed["context_level"] == "Condensé"
 
@@ -545,8 +545,8 @@ def test_authoritative_issue_parser_extracts_multiline_constraints() -> None:
 def test_authoritative_issue_parser_requires_context_level() -> None:
     issue = _authoritative_issue()
     issue["body"] = (
-        "### Question ou objectif\\nÉtudier le système.\\n\\n"
-        "### Résultat attendu\\nRapport argumenté."
+        "### Question ou objectif\nÉtudier le système.\n\n"
+        "### Résultat attendu\nRapport argumenté."
     )
     try:
         GitExchangeServerPlanProjectCellularIntake._parse_authoritative_issue_request(
