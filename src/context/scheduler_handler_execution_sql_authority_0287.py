@@ -4,7 +4,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol
 
-from kernel.scheduler_handler_execution import SchedulerHandlerExecutionOutcome
+from kernel.scheduler_handler_execution import (
+    SchedulerHandlerCloseReceipt,
+    SchedulerHandlerExecutionOutcome,
+)
 from kernel.scheduler_handler_execution_completion import (
     SchedulerHandlerExecutionCommit,
 )
@@ -58,6 +61,7 @@ class DbApiSchedulerHandlerExecutionTransaction:
             "CREATE TABLE IF NOT EXISTS scheduler_task_failure_evidence_refs (failure_ref TEXT NOT NULL, ordinal INTEGER NOT NULL, evidence_ref TEXT NOT NULL, PRIMARY KEY(failure_ref, ordinal), UNIQUE(failure_ref, evidence_ref))",
             "CREATE TABLE IF NOT EXISTS scheduler_task_interruptions (transition_ref TEXT PRIMARY KEY, task_ref TEXT NOT NULL, attempt_ref TEXT NOT NULL UNIQUE, interruption_kind TEXT NOT NULL, occurred_at TEXT NOT NULL)",
             "CREATE TABLE IF NOT EXISTS scheduler_handler_execution_transactions (transaction_ref TEXT PRIMARY KEY, scheduler_ref TEXT NOT NULL, command_ref TEXT NOT NULL, task_ref TEXT NOT NULL, attempt_ref TEXT NOT NULL UNIQUE, reservation_ref TEXT NOT NULL UNIQUE, outcome_ref TEXT NOT NULL UNIQUE, outcome_digest TEXT NOT NULL UNIQUE, terminal_ref TEXT NOT NULL, task_state TEXT NOT NULL, task_state_version INTEGER NOT NULL, close_succeeded BOOLEAN NOT NULL, released_at TEXT NOT NULL, commit_digest TEXT NOT NULL UNIQUE)",
+            "CREATE TABLE IF NOT EXISTS scheduler_handler_execution_closure_receipts (transaction_ref TEXT PRIMARY KEY, scheduler_ref TEXT NOT NULL, command_ref TEXT NOT NULL, task_ref TEXT NOT NULL, attempt_ref TEXT NOT NULL UNIQUE, reservation_ref TEXT NOT NULL, provider_ref TEXT NOT NULL, execution_boundary TEXT NOT NULL, close_execution_ref TEXT NOT NULL, provider_proof_ref TEXT NOT NULL, provider_proof_digest TEXT NOT NULL, close_succeeded BOOLEAN NOT NULL, close_error_type TEXT NOT NULL, receipt_digest TEXT NOT NULL UNIQUE, FOREIGN KEY(transaction_ref) REFERENCES scheduler_handler_execution_transactions(transaction_ref))",
         )
         try:
             for sql in statements: self._execute(sql)
@@ -109,7 +113,7 @@ class DbApiSchedulerHandlerExecutionTransaction:
             interruption_kind=(
                 outcome.status.value if outcome.interruption is not None else ""
             ),
-            close_succeeded=outcome.close_receipt.closed,
+            close_receipt=outcome.close_receipt,
             released_at=released_at,
         )
 
@@ -134,13 +138,13 @@ class DbApiSchedulerHandlerExecutionTransaction:
         result: SchedulerTaskResult | None,
         failure: SchedulerTaskFailure | None,
         interruption_kind: str,
-        close_succeeded: bool,
+        close_receipt: SchedulerHandlerCloseReceipt,
         released_at: str,
     ) -> SchedulerHandlerExecutionCommit:
         """Commit a terminal outcome; release resources only after confirmed close."""
-        if not isinstance(close_succeeded, bool):
+        if not isinstance(close_receipt, SchedulerHandlerCloseReceipt):
             raise SchedulerHandlerExecutionSqlAuthorityError(
-                "close_succeeded doit être booléen"
+                "reçu de fermeture provider non typé"
             )
         variants = sum(
             value is not None for value in (result, failure)
@@ -148,6 +152,14 @@ class DbApiSchedulerHandlerExecutionTransaction:
         if variants != 1:
             raise SchedulerHandlerExecutionSqlAuthorityError(
                 "une clôture exige exactement un résultat, échec ou interruption"
+            )
+        if (
+            close_receipt.attempt_ref != attempt_ref
+            or close_receipt.provider_ref != attempt_before.provider_ref
+            or close_receipt.execution_boundary is not attempt_before.execution_boundary
+        ):
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "reçu de fermeture divergent de l'identité du lancement"
             )
         if (
             task_before.task_ref != task_ref
@@ -254,7 +266,7 @@ class DbApiSchedulerHandlerExecutionTransaction:
                 terminal_ref=terminal_ref,
                 task_state=task_after.state.value,
                 task_state_version=task_after.state_version,
-                close_succeeded=close_succeeded,
+                close_receipt=close_receipt,
             )
             if replay is not None:
                 self._connection.commit()
@@ -269,6 +281,7 @@ class DbApiSchedulerHandlerExecutionTransaction:
             ) from None
         # A failed close leaves external ownership uncertain. Persist the
         # terminal business outcome, but do not make those resources available.
+        close_succeeded = close_receipt.closed
         durable_released_at = released_at if close_succeeded else ""
         expected = SchedulerHandlerExecutionCommit.create(
             scheduler_ref=scheduler_ref,
@@ -280,6 +293,7 @@ class DbApiSchedulerHandlerExecutionTransaction:
             task_state=task_after.state.value,
             task_state_version=task_after.state_version,
             released_at=durable_released_at,
+            close_receipt=close_receipt,
         )
         try:
             if result is not None:
@@ -408,6 +422,22 @@ class DbApiSchedulerHandlerExecutionTransaction:
                     close_succeeded, durable_released_at, expected.commit_digest,
                 ),
             )
+            self._insert(
+                "scheduler_handler_execution_closure_receipts",
+                (
+                    "transaction_ref", "scheduler_ref", "command_ref", "task_ref",
+                    "attempt_ref", "reservation_ref", "provider_ref", "execution_boundary",
+                    "close_execution_ref", "provider_proof_ref", "provider_proof_digest",
+                    "close_succeeded", "close_error_type", "receipt_digest",
+                ),
+                (
+                    expected.transaction_ref, scheduler_ref, command_ref, task_ref,
+                    attempt_ref, reservation_ref, close_receipt.provider_ref,
+                    close_receipt.execution_boundary.value, close_receipt.execution_ref,
+                    close_receipt.provider_proof_ref, close_receipt.provider_proof_digest,
+                    close_receipt.closed, close_receipt.error_type, expected.commit_digest,
+                ),
+            )
             self._connection.commit()
             return expected
         except SchedulerHandlerExecutionSqlAuthorityError as exc:
@@ -486,7 +516,7 @@ class DbApiSchedulerHandlerExecutionTransaction:
         terminal_ref: str,
         task_state: str,
         task_state_version: int,
-        close_succeeded: bool,
+        close_receipt: SchedulerHandlerCloseReceipt,
     ) -> SchedulerHandlerExecutionCommit | None:
         row = self._fetchone(
             "SELECT scheduler_ref, command_ref, task_ref, attempt_ref, "
@@ -522,11 +552,46 @@ class DbApiSchedulerHandlerExecutionTransaction:
             terminal_ref,
             task_state,
             task_state_version,
-            close_succeeded,
+            close_receipt.closed,
         )
         if stored_semantics != requested_semantics:
             raise SchedulerHandlerExecutionSqlAuthorityError(
                 "collision de clôture pour une tentative déjà terminée"
+            )
+        receipt_row = self._fetchone(
+            "SELECT scheduler_ref, command_ref, task_ref, attempt_ref, "
+            "reservation_ref, provider_ref, execution_boundary, close_execution_ref, "
+            "provider_proof_ref, provider_proof_digest, close_succeeded, "
+            "close_error_type, receipt_digest "
+            "FROM scheduler_handler_execution_closure_receipts WHERE transaction_ref="
+            + self._p,
+            (str(row[0]) if False else self._fetchone(
+                "SELECT transaction_ref FROM scheduler_handler_execution_transactions WHERE attempt_ref=" + self._p,
+                (attempt_ref,),
+            )[0],),
+        )
+        if receipt_row is None:
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "reçu de fermeture durable absent pour une tentative déjà terminée"
+            )
+        stored_receipt = tuple(map(str, receipt_row))
+        requested_receipt = (
+            scheduler_ref,
+            command_ref,
+            task_ref,
+            attempt_ref,
+            reservation_ref,
+            close_receipt.provider_ref,
+            close_receipt.execution_boundary.value,
+            close_receipt.execution_ref,
+            close_receipt.provider_proof_ref,
+            close_receipt.provider_proof_digest,
+            str(close_receipt.closed),
+            close_receipt.error_type,
+        )
+        if stored_receipt[:-1] != requested_receipt:
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "collision de reçu de fermeture pour une tentative déjà terminée"
             )
         return SchedulerHandlerExecutionCommit.create(
             scheduler_ref=scheduler_ref,
@@ -538,6 +603,7 @@ class DbApiSchedulerHandlerExecutionTransaction:
             task_state=task_state,
             task_state_version=task_state_version,
             released_at=str(row[11]),
+            close_receipt=close_receipt,
         )
 
     def _insert(self, table, columns, values): self._execute(f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join(self._p for _ in columns)})",values)
