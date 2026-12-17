@@ -144,14 +144,34 @@ cgroup. Une politique d'appelant plus restrictive doit être prise en compte
 par l'admission et l'allocation Scheduler ; elle ne crée pas un quota OS
 indépendant par appelant, tâche, tentative ou PID.
 
-L'application réelle nécessitera la vérification des contrôleurs disponibles,
-de la délégation et des permissions, la création du sous-groupe sous le parent
-délégué, l'écriture puis la relecture des plafonds `cpu.max`,
-`memory.max`, `io.max`, `pids.max`, et la vérification de l'appartenance
-effective des processus possédés. Si un contrôleur ou une permission manque,
-l'état doit rester non vérifié et les opérations qui exigent cette isolation
-doivent être refusées ou déclarées dégradées ; la télémétrie seule ne vaut pas
-preuve d'application.
+Le raccordement cgroups v2 du service OpenRC prépare maintenant un arbre
+indépendant et root-owned `/sys/fs/cgroup/missipy.autodoc`, frère du groupe
+`openrc.autodoc` (qu'OpenRC peut nettoyer). Le parent domaine reste vide ;
+il distribue cpu/io/memory/pids aux feuilles `scheduler` et
+`local-process`. Le wrapper root place son PID dans `scheduler` avant
+`setpriv` et le démarrage de Python ; le lanceur vérifie ensuite
+`/proc/self/cgroup`. Les sous-processus de LocalProcess passent par le
+trampoline existant, qui vérifie leur placement avant `exec` de la commande
+allowlistée. L'audit en lecture seule doit être exécuté sous l'identité réelle
+du Scheduler pour valider la délégation.
+
+Les seuls droits d'écriture du Scheduler sont ceux nécessaires à la migration
+interne : `/missipy.autodoc/cgroup.procs` et
+`/missipy.autodoc/local-process/cgroup.procs`. Il ne peut ni modifier
+l'arborescence, ni écrire dans `scheduler/cgroup.procs`, ni modifier
+`cgroup.subtree_control` ou les fichiers de contrôle. Cette délégation est
+opérationnelle, pas une frontière de sécurité entre processus de même
+utilisateur. Le service root nettoie séparément cet arbre après arrêt et refuse
+les descendants inconnus ou les répertoires qui ne lui appartiennent pas.
+
+Le placement des processus est ainsi implémenté dans le dépôt, mais son
+activation sur une machine nécessite encore le déploiement du script OpenRC
+root-owned et la validation réelle de la topologie, des permissions, du PID
+Scheduler et d'un sous-processus. Aucun plafond absolu n'est défini :
+`cpu.max`, `memory.max`, `io.max` et `pids.max` ne sont pas modifiés tant
+qu'une politique n'a pas donné des valeurs sûres pour CPU, mémoire, chaque
+périphérique I/O et le nombre de tâches. Si un contrôleur, une permission ou
+une preuve de placement manque, le lancement configuré échoue fermé.
 
 Les tâches, tentatives, opérations et processus restent des unités
 d'observation corrélées. KernelTelemetry observe les événements fork/exec/exit
