@@ -144,8 +144,8 @@ def validate_route_memfd_binding(
     """Validate peer credentials and the current lease before FD handoff.
 
     The lease must be loaded from ControlFS immediately before this call.
-    Callers should validate before each send/receive operation; this check
-    cannot prevent a lease transition occurring after it returns.
+    This function validates the supplied snapshot; it does not reload the
+    lease file. The generation table and peer credentials are read live.
     """
     if not isinstance(lease, RouteLease):
         raise TypeError("lease must be a RouteLease")
@@ -260,7 +260,8 @@ def recv_route_memfd_fds(
     validate_route_memfd_binding(sock, lease=lease, binding=binding, now=now)
     delivery = recv_memfd_fds(sock, expected_event_id=binding.event_id)
     try:
-        # Receipt may block; the lease TTL and active generation must still hold.
+        # Receipt may block; re-check the supplied lease snapshot's TTL and
+        # the live generation table before acquiring the consumer reference.
         validate_route_memfd_binding(sock, lease=lease, binding=binding, now=now)
         consumer = RouteGenerationMemfdConsumer.acquire(
             manager=binding.manager,
