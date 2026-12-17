@@ -80,6 +80,7 @@ def test_openrc_cgroup_lifecycle_places_scheduler_before_privilege_drop() -> Non
     assert "cgroup.kill" in service
     assert "chmod 0660" in service
     assert 'chown root:root "${AUTODOC_RUN_DIR}"' in service
+    assert "export AUTODOC_USER AUTODOC_GROUP AUTODOC_PYTHON AUTODOC_ROOT" in service
     assert 'chown "${AUTODOC_USER}:${AUTODOC_GROUP}" "${AUTODOC_RUN_DIR}"' not in service
     assert "unexpected nested cgroup" in service
     assert "_verify_scheduler_cgroup(delegated_cgroup_path)" in runner
