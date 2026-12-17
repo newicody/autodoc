@@ -297,8 +297,10 @@ tests/context/test_love_postgresql_live_scheduler_execution_0287.py` ont réussi
 factice, le commit terminal, son rejeu et les états SQL du budget/de la
 réservation. Il ne prouve pas une reprise après crash.
 
-**Migration du schéma de lancement r16-r31-r2 :** l'ajout de `provider_ref` et `execution_boundary` est une migration additive exécutée par `install_love_postgresql_schema()`, pas par l'ouverture normale du binding. Le test live opt-in appelle maintenant explicitement cet installateur idempotent avant d'ouvrir le binding ; cela met à niveau une base déjà installée avant de vérifier le lancement cellulaire. Le 17 décembre 2026, le test live opt-in a été exécuté sur `bareaux` après
-l'installation explicite et idempotente du schéma ; il a réussi (`1 passed`).
+**Migration du schéma de lancement r16-r31-r2 :** l'ajout de `provider_ref` et `execution_boundary` est une migration additive exécutée par `install_love_postgresql_schema()`, pas par l'ouverture normale du binding. Le test live opt-in appelle explicitement cet installateur idempotent avant
+d'ouvrir le binding afin de mettre à niveau une base déjà installée. Ce
+parcours a été exécuté sur `bareaux` le 17 décembre 2026 et a réussi
+(`1 passed`). L'ouverture normale du binding ne réalise aucun DDL.
 
 **Évolution publiée r16-r31-r2 — identité du provider de tentative :** le
 `SchedulerHandlerBinding` résolu fournit maintenant `provider_ref` et
@@ -2907,7 +2909,15 @@ Le binding r16-r60 reçoit désormais le Scheduler B depuis le lanceur Love. Cel
 
 ## Prochaine unité de développement
 
-La conception 5.1 est terminée sans abstraction artificielle. En 5.2, les publishers GitExchange sont cellulaires et une première primitive d'intake immuable, CAS/memfd et readback PostgreSQL existe ; son branchement au producteur/dispatch et les readbacks GitHub opérationnels restent requis. En 5.3, la tranche r16-r68 raccorde désormais le claim, la continuation, le lancement et la clôture du cycle Love au composant PostgreSQL existant, sans créer de transport ou d'autorité parallèle. Restent notamment la récupération transactionnelle des tentatives orphelines RUNNING, la démonstration de la composition réelle des fournisseurs métier et des spécialistes autonomes, le raccord SDF et la validation d'exécutions réelles. L'audit du 17 décembre 2026 confirme que cette récupération ne peut pas être déclenchée par la seule expiration de `deadline_at` ou `reservation.expires_at` : aucune de ces valeurs ne prouve l'arrêt d'un processus possédé par un provider. La frontière d'exécution effective et la preuve de fermeture/récolte du propriétaire doivent être disponibles avant le commit atomique de récupération. À défaut, l'état RUNNING et la réservation restent conservés ; aucune relance automatique n'est autorisée. Les 5.4–5.5 restent ouvertes pour les composants Qdrant/OpenVINO réellement intégrés, les solveurs réels, la mémoire scientifique et la boucle de recherche/reprise complète.
+La conception 5.1 est terminée sans abstraction artificielle. En 5.2, les publishers GitExchange sont cellulaires et une première primitive d'intake immuable, CAS/memfd et readback PostgreSQL existe ; son branchement au producteur/dispatch et les readbacks GitHub opérationnels restent requis. En 5.3, la tranche r16-r68 raccorde le claim, la continuation, le lancement et la clôture du cycle Love au composant PostgreSQL existant, sans transport ni autorité parallèle. Le garde-fou de cette tranche conserve maintenant les réservations quand la fermeture du handler n'est pas confirmée.
+
+**Plan de clôture en trois tranches pour la reprise Scheduler :**
+
+1. **Garde-fous et état SQL (livré dans cette tranche) :** ne jamais libérer une réservation quand le reçu de fermeture est négatif ou incertain ; valider le rejeu de ce cas et confirmer le schéma PostgreSQL existant. Aucun changement de structure SQL n'est nécessaire à ce stade.
+2. **Preuve du propriétaire d'exécution :** établir un reçu vérifiable et corrélé à `provider_ref`, `execution_boundary`, la tentative et le processus exact. Pour `local_process`, cela exige de revoir la propriété du groupe de processus et son rattachement effectif au cgroup du composant ; KernelTelemetry seul ne suffit pas. Pour `remote_service`, le provider doit exposer sa réconciliation/idempotence. Ne pas traiter une échéance ni un PID isolé comme une preuve.
+3. **Récupération atomique Scheduler/PostgreSQL :** ajouter uniquement les champs ou tables qui se révèleront nécessaires après définition de cette preuve, puis effectuer le CAS de la tâche, tentative, réservation et budget par le composant PostgreSQL existant. Valider le redémarrage réel et les rejeux sur PostgreSQL installé.
+
+Ce plan ferme le segment de reprise transactionnelle de 5.3 ; il ne suffit pas à déclarer tout le point 5 terminé. Restent notamment le branchement complet de l'intake 5.2 et ses readbacks GitHub, la composition réelle des spécialistes et consultations SDF de 5.3, les composants Qdrant/OpenVINO, les solveurs réels et la mémoire scientifique de 5.4, puis le rafraîchissement de contexte, les checkpoints et le parcours complet de 5.5. Ces éléments devront être clos ou explicitement déclarés bloqués par les capacités installées avant toute clôture globale du point 5.
 
 
 ### Frontière transactionnelle Scheduler B — état après r16-r68

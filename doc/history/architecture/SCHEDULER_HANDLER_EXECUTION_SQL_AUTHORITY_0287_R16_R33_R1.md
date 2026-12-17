@@ -6,9 +6,9 @@ La réservation est libérée dans cette transaction **uniquement lorsque le re�
 de fermeture confirme `closed=true`**. PostgreSQL reste l’autorité durable.
 Le Scheduler décide seulement après commit de la suite du graphe.
 
-Si la fermeture échoue ou reste incertaine (`close_succeeded=false`), l’issue
-métier peut être enregistrée, mais la réservation reste `active`, le compteur
-`reserved` de l’inventaire n’est pas décrémenté et le reçu porte
+En cas d’échec de fermeture ou d’incertitude (`close_succeeded=false`),
+l’issue métier peut être enregistrée, mais la réservation reste active, le
+compteur `reserved` de l’inventaire n’est pas décrémenté et le reçu porte
 `released_at=''`. Le rejeu restitue ce même reçu sans libération implicite.
 Cette conservation bloque une réadmission concurrente sur des ressources dont
 la libération physique n’est pas prouvée. Une libération ultérieure exige une

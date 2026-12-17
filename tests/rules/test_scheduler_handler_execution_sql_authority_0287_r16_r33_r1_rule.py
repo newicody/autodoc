@@ -24,7 +24,7 @@ def test_documents_lock_boundary() -> None:
         "Aucun JSON ou JSONL",
         "VisPy reste observation-only",
         "échec de fermeture",
-        "réservation reste active",
+        "la réservation reste active",
     ):
         assert token in architecture
     for token in (
