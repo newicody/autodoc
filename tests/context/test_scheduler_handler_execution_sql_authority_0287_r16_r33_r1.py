@@ -10,12 +10,18 @@ from context.scheduler_handler_execution_sql_authority_0287 import (
     DbApiSchedulerHandlerExecutionTransaction,
     SchedulerHandlerExecutionSqlAuthorityError,
 )
-from kernel.scheduler_task_model import SchedulerTaskAttemptState, SchedulerTaskState
+from kernel.scheduler_handler_execution import SchedulerHandlerCloseReceipt
+from kernel.scheduler_task_model import (
+    SchedulerExecutionBoundary,
+    SchedulerTaskAttemptState,
+    SchedulerTaskState,
+)
 
 
 def _execution_fixture(
     *,
     close_succeeded: bool = True,
+    execution_boundary: SchedulerExecutionBoundary = SchedulerExecutionBoundary.IN_PROCESS,
 ) -> tuple[
     sqlite3.Connection,
     DbApiSchedulerHandlerExecutionTransaction,
@@ -186,6 +192,7 @@ def _execution_fixture(
         result=result,
         transition=transition,
     )
+    provider_ref = "provider:sql-test"
     attempt_before = SimpleNamespace(
         attempt_ref="scheduler-attempt:x",
         task_ref="scheduler-task:x",
@@ -193,6 +200,8 @@ def _execution_fixture(
         finished_at="",
         result_ref="",
         failure_ref="",
+        provider_ref=provider_ref,
+        execution_boundary=execution_boundary,
     )
     ticket = SimpleNamespace(
         scheduler_ref="scheduler:canonical",
@@ -207,7 +216,8 @@ def _execution_fixture(
     )
     outcome = SimpleNamespace(
         lease=SimpleNamespace(
-            created=SimpleNamespace(ticket=ticket)
+            created=SimpleNamespace(ticket=ticket),
+            execution_ref="handler-execution:sql-test",
         ),
         completion=completion,
         failure_outcome=None,
@@ -217,7 +227,26 @@ def _execution_fixture(
         terminal_ref="scheduler-task-result:x",
         status=SimpleNamespace(value="succeeded"),
         task_state=SchedulerTaskState.COMPLETED,
-        close_receipt=SimpleNamespace(closed=close_succeeded),
+        close_receipt=SchedulerHandlerCloseReceipt(
+            attempted=True,
+            closed=close_succeeded,
+            provider_ref=provider_ref,
+            execution_boundary=execution_boundary,
+            attempt_ref="scheduler-attempt:x",
+            execution_ref="handler-execution:sql-test",
+            provider_proof_ref=(
+                "provider-closure:sql-test"
+                if close_succeeded and execution_boundary is not SchedulerExecutionBoundary.IN_PROCESS
+                else ""
+            ),
+            provider_proof_digest=(
+                "sha256:" + "f" * 64
+                if close_succeeded and execution_boundary is not SchedulerExecutionBoundary.IN_PROCESS
+                else ""
+            ),
+            error_type="ProviderCloseError" if not close_succeeded else "",
+            error_message="provider did not confirm close" if not close_succeeded else "",
+        ),
     )
     return connection, transaction, outcome
 
@@ -232,6 +261,10 @@ def test_success_is_persisted_and_resources_are_released_atomically() -> None:
 
     assert receipt.task_state == "completed"
     assert receipt.released_at == "2026-07-19T10:01:01Z"
+    assert receipt.close_succeeded is True
+    assert receipt.provider_ref == "provider:sql-test"
+    assert receipt.execution_boundary == "in_process"
+    assert receipt.close_execution_ref == "handler-execution:sql-test"
     assert connection.execute(
         "SELECT state FROM scheduler_tasks"
     ).fetchone() == ("completed",)
@@ -248,6 +281,17 @@ def test_success_is_persisted_and_resources_are_released_atomically() -> None:
     )
     assert replay == receipt
     assert replay.released_at == "2026-07-19T10:01:01Z"
+    closure = connection.execute(
+        "SELECT provider_ref, execution_boundary, close_execution_ref, "
+        "provider_proof_ref, provider_proof_digest, close_succeeded, "
+        "close_error_type, close_error_message, receipt_digest "
+        "FROM scheduler_handler_execution_closure_receipts"
+    ).fetchone()
+    assert closure[:8] == (
+        "provider:sql-test", "in_process", "handler-execution:sql-test",
+        "", "", 1, "", "",
+    )
+    assert closure[8] == receipt.commit_digest
     assert connection.execute(
         "SELECT COUNT(*) FROM scheduler_handler_execution_transactions"
     ).fetchone() == (1,)
@@ -311,6 +355,11 @@ def test_failed_close_persists_outcome_without_releasing_resources() -> None:
         "SELECT close_succeeded, released_at "
         "FROM scheduler_handler_execution_transactions"
     ).fetchone() == (0, "")
+    closure = connection.execute(
+        "SELECT close_succeeded, close_error_type, close_error_message, provider_proof_ref "
+        "FROM scheduler_handler_execution_closure_receipts"
+    ).fetchone()
+    assert closure == (0, "ProviderCloseError", "provider did not confirm close", "")
 
     replay = transaction.commit_outcome(
         outcome=cast(Any, outcome),
@@ -327,6 +376,43 @@ def test_failed_close_persists_outcome_without_releasing_resources() -> None:
     assert connection.execute(
         "SELECT COUNT(*) FROM scheduler_handler_execution_transactions"
     ).fetchone() == (1,)
+
+
+def test_external_provider_closure_proof_is_persisted_and_digest_bound() -> None:
+    connection, transaction, outcome = _execution_fixture(
+        execution_boundary=SchedulerExecutionBoundary.LOCAL_PROCESS,
+    )
+
+    receipt = transaction.commit_outcome(
+        outcome=cast(Any, outcome),
+        released_at="2026-07-19T10:01:01Z",
+    )
+
+    stored = connection.execute(
+        "SELECT provider_ref, execution_boundary, close_execution_ref, "
+        "provider_proof_ref, provider_proof_digest, close_succeeded, "
+        "close_error_type, close_error_message, receipt_digest "
+        "FROM scheduler_handler_execution_closure_receipts"
+    ).fetchone()
+    assert stored == (
+        "provider:sql-test",
+        "local_process",
+        "handler-execution:sql-test",
+        "provider-closure:sql-test",
+        "sha256:" + "f" * 64,
+        1,
+        "",
+        "",
+        receipt.commit_digest,
+    )
+
+    replay = transaction.commit_outcome(
+        outcome=cast(Any, outcome),
+        released_at="2026-07-19T10:02:59Z",
+    )
+    assert replay == receipt
+
+
 
 
 class _FailingRollbackConnection:
