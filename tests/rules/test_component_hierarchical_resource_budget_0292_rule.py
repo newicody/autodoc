@@ -38,6 +38,9 @@ def test_hierarchical_budget_is_calculated_by_the_existing_registry() -> None:
     assert "audit_must_run_as_scheduler_user" in audit
     assert "read_only" in audit
     assert "no_internal_process_constraint" in audit
+    assert "delegated_parent_procs_readable" in audit
+    assert "scheduler_cgroup_procs_readable" in audit
+    assert "local_process_cgroup_procs_readable" in audit
 
     local_process = (
         ROOT / "src/context/local_process_component_0289.py"
@@ -76,6 +79,8 @@ def test_openrc_cgroup_lifecycle_places_scheduler_before_privilege_drop() -> Non
     assert "stop_post()" in service
     assert "cgroup.kill" in service
     assert "chmod 0660" in service
+    assert 'chown root:root "${AUTODOC_RUN_DIR}"' in service
+    assert 'chown "${AUTODOC_USER}:${AUTODOC_GROUP}" "${AUTODOC_RUN_DIR}"' not in service
     assert "unexpected nested cgroup" in service
     assert "_verify_scheduler_cgroup(delegated_cgroup_path)" in runner
     for control_file in ("cpu.max", "memory.max", "io.max", "pids.max"):
