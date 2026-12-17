@@ -136,6 +136,56 @@ politique Scheduler de récupération/expiration des tentatives orphelines,
 atomique avec l'état de réservation et le budget, puis tester le redémarrage
 réel. La tranche r16-r68 ne revendique donc pas la reprise complète après crash.
 
+
+## Audit des préconditions de reprise après crash — 17 décembre 2026
+
+La reprise des tentatives RUNNING reste une lacune fonctionnelle, mais
+l'inspection du code précise désormais pourquoi elle ne peut pas être réduite
+à une expiration SQL :
+
+- `scheduler_task_attempts.deadline_at` borne l'exécution métier ; elle ne
+  prouve pas que le handler ou son éventuel processus externe a cessé ;
+- `scheduler_resource_reservations.expires_at` borne une réservation
+  comptable ; elle ne prouve pas que la ressource OS est effectivement libérée ;
+- `HandlerExecutionPolicy.idempotency` décrit le comportement de rejeu du
+  handler, sans identifier à elle seule la frontière d'exécution réellement
+  choisie ni prouver l'arrêt d'un provider ;
+- `LocalProcessComponent` ne constitue pas encore le provider générique des
+  tentatives de recherche : la composition B l'enregistre actuellement comme
+  enfant de GitExchange. Ses handles de processus sont conservés dans
+  `_active_processes` en mémoire ; `finalize()` termine les groupes exacts
+  connus de l'instance vivante, mais ne laisse pas de reçu durable exploitable
+  après la mort brutale de cette instance. Le composant démarre les processus
+  dans une session distincte (`start_new_session=True`) et son contexte
+  indique `cgroup_placement_verified=false`.
+- `KernelTelemetry` suit les événements fork/exec/exit depuis son propre
+  attachement et conserve ses processus en mémoire (`observed_since_attach`) ;
+  ce n'est pas une preuve durable de l'extinction des descendants d'une
+  tentative antérieure.
+
+**Conséquence de sûreté :** aucune récupération ne peut libérer une
+réservation, clôturer une tentative ou autoriser une nouvelle exécution en se
+fondant uniquement sur un timeout, une échéance de réservation, un PID
+historique ou une annulation de coroutine. Le provider propriétaire doit
+pouvoir prouver la fermeture/récolte du processus exact et de ses descendants
+selon son mécanisme d'isolation. Pour une frontière distante, il faut une
+réconciliation/idempotence côté service. Le contrat d'idempotence du handler
+reste nécessaire, mais ne remplace pas ces preuves.
+
+La future opération de récupération devra rester une décision du Scheduler,
+commise via le composant PostgreSQL existant, avec CAS sur les versions de la
+tâche et de la tentative, état de réservation, budget et reçu durable dans la
+même transaction. Elle devra distinguer au minimum les frontières
+`in_process`, `local_process` et `remote_service` déjà définies par le
+modèle laboratoire. Si la preuve de fermeture ou de rejeu n'est pas disponible,
+la décision sûre est de conserver la tentative RUNNING et ses réservations,
+sans relancer le handler ni admettre une exécution concurrente conflictuelle.
+
+Cette unité ne doit créer ni second Scheduler, ni ProcessManager, ni watcher,
+ni registre de processus parallèle. Elle doit d'abord réutiliser le propriétaire
+et le cycle de vie des composants existants, puis ajouter uniquement la preuve
+durable manquante si l'audit démontre qu'aucun mécanisme actuel ne la fournit.
+
 ## Validation
 
 Après synchronisation de la branche, la validation locale transmise
