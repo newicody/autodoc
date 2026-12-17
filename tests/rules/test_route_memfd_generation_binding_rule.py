@@ -32,6 +32,16 @@ def test_route_memfd_binding_requires_the_exact_active_generation() -> None:
 
 def test_route_memfd_receive_owns_the_generation_reference_until_close() -> None:
     source = _read(MODULE)
+    receive = source[source.index("def recv_route_memfd_fds"):]
+
+    receive_at = receive.index("delivery = recv_memfd_fds")
+    revalidate_at = receive.index(
+        "validate_route_memfd_binding(sock, lease=lease, binding=binding, now=now)",
+        receive_at + 1,
+    )
+    acquire_at = receive.index("RouteGenerationMemfdConsumer.acquire(")
+    assert receive_at < revalidate_at < acquire_at
+
     required = [
         ") -> RouteGenerationMemfdConsumer:",
         "RouteGenerationMemfdConsumer.acquire(",
@@ -50,6 +60,7 @@ def test_route_memfd_generation_binding_covers_drain_and_fd_cleanup() -> None:
         "test_route_binding_rejects_lease_for_another_task_on_same_route_generation",
         "test_scm_rights_receive_acquires_generation_until_consumer_closes",
         "test_scm_rights_receive_closes_descriptors_when_drain_wins_acquisition_race",
+        "test_scm_rights_receive_revalidates_lease_after_receipt_and_closes_fds",
         "manager.mark_draining(",
         "manager.mark_closed(",
         "os.fstat(received_fds[0])",
