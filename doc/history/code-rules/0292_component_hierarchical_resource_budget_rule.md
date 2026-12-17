@@ -6,6 +6,6 @@
 4. Le contrat calcule des parts effectives relatives à la référence ; il ne prétend pas appliquer des quotas système.
 5. Les proxies Python co-localisés dans le PID Scheduler ne reçoivent pas de cgroup indépendant. Le placement cgroup actuel doit viser une vraie frontière de processus, notamment les sous-processus dont LocalProcess possède le cycle de vie.
 6. LocalProcess a un unique parent de placement. Les appelants supplémentaires sont une ACL ; leurs restrictions plus fortes appartiennent à l'admission/allocation Scheduler, sans quotas OS indépendants non démontrés.
-7. L'application cgroups v2 exige contrôleurs délégués, permissions, écriture/lecture des fichiers cpu.max, memory.max, io.max et pids.max, ainsi que vérification de l'appartenance effective du processus.
+7. L'application cgroups v2 exige contrôleurs délégués, permissions, écriture/lecture des fichiers cpu.max, memory.max, io.max et pids.max, ainsi que vérification de l'appartenance effective du processus. Le diagnostic `tools/audit_local_process_cgroup_v2.py` est strictement en lecture seule et vérifie aussi la contrainte no-internal-process avant toute création de sous-groupe.
 8. Aucun cgroup par tâche, tentative ou PID n'est créé. La télémétrie et les budgets calculés ne sont jamais présentés comme une preuve de limitation effective.
 9. Les tests doivent couvrir les parts valides, le rejet des valeurs invalides, le calcul multi-niveau, le round-trip, l'intégration au registre canonique et la lecture du budget effectif par le Scheduler.

@@ -5,6 +5,7 @@ CONTRACT = ROOT / "src/contracts/component_hierarchy.py"
 REGISTRY = ROOT / "src/kernel/registry.py"
 SCHEDULER = ROOT / "src/kernel/scheduler.py"
 ARCHITECTURE = ROOT / "doc/architecture/KERNEL_AND_SCHEDULER.md"
+AUDIT = ROOT / "tools/audit_local_process_cgroup_v2.py"
 RULE = (
     ROOT
     / "doc/history/code-rules/0292_component_hierarchical_resource_budget_rule.md"
@@ -17,6 +18,7 @@ def test_hierarchical_budget_is_calculated_by_the_existing_registry() -> None:
     scheduler = SCHEDULER.read_text(encoding="utf-8")
     architecture = ARCHITECTURE.read_text(encoding="utf-8")
     rule = RULE.read_text(encoding="utf-8")
+    audit = AUDIT.read_text(encoding="utf-8")
 
     assert "class ComponentResourceBudget" in contract
     assert "effective_resource_budget_for" in contract
@@ -28,3 +30,5 @@ def test_hierarchical_budget_is_calculated_by_the_existing_registry() -> None:
     assert "pids_share" in contract
     assert "cpu.max" in architecture
     assert "aucun cgroup par tâche" in rule.lower()
+    assert "read_only" in audit
+    assert "no_internal_process_constraint" in audit
