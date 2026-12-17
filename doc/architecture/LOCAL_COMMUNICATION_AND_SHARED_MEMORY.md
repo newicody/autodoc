@@ -316,3 +316,14 @@ les opérations restent typées et allowlistées dans `LocalProcessRequest`.
 Aucun exécutable, fragment shell, répertoire de travail ou `argv` arbitraire
 n'est fourni par le demandeur. Chaque nouvelle capacité de processus doit
 ajouter un contrat d'opération borné et ses validations propres.
+
+Chaque invocation démarre dans une session et un groupe de processus dédiés
+(`start_new_session=True`). À la fin du leader, LocalProcess vérifie
+encore l'existence du groupe : un leader terminé ne suffit pas à conclure que
+ses descendants ont disparu. Si des membres restent, le propriétaire envoie
+SIGTERM, attend dans une fenêtre bornée, puis SIGKILL et vérifie la disparition
+du groupe. La collecte stdout/stderr est elle aussi bornée ; un flux qui reste
+ouvert fait échouer la requête au lieu de bloquer indéfiniment. Cette vérification
+ne couvre que le groupe initial : un descendant qui s'en détache n'est pas
+prouvé mort. Elle ne constitue ni une preuve durable après crash ni un
+placement cgroups v2. Ces deux frontières restent distinctes et non validées.

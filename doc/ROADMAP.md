@@ -3061,3 +3061,23 @@ durable de fermeture après crash. Il reste à réaliser le reçu OS exact
 (processus/groupe et descendants ou isolation réellement vérifiée), la
 réconciliation du provider distant et le readback idempotent de leurs preuves.
 Le point 2 du plan reste ouvert jusqu'à ces implémentations concrètes.
+
+### Incrément de 5.2 — fermeture bornée du groupe de processus LocalProcess (17 décembre 2026)
+
+Le propriétaire `LocalProcessComponent` traite maintenant le cas où le leader
+a quitté mais où un descendant conserve les pipes stdout/stderr. La fermeture
+ne s'arrête plus à `process.returncode` : elle vérifie encore le groupe créé par
+`start_new_session=True`, tente SIGTERM, applique SIGKILL si nécessaire et
+refuse de réussir tant que le groupe n'a pas disparu. La lecture des deux pipes
+a également une borne ; un descendant détaché qui conserve un descripteur ne
+bloque plus indéfiniment la réponse. Une commande qui laisse des descendants
+dans son groupe est signalée comme échec même si le leader a retourné zéro.
+
+Le code et les tests ciblés sont ajoutés (commit `a6e84086ec3ddca40a790e8b9bbde4aaa7900a8a`).
+La validation locale après pull reste à effectuer. Cette preuve est limitée au
+groupe initial et à la durée du processus vivant : elle ne couvre pas un
+descendant qui s'en détache et ne survit pas à un hard crash. Elle ne remplace
+pas un reçu provider durable lié à l'exécution Scheduler. Le placement cgroup
+reste non vérifié (`cgroup_placement_verified=false`) ; le point 5.2 demeure
+ouvert jusqu'au raccord du provider, des budgets hérités et du parcours GitHub
+→ PostgreSQL → réhydratation → admission Scheduler.
