@@ -13,6 +13,7 @@ processus, stockage JSON ou file JSONL n'est créé ici.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from inspect import isawaitable
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Protocol, cast, runtime_checkable
@@ -25,7 +26,7 @@ from context.github_research_love_transactional_step_runner_0287 import (
 )
 from context.github_research_scheduler_command_0287 import (
     GitHubResearchSchedulerCommand,
-    GitHubResearchSchedulerCommandStore,
+    GitHubResearchSchedulerCommandReader,
 )
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from context.research_task_context_resolver_0287 import (
@@ -241,7 +242,7 @@ class GitHubResearchLoveReadyTaskAdmissionReader(Protocol):
 class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
     """Construit l'entrée r16-r65 depuis une tâche déjà choisie et admise."""
 
-    command_store: GitHubResearchSchedulerCommandStore = field(
+    command_store: GitHubResearchSchedulerCommandReader = field(
         repr=False,
         compare=False,
     )
@@ -284,8 +285,8 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
             raise GitHubResearchLoveCanonicalReadyTaskBindingError(
                 "schéma de binding de tâche ready non pris en charge"
             )
-        if not isinstance(self.command_store, GitHubResearchSchedulerCommandStore):
-            raise TypeError("command_store doit implémenter le port PostgreSQL")
+        if not isinstance(self.command_store, GitHubResearchSchedulerCommandReader):
+            raise TypeError("command_store doit implémenter le port de lecture PostgreSQL")
         if not isinstance(
             self.admission_reader,
             GitHubResearchLoveReadyTaskAdmissionReader,
@@ -345,7 +346,10 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
             raise GitHubResearchLoveCanonicalReadyTaskBindingError(
                 "le binding n'accepte qu'une tâche ready déjà sélectionnée"
             )
-        command = self.command_store.get_command(task.command_ref)
+        command_result = self.command_store.get_command(task.command_ref)
+        command = (
+            await command_result if isawaitable(command_result) else command_result
+        )
         if not isinstance(command, GitHubResearchSchedulerCommand):
             raise GitHubResearchLoveCanonicalReadyTaskBindingError(
                 "la commande typée de la tâche est absente de PostgreSQL"
