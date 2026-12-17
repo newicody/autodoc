@@ -15,10 +15,187 @@ name="autodoc"
 : "${AUTODOC_STATE_DIR:=${AUTODOC_ROOT}/.var/state}"
 : "${AUTODOC_POSTGRESQL_SERVICE:=postgresql-18}"
 : "${AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG:=${AUTODOC_ROOT}/.var/config/love_installed_runtime.ini}"
+: "${AUTODOC_CGROUP_PATH:=/missipy.autodoc}"
+: "${AUTODOC_CGROUP_MOUNT_POINT:=/sys/fs/cgroup}"
 
 depend() {
     need net
     after "${AUTODOC_POSTGRESQL_SERVICE}"
+}
+
+autodoc_cgroup_cleanup() {
+    local mount parent child nested populated attempt
+    mount="${AUTODOC_CGROUP_MOUNT_POINT%/}"
+    parent="${mount}${AUTODOC_CGROUP_PATH}"
+    [ -d "$parent" ] || return 0
+
+    if [ "$(stat -c '%u' "$parent" 2>/dev/null)" != "0" ]; then
+        echo "autodoc: refusing to clean a cgroup parent not owned by root: $parent" >&2
+        return 1
+    fi
+
+    # Only the two expected leaves may exist below this reserved parent.
+    for child in "$parent"/*; do
+        [ -d "$child" ] || continue
+        case "$child" in
+            "$parent/scheduler"|"$parent/local-process") ;;
+            *)
+                echo "autodoc: refusing unexpected cgroup directory: $child" >&2
+                return 1
+                ;;
+        esac
+        if [ "$(stat -c '%u' "$child" 2>/dev/null)" != "0" ]; then
+            echo "autodoc: refusing to clean a cgroup leaf not owned by root: $child" >&2
+            return 1
+        fi
+        for nested in "$child"/*; do
+            if [ -d "$nested" ]; then
+                echo "autodoc: refusing unexpected nested cgroup: $nested" >&2
+                return 1
+            fi
+        done
+    done
+
+    if [ ! -r "$parent/cgroup.events" ] || [ ! -r "$parent/cgroup.procs" ]; then
+        echo "autodoc: incomplete MissiPy cgroup parent: $parent" >&2
+        return 1
+    fi
+    populated="$(awk '$1 == "populated" { print $2; exit }' "$parent/cgroup.events")"
+    case "$populated" in
+        0) ;;
+        1)
+            if [ ! -w "$parent/cgroup.kill" ]; then
+                echo "autodoc: populated cgroup cannot be safely cleaned (cgroup.kill unavailable)" >&2
+                return 1
+            fi
+            printf '1\n' > "$parent/cgroup.kill" || return 1
+            attempt=0
+            while [ "$attempt" -lt 100 ]; do
+                populated="$(awk '$1 == "populated" { print $2; exit }' "$parent/cgroup.events")"
+                [ "$populated" = "0" ] && break
+                sleep 0.05
+                attempt=$((attempt + 1))
+            done
+            if [ "$populated" != "0" ]; then
+                echo "autodoc: MissiPy cgroup remained populated after cgroup.kill" >&2
+                return 1
+            fi
+            ;;
+        *)
+            echo "autodoc: cannot determine MissiPy cgroup population: $parent" >&2
+            return 1
+            ;;
+    esac
+
+    if [ -n "$(cat "$parent/cgroup.procs" 2>/dev/null)" ]; then
+        echo "autodoc: refusing to remove a populated MissiPy parent" >&2
+        return 1
+    fi
+    [ ! -d "$parent/local-process" ] || rmdir "$parent/local-process" || return 1
+    [ ! -d "$parent/scheduler" ] || rmdir "$parent/scheduler" || return 1
+    rmdir "$parent" || {
+        echo "autodoc: could not remove empty MissiPy cgroup parent: $parent" >&2
+        return 1
+    }
+}
+
+autodoc_cgroup_prepare_failure() {
+    echo "autodoc: cgroup setup failed: $1" >&2
+    autodoc_cgroup_cleanup || echo "autodoc: partial cgroup cleanup also failed" >&2
+    return 1
+}
+
+autodoc_cgroup_prepare() {
+    local mount parent controller leaf
+    mount="${AUTODOC_CGROUP_MOUNT_POINT%/}"
+    parent="${mount}${AUTODOC_CGROUP_PATH}"
+
+    # Bind this root-owned cleanup routine to one dedicated OpenRC sibling.
+    if [ "$AUTODOC_CGROUP_PATH" != "/missipy.autodoc" ] ||
+        [ "$AUTODOC_CGROUP_MOUNT_POINT" != "/sys/fs/cgroup" ]; then
+        echo "autodoc: cgroup path must be /missipy.autodoc on /sys/fs/cgroup" >&2
+        return 1
+    fi
+    if [ ! -f "$mount/cgroup.controllers" ]; then
+        echo "autodoc: cgroup v2 mount not found at $mount" >&2
+        return 1
+    fi
+    for controller in cpu io memory pids; do
+        if ! grep -qw "$controller" "$mount/cgroup.controllers"; then
+            echo "autodoc: cgroup v2 controller unavailable at root: $controller" >&2
+            return 1
+        fi
+    done
+
+    autodoc_cgroup_cleanup || return 1
+    mkdir "$parent" || {
+        echo "autodoc: cannot create dedicated cgroup parent: $parent" >&2
+        return 1
+    }
+    if ! chown root:root "$parent" || ! chmod 0755 "$parent"; then
+        autodoc_cgroup_prepare_failure "cannot protect parent directory"
+        return 1
+    fi
+    if [ "$(cat "$parent/cgroup.type" 2>/dev/null)" != "domain" ]; then
+        autodoc_cgroup_prepare_failure "parent is not a cgroup v2 domain"
+        return 1
+    fi
+    if [ -n "$(cat "$parent/cgroup.procs" 2>/dev/null)" ]; then
+        autodoc_cgroup_prepare_failure "parent must remain free of internal processes"
+        return 1
+    fi
+    if [ ! -e "$parent/cgroup.kill" ]; then
+        autodoc_cgroup_prepare_failure "kernel does not expose cgroup.kill for safe cleanup"
+        return 1
+    fi
+
+    for controller in cpu io memory pids; do
+        if ! grep -qw "$controller" "$parent/cgroup.controllers"; then
+            autodoc_cgroup_prepare_failure "controller is not delegated to MissiPy: $controller"
+            return 1
+        fi
+        if ! grep -qw "$controller" "$parent/cgroup.subtree_control"; then
+            if ! printf '+%s\n' "$controller" > "$parent/cgroup.subtree_control"; then
+                autodoc_cgroup_prepare_failure "cannot enable controller: $controller"
+                return 1
+            fi
+        fi
+    done
+
+    if ! mkdir "$parent/scheduler" "$parent/local-process"; then
+        autodoc_cgroup_prepare_failure "cannot create the two component leaves"
+        return 1
+    fi
+    for leaf in scheduler local-process; do
+        if ! chown root:root "$parent/$leaf" || ! chmod 0755 "$parent/$leaf"; then
+            autodoc_cgroup_prepare_failure "cannot protect $leaf leaf"
+            return 1
+        fi
+        if [ "$(cat "$parent/$leaf/cgroup.type" 2>/dev/null)" != "domain" ]; then
+            autodoc_cgroup_prepare_failure "$leaf is not a domain leaf"
+            return 1
+        fi
+    done
+
+    # The Scheduler may migrate LocalProcess children, but cannot administer
+    # the tree, move itself, alter controller distribution, or change limits.
+    if ! chown "root:$AUTODOC_GROUP" "$parent/cgroup.procs" "$parent/local-process/cgroup.procs" ||
+        ! chmod 0620 "$parent/cgroup.procs" "$parent/local-process/cgroup.procs"; then
+        autodoc_cgroup_prepare_failure "cannot delegate process migration files"
+        return 1
+    fi
+    if [ "$(stat -c '%a' "$parent/cgroup.procs" 2>/dev/null)" != "620" ] ||
+        [ "$(stat -c '%a' "$parent/local-process/cgroup.procs" 2>/dev/null)" != "620" ]; then
+        autodoc_cgroup_prepare_failure "unexpected process migration file permissions"
+        return 1
+    fi
+    for controller in cpu io memory pids; do
+        if ! grep -qw "$controller" "$parent/cgroup.subtree_control"; then
+            autodoc_cgroup_prepare_failure "controller was not enabled for component leaves: $controller"
+            return 1
+        fi
+    done
+    return 0
 }
 
 start_pre() {
@@ -49,6 +226,16 @@ start_pre() {
         return 1
     fi
 
+    if ! command -v setpriv >/dev/null 2>&1; then
+        echo "autodoc: setpriv from util-linux is required for the privileged placement handoff" >&2
+        return 1
+    fi
+    if ! getent passwd "${AUTODOC_USER}" >/dev/null 2>&1 ||
+        ! getent group "${AUTODOC_GROUP}" >/dev/null 2>&1; then
+        echo "autodoc: configured scheduler user/group does not exist" >&2
+        return 1
+    fi
+
     if [ ! -x "${AUTODOC_PYTHON}" ]; then
         echo "autodoc: Python executable not found or not executable: ${AUTODOC_PYTHON}" >&2
         return 1
@@ -68,6 +255,8 @@ start_pre() {
     export PATH="/usr/local/bin:/usr/bin:/bin"
     export AUTODOC_ROOT
     export AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG
+    export AUTODOC_CGROUP_PATH
+    export AUTODOC_CGROUP_MOUNT_POINT
     export GH_CONFIG_DIR="${AUTODOC_GH_CONFIG_DIR}"
     export AUTODOC_LOG_PATH="${AUTODOC_STATE_DIR}/logs/autodoc.log"
     export AUTODOC_EXCHANGE_GIT_REPOSITORY="${AUTODOC_EXCHANGE_GIT_REPOSITORY:-newicody/projects}"
@@ -75,6 +264,19 @@ start_pre() {
     export AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS="${AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS:-30}"
     export AUTODOC_EXCHANGE_PROJECT_V2_ID="${AUTODOC_EXCHANGE_PROJECT_V2_ID:-}"
     export AUTODOC_EXCHANGE_PROJECT_V2_STATUS_FIELD_ID="${AUTODOC_EXCHANGE_PROJECT_V2_STATUS_FIELD_ID:-}"
+
+    local pidfile existing_pid
+    pidfile="${AUTODOC_RUN_DIR}/autodoc.pid"
+    existing_pid=""
+    if [ -s "$pidfile" ]; then
+        existing_pid="$(cat "$pidfile" 2>/dev/null)"
+    fi
+    if [ -n "$existing_pid" ] && autodoc_pid_is_running "$existing_pid"; then
+        AUTODOC_CGROUP_EXISTING_PROCESS=1
+    else
+        AUTODOC_CGROUP_EXISTING_PROCESS=0
+        autodoc_cgroup_prepare || return 1
+    fi
 }
 
 autodoc_pid_is_running() {
@@ -89,22 +291,64 @@ autodoc_pid_is_running() {
 
 start() {
     local pidfile="${AUTODOC_RUN_DIR}/autodoc.pid"
-    local pid=""
+    local pid="" attempt launch_command
 
     if [ -s "$pidfile" ]; then
         pid="$(cat "$pidfile" 2>/dev/null)"
         if autodoc_pid_is_running "$pid"; then
-            echo "autodoc: already running (PID $pid)"
-            return 0
+            if grep -Fqx "0::${AUTODOC_CGROUP_PATH}/scheduler" "/proc/$pid/cgroup"; then
+                echo "autodoc: already running (PID $pid)"
+                return 0
+            fi
+            echo "autodoc: refusing an existing Scheduler outside its configured cgroup" >&2
+            return 1
         fi
         rm -f "$pidfile"
     fi
+    if [ "${AUTODOC_CGROUP_EXISTING_PROCESS:-0}" = "1" ]; then
+        echo "autodoc: existing Scheduler PID could not be verified" >&2
+        return 1
+    fi
 
+    # Root places this wrapper before setpriv drops privileges. Both setpriv
+    # and Python exec in place, preserving the PID already in scheduler/.
+    launch_command='
+set -eu
+printf "%s\\n" "$" > "${AUTODOC_CGROUP_MOUNT_POINT%/}${AUTODOC_CGROUP_PATH}/scheduler/cgroup.procs"
+exec setpriv --reuid="$AUTODOC_USER" --regid="$AUTODOC_GROUP" --init-groups -- "$AUTODOC_PYTHON" "$AUTODOC_ROOT/tools/run_autonomous_scheduler_openrc_0289.py"
+'
     start-stop-daemon --start --background --make-pidfile --pidfile "$pidfile" \
         --chdir "${AUTODOC_ROOT}" \
-        --user "${AUTODOC_USER}:${AUTODOC_GROUP}" \
-        --exec "${AUTODOC_PYTHON}" -- \
-        "${AUTODOC_ROOT}/tools/run_autonomous_scheduler_openrc_0289.py"
+        --exec /bin/sh -- -c "$launch_command" || return 1
+
+    pid="$(cat "$pidfile" 2>/dev/null)" || return 1
+    attempt=0
+    while [ "$attempt" -lt 50 ]; do
+        if [ -r "/proc/$pid/cgroup" ] &&
+            grep -Fqx "0::${AUTODOC_CGROUP_PATH}/scheduler" "/proc/$pid/cgroup" &&
+            autodoc_pid_is_running "$pid"; then
+            return 0
+        fi
+        if [ ! -d "/proc/$pid" ]; then
+            break
+        fi
+        sleep 0.1
+        attempt=$((attempt + 1))
+    done
+
+    echo "autodoc: Scheduler did not become ready in its delegated cgroup" >&2
+    if [ -d "/proc/$pid" ]; then
+        kill -TERM "$pid" 2>/dev/null || true
+        attempt=0
+        while [ "$attempt" -lt 20 ] && [ -d "/proc/$pid" ]; do
+            sleep 0.1
+            attempt=$((attempt + 1))
+        done
+        [ ! -d "/proc/$pid" ] || kill -KILL "$pid" 2>/dev/null || true
+    fi
+    rm -f "$pidfile"
+    autodoc_cgroup_cleanup || echo "autodoc: failed to clean the rejected Scheduler cgroup" >&2
+    return 1
 }
 
 stop() {
@@ -132,4 +376,9 @@ stop() {
     local result=$?
     [ "$result" -eq 0 ] && rm -f "$pidfile"
     return "$result"
+}
+
+
+stop_post() {
+    autodoc_cgroup_cleanup
 }
