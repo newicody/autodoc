@@ -75,6 +75,7 @@ def test_openrc_cgroup_lifecycle_places_scheduler_before_privilege_drop() -> Non
     )
     assert "stop_post()" in service
     assert "cgroup.kill" in service
+    assert "chmod 0660" in service
     assert "unexpected nested cgroup" in service
     assert "_verify_scheduler_cgroup(delegated_cgroup_path)" in runner
     for control_file in ("cpu.max", "memory.max", "io.max", "pids.max"):
