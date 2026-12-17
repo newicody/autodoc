@@ -294,6 +294,8 @@ tests/context/test_love_postgresql_live_scheduler_execution_0287.py` ont réussi
 factice, le commit terminal, son rejeu et les états SQL du budget/de la
 réservation. Il ne prouve pas une reprise après crash.
 
+**Migration du schéma de lancement r16-r31-r2 :** l'ajout de `provider_ref` et `execution_boundary` est une migration additive exécutée par `install_love_postgresql_schema()`, pas par l'ouverture normale du binding. Le test live opt-in appelle maintenant explicitement cet installateur idempotent avant d'ouvrir le binding ; cela met à niveau une base déjà installée avant de vérifier le lancement cellulaire. La validation de cette correction reste en attente du prochain passage sur `bareaux`.
+
 **Évolution publiée r16-r31-r2 — identité du provider de tentative :** le
 `SchedulerHandlerBinding` résolu fournit maintenant `provider_ref` et
 `execution_boundary`. Ces valeurs entrent dans le digest de l'identité de la

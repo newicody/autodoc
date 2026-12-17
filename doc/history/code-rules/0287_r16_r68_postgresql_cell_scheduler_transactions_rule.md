@@ -24,3 +24,8 @@
 - Ne jamais relancer aveuglément une tentative RUNNING. La récupération des tentatives orphelines est une unité distincte, sous autorité du Scheduler et transaction PostgreSQL.
 - Ne créer aucun Scheduler, bus, queue, orchestrateur, client/manager transactionnel, connexion, worker, thread ou processus supplémentaire.
 - Mettre à jour roadmap, architecture et tests avec chaque évolution de cette frontière.
+
+
+## Migration du schéma de lancement r16-r31-r2
+
+L'ajout des colonnes `provider_ref` et `execution_boundary` à `scheduler_task_attempts` est appliqué par `DbApiSchedulerTaskLaunchTransaction.initialize_schema()`, appelé dans le parcours explicite `install_love_postgresql_schema()`. L'ouverture normale du binding ne doit pas effectuer de DDL. Tout test d'intégration live qui exerce ce schéma sur une base installée antérieurement doit appeler l'installateur idempotent avant `open_love_postgresql_authority()` ; ne pas contourner la migration par un SQL ad hoc dans le test.
