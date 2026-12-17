@@ -3396,6 +3396,80 @@ de consommateurs. La prochaine modification doit l'établir dans les chemins
 existants et couvrir le handshake, le transfert autorisé, le rejeu, la rotation
 g1→g2, le drainage avec consommateur actif et le refus de fermeture prématurée.
 
+
+### Précision du raccord génération/lease/SCM_RIGHTS — 17 décembre 2026
+
+L'inspection des matérialisateurs confirme un risque concret de coexistence :
+le pump historique et le matérialisateur génération-aware utilisent tous deux
+`runtime_root/routes/<route_id>@gN/ring.bin`. Le premier appelle
+`materialize_active_route()`, qui passe actuellement
+`replace=True` à `create_mmap_route_from_decision()` et peut donc
+réinitialiser le fichier. Le second matérialise la même génération avec
+`replace=False` sous le verrou de génération. Les deux chemins ne doivent pas
+être invoqués indépendamment pour une même génération : le verrou du manager
+ne protège pas une écriture concurrente du pump historique.
+
+Le pump courant n'est pas encore génération-aware : lorsqu'il reconstruit une
+décision depuis le manifeste désiré, `route_prepare_decision_from_manifest()`
+utilise la génération 1 par défaut ; le plan `create` passe par le
+matérialisateur historique et le plan `update` est explicitement ignoré.
+La rotation g1→g2 n'est donc pas opérée par le chemin Scheduler actuellement
+installé. Le raccord doit faire de la table de générations et du matérialisateur
+verrouillé l'unique autorité de création/réutilisation du ring, puis maintenir
+la projection d'état actif attendue par le handshake existant. Il ne faut ni
+créer un second ring, ni laisser `replace=True` écraser une génération déjà
+matérialisée.
+
+La vérification du binding révèle également un invariant manquant. Le lease
+historique porte déjà un `route_handle` tel que `route@gN`, et
+`RouteMemfdBinding` compare ce handle, le `lease_id`, le titulaire, la portée,
+l'état actif, le TTL et les credentials `SO_PEERCRED`. En revanche, il ne
+relit pas la table `generation_state.json` et ne vérifie pas que le handle du
+lease désigne toujours la génération active autorisée. Un lease valide dans sa
+propre machine d'état peut donc ne pas être cohérent avec l'état courant du
+gestionnaire de générations.
+
+La machine `RouteLease` reste aujourd'hui un seul fichier
+`active/routes/<route_id>/lease.json` par route, avec le cycle
+`not_leased → leased → active → draining → closed`. Elle ne représente pas
+deux leases de génération simultanés : pendant une rotation, g1 doit pouvoir
+rester en drainage avec ses consommateurs tandis que g2 devient la génération
+active. Il faut définir cette correspondance et le rejeu dans le contrat de
+lease existant avant d'activer la rotation ; écraser le lease g1 ou autoriser
+`closed → active` ne serait pas une solution sûre.
+
+Enfin, `send_route_memfd_fds()` et `recv_route_memfd_fds()` valident le lease
+et le pair Unix puis délèguent le transfert SCM_RIGHTS. Ils n'acquièrent ni ne
+libèrent de référence dans `RouteRuntimeManager`. Le
+`RouteGenerationMemfdConsumer` existant gère correctement les duplications
+`MemfdDataBlock` dans le processus où il est instancié, mais aucun raccord
+n'enregistre le consommateur du côté récepteur après réception des descripteurs.
+Un descripteur transmis ne suffit donc pas à empêcher la fermeture prématurée
+de sa génération distante.
+
+**Ordre de raccordement requis, sans nouveau Scheduler, bus, handler,
+adaptateur ou manager :**
+
+1. Faire converger le pump existant et l'adaptateur Scheduler vers une seule
+   matérialisation génération-aware, protégée par le verrou déjà fourni ; le
+   pump ne doit jamais recréer une génération ni réinitialiser son ring.
+2. Établir et tester l'identité commune entre `RouteLease.route_handle`,
+   l'état actif de la table de générations et le binding Unix, y compris le
+   rejeu idempotent et la rotation g1→g2 avec l'ancien lease conservé pendant
+   le drainage.
+3. Faire acquérir une référence de génération au consommateur qui reçoit les
+   descripteurs SCM_RIGHTS, puis fermer ses descripteurs avant de libérer cette
+   référence. Une fermeture ou un nettoyage de g1 doit rester refusé tant
+   qu'un consommateur distant est enregistré.
+4. Couvrir le chemin réel `SCHEDULER_ROUTE_REQUEST` de bout en bout :
+   autorisation refusée, transfert autorisé, mauvais pair, lease expiré ou
+   incohérent, rejeu, rotation, consommateur actif pendant le drainage,
+   libération, fermeture et nettoyage.
+
+Cette inspection est un audit de code et de contrats, pas une validation
+d'exécution. Aucun changement runtime ni résultat Ruff/pytest n'est revendiqué
+par cet incrément documentaire.
+
 ### Reliquats bloquants
 
 1. **Composition et admission des tâches READY.** Le binding
