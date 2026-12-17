@@ -112,7 +112,17 @@ class _Scheduler:
         elif operation == "context.object.get":
             result = {"object": self.objects.get(str(arguments["object_ref"]))}
         elif operation == "context.revision.get":
-            result = {"revision": self.revisions.get(str(arguments["revision_ref"]))}
+            revision_ref = str(arguments["revision_ref"])
+            if revision_ref == "context-revision:love-base-test":
+                result = {
+                    "revision": {
+                        "revision_ref": revision_ref,
+                        "context_ref": "context:love-base",
+                        "validation_status": "accepted",
+                    }
+                }
+            else:
+                result = {"revision": self.revisions.get(revision_ref)}
         elif operation == "context.revision.list":
             result = {"revisions": list(self.revisions.values())}
         else:
@@ -366,6 +376,7 @@ def test_missing_server_result_issue_reports_canonical_artifact_identity():
         repository="newicody/projects",
         scheduler=_Scheduler(),
         lineage_resolver=_LineageResolver(),
+        base_revision_ref="context-revision:love-base-test",
         receiver=lambda *_args, **_kwargs: None,
     )
     context = GitExchangeCopilotOrientationArtifactContext(
@@ -399,6 +410,7 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
         scheduler=scheduler,
         lineage_resolver=_LineageResolver(),
         issue_reader=lambda _endpoint: _authoritative_issue(),
+        base_revision_ref="context-revision:love-base-test",
         receiver=receiver,
     )
     intake.bind_cell_access(scheduler)
@@ -440,9 +452,24 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert source_snapshot["request_artifact_ref"] == (
         _authoritative_issue()["request_artifact_ref"]
     )
-    assert len(scheduler.revisions) == 1
+    assert len(scheduler.revisions) == 2
+    intake_objects = [
+        item for item in scheduler.objects.values()
+        if item.get("object_kind") == "github_research_love_intake"
+    ]
+    assert len(intake_objects) == 1
+    intake_payload = json.loads(str(intake_objects[0]["body"]))
+    assert intake_payload["study"]["objective"] == "Étudier le système."
+    assert intake_payload["study"]["success_criteria"] == ["Rapport argumenté."]
+    assert intake_payload["specialist_task"]["capability"] == "love.concept_analysis"
+    assert intake_payload["specialist_task"]["scheduler_submission_required"] is True
+    assert intake_payload["specialist_task"]["scheduler_decision_embedded"] is False
+    assert intake_payload["laboratory_visit"]["proposal_only"] is True
     assert received[0][0] == artifact
     assert received[0][1]["durable_project_ref"].startswith("research-project:")
+    assert received[0][1]["durable_love_intake_ref"].startswith("github-research-intake:")
+    assert received[0][1]["specialist_task_ref"].startswith("specialist-task:")
+    assert scheduler.objects[intake_objects[0]["object_ref"]]["metadata"]["request_authoritative"] is True
 
 
 
@@ -456,6 +483,7 @@ def test_source_issue_must_match_the_initial_authoritative_request() -> None:
         scheduler=scheduler,
         lineage_resolver=_LineageResolver(),
         issue_reader=lambda _endpoint: issue,
+        base_revision_ref="context-revision:love-base-test",
         receiver=lambda *_args, **_kwargs: None,
     )
     intake.bind_cell_access(scheduler)

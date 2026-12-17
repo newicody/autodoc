@@ -200,6 +200,11 @@ async def test_submits_canonical_orientation_to_scheduler_as_non_authoritative_p
         source_issue_ref="github-frame:newicody/projects/issues/42",
         result_issue_ref="github-frame:newicody/projects/issues/108",
         source_revision="git-commit:" + "2" * 40,
+        durable_love_intake_ref="github-research-intake:" + "3" * 24,
+        durable_love_intake_revision_ref="context-revision:github-research-intake-" + "4" * 20,
+        love_study_ref="love-study:github-" + "3" * 24,
+        specialist_task_ref="specialist-task:" + "5" * 24,
+        laboratory_visit_ref="laboratory-visit:github-research-" + "3" * 24,
     )
 
     assert len(calls) == 1
@@ -208,5 +213,7 @@ async def test_submits_canonical_orientation_to_scheduler_as_non_authoritative_p
     assert event.source == "git-exchange.copilot-orientation"
     assert event.payload["role"] == "copilot_orientation"
     assert event.payload["artifact_ref"] == artifact["artifact_ref"]
+    assert event.payload["durable_love_intake_ref"].startswith("github-research-intake:")
+    assert event.payload["specialist_task_ref"].startswith("specialist-task:")
     assert event.metadata["proposal_only"] is True
     assert event.metadata["execution_authorized"] is False

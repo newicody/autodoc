@@ -172,6 +172,7 @@ async def test_git_exchange_is_registered_as_a_scheduler_component():
         git_exchange_repository="newicody/projects",
         git_exchange_branch="master",
         git_exchange_interval_seconds=12.0,
+        git_exchange_base_revision_ref="context-revision:love-base-test",
     )
     proxy = scheduler.registry.get("component:git-exchange")
     assert proxy is not None

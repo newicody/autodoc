@@ -40,6 +40,11 @@ class GitExchangeServerPlanArtifactReceiver:
         source_issue_ref: str | None = None,
         result_issue_ref: str | None = None,
         source_revision: str | None = None,
+        durable_love_intake_ref: str | None = None,
+        durable_love_intake_revision_ref: str | None = None,
+        love_study_ref: str | None = None,
+        specialist_task_ref: str | None = None,
+        laboratory_visit_ref: str | None = None,
     ) -> None:
         if artifact.get("schema") == "missipy.github.git_artifact_exchange_envelope.v2":
             validated = validate_git_exchange_artifact_v2(artifact)
@@ -158,6 +163,24 @@ class GitExchangeServerPlanArtifactReceiver:
             result_issue_ref,
         ) != artifact_lineage:
             raise ValueError("provided Issue lineage differs from canonical orientation")
+
+        love_refs = (
+            ("durable_love_intake_ref", durable_love_intake_ref, "github-research-intake:"),
+            (
+                "durable_love_intake_revision_ref",
+                durable_love_intake_revision_ref,
+                "context-revision:",
+            ),
+            ("love_study_ref", love_study_ref, "love-study:"),
+            ("specialist_task_ref", specialist_task_ref, "specialist-task:"),
+            ("laboratory_visit_ref", laboratory_visit_ref, "laboratory-visit:"),
+        )
+        if role == "copilot_orientation":
+            for name, value, prefix in love_refs:
+                if not isinstance(value, str) or not value.startswith(prefix):
+                    raise ValueError(
+                        f"{name} must use {prefix}; durable Love intake is required"
+                    )
         if (
             int(source_issue_ref.rsplit("/", 1)[-1]) != issue_number
             or int(result_issue_ref.rsplit("/", 1)[-1]) != server_issue_number
@@ -185,6 +208,11 @@ class GitExchangeServerPlanArtifactReceiver:
             "durable_project_ref": durable_project_ref,
             "durable_snapshot_ref": durable_snapshot_ref,
             "durable_revision_ref": durable_revision_ref,
+            "durable_love_intake_ref": durable_love_intake_ref,
+            "durable_love_intake_revision_ref": durable_love_intake_revision_ref,
+            "love_study_ref": love_study_ref,
+            "specialist_task_ref": specialist_task_ref,
+            "laboratory_visit_ref": laboratory_visit_ref,
             "proposal_only": True,
             "execution_authorized": False,
             "approval_state": "proposed",
@@ -206,6 +234,11 @@ class GitExchangeServerPlanArtifactReceiver:
                 "durable_project_ref": durable_project_ref,
                 "durable_snapshot_ref": durable_snapshot_ref,
                 "durable_revision_ref": durable_revision_ref,
+                "durable_love_intake_ref": durable_love_intake_ref,
+                "durable_love_intake_revision_ref": durable_love_intake_revision_ref,
+                "love_study_ref": love_study_ref,
+                "specialist_task_ref": specialist_task_ref,
+                "laboratory_visit_ref": laboratory_visit_ref,
                 "issue_number": issue_number,
                 "server_issue_number": server_issue_number,
                 "cycle_ordinal": cycle_ordinal,

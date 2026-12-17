@@ -229,11 +229,6 @@ class GitExchangeServerPlanProjectCellularIntake:
             source_issue_ref=lineage.source_issue_ref,
             result_issue_ref=lineage.result_issue_ref,
             source_revision=context.source_revision,
-            durable_love_intake_ref=love_intake["receipt"].intake_ref,
-            durable_love_intake_revision_ref=love_intake["receipt"].revision_ref,
-            love_study_ref=love_intake["study_ref"],
-            specialist_task_ref=love_intake["task_ref"],
-            laboratory_visit_ref=love_intake["visit_ref"],
         )
 
     async def accept_orientation(
@@ -442,6 +437,11 @@ class GitExchangeServerPlanProjectCellularIntake:
             source_issue_ref=lineage.source_issue_ref,
             result_issue_ref=lineage.result_issue_ref,
             source_revision=context.source_revision,
+            durable_love_intake_ref=love_intake["receipt"].intake_ref,
+            durable_love_intake_revision_ref=love_intake["receipt"].revision_ref,
+            love_study_ref=love_intake["study_ref"],
+            specialist_task_ref=love_intake["task_ref"],
+            laboratory_visit_ref=love_intake["visit_ref"],
         )
 
     @staticmethod
