@@ -253,12 +253,19 @@ def mark_route_generation_closed(
     with acquire_route_generation_lock(controlfs_root=controlfs_root, route_id=route_id):
         table = load_route_generation_table(controlfs_root, route_id)
         record = _record_for_generation(table, generation)
-        if record.state != "draining":
-            raise RouteGenerationLifecycleError("only draining generations can become closed")
         if record.active_consumers:
             raise RouteGenerationLifecycleError(
                 "generation cannot close while consumers still hold references"
             )
+        if record.state == "closed":
+            return RouteGenerationLifecycleResult(
+                action="closed",
+                table=table,
+                record=record,
+                previous_state="closed",
+            )
+        if record.state != "draining":
+            raise RouteGenerationLifecycleError("only draining generations can become closed")
         return _transition_generation(
             controlfs_root=controlfs_root,
             table=table,
