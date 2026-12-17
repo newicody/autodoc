@@ -1247,13 +1247,13 @@ def _require_int_range(name: str, value: object, minimum: int, maximum: int) -> 
 
 
 __all__ = (
+    "SchedulerExecutionBoundary",
     "SchedulerTask",
     "SchedulerTaskAttempt",
     "SchedulerTaskAttemptCompletion",
     "SchedulerTaskAttemptFailureOutcome",
     "SchedulerTaskAttemptInterruption",
     "SchedulerTaskAttemptStart",
-    "SchedulerExecutionBoundary",
     "SchedulerTaskAttemptState",
     "SchedulerTaskDependency",
     "SchedulerTaskDependencyKind",
