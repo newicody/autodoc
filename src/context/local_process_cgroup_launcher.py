@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path, PurePosixPath
 import sys
+from pathlib import Path, PurePosixPath
 
 
 _PLACEMENT_READY = b"\x01"
