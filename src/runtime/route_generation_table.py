@@ -417,6 +417,7 @@ def _discard_uncommitted_generation_artifacts(
     if status_path.is_symlink() or generation_dir.is_symlink():
         raise RouteGenerationTableError("uncommitted runtime route directory must not be a symlink")
 
+    generation_temporary_files: list[Path] = []
     if generation_dir.exists():
         if not generation_dir.is_dir():
             raise RouteGenerationTableError("uncommitted generation status path is not a directory")
@@ -428,7 +429,7 @@ def _discard_uncommitted_generation_artifacts(
             if item.name.startswith(".status.json.") and item.name.endswith(".tmp"):
                 if item.is_symlink() or not item.is_file():
                     raise RouteGenerationTableError("uncommitted generation temporary status must be a regular file")
-                item.unlink()
+                generation_temporary_files.append(item)
                 continue
             raise RouteGenerationTableError(
                 "uncommitted generation has unexpected ControlFS files; refusing recovery"
@@ -449,8 +450,12 @@ def _discard_uncommitted_generation_artifacts(
             raise RouteGenerationTableError(
                 "uncommitted runtime route has unexpected files; refusing recovery"
             )
-        shutil.rmtree(runtime_route_dir)
 
+    # Validate both artifact trees completely before the first destructive action.
+    if runtime_route_dir.exists():
+        shutil.rmtree(runtime_route_dir)
+    for temporary_file in generation_temporary_files:
+        temporary_file.unlink()
     if status_path.exists():
         status_path.unlink()
     if generation_dir.exists():

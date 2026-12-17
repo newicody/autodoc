@@ -209,7 +209,7 @@ def test_route_runtime_manager_switch_cleans_previous_generation_without_consume
     assert not first_runtime_dir.exists()
 
 
-    
+
 def test_manager_repairs_status_projection_after_interrupted_activation(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
