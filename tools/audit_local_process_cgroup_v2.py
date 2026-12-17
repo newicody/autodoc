@@ -260,6 +260,9 @@ def audit_cgroup_v2(
             "delegated_parent_directory_writable": os.access(
                 delegated_parent, os.W_OK
             ),
+            "delegated_parent_procs_readable": os.access(
+                parent_procs, os.R_OK
+            ),
             "delegated_parent_procs_writable": os.access(
                 parent_procs, os.W_OK
             ),
@@ -269,12 +272,18 @@ def audit_cgroup_v2(
             "scheduler_directory_writable": os.access(
                 scheduler_cgroup, os.W_OK
             ),
+            "scheduler_cgroup_procs_readable": os.access(
+                scheduler_procs, os.R_OK
+            ),
             "scheduler_cgroup_procs_writable": os.access(
                 scheduler_procs, os.W_OK
             ),
             "parent_has_no_internal_processes": not parent_process_ids,
             "local_process_directory_writable": os.access(
                 local_process_cgroup, os.W_OK
+            ),
+            "local_process_cgroup_procs_readable": os.access(
+                local_process_procs, os.R_OK
             ),
             "local_process_cgroup_procs_writable": os.access(
                 local_process_procs, os.W_OK
@@ -300,6 +309,10 @@ def audit_cgroup_v2(
     if os.access(delegated_parent, os.W_OK):
         report["blockers"].append(
             "delegated_parent_directory_writable_by_scheduler"
+        )
+    if not os.access(parent_procs, os.R_OK):
+        report["blockers"].append(
+            "delegated_parent_cgroup_procs_not_readable_by_scheduler"
         )
     if not os.access(parent_procs, os.W_OK):
         report["blockers"].append(
@@ -331,6 +344,12 @@ def audit_cgroup_v2(
             report["blockers"].append(
                 "scheduler_cgroup_procs_writable_by_scheduler"
             )
+    if scheduler_cgroup.is_dir() and scheduler_procs.is_file() and not os.access(
+        scheduler_procs, os.R_OK
+    ):
+        report["blockers"].append(
+            "scheduler_cgroup_procs_not_readable_by_scheduler"
+        )
     if unified_path != expected_scheduler_path:
         report["blockers"].append("scheduler_not_in_expected_cgroup")
     if pid not in scheduler_process_ids:
@@ -344,6 +363,14 @@ def audit_cgroup_v2(
             report["blockers"].append(
                 "local_process_cgroup_directory_writable_by_scheduler"
             )
+    if (
+        local_process_cgroup.is_dir()
+        and local_process_procs.is_file()
+        and not os.access(local_process_procs, os.R_OK)
+    ):
+        report["blockers"].append(
+            "local_process_cgroup_procs_not_readable_by_audited_user"
+        )
     if (
         local_process_cgroup.is_dir()
         and local_process_procs.is_file()
