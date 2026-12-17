@@ -57,6 +57,37 @@ Ce verrou protège les mutations de l'état des générations. Il ne rend pas le
 transaction PostgreSQL ; le code doit continuer à échouer fermé si une
 écriture intermédiaire échoue.
 
+## Commit durable et reprise ControlFS
+
+La table
+`active/routes/<route_id>/generation_state.json` est le point de commit
+canonique d'une génération. Les écritures d'état ControlFS utilisées par ce
+parcours demandent une écriture durable : synchronisation du fichier temporaire,
+remplacement atomique, puis synchronisation du répertoire parent. Le ring
+nouvellement créé est également flushé/fsyncé, avec son entrée de répertoire,
+avant que sa génération puisse être publiée dans la table.
+
+Les `generations/gN/status.json` sont des projections, pas une seconde
+autorité. Une interruption après leur écriture mais avant le commit de la table
+peut les laisser en avance. Avant de résoudre une nouvelle requête Scheduler,
+le manager les compare à la table sous le verrou existant et les réécrit depuis
+celle-ci si nécessaire.
+
+La matérialisation crée d'abord une table vide durable lorsqu'il s'agit de la
+première génération, puis le ring, le statut de génération et enfin le nouvel
+état de table. Si le processus s'interrompt avant ce dernier commit, la
+prochaine tentative reprend sous le même verrou : seuls les artefacts du
+`next_generation` non présent dans la table peuvent être supprimés puis
+recréés. En l'absence de table canonique, en présence d'un lien symbolique,
+d'un lease/cleanup inattendu ou d'un fichier inconnu, la récupération échoue
+fermée et ne supprime rien.
+
+Cette tranche répare les projections et les allocations candidates non
+commitées ; elle ne transforme pas plusieurs fichiers ControlFS/lease en une
+transaction multi-fichiers. La preuve de vie des consommateurs après un crash
+du Scheduler ou d'un worker, ainsi que les tests d'interruption à chaque
+frontière lease/table et le worker SCM_RIGHTS installé, restent à couvrir.
+
 ## Leases par génération
 
 Le contrat `RouteLease` existant est réutilisé sans inventer un second

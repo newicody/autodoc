@@ -3685,10 +3685,20 @@ la composition Scheduler/OpenRC et la rotation complète.
    candidate est en attente, et les consommateurs des générations g1/g2 sont
    libérés indépendamment après g2 puis g3.
 
-   **Reste à fermer :** tests de crash à chaque frontière entre écritures
-   ControlFS ; intégration du consommateur memfd au vrai parcours de données ;
-   raccordement de la réception `SCM_RIGHTS` à un endpoint/worker
-   interprocessus ; et validation opérationnelle complète Scheduler/OpenRC.
+   **Reprise ControlFS — première tranche implémentée :** la table
+   `generation_state.json` est le point de commit durable ; les fichiers
+   `generations/gN/status.json` sont réparés depuis cette table sous le verrou
+   existant avant une nouvelle requête Scheduler. Une allocation candidate
+   interrompue avant le commit peut être nettoyée puis reconstruite uniquement
+   pour le prochain numéro non enregistré ; les artefacts sans table canonique
+   et les chemins ambigus échouent fermés.
+
+   **Reste à fermer :** tests de crash exhaustifs entre les écritures de table,
+   lease et nettoyage ; preuve de vie/réconciliation des consommateurs après
+   crash de Scheduler ou worker ; intégration du consommateur memfd au vrai
+   parcours de données ; raccordement de la réception `SCM_RIGHTS` à un
+   endpoint/worker interprocessus ; et validation opérationnelle complète
+   Scheduler/OpenRC.
 
 5. **Validation installée.** Le script OpenRC root-owned et l'arbre cgroups
    dédié sont dans le dépôt, mais ne sont pas encore déployés et vérifiés sur

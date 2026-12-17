@@ -259,8 +259,18 @@ def load_route_generation_table(controlfs_root: Path | str, route_id: str) -> Ro
     """Load the persisted route generation table or return an empty table."""
 
     path = route_generation_state_path(controlfs_root, route_id)
+    root = Path(controlfs_root)
+    for parent in path.parents:
+        if parent.is_symlink():
+            raise RouteGenerationTableError("route generation table path must not traverse symlinks")
+        if parent == root:
+            break
+    if path.is_symlink():
+        raise RouteGenerationTableError("route generation table path must not be a symlink")
     if not path.exists():
         return RouteGenerationTable.empty(route_id)
+    if not path.is_file():
+        raise RouteGenerationTableError("route generation table path must be a regular file")
     raw = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
         raise RouteGenerationTableError("route generation table JSON must be an object")
@@ -298,14 +308,14 @@ def materialize_route_generation_candidate(
     expected_handle = route_handle_for_generation(decision.route_id, generation)
     if decision.route_handle != expected_handle:
         raise RouteGenerationTableError("decision route_handle does not match table generation handle")
-    table = load_route_generation_table(controlfs_root, decision.route_id)
-    if generation != table.next_generation:
-        raise RouteGenerationTableError("decision next_generation does not match table next_generation")
     state_path = route_generation_state_path(controlfs_root, decision.route_id)
     status_path = route_generation_status_path(controlfs_root, decision.route_id, generation)
     runtime_route_dir = route_dir_for_handle(runtime_root, expected_handle)
     if state_path.is_symlink():
         raise RouteGenerationTableError("route generation table path must not be a symlink")
+    table = load_route_generation_table(controlfs_root, decision.route_id)
+    if generation != table.next_generation:
+        raise RouteGenerationTableError("decision next_generation does not match table next_generation")
     if not state_path.exists():
         if (
             status_path.exists()
@@ -392,9 +402,19 @@ def _discard_uncommitted_generation_artifacts(
     status_path = route_generation_status_path(controlfs_root, route_id, generation)
     generation_dir = status_path.parent
     runtime_route_dir = route_dir_for_handle(runtime_root, route_handle)
+    controlfs_root_path = Path(controlfs_root)
+    for parent in status_path.parents:
+        if parent.is_symlink():
+            raise RouteGenerationTableError("uncommitted generation status path must not traverse symlinks")
+        if parent == controlfs_root_path:
+            break
+    runtime_root_path = Path(runtime_root)
+    for parent in runtime_route_dir.parents:
+        if parent.is_symlink():
+            raise RouteGenerationTableError("uncommitted runtime route path must not traverse symlinks")
+        if parent == runtime_root_path:
+            break
     if status_path.is_symlink() or generation_dir.is_symlink():
-        raise RouteGenerationTableError("uncommitted generation status path must not be a symlink")
-    if runtime_route_dir.is_symlink() or runtime_route_dir.parent.is_symlink():
         raise RouteGenerationTableError("uncommitted runtime route directory must not be a symlink")
 
     if generation_dir.exists():

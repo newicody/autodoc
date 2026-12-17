@@ -147,7 +147,15 @@ def reconcile_route_generation_status_projections(
         table = load_route_generation_table(controlfs_root, route_id)
         for record in table.generations:
             path = route_generation_status_path(controlfs_root, route_id, record.generation)
-            if path.is_symlink() or path.parent.is_symlink():
+            root = Path(controlfs_root)
+            for parent in path.parents:
+                if parent.is_symlink():
+                    raise RouteGenerationLifecycleError(
+                        "generation status projection path must not traverse symlinks"
+                    )
+                if parent == root:
+                    break
+            if path.is_symlink():
                 raise RouteGenerationLifecycleError(
                     "generation status projection path must not be a symlink"
                 )

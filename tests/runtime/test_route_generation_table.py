@@ -5,7 +5,6 @@ from pathlib import Path
 import pytest
 
 import runtime.route_generation_table as route_generation_table_module
-
 from runtime.controlproxy_prepare import (
     ROUTE_PREPARE_STATUS_SCHEMA,
     RoutePrepareDecision,
@@ -171,7 +170,7 @@ def test_generation_table_roundtrip_and_handle_helpers(tmp_path: Path) -> None:
     assert loaded.generations[0].route_handle == "route-a@g1"
 
 
-    
+
 def test_generation_table_recovers_interrupted_uncommitted_candidate(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

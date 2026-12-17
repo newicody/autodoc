@@ -59,6 +59,29 @@ Avant la phase 0105, le chemin génération-aware doit garantir les propriétés
 
 Cette tranche ne rend pas les écritures multi-fichiers ControlFS transactionnelles. Les interruptions entre écritures et les replays après crash restent couverts par des tests de reprise distincts.
 
+## Reprise après interruption ControlFS
+
+Le commit canonique reste
+`active/routes/<route_id>/generation_state.json`. Les fichiers
+`generations/gN/status.json` sont réparables depuis cette table sous le
+verrou de route ; le manager effectue cette réconciliation avant de traiter
+une nouvelle demande Scheduler. Les écritures d'état critiques utilisent
+`fsync(fichier temporaire) → replace → fsync(répertoire parent)`, et le ring
+mmap est synchronisé avant la publication de la génération.
+
+Pour une allocation non commitée, la table vide est persistée avant la
+matérialisation de la première génération. Une reprise ne supprime que les
+artefacts du prochain numéro non présent dans la table, après validation des
+chemins et du contenu attendu. Si la table canonique manque alors que des
+artefacts existent, ou si un lease, un statut de nettoyage, un lien symbolique
+ou un fichier inattendu est présent, le chemin échoue fermé. Aucune reprise ne
+réinitialise une génération déjà référencée par la table.
+
+Ce mécanisme couvre la projection de statut et le rollback d'une candidate
+non commitée. Il ne garantit pas une transaction atomique commune entre la
+table, les leases et les processus consommateurs ; la liveness des références
+après crash et les tests exhaustifs à chaque frontière restent ouverts.
+
 ## Prochaine phase
 
 0105 doit clarifier priorités/admission : priorité numérique portée par l'événement, admission minimale par PolicyEngine, ordre déterministe par PriorityQueue. ControlProxy ne doit pas recalculer les priorités globales.
