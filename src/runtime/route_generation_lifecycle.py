@@ -145,9 +145,16 @@ def activate_route_generation(
     with acquire_route_generation_lock(controlfs_root=controlfs_root, route_id=route_id):
         table = load_route_generation_table(controlfs_root, route_id)
         record = _record_for_generation(table, generation)
+        active = _active_record(table)
+        if active is not None and active.generation == record.generation:
+            return RouteGenerationLifecycleResult(
+                action="activate",
+                table=table,
+                record=record,
+                previous_state="active",
+            )
         if record.state != "candidate":
             raise RouteGenerationLifecycleError("only candidate generations can become active")
-        active = _active_record(table)
         if active is not None and active.generation != record.generation:
             raise RouteGenerationLifecycleError("another active generation must be drained first")
         return _transition_generation(
@@ -179,12 +186,24 @@ def switch_active_route_generation(
 
     with acquire_route_generation_lock(controlfs_root=controlfs_root, route_id=route_id):
         table = load_route_generation_table(controlfs_root, route_id)
+        previous = _record_for_generation(table, previous_generation)
+        candidate = _record_for_generation(table, next_generation)
+        if (
+            table.active_generation == next_generation
+            and candidate.state == "active"
+            and previous.state in {"draining", "closed"}
+        ):
+            active = _active_record(table)
+            if active is not None and active.generation == next_generation:
+                return RouteGenerationSwitchResult(
+                    table=table,
+                    previous_record=previous,
+                    active_record=candidate,
+                )
         if table.active_generation != previous_generation:
             raise RouteGenerationLifecycleError(
                 "previous generation is not the route's active generation"
             )
-        previous = _record_for_generation(table, previous_generation)
-        candidate = _record_for_generation(table, next_generation)
         active_records = [
             record for record in table.generations if record.state == "active"
         ]
