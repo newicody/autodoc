@@ -131,7 +131,7 @@ class DbApiSchedulerHandlerExecutionTransaction:
                     or len(row) != 21
                 ):
                     raise SchedulerHandlerExecutionSqlAuthorityError(
-                        "ligne SQL mal formée pour l'inventaire des tentatives orphelines"
+                        "ligne SQL mal formée pour l'inventaire des tentatives RUNNING"
                     )
 
                 def text_column(index: int, name: str) -> str:
@@ -177,7 +177,7 @@ class DbApiSchedulerHandlerExecutionTransaction:
         except Exception as exc:  # noqa: BLE001 — lecture DB-API variable.
             self._rollback(exc)
             raise SchedulerHandlerExecutionSqlAuthorityError(
-                f"inventaire des tentatives orphelines impossible ({type(exc).__name__})"
+                f"inventaire des tentatives RUNNING impossible ({type(exc).__name__})"
             ) from None
 
     def commit_outcome(

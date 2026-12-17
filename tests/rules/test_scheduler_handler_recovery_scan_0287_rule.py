@@ -3,7 +3,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_scheduler_running_attempt_inventory_is_read_only_and_provider_neutral() -> None:
+def test_scheduler_running_attempt_inventory_is_read_only_and_provider_neutral(
+) -> None:
     rule = (
         ROOT
         / "doc/history/code-rules/"
