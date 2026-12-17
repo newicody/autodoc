@@ -7,13 +7,18 @@ from context.baby_fork_controlfs import (
 )
 from context.baby_fork_runtime_projection import build_baby_fork_runtime_projection
 from runtime.controlfs_manifest import RouteManifest, route_manifest_path
-from runtime.controlproxy_active_routes import active_status_path
+from runtime.controlproxy_active_routes import active_manifest_path, active_status_path
 from runtime.controlproxy_pump import (
     route_prepare_decision_from_manifest,
     tick_controlproxy,
 )
 from runtime.fake_route_transport import load_fake_bus_messages
-from runtime.shm_runtime_schema import ContextBusMessage, EventBusMessage
+from runtime.mmap_fixed_slot_route import MmapFixedSlotRoute
+from runtime.shm_runtime_schema import (
+    ROUTE_MESSAGE_SCHEMA,
+    ContextBusMessage,
+    EventBusMessage,
+)
 
 
 def _report() -> dict:
@@ -152,3 +157,75 @@ def test_controlproxy_pump_skips_update_instead_of_live_resize(tmp_path: Path) -
     assert update_actions[0].action == "update"
     assert update_actions[0].status == "skipped"
     assert "live mmap resize is forbidden" in update_actions[0].reason
+
+def test_controlproxy_pump_refuses_to_replace_existing_ring_with_new_dimensions(
+    tmp_path: Path,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "runtime"
+    _write_desired(controlfs_root)
+    first = tick_controlproxy(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+        publish_bus=False,
+    )
+    assert first.error_count == 0
+
+    route_id = "baby_fork.retrieval"
+    route_handle = f"{route_id}@g1"
+    ring_path = runtime_root / "routes" / route_handle / "ring.bin"
+    status_path = runtime_root / "routes" / route_handle / "status.json"
+    route = MmapFixedSlotRoute.open(
+        ring_path,
+        route_handle=route_handle,
+        status_path=status_path,
+        overflow_policy="reject",
+    )
+    route.write_message(
+        {
+            "schema": ROUTE_MESSAGE_SCHEMA,
+            "route_id": route_id,
+            "message_id": "msg:preserve-existing-ring",
+            "kind": "reply",
+            "source": "retrieval_worker",
+            "target": "scheduler",
+            "occurred_at": "2026-12-17T00:00:00Z",
+            "payload_schema": "missipy.test.route_reply.v1",
+            "payload": {"preserved": True},
+        }
+    )
+    route.close()
+
+    active_manifest_path(controlfs_root, route_id).unlink()
+    active_status_path(controlfs_root, route_id).unlink()
+    desired_path = route_manifest_path(controlfs_root, route_id)
+    desired = json.loads(desired_path.read_text(encoding="utf-8"))
+    larger_slot_size = int(desired["slot_size"]) * 2
+    desired["slot_size"] = larger_slot_size
+    desired["max_frame_bytes"] = larger_slot_size
+    desired_path.write_text(
+        json.dumps(desired, indent=2, sort_keys=True) + "\\n",
+        encoding="utf-8",
+    )
+
+    result = tick_controlproxy(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+        publish_bus=False,
+    )
+    failed = [action for action in result.actions if action.route_id == route_id]
+    assert len(failed) == 1
+    assert failed[0].status == "error"
+    assert "dimensions do not match" in failed[0].reason
+
+    route = MmapFixedSlotRoute.open(
+        ring_path,
+        route_handle=route_handle,
+        status_path=status_path,
+        overflow_policy="reject",
+    )
+    try:
+        assert len(route.drain()) == 1
+    finally:
+        route.close()
+
