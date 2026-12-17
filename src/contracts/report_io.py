@@ -22,7 +22,7 @@ class JsonReportWritePolicy:
         if self.indent < 0:
             raise ValueError("JsonReportWritePolicy.indent must not be negative")
         if not isinstance(self.durable, bool):
-            raise ValueError("JsonReportWritePolicy.durable must be a bool")
+            raise TypeError("JsonReportWritePolicy.durable must be a bool")
         if self.path is not None and not self.path.name:
             raise ValueError("report file must target a filename")
 

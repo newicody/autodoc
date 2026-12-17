@@ -50,8 +50,8 @@ from runtime.route_generation_lifecycle import (
     cleanup_closed_route_generation,
     mark_route_generation_closed,
     mark_route_generation_draining,
-    release_route_generation_consumer,
     reconcile_route_generation_status_projections,
+    release_route_generation_consumer,
     route_generation_cleanup_path,
     switch_active_route_generation,
 )

@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 REPORT_IO = ROOT / "src" / "contracts" / "report_io.py"
 TABLE = ROOT / "src" / "runtime" / "route_generation_table.py"
@@ -67,4 +66,5 @@ def test_crash_recovery_code_rule_preserves_runtime_and_postgresql_boundaries() 
     assert "remplacement de PostgreSQL" in rule
     assert "next_generation" in rule
     assert "Les références de consommateurs ne sont jamais effacées" in rule
-    assert "ni Scheduler, ni EventBus" in rule
+    normalized_rule = " ".join(rule.split())
+    assert "ni Scheduler, ni EventBus" in normalized_rule

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-import runtime.route_generation_lifecycle as route_generation_lifecycle
+from runtime import route_generation_lifecycle
 from runtime.controlproxy_prepare import (
     ROUTE_PREPARE_STATUS_SCHEMA,
     RoutePrepareDecision,
