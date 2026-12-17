@@ -17,6 +17,7 @@ from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
 )
 from contracts.component import Component
+from contracts.component_hierarchy import ComponentResourceBudget
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
@@ -69,6 +70,8 @@ def build_autonomous_scheduler(
     git_exchange_project_v2_id: str | None = None,
     git_exchange_project_v2_status_field_id: str | None = None,
     git_exchange_base_revision_ref: str | None = None,
+    local_process_allowed_caller_component_refs: tuple[str, ...] = (),
+    component_resource_budgets: Mapping[str, ComponentResourceBudget] | None = None,
 ) -> Scheduler:
     """Build the canonical core and register explicitly enabled backend components."""
     event_bus = EventBus()
@@ -112,6 +115,17 @@ def build_autonomous_scheduler(
         raise ValueError(
             "Git Exchange requires the configured accepted Love base_revision_ref"
         )
+    if not isinstance(local_process_allowed_caller_component_refs, tuple):
+        raise TypeError("local_process_allowed_caller_component_refs must be a tuple")
+    if component_resource_budgets is None:
+        resource_budgets: dict[str, ComponentResourceBudget] = {}
+    elif isinstance(component_resource_budgets, Mapping):
+        resource_budgets = dict(component_resource_budgets)
+    else:
+        raise TypeError("component_resource_budgets must be a mapping")
+    if any(not isinstance(budget, ComponentResourceBudget) for budget in resource_budgets.values()):
+        raise TypeError("component_resource_budgets values must be ComponentResourceBudget")
+
     if git_exchange_repository is not None and git_exchange_branch is not None:
         from context.git_exchange_component_0289 import GitExchangeComponent
         from context.local_process_component_0289 import LocalProcessComponent
@@ -125,7 +139,29 @@ def build_autonomous_scheduler(
             project_v2_status_field_id=git_exchange_project_v2_status_field_id,
             base_revision_ref=git_exchange_base_revision_ref,
         ))
-        components.append(LocalProcessComponent(repository=git_exchange_repository))
+        components.append(LocalProcessComponent(
+            repository=git_exchange_repository,
+            allowed_caller_component_refs=local_process_allowed_caller_component_refs,
+        ))
+    elif local_process_allowed_caller_component_refs:
+        raise ValueError("additional LocalProcess callers require Git Exchange composition")
+
+    registered_component_refs = {component.name for component in components}
+    unknown_budget_refs = set(resource_budgets) - registered_component_refs
+    if unknown_budget_refs:
+        raise ValueError(
+            "resource budgets reference unregistered components: "
+            + ", ".join(sorted(unknown_budget_refs))
+        )
+    unknown_local_process_callers = (
+        set(local_process_allowed_caller_component_refs) - registered_component_refs
+    )
+    if unknown_local_process_callers:
+        raise ValueError(
+            "LocalProcess callers are not registered: "
+            + ", ".join(sorted(unknown_local_process_callers))
+        )
+
     for component in components:
         proxy = ComponentProxy(component, scheduler)
         if proxy.name == "component:local-process":
@@ -139,9 +175,14 @@ def build_autonomous_scheduler(
                     "priority",
                     "policy_refs",
                 ),
+                resource_budget=resource_budgets.get(proxy.name),
             )
         else:
-            registry.register(proxy.name, proxy)
+            registry.register(
+                proxy.name,
+                proxy,
+                resource_budget=resource_budgets.get(proxy.name),
+            )
     return scheduler
 
 

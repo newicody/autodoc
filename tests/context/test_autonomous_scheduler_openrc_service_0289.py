@@ -15,6 +15,7 @@ from context.love_postgresql_authority_binding_0287 import (
 from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
 )
+from contracts.component_hierarchy import ComponentResourceBudget
 from kernel.scheduler import Scheduler
 
 
@@ -173,6 +174,13 @@ async def test_git_exchange_is_registered_as_a_scheduler_component():
         git_exchange_branch="master",
         git_exchange_interval_seconds=12.0,
         git_exchange_base_revision_ref="context-revision:love-base-test",
+        local_process_allowed_caller_component_refs=(
+            "component:laboratory-mathematics",
+        ),
+        component_resource_budgets={
+            "component:git-exchange": ComponentResourceBudget(cpu_share=0.5),
+            "component:local-process": ComponentResourceBudget(cpu_share=0.25),
+        },
     )
     proxy = scheduler.registry.get("component:git-exchange")
     assert proxy is not None
@@ -189,3 +197,13 @@ async def test_git_exchange_is_registered_as_a_scheduler_component():
     assert set(placement.inherited_attributes) == {
         "project_ref", "correlation_ref", "priority", "policy_refs"
     }
+
+    local_process_context = await local_process.context()
+    assert set(local_process_context["component"]["allowed_caller_component_refs"]) == {
+        "component:git-exchange",
+        "component:laboratory-mathematics",
+    }
+    effective_budget = scheduler.effective_component_resource_budget(
+        "component:local-process"
+    )
+    assert effective_budget.cpu_share == pytest.approx(0.125)
