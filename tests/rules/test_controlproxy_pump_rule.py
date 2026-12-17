@@ -96,4 +96,7 @@ def test_controlproxy_pump_fails_closed_instead_of_replacing_a_ring() -> None:
     assert "stats.slot_size != decision.slot_size" in mmap_module
     assert "stats.slot_count != decision.slot_count" in mmap_module
     assert "existing route dimensions do not match materialization decision" in mmap_module
+    assert 'existing_status.get("materialized_from")' in mmap_module
+    assert "existing route identity does not match materialization decision" in mmap_module
     assert "test_controlproxy_pump_refuses_to_replace_existing_ring_with_new_dimensions" in route_test
+    assert "status_path.read_bytes() == runtime_status_before" in route_test
