@@ -3467,15 +3467,24 @@ g1→g2, le drainage avec consommateur actif et le refus de fermeture prématur�
 
 ### Précision du raccord génération/lease/SCM_RIGHTS — 17 décembre 2026
 
-L'inspection des matérialisateurs confirme un risque concret de coexistence :
-le pump historique et le matérialisateur génération-aware utilisent tous deux
-`runtime_root/routes/<route_id>@gN/ring.bin`. Le premier appelle
-`materialize_active_route()`, qui passe actuellement
-`replace=True` à `create_mmap_route_from_decision()` et peut donc
-réinitialiser le fichier. Le second matérialise la même génération avec
-`replace=False` sous le verrou de génération. Les deux chemins ne doivent pas
-être invoqués indépendamment pour une même génération : le verrou du manager
-ne protège pas une écriture concurrente du pump historique.
+L'inspection des matérialisateurs avait confirmé un risque concret de
+coexistence : le pump historique et le matérialisateur génération-aware
+utilisent tous deux `runtime_root/routes/<route_id>@gN/ring.bin`. Le pump
+appelait `materialize_active_route()` avec `replace=True`, ce qui pouvait
+réinitialiser le fichier utilisé par une génération déjà matérialisée. Le
+correctif de ce point passe maintenant `replace=False` depuis le pump. En cas
+de réutilisation, `create_mmap_route_from_decision()` vérifie que les
+dimensions du ring existant correspondent à la décision ; sinon il ferme le
+mapping et échoue sans toucher au contenu. Le test
+`test_controlproxy_pump_refuses_to_replace_existing_ring_with_new_dimensions`
+conserve une trame dans le ring et vérifie qu'elle reste lisible après ce refus.
+
+Cette protection supprime l'écrasement destructif par le pump, mais elle ne
+fusionne pas les deux chemins : le pump historique n'alloue toujours pas de
+génération, ne consulte pas la table du manager et n'opère pas la rotation. Le
+verrou de génération ne protège pas non plus une projection d'état actif que
+le pump historique écrit séparément. Les deux chemins ne doivent donc toujours
+pas être invoqués comme s'ils formaient un réconciliateur unique.
 
 Le pump courant n'est pas encore génération-aware : lorsqu'il reconstruit une
 décision depuis le manifeste désiré, `route_prepare_decision_from_manifest()`
