@@ -338,6 +338,23 @@ class LovePostgreSqlAuthorityComponent(Component):
                 raise RuntimeError("le store de mutation de contexte n'est pas configuré")
             receipt = mutation_store.apply(mutation, state, scheduler_task_ref)
             return {"receipt": receipt.to_mapping()}
+        if operation == "scheduler.command.get":
+            self._require_no_input_blocks(event)
+            if arguments.get("schema") != "missipy.scheduler.command_get.v1":
+                raise ValueError("schéma de lecture de commande non pris en charge")
+            command_store = self.binding.scheduler_command_store
+            if command_store is None:
+                raise RuntimeError("le store de commandes Scheduler n'est pas configuré")
+            command = command_store.get_command(
+                self._required_ref(arguments, "command_ref")
+            )
+            if command is not None and not callable(
+                getattr(command, "to_mapping", None)
+            ):
+                raise TypeError("le store doit retourner une commande typée")
+            return {
+                "command": None if command is None else command.to_mapping()
+            }
         if operation == "scheduler.command.claim_or_resume":
             self._require_no_input_blocks(event)
             if arguments.get("schema") != "missipy.scheduler.command_claim_or_resume.v1":
