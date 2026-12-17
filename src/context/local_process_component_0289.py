@@ -32,7 +32,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 class LocalProcessComponent(Component):
-    """Own bounded local subprocesses requested by its declared parent component."""
+    """Own bounded local subprocesses requested by its declared callers."""
 
     name = "component:local-process"
 
@@ -45,7 +45,7 @@ class LocalProcessComponent(Component):
     ) -> None:
         if (
             not isinstance(parent_component_ref, str)
-            or not re.fullmatch(r"component:[^\\s]+", parent_component_ref)
+            or not re.fullmatch(r"component:[^\s]+", parent_component_ref)
         ):
             raise ValueError("parent_component_ref must be a typed component reference")
         if not isinstance(allowed_caller_component_refs, tuple):
@@ -53,7 +53,7 @@ class LocalProcessComponent(Component):
         callers = tuple(dict.fromkeys((parent_component_ref, *allowed_caller_component_refs)))
         if any(
             not isinstance(caller, str)
-            or not re.fullmatch(r"component:[^\\s]+", caller)
+            or not re.fullmatch(r"component:[^\s]+", caller)
             or caller == self.name
             for caller in callers
         ):

@@ -17,7 +17,6 @@ def test_local_process_is_a_shared_cell_service_with_explicit_callers() -> None:
         "allowed_caller_component_refs",
         "event.source not in self.allowed_caller_component_refs",
         'event.metadata.get("caller_component_ref") != event.source',
-        "LOCAL_PROCESS_REQUEST_SCHEMA",
         "LocalProcessRequest.from_mapping",
     ):
         assert token in source

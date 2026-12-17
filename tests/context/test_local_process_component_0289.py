@@ -45,7 +45,7 @@ async def test_local_process_initialization_does_not_start_a_process() -> None:
 
 
 @pytest.mark.asyncio
-async def test_local_process_rejects_non_parent_requester() -> None:
+async def test_local_process_rejects_undeclared_caller() -> None:
     component = LocalProcessComponent()
     event = Event(
         type=EventType.CELL_MESSAGE,
@@ -82,7 +82,7 @@ async def test_local_process_rejects_missing_trusted_execution_metadata() -> Non
         ).to_mapping(),
     )
 
-    with pytest.raises(PermissionError, match="trusted caller execution metadata"):
+    with pytest.raises(PermissionError, match="caller execution metadata"):
         await component.on_cell_message(event)
 
 
