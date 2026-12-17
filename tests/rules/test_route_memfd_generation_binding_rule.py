@@ -20,7 +20,7 @@ def test_route_memfd_binding_requires_the_exact_active_generation() -> None:
         "manager: RouteRuntimeManager",
         "consumer_id: str",
         "route_handle_for_generation(self.route_id, self.generation)",
-        "_validate_active_generation(binding)",
+        "_validate_active_generation(binding, lease=lease)",
         'table.get("active_generation") != binding.generation',
         'matching[0].get("state") != "active"',
         'matching[0].get("route_handle") != binding.route_handle',
