@@ -70,7 +70,7 @@ def test_openrc_cgroup_lifecycle_places_scheduler_before_privilege_drop() -> Non
     assert 'printf "%s\\n" "$$"' in service
     assert "scheduler/cgroup.procs" in service
     assert "setpriv --reuid=" in service
-    assert service.index("scheduler/cgroup.procs") < service.index(
+    assert service.index('printf "%s\\n" "$"') < service.index(
         "setpriv --reuid="
     )
     assert "stop_post()" in service
