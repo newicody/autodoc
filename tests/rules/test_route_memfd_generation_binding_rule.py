@@ -19,7 +19,9 @@ def test_route_memfd_binding_requires_the_exact_active_generation() -> None:
         "generation: int",
         "manager: RouteRuntimeManager",
         "consumer_id: str",
-        "route_handle_for_generation(self.route_id, self.generation)",
+        "route_handle_for_generation(",
+        "self.route_id",
+        "self.generation",
         "_validate_active_generation(binding, lease=lease)",
         'table.get("active_generation") != binding.generation',
         'matching[0].get("state") != "active"',
@@ -72,7 +74,7 @@ def test_route_memfd_generation_binding_covers_drain_and_fd_cleanup() -> None:
 def test_route_generation_receive_is_documented_without_claiming_openrc_wiring() -> None:
     roadmap = _read(ROADMAP)
     architecture = _read(ARCHITECTURE)
-    assert "Réception SCM_RIGHTS liée à une génération" in roadmap
+    assert "réception SCM_RIGHTS liée à une génération" in roadmap
     assert "ne construit pas encore ce" in roadmap
     assert "recv_route_memfd_fds()" in architecture
     assert "aucun endpoint/worker" in architecture
