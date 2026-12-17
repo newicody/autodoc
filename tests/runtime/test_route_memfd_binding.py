@@ -75,13 +75,18 @@ def _active_manager(tmp_path: Path) -> RouteRuntimeManager:
     return manager
 
 
-def _lease(*, state: str = "active", ttl_seconds: int = 300) -> RouteLease:
+def _lease(
+    *,
+    state: str = "active",
+    ttl_seconds: int = 300,
+    task_id: str = "task-a",
+) -> RouteLease:
     return RouteLease(
         schema="missipy.controlproxy.route_lease.v1",
         lease_id="lease:route-a:g1:worker-a",
         route_id="route-a",
         route_handle="route-a@g1",
-        task_id="task-a",
+        task_id=task_id,
         holder="worker-a",
         scope="route.write",
         state=state,  # type: ignore[arg-type]
@@ -246,6 +251,25 @@ def test_route_binding_rejects_mismatched_route_lease_identity(tmp_path: Path) -
                 receiver,
                 lease=_lease(),
                 binding=wrong_binding,
+                now=datetime(2026, 12, 13, 0, 1, tzinfo=UTC),
+            )
+    finally:
+        receiver.close()
+        sender.close()
+
+
+def test_route_binding_rejects_lease_for_another_task_on_same_route_generation(
+    tmp_path: Path,
+) -> None:
+    manager = _active_manager(tmp_path)
+    receiver, sender = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+    try:
+        peer = _peer_for(receiver)
+        with pytest.raises(RouteMemfdBindingError, match="generation record"):
+            validate_route_memfd_binding(
+                receiver,
+                lease=_lease(task_id="task-other"),
+                binding=_binding(peer, manager),
                 now=datetime(2026, 12, 13, 0, 1, tzinfo=UTC),
             )
     finally:
