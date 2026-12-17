@@ -79,6 +79,8 @@ def test_openrc_cgroup_lifecycle_places_scheduler_before_privilege_drop() -> Non
     assert "stop_post()" in service
     assert "cgroup.kill" in service
     assert "chmod 0660" in service
+    assert "PID file must be a root-owned regular file without hard links" in service
+    assert 'if [ -L "$pidfile" ]' in service
     assert 'chown root:root "${AUTODOC_RUN_DIR}"' in service
     assert "export AUTODOC_USER AUTODOC_GROUP AUTODOC_PYTHON AUTODOC_ROOT" in service
     assert 'chown "${AUTODOC_USER}:${AUTODOC_GROUP}" "${AUTODOC_RUN_DIR}"' not in service
