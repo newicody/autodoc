@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import asyncio
+from collections.abc import AsyncGenerator
+from typing import Any
+
 import pytest
 
 from context.local_process_component_0289 import LocalProcessComponent
+from contracts.component import Component
 from contracts.event import Event, EventType
 from contracts.local_process import (
     LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
@@ -10,8 +15,17 @@ from contracts.local_process import (
     LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
     LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
     LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION,
+    LOCAL_PROCESS_REQUEST_SCHEMA,
+    LocalProcessContractError,
     LocalProcessRequest,
 )
+from kernel.dispatcher import Dispatcher
+from kernel.event_bus import EventBus
+from kernel.lifecycle import LifecycleManager
+from kernel.queue import PriorityQueue
+from kernel.registry import Registry
+from kernel.scheduler import Scheduler
+from runtime.component import ComponentProxy
 
 
 @pytest.mark.asyncio
@@ -49,7 +63,7 @@ async def test_local_process_rejects_non_parent_requester() -> None:
         },
     )
 
-    with pytest.raises(PermissionError, match="parent component"):
+    with pytest.raises(PermissionError, match="not allowed"):
         await component.on_cell_message(event)
 
 
@@ -139,3 +153,131 @@ def test_local_process_builds_fixed_copilot_orientation_publisher_command(tmp_pa
         "copilot-orientation-candidate.json"
     )
     assert "shell" not in command
+
+
+
+@pytest.mark.asyncio
+async def test_local_process_accepts_an_explicit_non_owner_caller() -> None:
+    component = LocalProcessComponent(
+        parent_component_ref="component:process-owner",
+        allowed_caller_component_refs=("component:research-worker",),
+    )
+    event = Event(
+        type=EventType.CELL_MESSAGE,
+        source="component:research-worker",
+        dest=component.name,
+        correlation_id="request-research-worker",
+        payload={
+            "schema": LOCAL_PROCESS_REQUEST_SCHEMA,
+            "operation": "not-allowlisted",
+            "query": "",
+            "variables": {},
+            "endpoint": None,
+            "issue_number": None,
+            "body": None,
+        },
+        metadata={
+            "caller_component_ref": "component:research-worker",
+            "caller_execution_ref": "execution:research-worker",
+        },
+    )
+
+    with pytest.raises(LocalProcessContractError, match="not allowlisted"):
+        await component.on_cell_message(event)
+
+
+class _IdleComponent(Component):
+    def __init__(self, component_ref: str) -> None:
+        self.name = component_ref
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        await asyncio.Event().wait()
+        if False:
+            yield Event(EventType.TICK, source=self.name)
+
+
+class _LocalProcessCaller(Component):
+    name = "component:process-caller"
+
+    def __init__(self) -> None:
+        self._cell_access: Any | None = None
+        self.response: Event | None = None
+        self.completed = asyncio.Event()
+
+    def bind_cell_access(self, cell_access: Any) -> None:
+        self._cell_access = cell_access
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        try:
+            self.response = await self._cell_access.request_cell(
+                "component:local-process",
+                {
+                    "schema": LOCAL_PROCESS_REQUEST_SCHEMA,
+                    "operation": "not-allowlisted",
+                    "query": "",
+                    "variables": {},
+                    "endpoint": None,
+                    "issue_number": None,
+                    "body": None,
+                },
+                timeout=2.0,
+            )
+        finally:
+            self.completed.set()
+        if False:
+            yield Event(EventType.TICK, source=self.name)
+
+
+@pytest.mark.asyncio
+async def test_component_cell_access_can_call_local_process_outside_its_owner_branch() -> None:
+    registry = Registry()
+    event_bus = EventBus()
+    dispatcher = Dispatcher(event_bus)
+    lifecycle = LifecycleManager()
+    lifecycle.register_handlers(dispatcher)
+    scheduler = Scheduler(
+        PriorityQueue(),
+        dispatcher,
+        event_bus,
+        registry,
+        context_interval=60.0,
+    )
+
+    owner = ComponentProxy(_IdleComponent("component:process-owner"), scheduler)
+    local_process = ComponentProxy(
+        LocalProcessComponent(
+            parent_component_ref=owner.name,
+            allowed_caller_component_refs=("component:process-caller",),
+        ),
+        scheduler,
+    )
+    caller_component = _LocalProcessCaller()
+    caller = ComponentProxy(caller_component, scheduler)
+
+    registry.register(owner.name, owner)
+    registry.register(
+        local_process.name,
+        local_process,
+        parent_component_ref=owner.name,
+    )
+    registry.register(caller.name, caller)
+
+    scheduler_task = asyncio.create_task(scheduler.run())
+    try:
+        await owner.start()
+        await local_process.start()
+        await caller.start()
+        await asyncio.wait_for(caller_component.completed.wait(), timeout=3.0)
+
+        assert caller_component.response is not None
+        assert caller_component.response.payload["ok"] is False
+        assert caller_component.response.payload["error_type"] == (
+            "LocalProcessContractError"
+        )
+    finally:
+        await caller.stop()
+        await local_process.stop()
+        await owner.stop()
+        await scheduler.shutdown()
+        await scheduler_task
+        event_bus.close()

@@ -386,11 +386,8 @@ class ComponentProxyBase(ABC):
                 raise PermissionError(
                     "local-process requests require the caller component execution scope"
                 )
-            placement = self.scheduler.registry.hierarchy.placement_for(destination)
-            if placement.parent_component_ref != self.name:
-                raise PermissionError(
-                    "local-process destination is not a child of the requesting component"
-                )
+            # The target owns the caller allowlist. Component hierarchy records
+            # lifecycle/resource ownership and must not restrict shared services.
             reserved = {"caller_component_ref", "caller_execution_ref"}
             if reserved.intersection(request_metadata):
                 raise ValueError("local-process caller metadata is reserved by the proxy")

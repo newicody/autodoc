@@ -2909,7 +2909,7 @@ Le binding r16-r60 reçoit désormais le Scheduler B depuis le lanceur Love. Cel
 
 ## Prochaine unité de développement
 
-La conception 5.1 est terminée sans abstraction artificielle. En 5.2, les publishers GitExchange sont cellulaires et une première primitive d'intake immuable, CAS/memfd et readback PostgreSQL existe ; son branchement au producteur/dispatch et les readbacks GitHub opérationnels restent requis. En 5.3, la tranche r16-r68 raccorde le claim, la continuation, le lancement et la clôture du cycle Love au composant PostgreSQL existant, sans transport ni autorité parallèle. Le garde-fou de cette tranche conserve maintenant les réservations quand la fermeture du handler n'est pas confirmée.
+La conception 5.1 est terminée sans abstraction artificielle. En 5.2, les publishers GitExchange sont cellulaires et une première primitive d'intake immuable, CAS/memfd et readback PostgreSQL existe ; son branchement au producteur/dispatch et les readbacks GitHub opérationnels restent requis. `LocalProcessComponent` est un service cellulaire partagé : GitExchange en est un client, et les autres appelants sont déclarés par `allowed_caller_component_refs`. Son parent hiérarchique ne constitue pas une restriction d'accès ; les opérations de processus restent strictement typées et allowlistées. En 5.3, la tranche r16-r68 raccorde le claim, la continuation, le lancement et la clôture du cycle Love au composant PostgreSQL existant, sans transport ni autorité parallèle. Le garde-fou de cette tranche conserve maintenant les réservations quand la fermeture du handler n'est pas confirmée.
 
 **Plan de clôture en trois tranches pour la reprise Scheduler :**
 

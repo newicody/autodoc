@@ -40,15 +40,30 @@ class LocalProcessComponent(Component):
         self,
         *,
         parent_component_ref: str = "component:git-exchange",
+        allowed_caller_component_refs: tuple[str, ...] = (),
         repository: str | None = None,
     ) -> None:
-        if parent_component_ref != "component:git-exchange":
-            raise ValueError("local-process currently accepts GitExchange as its parent")
+        if (
+            not isinstance(parent_component_ref, str)
+            or not re.fullmatch(r"component:[^\\s]+", parent_component_ref)
+        ):
+            raise ValueError("parent_component_ref must be a typed component reference")
+        if not isinstance(allowed_caller_component_refs, tuple):
+            raise TypeError("allowed_caller_component_refs must be a tuple")
+        callers = tuple(dict.fromkeys((parent_component_ref, *allowed_caller_component_refs)))
+        if any(
+            not isinstance(caller, str)
+            or not re.fullmatch(r"component:[^\\s]+", caller)
+            or caller == self.name
+            for caller in callers
+        ):
+            raise ValueError("allowed callers must be distinct typed component references")
         if repository is not None and not re.fullmatch(
             r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository
         ):
             raise ValueError("repository must be owner/name")
         self.parent_component_ref = parent_component_ref
+        self.allowed_caller_component_refs = callers
         self.repository = repository
         self._status = "created"
         self._active_processes: dict[str, asyncio.subprocess.Process] = {}
@@ -67,14 +82,15 @@ class LocalProcessComponent(Component):
         await asyncio.Event().wait()
 
     async def on_cell_message(self, event: Event) -> dict[str, Any]:
-        if event.source != self.parent_component_ref:
-            raise PermissionError("local-process accepts requests only from its parent component")
+        if event.source not in self.allowed_caller_component_refs:
+            raise PermissionError("local-process caller is not allowed")
+        if event.metadata.get("caller_component_ref") != event.source:
+            raise PermissionError("local-process caller metadata does not match the cell source")
         if (
-            event.metadata.get("caller_component_ref") != self.parent_component_ref
-            or not isinstance(event.metadata.get("caller_execution_ref"), str)
+            not isinstance(event.metadata.get("caller_execution_ref"), str)
             or not event.metadata.get("caller_execution_ref")
         ):
-            raise PermissionError("local-process request lacks trusted caller execution metadata")
+            raise PermissionError("local-process request lacks caller execution metadata")
         if not isinstance(event.correlation_id, str) or not event.correlation_id:
             raise ValueError("local-process requests require a correlation id")
         if not isinstance(event.payload, dict):
@@ -210,6 +226,7 @@ class LocalProcessComponent(Component):
             "schema": "missipy.local_process_component_context.v1",
             "component_ref": self.name,
             "parent_component_ref": self.parent_component_ref,
+            "allowed_caller_component_refs": self.allowed_caller_component_refs,
             "status": self._status,
             "active_process_count": len(self._active_processes),
             "completed_count": self._completed_count,

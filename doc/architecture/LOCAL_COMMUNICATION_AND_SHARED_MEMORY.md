@@ -294,3 +294,25 @@ qui doivent lire ou produire des données binaires de tâche reçoivent la faça
 Le composant PostgreSQL l'utilise pour recevoir et restituer les artefacts CAS ;
 les composants qui ne manipulent que des paramètres simples n'ont pas besoin
 d'une API métier de manipulation des descripteurs.
+
+
+## Service cellulaire de sous-processus local partagé
+
+`LocalProcessComponent` est un composant de service réutilisable, appelé par
+`ComponentCellAccess.request_cell()` via le Scheduler, PolicyEngine,
+Dispatcher et EventBus existants. GitExchange en est le premier consommateur,
+pas l'unique appelant autorisé.
+
+Son `parent_component_ref` décrit son placement et son propriétaire
+hiérarchique ; ce lien ne définit pas à lui seul les droits d'appel. Les autres
+appelants sont déclarés explicitement dans
+`allowed_caller_component_refs`. Le proxy du composant appelant ajoute les
+références `caller_component_ref` et `caller_execution_ref` depuis son
+contexte d'exécution ; LocalProcess vérifie l'identité de source, la
+correspondance des métadonnées et l'appartenance à la liste autorisée.
+
+L'ouverture des appelants ne transforme pas le composant en shell distant :
+les opérations restent typées et allowlistées dans `LocalProcessRequest`.
+Aucun exécutable, fragment shell, répertoire de travail ou `argv` arbitraire
+n'est fourni par le demandeur. Chaque nouvelle capacité de processus doit
+ajouter un contrat d'opération borné et ses validations propres.

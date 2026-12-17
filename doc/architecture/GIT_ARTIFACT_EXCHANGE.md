@@ -279,3 +279,15 @@ Une ressource préparée n'est ni une admission ni une autorisation d'exécution
 À réception de l'orientation, le Scheduler réévalue le besoin réel et décide
 de réutiliser, compléter ou libérer cette préparation. Aucun transport ou
 orchestrateur supplémentaire n'est introduit.
+
+
+## Délégation locale — LocalProcess comme service partagé
+
+Les appels GitHub de GitExchange passent par `LocalProcessComponent`, mais
+GitExchange n'en est pas l'unique client. D'autres composants peuvent appeler
+le même service avec leur façade cellulaire, dès lors que leur référence figure
+dans `allowed_caller_component_refs`. Le parent hiérarchique de
+LocalProcess décrit son placement/ownership et ne constitue pas une ACL
+d'appelants. Les opérations restent bornées par les contrats allowlistés de
+`LocalProcessRequest` ; l'accès partagé n'autorise jamais une commande shell
+ou un exécutable arbitraire.
