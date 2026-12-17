@@ -11,6 +11,10 @@ import json
 from collections.abc import Iterator, Mapping
 from typing import Any, Protocol
 
+from context.github_research_scheduler_command_0287 import (
+    GitHubResearchSchedulerCommand,
+    decode_github_research_scheduler_command,
+)
 from contracts.data_handle import DataHandle
 from contracts.event import Event
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
@@ -294,6 +298,30 @@ class PostgreSqlCellClient:
                 "Scheduler PostgreSQL response must contain a result object"
             )
         return dict(result)
+
+    async def get_command(
+        self,
+        command_ref: str,
+    ) -> GitHubResearchSchedulerCommand | None:
+        """Read one typed command through the PostgreSQL component cell."""
+        if not isinstance(command_ref, str) or not command_ref.strip():
+            raise ValueError("command_ref doit être une référence non vide")
+        result = await self.execute(
+            "scheduler.command.get",
+            {
+                "schema": "missipy.scheduler.command_get.v1",
+                "command_ref": command_ref,
+            },
+        )
+        raw_command = result.get("command")
+        if raw_command is None:
+            return None
+        try:
+            return decode_github_research_scheduler_command(raw_command)
+        except (TypeError, ValueError, RuntimeError) as exc:
+            raise PostgreSqlCellClientError(
+                f"commande Scheduler PostgreSQL invalide ({type(exc).__name__})"
+            ) from exc
 
     async def claim_or_resume_active(
         self,
