@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from tools import audit_local_process_cgroup_v2 as audit_module
 from tools.audit_local_process_cgroup_v2 import audit_cgroup_v2
 
 
@@ -297,3 +298,47 @@ def test_cgroup_audit_rejects_scheduler_leaf_migration_access(
         "scheduler_cgroup_procs_writable_by_scheduler"
         in report["blockers"]
     )
+
+
+@pytest.mark.parametrize(
+    ("relative_path", "blocker"),
+    (
+        (
+            Path("missipy.autodoc/cgroup.procs"),
+            "delegated_parent_cgroup_procs_not_readable_by_scheduler",
+        ),
+        (
+            Path("missipy.autodoc/scheduler/cgroup.procs"),
+            "scheduler_cgroup_procs_not_readable_by_scheduler",
+        ),
+        (
+            Path("missipy.autodoc/local-process/cgroup.procs"),
+            "local_process_cgroup_procs_not_readable_by_audited_user",
+        ),
+    ),
+)
+def test_cgroup_audit_requires_read_access_to_all_process_lists(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    relative_path: Path,
+    blocker: str,
+) -> None:
+    proc_root = _fake_cgroup_tree(tmp_path)
+    unreadable = tmp_path / "sys" / "fs" / "cgroup" / relative_path
+    original_access = os.access
+
+    def simulate_unreadable_process_list(path: str | os.PathLike[str], mode: int) -> bool:
+        if Path(path) == unreadable and mode == os.R_OK:
+            return False
+        return original_access(path, mode)
+
+    monkeypatch.setattr(
+        audit_module.os,
+        "access",
+        simulate_unreadable_process_list,
+    )
+
+    report = _audit(proc_root)
+
+    assert report["ready_for_component_child"] is False
+    assert blocker in report["blockers"]
