@@ -192,7 +192,7 @@ def _validate_active_generation(
     """Require the lease handle to identify the manager's active generation."""
     try:
         table = binding.manager.load_table(binding.route_id).payload
-    except Exception as exc:  # noqa: BLE001 - reject an unreadable generation authority
+    except Exception as exc:
         raise RouteMemfdBindingError(
             "route generation table could not be loaded"
         ) from exc
