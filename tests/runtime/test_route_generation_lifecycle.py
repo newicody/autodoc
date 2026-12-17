@@ -538,3 +538,79 @@ def test_generation_switch_drains_previous_generation_without_losing_consumers(
     table = load_route_generation_table(controlfs_root, "route-a")
     assert table.active_generation == 2
     assert [record.state for record in table.generations] == ["closed", "active"]
+
+
+def test_route_generation_activation_replay_is_idempotent_for_current_generation(
+    tmp_path: Path,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "runtime"
+    materialize_route_generation_candidate(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+        decision=_decision(generation=1),
+    )
+
+    activated = activate_route_generation(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+    )
+    replay = activate_route_generation(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+    )
+
+    assert activated.record.state == "active"
+    assert replay.record == activated.record
+    assert replay.table == activated.table
+    assert replay.previous_state == "active"
+    assert replay.action == "activate"
+
+
+def test_route_generation_switch_replay_is_idempotent_after_commit(
+    tmp_path: Path,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "runtime"
+    materialize_route_generation_candidate(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+        decision=_decision(generation=1),
+    )
+    activate_route_generation(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        generation=1,
+    )
+    materialize_route_generation_candidate(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+        decision=_decision(
+            generation=2,
+            action="create_next_generation",
+            slot_size=1024,
+        ),
+    )
+
+    switched = switch_active_route_generation(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        previous_generation=1,
+        next_generation=2,
+    )
+    replay = switch_active_route_generation(
+        controlfs_root=controlfs_root,
+        route_id="route-a",
+        previous_generation=1,
+        next_generation=2,
+    )
+
+    assert replay.table == switched.table
+    assert replay.previous_record == switched.previous_record
+    assert replay.active_record == switched.active_record
+    assert replay.previous_record.state == "draining"
+    assert replay.active_record.state == "active"
+    assert replay.table.active_generation == 2
+
