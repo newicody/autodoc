@@ -3222,25 +3222,46 @@ Le nettoyage OpenRC agit uniquement sur l'arbre réservé, vérifie son proprié
 
 ## Point 5 — état consolidé de clôture et reliquats vérifiables (17 décembre 2026)
 
-Le point 5 reste **ouvert**. Les tranches suivantes sont présentes dans le
-dépôt : cycle Love déclenché par le TICK du Scheduler B ; transactions de claim,
-continuation, lancement et clôture sur le client PostgreSQL cellulaire ;
-réhydratation READY sous forme de port typé ; fermeture bornée du groupe de
-processus LocalProcess ; budgets hiérarchiques relatifs ; préparation OpenRC
-et placement cgroups v2 dans le dépôt. Les 53 tests ciblés exécutés sur
-`bareaux` valident la tranche cgroups antérieure à l'ajout du reçu de fermeture
-provider décrit ci-dessous.
+Le point 5 reste **ouvert**. Les fondations présentes dans le dépôt
+comprennent le cycle Love déclenché par le TICK du Scheduler B, les
+transactions SQL cellulaires de claim/continuation/lancement/clôture, le port
+typé de réhydratation READY, la fermeture bornée du groupe LocalProcess, les
+budgets hiérarchiques relatifs et la préparation OpenRC/cgroups v2.
 
-Le commit terminal transporte maintenant le reçu typé
-`SchedulerHandlerCloseReceipt`. La transaction PostgreSQL écrit son identité,
-la frontière d'exécution, la référence/digest de preuve et l'erreur éventuelle
-dans `scheduler_handler_execution_closure_receipts`, atomiquement avec l'issue
-terminale. Le rejeu compare le reçu complet et son digest ; l'absence de reçu
-historique bloque le rejeu sans mutation. Le client et le composant PostgreSQL
-utilisent `missipy.scheduler.handler_execution_commit_request.v2`. Code,
-tests et règle ont été ajoutés dans le commit
-`e20dcb4f01d898eec045b4e37429ed34cde62354`. Cette évolution n'a pas encore été
-validée par Ruff/pytest ni par le test PostgreSQL live après pull.
+Le contrat de clôture provider est maintenant persisté atomiquement avec
+l'issue terminale dans `scheduler_handler_execution_closure_receipts`.
+Le rejeu vérifie le reçu complet et son digest ; l'absence de reçu historique
+bloque le rejeu sans mutation. La réservation n'est libérée que lorsque la
+fermeture est explicitement confirmée.
+
+L'inventaire SQL `scan_running_attempts` est désormais une lecture bornée qui
+joint le commit de lancement, la tentative, la tâche, la commande et la
+réservation et exclut les tentatives déjà dotées d'un commit terminal. Il
+préserve les frontières historiques `unknown` au lieu de les convertir en
+frontières exécutables. Il ne décide pas qu'une tentative est orpheline, ne
+modifie aucune ligne et ne libère aucune réservation.
+
+**Validation sur `bareaux`, après pull de `a9cc66ec` (17 décembre 2026) :**
+`git diff --check` réussit ; Ruff réussit sur les modules SQL/cellulaires et
+les tests ciblés ; la suite de régression Scheduler/OpenRC/LocalProcess/budgets/
+reçus/inventaire donne **93 passed** ; le test PostgreSQL live
+`tests/context/test_love_postgresql_live_scheduler_execution_0287.py`
+donne **1 passed** avec `AUTODOC_RUN_POSTGRESQL_INTEGRATION=1`. Cette
+validation couvre l'inventaire en lecture seule, y compris son inclusion
+pendant un lancement réel et son exclusion après le commit terminal. Elle ne
+valide pas encore une récupération après crash.
+
+Le service OpenRC conserve une seule instance : il vérifie le PID et son
+appartenance à la feuille `scheduler`, refuse un second Scheduler actif, et,
+lorsqu'aucune ancienne instance valide n'existe, vide l'arbre cgroup réservé
+puis le recrée avant le lancement Python. Le Scheduler vérifie ensuite sa
+propre appartenance ; LocalProcess vérifie le placement de ses processus. Ces
+mécanismes sont des garde-fous de cycle de vie à l'échelle du service. Ils ne
+produisent pas encore de reçu provider durable associé à chaque tentative SQL
+et ne suffisent donc pas, seuls, à autoriser la récupération d'une ligne
+`RUNNING`. Aucun identifiant de session supplémentaire, table de sessions,
+heartbeat, cgroup par tentative ou gestionnaire de processus parallèle n'est
+justifié à ce stade.
 
 ### Reliquats bloquants
 
