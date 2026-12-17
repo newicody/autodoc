@@ -39,3 +39,12 @@ L'ajout des colonnes `provider_ref` et `execution_boundary` à `scheduler_task_a
 - Une lecture de bundle cohérente garde ses SELECT dans une seule transaction et committe à la sortie ; elle ne délègue pas à des méthodes publiques qui committent chacune séparément.
 - Les chemins `auto_commit=False` conservent explicitement la propriété transactionnelle de leur appelant.
 - Ne pas utiliser `idle_in_transaction_session_timeout` comme substitut au cycle transactionnel applicatif.
+
+## Reçu durable de fermeture provider
+
+- Le composant PostgreSQL conserve le reçu typé `SchedulerHandlerCloseReceipt` dans `scheduler_handler_execution_closure_receipts`, dans la même transaction que l'issue terminale et le commit Scheduler.
+- Le reçu lie l'identité provider, la frontière d'exécution, la tentative, l'exécution, le résultat de fermeture et, pour une fermeture externe réussie, la référence et le digest de preuve provider.
+- Le digest du commit lie tous les champs du reçu. Le readback/rejeu compare le reçu complet et vérifie son digest ; la seule valeur `close_succeeded` ne suffit pas.
+- Une fermeture non confirmée persiste l'issue sans libérer la réservation ni le compteur de ressource ; le reçu d'échec est lui aussi conservé.
+- Un ancien commit terminal sans ligne de reçu durable ne constitue pas une preuve de fermeture. Son rejeu est refusé sans mutation ; aucune preuve provider manquante n'est reconstruite ou inférée.
+- Le client cellulaire transmet le reçu au composant PostgreSQL par le schéma versionné `missipy.scheduler.handler_execution_commit_request.v2`. La connexion DB-API et les objets SQL restent confinés au composant.
