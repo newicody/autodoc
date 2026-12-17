@@ -8,7 +8,23 @@ import re
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, Protocol
 
-from contracts.data_handle import DataHandle
+from context.context_revision_sql_authority_0287 import (
+    CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
+    ContextArtifactDescriptor,
+)
+from context.git_exchange_artifact_watcher import (
+    GitExchangeArtifactRejectedError,
+    GitExchangeCopilotOrientationArtifactContext,
+    GitExchangeServerPlanArtifactContext,
+)
+from context.git_exchange_server_plan_artifact_receiver import (
+    GitExchangeServerPlanArtifactReceiver,
+)
+from context.github_issue_project_lineage_0288 import (
+    GitHubIssueProjectLineage,
+    issue_ref,
+    project_ref,
+)
 from context.github_research_love_intake_persistence_0287 import (
     SUBJECT_CONTENT_SCHEMA,
     build_github_research_love_intake_bundle,
@@ -27,6 +43,12 @@ from context.love_study_contracts_0287 import (
     LOVE_STUDIES_LABORATORY_REF,
     LoveStudyRequest,
 )
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from context.research_project_durable_snapshot_0287 import (
+    ResearchProjectSnapshot,
+    load_research_project_snapshot_cellular,
+    persist_research_project_snapshot_cellular,
+)
 from context.specialist_laboratory_message_v2_0287 import (
     SPECIALIST_ARTIFACT_REFERENCE_SCHEMA,
     SpecialistArtifactReference,
@@ -38,31 +60,8 @@ from context.specialist_multitask_model_0287 import (
     build_stable_task_plan_ref,
     build_stable_task_ref,
 )
-
-from context.git_exchange_artifact_watcher import (
-    GitExchangeArtifactRejectedError,
-    GitExchangeCopilotOrientationArtifactContext,
-    GitExchangeServerPlanArtifactContext,
-)
-from context.git_exchange_server_plan_artifact_receiver import (
-    GitExchangeServerPlanArtifactReceiver,
-)
-from context.github_issue_project_lineage_0288 import (
-    GitHubIssueProjectLineage,
-    issue_ref,
-    project_ref,
-)
-from context.context_revision_sql_authority_0287 import (
-    CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
-    ContextArtifactDescriptor,
-)
-from context.postgresql_cell_client_0287 import PostgreSqlCellClient
-from context.research_project_durable_snapshot_0287 import (
-    ResearchProjectSnapshot,
-    load_research_project_snapshot_cellular,
-    persist_research_project_snapshot_cellular,
-)
 from contracts.copilot_orientation_candidate import validate_orientation
+from contracts.data_handle import DataHandle
 from contracts.git_artifact_exchange import (
     validate_git_exchange_artifact,
     validate_git_exchange_artifact_v2,
@@ -487,11 +486,11 @@ class GitExchangeServerPlanProjectCellularIntake:
                 flags=re.IGNORECASE,
             ) is None
         )
-        constraint_text = "\\n".join(meaningful_parameters).strip()
+        constraint_text = "\n".join(meaningful_parameters).strip()
         context_level = sections.get("niveau de contexte", "")
-        if context_level and context_level not in {"Complet", "Condensé", "Minimal"}:
+        if context_level not in {"Complet", "Condensé", "Minimal"}:
             raise GitExchangeServerPlanCellularIntakeError(
-                "authoritative source Issue context level is invalid"
+                "authoritative source Issue requires a valid Niveau de contexte"
             )
         return {
             "objective": objective,

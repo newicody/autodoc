@@ -265,7 +265,13 @@ def _authoritative_issue() -> dict[str, object]:
     issue = {
         "number": 42,
         "title": "Étude de recherche",
-        "body": "### Question ou objectif\nÉtudier le système.\n\n### Résultat attendu\nRapport argumenté.",
+        "body": (
+            "### Question ou objectif\nÉtudier le système.\n\n"
+            "### Résultat attendu\nRapport argumenté.\n\n"
+            "### Paramètres et précisions\nContraintes :\nHypothèses :\n"
+            "Éléments à exclure :\nFormat attendu :\n\n"
+            "### Niveau de contexte\nComplet"
+        ),
         "html_url": "https://github.com/newicody/projects/issues/42",
         "repository_url": "https://api.github.com/repos/newicody/projects",
         "created_at": "2026-12-01T10:00:00Z",
@@ -470,6 +476,14 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert received[0][1]["durable_love_intake_ref"].startswith("github-research-intake:")
     assert received[0][1]["specialist_task_ref"].startswith("specialist-task:")
     assert scheduler.objects[intake_objects[0]["object_ref"]]["metadata"]["request_authoritative"] is True
+    assert intake_payload["study"]["constraints"] == []
+    assert intake_payload["study"]["metadata"]["context_level"] == "Complet"
+
+    asyncio.run(intake.accept_orientation(context))
+    assert len(scheduler.objects) == 2
+    assert len(scheduler.revisions) == 2
+    assert len(scheduler.artifacts) == 2
+    assert intake.last_love_intake_receipt["action"] == "replay"
 
 
 
@@ -502,3 +516,43 @@ def test_source_issue_must_match_the_initial_authoritative_request() -> None:
     assert scheduler.objects == {}
     assert scheduler.revisions == {}
     assert scheduler.artifacts == {}
+
+
+def test_authoritative_issue_parser_extracts_multiline_constraints() -> None:
+    issue = _authoritative_issue()
+    issue["body"] = (
+        "### Question ou objectif\\nÉtudier le système.\\n\\n"
+        "### Résultat attendu\\nRapport argumenté.\\n\\n"
+        "### Paramètres et précisions\\n"
+        "Contraintes :\\nRespecter la traçabilité.\\n"
+        "Hypothèses :\\nLes mesures sont versionnées.\\n\\n"
+        "### Niveau de contexte\\nCondensé"
+    )
+
+    parsed = GitExchangeServerPlanProjectCellularIntake._parse_authoritative_issue_request(
+        issue
+    )
+
+    assert parsed["objective"] == "Étudier le système."
+    assert parsed["success_criteria"] == ("Rapport argumenté.",)
+    assert parsed["constraints"] == (
+        "Contraintes :\\nRespecter la traçabilité.\\n"
+        "Hypothèses :\\nLes mesures sont versionnées.",
+    )
+    assert parsed["context_level"] == "Condensé"
+
+
+def test_authoritative_issue_parser_requires_context_level() -> None:
+    issue = _authoritative_issue()
+    issue["body"] = (
+        "### Question ou objectif\\nÉtudier le système.\\n\\n"
+        "### Résultat attendu\\nRapport argumenté."
+    )
+    try:
+        GitExchangeServerPlanProjectCellularIntake._parse_authoritative_issue_request(
+            issue
+        )
+    except ValueError as exc:
+        assert "Niveau de contexte" in str(exc)
+    else:
+        raise AssertionError("research request without context level must be rejected")

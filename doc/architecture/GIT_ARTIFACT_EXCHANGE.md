@@ -330,3 +330,33 @@ aucune autorisation. La transformation métier, l'approbation explicite,
 l'admission Scheduler et le parcours de readback GitHub en production restent
 des étapes suivantes. Les anciennes publications `server_context` sans
 `request_artifact_ref` ne satisfont pas ce nouveau contrat d'intake.
+
+
+## Création du paquet Love depuis la demande GitHub humaine
+
+À la réception de l'orientation v2, GitExchange relit l'Issue source par
+l'opération REST allowlistée de LocalProcess et vérifie qu'elle correspond
+toujours exactement à la référence `request_artifact_ref` construite au
+démarrage du cycle. L'Issue source doit utiliser le formulaire de recherche :
+`Question ou objectif` et `Résultat attendu` sont obligatoires,
+`Paramètres et précisions` est facultatif, et `Niveau de contexte` doit
+être l'une des valeurs `Complet`, `Condensé` ou `Minimal`.
+
+Le contenu humain, et non le texte proposé par Copilot, construit le
+`LoveStudyRequest`. Les critères de réussite viennent de « Résultat attendu » ;
+les contraintes viennent uniquement des précisions de l'Issue. L'orientation
+Copilot reste une pièce consultative distincte et ne remplace aucun de ces
+champs. Le composant utilise le `base_revision_ref` déjà fourni par la
+configuration Love installée, vérifie que la révision parent est acceptée dans
+PostgreSQL, puis construit le paquet d'étude, la première
+`SpecialistTaskRequest` et la `LaboratoryVisitRequest` avec leurs références
+stables.
+
+Le paquet utilise `GitHubResearchLoveIntakePersistence` et l'autorité
+PostgreSQL existantes : corps source dans le CAS par DataHandle/memfd,
+contrats typés dans l'objet/révision append-only, contrôles de rejeu et readback
+du digest/de la taille. L'événement `SCHEDULER_RESEARCH_PROPOSAL` ne transporte
+que les références durables. La tâche reste à soumettre au Scheduler :
+aucune admission, réservation, visite ni exécution spécialiste n'est créée par
+cette étape. L'approbation humaine explicite et la décision atomique du
+Scheduler restent obligatoires.

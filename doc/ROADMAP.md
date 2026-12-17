@@ -3107,3 +3107,28 @@ proposition en `LoveStudyRequest`/`SpecialistTaskRequest`, ne crée pas de
 tâche Scheduler et ne lance pas les spécialistes. L'approbation, la conversion
 métier typée, l'admission et les readbacks GitHub réels restent requis pour
 fermer 5.2.
+
+
+### Incrément de 5.2 — création du paquet Love typé depuis l'Issue humaine (17 décembre 2026)
+
+L'Issue source est désormais interprétée selon le formulaire GitHub réellement
+déployé : objectif et résultat obligatoires, précisions facultatives, niveau
+de contexte obligatoire. Seuls ces champs humains construisent le
+`LoveStudyRequest` ; l'orientation Copilot demeure séparée. Le runtime
+transmet à GitExchange la révision Love de base chargée depuis sa configuration
+installée ; l'intake vérifie qu'elle est acceptée dans PostgreSQL.
+
+Le chemin existant construit et persiste par
+`GitHubResearchLoveIntakePersistence` le premier paquet comprenant étude,
+tâche du spécialiste conceptuel et visite laboratoire, avec références stables,
+corps source en CAS/memfd et readbacks PostgreSQL/CAS. Le receiver envoie à
+Scheduler B les seules références durables dans `SCHEDULER_RESEARCH_PROPOSAL`.
+La tâche requiert encore une soumission et une décision Scheduler : aucune
+admission, réservation ou exécution n'est déclenchée. Le test de rejeu doit
+confirmer qu'un même cycle retrouve les mêmes objets/révisions.
+
+Code de raccord : commits `edd21946`, `4b799342`, `1b07eb51`.
+Règle 0295 et tests de contrat ajoutés. Validation locale Ruff/pytest encore
+requise. Restent ouverts : approbation humaine intégrée au protocole, admission
+atomique Scheduler, readbacks GitHub réels, persistance du résultat spécialiste,
+puis fermeture des étapes 5.3 à 5.5.
