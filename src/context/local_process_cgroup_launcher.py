@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
-
 import os
 import sys
 from pathlib import Path, PurePosixPath
@@ -79,7 +77,7 @@ def move_process_to_cgroup(
         )
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
     if len(arguments) < 4:
         print(
