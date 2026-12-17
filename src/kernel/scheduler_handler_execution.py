@@ -207,7 +207,13 @@ class SchedulerHandlerCloseReceipt:
 
 @dataclass(frozen=True, slots=True)
 class SchedulerHandlerRecoveryCandidate:
-    """Read-only SQL snapshot of one launched attempt still marked RUNNING."""
+    """Read-only inventory projection for a launched attempt still marked RUNNING.
+
+    This is distinct from SchedulerTaskAttempt because historical SQL rows may
+    retain execution_boundary="unknown"; the projection also carries the
+    surrounding launch, command and reservation state without changing the
+    canonical executable-attempt contract.
+    """
 
     launch_transaction_ref: str
     scheduler_ref: str

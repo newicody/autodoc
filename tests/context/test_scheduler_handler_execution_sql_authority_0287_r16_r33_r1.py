@@ -602,3 +602,30 @@ def test_running_attempt_scan_rejects_invalid_or_unbounded_limits(
             scheduler_ref="scheduler:canonical",
             limit=limit,  # type: ignore[arg-type]
         )
+
+
+def test_running_attempt_scan_preserves_unknown_legacy_execution_boundary() -> None:
+    connection, transaction, _outcome = _execution_fixture()
+    connection.execute(
+        "UPDATE scheduler_task_attempts "
+        "SET provider_ref = '', execution_boundary = 'unknown'"
+    )
+    connection.commit()
+
+    candidates = transaction.scan_running_attempts(
+        scheduler_ref="scheduler:canonical",
+    )
+
+    assert len(candidates) == 1
+    assert candidates[0].provider_ref == ""
+    assert candidates[0].execution_boundary == "unknown"
+    assert connection.in_transaction is False
+    assert connection.execute(
+        "SELECT state FROM scheduler_task_attempts"
+    ).fetchone() == ("running",)
+    assert connection.execute(
+        "SELECT status FROM scheduler_resource_reservations"
+    ).fetchone() == ("active",)
+    assert connection.execute(
+        "SELECT reserved FROM scheduler_resource_inventory"
+    ).fetchone() == (1,)
