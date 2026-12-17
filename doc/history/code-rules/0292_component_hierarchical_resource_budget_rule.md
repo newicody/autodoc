@@ -9,3 +9,4 @@
 7. L'application cgroups v2 exige contrôleurs délégués, permissions, écriture/lecture des fichiers cpu.max, memory.max, io.max et pids.max, ainsi que vérification de l'appartenance effective du processus. Le diagnostic `tools/audit_local_process_cgroup_v2.py` est strictement en lecture seule et vérifie aussi la contrainte no-internal-process avant toute création de sous-groupe.
 8. Aucun cgroup par tâche, tentative ou PID n'est créé. La télémétrie et les budgets calculés ne sont jamais présentés comme une preuve de limitation effective.
 9. Les tests doivent couvrir les parts valides, le rejet des valeurs invalides, le calcul multi-niveau, le round-trip, l'intégration au registre canonique et la lecture du budget effectif par le Scheduler.
+10. Un lookup Scheduler d'une référence inconnue lève `KeyError` avant de construire `Registry.hierarchy`; l'invariant de hiérarchie non vide reste inchangé.

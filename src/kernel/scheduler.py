@@ -8,6 +8,7 @@ import uuid
 from collections.abc import Mapping
 from contextlib import suppress
 from datetime import UTC, datetime
+from typing import ClassVar
 
 from context.engine import ContextEngine
 from context.handlers import ContextRequestHandler
@@ -136,6 +137,8 @@ class Scheduler(SchedulerContract):
         The returned shares are relative limits; they do not prove OS-level
         enforcement by cgroups.
         """
+        if component_ref not in self.registry.all():
+            raise KeyError(component_ref)
         return self.registry.hierarchy.effective_resource_budget_for(component_ref)
 
 
@@ -739,7 +742,7 @@ class _SchedulerRouteRequestHandler:
 class _SchedulerResearchProposalHandler:
     """Retain a SQL-backed, non-authoritative GitExchange proposal."""
 
-    _SOURCE_BY_ROLE = {
+    _SOURCE_BY_ROLE: ClassVar[dict[str, str]] = {
         "copilot_server_plan": "git-exchange.copilot-server-plan",
         "copilot_orientation": "git-exchange.copilot-orientation",
     }
