@@ -290,7 +290,7 @@ class DbApiGitHubResearchSchedulerCommandStore(
                 replay = self._replay_or_collision(existing, command)
                 self._commit_if_needed()
                 return replay
-            except Exception:
+            except Exception:  # noqa: BLE001 - preserve replay error after rollback
                 self._rollback_if_possible()
                 raise
 
@@ -328,7 +328,7 @@ class DbApiGitHubResearchSchedulerCommandStore(
             command = self._load_command(command_ref)
             self._commit_if_needed()
             return command
-        except Exception:
+        except Exception:  # noqa: BLE001 - preserve read error after rollback
             self._rollback_if_possible()
             raise
 
@@ -460,7 +460,7 @@ class DbApiGitHubResearchSchedulerCommandStore(
             state = self._load_state(command_ref)
             self._commit_if_needed()
             return state
-        except Exception:
+        except Exception:  # noqa: BLE001 - preserve read error after rollback
             self._rollback_if_possible()
             raise
 
@@ -669,7 +669,7 @@ class DbApiGitHubResearchSchedulerCommandStore(
             result = tuple(str(row[0]) for row in rows)
             self._commit_if_needed()
             return result
-        except Exception:
+        except Exception:  # noqa: BLE001 - preserve read error after rollback
             self._rollback_if_possible()
             raise
 
