@@ -5,10 +5,13 @@ from pathlib import Path
 from tools.audit_local_process_cgroup_v2 import audit_cgroup_v2
 
 
-def _fake_cgroup_tree(tmp_path: Path, *, processes: str = "") -> tuple[Path, Path]:
+def _fake_cgroup_tree(
+    tmp_path: Path, *, parent_processes: str = ""
+) -> tuple[Path, Path]:
     proc_root = tmp_path / "proc"
     cgroup_root = tmp_path / "sys" / "fs" / "cgroup"
-    current = cgroup_root / "autodoc"
+    delegated = cgroup_root / "autodoc"
+    current = delegated / "scheduler"
     process_root = proc_root / "1234"
     process_root.mkdir(parents=True)
     current.mkdir(parents=True)
@@ -16,32 +19,35 @@ def _fake_cgroup_tree(tmp_path: Path, *, processes: str = "") -> tuple[Path, Pat
         "nodev cgroup2\n", encoding="utf-8"
     )
     (process_root / "cgroup").write_text(
-        "0::/autodoc\n", encoding="utf-8"
+        "0::/autodoc/scheduler\n", encoding="utf-8"
     )
     (process_root / "mountinfo").write_text(
         f"29 23 0:26 / {cgroup_root} rw,nosuid,nodev,noexec,relatime "
         "- cgroup2 cgroup rw\n",
         encoding="utf-8",
     )
-    (current / "cgroup.controllers").write_text(
+    (delegated / "cgroup.controllers").write_text(
         "cpu memory io pids\n", encoding="utf-8"
     )
-    (current / "cgroup.subtree_control").write_text(
+    (delegated / "cgroup.subtree_control").write_text(
         "cpu memory io pids\n", encoding="utf-8"
     )
-    (current / "cgroup.type").write_text("domain\n", encoding="utf-8")
-    (current / "cgroup.procs").write_text(processes, encoding="utf-8")
+    (delegated / "cgroup.type").write_text("domain\n", encoding="utf-8")
+    (delegated / "cgroup.procs").write_text(
+        parent_processes, encoding="utf-8"
+    )
+    (current / "cgroup.procs").write_text("1234\n", encoding="utf-8")
     for name, value in (
         ("cpu.max", "max 100000\n"),
         ("memory.max", "max\n"),
         ("io.max", ""),
         ("pids.max", "max\n"),
     ):
-        (current / name).write_text(value, encoding="utf-8")
+        (delegated / name).write_text(value, encoding="utf-8")
     return proc_root, cgroup_root
 
 
-def test_cgroup_audit_reports_delegated_empty_component_parent(
+def test_cgroup_audit_reports_delegated_empty_parent(
     tmp_path: Path,
 ) -> None:
     proc_root, cgroup_root = _fake_cgroup_tree(tmp_path)
@@ -65,12 +71,16 @@ def test_cgroup_audit_reports_delegated_empty_component_parent(
         "memory",
         "pids",
     ]
+    assert report["target_process_listed_in_target_cgroup"] is True
+    assert report["delegated_parent_process_count"] == 0
 
 
-def test_cgroup_audit_blocks_parent_that_contains_scheduler_process(
+def test_cgroup_audit_blocks_delegated_parent_with_internal_processes(
     tmp_path: Path,
 ) -> None:
-    proc_root, cgroup_root = _fake_cgroup_tree(tmp_path, processes="1234\n")
+    proc_root, cgroup_root = _fake_cgroup_tree(
+        tmp_path, parent_processes="9999\n"
+    )
     report = audit_cgroup_v2(
         proc_root=proc_root,
         sys_root=cgroup_root,
@@ -86,8 +96,8 @@ def test_cgroup_audit_blocks_parent_that_contains_scheduler_process(
 
 def test_cgroup_audit_blocks_missing_io_controller(tmp_path: Path) -> None:
     proc_root, cgroup_root = _fake_cgroup_tree(tmp_path)
-    current = cgroup_root / "autodoc"
-    (current / "cgroup.controllers").write_text(
+    delegated = cgroup_root / "autodoc"
+    (delegated / "cgroup.controllers").write_text(
         "cpu memory pids\n", encoding="utf-8"
     )
 

@@ -86,13 +86,26 @@ def _map_to_mount(
     return current_path, mount_point
 
 
+def _process_ids(path: Path) -> set[int]:
+    try:
+        return {int(value) for value in path.read_text(encoding="utf-8").split()}
+    except (OSError, ValueError):
+        return set()
+
+
 def audit_cgroup_v2(
     *,
     proc_root: Path = Path("/proc"),
     sys_root: Path = Path("/sys/fs/cgroup"),
     process_id: int | None = None,
 ) -> dict[str, Any]:
-    """Inspect cgroup v2 delegation without changing any cgroup state."""
+    """Inspect the Scheduler cgroup and its delegated parent without writing."""
+    if process_id is not None and (
+        isinstance(process_id, bool)
+        or not isinstance(process_id, int)
+        or process_id <= 0
+    ):
+        raise ValueError("process_id must be a positive integer")
     pid = os.getpid() if process_id is None else process_id
     process_path = proc_root / ("self" if process_id is None else str(pid))
     filesystems = _read(proc_root / "filesystems")
@@ -128,41 +141,44 @@ def audit_cgroup_v2(
         report["blockers"].append("process_cgroup_not_under_cgroup2_mount")
         return report
 
-    current_path, mount_point = mapped
-    if not current_path.exists() and mount_point == str(sys_root):
-        # The default is only a fallback for mountinfo paths seen on common
-        # Linux layouts. The actual mount path remains authoritative.
-        current_path = sys_root / Path(unified_path.lstrip("/"))
-    controllers = set(_read(current_path / "cgroup.controllers").split())
-    enabled = _enabled_controllers(_read(current_path / "cgroup.subtree_control"))
-    cgroup_type = _read(current_path / "cgroup.type")
-    process_entries = _read(current_path / "cgroup.procs").split()
-    try:
-        process_ids = {int(value) for value in process_entries}
-    except ValueError:
-        process_ids = set()
-    is_mount_root = current_path == Path(mount_point)
-    has_internal_processes = bool(process_ids)
-    subtree_control = current_path / "cgroup.subtree_control"
+    target_cgroup, mount_point = mapped
+    is_mount_root = target_cgroup == Path(mount_point)
+    delegated_parent = target_cgroup if is_mount_root else target_cgroup.parent
+    if not delegated_parent.is_dir():
+        report["blockers"].append("delegated_parent_cgroup_missing")
+        return report
+
+    controllers = set(_read(delegated_parent / "cgroup.controllers").split())
+    enabled = _enabled_controllers(
+        _read(delegated_parent / "cgroup.subtree_control")
+    )
+    cgroup_type = _read(delegated_parent / "cgroup.type")
+    target_process_ids = _process_ids(target_cgroup / "cgroup.procs")
+    parent_process_ids = _process_ids(delegated_parent / "cgroup.procs")
+    parent_is_mount_root = delegated_parent == Path(mount_point)
+    parent_has_internal_processes = bool(parent_process_ids)
+    subtree_control = delegated_parent / "cgroup.subtree_control"
 
     report.update(
         {
             "mount_point": mount_point,
-            "current_cgroup": str(current_path),
+            "target_process_cgroup": str(target_cgroup),
+            "delegated_parent_cgroup": str(delegated_parent),
             "available_controllers": sorted(controllers),
             "enabled_controllers_for_children": sorted(enabled),
-            "cgroup_type": cgroup_type,
-            "current_cgroup_process_count": len(process_ids),
-            "current_process_listed": pid in process_ids,
-            "is_cgroup2_mount_root": is_mount_root,
+            "delegated_parent_type": cgroup_type,
+            "target_cgroup_process_count": len(target_process_ids),
+            "delegated_parent_process_count": len(parent_process_ids),
+            "target_process_listed_in_target_cgroup": pid in target_process_ids,
+            "delegated_parent_is_mount_root": parent_is_mount_root,
             "subtree_control_writable": os.access(subtree_control, os.W_OK),
-            "parent_has_no_internal_processes": is_mount_root
-            or not has_internal_processes,
+            "parent_has_no_internal_processes": parent_is_mount_root
+            or not parent_has_internal_processes,
             "control_files": {
                 name: {
-                    "exists": (current_path / name).is_file(),
-                    "writable": os.access(current_path / name, os.W_OK),
-                    "value": _read(current_path / name),
+                    "exists": (delegated_parent / name).is_file(),
+                    "writable": os.access(delegated_parent / name, os.W_OK),
+                    "value": _read(delegated_parent / name),
                 }
                 for name in (
                     "cpu.max",
@@ -176,6 +192,8 @@ def audit_cgroup_v2(
 
     missing = sorted(set(REQUIRED_CONTROLLERS) - controllers)
     disabled = sorted(set(REQUIRED_CONTROLLERS) - enabled)
+    if pid not in target_process_ids:
+        report["blockers"].append("audited_process_not_listed_in_target_cgroup")
     if missing:
         report["blockers"].append(
             "required_controllers_unavailable:" + ",".join(missing)
@@ -185,10 +203,10 @@ def audit_cgroup_v2(
             "required_controllers_not_enabled:" + ",".join(disabled)
         )
     if cgroup_type != "domain":
-        report["blockers"].append("current_cgroup_is_not_domain")
-    if has_internal_processes and not is_mount_root:
+        report["blockers"].append("delegated_parent_is_not_domain")
+    if parent_has_internal_processes and not parent_is_mount_root:
         report["blockers"].append(
-            "no_internal_process_constraint:move_scheduler_to_a_leaf_cgroup"
+            "no_internal_process_constraint:delegated_parent_must_be_empty"
         )
     if not os.access(subtree_control, os.W_OK):
         report["blockers"].append("subtree_control_not_writable")
