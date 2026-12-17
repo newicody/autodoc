@@ -11,6 +11,7 @@ Les opérations exposées par l'allowlist de LovePostgreSqlAuthorityComponent
 sont désormais :
 
 - scheduler.command.claim_or_resume ;
+- scheduler.command.get ;
 - scheduler.continuation.snapshot.load ;
 - scheduler.continuation.promotion.commit ;
 - scheduler.task.launch.commit ;
@@ -40,6 +41,13 @@ Le claim reprend d'abord une commande claimed ou running appartenant au même
 scheduler_ref. À défaut, il réutilise le claim SQL atomique existant. Le runtime
 ne reçoit qu'une référence de commande ; le store DB-API reste propriété du
 composant.
+
+La commande sélectionnée est relue par `scheduler.command.get` via ce même
+composant. Le port consommé par le binding READY est un lecteur typé distinct
+du store d'intake : l'implémentation DB-API reste confinée au composant et le
+client expose une méthode asynchrone qui revalide le digest complet de la
+commande après son transport. Cette lecture n'accorde aucun droit de mutation
+et ne contourne pas CELL_MESSAGE.
 
 Les lectures DB-API du store de continuation ferment explicitement leur
 transaction : load_snapshot committe sa lecture ou rollbacke en erreur ;
