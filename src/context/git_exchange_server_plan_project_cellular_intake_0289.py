@@ -390,6 +390,7 @@ class GitExchangeServerPlanProjectCellularIntake:
             )
         if (
             isinstance(raw.get("number"), bool)
+            or not isinstance(raw.get("number"), int)
             or raw.get("number") != issue_number
             or "pull_request" in raw
         ):
@@ -399,8 +400,8 @@ class GitExchangeServerPlanProjectCellularIntake:
         repository_url = raw.get("repository_url")
         expected_repository_url = f"https://api.github.com/repos/{self.repository}"
         if (
-            repository_url is not None
-            and str(repository_url).rstrip("/") != expected_repository_url
+            not isinstance(repository_url, str)
+            or repository_url.rstrip("/") != expected_repository_url
         ):
             raise GitExchangeServerPlanCellularIntakeError(
                 "source Issue belongs to a different repository"
@@ -442,6 +443,14 @@ class GitExchangeServerPlanProjectCellularIntake:
             raise GitExchangeServerPlanCellularIntakeError(
                 "live source Issue no longer matches the original authoritative request"
             )
+        issue_url = raw.get("html_url")
+        expected_issue_url = (
+            f"https://github.com/{self.repository}/issues/{issue_number}"
+        )
+        if issue_url != expected_issue_url:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "GitHub source Issue URL does not match the repository/number"
+            )
         labels_value = raw.get("labels", [])
         if not isinstance(labels_value, list):
             raise GitExchangeServerPlanCellularIntakeError(
@@ -462,8 +471,7 @@ class GitExchangeServerPlanProjectCellularIntake:
             "request_artifact_ref": request_artifact_ref,
             "title": title,
             "body": body,
-            "html_url": raw.get("html_url")
-            or f"https://github.com/{self.repository}/issues/{issue_number}",
+            "html_url": expected_issue_url,
             "state": raw.get("state"),
             "created_at": raw.get("created_at"),
             "updated_at": updated_at,

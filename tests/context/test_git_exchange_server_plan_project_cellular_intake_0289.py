@@ -6,6 +6,11 @@ import json
 from collections.abc import Mapping
 
 from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
+from contracts.git_artifact_exchange import (
+    LINEAGE_PROOF_SCHEMA,
+    build_git_exchange_artifact,
+    build_git_exchange_artifact_v2,
+)
 
 from context.git_exchange_artifact_watcher import (
     GitExchangeCopilotOrientationArtifactContext,
@@ -13,11 +18,6 @@ from context.git_exchange_artifact_watcher import (
 )
 from context.git_exchange_server_plan_project_cellular_intake_0289 import (
     GitExchangeServerPlanProjectCellularIntake,
-)
-from contracts.git_artifact_exchange import (
-    LINEAGE_PROOF_SCHEMA,
-    build_git_exchange_artifact,
-    build_git_exchange_artifact_v2,
 )
 from tools.run_autodoc_copilot_orientation import build_orientation_envelope
 

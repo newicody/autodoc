@@ -70,9 +70,15 @@ def test_component_lifecycle_does_not_open_an_incoming_listener() -> None:
 
 
 
+class _CellDataBlocks:
+    def create(self, *_args, **_kwargs):
+        raise AssertionError("this test double does not create data blocks")
+
+
 class _CellAccess:
     def __init__(self) -> None:
         self.requests: list[tuple[str, dict[str, object], float]] = []
+        self.data_blocks = _CellDataBlocks()
 
     async def request_cell(
         self,
