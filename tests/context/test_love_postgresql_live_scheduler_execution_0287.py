@@ -16,7 +16,6 @@ from uuid import uuid4
 
 import pytest
 
-from contracts.lifecycle import ComponentState
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
@@ -31,6 +30,7 @@ from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
 )
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from contracts.lifecycle import ComponentState
 from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_handler_contract import (
     HandlerExecutionPolicy,
