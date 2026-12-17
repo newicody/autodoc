@@ -5,7 +5,6 @@ import asyncio
 import hashlib
 import json
 from collections.abc import Awaitable, Callable, Mapping
-from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from context.git_exchange_artifact_watcher import (
@@ -282,6 +281,12 @@ class GitExchangeServerPlanProjectCellularIntake:
             raise GitExchangeServerPlanCellularIntakeError(
                 "server_context authoritative request provenance is incomplete"
             )
+        try:
+            orientation_payload = validate_orientation(payload.get("orientation"))
+        except (TypeError, ValueError) as exc:
+            raise GitExchangeServerPlanCellularIntakeError(
+                f"canonical orientation failed schema validation: {exc}"
+            ) from exc
         source_issue = await self._read_authoritative_source_issue(
             source_number,
             request_artifact_ref=request_artifact_ref,
@@ -289,19 +294,18 @@ class GitExchangeServerPlanProjectCellularIntake:
         source_issue_artifact = await self._persist_authoritative_source_issue(
             source_issue,
         )
-        orientation_payload["authoritative_source_issue"] = {
-            "artifact_ref": source_issue_artifact.artifact_ref,
-            "content_digest": source_issue_artifact.content_digest,
-            "content_schema_ref": source_issue_artifact.content_schema_ref,
-            "request_artifact_ref": request_artifact_ref,
-            "updated_at": source_issue["updated_at"],
+        project_proposal = {
+            "schema": "missipy.research.project_proposal.v1",
+            "objective": orientation_payload["problem_formulation"],
+            "orientation": orientation_payload,
+            "authoritative_source_issue": {
+                "artifact_ref": source_issue_artifact.artifact_ref,
+                "content_digest": source_issue_artifact.content_digest,
+                "content_schema_ref": source_issue_artifact.content_schema_ref,
+                "request_artifact_ref": request_artifact_ref,
+                "updated_at": source_issue["updated_at"],
+            },
         }
-        try:
-            orientation_payload = validate_orientation(payload.get("orientation"))
-        except (TypeError, ValueError) as exc:
-            raise GitExchangeServerPlanCellularIntakeError(
-                f"canonical orientation failed schema validation: {exc}"
-            ) from exc
         root_ref = issue_ref(self.repository, source_root)
         verified_refs = tuple(
             issue_ref(self.repository, number)
@@ -343,7 +347,7 @@ class GitExchangeServerPlanProjectCellularIntake:
             source_revision=context.source_revision,
             created_at=str(artifact["created_at"]),
             approval_state="proposed",
-            proposal=orientation_payload,
+            proposal=project_proposal,
             parent_revision_ref=parent_revision_ref or None,
         )
         receipt = await persist_research_project_snapshot_cellular(
@@ -418,6 +422,10 @@ class GitExchangeServerPlanProjectCellularIntake:
         title = title_value.strip()
         body = body_value
         updated_at = updated_value
+        if not updated_at.endswith("Z"):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "authoritative source Issue timestamp must be UTC"
+            )
         revision_digest = hashlib.sha256(
             (
                 self.repository
@@ -481,15 +489,15 @@ class GitExchangeServerPlanProjectCellularIntake:
         digest_hex = hashlib.sha256(encoded).hexdigest()
         digest = "sha256:" + digest_hex
         artifact_identity = hashlib.sha256(
-            (
-                str(source_issue["repository"])
-                + "\\0"
-                + str(source_issue["issue_ref"])
-                + "\\0"
-                + digest
+            chr(0).join(
+                (
+                    str(source_issue["repository"]),
+                    str(source_issue["issue_ref"]),
+                    digest,
+                )
             ).encode("utf-8")
         ).hexdigest()[:32]
-        created_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+        created_at = str(source_issue["updated_at"])
         descriptor = ContextArtifactDescriptor(
             schema=CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
             artifact_ref=f"artifact:github-source-issue-{artifact_identity}",
