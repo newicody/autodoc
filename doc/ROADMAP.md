@@ -2958,9 +2958,13 @@ la règle est
 doc/history/code-rules/0287_r16_r68_postgresql_cell_scheduler_transactions_rule.md.
 Des tests unitaires ciblent le claim/resume, la requête client, le dispatch du
 composant, les ports asynchrones et le rejeu de clôture avec un horodatage
-ultérieur. Leur validation locale Ruff/Pyright/pytest ainsi que les readbacks
-d'intégration PostgreSQL restent à effectuer après pull ; aucun résultat local
-n'est revendiqué ici.
+ultérieur. Le 17 décembre 2026, sur `bareaux`, `git diff --check` et Ruff passent ;
+le test live `AUTODOC_RUN_POSTGRESQL_INTEGRATION=1 pytest -q
+tests/context/test_love_postgresql_live_scheduler_execution_0287.py` réussit
+(`1 passed`). Ce readback confirme le lancement, l'exécution du handler factice,
+la clôture, le rejeu et les états SQL du budget/de la réservation. Il ne valide
+pas la récupération après crash d'une tentative laissée RUNNING ; aucun Pyright
+n'est revendiqué.
 
 
 ### Historique du cycle Scheduler B — 16 décembre 2026, r16-r61

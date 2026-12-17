@@ -144,15 +144,18 @@ sur les 14 modules de cette tranche. Ces résultats couvrent les contrats, le
 dispatch cellulaire, les transactions DB-API, l'attente des ports asynchrones,
 les rejeux et les règles d'architecture.
 
-Cette validation ne comprend pas Pyright ni un résultat d'exécution
-sur le PostgreSQL installé. Un test live opt-in dédié est maintenant présent
-dans `tests/context/test_love_postgresql_live_scheduler_execution_0287.py`.
-Il prépare un command claim et une ressource de test, réalise le lancement via
-`SchedulerTaskLaunchPreparationService.apply_async()` et
+Cette validation ne comprend pas Pyright. Le 17 décembre 2026, le test live
+opt-in `tests/context/test_love_postgresql_live_scheduler_execution_0287.py`
+a été exécuté sur `bareaux` avec
+`AUTODOC_RUN_POSTGRESQL_INTEGRATION=1` et réussit (`1 passed`). Ruff et
+`git diff --check` passent également.
+
+Le test prépare un command claim et une ressource de test, réalise le lancement
+via `SchedulerTaskLaunchPreparationService.apply_async()` et
 `PostgreSqlCellClient`, exécute un handler factice, puis réalise la clôture
-et son rejeu via le même client. Il relit ensuite les états SQL de la tâche,
-de la tentative, du reçu, du budget et de la réservation. Ce test doit être
-exécuté sur le serveur avec
-`AUTODOC_RUN_POSTGRESQL_INTEGRATION=1` ; son ajout ne vaut pas encore preuve
-de réussite. La limite de reprise après crash décrite ci-dessus demeure
-inchangée.
+et son rejeu via le même client. Il relit les états SQL de la tâche, de la
+tentative, du reçu, du budget et de la réservation. Cette preuve couvre le
+parcours normal de lancement/clôture sur le PostgreSQL installé ; elle ne
+couvre pas le redémarrage du processus après un commit de lancement ni la
+récupération d'une tentative orpheline RUNNING. Cette limite reste ouverte et
+aucun redémarrage aveugle n'est autorisé.
