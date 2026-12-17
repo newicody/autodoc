@@ -14,6 +14,7 @@ from typing import Any, Protocol
 from contracts.data_handle import DataHandle
 from contracts.event import Event
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
+from kernel.scheduler_handler_execution import SchedulerHandlerCloseReceipt
 from kernel.scheduler_handler_execution_completion import (
     SchedulerHandlerExecutionCommit,
 )
@@ -428,7 +429,7 @@ class PostgreSqlCellClient:
             or task_after is None
             or attempt_after is None
             or not isinstance(status, str)
-            or not isinstance(getattr(close_receipt, "closed", None), bool)
+            or not isinstance(close_receipt, SchedulerHandlerCloseReceipt)
         ):
             raise PostgreSqlCellClientError("l'issue terminale est incomplète")
         terminal_ref = (
@@ -441,7 +442,7 @@ class PostgreSqlCellClient:
         result = await self.execute(
             "scheduler.handler_execution.commit",
             {
-                "schema": "missipy.scheduler.handler_execution_commit_request.v1",
+                "schema": "missipy.scheduler.handler_execution_commit_request.v2",
                 "scheduler_ref": ticket.scheduler_ref,
                 "command_ref": ticket.task_running.command_ref,
                 "task_ref": ticket.task_running.task_ref,
@@ -462,7 +463,7 @@ class PostgreSqlCellClient:
                 "interruption_kind": (
                     status if interruption is not None else ""
                 ),
-                "close_succeeded": close_receipt.closed,
+                "close_receipt": encode_scheduler_handler_close_receipt(close_receipt),
                 "released_at": released_at,
             },
         )
@@ -783,6 +784,51 @@ def encode_scheduler_launch_commit(
     }
 
 
+def encode_scheduler_handler_close_receipt(
+    receipt: SchedulerHandlerCloseReceipt,
+) -> dict[str, object]:
+    if not isinstance(receipt, SchedulerHandlerCloseReceipt):
+        raise TypeError("receipt doit être SchedulerHandlerCloseReceipt")
+    return {
+        "schema": "missipy.scheduler.handler_close_receipt.v1",
+        "attempt_ref": receipt.attempt_ref,
+        "provider_ref": receipt.provider_ref,
+        "execution_boundary": receipt.execution_boundary.value,
+        "execution_ref": receipt.execution_ref,
+        "closed": receipt.closed,
+        "provider_proof_ref": receipt.provider_proof_ref,
+        "provider_proof_digest": receipt.provider_proof_digest,
+        "error_type": receipt.error_type,
+        "error_message": receipt.error_message,
+    }
+
+
+def decode_scheduler_handler_close_receipt(
+    value: object,
+) -> SchedulerHandlerCloseReceipt:
+    raw = _wire_mapping(value, "provider closure receipt")
+    if raw.get("schema") != "missipy.scheduler.handler_close_receipt.v1":
+        raise PostgreSqlCellClientError("schéma de reçu de fermeture non pris en charge")
+    try:
+        boundary = SchedulerExecutionBoundary(raw.get("execution_boundary"))
+        return SchedulerHandlerCloseReceipt(
+            attempted=True,
+            closed=raw.get("closed"),
+            provider_ref=raw.get("provider_ref", ""),
+            execution_boundary=boundary,
+            attempt_ref=raw.get("attempt_ref", ""),
+            execution_ref=raw.get("execution_ref", ""),
+            provider_proof_ref=raw.get("provider_proof_ref", ""),
+            provider_proof_digest=raw.get("provider_proof_digest", ""),
+            error_type=raw.get("error_type", ""),
+            error_message=raw.get("error_message", ""),
+        )
+    except (TypeError, ValueError) as exc:
+        raise PostgreSqlCellClientError(
+            f"reçu de fermeture provider invalide: {exc}"
+        ) from exc
+
+
 def encode_scheduler_execution_commit(
     commit: SchedulerHandlerExecutionCommit,
 ) -> dict[str, object]:
@@ -800,6 +846,14 @@ def encode_scheduler_execution_commit(
         "task_state": commit.task_state,
         "task_state_version": commit.task_state_version,
         "released_at": commit.released_at,
+        "close_succeeded": commit.close_succeeded,
+        "provider_ref": commit.provider_ref,
+        "execution_boundary": commit.execution_boundary,
+        "close_execution_ref": commit.close_execution_ref,
+        "provider_proof_ref": commit.provider_proof_ref,
+        "provider_proof_digest": commit.provider_proof_digest,
+        "close_error_type": commit.close_error_type,
+        "close_error_message": commit.close_error_message,
         "commit_digest": commit.commit_digest,
     }
 
