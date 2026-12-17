@@ -260,6 +260,8 @@ def recv_route_memfd_fds(
     validate_route_memfd_binding(sock, lease=lease, binding=binding, now=now)
     delivery = recv_memfd_fds(sock, expected_event_id=binding.event_id)
     try:
+        # Receipt may block; the lease TTL and active generation must still hold.
+        validate_route_memfd_binding(sock, lease=lease, binding=binding, now=now)
         consumer = RouteGenerationMemfdConsumer.acquire(
             manager=binding.manager,
             route_id=binding.route_id,
