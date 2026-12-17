@@ -31,6 +31,22 @@ def _function(module: ast.Module, name: str) -> ast.FunctionDef | ast.AsyncFunct
     raise AssertionError(f"function not found: {name}")
 
 
+def _class_function(
+    module: ast.Module,
+    class_name: str,
+    function_name: str,
+) -> ast.FunctionDef | ast.AsyncFunctionDef:
+    for node in module.body:
+        if isinstance(node, ast.ClassDef) and node.name == class_name:
+            for member in node.body:
+                if (
+                    isinstance(member, (ast.FunctionDef, ast.AsyncFunctionDef))
+                    and member.name == function_name
+                ):
+                    return member
+    raise AssertionError(f"{class_name}.{function_name} not found")
+
+
 def test_policy_engine_is_independent_of_eventbus_and_memfd() -> None:
     imports = _import_modules(_module("src/policy/engine.py"))
 
@@ -63,7 +79,9 @@ def test_scheduler_keeps_service_requests_distinct_from_queued_dispatch() -> Non
 
 def test_direct_component_memfd_access_remains_opt_in() -> None:
     module = _module("src/runtime/component_proxy_base.py")
-    initializer = ast.unparse(_function(module, "__init__"))
+    initializer = ast.unparse(
+        _class_function(module, "ComponentProxyBase", "__init__")
+    )
 
     assert "bind_data_blocks_access" in initializer
     assert "if callable(bind_data_blocks)" in initializer
