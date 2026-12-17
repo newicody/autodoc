@@ -376,6 +376,32 @@ class ComponentProxy(ComponentProxyBase):
                             period_seconds=period_seconds,
                         )
                         records: list[dict[str, Any]] = []
+                        pending_count = self._execution_recorder.pending_count
+
+                        def build_payload(
+                            candidate_records: list[dict[str, Any]],
+                        ) -> dict[str, Any]:
+                            payload: dict[str, Any] = {
+                                "ok": True,
+                                "kind": "python.execution.observations.selection",
+                                "observations": tuple(candidate_records),
+                                "selected_count": len(candidate_records),
+                                "pending_count": pending_count,
+                                "selected_bytes": 0,
+                            }
+                            while True:
+                                payload_size = len(
+                                    json.dumps(
+                                        payload,
+                                        ensure_ascii=False,
+                                        separators=(",", ":"),
+                                    ).encode("utf-8")
+                                )
+                                if payload["selected_bytes"] == payload_size:
+                                    return payload
+                                payload["selected_bytes"] = payload_size
+
+                        payload = build_payload(records)
                         for item in observations:
                             record = {
                                 "observation_ref": item.observation_ref,
@@ -390,40 +416,14 @@ class ComponentProxy(ComponentProxyBase):
                                 "duration_ns": item.duration_ns,
                                 "observed_at_ns": item.observed_at_ns,
                             }
-                            candidate = {
-                                "kind": "python.execution.observations.selection",
-                                "observations": [*records, record],
-                            }
-                            size = len(
-                                json.dumps(
-                                    candidate,
-                                    ensure_ascii=False,
-                                    separators=(",", ":"),
-                                ).encode("utf-8")
-                            )
-                            if size > max_bytes:
+                            candidate_records = [*records, record]
+                            candidate_payload = build_payload(candidate_records)
+                            if candidate_payload["selected_bytes"] > max_bytes:
                                 if not records:
                                     raise ValueError("one observation exceeds max_bytes")
                                 break
                             records.append(record)
-                        selected_payload = {
-                            "kind": "python.execution.observations.selection",
-                            "observations": records,
-                        }
-                        payload = {
-                            "ok": True,
-                            **selected_payload,
-                            "observations": tuple(records),
-                            "selected_count": len(records),
-                            "pending_count": self._execution_recorder.pending_count,
-                            "selected_bytes": len(
-                                json.dumps(
-                                    selected_payload,
-                                    ensure_ascii=False,
-                                    separators=(",", ":"),
-                                ).encode("utf-8")
-                            ),
-                        }
+                            payload = candidate_payload
                     except (TypeError, ValueError) as exc:
                         payload = {"ok": False, "error": "invalid_observation_selection", "detail": str(exc)}
                 elif (
@@ -634,43 +634,11 @@ class ComponentProxy(ComponentProxyBase):
         )
         records: list[dict[str, Any]] = []
         selected_refs: list[str] = []
-        pending_count = self._execution_recorder.pending_count
-
-        def build_response_payload(
-            observations: list[dict[str, Any]],
-            observation_refs: list[str],
-            *,
-            error: str | None = None,
-        ) -> dict[str, Any]:
-            payload: dict[str, Any] = {
-                "kind": "python.execution.observations.selection",
-                "collection_id": event.correlation_id,
-                "component_ref": self.name,
-                "ok": error is None,
-                "observation_refs": tuple(observation_refs),
-                "observations": tuple(observations),
-                "selected_count": len(observations),
-                "pending_count": pending_count,
-            }
-            if error is not None:
-                payload.update({
-                    "error": error,
-                    "max_bytes": max_bytes,
-                })
-            payload["selected_bytes"] = 0
-            while True:
-                payload_size = len(
-                    json.dumps(
-                        payload,
-                        ensure_ascii=False,
-                        separators=(",", ":"),
-                    ).encode("utf-8")
-                )
-                if payload["selected_bytes"] == payload_size:
-                    return payload
-                payload["selected_bytes"] = payload_size
-
-        response_payload = build_response_payload(records, selected_refs)
+        candidate: dict[str, Any] = {
+            "kind": "python.execution.observations.selection",
+            "observation_refs": [],
+            "observations": [],
+        }
         for item in selected:
             record = {
                 "observation_ref": item.observation_ref,
@@ -685,24 +653,52 @@ class ComponentProxy(ComponentProxyBase):
                 "duration_ns": item.duration_ns,
                 "observed_at_ns": item.observed_at_ns,
             }
-            candidate_records = [*records, record]
-            candidate_refs = [*selected_refs, item.observation_ref]
-            candidate_payload = build_response_payload(
-                candidate_records,
-                candidate_refs,
+            candidate = {
+                "kind": "python.execution.observations.selection",
+                "observation_refs": [*selected_refs, item.observation_ref],
+                "observations": [*records, record],
+            }
+            candidate_size = len(
+                json.dumps(candidate, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
             )
-            if candidate_payload["selected_bytes"] > max_bytes:
+            if candidate_size > max_bytes:
                 if not records:
-                    response_payload = build_response_payload(
-                        [],
-                        [],
-                        error="observation_exceeds_transmission_budget",
-                    )
+                    candidate = {
+                        "kind": "python.execution.observations.selection",
+                        "ok": False,
+                        "error": "observation_exceeds_transmission_budget",
+                        "max_bytes": max_bytes,
+                    }
+                    records.clear()
+                    selected_refs.clear()
+                    break
                 break
             records.append(record)
             selected_refs.append(item.observation_ref)
-            response_payload = candidate_payload
 
+        response_payload: dict[str, Any] = {
+            "kind": "python.execution.observations.selection",
+            "collection_id": event.correlation_id,
+            "component_ref": self.name,
+            "ok": True,
+            "observation_refs": tuple(selected_refs),
+            "observations": tuple(records),
+            "selected_count": len(records),
+            "pending_count": self._execution_recorder.pending_count,
+        }
+        if not records and selected:
+            response_payload.update(candidate)
+        response_payload["selected_bytes"] = len(
+            json.dumps(
+                {
+                    "kind": "python.execution.observations.selection",
+                    "observation_refs": response_payload["observation_refs"],
+                    "observations": response_payload["observations"],
+                },
+                ensure_ascii=False,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        )
         response = Event(
             type=EventType.CELL_MESSAGE,
             source=self.name,

@@ -230,9 +230,6 @@ class _LocalProcessCaller(Component):
         if False:
             yield Event(EventType.TICK, source=self.name)
 
-    async def context(self) -> dict[str, Any]:
-        return {"status": "ready"}
-
 
 @pytest.mark.asyncio
 async def test_component_cell_access_can_call_local_process_outside_its_owner_branch() -> None:
