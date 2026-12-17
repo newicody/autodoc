@@ -164,9 +164,11 @@ identifiers. The route-bound
 `recv_route_memfd_fds()` then acquires a `RouteGenerationMemfdConsumer`,
 closes the temporary delivery descriptors and returns the consumer-owned
 duplicates together with the generation reference. The receiver revalidates
-the lease, peer and active generation after receiving the packet, so expiry or
-a generation transition during a blocking receive fails closed and closes the
-received descriptors. This is a helper-level contract only: no
+the supplied lease snapshot (including its TTL), peer credentials and live
+generation table after receiving the packet, so TTL expiry or a generation
+transition during a blocking receive fails closed and closes the received
+descriptors. The helper does not reload `lease.json`; its caller must supply
+a freshly loaded ControlFS lease before the receive call. This is a helper-level contract only: no
 SCM_RIGHTS endpoint/worker is yet wired into the installed Scheduler/OpenRC
 composition, and the historical Scheduler route handshake still uses its
 separate legacy materializer and route lease.
