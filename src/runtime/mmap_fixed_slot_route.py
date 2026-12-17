@@ -196,7 +196,19 @@ def create_mmap_route_from_decision(
             status_path=status_path,
             overflow_policy=decision.overflow_policy or "reject",
         )
-        route.write_status(extra={"materialized_from": decision.to_mapping()})
+        try:
+            stats = route.stats()
+            if (
+                stats.slot_size != decision.slot_size
+                or stats.slot_count != decision.slot_count
+            ):
+                raise MmapFixedSlotRouteError(
+                    "existing route dimensions do not match materialization decision"
+                )
+            route.write_status(extra={"materialized_from": decision.to_mapping()})
+        except BaseException:
+            route.close()
+            raise
         return route
 
     file_size = route_file_size(decision.slot_size, decision.slot_count)
