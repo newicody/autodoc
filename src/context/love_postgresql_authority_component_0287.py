@@ -466,7 +466,7 @@ class LovePostgreSqlAuthorityComponent(Component):
     def _optional_ref(arguments: Mapping[str, Any], name: str) -> str:
         value = arguments.get(name, "")
         if not isinstance(value, str):
-            raise ValueError(f"{name} doit être une chaîne")
+            raise TypeError(f"{name} doit être une chaîne")
         return value
 
     @staticmethod

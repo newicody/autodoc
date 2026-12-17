@@ -24,6 +24,7 @@ from context.love_manual_runtime_configuration_0287 import (
     load_manual_installed_runtime_settings,
 )
 from context.love_postgresql_authority_binding_0287 import (
+    install_love_postgresql_schema,
     open_love_postgresql_authority,
 )
 from context.love_postgresql_authority_component_0287 import (
@@ -167,6 +168,7 @@ def _utc_stamp(base: datetime, offset_seconds: int) -> str:
 async def test_live_scheduler_launch_and_finish_use_postgresql_cellular_authority() -> None:
     """Commit launch, execute one dummy handler and commit completion over CELL_MESSAGE."""
     settings = load_manual_installed_runtime_settings()
+    install_love_postgresql_schema(settings)
     binding = open_love_postgresql_authority(settings)
     postgresql_component = LovePostgreSqlAuthorityComponent(lambda: binding)
     scheduler = build_autonomous_scheduler(

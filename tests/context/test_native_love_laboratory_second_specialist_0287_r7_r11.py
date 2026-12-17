@@ -31,8 +31,8 @@ from context.native_love_laboratory_first_specialist_0287 import (
     build_native_love_laboratory_provider,
 )
 from context.native_love_laboratory_second_specialist_0287 import (
-    InMemoryCollaborativeLoveLaboratoryInputResolver,
     NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF,
+    InMemoryCollaborativeLoveLaboratoryInputResolver,
     NativeLoveCollaborationError,
     build_completed_collaboration_record,
     build_native_love_collaborative_descriptor,
