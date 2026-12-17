@@ -216,7 +216,7 @@ def test_component_resource_budget_rejects_invalid_shares(
     budget: dict[str, object],
 ) -> None:
     with pytest.raises(ComponentHierarchyContractError, match="finite share"):
-        ComponentResourceBudget(**budget)
+        ComponentResourceBudget.from_mapping(budget)
 
 
 def test_component_resource_budget_round_trips_with_component_placement() -> None:
