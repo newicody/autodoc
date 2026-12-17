@@ -66,7 +66,48 @@ def _emit(payload: Mapping[str, object], output_format: str) -> None:
         )
 
 
+def _verify_scheduler_cgroup(
+    delegated_cgroup_path: str,
+    *,
+    proc_cgroup_path: Path = Path("/proc/self/cgroup"),
+) -> None:
+    """Fail closed unless this Scheduler already occupies its dedicated leaf."""
+    parsed_path = PurePosixPath(delegated_cgroup_path)
+    if (
+        not parsed_path.is_absolute()
+        or parsed_path == PurePosixPath("/")
+        or str(parsed_path) != delegated_cgroup_path
+        or ".." in parsed_path.parts
+    ):
+        raise ValueError(
+            "AUTODOC_CGROUP_PATH must be a normalized absolute parent path"
+        )
+    expected = f"{delegated_cgroup_path}/scheduler"
+    try:
+        lines = proc_cgroup_path.read_text(encoding="utf-8").splitlines()
+    except OSError as exc:
+        raise RuntimeError(
+            f"cannot verify Scheduler cgroup membership: {exc}"
+        ) from exc
+
+    actual = None
+    for line in lines:
+        fields = line.split(":", 2)
+        if len(fields) == 3 and fields[0] == "0" and fields[1] == "":
+            actual = fields[2]
+            break
+    if actual != expected:
+        raise RuntimeError(
+            f"Scheduler must start in cgroup {expected!r}; "
+            f"kernel reports {actual!r}"
+        )
+
+
 async def _run(args: argparse.Namespace) -> int:
+    delegated_cgroup_path = os.environ.get("AUTODOC_CGROUP_PATH", "").strip()
+    if delegated_cgroup_path:
+        _verify_scheduler_cgroup(delegated_cgroup_path)
+
     # PostgreSQL is a required autonomous service component. OpenRC checks the
     # external service; this Python boundary validates the protected runtime
     # configuration and the real psycopg connection/authentication.
@@ -87,21 +128,11 @@ async def _run(args: argparse.Namespace) -> int:
         os.environ.get("AUTODOC_EXCHANGE_PROJECT_V2_STATUS_FIELD_ID", "").strip()
         or None
     )
-    delegated_cgroup_path = os.environ.get("AUTODOC_CGROUP_PATH", "").strip()
-    if delegated_cgroup_path:
-        parsed_cgroup_path = PurePosixPath(delegated_cgroup_path)
-        if (
-            not parsed_cgroup_path.is_absolute()
-            or parsed_cgroup_path == PurePosixPath("/")
-            or str(parsed_cgroup_path) != delegated_cgroup_path
-            or ".." in parsed_cgroup_path.parts
-        ):
-            raise ValueError("AUTODOC_CGROUP_PATH must be a normalized absolute parent path")
-        local_process_cgroup_path = (
-            f"{delegated_cgroup_path}/local-process"
-        )
-    else:
-        local_process_cgroup_path = None
+    local_process_cgroup_path = (
+        f"{delegated_cgroup_path}/local-process"
+        if delegated_cgroup_path
+        else None
+    )
     cgroup_mount_point = (
         os.environ.get("AUTODOC_CGROUP_MOUNT_POINT", "").strip()
         or "/sys/fs/cgroup"
