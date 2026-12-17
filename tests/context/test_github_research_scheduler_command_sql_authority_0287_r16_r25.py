@@ -17,11 +17,11 @@ from context.github_research_scheduler_command_0287 import (
     build_typed_github_research_scheduler_command,
     decode_github_research_scheduler_command,
 )
-from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from context.github_research_scheduler_command_sql_authority_0287 import (
     DbApiGitHubResearchSchedulerCommandStore,
     GitHubResearchSchedulerCommandSqlAuthorityError,
 )
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 
 
 def _intake() -> dict[str, object]:
