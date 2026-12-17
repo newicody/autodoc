@@ -237,14 +237,6 @@ class GitExchangeServerPlanProjectCellularIntake:
         """Retrieve, validate and persist the canonical orientation before research intake."""
         if not isinstance(context, GitExchangeCopilotOrientationArtifactContext):
             raise TypeError("context must carry a canonical Copilot orientation and predecessor")
-        if self.base_revision_ref is None:
-            raise GitExchangeServerPlanCellularIntakeError(
-                "configured accepted Love base_revision_ref is required before durable research intake"
-            )
-        if self.cell_access is None:
-            raise GitExchangeServerPlanCellularIntakeError(
-                "GitExchange CELL_MESSAGE/memfd access is not bound"
-            )
         artifact = validate_git_exchange_artifact_v2(context.artifact)
         server_context = validate_git_exchange_artifact_v2(context.server_context)
         if (
@@ -333,6 +325,14 @@ class GitExchangeServerPlanProjectCellularIntake:
             raise GitExchangeServerPlanCellularIntakeError(
                 f"canonical orientation failed schema validation: {exc}"
             ) from exc
+        if self.base_revision_ref is None:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "configured accepted Love base_revision_ref is required before durable research intake"
+            )
+        if self.cell_access is None:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "GitExchange CELL_MESSAGE/memfd access is not bound"
+            )
         source_issue = await self._read_authoritative_source_issue(
             source_number,
             request_artifact_ref=request_artifact_ref,
