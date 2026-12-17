@@ -146,18 +146,6 @@ def activate_route_generation(
         table = load_route_generation_table(controlfs_root, route_id)
         record = _record_for_generation(table, generation)
         active = _active_record(table)
-        if (
-            record.state == "active"
-            and table.active_generation == record.generation
-            and active is not None
-            and active.generation == record.generation
-        ):
-            return RouteGenerationLifecycleResult(
-                action="activate",
-                table=table,
-                record=record,
-                previous_state="active",
-            )
         if record.state != "candidate":
             raise RouteGenerationLifecycleError("only candidate generations can become active")
         if active is not None and active.generation != record.generation:
