@@ -408,6 +408,24 @@ async def test_live_scheduler_launch_and_finish_use_postgresql_cellular_authorit
             assert provider_ref == "provider:live-postgresql-cell-roundtrip"
             assert execution_boundary == "in_process"
             cursor.execute(
+                "SELECT provider_ref, execution_boundary, close_execution_ref, "
+                "provider_proof_ref, provider_proof_digest, close_succeeded, "
+                "close_error_type, close_error_message "
+                "FROM scheduler_handler_execution_closure_receipts "
+                "WHERE attempt_ref = %s",
+                (ticket.attempt.attempt_ref,),
+            )
+            assert cursor.fetchone() == (
+                "provider:live-postgresql-cell-roundtrip",
+                "in_process",
+                outcome.close_receipt.execution_ref,
+                "",
+                "",
+                True,
+                "",
+                "",
+            )
+            cursor.execute(
                 "SELECT status FROM scheduler_resource_reservations "
                 "WHERE reservation_ref = %s",
                 (ticket.reservation.reservation_ref,),
