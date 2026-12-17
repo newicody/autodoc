@@ -2884,10 +2884,15 @@ co-localisés dans le processus Scheduler et ne peuvent pas recevoir chacun un
 cgroup indépendant pour leur code. La frontière OS utilisable est le groupe
 des sous-processus possédés par LocalProcess ; son parent hiérarchique unique
 détermine l'enveloppe globale, et les appelants supplémentaires restent une
-ACL distincte. Il reste à câbler le cycle de vie du nouvel arbre, le placement
-effectif des processus, leur fermeture après arrêt/redémarrage et les limites
-finies des quatre contrôleurs. Aucun cgroup par tâche, tentative ou PID ne
-sera créé.
+ACL distincte. Le premier mécanisme de placement LocalProcess est maintenant
+présent dans le code : un trampoline déplace le processus enfant dans la feuille
+partagée avant l'exécution de la commande, vérifie son appartenance effective
+et fournit un reçu au composant parent. Cette option est explicitement
+configurable dans le builder et le lanceur, mais elle reste inactive tant que
+le service OpenRC ne crée pas l'arbre et ne place pas le Scheduler dans sa
+feuille. Le cycle de vie root-owned, la fermeture après arrêt/redémarrage et
+les limites finies des quatre contrôleurs restent à réaliser. Aucun cgroup par
+tâche, tentative ou PID ne sera créé.
 
 Les parts CPU, mémoire, I/O et PID sont relatives : elles ne suffisent pas à
 elles seules à déterminer des valeurs absolues sûres pour tous les fichiers
@@ -3156,3 +3161,24 @@ Règle 0295 et tests de contrat ajoutés. Validation locale Ruff/pytest encore
 requise. Restent ouverts : approbation humaine intégrée au protocole, admission
 atomique Scheduler, readbacks GitHub réels, persistance du résultat spécialiste,
 puis fermeture des étapes 5.3 à 5.5.
+
+
+### Incrément cgroups v2 — amorçage des sous-processus LocalProcess (17 décembre 2026)
+
+Le lancement LocalProcess possède maintenant un chemin optionnel
+`local_process_cgroup_path`, transmis explicitement par
+`build_autonomous_scheduler()` depuis `AUTODOC_CGROUP_PATH` dans le lanceur
+OpenRC. Lorsqu'il est configuré, un trampoline dédié rejoint la feuille
+`local-process`, relit `/proc/self/cgroup`, confirme la destination et
+envoie un reçu via un descripteur hérité. La commande allowlistée n'est
+`exec` qu'après cette vérification ; un défaut de placement ferme le lancement.
+Le `start_new_session=True` existant reste appliqué au trampoline et son PID
+est conservé après `exec`, de sorte que le mécanisme de corrélation et de
+fermeture de groupe de LocalProcess reste le propriétaire du processus.
+
+La configuration reste inactive par défaut : le service OpenRC n'a pas encore
+créé l'arbre indépendant ni placé le Scheduler dans sa feuille. Le prochain
+incrément doit raccorder la préparation/permissions du cgroup parent, le
+démarrage du Scheduler dans `scheduler`, puis le nettoyage root-owned à l'arrêt
+et au redémarrage. Les contrôles de ressources restent non configurés tant
+qu'aucune base absolue sûre n'est validée.

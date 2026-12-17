@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from collections.abc import AsyncGenerator
 from typing import Any
 
@@ -39,7 +40,9 @@ async def test_local_process_initialization_does_not_start_a_process() -> None:
     assert context["status"] == "ready"
     assert context["active_process_count"] == 0
     assert context["process_started_during_initialize"] is False
+    assert context["cgroup_placement_configured"] is False
     assert context["cgroup_placement_verified"] is False
+    assert context["cgroup_placement_verification_count"] == 0
 
     await component.finalize()
     assert (await component.context())["status"] == "stopped"
@@ -406,3 +409,53 @@ async def test_local_process_bounds_output_reader_drain(monkeypatch) -> None:
     assert result is None
     assert stdout_task.cancelled()
     assert stderr_task.cancelled()
+
+
+
+def test_local_process_rejects_invalid_cgroup_paths(tmp_path) -> None:
+    with pytest.raises(ValueError, match="normalized absolute"):
+        LocalProcessComponent(cgroup_path="/missipy.autodoc/../local-process")
+    with pytest.raises(ValueError, match="normalized absolute"):
+        LocalProcessComponent(cgroup_path="missipy.autodoc/local-process")
+    with pytest.raises(ValueError, match="LocalProcess leaf"):
+        LocalProcessComponent(cgroup_path="/missipy.autodoc/scheduler")
+
+
+def test_local_process_builds_trampoline_command_for_configured_cgroup(
+    tmp_path,
+) -> None:
+    component = LocalProcessComponent(
+        cgroup_path="/missipy.autodoc/local-process",
+        cgroup_mount_point=tmp_path,
+    )
+
+    command = component._build_launch_command(
+        ["gh", "api", "graphql"],
+        ready_fd=17,
+    )
+
+    assert command == [
+        local_process_component_0289.sys.executable,
+        str(local_process_component_0289._CGROUP_LAUNCHER),
+        str(tmp_path / "missipy.autodoc" / "local-process" / "cgroup.procs"),
+        "/missipy.autodoc/local-process",
+        "17",
+        "gh",
+        "api",
+        "graphql",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_local_process_receives_verified_placement_receipt() -> None:
+    read_fd, write_fd = os.pipe()
+    try:
+        loop = asyncio.get_running_loop()
+        loop.call_soon(os.write, write_fd, b"\\x01")
+
+        assert await LocalProcessComponent._wait_for_cgroup_placement(
+            read_fd,
+            timeout=1.0,
+        )
+    finally:
+        os.close(write_fd)

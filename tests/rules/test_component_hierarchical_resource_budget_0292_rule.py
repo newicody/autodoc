@@ -38,3 +38,15 @@ def test_hierarchical_budget_is_calculated_by_the_existing_registry() -> None:
     assert "audit_must_run_as_scheduler_user" in audit
     assert "read_only" in audit
     assert "no_internal_process_constraint" in audit
+
+    local_process = (
+        ROOT / "src/context/local_process_component_0289.py"
+    ).read_text(encoding="utf-8")
+    launcher = (
+        ROOT / "src/context/local_process_cgroup_launcher.py"
+    ).read_text(encoding="utf-8")
+    assert "_wait_for_cgroup_placement" in local_process
+    assert "preexec_fn" not in local_process
+    assert "move_process_to_cgroup" in launcher
+    assert "os.execvpe" in launcher
+    assert "même identité Unix" in rule

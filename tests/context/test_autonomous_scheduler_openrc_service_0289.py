@@ -158,7 +158,7 @@ async def test_configured_laboratory_answers_through_the_canonical_cell_bus():
 
 
 @pytest.mark.asyncio
-async def test_git_exchange_is_registered_as_a_scheduler_component():
+async def test_git_exchange_is_registered_as_a_scheduler_component(tmp_path):
     from context.git_exchange_component_0289 import GitExchangeComponent
 
     with pytest.raises(ValueError, match="PostgreSQL authority component"):
@@ -181,6 +181,8 @@ async def test_git_exchange_is_registered_as_a_scheduler_component():
             "component:git-exchange": ComponentResourceBudget(cpu_share=0.5),
             "component:local-process": ComponentResourceBudget(cpu_share=0.25),
         },
+        local_process_cgroup_path="/missipy.autodoc/local-process",
+        local_process_cgroup_mount_point=tmp_path,
     )
     proxy = scheduler.registry.get("component:git-exchange")
     assert proxy is not None
@@ -203,6 +205,12 @@ async def test_git_exchange_is_registered_as_a_scheduler_component():
         "component:git-exchange",
         "component:laboratory-mathematics",
     }
+    assert (
+        local_process_context["component"]["cgroup_path"]
+        == "/missipy.autodoc/local-process"
+    )
+    assert local_process_context["component"]["cgroup_placement_configured"] is True
+    assert local_process_context["component"]["cgroup_placement_verified"] is False
     effective_budget = scheduler.effective_component_resource_budget(
         "component:local-process"
     )

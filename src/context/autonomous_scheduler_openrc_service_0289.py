@@ -71,6 +71,8 @@ def build_autonomous_scheduler(
     git_exchange_project_v2_status_field_id: str | None = None,
     git_exchange_base_revision_ref: str | None = None,
     local_process_allowed_caller_component_refs: tuple[str, ...] = (),
+    local_process_cgroup_path: str | None = None,
+    local_process_cgroup_mount_point: str = "/sys/fs/cgroup",
     component_resource_budgets: Mapping[str, ComponentResourceBudget] | None = None,
 ) -> Scheduler:
     """Build the canonical core and register explicitly enabled backend components."""
@@ -142,9 +144,13 @@ def build_autonomous_scheduler(
         components.append(LocalProcessComponent(
             repository=git_exchange_repository,
             allowed_caller_component_refs=local_process_allowed_caller_component_refs,
+            cgroup_path=local_process_cgroup_path,
+            cgroup_mount_point=local_process_cgroup_mount_point,
         ))
-    elif local_process_allowed_caller_component_refs:
-        raise ValueError("additional LocalProcess callers require Git Exchange composition")
+    elif local_process_allowed_caller_component_refs or local_process_cgroup_path is not None:
+        raise ValueError(
+            "LocalProcess configuration requires Git Exchange composition"
+        )
 
     registered_component_refs = {component.name for component in components}
     unknown_budget_refs = set(resource_budgets) - registered_component_refs

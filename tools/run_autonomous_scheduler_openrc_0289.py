@@ -11,7 +11,7 @@ import os
 import signal
 import sys
 from collections.abc import Mapping
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 for path in (str(ROOT / "src"), str(ROOT)):
@@ -87,6 +87,25 @@ async def _run(args: argparse.Namespace) -> int:
         os.environ.get("AUTODOC_EXCHANGE_PROJECT_V2_STATUS_FIELD_ID", "").strip()
         or None
     )
+    delegated_cgroup_path = os.environ.get("AUTODOC_CGROUP_PATH", "").strip()
+    if delegated_cgroup_path:
+        parsed_cgroup_path = PurePosixPath(delegated_cgroup_path)
+        if (
+            not parsed_cgroup_path.is_absolute()
+            or parsed_cgroup_path == PurePosixPath("/")
+            or str(parsed_cgroup_path) != delegated_cgroup_path
+            or ".." in parsed_cgroup_path.parts
+        ):
+            raise ValueError("AUTODOC_CGROUP_PATH must be a normalized absolute parent path")
+        local_process_cgroup_path = (
+            f"{delegated_cgroup_path}/local-process"
+        )
+    else:
+        local_process_cgroup_path = None
+    cgroup_mount_point = (
+        os.environ.get("AUTODOC_CGROUP_MOUNT_POINT", "").strip()
+        or "/sys/fs/cgroup"
+    )
     scheduler = build_autonomous_scheduler(
         postgresql_component=postgresql_component,
         git_exchange_repository=repository,
@@ -95,6 +114,8 @@ async def _run(args: argparse.Namespace) -> int:
         git_exchange_project_v2_id=project_v2_id,
         git_exchange_project_v2_status_field_id=status_field_id,
         git_exchange_base_revision_ref=settings.base_revision_ref,
+        local_process_cgroup_path=local_process_cgroup_path,
+        local_process_cgroup_mount_point=cgroup_mount_point,
     )
     stop_event = asyncio.Event()
     _install_signal_handlers(stop_event)
