@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from context.engine import ContextEngine
 from context.handlers import ContextRequestHandler
 from contracts.cell import CellState
+from contracts.component_hierarchy import ComponentResourceBudget
 from contracts.event import (
     SCHEDULER_CLOCK_TICK_SCHEMA,
     SCHEDULER_CLOCK_TICK_SOURCE,
@@ -124,6 +125,19 @@ class Scheduler(SchedulerContract):
     @property
     def running(self) -> bool:
         return self._running
+
+    def effective_component_resource_budget(
+        self, component_ref: str
+    ) -> ComponentResourceBudget:
+        """Resolve the inherited resource envelope for one registered component.
+
+        The Scheduler is the policy-facing authority for this lookup. The
+        Registry remains the sole owner of component placement and ancestry.
+        The returned shares are relative limits; they do not prove OS-level
+        enforcement by cgroups.
+        """
+        return self.registry.hierarchy.effective_resource_budget_for(component_ref)
+
 
     async def request_cell(
         self,

@@ -3,6 +3,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "src/contracts/component_hierarchy.py"
 REGISTRY = ROOT / "src/kernel/registry.py"
+SCHEDULER = ROOT / "src/kernel/scheduler.py"
 ARCHITECTURE = ROOT / "doc/architecture/KERNEL_AND_SCHEDULER.md"
 RULE = (
     ROOT
@@ -13,12 +14,14 @@ RULE = (
 def test_hierarchical_budget_is_calculated_by_the_existing_registry() -> None:
     contract = CONTRACT.read_text(encoding="utf-8")
     registry = REGISTRY.read_text(encoding="utf-8")
+    scheduler = SCHEDULER.read_text(encoding="utf-8")
     architecture = ARCHITECTURE.read_text(encoding="utf-8")
     rule = RULE.read_text(encoding="utf-8")
 
     assert "class ComponentResourceBudget" in contract
     assert "effective_resource_budget_for" in contract
     assert "resource_budget" in registry
+    assert "effective_component_resource_budget" in scheduler
     assert "cpu_share" in contract
     assert "memory_share" in contract
     assert "io_share" in contract
