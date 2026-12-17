@@ -9,11 +9,11 @@ from pathlib import Path
 import pytest
 
 import runtime.route_memfd_binding as route_memfd_binding
-from runtime.controlproxy_route_lease import RouteLease
 from runtime.controlproxy_prepare import (
     ROUTE_PREPARE_STATUS_SCHEMA,
     RoutePrepareDecision,
 )
+from runtime.controlproxy_route_lease import RouteLease
 from runtime.memfd_data_block import MemfdDataBlock, memfd_available
 from runtime.route_generation_lifecycle import RouteGenerationLifecycleError
 from runtime.route_generation_memfd import RouteGenerationMemfdConsumer
