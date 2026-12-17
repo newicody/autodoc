@@ -79,8 +79,12 @@ réinitialise une génération déjà référencée par la table.
 
 Ce mécanisme couvre la projection de statut et le rollback d'une candidate
 non commitée. Il ne garantit pas une transaction atomique commune entre la
-table, les leases et les processus consommateurs ; la liveness des références
-après crash et les tests exhaustifs à chaque frontière restent ouverts.
+table, les leases et les processus consommateurs. Le ring restant sous
+`/dev/shm`, un redémarrage hôte peut le faire disparaître alors que la table
+ControlFS persiste ; le handler refuse alors le rejeu de cette génération au
+lieu d'annoncer un ring disponible. La stratégie de remplacement après
+redémarrage, la liveness des références après crash et les tests exhaustifs à
+chaque frontière restent ouverts.
 
 ## Prochaine phase
 

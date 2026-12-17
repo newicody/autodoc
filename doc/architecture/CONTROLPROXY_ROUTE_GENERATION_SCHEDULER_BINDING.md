@@ -84,9 +84,16 @@ fermée et ne supprime rien.
 
 Cette tranche répare les projections et les allocations candidates non
 commitées ; elle ne transforme pas plusieurs fichiers ControlFS/lease en une
-transaction multi-fichiers. La preuve de vie des consommateurs après un crash
-du Scheduler ou d'un worker, ainsi que les tests d'interruption à chaque
-frontière lease/table et le worker SCM_RIGHTS installé, restent à couvrir.
+transaction multi-fichiers. Le ring reste placé sous `/dev/shm` (tmpfs) :
+après un redémarrage hôte, une table ControlFS persistante peut donc référencer
+un ring disparu. Le rejeu vérifie désormais les chemins et les fichiers du ring
+et de son statut mmap avant de répondre ; une génération commise incomplète
+échoue fermée, sans recréation silencieuse ni effacement des références.
+
+La stratégie explicite de remplacement d'une génération après redémarrage,
+la preuve de vie des consommateurs après un crash du Scheduler ou d'un worker,
+les tests d'interruption à chaque frontière lease/table et le worker SCM_RIGHTS
+installé restent à couvrir.
 
 ## Leases par génération
 

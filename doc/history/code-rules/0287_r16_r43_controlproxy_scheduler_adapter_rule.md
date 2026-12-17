@@ -57,3 +57,12 @@ idempotents et échouer fermés en cas d'incohérence.
 Cette reprise reste dans `RouteRuntimeManager`, l'adaptateur Scheduler
 existant et le verrou de génération existant. Elle n'ajoute ni Scheduler,
 ni EventBus, ni daemon, ni worker de réconciliation concurrent.
+
+
+Le runtime mmap est placé sous `/dev/shm` (tmpfs), qui est volatil lors d'un
+redémarrage de l'hôte. Si ControlFS persiste et que la table contient toujours
+une génération dont le ring ou le statut mmap a disparu, le handler doit
+échouer fermé avant de répondre `ready`. Il ne recrée pas silencieusement un
+ring sous une génération déjà commise et ne purge pas les références de
+consommateurs. Le remplacement de génération après redémarrage exige un
+protocole explicite qui prouve la fin de vie des anciens détenteurs.

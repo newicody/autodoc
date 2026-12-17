@@ -101,6 +101,45 @@ def test_handler_binds_controlfs_and_dev_shm_to_generation_runtime(
 
 
 
+def test_scheduler_route_replay_fails_closed_when_committed_ring_is_missing(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "routes-runtime"
+    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setattr(
+        adapter,
+        "prepare_dev_shm_route_runtime_root",
+        lambda: SimpleNamespace(runtime_root=str(runtime_root)),
+    )
+
+    request = _request()
+    first = handle_scheduler_route_request(request)
+    ring_path = Path(first.ring_path)
+    assert ring_path.is_file()
+    ring_path.unlink()
+
+    table_before = load_route_generation_table(
+        controlfs_root,
+        str(request["route_id"]),
+    )
+    with pytest.raises(
+        ControlProxySchedulerAdapterError,
+        match="committed route generation runtime artifact is missing or unsafe",
+    ):
+        handle_scheduler_route_request(request)
+
+    table_after = load_route_generation_table(
+        controlfs_root,
+        str(request["route_id"]),
+    )
+    assert table_after == table_before
+    assert table_after.active_generation == 1
+    assert table_after.next_generation == 2
+    assert not ring_path.exists()
+
+
 def test_scheduler_route_generation_replay_reuses_its_generation_lease(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

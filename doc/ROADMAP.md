@@ -3693,10 +3693,12 @@ la composition Scheduler/OpenRC et la rotation complète.
    pour le prochain numéro non enregistré ; les artefacts sans table canonique
    et les chemins ambigus échouent fermés.
 
-   **Reste à fermer :** tests de crash exhaustifs entre les écritures de table,
-   lease et nettoyage ; preuve de vie/réconciliation des consommateurs après
-   crash de Scheduler ou worker ; intégration du consommateur memfd au vrai
-   parcours de données ; raccordement de la réception `SCM_RIGHTS` à un
+   **Reste à fermer :** stratégie de remplacement contrôlé lorsqu'un
+   redémarrage hôte a vidé le ring placé sous `/dev/shm` mais laissé une table
+   ControlFS persistante ; tests de crash exhaustifs entre les écritures de
+   table, lease et nettoyage ; preuve de vie/réconciliation des consommateurs
+   après crash de Scheduler ou worker ; intégration du consommateur memfd au
+   vrai parcours de données ; raccordement de la réception `SCM_RIGHTS` à un
    endpoint/worker interprocessus ; et validation opérationnelle complète
    Scheduler/OpenRC.
 

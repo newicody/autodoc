@@ -103,6 +103,7 @@ def handle_scheduler_route_request(request: object) -> SchedulerRouteReply:
         manifest=manifest,
         base_decision=base_decision,
     )
+    _ensure_generation_runtime_available(manager, record)
 
     if record.state == "candidate" and parsed.activate:
         if previous_active is None:
@@ -303,6 +304,44 @@ def _resolve_scheduler_route_generation(
     record = _generation_record(updated_table, generation)
     _ensure_generation_matches_manifest(record, manifest, request)
     return record, active
+
+
+def _ensure_generation_runtime_available(
+    manager: RouteRuntimeManager,
+    record: RouteGenerationRecord,
+) -> None:
+    """Fail closed when a committed generation's volatile mmap files are gone."""
+
+    expected_handle = route_handle_for_generation(record.route_id, record.generation)
+    if record.route_handle != expected_handle:
+        raise ControlProxySchedulerAdapterError(
+            "route generation handle does not match its committed identity"
+        )
+
+    expected_dir = manager.runtime_root / "routes" / expected_handle
+    expected_paths = (
+        (Path(record.runtime_route_dir), expected_dir),
+        (Path(record.ring_path), expected_dir / "ring.bin"),
+        (Path(record.mmap_status_path), expected_dir / "status.json"),
+    )
+    if any(actual != expected for actual, expected in expected_paths):
+        raise ControlProxySchedulerAdapterError(
+            "committed route generation runtime paths do not match the configured root"
+        )
+    if (
+        manager.runtime_root.is_symlink()
+        or expected_dir.parent.is_symlink()
+        or expected_dir.is_symlink()
+        or not expected_dir.is_dir()
+    ):
+        raise ControlProxySchedulerAdapterError(
+            "committed route generation runtime directory is missing or unsafe"
+        )
+    for _actual, path in expected_paths[1:]:
+        if path.is_symlink() or not path.is_file():
+            raise ControlProxySchedulerAdapterError(
+                "committed route generation runtime artifact is missing or unsafe"
+            )
 
 
 def _generation_record(

@@ -45,6 +45,13 @@ def test_controlfs_lease_and_route_projections_request_durable_writes() -> None:
     assert "durable=True" in _read(ACTIVE_ROUTES)
 
 
+def test_recovery_fails_closed_when_tmpfs_generation_artifacts_are_missing() -> None:
+    adapter = _read(ADAPTER)
+    assert "_ensure_generation_runtime_available" in adapter
+    assert "committed route generation runtime artifact is missing or unsafe" in adapter
+    assert "/dev/shm" in _read(CODE_RULE)
+
+
 def test_recovery_keeps_scheduler_and_eventbus_authorities_unchanged() -> None:
     text = _read(MANAGER) + "\n" + _read(ADAPTER) + "\n" + _read(ARCH)
     assert "Scheduler B" in text
