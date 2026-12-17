@@ -132,6 +132,10 @@ class Scheduler(SchedulerContract):
         *,
         timeout: float = 5.0,
         metadata: dict[str, object] | None = None,
+        data_payload: bytes | None = None,
+        data_handle_id: str | None = None,
+        data_content_schema: str | None = None,
+        data_zone: str = "scheduler-input",
     ) -> dict[str, object]:
         """Request a component through the existing correlated memfd cell path.
 
@@ -146,6 +150,25 @@ class Scheduler(SchedulerContract):
             raise TypeError("cell request payload must be a JSON object")
         if timeout <= 0:
             raise ValueError("timeout must be positive")
+        if data_payload is None:
+            if data_handle_id is not None or data_content_schema is not None:
+                raise ValueError(
+                    "data_handle_id and data_content_schema require data_payload"
+                )
+        else:
+            if not isinstance(data_payload, bytes):
+                raise TypeError("data_payload must be bytes")
+            if (
+                not isinstance(data_handle_id, str)
+                or not data_handle_id.startswith("block:")
+                or not isinstance(data_content_schema, str)
+                or not data_content_schema.strip()
+            ):
+                raise ValueError(
+                    "data_payload requires a block: handle id and a content schema"
+                )
+            if not isinstance(data_zone, str) or not data_zone.strip():
+                raise ValueError("data_zone must be non-empty")
         if self._cell_message_queue is None:
             self._cell_message_queue = self.event_bus.subscribe_component(
                 self._cell_identity
@@ -165,6 +188,23 @@ class Scheduler(SchedulerContract):
             producer=self._cell_identity,
             zone="scheduler",
         )
+        data_block: MemfdDataBlock | None = None
+        try:
+            if data_payload is not None:
+                assert data_handle_id is not None
+                assert data_content_schema is not None
+                data_block = MemfdDataBlock.create(
+                    data_payload,
+                    handle_id=data_handle_id,
+                    content_schema=data_content_schema,
+                    producer=self._cell_identity,
+                    zone=data_zone,
+                )
+        except Exception:
+            block.close()
+            raise
+
+        supplied_blocks = (block,) if data_block is None else (block, data_block)
         loop = asyncio.get_running_loop()
         future: asyncio.Future[Event] = loop.create_future()
         event = Event(
@@ -175,16 +215,18 @@ class Scheduler(SchedulerContract):
             correlation_id=request_id,
             request=Request(reply=future, timeout=timeout),
             metadata=metadata or {},
-            data_handles=(block.handle,),
+            data_handles=tuple(item.handle for item in supplied_blocks),
         )
         decision = self.policy_engine.decide(event, self.registry.all().keys())
         if not decision.allowed:
-            block.close()
+            for item in supplied_blocks:
+                item.close()
             raise PermissionError(f"Scheduler denied cellular request: {decision}")
         try:
-            await self.event_bus.publish(event, data_blocks=(block,))
+            await self.event_bus.publish(event, data_blocks=supplied_blocks)
         finally:
-            block.close()
+            for item in supplied_blocks:
+                item.close()
 
         try:
             response = await asyncio.wait_for(future, timeout=timeout)

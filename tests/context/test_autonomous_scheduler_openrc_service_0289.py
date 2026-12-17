@@ -73,6 +73,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
     scheduler = build_autonomous_scheduler()
     components = scheduler.registry.all()
     assert set(components) == {
+        "component:specialist-love-concept-affect",
         "component:kernel-telemetry",
         "component:linux-hardware-collector",
         "component:laboratory-mechanical-analytical",

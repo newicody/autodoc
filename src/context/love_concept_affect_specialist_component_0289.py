@@ -100,6 +100,19 @@ class LoveConceptAffectSpecialistComponent(Component):
         try:
             if event.dest != self.name:
                 raise ValueError("specialist command targets another component")
+            if event.source != "scheduler:main":
+                raise PermissionError("specialist visits must be dispatched by the canonical Scheduler")
+            if event.metadata.get("scheduler_admission_status") != "admitted":
+                raise PermissionError("specialist visit has no Scheduler admission status")
+            admission_ref = event.metadata.get("scheduler_admission_ref")
+            scheduler_task_ref = event.metadata.get("scheduler_task_ref")
+            if (
+                not isinstance(admission_ref, str)
+                or not admission_ref.startswith("scheduler-reservation:")
+                or not isinstance(scheduler_task_ref, str)
+                or not scheduler_task_ref.startswith("scheduler-task:")
+            ):
+                raise PermissionError("specialist visit requires Scheduler reservation references")
             payload = event.payload
             if not isinstance(payload, Mapping):
                 raise TypeError("specialist command must be an object")
@@ -133,6 +146,13 @@ class LoveConceptAffectSpecialistComponent(Component):
                 subject_text=subject_text,
             )
             task = specialist_task_request_from_mapping(payload.get("task"))
+            if (
+                event.metadata.get("specialist_task_ref") != task.task_ref
+                or event.metadata.get("laboratory_visit_ref") != visit.visit_ref
+            ):
+                raise PermissionError(
+                    "Scheduler admission references do not match the specialist visit"
+                )
             result = execute_native_love_laboratory_inputs(
                 request=visit,
                 study=study,

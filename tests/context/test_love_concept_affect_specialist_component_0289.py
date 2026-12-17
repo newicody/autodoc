@@ -7,6 +7,10 @@ from dataclasses import replace
 
 import pytest
 
+from context.autonomous_scheduler_openrc_service_0289 import (
+    AutonomousSchedulerOpenRcService,
+    build_autonomous_scheduler,
+)
 from context.laboratory_framework_contract_0273 import (
     LABORATORY_RESOURCE_BUDGET_SCHEMA,
     LABORATORY_VISIT_REQUEST_SCHEMA,
@@ -77,6 +81,19 @@ def _handle(
         zone=zone,
         created_at="2026-12-16T00:00:00Z",
     )
+
+
+def _admission_metadata(
+    visit: LaboratoryVisitRequest,
+    task: SpecialistTaskRequest,
+) -> dict[str, object]:
+    return {
+        "scheduler_admission_status": "admitted",
+        "scheduler_admission_ref": "scheduler-reservation:component-test",
+        "scheduler_task_ref": "scheduler-task:component-test",
+        "specialist_task_ref": task.task_ref,
+        "laboratory_visit_ref": visit.visit_ref,
+    }
 
 
 def _inputs() -> tuple[LaboratoryVisitRequest, LoveStudyRequest, SpecialistTaskRequest]:
@@ -157,7 +174,8 @@ def test_component_executes_rehydrated_visit_and_returns_result_handle() -> None
         component.on_cell_message(
             Event(
                 type=EventType.CELL_MESSAGE,
-                source="component:authorized-dispatcher",
+                source="scheduler:main",
+                metadata=_admission_metadata(visit, task),
                 dest=LOVE_CONCEPT_AFFECT_COMPONENT_REF,
                 payload={
                     "kind": "specialist.visit.execute",
@@ -205,7 +223,8 @@ def test_component_rejects_inline_study_text_and_releases_input() -> None:
             component.on_cell_message(
                 Event(
                     type=EventType.CELL_MESSAGE,
-                    source="component:authorized-dispatcher",
+                    source="scheduler:main",
+                    metadata=_admission_metadata(visit, task),
                     dest=LOVE_CONCEPT_AFFECT_COMPONENT_REF,
                     payload={
                         "kind": "specialist.visit.execute",
@@ -244,7 +263,8 @@ def test_component_rejects_study_text_digest_mismatch_and_releases_input() -> No
             component.on_cell_message(
                 Event(
                     type=EventType.CELL_MESSAGE,
-                    source="component:authorized-dispatcher",
+                    source="scheduler:main",
+                    metadata=_admission_metadata(visit, task),
                     dest=LOVE_CONCEPT_AFFECT_COMPONENT_REF,
                     payload={
                         "kind": "specialist.visit.execute",
@@ -259,3 +279,58 @@ def test_component_rejects_study_text_digest_mismatch_and_releases_input() -> No
             )
         )
     assert blocks.released == [tampered_handle.handle_id]
+
+
+@pytest.mark.asyncio
+async def test_scheduler_dispatches_registered_specialist_with_a_separate_memfd_body():
+    visit, study, task = _inputs()
+    scheduler = build_autonomous_scheduler()
+    specialist = scheduler.registry.get(LOVE_CONCEPT_AFFECT_COMPONENT_REF)
+    assert specialist is not None
+    service = AutonomousSchedulerOpenRcService(scheduler)
+    stop_event = asyncio.Event()
+    service_task = asyncio.create_task(service.run(stop_event))
+    try:
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + 5.0
+        while loop.time() < deadline:
+            if all(
+                proxy.state.name == "RUNNING"
+                for proxy in scheduler.registry.all().values()
+            ):
+                break
+            await asyncio.sleep(0.01)
+        assert specialist.state.name == "RUNNING"
+
+        study_mapping = study.to_mapping()
+        study_mapping.pop("subject_text")
+        response = await scheduler.request_cell(
+            LOVE_CONCEPT_AFFECT_COMPONENT_REF,
+            {
+                "kind": "specialist.visit.execute",
+                "schema": LOVE_CONCEPT_AFFECT_COMMAND_SCHEMA,
+                "visit": visit.to_mapping(),
+                "study": study_mapping,
+                "task": task.to_mapping(),
+                "subject_text_handle_id": "block:scheduler-love-study-text",
+            },
+            timeout=3.0,
+            metadata=_admission_metadata(visit, task),
+            data_payload=study.subject_text.encode("utf-8"),
+            data_handle_id="block:scheduler-love-study-text",
+            data_content_schema=LOVE_STUDY_TEXT_SCHEMA,
+            data_zone="specialist-input",
+        )
+
+        assert response["ok"] is True
+        assert response["visit_ref"] == visit.visit_ref
+        assert response["result"]["schema"] == LOVE_SPECIALIST_RESULT_SCHEMA
+        assert response["result"]["visit_ref"] == visit.visit_ref
+        assert response["result"]["openvino_used"] is False
+        assert response["result"]["durable_write_performed"] is False
+        assert response["result"]["admission_granted"] is False
+        context = await specialist.context()
+        assert context["completed_visits"] == 1
+    finally:
+        stop_event.set()
+        await asyncio.wait_for(service_task, timeout=3)

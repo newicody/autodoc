@@ -80,9 +80,14 @@ def build_autonomous_scheduler(
         registry=registry,
         telemetry=SchedulerTelemetry(),
     )
+    from context.love_concept_affect_specialist_component_0289 import (
+        LoveConceptAffectSpecialistComponent,
+    )
+
     components: list[Component] = [
         KernelTelemetry(),
         LinuxHardwareCollector(),
+        LoveConceptAffectSpecialistComponent(),
         *build_configured_laboratory_components(),
     ]
     if postgresql_component is not None:

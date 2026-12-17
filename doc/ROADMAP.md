@@ -2863,6 +2863,18 @@ Cette règle d'architecture est déjà décidée ; son implémentation ne doit p
 
 Cette tranche appartient à 5.2 parce qu'elle conditionne la propriété et les limites des processus LocalProcess. L'allocation adaptative exploitation/exploration, l'hystérésis, les réserves hôte/Scheduler et les protections anti-famine restent dans la priorité générale d'allocation hiérarchique et adaptative des ressources ; elles ne sont pas déclarées terminées par ce raccordement minimal.
  
+
+**Raccord composant spécialiste natif — code ajouté, validation locale en attente :**
+`LoveConceptAffectSpecialistComponent` est désormais enregistré dans la
+composition canonique Scheduler B. `Scheduler.request_cell` sait joindre un
+bloc métier memfd séparé de l'enveloppe JSON ; le composant exige une origine
+Scheduler et des références d'admission/visite corrélées. Un test de parcours
+Scheduler→EventBus→ComponentProxy→CELL_MESSAGE→spécialiste→résultat memfd est
+ajouté. Ce raccord active uniquement le premier spécialiste lexical ; le
+second spécialiste, la création de tâches depuis une proposition GitExchange
+et la persistance du résultat restent ouverts. Les tests doivent être exécutés
+dans l'environnement local avant de considérer cette tranche validée.
+
 ## 5.3 — Spécialistes, SDF, graphe et cycle de vie Scheduler B
 
 **But :** faire traverser à une proposition scientifique le Scheduler canonique, les spécialistes autonomes et les consultations autorisées.
