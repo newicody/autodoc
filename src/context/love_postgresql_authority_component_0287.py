@@ -29,6 +29,7 @@ from context.postgresql_cell_client_0287 import (
     decode_scheduler_attempt_start,
     decode_scheduler_budget_mutation,
     decode_scheduler_failure,
+    decode_scheduler_handler_close_receipt,
     decode_scheduler_promotion,
     decode_scheduler_reservation,
     decode_scheduler_result,
@@ -413,7 +414,7 @@ class LovePostgreSqlAuthorityComponent(Component):
             return {"commit": encode_scheduler_launch_commit(commit)}
         if operation == "scheduler.handler_execution.commit":
             self._require_no_input_blocks(event)
-            if arguments.get("schema") != "missipy.scheduler.handler_execution_commit_request.v1":
+            if arguments.get("schema") != "missipy.scheduler.handler_execution_commit_request.v2":
                 raise ValueError("schéma de clôture d'exécution non pris en charge")
             transaction = self.binding.scheduler_handler_execution_transaction
             if transaction is None:
@@ -449,7 +450,9 @@ class LovePostgreSqlAuthorityComponent(Component):
                     else None
                 ),
                 interruption_kind=str(arguments.get("interruption_kind", "")),
-                close_succeeded=arguments.get("close_succeeded"),
+                close_receipt=decode_scheduler_handler_close_receipt(
+                    arguments.get("close_receipt")
+                ),
                 released_at=self._required_ref(arguments, "released_at"),
             )
             return {"commit": encode_scheduler_execution_commit(commit)}
