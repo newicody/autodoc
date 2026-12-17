@@ -397,3 +397,68 @@ def test_scm_rights_receive_closes_descriptors_when_drain_wins_acquisition_race(
         producer.close()
         sender.close()
         receiver.close()
+
+
+def test_scm_rights_receive_revalidates_lease_after_receipt_and_closes_fds(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = _active_manager(tmp_path)
+    sender, receiver = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+    producer = _block()
+    received_fds: list[int] = []
+    validation_calls = 0
+    original_receive = route_memfd_binding.recv_memfd_fds
+    original_validate = route_memfd_binding.validate_route_memfd_binding
+
+    def track_receive(*args: Any, **kwargs: Any) -> Any:
+        delivery = original_receive(*args, **kwargs)
+        received_fds.extend(block.fd for block in delivery.blocks)
+        return delivery
+
+    def expire_after_receipt(*args: Any, **kwargs: Any) -> UnixPeerCredentials:
+        nonlocal validation_calls
+        validation_calls += 1
+        if validation_calls == 2:
+            raise RouteMemfdBindingError("lease expired after descriptor receipt")
+        return original_validate(*args, **kwargs)
+
+    try:
+        send_route_memfd_fds(
+            sender,
+            lease=_lease(),
+            binding=_binding(_peer_for(sender), manager),
+            blocks=(producer,),
+            now=datetime(2026, 12, 13, 0, 1, tzinfo=UTC),
+        )
+        monkeypatch.setattr(route_memfd_binding, "recv_memfd_fds", track_receive)
+        monkeypatch.setattr(
+            route_memfd_binding,
+            "validate_route_memfd_binding",
+            expire_after_receipt,
+        )
+
+        with pytest.raises(
+            RouteMemfdBindingError,
+            match="expired after descriptor receipt",
+        ):
+            recv_route_memfd_fds(
+                receiver,
+                lease=_lease(),
+                binding=_binding(_peer_for(receiver), manager),
+                now=datetime(2026, 12, 13, 0, 1, tzinfo=UTC),
+            )
+
+        assert validation_calls == 2
+        assert len(received_fds) == 1
+        with pytest.raises(OSError):
+            os.fstat(received_fds[0])
+        assert (
+            manager.load_table("route-a").payload["generations"][0]["active_consumers"]
+            == []
+        )
+    finally:
+        producer.close()
+        sender.close()
+        receiver.close()
+
