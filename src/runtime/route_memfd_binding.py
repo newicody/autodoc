@@ -14,10 +14,12 @@ from datetime import UTC, datetime, timedelta
 from runtime.controlproxy_route_lease import RouteLease
 from runtime.memfd_data_block import MemfdDataBlock
 from runtime.memfd_fd_transport import (
-    MemfdFdDelivery,
     recv_memfd_fds,
     send_memfd_fds,
 )
+from runtime.route_generation_memfd import RouteGenerationMemfdConsumer
+from runtime.route_generation_table import route_handle_for_generation
+from runtime.route_runtime_manager import RouteRuntimeManager
 
 
 class RouteMemfdBindingError(RuntimeError):
@@ -47,11 +49,14 @@ class RouteMemfdBinding:
 
     route_id: str
     route_handle: str
+    generation: int
     lease_id: str
     holder: str
     scope: str
     event_id: str
     expected_peer: UnixPeerCredentials
+    manager: RouteRuntimeManager
+    consumer_id: str
 
     def __post_init__(self) -> None:
         for field_name in (
@@ -65,6 +70,21 @@ class RouteMemfdBinding:
             value = getattr(self, field_name)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{field_name} must be a non-empty string")
+        if (
+            isinstance(self.generation, bool)
+            or not isinstance(self.generation, int)
+            or self.generation < 1
+        ):
+            raise ValueError("generation must be a positive integer")
+        if self.route_handle != route_handle_for_generation(
+            self.route_id,
+            self.generation,
+        ):
+            raise ValueError("route_handle must identify the supplied route generation")
+        if not isinstance(self.manager, RouteRuntimeManager):
+            raise TypeError("manager must be RouteRuntimeManager")
+        if not isinstance(self.consumer_id, str) or not self.consumer_id.strip():
+            raise ValueError("consumer_id must be a non-empty identifier")
         if not isinstance(self.expected_peer, UnixPeerCredentials):
             raise TypeError("expected_peer must be UnixPeerCredentials")
 
@@ -132,6 +152,7 @@ def validate_route_memfd_binding(
             )
     if lease.state != "active":
         raise RouteMemfdBindingError("route lease is not active")
+    _validate_active_generation(binding)
 
     acquired_at = _parse_utc_timestamp(lease.acquired_at)
     instant = now or datetime.now(UTC)
@@ -147,6 +168,36 @@ def validate_route_memfd_binding(
             "Unix peer credentials do not match the authorized process"
         )
     return peer
+
+
+def _validate_active_generation(binding: RouteMemfdBinding) -> None:
+    """Require the lease handle to identify the manager's active generation."""
+    try:
+        table = binding.manager.load_table(binding.route_id).payload
+    except Exception as exc:  # noqa: BLE001 - reject an unreadable generation authority
+        raise RouteMemfdBindingError(
+            "route generation table could not be loaded"
+        ) from exc
+
+    if table.get("active_generation") != binding.generation:
+        raise RouteMemfdBindingError("route generation is not active")
+    records = table.get("generations")
+    if not isinstance(records, list):
+        raise RouteMemfdBindingError("route generation table has no valid records")
+    matching = [
+        record
+        for record in records
+        if isinstance(record, dict)
+        and record.get("generation") == binding.generation
+    ]
+    if (
+        len(matching) != 1
+        or matching[0].get("state") != "active"
+        or matching[0].get("route_handle") != binding.route_handle
+    ):
+        raise RouteMemfdBindingError(
+            "route generation record does not match the active transfer binding"
+        )
 
 
 def _parse_utc_timestamp(value: str) -> datetime:
@@ -180,7 +231,40 @@ def recv_route_memfd_fds(
     lease: RouteLease,
     binding: RouteMemfdBinding,
     now: datetime | None = None,
-) -> MemfdFdDelivery:
-    """Validate route, lease and peer, then receive only the bound event."""
+) -> RouteGenerationMemfdConsumer:
+    """Receive FDs and retain an active-generation reference for their lifetime.
+
+    Validation happens before receipt. The manager then acquires the generation
+    reference after the kernel has delivered the descriptors; if drainage wins
+    that race, acquisition fails and every received descriptor is closed.
+    """
     validate_route_memfd_binding(sock, lease=lease, binding=binding, now=now)
-    return recv_memfd_fds(sock, expected_event_id=binding.event_id)
+    delivery = recv_memfd_fds(sock, expected_event_id=binding.event_id)
+    try:
+        consumer = RouteGenerationMemfdConsumer.acquire(
+            manager=binding.manager,
+            route_id=binding.route_id,
+            generation=binding.generation,
+            consumer_id=binding.consumer_id,
+            blocks=delivery.blocks,
+        )
+    except BaseException as primary_error:
+        try:
+            delivery.close()
+        except BaseException as cleanup_error:  # noqa: BLE001 - preserve acquisition failure
+            primary_error.add_note(
+                f"received descriptor cleanup also failed: {cleanup_error!r}"
+            )
+        raise
+
+    try:
+        delivery.close()
+    except BaseException as primary_error:
+        try:
+            consumer.close()
+        except BaseException as cleanup_error:  # noqa: BLE001 - preserve delivery cleanup failure
+            primary_error.add_note(
+                f"generation consumer rollback also failed: {cleanup_error!r}"
+            )
+        raise
+    return consumer
