@@ -204,7 +204,7 @@ def test_controlproxy_pump_refuses_to_replace_existing_ring_with_new_dimensions(
     desired["slot_size"] = larger_slot_size
     desired["max_frame_bytes"] = larger_slot_size
     desired_path.write_text(
-        json.dumps(desired, indent=2, sort_keys=True) + "\\n",
+        json.dumps(desired, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
 
