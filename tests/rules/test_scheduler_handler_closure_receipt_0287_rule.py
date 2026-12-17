@@ -29,7 +29,7 @@ def test_provider_closure_receipt_is_durable_and_cellular() -> None:
     assert "handler_execution_commit_request.v2" in client
     assert "encode_scheduler_handler_close_receipt" in client
     assert "decode_scheduler_handler_close_receipt" in component
-    assert "scheduler_handler_execution_commit.v2" in completion
+    assert 'SCHEMA = "missipy.scheduler.handler_execution_commit.v2"' in completion
     for statement in (
         "reçu typé",
         "digest du commit",
