@@ -119,6 +119,7 @@ class GitExchangeComponent(Component):
             scheduler=scheduler,
             lineage_resolver=self.server_plan_lineage_resolver,
             project_id=project_v2_id,
+            issue_reader=self._github_api_json,
         )
         refined_receiver = GitExchangeRefinedArtifactReceiver(
             repository=repository,
@@ -145,6 +146,7 @@ class GitExchangeComponent(Component):
         if self._cell_access is not None:
             raise RuntimeError("GitExchange cellular access is already bound")
         self._cell_access = cell_access
+        self.project_intake.bind_cell_access(cell_access)
 
     async def initialize(self) -> None:
         self._event_loop = asyncio.get_running_loop()

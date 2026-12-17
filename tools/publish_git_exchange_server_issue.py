@@ -475,6 +475,7 @@ def main(argv: list[str] | None = None) -> int:
         "request": {
             "initial_artifact_ref": initial.get("artifact_ref"),
             "initial_payload_digest": initial.get("payload_digest"),
+            "request_artifact_ref": advisory.get("request_artifact_ref"),
             "objective": advisory.get("concrete_objective"),
             "expected_result": advisory.get("expected_result"),
         },

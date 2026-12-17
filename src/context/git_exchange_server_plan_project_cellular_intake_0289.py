@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 from collections.abc import Awaitable, Callable, Mapping
+from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from context.git_exchange_artifact_watcher import (
@@ -18,6 +21,10 @@ from context.github_issue_project_lineage_0288 import (
     issue_ref,
     project_ref,
 )
+from context.context_revision_sql_authority_0287 import (
+    CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
+    ContextArtifactDescriptor,
+)
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from context.research_project_durable_snapshot_0287 import (
     ResearchProjectSnapshot,
@@ -29,6 +36,8 @@ from contracts.git_artifact_exchange import (
     validate_git_exchange_artifact,
     validate_git_exchange_artifact_v2,
 )
+
+SOURCE_ISSUE_SNAPSHOT_SCHEMA = "missipy.github.issue.source_snapshot.v1"
 
 
 class IssueRootResolver(Protocol):
@@ -49,6 +58,7 @@ class GitExchangeServerPlanProjectCellularIntake:
         scheduler: Any,
         lineage_resolver: IssueRootResolver,
         project_id: str | None = None,
+        issue_reader: Callable[[str], Mapping[str, Any]] | None = None,
         receiver: Callable[..., Awaitable[None]] | None = None,
     ) -> None:
         if not repository.strip():
@@ -61,11 +71,23 @@ class GitExchangeServerPlanProjectCellularIntake:
         self.project_id = project_id
         self.scheduler = scheduler
         self.lineage_resolver = lineage_resolver
+        self.issue_reader = issue_reader
+        self.cell_access: Any | None = None
         self.receiver = receiver or GitExchangeServerPlanArtifactReceiver(
             repository=repository,
             scheduler=scheduler,
         )
         self.last_persistence_receipt: object | None = None
+
+    def bind_cell_access(self, cell_access: Any) -> None:
+        """Reuse the owning GitExchange proxy for the existing CELL_MESSAGE/memfd path."""
+        if not callable(getattr(cell_access, "request_cell", None)):
+            raise TypeError("cell_access must expose request_cell()")
+        if not callable(getattr(getattr(cell_access, "data_blocks", None), "create", None)):
+            raise TypeError("cell_access must expose its existing data-block access")
+        if self.cell_access is not None:
+            raise RuntimeError("GitExchange intake cellular access is already bound")
+        self.cell_access = cell_access
 
     async def __call__(
         self,
@@ -248,15 +270,32 @@ class GitExchangeServerPlanProjectCellularIntake:
             )
         initial_ref = request.get("initial_artifact_ref")
         initial_digest = request.get("initial_payload_digest")
+        request_artifact_ref = request.get("request_artifact_ref")
         if (
             not isinstance(initial_ref, str)
             or not initial_ref
             or not isinstance(initial_digest, str)
             or len(initial_digest) != 64
+            or not isinstance(request_artifact_ref, str)
+            or not request_artifact_ref.startswith("github-request:")
         ):
             raise GitExchangeServerPlanCellularIntakeError(
-                "server_context initial artifact provenance is incomplete"
+                "server_context authoritative request provenance is incomplete"
             )
+        source_issue = await self._read_authoritative_source_issue(
+            source_number,
+            request_artifact_ref=request_artifact_ref,
+        )
+        source_issue_artifact = await self._persist_authoritative_source_issue(
+            source_issue,
+        )
+        orientation_payload["authoritative_source_issue"] = {
+            "artifact_ref": source_issue_artifact.artifact_ref,
+            "content_digest": source_issue_artifact.content_digest,
+            "content_schema_ref": source_issue_artifact.content_schema_ref,
+            "request_artifact_ref": request_artifact_ref,
+            "updated_at": source_issue["updated_at"],
+        }
         try:
             orientation_payload = validate_orientation(payload.get("orientation"))
         except (TypeError, ValueError) as exc:
@@ -322,6 +361,214 @@ class GitExchangeServerPlanProjectCellularIntake:
             result_issue_ref=lineage.result_issue_ref,
             source_revision=context.source_revision,
         )
+
+    async def _read_authoritative_source_issue(
+        self,
+        issue_number: int,
+        *,
+        request_artifact_ref: str,
+    ) -> dict[str, Any]:
+        """Read the exact human-authored Issue version bound by the first request."""
+        if self.issue_reader is None:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "authoritative GitHub Issue reader is not configured"
+            )
+        endpoint = f"repos/{self.repository}/issues/{issue_number}"
+        try:
+            raw = await asyncio.to_thread(self.issue_reader, endpoint)
+        except Exception as exc:
+            raise GitExchangeServerPlanCellularIntakeError(
+                f"authoritative source Issue read failed: {type(exc).__name__}"
+            ) from exc
+        if not isinstance(raw, Mapping):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "GitHub source Issue response must be an object"
+            )
+        if (
+            isinstance(raw.get("number"), bool)
+            or raw.get("number") != issue_number
+            or "pull_request" in raw
+        ):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "GitHub source response is not the expected Issue"
+            )
+        repository_url = raw.get("repository_url")
+        expected_repository_url = f"https://api.github.com/repos/{self.repository}"
+        if (
+            repository_url is not None
+            and str(repository_url).rstrip("/") != expected_repository_url
+        ):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "source Issue belongs to a different repository"
+            )
+        title_value = raw.get("title")
+        body_value = raw.get("body")
+        updated_value = raw.get("updated_at") or raw.get("created_at")
+        if (
+            not isinstance(title_value, str)
+            or not title_value.strip()
+            or not isinstance(body_value, str)
+            or not body_value.strip()
+            or not isinstance(updated_value, str)
+            or not updated_value.strip()
+        ):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "authoritative source Issue title, body or timestamp is missing"
+            )
+        title = title_value.strip()
+        body = body_value
+        updated_at = updated_value
+        revision_digest = hashlib.sha256(
+            (
+                self.repository
+                + str(issue_number)
+                + updated_at
+                + title
+                + body
+            ).encode("utf-8")
+        ).hexdigest()[:16]
+        expected_request_ref = (
+            f"github-request:{self.repository}:{issue_number}:{revision_digest}"
+        )
+        if request_artifact_ref != expected_request_ref:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "live source Issue no longer matches the original authoritative request"
+            )
+        labels_value = raw.get("labels", [])
+        if not isinstance(labels_value, list):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "GitHub source Issue labels must be an array"
+            )
+        labels: list[str] = []
+        for label in labels_value:
+            if not isinstance(label, Mapping) or not isinstance(label.get("name"), str):
+                raise GitExchangeServerPlanCellularIntakeError(
+                    "GitHub source Issue contains an invalid label"
+                )
+            labels.append(label["name"])
+        return {
+            "schema": SOURCE_ISSUE_SNAPSHOT_SCHEMA,
+            "repository": self.repository,
+            "issue_number": issue_number,
+            "issue_ref": issue_ref(self.repository, issue_number),
+            "request_artifact_ref": request_artifact_ref,
+            "title": title,
+            "body": body,
+            "html_url": raw.get("html_url")
+            or f"https://github.com/{self.repository}/issues/{issue_number}",
+            "state": raw.get("state"),
+            "created_at": raw.get("created_at"),
+            "updated_at": updated_at,
+            "labels": labels,
+        }
+
+    async def _persist_authoritative_source_issue(
+        self,
+        source_issue: Mapping[str, Any],
+    ) -> ContextArtifactDescriptor:
+        """Persist source Issue bytes in the existing CAS through PostgreSQL cell access."""
+        if self.cell_access is None:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "GitExchange CELL_MESSAGE/memfd access is not bound"
+            )
+        encoded = json.dumps(
+            dict(source_issue),
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        ).encode("utf-8")
+        digest_hex = hashlib.sha256(encoded).hexdigest()
+        digest = "sha256:" + digest_hex
+        artifact_identity = hashlib.sha256(
+            (
+                str(source_issue["repository"])
+                + "\\0"
+                + str(source_issue["issue_ref"])
+                + "\\0"
+                + digest
+            ).encode("utf-8")
+        ).hexdigest()[:32]
+        created_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+        descriptor = ContextArtifactDescriptor(
+            schema=CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
+            artifact_ref=f"artifact:github-source-issue-{artifact_identity}",
+            content_schema_ref=SOURCE_ISSUE_SNAPSHOT_SCHEMA,
+            content_digest=digest,
+            storage_ref="cas:sha256:" + digest_hex,
+            media_type="application/json",
+            byte_count=len(encoded),
+            created_at=created_at,
+            metadata={
+                "repository": source_issue["repository"],
+                "issue_ref": source_issue["issue_ref"],
+                "request_artifact_ref": source_issue["request_artifact_ref"],
+                "updated_at": source_issue["updated_at"],
+                "source": "github_rest_issue_read",
+                "copilot_content_is_authority": False,
+            },
+        )
+        data_blocks = self.cell_access.data_blocks
+        handle = data_blocks.create(
+            encoded,
+            content_schema=SOURCE_ISSUE_SNAPSHOT_SCHEMA,
+            zone="github-source-issue",
+        )
+        client = PostgreSqlCellClient(self.cell_access)
+        try:
+            await client.execute(
+                "context.artifact.put",
+                {
+                    **descriptor.to_mapping(),
+                    "input_handle_id": handle.handle_id,
+                },
+                data_handles=(handle,),
+            )
+        finally:
+            data_blocks.release(handle.handle_id)
+
+        descriptor_result = await client.execute(
+            "context.artifact.descriptor.get",
+            {"artifact_ref": descriptor.artifact_ref},
+        )
+        if descriptor_result.get("artifact") != descriptor.to_mapping():
+            raise GitExchangeServerPlanCellularIntakeError(
+                "authoritative source Issue descriptor readback mismatch"
+            )
+        content_result = await client.execute(
+            "context.artifact.get",
+            {"artifact_ref": descriptor.artifact_ref},
+        )
+        if content_result.get("artifact") != descriptor.to_mapping():
+            raise GitExchangeServerPlanCellularIntakeError(
+                "authoritative source Issue CAS readback descriptor mismatch"
+            )
+        raw_handle = content_result.get("artifact_data_handle")
+        if not isinstance(raw_handle, Mapping):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "authoritative source Issue CAS readback has no DataHandle"
+            )
+        handle_id = raw_handle.get("handle_id")
+        if not isinstance(handle_id, str) or not handle_id:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "authoritative source Issue CAS readback handle is invalid"
+            )
+        readback_digest = hashlib.sha256()
+        readback_bytes = 0
+        try:
+            for chunk in client.iter_artifact_chunks(handle_id):
+                readback_digest.update(chunk)
+                readback_bytes += len(chunk)
+        finally:
+            client.release_artifact(handle_id)
+        if (
+            "sha256:" + readback_digest.hexdigest() != descriptor.content_digest
+            or readback_bytes != descriptor.byte_count
+        ):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "authoritative source Issue CAS readback digest mismatch"
+            )
+        return descriptor
 
     async def _resolve_root(
         self,
