@@ -313,6 +313,17 @@ des références. Les primitives SCM_RIGHTS/SO_PEERCRED existent, mais leur
 raccordement à un endpoint/worker interprocessus et au cycle de génération
 des routes n'est pas achevé.
 
+**Validation Gentoo du 17 décembre 2026 :** après récupération du commit
+`1fa0291f`, `ruff check tests/rules/test_core_eventbus_memfd_boundary_rule.py`
+passe sans diagnostic et les cinq suites ciblées
+(`test_core_eventbus_memfd_boundary_rule.py`,
+`test_priority_queue_memfd.py`, `test_policy_engine.py`,
+`test_component_proxy.py`, `test_cell_message_memfd.py`) donnent
+`39 passed` en 0,27 s. Cette validation confirme le verrouillage process-local
+sur l'environnement Gentoo. Le contrôle `git diff --check` n'est pas inclus
+dans le résultat rapporté ; la validation du raccordement des routes reste
+séparée.
+
 **Portée de la clôture :** la séparation des responsabilités et le transport
 cellulaire memfd process-local sont verrouillés. Cela ne clôt pas à lui seul
 l'étape 05 entière : le raccord Scheduler/ControlProxy/RouteRuntimeManager,
