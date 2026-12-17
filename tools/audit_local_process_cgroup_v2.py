@@ -96,7 +96,6 @@ def _process_ids(path: Path) -> set[int]:
 def audit_cgroup_v2(
     *,
     proc_root: Path = Path("/proc"),
-    sys_root: Path = Path("/sys/fs/cgroup"),
     process_id: int | None = None,
 ) -> dict[str, Any]:
     """Inspect the Scheduler cgroup and its delegated parent without writing."""

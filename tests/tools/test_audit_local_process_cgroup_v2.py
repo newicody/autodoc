@@ -53,7 +53,6 @@ def test_cgroup_audit_reports_delegated_empty_parent(
     proc_root, cgroup_root = _fake_cgroup_tree(tmp_path)
     report = audit_cgroup_v2(
         proc_root=proc_root,
-        sys_root=cgroup_root,
         process_id=1234,
     )
 
@@ -83,7 +82,6 @@ def test_cgroup_audit_blocks_delegated_parent_with_internal_processes(
     )
     report = audit_cgroup_v2(
         proc_root=proc_root,
-        sys_root=cgroup_root,
         process_id=1234,
     )
 
@@ -103,7 +101,6 @@ def test_cgroup_audit_blocks_missing_io_controller(tmp_path: Path) -> None:
 
     report = audit_cgroup_v2(
         proc_root=proc_root,
-        sys_root=cgroup_root,
         process_id=1234,
     )
 
