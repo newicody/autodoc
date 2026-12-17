@@ -3552,11 +3552,12 @@ SCM_RIGHTS au cycle de vie génération-aware, sans modifier le transport bas
 niveau ni copier les octets :
 
 - `RouteMemfdBinding` porte la génération attendue, le `RouteRuntimeManager`
-  et l'identité du consommateur. Le handle doit être exactement
-  `<route_id>@gN`.
+  et l'identité unique du consommateur (une référence active par identifiant).
+  Le handle doit être exactement `<route_id>@gN`.
 - `validate_route_memfd_binding()` vérifie, en plus du lease actif, de son
   identité, de son TTL et du pair `SO_PEERCRED`, que la table du manager désigne
-  encore cette génération et ce handle comme actifs.
+  encore cette génération et ce handle comme actifs et que son `task_id`
+  correspond à celui du lease.
 - `recv_route_memfd_fds()` reçoit les descripteurs, acquiert ensuite
   `RouteGenerationMemfdConsumer` sous le verrou de génération, puis ferme la
   livraison temporaire. Le consommateur retourné conserve ses propres
@@ -3566,9 +3567,9 @@ niveau ni copier les octets :
   reçu n'est retourné à l'appelant. Une génération ne peut pas être fermée tant
   que sa référence de consommateur subsiste.
 
-Les tests ciblés ajoutés couvrent l'identité de génération, le refus d'une
-génération en drainage, l'état/TTL du lease, le pair Unix, le maintien d'une
-référence pendant le drainage et la fermeture des FD lorsque le drainage gagne
+Les tests ciblés ajoutés couvrent l'identité de génération et de tâche, le
+refus d'une génération en drainage, l'état/TTL du lease, le pair Unix, le
+maintien d'une référence pendant le drainage et la fermeture des FD lorsque le drainage gagne
 la course. Cette intégration concerne le wrapper route-bound ; le transport
 générique `recv_memfd_fds()` continue de retourner son `MemfdFdDelivery`.
 La règle `tests/rules/test_route_memfd_generation_binding_rule.py` verrouille
