@@ -27,3 +27,9 @@ AUTODOC_EXCHANGE_PROJECT_V2_STATUS_FIELD_ID="PVTSSF_lAHOA3ouXM4BdJZrzhXtB6Q"
 # Optional explicit Cell Lens journal paths; defaults are below AUTODOC_ROOT.
 # AUTODOC_CELL_LENS_JOURNAL_PATH="/home/eric/projet/git/autodoc/.var/state/cell-lens/cells.jsonl"
 # AUTODOC_CELL_LENS_TRANSPORT_JOURNAL_PATH="/home/eric/projet/git/autodoc/.var/state/cell-lens/cell-transport.jsonl"
+
+# Dedicated cgroup v2 sibling of OpenRC's own openrc.autodoc group.
+# The root-owned init script prepares it and places the Scheduler before
+# dropping privileges. No absolute resource quota is configured here.
+AUTODOC_CGROUP_PATH="/missipy.autodoc"
+AUTODOC_CGROUP_MOUNT_POINT="/sys/fs/cgroup"
