@@ -51,6 +51,7 @@ from context.native_love_laboratory_collaboration_scheduler_binding_0287 import 
     submit_native_love_collaboration_visit,
 )
 from context.native_love_laboratory_second_specialist_0287 import (
+    NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF,
     InMemoryCollaborativeLoveLaboratoryInputResolver,
     NativeLoveCollaborationError,
     build_native_love_collaborative_provider,
@@ -373,6 +374,17 @@ async def dispatch_first_love_visit_from_github_research(
     receipt_mapping = receipt.to_mapping()
     execution = receipt_mapping.get("execution")
     execution = execution if isinstance(execution, Mapping) else {}
+    if (
+        execution.get("provider_ref") != NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF
+        or execution.get("execution_boundary") != "in_process"
+    ):
+        return _invalid(
+            "first-provider-mismatch",
+            ("laboratory receipt does not prove the selected native provider",),
+            surface=surface,
+            handler_action=handler_action,
+            scheduler_receipt=receipt_mapping,
+        )
     if execution.get("specialist_stage") != "first_analysis":
         return _invalid(
             "first-analysis-invalid",

@@ -36,6 +36,7 @@ from context.native_love_laboratory_collaboration_scheduler_binding_0287 import 
     submit_native_love_collaboration_visit,
 )
 from context.native_love_laboratory_second_specialist_0287 import (
+    NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF,
     NativeLoveCollaborationPreparation,
     prepare_second_specialist_collaboration,
 )
@@ -206,6 +207,17 @@ async def dispatch_second_love_visit_from_first_analysis(
     receipt_mapping = receipt.to_mapping()
     execution = receipt_mapping.get("execution")
     execution = execution if isinstance(execution, Mapping) else {}
+    if (
+        execution.get("provider_ref") != NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF
+        or execution.get("execution_boundary") != "in_process"
+    ):
+        return _invalid(
+            "second-provider-mismatch",
+            ("laboratory receipt does not prove the selected native provider",),
+            first_dispatch=first_dispatch,
+            preparation=preparation,
+            scheduler_receipt=receipt_mapping,
+        )
     if execution.get("specialist_stage") != "second_analysis":
         return _invalid(
             "second-analysis-invalid",
@@ -301,6 +313,13 @@ def _first_visit_result_from_receipt(
     receipt: Mapping[str, Any],
 ) -> LaboratoryVisitResult:
     execution = _mapping(receipt.get("execution"))
+    if (
+        execution.get("provider_ref") != NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF
+        or execution.get("execution_boundary") != "in_process"
+    ):
+        raise GitHubResearchLoveSecondVisitDispatchError(
+            "first visit receipt does not prove the expected native provider"
+        )
     if execution.get("specialist_stage") != "first_analysis":
         raise GitHubResearchLoveSecondVisitDispatchError(
             "first receipt does not contain a first-specialist analysis"

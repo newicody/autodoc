@@ -49,6 +49,9 @@ from context.love_imported_actions_runtime_contract_0287 import (
     ImportedActionsRuntimePorts,
 )
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from context.native_love_laboratory_second_specialist_0287 import (
+    NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF,
+)
 from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_handler_contract import (
     HandlerExecutionPolicy,
@@ -64,6 +67,7 @@ from kernel.scheduler_handler_instance_lifecycle import (
 from kernel.scheduler_task_graph import SchedulerTaskGraph
 from kernel.scheduler_task_model import (
     SchedulerTask,
+    SchedulerExecutionBoundary,
     SchedulerTaskDependency,
     SchedulerTaskDependencyKind,
 )
@@ -383,6 +387,8 @@ class GitHubResearchLoveExecuteFirstSpecialistHandler(
         retry_policy_ref="retry-policy:github-love-first-specialist-v1",
         resource_profile_ref="resource-profile:love-specialist-analysis-v1",
         laboratory_compatibility=("laboratory-kind:love-studies",),
+        provider_ref=NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF,
+        execution_boundary=SchedulerExecutionBoundary.IN_PROCESS,
     )
     INFORMATION = HandlerInformation(
         title="Exécution du premier spécialiste amour",
@@ -441,6 +447,8 @@ class GitHubResearchLoveExecuteSecondSpecialistHandler(
         retry_policy_ref="retry-policy:github-love-second-specialist-v1",
         resource_profile_ref="resource-profile:love-specialist-analysis-v1",
         laboratory_compatibility=("laboratory-kind:love-studies",),
+        provider_ref=NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF,
+        execution_boundary=SchedulerExecutionBoundary.IN_PROCESS,
     )
     INFORMATION = HandlerInformation(
         title="Exécution du second spécialiste amour",

@@ -21,7 +21,7 @@ import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
-from typing import Any, Protocol, runtime_checkable
+from typing import Any, ClassVar, Protocol, runtime_checkable
 
 from context.deterministic_fake_laboratory_provider_0273 import (
     LaboratoryProvider,
@@ -64,6 +64,8 @@ from context.native_love_laboratory_first_specialist_0287 import (
     build_native_love_laboratory_descriptor,
     build_native_love_laboratory_provider,
 )
+from kernel.scheduler_task_model import SchedulerExecutionBoundary
+
 from context.scheduler_owned_runtime_registry_0257 import (
     SchedulerOwnedRuntimeComponentRegistration,
     SchedulerOwnedRuntimeRegistry,
@@ -90,6 +92,9 @@ from context.specialist_multitask_model_0287 import (
 NATIVE_LOVE_COLLABORATION_VERSION = "0287.r7.r11"
 NATIVE_LOVE_COLLABORATIVE_PROVIDER_SCHEMA = (
     "missipy.laboratory.provider.love_native_collaborative.v1"
+)
+NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF = (
+    "provider:love-native-collaborative-v1"
 )
 NATIVE_LOVE_COLLABORATIVE_EXECUTION_SCHEMA = (
     "missipy.laboratory.execution.love_native_collaborative.v1"
@@ -362,6 +367,9 @@ class NativeLoveCollaborativeExecutionRecord:
     specialist_stage: str
     result_valid: bool
     validation_issues: tuple[str, ...] = ()
+    execution_boundary: SchedulerExecutionBoundary = (
+        SchedulerExecutionBoundary.IN_PROCESS
+    )
     real_specialist_executed: bool = True
     content_dependent_result: bool = True
     scheduler_path_required: bool = True
@@ -375,8 +383,12 @@ class NativeLoveCollaborativeExecutionRecord:
             raise NativeLoveCollaborationError(
                 "unsupported collaborative execution schema"
             )
-        if self.provider_ref != LOVE_STUDIES_LABORATORY_REF:
+        if self.provider_ref != NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF:
             raise NativeLoveCollaborationError("unexpected provider_ref")
+        if self.execution_boundary is not SchedulerExecutionBoundary.IN_PROCESS:
+            raise NativeLoveCollaborationError(
+                "collaborative provider must be in_process"
+            )
         if self.task.task_ref != self.request.objective_ref:
             raise NativeLoveCollaborationError("task and visit mismatch")
         if self.result.visit_ref != self.request.visit_ref:
@@ -411,6 +423,7 @@ class NativeLoveCollaborativeExecutionRecord:
         return {
             "schema": self.schema,
             "provider_ref": self.provider_ref,
+            "execution_boundary": self.execution_boundary.value,
             "request": self.request.to_mapping(),
             "task": self.task.to_mapping(),
             "study_ref": self.study_ref,
@@ -431,6 +444,11 @@ class NativeLoveCollaborativeExecutionRecord:
 @dataclass(frozen=True, slots=True)
 class NativeLoveCollaborativeLaboratoryProvider:
     """Provider executing both specialists without owning their sequence."""
+
+    PROVIDER_REF: ClassVar[str] = NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF
+    EXECUTION_BOUNDARY: ClassVar[SchedulerExecutionBoundary] = (
+        SchedulerExecutionBoundary.IN_PROCESS
+    )
 
     descriptor: LaboratoryDescriptor
     resolver: CollaborativeLoveLaboratoryInputResolver
@@ -633,7 +651,7 @@ def execute_native_love_collaborative_visit(
     )
     return NativeLoveCollaborativeExecutionRecord(
         schema=NATIVE_LOVE_COLLABORATIVE_EXECUTION_SCHEMA,
-        provider_ref=provider.descriptor.laboratory_ref,
+        provider_ref=provider.PROVIDER_REF,
         request=request,
         task=task,
         study_ref=study.study_ref,
@@ -641,6 +659,7 @@ def execute_native_love_collaborative_visit(
         specialist_stage=stage,
         result_valid=not issues,
         validation_issues=issues,
+        execution_boundary=provider.EXECUTION_BOUNDARY,
     )
 
 
@@ -1803,6 +1822,7 @@ __all__ = (
     "NATIVE_LOVE_COLLABORATIVE_COMPONENT_ID",
     "NATIVE_LOVE_COLLABORATIVE_EXECUTION_SCHEMA",
     "NATIVE_LOVE_COLLABORATIVE_PROVIDER_SCHEMA",
+    "NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF",
     "NATIVE_LOVE_COLLABORATIVE_SOURCE_PATHS",
     "CollaborativeLoveLaboratoryInputResolver",
     "InMemoryCollaborativeLoveLaboratoryInputResolver",

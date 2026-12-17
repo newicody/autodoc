@@ -21,7 +21,7 @@ import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from types import MappingProxyType
-from typing import Any, Protocol, runtime_checkable
+from typing import Any, ClassVar, Protocol, runtime_checkable
 
 from context.deterministic_fake_laboratory_provider_0273 import (
     LaboratoryProvider,
@@ -51,6 +51,8 @@ from context.love_study_contracts_0287 import (
     LoveStudyRequest,
     build_love_study_laboratory_descriptor,
 )
+from kernel.scheduler_task_model import SchedulerExecutionBoundary
+
 from context.scheduler_owned_runtime_registry_0257 import (
     SchedulerOwnedRuntimeComponentRegistration,
     SchedulerOwnedRuntimeRegistry,
@@ -71,6 +73,7 @@ NATIVE_LOVE_LABORATORY_VERSION = "0287.r7.r10"
 NATIVE_LOVE_LABORATORY_PROVIDER_SCHEMA = (
     "missipy.laboratory.provider.love_native.v1"
 )
+NATIVE_LOVE_LABORATORY_PROVIDER_REF = "provider:love-native-first-specialist-v1"
 NATIVE_LOVE_LABORATORY_EXECUTION_SCHEMA = (
     "missipy.laboratory.execution.love_native.v1"
 )
@@ -265,6 +268,9 @@ class NativeLoveLaboratoryExecutionRecord:
     result: LaboratoryVisitResult
     result_valid: bool
     validation_issues: tuple[str, ...] = ()
+    execution_boundary: SchedulerExecutionBoundary = (
+        SchedulerExecutionBoundary.IN_PROCESS
+    )
     specialist_backend_kind: str = "stdlib_lexical_v1"
     real_specialist_executed: bool = True
     content_dependent_result: bool = True
@@ -279,8 +285,10 @@ class NativeLoveLaboratoryExecutionRecord:
     def __post_init__(self) -> None:
         if self.schema != NATIVE_LOVE_LABORATORY_EXECUTION_SCHEMA:
             raise NativeLoveLaboratoryError("unsupported native execution schema")
-        if self.provider_ref != LOVE_STUDIES_LABORATORY_REF:
+        if self.provider_ref != NATIVE_LOVE_LABORATORY_PROVIDER_REF:
             raise NativeLoveLaboratoryError("unexpected native provider_ref")
+        if self.execution_boundary is not SchedulerExecutionBoundary.IN_PROCESS:
+            raise NativeLoveLaboratoryError("native first provider must be in_process")
         if self.registration_component_id != NATIVE_LOVE_LABORATORY_COMPONENT_ID:
             raise NativeLoveLaboratoryError("unexpected registration component")
         if self.task.task_ref != self.request.objective_ref:
@@ -310,6 +318,7 @@ class NativeLoveLaboratoryExecutionRecord:
         return {
             "schema": self.schema,
             "provider_ref": self.provider_ref,
+            "execution_boundary": self.execution_boundary.value,
             "registration_component_id": self.registration_component_id,
             "request": self.request.to_mapping(),
             "task": self.task.to_mapping(),
@@ -336,6 +345,11 @@ class NativeLoveLaboratoryExecutionRecord:
 @dataclass(frozen=True, slots=True)
 class NativeLoveLaboratoryProvider:
     """Native in-process provider executing the first specialist."""
+
+    PROVIDER_REF: ClassVar[str] = NATIVE_LOVE_LABORATORY_PROVIDER_REF
+    EXECUTION_BOUNDARY: ClassVar[SchedulerExecutionBoundary] = (
+        SchedulerExecutionBoundary.IN_PROCESS
+    )
 
     descriptor: LaboratoryDescriptor
     resolver: LoveLaboratoryInputResolver
@@ -509,7 +523,7 @@ def execute_native_love_laboratory_visit(
     study = provider.resolver.resolve_study(request)
     return NativeLoveLaboratoryExecutionRecord(
         schema=NATIVE_LOVE_LABORATORY_EXECUTION_SCHEMA,
-        provider_ref=provider.descriptor.laboratory_ref,
+        provider_ref=provider.PROVIDER_REF,
         registration_component_id=NATIVE_LOVE_LABORATORY_COMPONENT_ID,
         request=request,
         task=task,
@@ -517,6 +531,7 @@ def execute_native_love_laboratory_visit(
         result=result,
         result_valid=not issues,
         validation_issues=issues,
+        execution_boundary=provider.EXECUTION_BOUNDARY,
     )
 
 
@@ -973,6 +988,7 @@ __all__ = (
     "NATIVE_LOVE_LABORATORY_COMPONENT_ID",
     "NATIVE_LOVE_LABORATORY_EXECUTION_SCHEMA",
     "NATIVE_LOVE_LABORATORY_PROVIDER_SCHEMA",
+    "NATIVE_LOVE_LABORATORY_PROVIDER_REF",
     "NATIVE_LOVE_LABORATORY_SOURCE_PATHS",
     "NATIVE_LOVE_LABORATORY_VERSION",
     "InMemoryLoveLaboratoryInputResolver",
