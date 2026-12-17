@@ -55,6 +55,7 @@ class GitExchangeComponent(Component):
         interval_seconds: float = 30.0,
         project_v2_id: str | None = None,
         project_v2_status_field_id: str | None = None,
+        base_revision_ref: str | None = None,
     ) -> None:
         if not callable(getattr(scheduler, "emit", None)):
             raise TypeError("scheduler must expose emit(Event)")
@@ -120,6 +121,7 @@ class GitExchangeComponent(Component):
             lineage_resolver=self.server_plan_lineage_resolver,
             project_id=project_v2_id,
             issue_reader=self._github_api_json,
+            base_revision_ref=base_revision_ref,
         )
         refined_receiver = GitExchangeRefinedArtifactReceiver(
             repository=repository,

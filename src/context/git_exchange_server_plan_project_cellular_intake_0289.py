@@ -455,7 +455,7 @@ class GitExchangeServerPlanProjectCellularIntake:
                 "authoritative source Issue body is empty"
             )
         matches = tuple(
-            re.finditer(r"(?m)^###\\s+(.+?)\\s*$", body)
+            re.finditer(r"(?m)^###\s+(.+?)\s*$", body)
         )
         if not matches:
             raise GitExchangeServerPlanCellularIntakeError(
@@ -482,7 +482,7 @@ class GitExchangeServerPlanProjectCellularIntake:
             for line in parameters.splitlines()
             if line.strip()
             and re.fullmatch(
-                r"(?:contraintes|hypothèses|éléments à exclure|format attendu)\\s*:",
+                r"(?:contraintes|hypothèses|éléments à exclure|format attendu)\s*:",
                 line.strip(),
                 flags=re.IGNORECASE,
             ) is None

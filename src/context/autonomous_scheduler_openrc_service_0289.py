@@ -68,6 +68,7 @@ def build_autonomous_scheduler(
     git_exchange_interval_seconds: float = 30.0,
     git_exchange_project_v2_id: str | None = None,
     git_exchange_project_v2_status_field_id: str | None = None,
+    git_exchange_base_revision_ref: str | None = None,
 ) -> Scheduler:
     """Build the canonical core and register explicitly enabled backend components."""
     event_bus = EventBus()
@@ -104,6 +105,13 @@ def build_autonomous_scheduler(
         raise ValueError(
             "Git Exchange requires the PostgreSQL authority component for durable orientation intake"
         )
+    if git_exchange_repository is not None and (
+        not isinstance(git_exchange_base_revision_ref, str)
+        or not git_exchange_base_revision_ref.startswith("context-revision:")
+    ):
+        raise ValueError(
+            "Git Exchange requires the configured accepted Love base_revision_ref"
+        )
     if git_exchange_repository is not None and git_exchange_branch is not None:
         from context.git_exchange_component_0289 import GitExchangeComponent
         from context.local_process_component_0289 import LocalProcessComponent
@@ -115,6 +123,7 @@ def build_autonomous_scheduler(
             interval_seconds=git_exchange_interval_seconds,
             project_v2_id=git_exchange_project_v2_id,
             project_v2_status_field_id=git_exchange_project_v2_status_field_id,
+            base_revision_ref=git_exchange_base_revision_ref,
         ))
         components.append(LocalProcessComponent(repository=git_exchange_repository))
     for component in components:

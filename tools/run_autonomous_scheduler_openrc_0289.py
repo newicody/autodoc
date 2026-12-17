@@ -94,6 +94,7 @@ async def _run(args: argparse.Namespace) -> int:
         git_exchange_interval_seconds=scan_interval,
         git_exchange_project_v2_id=project_v2_id,
         git_exchange_project_v2_status_field_id=status_field_id,
+        git_exchange_base_revision_ref=settings.base_revision_ref,
     )
     stop_event = asyncio.Event()
     _install_signal_handlers(stop_event)

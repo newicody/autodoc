@@ -167,7 +167,7 @@ class LoveStudyRequest:
         object.__setattr__(
             self,
             "constraints",
-            _normalize_texts("constraints", self.constraints),
+            _normalize_texts("constraints", self.constraints, allow_empty=True),
         )
         object.__setattr__(
             self,

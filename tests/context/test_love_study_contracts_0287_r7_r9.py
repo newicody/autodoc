@@ -264,3 +264,22 @@ def test_synthesized_study_result_requires_liaison_and_final_artifact() -> None:
             relational_dynamics_analysis_ref="love-analysis:relational-42",
             unresolved_points=(),
         )
+
+
+
+def test_love_study_request_allows_absent_optional_constraints() -> None:
+    request = _request()
+    optional = LoveStudyRequest(
+        schema=request.schema,
+        study_ref=request.study_ref,
+        source_issue_ref=request.source_issue_ref,
+        objective=request.objective,
+        subject_text=request.subject_text,
+        constraints=(),
+        success_criteria=request.success_criteria,
+        context_refs=request.context_refs,
+        evidence_refs=request.evidence_refs,
+    )
+
+    assert optional.constraints == ()
+    assert LoveStudyRequest.from_mapping(optional.to_mapping()) == optional
