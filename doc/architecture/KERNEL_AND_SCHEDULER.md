@@ -12,50 +12,99 @@ admission, autorisation, communication, routage et transfert des données.
 Un composant métier peut dépendre du Core sans appartenir lui-même à ce
 groupe.
 
-| Élément | Rôle dans le Core | Dépendance memfd |
+| Élément | Rôle dans le Core | Frontière EventBus / memfd |
 |---|---|---|
-| `Scheduler` | Autorité d'admission, d'orchestration et de dispatch | Transporte les blocs admis dans la file et jusqu'au dispatch |
-| `PolicyEngine` | Décision d'autorisation avant admission | Aucune dépendance directe au descripteur ; autorise le chemin |
-| `EventBus` | Transport canonique des commandes, messages, requêtes/réponses et références | Le contrôle reste utilisable sans memfd ; les corps de données associés en dépendent |
-| `PriorityQueue` | Conservation de l'événement et de ses références/blocs pendant l'attente | Conserve les références FD admises |
-| `Dispatcher` | Remise de l'événement et de ses blocs à l'EventBus | Transmet les blocs admis |
-| `ComponentProxyBase` | Contrat commun des proxies : inbox, émission, réception et cycle de vie | Point commun d'encodage/acquisition memfd |
-| `ComponentProxy` | Adaptateur runtime concret d'un composant vers le contrat commun | Décode les corps cellulaires memfd reçus |
-| `ControlProxy` | Contrôle et coordination des routes autorisées | Dépend du chemin de route, sans devenir autorité de politique |
-| `RouteProxy` | Plan de données et transport sur les routes | Dépend des mécanismes de blocs et de transport |
+| `Scheduler` | Autorité unique d'admission, d'orchestration et de dispatch | Compose les mécanismes. `emit()` suit PolicyEngine → PriorityQueue → Dispatcher ; les requêtes de service `request_cell()` utilisent l'admission PolicyEngine puis la publication EventBus directe. |
+| `PolicyEngine` | Décision pure d'autorisation avant admission | Aucune dépendance à EventBus ou memfd ; ne reçoit pas de messages et ne manipule aucun FD. |
+| `EventBus` | Transport cellulaire local canonique et surface d'observation | Distribue les messages et références ; duplique les FD lorsqu'ils sont fournis. Le chemin proxy des messages métier utilise l'enveloppe JSON memfd ; les notifications d'observation compactes vers un observateur peuvent rester sans FD. |
+| `PriorityQueue` | File de priorité interne au Scheduler | Aucune dépendance à EventBus ; conserve les FD memfd admis jusqu'à `get_with_data()`. |
+| `Dispatcher` | Mécanisme interne de publication et de remise aux handlers | N'est pas un destinataire cellulaire ; publie via l'EventBus et transmet les blocs admis. |
+| `ComponentProxyBase` | Contrat commun des proxies : inbox, émission, réception et cycle de vie | Relie les composants à l'EventBus et encode/décode les enveloppes JSON memfd. |
+| `ComponentProxy` | Adaptateur runtime concret d'un composant vers le contrat commun | Reçoit les messages cellulaires et conserve les blocs reçus selon leur propriété. |
+| `ControlProxy` | Contrôle et coordination des routes autorisées | Responsabilité de route ; ne remplace ni le Scheduler ni le PolicyEngine. |
+| `RouteProxy` | Plan de données et transport sur les routes | Utilise les mécanismes de blocs et de transport selon la route autorisée. |
 
 Les primitives `MemfdDataBlock`, `CellMessageMemfdConsumer` et le contrat
 `DataHandle` appartiennent à l'infrastructure du Core ; elles ne sont pas,
-à elles seules, des composants autonomes. De même, `PriorityQueue` et
-`Dispatcher` sont des mécanismes du noyau, pas des composants métier.
+à elles seules, des composants autonomes. De même, `PriorityQueue`,
+`Dispatcher`, `Registry` et `PolicyEngine` sont des mécanismes internes,
+pas des cellules métier et pas des destinataires EventBus.
+
+### Décision verrouillée — indépendance et frontières cellulaires
+
+Le mot « indépendant » décrit la capacité à assurer sa responsabilité propre ;
+il ne signifie pas automatiquement « exclu de l'EventBus ». La séparation
+suivante est normative :
+
+- **PolicyEngine** reste pur et indépendant d'EventBus et de memfd. Il évalue
+  l'événement et ses métadonnées (source, destination, priorité, type et
+  modèle d'inférence) avant admission. Il ne s'abonne pas, ne reçoit aucun
+  message et ne lit ni ne conserve de descripteur.
+- **PriorityQueue** reste une primitive interne, sans inbox ni dépendance à
+  EventBus. Elle accepte les événements sans pièce jointe et conserve, lorsque
+  l'admission en transporte, les références FD memfd jusqu'à leur remise au
+  Dispatcher par `get_with_data()`. Elle est donc découplée du bus, mais pas
+  du transfert local des blocs.
+- **Dispatcher** reste un mécanisme interne, pas une cellule. Il connaît
+  l'EventBus canonique parce qu'il lui remet les événements ; il ne possède
+  aucune inbox cellulaire et ne prend aucune décision d'autorisation.
+- **Scheduler** compose ces mécanismes et demeure l'autorité unique. Il ne
+  délègue ni l'admission ni l'orchestration à EventBus.
+- **OpenRC, les mécanismes cgroups v2 et les processus/services externes**
+  restent à leur frontière système. Ils ne deviennent pas des destinataires
+  cellulaires. Un adaptateur MissiPy peut en revanche exposer leur capacité
+  par le proxy et les contrats cellulaires.
+- **VisPy** reste hors du transport : il lit les journaux/projections Cell Lens.
+  Le bridge Cell Lens est un observateur passif EventBus ; il n'est pas une
+  cellule destinataire et ne consomme aucun FD métier.
+
+Les composants autonomes ne sont pas exclus pour autant :
+
+- **KernelTelemetry** continue d'observer eBPF et de retenir ses événements
+  localement sans publication spontanée ; il expose des sélections sur demande.
+- **LinuxHardwareCollector** continue ses mesures et sa rétention locale sans
+  demande cellulaire ; les snapshots et historiques sont consultables sur
+  demande.
+- **LocalProcessComponent** possède le cycle de vie de ses sous-processus,
+  les timeouts, l'annulation et le nettoyage. Son interface de demande reste
+  cellulaire ; l'exécution et le nettoyage du groupe de processus ne sont pas
+  pilotés par EventBus. Ses appelants autorisés peuvent être multiples, tandis
+  que son parent hiérarchique unique fixe son placement et son enveloppe de
+  ressources partagée.
+- **Les services PostgreSQL, Qdrant et les backends d'inférence** continuent
+  d'être des services/processus ou bibliothèques possédés à leur frontière.
+  Leurs adaptateurs MissiPy ne sont pas exclus de la communication cellulaire
+  lorsqu'une interface de composant est requise.
+
+### Dépendance fonctionnelle à memfd
+
+Il faut distinguer le contrat du transport générique et le chemin normal des
+composants. `EventBus.publish()` sait aussi publier des événements sans
+pièce jointe ; les notifications compactes `CellState` adressées à un
+observateur, notamment celles du Scheduler vers Cell Lens, ne transportent
+aucun corps métier ni FD. En revanche, les messages métier `CELL_MESSAGE`
+émis par `ComponentProxyBase` utilisent l'enveloppe JSON scellée en memfd ;
+les blocs métier volumineux sont des memfd séparés référencés par
+`DataHandle`. Cette exception d'observation ne constitue pas un second
+chemin de communication entre composants.
+
+L'indisponibilité memfd doit empêcher l'admission des opérations métier qui
+exigent l'enveloppe ou les blocs memfd. Il ne faut ni faire basculer
+silencieusement les données métier dans `Event.payload`, ni déclarer
+indisponible une collecte locale autonome qui n'a pas besoin de transférer
+de bloc à cet instant. L'état opérationnel doit distinguer disponibilité du
+composant, disponibilité du transport cellulaire et disponibilité de la
+capacité memfd requise par l'opération.
+
+Le périmètre Core reste la fondation commune. Les composants métier déclarent
+les capacités de transport dont leurs opérations ont besoin ; ils ne sont
+pas tous arrêtés du seul fait qu'une capacité memfd est indisponible.
 
 **Statut des proxies de route :** ControlProxy et RouteProxy sont identifiés
 comme responsabilités/modules du Core dans l'architecture. Leur présence
 dans le dépôt ne suffit toutefois pas à prouver qu'ils sont déjà instanciés
 et enregistrés comme composants autonomes auprès du Scheduler. Leur
 composition et leur cycle de vie restent à raccorder et à vérifier.
-
-### Dépendance fonctionnelle à memfd
-
-L'EventBus conserve son rôle de canal de contrôle même si memfd est
-indisponible : une commande ou une notification sans corps de données peut
-toujours circuler. En revanche, tout composant dont le contrat d'échange
-nécessite un corps de données métier ne peut plus accomplir cet échange si
-le transport memfd est désactivé. Il ne faut donc pas confondre
-« joignable pour le contrôle » et « opérationnel pour les échanges de données ».
-
-La disponibilité memfd est une capacité requise du Core pour le chemin de
-données unifié. Si elle manque, le Scheduler doit pouvoir signaler une
-capacité dégradée et empêcher l'admission des opérations qui en dépendent ;
-il ne doit ni prétendre que le composant est pleinement opérationnel, ni
-faire basculer silencieusement le corps métier dans `Event.payload`.
-
-Le périmètre Core est donc la fondation commune. Les composants métier
-restent hors du groupe, mais déclarent leurs dépendances au Core et aux
-capacités de transport qu'ils utilisent. Cette classification ne signifie
-pas que chaque composant métier doit être arrêté dès qu'une capacité memfd
-est indisponible : seules les opérations et fonctions qui exigent ces blocs
-doivent être déclarées indisponibles, selon leur contrat.
 
 
 Pour le parcours GitHub Projects, le cadrage Copilot initial (proposition de représentation scientifique, réponse de cohérence du serveur, reformulation Copilot) est consultatif et limité à un seul échange. Il ne crée pas une admission. Le dispatch d'exécution est déclenché séparément par la transition opérateur vers `En cours`. Une amélioration proposée après consultation des résultats Git constitue un nouveau cycle lié à la recherche d'origine et repasse par l'admission normale.
@@ -64,7 +113,7 @@ EventBus transporte les messages cellulaires ciblés ou diffusés et expose les 
 
 ## Entrées/sorties de données et communication locale
 
-À l'intérieur d'un Scheduler, les échanges de contrôle réutilisent les interfaces typées et les requêtes/réponses corrélées du noyau ; les appels directs restent privilégiés lorsque les éléments partagent le même processus. EventBus transporte les messages cellulaires ciblés ou diffusés ainsi que les observations ; il ne décide ni de l'admission ni des priorités. Les gros volumes peuvent être portés par des blocs Linux `memfd` scellés, référencés par des `DataHandle` compacts sur le canal de contrôle. Le message permet de corréler source, destination, identifiant du bloc et taille lorsque ces champs sont publiés. Les duplicatas de FD et leur bail de génération sont actuellement locaux au processus ; le transfert de FD entre processus n'est pas implémenté. Le transport mmap historique sous `/dev/shm` est une autre brique de route, encore distincte et partiellement raccordée. Aucun TCP/IP, UDP ou socket réseau n'est introduit dans cette communication interne. Le transfert de descripteur entre processus ne sera ajouté que si la composition réelle l'exige ; il ne constitue pas un protocole interne général.
+À l'intérieur d'un Scheduler, les mécanismes internes réutilisent les interfaces typées et les requêtes/réponses corrélées existantes. `PolicyEngine` reste indépendant du transport ; `PriorityQueue` garde les références memfd admises sans dépendre d'EventBus ; `Dispatcher` remet les événements et leurs blocs à l'EventBus canonique. Les messages métier émis par les proxies utilisent une enveloppe JSON memfd ; les notifications d'observation compactes destinées à un observateur peuvent être publiées directement sans pièce jointe. Les gros volumes restent des blocs Linux `memfd` scellés, référencés par des `DataHandle` compacts. Le transfert local du descripteur est implémenté ; le transfert interprocessus dispose des primitives `SCM_RIGHTS` et `SO_PEERCRED`, mais leur raccordement à un endpoint/worker et au cycle de vie des générations de routes n'est pas achevé. Le transport mmap historique sous `/dev/shm` est une brique de route distincte et partiellement raccordée. Aucun TCP/IP, UDP ou socket réseau général n'est introduit dans cette communication interne.
 
 La création, l'attachement/montage, le détachement/démontage, la fermeture/libération et le contrôle des accès (« vannes ») sont confiés à des modules dédiés. Le Scheduler conserve l'autorité d'orchestration sans gérer lui-même ce cycle de vie. Aucun canal gRPC général n'est retenu dans ce périmètre ; les autres interfaces spécialisées ne sont pas à intégrer pour le moment. Cette orientation est une cible d'architecture et ne prouve pas que le transport est déjà implémenté. Voir [Communication locale et espaces mémoire partagés](LOCAL_COMMUNICATION_AND_SHARED_MEMORY.md).
 
