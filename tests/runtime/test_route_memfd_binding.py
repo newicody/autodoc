@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-import runtime.route_memfd_binding as route_memfd_binding
+from runtime import route_memfd_binding
 from runtime.controlproxy_prepare import (
     ROUTE_PREPARE_STATUS_SCHEMA,
     RoutePrepareDecision,
