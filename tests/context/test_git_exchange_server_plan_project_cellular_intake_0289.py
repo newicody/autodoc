@@ -1,7 +1,11 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 from collections.abc import Mapping
+
+from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
 
 from context.git_exchange_artifact_watcher import (
     GitExchangeCopilotOrientationArtifactContext,
@@ -18,10 +22,45 @@ from contracts.git_artifact_exchange import (
 from tools.run_autodoc_copilot_orientation import build_orientation_envelope
 
 
+class _TestDataBlocks:
+    def __init__(self) -> None:
+        self.blocks: dict[str, tuple[DataHandle, bytes]] = {}
+        self._counter = 0
+
+    def create(self, content: bytes, *, content_schema: str, zone: str) -> DataHandle:
+        self._counter += 1
+        handle_id = f"block:test-{self._counter}"
+        handle = DataHandle(
+            schema=DATA_HANDLE_SCHEMA,
+            handle_id=handle_id,
+            storage="memfd",
+            uri="memfd:" + handle_id,
+            content_schema=content_schema,
+            size_bytes=len(content),
+            hash="sha256:" + hashlib.sha256(content).hexdigest(),
+            producer="component:git-exchange",
+            zone=zone,
+            created_at="2026-12-17T00:00:00Z",
+        )
+        self.blocks[handle_id] = (handle, content)
+        return handle
+
+    def read(self, handle_id: str) -> bytes:
+        return self.blocks[handle_id][1]
+
+    def iter_chunks(self, handle_id: str):
+        yield self.read(handle_id)
+
+    def release(self, handle_id: str) -> None:
+        self.blocks.pop(handle_id, None)
+
+
 class _Scheduler:
     def __init__(self) -> None:
         self.objects: dict[str, dict[str, object]] = {}
         self.revisions: dict[str, dict[str, object]] = {}
+        self.artifacts: dict[str, tuple[dict[str, object], bytes]] = {}
+        self.data_blocks = _TestDataBlocks()
 
     async def request_cell(
         self,
@@ -30,19 +69,52 @@ class _Scheduler:
         *,
         timeout: float = 5.0,
         metadata: dict[str, object] | None = None,
+        data_handles: tuple[DataHandle, ...] = (),
     ) -> dict[str, object]:
         del timeout, metadata
         operation = str(payload["operation"])
         arguments = payload["arguments"]
         assert isinstance(arguments, Mapping)
-        if operation.endswith(".get"):
-            objects = operation == "context.object.get"
-            collection = self.objects if objects else self.revisions
-            key = "object_ref" if objects else "revision_ref"
-            result = {
-                "object" if objects else "revision":
-                    collection.get(str(arguments[key]))
+        if operation == "context.artifact.put":
+            descriptor = {
+                key: value for key, value in arguments.items()
+                if key != "input_handle_id"
             }
+            handle_id = str(arguments["input_handle_id"])
+            handle = next(item for item in data_handles if item.handle_id == handle_id)
+            content = self.data_blocks.read(handle_id)
+            assert handle.hash == "sha256:" + hashlib.sha256(content).hexdigest()
+            artifact_ref = str(arguments["artifact_ref"])
+            self.artifacts.setdefault(artifact_ref, (dict(descriptor), content))
+            result = {
+                "entity_ref": artifact_ref,
+                "inserted": True,
+                "idempotent_replay": False,
+            }
+        elif operation == "context.artifact.descriptor.get":
+            stored = self.artifacts.get(str(arguments["artifact_ref"]))
+            result = {"artifact": stored[0] if stored is not None else None}
+        elif operation == "context.artifact.get":
+            stored = self.artifacts.get(str(arguments["artifact_ref"]))
+            if stored is None:
+                result = {"artifact": None}
+            else:
+                descriptor, content = stored
+                handle = self.data_blocks.create(
+                    content,
+                    content_schema=str(descriptor["content_schema_ref"]),
+                    zone="test-readback",
+                )
+                result = {
+                    "artifact": descriptor,
+                    "artifact_data_handle": handle.to_mapping(),
+                }
+        elif operation == "context.object.get":
+            result = {"object": self.objects.get(str(arguments["object_ref"]))}
+        elif operation == "context.revision.get":
+            result = {"revision": self.revisions.get(str(arguments["revision_ref"]))}
+        elif operation == "context.revision.list":
+            result = {"revisions": list(self.revisions.values())}
         else:
             objects = operation == "context.object.put"
             collection = self.objects if objects else self.revisions
@@ -164,8 +236,10 @@ def test_cellular_intake_rejects_result_issue_outside_source_root() -> None:
         repository="newicody/projects",
         scheduler=scheduler,
         lineage_resolver=_WrongRootResolver(),
+        issue_reader=lambda _endpoint: _authoritative_issue(),
         receiver=lambda *_args, **_kwargs: None,
     )
+    intake.bind_cell_access(scheduler)
 
     try:
         asyncio.run(intake(_context()))
@@ -175,6 +249,33 @@ def test_cellular_intake_rejects_result_issue_outside_source_root() -> None:
         raise AssertionError("cross-root server plan must be rejected")
     assert scheduler.objects == {}
     assert scheduler.revisions == {}
+
+
+def _authoritative_issue() -> dict[str, object]:
+    issue = {
+        "number": 42,
+        "title": "Étude de recherche",
+        "body": "### Question ou objectif\nÉtudier le système.\n\n### Résultat attendu\nRapport argumenté.",
+        "html_url": "https://github.com/newicody/projects/issues/42",
+        "repository_url": "https://api.github.com/repos/newicody/projects",
+        "created_at": "2026-12-01T10:00:00Z",
+        "updated_at": "2026-12-01T10:00:00Z",
+        "labels": [{"name": "Recherche"}],
+        "state": "open",
+    }
+    digest = hashlib.sha256(
+        (
+            "newicody/projects"
+            + str(issue["number"])
+            + str(issue["updated_at"])
+            + str(issue["title"])
+            + str(issue["body"])
+        ).encode("utf-8")
+    ).hexdigest()[:16]
+    issue["request_artifact_ref"] = (
+        f"github-request:newicody/projects:42:{digest}"
+    )
+    return issue
 
 
 def _orientation_context():
@@ -215,6 +316,7 @@ def _orientation_context():
             "request": {
                 "initial_artifact_ref": initial["artifact_ref"],
                 "initial_payload_digest": initial["payload_digest"],
+                "request_artifact_ref": _authoritative_issue()["request_artifact_ref"],
             },
             "server_issue_marker": "autodoc:server-result:0123456789abcdef01234567",
             "server_issue_number": 108,
@@ -296,8 +398,10 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
         repository="newicody/projects",
         scheduler=scheduler,
         lineage_resolver=_LineageResolver(),
+        issue_reader=lambda _endpoint: _authoritative_issue(),
         receiver=receiver,
     )
+    intake.bind_cell_access(scheduler)
     context = GitExchangeCopilotOrientationArtifactContext(
         artifact=artifact,
         server_context=server_context,
@@ -319,6 +423,54 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     )
     assert snapshots[0]["metadata"]["copilot_artifact_ref"] == artifact["artifact_ref"]
     assert snapshots[0]["metadata"]["execution_authorized"] is False
+    snapshot_payload = json.loads(str(snapshots[0]["body"]))
+    proposal = snapshot_payload["proposal"]
+    assert proposal["schema"] == "missipy.research.project_proposal.v1"
+    assert proposal["orientation"]["problem_formulation"] == (
+        "Represent the system with measured constraints."
+    )
+    source_ref = proposal["authoritative_source_issue"]["artifact_ref"]
+    assert source_ref in scheduler.artifacts
+    stored_descriptor, stored_bytes = scheduler.artifacts[source_ref]
+    assert stored_descriptor["content_digest"] == (
+        "sha256:" + hashlib.sha256(stored_bytes).hexdigest()
+    )
+    source_snapshot = json.loads(stored_bytes)
+    assert source_snapshot["body"] == _authoritative_issue()["body"]
+    assert source_snapshot["request_artifact_ref"] == (
+        _authoritative_issue()["request_artifact_ref"]
+    )
     assert len(scheduler.revisions) == 1
     assert received[0][0] == artifact
     assert received[0][1]["durable_project_ref"].startswith("research-project:")
+
+
+
+def test_source_issue_must_match_the_initial_authoritative_request() -> None:
+    _initial, server_context, artifact = _orientation_context()
+    scheduler = _Scheduler()
+    issue = _authoritative_issue()
+    issue["body"] = str(issue["body"]) + "\n\nUne modification tardive."
+    intake = GitExchangeServerPlanProjectCellularIntake(
+        repository="newicody/projects",
+        scheduler=scheduler,
+        lineage_resolver=_LineageResolver(),
+        issue_reader=lambda _endpoint: issue,
+        receiver=lambda *_args, **_kwargs: None,
+    )
+    intake.bind_cell_access(scheduler)
+    context = GitExchangeCopilotOrientationArtifactContext(
+        artifact=artifact,
+        server_context=server_context,
+        source_revision="git-commit:" + "b" * 40,
+    )
+
+    try:
+        asyncio.run(intake.accept_orientation(context))
+    except ValueError as exc:
+        assert "no longer matches the original authoritative request" in str(exc)
+    else:
+        raise AssertionError("a changed source Issue must not replace the first request")
+    assert scheduler.objects == {}
+    assert scheduler.revisions == {}
+    assert scheduler.artifacts == {}
