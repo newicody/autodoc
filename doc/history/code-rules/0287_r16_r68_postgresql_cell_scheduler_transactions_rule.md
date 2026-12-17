@@ -34,6 +34,7 @@ L'ajout des colonnes `provider_ref` et `execution_boundary` à `scheduler_task_a
 ## Durée des transactions sur la connexion partagée
 
 - Chaque opération cellulaire DB-API doit terminer sa transaction avant que le composant rende la connexion partagée à la requête suivante.
+- Une connexion applicative ne doit pas rester `idle in transaction` entre deux messages ; vérifier `pg_stat_activity` après le redémarrage normal du processus qui la possède.
 - Avec `auto_commit=True`, toute lecture publique et tout rejeu idempotent terminent par commit ; toute collision ou erreur survenue après le début d'une lecture termine par rollback.
 - Une lecture de bundle cohérente garde ses SELECT dans une seule transaction et committe à la sortie ; elle ne délègue pas à des méthodes publiques qui committent chacune séparément.
 - Les chemins `auto_commit=False` conservent explicitement la propriété transactionnelle de leur appelant.
