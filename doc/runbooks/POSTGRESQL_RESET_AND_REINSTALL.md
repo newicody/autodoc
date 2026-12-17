@@ -95,3 +95,25 @@ su - postgres -c 'pg_restore --no-owner --role=autodoc -d autodoc /root/autodoc-
 
 Ne pas restaurer cette sauvegarde si l'objectif est une installation
 totalement vierge.
+
+
+## Inventaire PostgreSQL en lecture seule
+
+Pour inspecter l'instance et la base applicative, exécuter depuis la racine du
+dépôt :
+
+```sh
+sudo ./tools/introspect_postgresql_readonly.sh
+```
+
+Le script cible `autodoc` par défaut. Les paramètres globaux, rôles, bases et
+règles HBA restent des informations d'instance ; les schémas, tables, colonnes
+et extensions sont lus dans la base applicative sélectionnée. Pour une autre
+base :
+
+```sh
+sudo AUTODOC_POSTGRESQL_DATABASE=autodoc ./tools/introspect_postgresql_readonly.sh
+```
+
+La commande ne lit pas le fichier INI protégé, n'affiche aucun hash de mot de
+passe et ne modifie ni paramètres, ni rôles, ni schémas, ni tables.

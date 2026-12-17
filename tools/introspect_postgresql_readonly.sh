@@ -52,10 +52,21 @@ else
     exit 3
 fi
 
-printf '%s\n' '' '=== SERVER INVENTORY (local postgres OS account; read-only SQL) ==='
+APPLICATION_DATABASE=${AUTODOC_POSTGRESQL_DATABASE:-autodoc}
+case "$APPLICATION_DATABASE" in
+    ""|*[!a-zA-Z0-9_-]*)
+        echo "ERROR: AUTODOC_POSTGRESQL_DATABASE must be a simple database name." >&2
+        exit 2
+        ;;
+esac
+
+printf '%s\n' '' '=== SERVER AND APPLICATION DATABASE INVENTORY (read-only SQL) ==='
+printf 'application database: %s\n' "$APPLICATION_DATABASE"
 # The login shell of the postgres account supplies its normal Gentoo PATH and
-# peer-authenticated local socket environment. No password or config is changed.
-su - postgres -s /bin/sh -c 'exec psql -X -P pager=off -v ON_ERROR_STOP=1 --dbname=postgres' <<'SQL'
+# peer-authenticated local socket environment. The selected database is the
+# application database so schema/table/column inventory is not taken from the
+# administrative postgres database. No password or config is changed.
+su - postgres -s /bin/sh -c "exec psql -X -P pager=off -v ON_ERROR_STOP=1 --dbname='$APPLICATION_DATABASE'" <<'SQL'
 \echo
 \echo '--- SERVER IDENTITY AND ACTIVE SETTINGS ---'
 SELECT name, setting, unit, source

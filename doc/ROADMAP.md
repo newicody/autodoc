@@ -3077,3 +3077,14 @@ les collisions/erreurs ; les bundles restent lus dans une transaction unique.
 Il n'ajoute ni changement de schéma ni réglage serveur. Tests locaux à
 exécuter après pull ; relancer ensuite l'inventaire de connexions pour vérifier
 la disparition de l'état `idle in transaction` entre les messages.
+
+
+### Correction de la cible de l'inventaire PostgreSQL
+
+L'inventaire initial du 17 décembre 2026 se connectait à la base administrative
+`postgres`. Ses sections de schémas, tables et colonnes décrivaient donc cette
+base, et non `autodoc`. Le script
+`tools/introspect_postgresql_readonly.sh` cible maintenant `autodoc` par
+défaut via `AUTODOC_POSTGRESQL_DATABASE`, tout en conservant les lectures
+globales de l'instance. Les résultats « 0 table » de l'inventaire précédent
+ne permettent aucune conclusion sur le contenu de la base applicative.
