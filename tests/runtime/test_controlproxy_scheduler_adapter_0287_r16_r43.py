@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
+from threading import Barrier
 from types import SimpleNamespace
 
 import pytest
@@ -436,3 +438,216 @@ def test_relative_controlfs_root_is_rejected(tmp_path: Path) -> None:
             controlfs_root=Path("relative-controlfs"),
             request=_request(),
         )
+
+
+def test_different_scheduler_request_fails_closed_while_candidate_is_pending(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "routes-runtime"
+    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setattr(
+        adapter,
+        "prepare_dev_shm_route_runtime_root",
+        lambda: SimpleNamespace(runtime_root=str(runtime_root)),
+    )
+
+    pending_request = _request()
+    pending_request["activate"] = False
+    first = handle_scheduler_route_request(pending_request)
+    replay = handle_scheduler_route_request(pending_request)
+
+    assert first.route_handle.endswith("@g1")
+    assert replay.route_handle == first.route_handle
+    assert replay.reused_existing_lease is True
+    assert first.lease_state == "leased"
+    assert replay.lease_state == "leased"
+
+    different_request = dict(pending_request)
+    original_request_id = str(pending_request["request_id"])
+    prefix = "request:"
+    different_request["request_id"] = prefix + (
+        "q" * (len(original_request_id) - len(prefix))
+    )
+
+    with pytest.raises(
+        adapter.ControlProxySchedulerAdapterError,
+        match="a different route generation candidate is awaiting activation",
+    ):
+        handle_scheduler_route_request(different_request)
+
+    table = load_route_generation_table(
+        controlfs_root,
+        str(pending_request["route_id"]),
+    )
+    assert table.active_generation is None
+    assert table.next_generation == 2
+    assert [record.state for record in table.generations] == ["candidate"]
+    assert load_route_generation_lease(
+        controlfs_root,
+        str(pending_request["route_id"]),
+        1,
+    ).state == "leased"
+
+
+def test_concurrent_identical_scheduler_replays_converge_on_one_generation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "routes-runtime"
+    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setattr(
+        adapter,
+        "prepare_dev_shm_route_runtime_root",
+        lambda: SimpleNamespace(runtime_root=str(runtime_root)),
+    )
+
+    first_request = _request()
+    handle_scheduler_route_request(first_request)
+    larger_request = dict(first_request)
+    larger_request["request_id"] = "request:" + ("c" * 9000)
+    larger_request["requested_at"] = "2026-12-17T00:10:00Z"
+
+    materialize_barrier = Barrier(2)
+    original_materialize = RouteRuntimeManager.materialize_generation
+
+    def synchronize_materialization(
+        self: RouteRuntimeManager,
+        decision: object,
+        *,
+        blocking: bool | None = None,
+    ):
+        if getattr(decision, "next_generation", None) == 2:
+            materialize_barrier.wait(timeout=5)
+        return original_materialize(self, decision, blocking=blocking)
+
+    monkeypatch.setattr(
+        RouteRuntimeManager,
+        "materialize_generation",
+        synchronize_materialization,
+    )
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        futures = [
+            executor.submit(handle_scheduler_route_request, larger_request)
+            for _ in range(2)
+        ]
+        replies = [future.result(timeout=10) for future in futures]
+
+    route_id = str(first_request["route_id"])
+    table = load_route_generation_table(controlfs_root, route_id)
+    assert [reply.route_handle for reply in replies] == [
+        f"{route_id}@g2",
+        f"{route_id}@g2",
+    ]
+    assert table.active_generation == 2
+    assert table.next_generation == 3
+    assert [record.generation for record in table.generations] == [1, 2]
+    assert [record.state for record in table.generations] == ["closed", "active"]
+    assert load_route_generation_lease(controlfs_root, route_id, 2).state == "active"
+    assert sorted(reply.reused_existing_lease for reply in replies) == [False, True]
+
+
+def test_successive_route_rotations_preserve_each_generations_consumers(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "routes-runtime"
+    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setattr(
+        adapter,
+        "prepare_dev_shm_route_runtime_root",
+        lambda: SimpleNamespace(runtime_root=str(runtime_root)),
+    )
+    first_request = _request()
+    first_reply = handle_scheduler_route_request(first_request)
+    route_id = str(first_request["route_id"])
+    manager = RouteRuntimeManager.from_roots(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+    )
+    manager.acquire_consumer(
+        route_id=route_id,
+        generation=1,
+        consumer_id="component:g1-reader",
+    )
+    first_table = load_route_generation_table(controlfs_root, route_id)
+    first_runtime_dir = Path(first_table.generations[0].runtime_route_dir)
+
+    second_request = dict(first_request)
+    second_request["request_id"] = "request:" + ("x" * 9000)
+    second_request["requested_at"] = "2026-12-17T00:11:00Z"
+    second_reply = handle_scheduler_route_request(second_request)
+    manager.acquire_consumer(
+        route_id=route_id,
+        generation=2,
+        consumer_id="component:g2-reader",
+    )
+    second_table = load_route_generation_table(controlfs_root, route_id)
+    second_runtime_dir = Path(second_table.generations[1].runtime_route_dir)
+
+    third_request = dict(first_request)
+    third_request["request_id"] = "request:" + ("z" * 20000)
+    third_request["requested_at"] = "2026-12-17T00:12:00Z"
+    third_reply = handle_scheduler_route_request(third_request)
+
+    table = load_route_generation_table(controlfs_root, route_id)
+    assert first_reply.route_handle == f"{route_id}@g1"
+    assert second_reply.route_handle == f"{route_id}@g2"
+    assert third_reply.route_handle == f"{route_id}@g3"
+    assert table.active_generation == 3
+    assert table.next_generation == 4
+    assert [record.state for record in table.generations] == [
+        "draining",
+        "draining",
+        "active",
+    ]
+    assert [
+        load_route_generation_lease(controlfs_root, route_id, generation).state
+        for generation in (1, 2, 3)
+    ] == ["draining", "draining", "active"]
+
+    with pytest.raises(
+        adapter.ControlProxySchedulerAdapterError,
+        match="older or already allocated request",
+    ):
+        handle_scheduler_route_request(second_request)
+
+    manager.release_consumer(
+        route_id=route_id,
+        generation=1,
+        consumer_id="component:g1-reader",
+    )
+    table_after_g1 = load_route_generation_table(controlfs_root, route_id)
+    assert [record.state for record in table_after_g1.generations] == [
+        "closed",
+        "draining",
+        "active",
+    ]
+    assert not first_runtime_dir.exists()
+    assert second_runtime_dir.exists()
+
+    manager.release_consumer(
+        route_id=route_id,
+        generation=2,
+        consumer_id="component:g2-reader",
+    )
+    final_table = load_route_generation_table(controlfs_root, route_id)
+    assert [record.state for record in final_table.generations] == [
+        "closed",
+        "closed",
+        "active",
+    ]
+    assert final_table.active_generation == 3
+    assert not first_runtime_dir.exists()
+    assert not second_runtime_dir.exists()
+    assert load_route_generation_lease(controlfs_root, route_id, 1).state == "closed"
+    assert load_route_generation_lease(controlfs_root, route_id, 2).state == "closed"
+    replay = handle_scheduler_route_request(third_request)
+    assert replay.route_handle == third_reply.route_handle
+    assert replay.reused_existing_lease is True
+    assert replay.lease_state == "active"
+
