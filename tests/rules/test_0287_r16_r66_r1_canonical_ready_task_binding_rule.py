@@ -45,7 +45,7 @@ def test_r16_r66_ne_resout_ni_capacite_ni_handler() -> None:
 def test_r16_r66_relit_la_commande_et_l_admission_deja_decidee() -> None:
     source = _source()
 
-    assert "self.command_store.get_command(task.command_ref)" in source
+    assert "command_result = self.command_store.get_command(task.command_ref)" in source
     assert "load_ready_task_admission(" in source
     assert "SchedulerAdmissionStatus.ADMITTED" in source
     assert '"ready_task_already_selected": True' in source
