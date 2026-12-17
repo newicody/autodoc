@@ -3,6 +3,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'CONTROLPROXY_PUMP_TICK.md'
 MODULE = ROOT / "src" / "runtime" / "controlproxy_pump.py"
+MMAP_MODULE = ROOT / "src" / "runtime" / "mmap_fixed_slot_route.py"
+ROUTE_TEST = ROOT / "tests" / "test_controlproxy_pump.py"
 SEQUENCE = ROOT / 'doc' / 'history' / 'architecture' / 'REAL_IMPLEMENTATION_SEQUENCE_0081.md'
 
 
@@ -82,3 +84,16 @@ def test_real_sequence_mentions_0084_as_pump_not_service() -> None:
     assert "0084 ControlProxy pump/tick" in text
     assert "implemented as tick_controlproxy()" in text
     assert "no service, no OpenRC, no resident daemon" in text
+
+
+
+def test_controlproxy_pump_fails_closed_instead_of_replacing_a_ring() -> None:
+    pump = _read(MODULE)
+    mmap_module = _read(MMAP_MODULE)
+    route_test = _read(ROUTE_TEST)
+
+    assert "replace=False" in pump
+    assert "stats.slot_size != decision.slot_size" in mmap_module
+    assert "stats.slot_count != decision.slot_count" in mmap_module
+    assert "existing route dimensions do not match materialization decision" in mmap_module
+    assert "test_controlproxy_pump_refuses_to_replace_existing_ring_with_new_dimensions" in route_test
