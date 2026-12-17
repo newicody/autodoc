@@ -36,3 +36,6 @@
 - Ne pas créer de manager, registre, worker, store ou table SQL parallèle dans
   cette unité. L'étape suivante décidera, après preuve concrète, si des champs
   SQL supplémentaires sont nécessaires.
+
+- La preuve durable du provider doit être conservée et relisible après le redémarrage du processus propriétaire.
+- Les champs d'identité du reçu ne constituent pas une preuve après crash tant que le provider ne fournit pas effectivement cette preuve et sa réconciliation.

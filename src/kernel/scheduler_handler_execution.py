@@ -173,7 +173,10 @@ class SchedulerHandlerCloseReceipt:
         _require_typed_ref("execution_ref", self.execution_ref, "handler-execution:")
         if self.provider_ref:
             _require_typed_ref("provider_ref", self.provider_ref, "provider:")
-        if self.execution_boundary is not SchedulerExecutionBoundary.IN_PROCESS:
+        if self.execution_boundary in {
+            SchedulerExecutionBoundary.LOCAL_PROCESS,
+            SchedulerExecutionBoundary.REMOTE_SERVICE,
+        }:
             _require_typed_ref("provider_ref", self.provider_ref, "provider:")
         if self.provider_proof_ref:
             _require_typed_ref(
@@ -184,7 +187,10 @@ class SchedulerHandlerCloseReceipt:
             raise TypeError("provider_proof_digest exige provider_proof_ref")
         if (
             self.closed
-            and self.execution_boundary is not SchedulerExecutionBoundary.IN_PROCESS
+            and self.execution_boundary in {
+                SchedulerExecutionBoundary.LOCAL_PROCESS,
+                SchedulerExecutionBoundary.REMOTE_SERVICE,
+            }
             and not self.provider_proof_ref
         ):
             raise TypeError(
@@ -717,7 +723,10 @@ async def _close_best_effort(
         return failed(type(exc).__name__, str(exc))
 
     if provider_receipt is None:
-        if policy.execution_boundary is not SchedulerExecutionBoundary.IN_PROCESS:
+        if policy.execution_boundary in {
+            SchedulerExecutionBoundary.LOCAL_PROCESS,
+            SchedulerExecutionBoundary.REMOTE_SERVICE,
+        }:
             return failed(
                 "ProviderClosureProofMissing",
                 "le provider externe n'a pas fourni de preuve de fermeture",
