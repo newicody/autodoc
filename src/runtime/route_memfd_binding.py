@@ -166,7 +166,7 @@ def validate_route_memfd_binding(
             )
     if lease.state != "active":
         raise RouteMemfdBindingError("route lease is not active")
-    _validate_active_generation(binding)
+    _validate_active_generation(binding, lease=lease)
 
     acquired_at = _parse_utc_timestamp(lease.acquired_at)
     instant = now or datetime.now(UTC)
@@ -184,7 +184,11 @@ def validate_route_memfd_binding(
     return peer
 
 
-def _validate_active_generation(binding: RouteMemfdBinding) -> None:
+def _validate_active_generation(
+    binding: RouteMemfdBinding,
+    *,
+    lease: RouteLease,
+) -> None:
     """Require the lease handle to identify the manager's active generation."""
     try:
         table = binding.manager.load_table(binding.route_id).payload
@@ -208,6 +212,7 @@ def _validate_active_generation(binding: RouteMemfdBinding) -> None:
         len(matching) != 1
         or matching[0].get("state") != "active"
         or matching[0].get("route_handle") != binding.route_handle
+        or matching[0].get("task_id") != lease.task_id
     ):
         raise RouteMemfdBindingError(
             "route generation record does not match the active transfer binding"
