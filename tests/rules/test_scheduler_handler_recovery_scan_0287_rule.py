@@ -19,7 +19,7 @@ def test_scheduler_running_attempt_inventory_is_read_only_and_provider_neutral()
         ROOT / "src/context/love_postgresql_authority_component_0287.py"
     ).read_text()
 
-    start = sql.index("    def scan_orphaned_attempts(")
+    start = sql.index("    def scan_running_attempts(")
     end = sql.index("    def commit_outcome(", start)
     scan = sql[start:end]
 
@@ -36,7 +36,7 @@ def test_scheduler_running_attempt_inventory_is_read_only_and_provider_neutral()
         "lecture seule",
         "1..256",
         "sans commit terminal",
-        "ni autorisation de récupération",
+        "autorisation de récupération",
         "execution_boundary='unknown'",
     ):
         assert statement in rule

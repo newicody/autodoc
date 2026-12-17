@@ -589,7 +589,9 @@ def test_running_attempt_scan_is_read_only_and_excludes_terminal_commits() -> No
 
 
 @pytest.mark.parametrize("limit", [True, 0, 257, "10"])
-def test_running_attempt_scan_rejects_invalid_or_unbounded_limits(limit: object) -> None:
+def test_running_attempt_scan_rejects_invalid_or_unbounded_limits(
+    limit: object,
+) -> None:
     _connection, transaction, _outcome = _execution_fixture()
 
     with pytest.raises(

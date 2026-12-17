@@ -618,7 +618,8 @@ async def test_running_attempt_scan_client_uses_typed_cellular_contract() -> Non
 
 
 @pytest.mark.asyncio
-async def test_postgresql_component_dispatches_read_only_running_attempt_scan() -> None:
+async def test_postgresql_component_dispatches_read_only_running_attempt_scan(
+) -> None:
     component, blocks, _store = _component()
     candidate = SchedulerHandlerRecoveryCandidate(
         launch_transaction_ref="scheduler-launch-transaction:scan",
