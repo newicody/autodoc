@@ -51,7 +51,7 @@ Mais leur direction doit converger vers le binding 0104 puis vers le manager run
 
 Avant la phase 0105, le chemin génération-aware doit garantir les propriétés suivantes sous le verrou ControlFS partagé :
 
-- une répétition de l'activation d'une génération déjà active est idempotente ;
+- l'adaptateur Scheduler ne rappelle l'activation que pour une génération `candidate` ; la primitive de cycle de vie conserve son contrat strict et rejette toute activation hors de cet état ;
 - la répétition du switch exact déjà appliqué (gN→gN+1) retourne l'état commité sans réappliquer la transition ;
 - deux requêtes identiques concurrentes convergent vers une seule génération et une seule lease ; le perdant de l'allocation relit la table et ne réutilise que la génération portant exactement le même `source_request_id` et le même dimensionnement ;
 - une requête différente pendant qu'une candidate attend son activation échoue fermée, sans consommer un numéro de génération ni réécrire le manifeste ;
