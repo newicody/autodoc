@@ -9,15 +9,16 @@ def _fake_cgroup_tree(tmp_path: Path, *, processes: str = "") -> tuple[Path, Pat
     proc_root = tmp_path / "proc"
     cgroup_root = tmp_path / "sys" / "fs" / "cgroup"
     current = cgroup_root / "autodoc"
-    (proc_root / "self").mkdir(parents=True)
+    process_root = proc_root / "1234"
+    process_root.mkdir(parents=True)
     current.mkdir(parents=True)
     (proc_root / "filesystems").write_text(
         "nodev cgroup2\n", encoding="utf-8"
     )
-    (proc_root / "self" / "cgroup").write_text(
+    (process_root / "cgroup").write_text(
         "0::/autodoc\n", encoding="utf-8"
     )
-    (proc_root / "self" / "mountinfo").write_text(
+    (process_root / "mountinfo").write_text(
         f"29 23 0:26 / {cgroup_root} rw,nosuid,nodev,noexec,relatime "
         "- cgroup2 cgroup rw\n",
         encoding="utf-8",

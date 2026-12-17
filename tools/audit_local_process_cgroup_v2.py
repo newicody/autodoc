@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -93,9 +94,10 @@ def audit_cgroup_v2(
 ) -> dict[str, Any]:
     """Inspect cgroup v2 delegation without changing any cgroup state."""
     pid = os.getpid() if process_id is None else process_id
+    process_path = proc_root / ("self" if process_id is None else str(pid))
     filesystems = _read(proc_root / "filesystems")
-    mountinfo = _read(proc_root / "self" / "mountinfo")
-    process_cgroup = _read(proc_root / "self" / "cgroup")
+    mountinfo = _read(process_path / "mountinfo")
+    process_cgroup = _read(process_path / "cgroup")
     mounts = _cgroup2_mounts(mountinfo)
     unified_path = _unified_cgroup_path(process_cgroup)
 
@@ -195,7 +197,22 @@ def audit_cgroup_v2(
 
 
 def main() -> int:
-    print(json.dumps(audit_cgroup_v2(), ensure_ascii=False, indent=2))
+    parser = argparse.ArgumentParser(
+        description="Inspect cgroup v2 delegation without changing host state."
+    )
+    parser.add_argument(
+        "--pid",
+        type=int,
+        help="PID du Scheduler à auditer (par défaut : processus courant).",
+    )
+    arguments = parser.parse_args()
+    print(
+        json.dumps(
+            audit_cgroup_v2(process_id=arguments.pid),
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
     return 0
 
 
