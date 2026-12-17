@@ -138,6 +138,15 @@ def test_scheduler_route_switches_generations_and_drains_the_previous_lease(
     first_reply = handle_scheduler_route_request(first_request)
     assert first_reply.route_handle.endswith("@g1")
     assert first_reply.lease_state == "active"
+    manager = RouteRuntimeManager.from_roots(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+    )
+    manager.acquire_consumer(
+        route_id=str(first_request["route_id"]),
+        generation=1,
+        consumer_id="component:scheduler-route-reader",
+    )
 
     larger_request = dict(first_request)
     larger_request["request_id"] = "request:" + ("x" * 9000)
@@ -221,6 +230,15 @@ def test_scheduler_route_replay_repairs_a_lease_left_leased_after_switch(
 
     first_request = _request()
     handle_scheduler_route_request(first_request)
+    manager = RouteRuntimeManager.from_roots(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+    )
+    manager.acquire_consumer(
+        route_id=str(first_request["route_id"]),
+        generation=1,
+        consumer_id="component:scheduler-route-reader",
+    )
     larger_request = dict(first_request)
     larger_request["request_id"] = "request:" + ("y" * 9000)
     larger_request["requested_at"] = "2026-12-17T00:03:00Z"
@@ -306,7 +324,7 @@ def test_scheduler_route_reconciles_a_closed_generation_with_a_stale_lease_file(
     old_lease = json.loads(old_lease_path.read_text(encoding="utf-8"))
     old_lease["state"] = "active"
     old_lease_path.write_text(
-        json.dumps(old_lease, sort_keys=True) + "\\n",
+        json.dumps(old_lease, sort_keys=True) + "\n",
         encoding="utf-8",
     )
 
