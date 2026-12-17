@@ -148,9 +148,9 @@ Le raccordement cgroups v2 du service OpenRC prépare maintenant un arbre
 indépendant et root-owned `/sys/fs/cgroup/missipy.autodoc`, frère du groupe
 `openrc.autodoc` (qu'OpenRC peut nettoyer). Le parent domaine reste vide ;
 il distribue cpu/io/memory/pids aux feuilles `scheduler` et
-`local-process`. Le wrapper root place son PID dans `scheduler` avant
-`setpriv` et le démarrage de Python ; le lanceur vérifie ensuite
-`/proc/self/cgroup`. Les sous-processus de LocalProcess passent par le
+`local-process`. Le wrapper root vérifie l'identité non-root et l'appartenance du compte au
+groupe de délégation, place son PID dans `scheduler` avant `setpriv` et le
+démarrage de Python ; le lanceur vérifie ensuite `/proc/self/cgroup`. Les sous-processus de LocalProcess passent par le
 trampoline existant, qui vérifie leur placement avant `exec` de la commande
 allowlistée. L'audit en lecture seule doit être exécuté sous l'identité réelle
 du Scheduler pour valider la délégation.
