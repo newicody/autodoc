@@ -412,6 +412,35 @@ def test_external_provider_closure_proof_is_persisted_and_digest_bound() -> None
     )
     assert replay == receipt
 
+    original_receipt = outcome.close_receipt
+    outcome.close_receipt = SchedulerHandlerCloseReceipt(
+        attempted=True,
+        closed=True,
+        provider_ref=original_receipt.provider_ref,
+        execution_boundary=original_receipt.execution_boundary,
+        attempt_ref=original_receipt.attempt_ref,
+        execution_ref=original_receipt.execution_ref,
+        provider_proof_ref=original_receipt.provider_proof_ref,
+        provider_proof_digest="sha256:" + "e" * 64,
+    )
+    with pytest.raises(
+        SchedulerHandlerExecutionSqlAuthorityError,
+        match="collision de reçu de fermeture",
+    ):
+        transaction.commit_outcome(
+            outcome=cast(Any, outcome),
+            released_at="2026-07-19T10:03:59Z",
+        )
+    assert connection.execute(
+        "SELECT COUNT(*) FROM scheduler_handler_execution_transactions"
+    ).fetchone() == (1,)
+    assert connection.execute(
+        "SELECT status FROM scheduler_resource_reservations"
+    ).fetchone() == ("released",)
+    assert connection.execute(
+        "SELECT COUNT(*) FROM scheduler_handler_execution_closure_receipts"
+    ).fetchone() == (1,)
+
 
 
 
