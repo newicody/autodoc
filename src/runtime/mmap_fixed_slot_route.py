@@ -239,8 +239,13 @@ def create_mmap_route_from_decision(
                 raise MmapFixedSlotRouteError(
                     "existing route identity does not match materialization decision"
                 )
-        except BaseException:
-            route.close()
+        except BaseException as primary_error:
+            try:
+                route.close()
+            except BaseException as cleanup_error:  # noqa: BLE001 - preserve materialization failure
+                primary_error.add_note(
+                    f"existing route mapping cleanup also failed: {cleanup_error!r}"
+                )
             raise
         return route
 
