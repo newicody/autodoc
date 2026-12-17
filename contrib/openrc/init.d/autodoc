@@ -203,12 +203,12 @@ autodoc_cgroup_prepare() {
 
     # All other writable control surfaces stay root-owned and non-writable
     # to the Scheduler identity, including its own leaf membership file.
+    if ! chown root:root "$parent/scheduler/cgroup.procs" ||
+        ! chmod 0644 "$parent/scheduler/cgroup.procs"; then
+        autodoc_cgroup_prepare_failure "cannot protect Scheduler process membership file"
+        return 1
+    fi
     for leaf in scheduler local-process; do
-        if ! chown root:root "$parent/$leaf/cgroup.procs" ||
-            ! chmod 0644 "$parent/$leaf/cgroup.procs"; then
-            autodoc_cgroup_prepare_failure "cannot protect $leaf process membership file"
-            return 1
-        fi
         for controller in cpu.max memory.max io.max pids.max; do
             if ! chown root:root "$parent/$leaf/$controller" ||
                 ! chmod 0644 "$parent/$leaf/$controller"; then
