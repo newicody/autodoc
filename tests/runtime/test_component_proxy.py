@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from collections.abc import AsyncGenerator
 from typing import Any
 
@@ -585,7 +586,7 @@ async def test_python_observation_selection_enforces_byte_budget_on_complete_pay
             frame=frame,
         )
 
-    max_bytes = 450
+    max_bytes = 800
     response = await bus.request(
         source="component:selection-requester",
         dest=proxy.name,
@@ -601,6 +602,13 @@ async def test_python_observation_selection_enforces_byte_budget_on_complete_pay
     assert response.payload["ok"] is True
     assert 0 < response.payload["selected_count"] < 4
     assert response.payload["selected_bytes"] <= max_bytes
+    assert response.payload["selected_bytes"] == len(
+        json.dumps(
+            response.payload,
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    )
     assert proxy._execution_recorder.pending_count >= baseline_pending + 4
     assert proxy._execution_recorder.acknowledged_count == baseline_acknowledged
 
