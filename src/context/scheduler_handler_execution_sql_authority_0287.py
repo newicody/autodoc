@@ -73,7 +73,7 @@ class DbApiSchedulerHandlerExecutionTransaction:
                 f"initialisation impossible ({type(exc).__name__})"
             ) from None
 
-    def scan_orphaned_attempts(
+    def scan_running_attempts(
         self,
         *,
         scheduler_ref: str,

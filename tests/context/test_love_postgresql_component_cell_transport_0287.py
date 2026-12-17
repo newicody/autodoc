@@ -551,7 +551,7 @@ async def test_artifact_readback_returns_descriptor_and_raw_memfd_block() -> Non
 
 
 @pytest.mark.asyncio
-async def test_orphan_scan_client_uses_typed_cellular_contract() -> None:
+async def test_running_attempt_scan_client_uses_typed_cellular_contract() -> None:
     candidate = SchedulerHandlerRecoveryCandidate(
         launch_transaction_ref="scheduler-launch-transaction:scan",
         scheduler_ref="scheduler:canonical",
@@ -618,7 +618,7 @@ async def test_orphan_scan_client_uses_typed_cellular_contract() -> None:
 
 
 @pytest.mark.asyncio
-async def test_postgresql_component_dispatches_read_only_orphan_scan() -> None:
+async def test_postgresql_component_dispatches_read_only_running_attempt_scan() -> None:
     component, blocks, _store = _component()
     candidate = SchedulerHandlerRecoveryCandidate(
         launch_transaction_ref="scheduler-launch-transaction:scan",

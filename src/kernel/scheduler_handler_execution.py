@@ -205,7 +205,6 @@ class SchedulerHandlerCloseReceipt:
             raise TypeError("une fermeture échouée exige error_type")
 
 
-
 @dataclass(frozen=True, slots=True)
 class SchedulerHandlerRecoveryCandidate:
     """Read-only SQL snapshot of one launched attempt still marked RUNNING."""

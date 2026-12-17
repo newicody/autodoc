@@ -550,7 +550,7 @@ def test_failed_rollback_preserves_primary_and_rollback_errors() -> None:
     ]
 
 
-def test_orphan_scan_is_read_only_and_excludes_committed_attempts() -> None:
+def test_running_attempt_scan_is_read_only_and_excludes_terminal_commits() -> None:
     connection, transaction, outcome = _execution_fixture(
         execution_boundary=SchedulerExecutionBoundary.LOCAL_PROCESS,
     )
@@ -589,7 +589,7 @@ def test_orphan_scan_is_read_only_and_excludes_committed_attempts() -> None:
 
 
 @pytest.mark.parametrize("limit", [True, 0, 257, "10"])
-def test_orphan_scan_rejects_invalid_or_unbounded_limits(limit: object) -> None:
+def test_running_attempt_scan_rejects_invalid_or_unbounded_limits(limit: object) -> None:
     _connection, transaction, _outcome = _execution_fixture()
 
     with pytest.raises(

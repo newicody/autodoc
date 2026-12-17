@@ -320,12 +320,12 @@ garde-fou : lorsque la fermeture du handler n'est pas confirmée, le résultat
 terminal est persisté sans libérer la réservation. Ses nouveaux tests restent
 à exécuter après pull.
 
-**Évolution r16-r69 — inventaire des tentatives orphelines :** le composant
+**Évolution r16-r69 — inventaire des tentatives RUNNING :** le composant
 PostgreSQL expose maintenant `scheduler.handler_execution.recovery.scan`
 sur le même `CELL_MESSAGE`, via `PostgreSqlCellClient.scan_orphaned_attempts()`
 et le contrat typé `SchedulerHandlerRecoveryCandidate`. La lecture est bornée
 (1 à 256 éléments), limitée au Scheduler demandeur et sélectionne les tentatives
-toujours `RUNNING` sans commit terminal. Elle restitue aussi l'état courant de
+toujours `RUNNING` sans commit terminal. Ce sont des candidates d'inspection, pas des orphelines démontrées : `scheduler_ref` est stable entre démarrages et aucun identifiant de session du processus n'est encore conservé. Le scan peut donc voir des tentatives toujours actives. Elle restitue aussi l'état courant de
 la tâche, de la réservation et de la commande, afin de rendre visibles les
 incohérences plutôt que de les masquer. Cette opération est strictement
 descriptive : elle ne modifie ni tentative, ni tâche, ni réservation, ne
@@ -333,12 +333,10 @@ demande pas au provider de s'arrêter et n'autorise aucune relance. Les frontiè
 historiques `unknown` restent inconnues.
 
 La récupération après crash d'une tentative `RUNNING` demeure donc ouverte :
-l'inventaire identifie les cas à réconcilier mais ne prouve pas la disparition
+l'inventaire identifie les tentatives à examiner mais ne prouve pas la disparition
 d'un processus local ou l'arrêt d'un service distant. Aucun timeout, aucune
 expiration de réservation et aucune annulation de coroutine ne déclenchent
-seuls libération et relance. L'unité suivante devra relier une preuve de
-fermeture/réconciliation propre au provider au commit transactionnel sous
-autorité du Scheduler. Les résultats des tests ciblés (84 passés) et du test
+seuls libération et relance. L'unité suivante devra d'abord distinguer le processus Scheduler courant des sessions mortes, puis relier une preuve de fermeture/réconciliation propre au provider au commit transactionnel sous autorité du Scheduler. Les résultats des tests ciblés (84 passés) et du test
 PostgreSQL live (1 passé) rapportés le 17 décembre 2026 précèdent cette
 évolution ; les tests de l'inventaire sont à exécuter après pull.
 

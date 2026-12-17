@@ -404,7 +404,7 @@ class PostgreSqlCellClient:
         values = _wire_mapping(commit, "launch commit")
         return SchedulerTaskLaunchCommit(**values)
 
-    async def scan_orphaned_attempts(
+    async def scan_running_attempts(
         self,
         *,
         scheduler_ref: str,
