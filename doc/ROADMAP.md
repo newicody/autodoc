@@ -282,9 +282,12 @@ lancement et la clôture du handler utilisent maintenant le même
 conserve le binding, la connexion et les transactions ; aucun store SQL ou
 gestionnaire transactionnel parallèle n'est transmis au runner. Le lancement
 reste atomique avec ses réservations et budgets. La clôture persiste le résultat,
-l'échec ou l'interruption et libère la réservation dans une transaction unique ;
-un rejeu accepté restitue le reçu initial sans nouvelle insertion ni seconde
-libération.
+l'échec ou l'interruption dans une transaction unique. La réservation n'est
+libérée dans ce commit que si le reçu confirme la fermeture effective du
+handler. Si `close_succeeded=false`, l'issue métier est persistée mais la
+réservation reste active et le compteur de ressource reste réservé ; le reçu
+porte `released_at=''`. Un rejeu restitue le reçu initial sans nouvelle
+insertion ni seconde libération.
 
 **Validation du parcours nominal PostgreSQL :** sur `bareaux`, le
 17 décembre 2026, `git diff --check`, Ruff et le test live
@@ -294,7 +297,8 @@ tests/context/test_love_postgresql_live_scheduler_execution_0287.py` ont réussi
 factice, le commit terminal, son rejeu et les états SQL du budget/de la
 réservation. Il ne prouve pas une reprise après crash.
 
-**Migration du schéma de lancement r16-r31-r2 :** l'ajout de `provider_ref` et `execution_boundary` est une migration additive exécutée par `install_love_postgresql_schema()`, pas par l'ouverture normale du binding. Le test live opt-in appelle maintenant explicitement cet installateur idempotent avant d'ouvrir le binding ; cela met à niveau une base déjà installée avant de vérifier le lancement cellulaire. La validation de cette correction reste en attente du prochain passage sur `bareaux`.
+**Migration du schéma de lancement r16-r31-r2 :** l'ajout de `provider_ref` et `execution_boundary` est une migration additive exécutée par `install_love_postgresql_schema()`, pas par l'ouverture normale du binding. Le test live opt-in appelle maintenant explicitement cet installateur idempotent avant d'ouvrir le binding ; cela met à niveau une base déjà installée avant de vérifier le lancement cellulaire. Le 17 décembre 2026, le test live opt-in a été exécuté sur `bareaux` après
+l'installation explicite et idempotente du schéma ; il a réussi (`1 passed`).
 
 **Évolution publiée r16-r31-r2 — identité du provider de tentative :** le
 `SchedulerHandlerBinding` résolu fournit maintenant `provider_ref` et
@@ -307,11 +311,16 @@ sont migrés avec la valeur `unknown` : leur frontière n'est pas devinée.
 Les handlers Love déclarent le provider natif collaboratif distinct du
 laboratoire, et les dispatchs contrôlent l'identité présente dans le reçu.
 
-Les tests ciblés de cette évolution et le readback PostgreSQL live étendu sont
-publiés, mais **leur validation locale reste à effectuer après pull**. La
-récupération après crash d'une tentative `RUNNING` demeure ouverte : connaître
-provider et frontière ne prouve pas sa fermeture. Aucun timeout, aucune
-expiration de réservation et aucune annulation de coroutine ne doivent
+Validation locale rapportée sur `bareaux` : les 55 tests ciblés ont réussi
+(`55 passed`) et le test PostgreSQL live a réussi (`1 passed`) ; le tri final
+de `__all__` a ensuite été validé par Ruff. La tranche présente ajoute un
+garde-fou : lorsque la fermeture du handler n'est pas confirmée, le résultat
+terminal est persisté sans libérer la réservation. Ses nouveaux tests restent
+à exécuter après pull.
+
+La récupération après crash d'une tentative `RUNNING` demeure ouverte :
+connaître provider et frontière ne prouve pas sa fermeture. Aucun timeout,
+aucune expiration de réservation et aucune annulation de coroutine ne doivent
 déclencher seuls libération et relance. La prochaine unité devra obtenir une
 preuve de fermeture/réconciliation du provider avant le commit transactionnel
 de récupération sous autorité du Scheduler.
@@ -3032,3 +3041,16 @@ Les tests r16-r61 et Scheduler clock tick sont ajoutés, mais leur validation
 locale reste à effectuer après pull. Les lanceurs autonome B et Love restent
 deux entrées alternatives et ne doivent pas être démarrés simultanément pour
 un même travail.
+
+
+### Garde-fou de clôture — réservation après fermeture incertaine
+
+La transaction `scheduler.handler_execution.commit` distingue désormais
+l’issue métier de la libération physique des ressources. Quand
+`close_succeeded=false`, elle persiste l’issue et l’état terminal de la tâche,
+mais laisse la réservation active et son compteur d’inventaire inchangé ;
+`released_at=''` exprime qu’aucune libération n’a eu lieu. Le rejeu restitue ce
+reçu sans mutation supplémentaire. Aucun changement de schéma n’est nécessaire :
+`close_succeeded` et `released_at` existent déjà dans
+`scheduler_handler_execution_transactions`. La libération différée reste
+interdite tant qu’une preuve adaptée au provider n’est pas disponible.

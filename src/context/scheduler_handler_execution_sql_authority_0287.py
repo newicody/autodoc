@@ -137,7 +137,7 @@ class DbApiSchedulerHandlerExecutionTransaction:
         close_succeeded: bool,
         released_at: str,
     ) -> SchedulerHandlerExecutionCommit:
-        """Commit a compact terminal proof; no lease, notices or result body cross the cell."""
+        """Commit a terminal outcome; release resources only after confirmed close."""
         if not isinstance(close_succeeded, bool):
             raise SchedulerHandlerExecutionSqlAuthorityError(
                 "close_succeeded doit être booléen"
@@ -267,6 +267,9 @@ class DbApiSchedulerHandlerExecutionTransaction:
             raise SchedulerHandlerExecutionSqlAuthorityError(
                 f"lecture de rejeu terminal impossible ({type(exc).__name__})"
             ) from None
+        # A failed close leaves external ownership uncertain. Persist the
+        # terminal business outcome, but do not make those resources available.
+        durable_released_at = released_at if close_succeeded else ""
         expected = SchedulerHandlerExecutionCommit.create(
             scheduler_ref=scheduler_ref,
             command_ref=command_ref,
@@ -276,7 +279,7 @@ class DbApiSchedulerHandlerExecutionTransaction:
             outcome_ref=outcome_ref,
             task_state=task_after.state.value,
             task_state_version=task_after.state_version,
-            released_at=released_at,
+            released_at=durable_released_at,
         )
         try:
             if result is not None:
@@ -378,7 +381,8 @@ class DbApiSchedulerHandlerExecutionTransaction:
                     transition.transition_digest,
                 ),
             )
-            self._release_resources(reservation_ref, released_at)
+            if close_succeeded:
+                self._release_resources(reservation_ref, released_at)
             changed = self._count(
                 "UPDATE scheduler_command_states SET updated_at=" + self._p
                 + " WHERE command_ref=" + self._p
@@ -401,7 +405,7 @@ class DbApiSchedulerHandlerExecutionTransaction:
                     expected.transaction_ref, scheduler_ref, command_ref, task_ref,
                     attempt_ref, reservation_ref, outcome_ref, outcome_digest,
                     terminal_ref, expected.task_state, expected.task_state_version,
-                    close_succeeded, released_at, expected.commit_digest,
+                    close_succeeded, durable_released_at, expected.commit_digest,
                 ),
             )
             self._connection.commit()

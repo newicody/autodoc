@@ -1450,3 +1450,13 @@ PostgreSQL, Qdrant et OpenVINO/E5 doivent être intégrés à Scheduler B par le
   expirée ne prouve pas la terminaison d'un processus ni la révocation d'un
   service distant. Aucune tentative RUNNING ne peut être relancée ou libérée
   avant que le propriétaire de la frontière fournisse une preuve adaptée.
+
+
+## Règle — réservation conservée après échec de fermeture d’un handler Scheduler
+
+- Le reçu de fermeture du handler est une preuve distincte de son résultat métier. Une issue métier réussie ou échouée ne prouve pas, à elle seule, que l’exécution et ses ressources sont fermées.
+- Si `close_succeeded=false`, le commit peut persister l’issue terminale, la tâche, la tentative et leur transition, mais il ne libère pas la réservation.
+- Le statut de réservation reste `active` et le compteur `reserved` de chaque ressource reste inchangé. Cela empêche une nouvelle admission de consommer une capacité dont la libération réelle demeure incertaine.
+- Le reçu transactionnel enregistre `released_at=''` pour signifier qu’aucune libération n’a été faite. Le rejeu idempotent doit restituer ce reçu sans libération secondaire.
+- Une libération ultérieure exige une preuve de fermeture/réconciliation provenant du propriétaire réel de la frontière d’exécution, puis une décision atomique du Scheduler. Ni timeout, ni échéance, ni annulation de coroutine ne remplacent cette preuve.
+- Ne créer aucun nouveau manager ou store pour appliquer cette règle ; réutiliser le Scheduler B et l’autorité PostgreSQL cellulaire existante.
