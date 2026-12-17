@@ -379,6 +379,43 @@ def test_failed_close_persists_outcome_without_releasing_resources() -> None:
     ).fetchone() == (1,)
 
 
+
+def test_terminal_replay_refuses_missing_durable_provider_receipt() -> None:
+    connection, transaction, outcome = _execution_fixture()
+    transaction.commit_outcome(
+        outcome=cast(Any, outcome),
+        released_at="2026-07-19T10:01:01Z",
+    )
+
+    connection.execute(
+        "DELETE FROM scheduler_handler_execution_closure_receipts"
+    )
+    connection.commit()
+
+    with pytest.raises(
+        SchedulerHandlerExecutionSqlAuthorityError,
+        match="reçu de fermeture durable absent",
+    ):
+        transaction.commit_outcome(
+            outcome=cast(Any, outcome),
+            released_at="2026-07-19T10:02:59Z",
+        )
+
+    assert connection.execute(
+        "SELECT COUNT(*) FROM scheduler_handler_execution_transactions"
+    ).fetchone() == (1,)
+    assert connection.execute(
+        "SELECT COUNT(*) FROM scheduler_handler_execution_closure_receipts"
+    ).fetchone() == (0,)
+    assert connection.execute(
+        "SELECT status FROM scheduler_resource_reservations"
+    ).fetchone() == ("released",)
+    assert connection.execute(
+        "SELECT reserved FROM scheduler_resource_inventory"
+    ).fetchone() == (0,)
+
+
+
 def test_external_provider_closure_proof_is_persisted_and_digest_bound() -> None:
     connection, transaction, outcome = _execution_fixture(
         execution_boundary=SchedulerExecutionBoundary.LOCAL_PROCESS,
