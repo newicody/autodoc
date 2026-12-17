@@ -25,6 +25,7 @@ The mmap file is the data surface. Notification remains future work.
 from __future__ import annotations
 
 import hashlib
+import json
 import mmap
 import struct
 from collections.abc import Iterable, Mapping
