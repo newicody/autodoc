@@ -298,7 +298,7 @@ start_pre() {
     export USER="${AUTODOC_USER}"
     export LOGNAME="${AUTODOC_USER}"
     export PATH="/usr/local/bin:/usr/bin:/bin"
-    export AUTODOC_ROOT
+    export AUTODOC_USER AUTODOC_GROUP AUTODOC_PYTHON AUTODOC_ROOT
     export AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG
     export AUTODOC_CGROUP_PATH
     export AUTODOC_CGROUP_MOUNT_POINT
