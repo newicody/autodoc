@@ -194,7 +194,8 @@ def switch_active_route_generation(
         previous = _record_for_generation(table, previous_generation)
         candidate = _record_for_generation(table, next_generation)
         if (
-            table.active_generation == next_generation
+            next_generation == previous_generation + 1
+            and table.active_generation == next_generation
             and candidate.state == "active"
             and previous.state in {"draining", "closed"}
         ):
