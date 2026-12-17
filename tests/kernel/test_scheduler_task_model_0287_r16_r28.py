@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 
 from kernel.scheduler_task_model import (
-    SchedulerTask,
     SchedulerExecutionBoundary,
+    SchedulerTask,
     SchedulerTaskAttemptState,
     SchedulerTaskDependency,
     SchedulerTaskDependencyKind,
