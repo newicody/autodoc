@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from context import local_process_component_0289
 from context.local_process_component_0289 import LocalProcessComponent
 from contracts.component import Component
 from contracts.event import Event, EventType
@@ -287,3 +288,121 @@ async def test_component_cell_access_can_call_local_process_outside_its_owner_br
         await scheduler.shutdown()
         await scheduler_task
         event_bus.close()
+
+
+
+class _ExitedProcessStub:
+    pid = 42_424
+    returncode = 0
+
+    async def wait(self) -> int:
+        return 0
+
+
+@pytest.mark.asyncio
+async def test_local_process_terminates_group_when_leader_already_exited(monkeypatch) -> None:
+    alive = True
+    signals: list[int] = []
+
+    def fake_killpg(process_group_id: int, sig: int) -> None:
+        nonlocal alive
+        assert process_group_id == _ExitedProcessStub.pid
+        signals.append(sig)
+        if sig == 0:
+            if not alive:
+                raise ProcessLookupError
+        elif sig == local_process_component_0289.signal.SIGTERM:
+            alive = False
+
+    monkeypatch.setattr(local_process_component_0289.os, "killpg", fake_killpg)
+
+    descendants_remaining = await LocalProcessComponent._terminate_process(
+        _ExitedProcessStub()  # type: ignore[arg-type]
+    )
+
+    assert descendants_remaining is True
+    assert signals == [
+        0,
+        local_process_component_0289.signal.SIGTERM,
+        0,
+    ]
+    assert alive is False
+
+
+@pytest.mark.asyncio
+async def test_local_process_kills_group_when_descendants_ignore_sigterm(monkeypatch) -> None:
+    alive = True
+    signals: list[int] = []
+
+    def fake_killpg(process_group_id: int, sig: int) -> None:
+        nonlocal alive
+        assert process_group_id == _ExitedProcessStub.pid
+        signals.append(sig)
+        if sig == 0:
+            if not alive:
+                raise ProcessLookupError
+        elif sig == local_process_component_0289.signal.SIGKILL:
+            alive = False
+
+    monkeypatch.setattr(local_process_component_0289.os, "killpg", fake_killpg)
+    monkeypatch.setattr(
+        local_process_component_0289,
+        "_TERMINATE_GRACE_SECONDS",
+        0.001,
+    )
+
+    descendants_remaining = await LocalProcessComponent._terminate_process(
+        _ExitedProcessStub()  # type: ignore[arg-type]
+    )
+
+    assert descendants_remaining is True
+    assert signals.count(local_process_component_0289.signal.SIGTERM) == 1
+    assert signals.count(local_process_component_0289.signal.SIGKILL) == 1
+    assert alive is False
+
+
+@pytest.mark.asyncio
+async def test_local_process_fails_closed_when_group_survives_sigkill(monkeypatch) -> None:
+    signals: list[int] = []
+
+    def fake_killpg(process_group_id: int, sig: int) -> None:
+        assert process_group_id == _ExitedProcessStub.pid
+        signals.append(sig)
+
+    monkeypatch.setattr(local_process_component_0289.os, "killpg", fake_killpg)
+    monkeypatch.setattr(
+        local_process_component_0289,
+        "_TERMINATE_GRACE_SECONDS",
+        0.001,
+    )
+
+    with pytest.raises(RuntimeError, match="remained alive"):
+        await LocalProcessComponent._terminate_process(
+            _ExitedProcessStub()  # type: ignore[arg-type]
+        )
+
+    assert local_process_component_0289.signal.SIGKILL in signals
+
+
+@pytest.mark.asyncio
+async def test_local_process_bounds_output_reader_drain(monkeypatch) -> None:
+    async def never_closes() -> tuple[bytes, bool]:
+        await asyncio.Event().wait()
+        return b"", False
+
+    monkeypatch.setattr(
+        local_process_component_0289,
+        "_TERMINATE_GRACE_SECONDS",
+        0.001,
+    )
+    stdout_task = asyncio.create_task(never_closes())
+    stderr_task = asyncio.create_task(never_closes())
+
+    result = await LocalProcessComponent._collect_output_readers(
+        stdout_task,
+        stderr_task,
+    )
+
+    assert result is None
+    assert stdout_task.cancelled()
+    assert stderr_task.cancelled()

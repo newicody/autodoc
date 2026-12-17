@@ -137,7 +137,7 @@ class LocalProcessComponent(Component):
             )
             if event.request.reply in done and event.request.reply.cancelled():
                 await self._terminate_process(process)
-                await asyncio.gather(stdout_task, stderr_task, return_exceptions=True)
+                await self._collect_output_readers(stdout_task, stderr_task)
                 await wait_task
                 self._cancelled_count += 1
                 return {"ok": False, "error": "requester_cancelled", "duration_seconds": time.monotonic() - started_at}
@@ -163,6 +163,8 @@ class LocalProcessComponent(Component):
                     "timeout_seconds": _MAX_TIMEOUT_SECONDS,
                     "duration_seconds": time.monotonic() - started_at,
                     "returncode": process.returncode,
+                    "process_group_closed": True,
+                    "output_streams_closed": output_results is not None,
                     "stdout": stdout.decode("utf-8", errors="replace"),
                     "stderr": stderr.decode("utf-8", errors="replace"),
                 }
@@ -435,7 +437,10 @@ class LocalProcessComponent(Component):
             process_group_id
         )
         if group_was_present:
-            os.killpg(process_group_id, signal.SIGTERM)
+            try:
+                os.killpg(process_group_id, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
 
         if process.returncode is None:
             try:
@@ -451,7 +456,10 @@ class LocalProcessComponent(Component):
             _TERMINATE_GRACE_SECONDS,
         )
         if not group_exited:
-            os.killpg(process_group_id, signal.SIGKILL)
+            try:
+                os.killpg(process_group_id, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
             if process.returncode is None:
                 try:
                     await asyncio.wait_for(
