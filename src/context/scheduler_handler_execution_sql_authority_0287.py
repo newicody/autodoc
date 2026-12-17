@@ -627,9 +627,12 @@ class DbApiSchedulerHandlerExecutionTransaction:
             released_at=str(row[11]),
             close_receipt=close_receipt,
         )
-        if str(receipt_row[13]) != replay_commit.commit_digest:
+        if (
+            str(receipt_row[13]) != replay_commit.commit_digest
+            or str(transaction_ref_row[0]) != replay_commit.transaction_ref
+        ):
             raise SchedulerHandlerExecutionSqlAuthorityError(
-                "digest du reçu de fermeture durable invalide"
+                "identité ou digest du reçu de fermeture durable invalide"
             )
         return replay_commit
 
