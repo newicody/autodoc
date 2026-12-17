@@ -4,20 +4,20 @@
 
 Ce document décrit les mécanismes déjà définis dans le dépôt et distingue leur état d'implémentation. Il ne transforme pas une proposition de transport en décision obligatoire.
 
-Les échanges internes au Scheduler et au noyau réutilisent les interfaces déjà prévues. Tous les messages cellulaires `CELL_MESSAGE`, y compris les commandes, les requêtes/réponses corrélées et les appels de compatibilité EventBus, transportent leur enveloppe JSON scellée par memfd. Les blocs volumineux restent des memfd bruts séparés référencés par DataHandle. Aucun socket ou canal de communication parallèle n'est ajouté pour ce chemin local.
+Les échanges internes au Scheduler et au noyau réutilisent les interfaces déjà prévues. Les messages métier `CELL_MESSAGE` émis par les proxies transportent leur enveloppe JSON dans un memfd scellé ; les blocs volumineux restent des memfd bruts séparés référencés par DataHandle. Les notifications compactes `CellState` adressées uniquement à `observer:cell-lens` peuvent être publiées directement sans pièce jointe : elles ne constituent pas un échange métier entre composants. Aucun socket ou canal de communication parallèle n'est ajouté pour le chemin local.
 
 ## Principe
 
 L'architecture conserve un seul flux cellulaire et une seule topologie de cellules. À partir des mêmes événements, états et relations observés, Cell Lens extrait trois lectures sémantiques : les messages cellulaires, les références et usages de données (DataHandle/memfd), et les interactions avec les processus, logiciels, services et matériels externes. Ces lectures se recoupent : un même échange peut contribuer à plusieurs d'entre elles. Elles ne créent ni tunnels, ni réseaux, ni transports indépendants. Le Scheduler reste l'autorité d'admission et d'orchestration.
 
-- **Messages cellulaires locaux :** EventBus transporte les messages `CELL_MESSAGE` en adressage composant ou en diffusion. Chaque composant garde la propriété de ses résultats dans sa mémoire Python. La production d'un résultat ne déclenche pas sa publication : un autre composant ou un consommateur récupère explicitement un lot borné par requête ciblée. Les demandes/réponses sont corrélées dans le même bus ; les demandes de transmission suivent le Scheduler et son PolicyEngine. EventBus ne décide ni de l'admission ni de l'exécution et n'applique pas lui-même les politiques d'autorisation.
+- **Messages cellulaires locaux :** EventBus transporte les messages `CELL_MESSAGE` en adressage composant ou en diffusion. Les requêtes de service via `ComponentProxyBase.request_cell()` sont admises par PolicyEngine puis publiées directement sur EventBus, sans PriorityQueue ni Dispatcher ; elles ne constituent pas une tâche Scheduler. Les événements à dispatcher utilisent `Scheduler.emit()` et la chaîne PolicyEngine → PriorityQueue → Dispatcher → EventBus. Chaque composant garde la propriété de ses résultats dans sa mémoire Python ; leur publication reste explicite, bornée et corrélée. EventBus ne décide ni de l'admission ni de l'exécution et n'applique pas lui-même les politiques d'autorisation.
 - **Références de blocs dans les messages cellulaires :** `Event.data_handles` transporte des références typées `DataHandle` avec le message, y compris dans les demandes/réponses. Le contrat `missipy.shm.data_handle.v1` identifie le bloc, son stockage, son producteur, sa zone, son schéma de contenu, sa taille, son empreinte et sa date de création. Le message fournit en plus l'émetteur, le destinataire et la corrélation : Cell Lens peut donc relier la référence au trajet de contrôle observé sans assimiler le contenu du bloc au message EventBus.
 - **Observation :** les abonnements `subscribe()` existants continuent de recevoir les événements publiés, y compris les messages cellulaires. Les observateurs, Cell Lens, PassiveSupervisor et VisPy ne prennent aucune décision. KernelTelemetry est un consommateur ordinaire, pas un collecteur exclusif ni un passage obligatoire.
 - **État et résultats à la demande :** le Scheduler conserve le chemin de requête/réponse corrélée existant. `ContextRequestHandler` peut interroger les `ComponentProxy` actifs ou un composant ciblé ; `ContextCollector` rassemble les réponses et publie des copies `CONTEXT_REPLY`. Les résultats métier et d'observation suivent le même principe de sélection explicite, non destructive et bornée ; aucune publication autonome ou périodique de résultats n'est activée par défaut.
 - **Échanges de travail par routes :** réutiliser les contrats de commandes, références et trames de routes sous `/dev/shm`, ainsi que les mécanismes existants de notification et de drainage.
-- **Blocs volumineux memfd :** `runtime.memfd_data_block` crée des blocs Linux `memfd` scellés. `ComponentProxyBase` les intègre au chemin Scheduler → PriorityQueue → Dispatcher → EventBus, avec duplication de descripteur par destinataire dans le processus. `runtime.route_generation_memfd` relie séparément des blocs aux baux logiques de génération et ferme les FD avant de libérer la référence de génération. Le `DataHandle` reste une métadonnée compacte et ne permet pas à lui seul de rouvrir un memfd. Le transfert interprocessus dispose désormais des primitives `SCM_RIGHTS` et `SO_PEERCRED`, mais elles ne sont pas raccordées à un worker ou à un endpoint de processus dans la composition Scheduler actuelle.
+- **Blocs volumineux memfd :** `runtime.memfd_data_block` crée des blocs Linux `memfd` scellés. Le chemin `ComponentProxyBase.emit_event()` les fait transiter par Scheduler → PriorityQueue → Dispatcher → EventBus ; les requêtes de service `request_cell()` publient directement après décision PolicyEngine. Dans les deux cas, EventBus duplique les descripteurs pour chaque destinataire local. `runtime.route_generation_memfd` relie séparément des blocs aux baux logiques de génération et ferme les FD avant de libérer la référence de génération. Le `DataHandle` reste une métadonnée compacte et ne permet pas à lui seul de rouvrir un memfd. Le transfert interprocessus dispose désormais des primitives `SCM_RIGHTS` et `SO_PEERCRED`, mais elles ne sont pas raccordées à un worker ou à un endpoint de processus dans la composition Scheduler actuelle.
 
-`AF_UNIX / SOCK_SEQPACKET` n'est pas une exigence générale des échanges internes du Scheduler et n'est pas démontré comme transport déjà retenu et raccordé. Il ne pourra être introduit que pour un besoin interprocessus identifié, par exemple si le transfert d'un descripteur `memfd` entre processus nécessite explicitement `SCM_RIGHTS`. Ce choix devra alors être justifié par la composition réelle et ne devra pas remplacer les interfaces internes existantes.
+`AF_UNIX / SOCK_SEQPACKET` n'est pas une exigence générale des échanges internes du Scheduler. Les primitives `SCM_RIGHTS` et `SO_PEERCRED` existent et sont testées, mais elles ne constituent pas encore un chemin interprocessus de bout en bout : aucun endpoint/worker n'est raccordé à la composition Scheduler actuelle. Leur utilisation reste conditionnée à une frontière de processus réelle et ne doit pas remplacer les interfaces internes existantes.
 
 EventBus est actuellement un transport local au processus fondé sur des queues asyncio ; cette évolution ne démontre pas un transport interprocessus ou réseau. Aucun canal gRPC général ni bus de communication parallèle n'est introduit par ce document.
 
@@ -124,13 +124,13 @@ Les éléments suivants ne sont pas démontrés comme achevés dans le runtime c
 3. Les transitions 'RouteLease' écrivent un état JSON ; elles ne prouvent pas à elles seules que tous les accès concurrents sont bloqués ou révoqués au niveau du transport.
 4. Le chemin Scheduler/ControlProxy historique utilise 'ActiveRouteMaterializer', tandis que 'RouteRuntimeManager' expose le cycle plus récent par générations. Leur raccordement complet dans une seule composition runtime doit être vérifié ; leur coexistence dans le dépôt ne prouve pas qu'ils forment déjà un seul parcours.
 5. Le transport mmap présent est un prototype de fichiers à slots fixes. Le module 'mmap_fixed_slot_route' le décrit comme file-backed et single-process, sans garantie de sûreté interprocessus.
-6. Le chemin memfd des composants est désormais raccordé à Scheduler → PolicyEngine → PriorityQueue → Dispatcher → EventBus ; chaque destinataire local reçoit son propre descripteur. `runtime.route_generation_memfd` reste un mécanisme distinct lié aux générations de routes. L'adaptateur `SCM_RIGHTS` et la vérification Linux `SO_PEERCRED` existent comme primitives, mais aucun endpoint de processus ni worker n'est présent dans la composition Scheduler actuelle. Le transport mmap reste un prototype distinct.
+6. Le chemin memfd local des messages métier est raccordé : `ComponentProxyBase.emit_event()` passe par Scheduler → PolicyEngine → PriorityQueue → Dispatcher → EventBus ; `ComponentProxyBase.request_cell()` et `Scheduler.request_cell()` passent par PolicyEngine puis EventBus directement. Chaque destinataire local reçoit son propre descripteur. `runtime.route_generation_memfd` relie séparément les blocs aux générations, mais son consommateur n'est pas encore raccordé aux points d'entrée/sortie de la composition Scheduler. Les primitives `SCM_RIGHTS`/`SO_PEERCRED` existent sans endpoint/worker interprocessus intégré. Le transport mmap reste un prototype distinct.
 
 Dans cette architecture, « ouvrir/fermer une vanne » désigne l'autorisation et le cycle de vie d'une route d'accès. Les opérations existantes de matérialisation et de nettoyage ne doivent pas être présentées comme des appels système Linux 'mount(2)' / 'umount(2)'. Si un montage de namespace ou de système de fichiers est réellement requis ultérieurement, il devra rester sous la responsabilité du module système spécialisé, distinct du Scheduler, de ControlFS et du transport.
 
 ### Suite de raccordement
 
-La suite doit rapprocher les responsabilités déjà présentes : demande autorisée du Scheduler, état désiré ControlFS, matérialisation passive de route, bail/permission d'accès, drainage, fermeture et nettoyage. Il faut notamment choisir et raccorder le chemin de génération comme cycle de vie canonique, sans créer un autre manager, watcher, bus ou ordonnanceur. L'implémentation memfd/SCM_RIGHTS sera intégrée à ce chemin de données lorsque ses contrats et ses garanties de propriété, de durée de vie et de révocation seront définis.
+La suite porte sur le raccordement des responsabilités de route déjà présentes : demande autorisée du Scheduler, état désiré ControlFS, matérialisation de génération, bail associé à une génération, drainage, fermeture et nettoyage. Le transport memfd local des composants existe déjà ; c'est son intégration au cycle de génération et, seulement si une frontière de processus l'exige, le transfert SCM_RIGHTS de bout en bout qui restent à achever. Réutiliser les modules existants sans créer un autre manager, watcher, bus ou ordonnanceur.
 ## Audit du raccordement à la composition OpenRC actuelle
 
 L'audit de la branche `docs/unification-027x` distingue désormais les briques de route historiques de la composition réellement installée.
@@ -224,11 +224,11 @@ introduit.
 
 ## Décision de transport unifié : EventBus + memfd
 
-Le contrat implémenté est un chemin unique pour les messages cellulaires et les données métier, petites ou volumineuses.
+Le contrat métier implémenté conserve un seul transport cellulaire et un plan de données memfd associé.
 EventBus n'est pas remplacé par memfd :
 
 - **EventBus** reste le transport et l'autorité de distribution du flux cellulaire ; il ne décide pas de l'admission.
-- **memfd** porte l'enveloppe JSON de chaque `CELL_MESSAGE` et les blocs de données métier, dans des blocs distincts ; les références DataHandle identifient les blocs binaires.
+- **memfd** porte l'enveloppe JSON des messages métier `CELL_MESSAGE` émis par les proxies et les blocs de données métier dans des blocs distincts ; les références DataHandle identifient les blocs binaires. Les notifications compactes d'observation vers `observer:cell-lens` sont l'exception sans FD ; elles ne sont pas des échanges métier.
 - **JSON UTF-8** est le format des corps de messages structurés et réside dans
   un bloc memfd comme les autres contenus.
 - **Binaire typé et versionné** est réservé aux gros objets pour lesquels il
@@ -262,13 +262,13 @@ Le chemin des composants et de l'EventBus reste intra-processus. Les primitives 
 
 ## État de raccordement
 
-Les enveloppes JSON memfd des `CELL_MESSAGE` sont intégrées au chemin existant `Scheduler.emit()` → PolicyEngine → PriorityQueue → Dispatcher → EventBus. `ComponentProxyBase` et `EventBus.request/reply` utilisent ce même format d'enveloppe ; les blocs binaires bruts sont attachés séparément lorsqu'ils sont nécessaires. Il n'existe pas de chemin de communication cellulaire en clair ou parallèle.
+Les enveloppes JSON memfd des messages métier émis par les proxies sont intégrées au runtime. `ComponentProxyBase.emit_event()` suit `Scheduler.emit()` → PolicyEngine → PriorityQueue → Dispatcher → EventBus ; `ComponentProxyBase.request_cell()` et `Scheduler.request_cell()` vérifient PolicyEngine puis publient directement par EventBus, sans passer par la file ni le Dispatcher. `EventBus.request/reply` utilise le même format JSON/memfd. Les blocs binaires bruts sont attachés séparément lorsqu'ils sont nécessaires. Les notifications d'observation compactes vers Cell Lens restent distinctes ; aucun chemin métier parallèle en clair n'est autorisé.
 
 
 ## Accès memfd par capacité de composant
 
-Le proxy commun encode le corps JSON de chaque message `CELL_MESSAGE`
-dans un bloc memfd scellé. L'enveloppe décodée contient les champs typés de
+Le proxy commun encode le corps JSON de chaque message métier `CELL_MESSAGE`
+qu'il émet dans un bloc memfd scellé. L'enveloppe décodée contient les champs typés de
 commande et les références `DataHandle` ; les blocs de données supplémentaires
 restent bruts et séparés. Des blocs
 supplémentaires (par exemple des données binaires) peuvent accompagner le
@@ -287,7 +287,7 @@ actives : création, lecture, duplication, consultation et libération. Les
 composants qui ne déclarent pas cette capacité n'obtiennent pas d'API directe
 de manipulation memfd.
 
-Les messages cellulaires passent par le chemin Scheduler/PolicyEngine/Dispatcher/EventBus existant et utilisent tous une enveloppe JSON memfd. La capacité memfd ne constitue ni une autorisation de routage ni un chemin de communication parallèle. Les paramètres simples restent lisibles dans l'enveloppe ; les données volumineuses sont des blocs bruts distincts. Les autres types d'événements conservent leur contrat Event propre.
+Les messages métier émis par les proxies utilisent une enveloppe JSON memfd, que l'émission passe par `Scheduler.emit()` ou par le chemin direct PolicyEngine → EventBus d'une requête de service. La capacité memfd ne constitue ni une autorisation de routage ni un chemin de communication parallèle. Les paramètres simples restent lisibles dans l'enveloppe ; les données volumineuses sont des blocs bruts distincts. Les notifications compactes Cell Lens peuvent être publiées sans FD car elles sont exclusivement destinées à l'observation. Les autres types d'événements conservent leur contrat Event propre.
 
 La capacité d'accès aux blocs reste opt-in par composant : seuls les composants
 qui doivent lire ou produire des données binaires de tâche reçoivent la façade.
