@@ -116,6 +116,33 @@ Les fonctions singleton `acquire_route_lease()` et
 `transition_route_lease()` restent disponibles pour compatibilité, mais
 elles ne sont plus utilisées par le handler de route du Scheduler B.
 
+## Preuve de vie et remplacement contrôlé après perte tmpfs
+
+`RouteGenerationMemfdConsumer.acquire()` enregistre désormais, avec sa
+référence, l'identité de son processus propriétaire : boot ID Linux, PID et
+heure de démarrage `/proc/<pid>/stat`. Cela distingue une incarnation de
+processus d'un PID réutilisé.
+
+Avant de résoudre une nouvelle requête de route, l'adaptateur demande au
+`RouteRuntimeManager` de réconcilier les références. Seules les références
+dont la disparition est démontrée par le noyau sont retirées. Une référence
+vivante reste conservée. Une entrée procfs absente n'est considérée morte que
+si `kill(pid, 0)` retourne `ESRCH` ; `EPERM`, `hidepid`, une erreur procfs
+ou une preuve indisponible conservent la référence et sont rapportés comme
+non vérifiés. Une référence historique sans identité reste également conservée.
+
+Si un ring commis sous `/dev/shm` a disparu, son rejeu exact continue d'échouer
+fermé. Une requête Scheduler distincte et autorisée peut matérialiser
+`gN+1` uniquement après disparition prouvée de tous les consommateurs de
+l'ancienne génération. La rotation et le nettoyage utilisent toujours le
+verrou et le manager existants ; aucune référence non vérifiée n'est effacée.
+
+Cette tranche ferme la preuve de liveness des consommateurs locaux identifiés
+et le premier protocole de remplacement du ring après redémarrage hôte. Elle
+ne prouve pas encore la réception SCM_RIGHTS dans un worker interprocessus
+installé : chaque processus distant devra acquérir et libérer sa propre
+référence via le même contrat.
+
 ## Limites encore ouvertes
 
 - La fin de vie est maintenant raccordée à ces primitives :

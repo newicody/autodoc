@@ -37,6 +37,10 @@ from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 from runtime.controlfs_manifest import normalize_route_id
 from runtime.mmap_fixed_slot_route import route_dir_for_handle
 from runtime.route_generation_lock import acquire_route_generation_lock
+from runtime.route_generation_process_identity import (
+    RouteGenerationConsumerProcessIdentity,
+    route_generation_process_identity_is_alive,
+)
 from runtime.route_generation_table import (
     GenerationState,
     RouteGenerationRecord,
@@ -98,6 +102,15 @@ class ClosedRouteGenerationCleanupResult:
             "removed_runtime_route_dir": self.removed_runtime_route_dir,
             "cleaned_at": self.cleaned_at,
         }
+
+
+@dataclass(frozen=True, slots=True)
+class RouteGenerationConsumerReconciliationResult:
+    """Proof-based removal of references owned by vanished process incarnations."""
+
+    table: RouteGenerationTable
+    removed_consumer_refs: tuple[str, ...]
+    unverified_consumer_refs: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -334,12 +347,84 @@ def mark_route_generation_closed(
 
 
 
+def reconcile_abandoned_route_generation_consumers(
+    *,
+    controlfs_root: Path | str,
+    route_id: str,
+) -> RouteGenerationConsumerReconciliationResult:
+    """Remove only consumer references proven dead by Linux process identity.
+
+    Legacy references without a process identity and references whose procfs
+    evidence is unavailable remain retained. A Scheduler restart by itself is
+    never used as evidence that a consumer disappeared.
+    """
+
+    removed: list[str] = []
+    unverified: list[str] = []
+    with acquire_route_generation_lock(controlfs_root=controlfs_root, route_id=route_id):
+        table = load_route_generation_table(controlfs_root, route_id)
+        for record in table.generations:
+            identities = {
+                identity.consumer_id: identity
+                for identity in record.consumer_process_identities
+            }
+            if not set(identities).issubset(record.active_consumers):
+                raise RouteGenerationLifecycleError(
+                    "consumer process identity references an inactive consumer"
+                )
+            stale: set[str] = set()
+            for consumer_id in record.active_consumers:
+                identity = identities.get(consumer_id)
+                if identity is None:
+                    unverified.append(f"{record.route_handle}:{consumer_id}")
+                    continue
+                alive = route_generation_process_identity_is_alive(identity)
+                if alive is False:
+                    stale.add(consumer_id)
+                elif alive is None:
+                    unverified.append(f"{record.route_handle}:{consumer_id}")
+
+            if not stale:
+                continue
+            updated = replace(
+                record,
+                active_consumers=tuple(
+                    consumer_id
+                    for consumer_id in record.active_consumers
+                    if consumer_id not in stale
+                ),
+                consumer_process_identities=tuple(
+                    identity
+                    for identity in record.consumer_process_identities
+                    if identity.consumer_id not in stale
+                ),
+            )
+            table = _replace_record(
+                table,
+                updated,
+                active_generation=table.active_generation,
+            )
+            _write_generation_record(controlfs_root, updated)
+            write_route_generation_table(controlfs_root, table)
+            removed.extend(
+                f"{record.route_handle}:{consumer_id}"
+                for consumer_id in sorted(stale)
+            )
+
+    return RouteGenerationConsumerReconciliationResult(
+        table=table,
+        removed_consumer_refs=tuple(removed),
+        unverified_consumer_refs=tuple(unverified),
+    )
+
+
 def acquire_route_generation_consumer(
     *,
     controlfs_root: Path | str,
     route_id: str,
     generation: int,
     consumer_id: str,
+    process_identity: RouteGenerationConsumerProcessIdentity | None = None,
 ) -> RouteGenerationLifecycleResult:
     """Register one consumer while a generation is active; draining blocks new use."""
     with acquire_route_generation_lock(controlfs_root=controlfs_root, route_id=route_id):
@@ -350,7 +435,31 @@ def acquire_route_generation_consumer(
         _validate_consumer_id(consumer_id)
         if consumer_id in record.active_consumers:
             raise RouteGenerationLifecycleError("consumer already holds a generation reference")
-        updated = replace(record, active_consumers=tuple(sorted((*record.active_consumers, consumer_id))))
+        identities = record.consumer_process_identities
+        if process_identity is not None:
+            if not isinstance(
+                process_identity,
+                RouteGenerationConsumerProcessIdentity,
+            ):
+                raise TypeError(
+                    "process_identity must be RouteGenerationConsumerProcessIdentity"
+                )
+            if process_identity.consumer_id != consumer_id:
+                raise RouteGenerationLifecycleError(
+                    "consumer process identity must match consumer_id"
+                )
+            if any(item.consumer_id == consumer_id for item in identities):
+                raise RouteGenerationLifecycleError(
+                    "consumer already has a process identity"
+                )
+            identities = tuple(
+                sorted((*identities, process_identity), key=lambda item: item.consumer_id)
+            )
+        updated = replace(
+            record,
+            active_consumers=tuple(sorted((*record.active_consumers, consumer_id))),
+            consumer_process_identities=identities,
+        )
         next_table = _replace_record(table, updated, active_generation=table.active_generation)
         _write_generation_record(controlfs_root, updated)
         write_route_generation_table(controlfs_root, next_table)
@@ -374,7 +483,16 @@ def release_route_generation_consumer(
         if consumer_id not in record.active_consumers:
             raise RouteGenerationLifecycleError("consumer does not hold a generation reference")
         remaining = tuple(item for item in record.active_consumers if item != consumer_id)
-        updated = replace(record, active_consumers=remaining)
+        remaining_identities = tuple(
+            item
+            for item in record.consumer_process_identities
+            if item.consumer_id != consumer_id
+        )
+        updated = replace(
+            record,
+            active_consumers=remaining,
+            consumer_process_identities=remaining_identities,
+        )
         next_table = _replace_record(table, updated, active_generation=table.active_generation)
         _write_generation_record(controlfs_root, updated)
         write_route_generation_table(controlfs_root, next_table)

@@ -89,9 +89,13 @@ def test_memfd_consumer_closes_duplicates_before_releasing_generation(tmp_path: 
     assert consumer.data_handles == (producer.handle,)
     assert consumer_block.fd != producer.fd
     assert consumer_block.read_bytes() == b"payload for consumer"
-    assert manager.load_table("route-a").payload["generations"][0]["active_consumers"] == [
+    active_record = manager.load_table("route-a").payload["generations"][0]
+    assert active_record["active_consumers"] == ["component:reader-lease-1"]
+    assert active_record["consumer_process_identities"][0]["consumer_id"] == (
         "component:reader-lease-1"
-    ]
+    )
+    assert active_record["consumer_process_identities"][0]["pid"] > 0
+    assert active_record["consumer_process_identities"][0]["start_time_ticks"] > 0
 
     manager.mark_draining(route_id="route-a", generation=1)
     with pytest.raises(RouteGenerationLifecycleError, match="consumers still hold"):
@@ -108,6 +112,7 @@ def test_memfd_consumer_closes_duplicates_before_releasing_generation(tmp_path: 
     generation = manager.load_table("route-a").payload["generations"][0]
     assert generation["state"] == "closed"
     assert generation["active_consumers"] == []
+    assert generation["consumer_process_identities"] == []
     assert not runtime_route_dir.exists()
     producer.close()
 

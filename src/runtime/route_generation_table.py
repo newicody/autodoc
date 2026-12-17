@@ -43,6 +43,10 @@ from runtime.mmap_fixed_slot_route import (
     create_mmap_route_from_decision,
     route_dir_for_handle,
 )
+from runtime.route_generation_process_identity import (
+    RouteGenerationConsumerProcessIdentity,
+    RouteGenerationProcessIdentityError,
+)
 
 ROUTE_GENERATION_TABLE_SCHEMA = "missipy.controlproxy.route_generation_table.v1"
 ROUTE_GENERATION_RECORD_SCHEMA = "missipy.controlproxy.route_generation_record.v1"
@@ -77,6 +81,7 @@ class RouteGenerationRecord:
     source_request_id: str
     created_at: str
     active_consumers: tuple[str, ...] = ()
+    consumer_process_identities: tuple[RouteGenerationConsumerProcessIdentity, ...] = ()
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> RouteGenerationRecord:
@@ -92,6 +97,27 @@ class RouteGenerationRecord:
         consumers = tuple(_require_consumer_id(value) for value in consumers_raw)
         if len(consumers) != len(set(consumers)):
             raise RouteGenerationTableError("active_consumers must not contain duplicates")
+        identities_raw = raw.get("consumer_process_identities", [])
+        if not isinstance(identities_raw, list):
+            raise RouteGenerationTableError(
+                "consumer_process_identities must be a list"
+            )
+        try:
+            identities = tuple(
+                RouteGenerationConsumerProcessIdentity.from_mapping(item)
+                for item in identities_raw
+            )
+        except RouteGenerationProcessIdentityError as exc:
+            raise RouteGenerationTableError(str(exc)) from exc
+        identity_consumers = tuple(item.consumer_id for item in identities)
+        if len(identity_consumers) != len(set(identity_consumers)):
+            raise RouteGenerationTableError(
+                "consumer process identities must not contain duplicate consumers"
+            )
+        if not set(identity_consumers).issubset(consumers):
+            raise RouteGenerationTableError(
+                "consumer process identities must reference active consumers"
+            )
         return cls(
             schema=schema,
             route_id=normalize_route_id(_require_str(raw, "route_id")),
@@ -113,6 +139,7 @@ class RouteGenerationRecord:
             source_request_id=_require_str(raw, "source_request_id"),
             created_at=_require_str(raw, "created_at"),
             active_consumers=consumers,
+            consumer_process_identities=identities,
         )
 
     def to_mapping(self) -> dict[str, Any]:
@@ -134,6 +161,9 @@ class RouteGenerationRecord:
             "source_request_id": self.source_request_id,
             "created_at": self.created_at,
             "active_consumers": list(self.active_consumers),
+            "consumer_process_identities": [
+                item.to_mapping() for item in self.consumer_process_identities
+            ],
         }
 
 

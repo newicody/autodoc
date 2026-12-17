@@ -12,6 +12,9 @@ from runtime.controlproxy_prepare import (
 )
 from runtime.mmap_fixed_slot_route import route_file_size
 from runtime.route_generation_lock import route_generation_lock_path
+from runtime.route_generation_process_identity import (
+    RouteGenerationConsumerProcessIdentity,
+)
 from runtime.route_generation_table import (
     load_route_generation_table,
     route_generation_status_path,
@@ -250,3 +253,122 @@ def test_manager_repairs_status_projection_after_interrupted_activation(
     assert repaired.payload["repaired_status_paths"] == [str(status_path)]
     assert projected_after_replay == table_after_interruption.generations[0].to_mapping()
     assert candidate.status == "candidate"
+
+
+def test_manager_reconciles_a_consumer_only_after_process_death_is_proven(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = RouteRuntimeManager.from_roots(
+        controlfs_root=tmp_path / "controlfs",
+        runtime_root=tmp_path / "runtime",
+    )
+    candidate = manager.materialize_generation(_decision(generation=1))
+    runtime_route_dir = Path(candidate.payload["record"]["runtime_route_dir"])
+    manager.activate_generation(route_id="route-a", generation=1)
+    identity = RouteGenerationConsumerProcessIdentity(
+        consumer_id="component:reader-dead",
+        boot_id="boot-a",
+        pid=123,
+        start_time_ticks=456,
+    )
+    manager.acquire_consumer(
+        route_id="route-a",
+        generation=1,
+        consumer_id=identity.consumer_id,
+        process_identity=identity,
+    )
+    manager.mark_draining(route_id="route-a", generation=1)
+    monkeypatch.setattr(
+        route_generation_lifecycle,
+        "route_generation_process_identity_is_alive",
+        lambda _identity: False,
+    )
+
+    reconciled = manager.reconcile_abandoned_consumers(route_id="route-a")
+
+    record = manager.load_table("route-a").payload["generations"][0]
+    assert reconciled.payload["removed_consumer_refs"] == [
+        "route-a@g1:component:reader-dead"
+    ]
+    assert reconciled.payload["unverified_consumer_refs"] == []
+    assert record["active_consumers"] == []
+    assert record["consumer_process_identities"] == []
+    assert record["state"] == "closed"
+    assert not runtime_route_dir.exists()
+
+
+def test_manager_retains_consumer_references_without_process_identity(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = RouteRuntimeManager.from_roots(
+        controlfs_root=tmp_path / "controlfs",
+        runtime_root=tmp_path / "runtime",
+    )
+    candidate = manager.materialize_generation(_decision(generation=1))
+    runtime_route_dir = Path(candidate.payload["record"]["runtime_route_dir"])
+    manager.activate_generation(route_id="route-a", generation=1)
+    manager.acquire_consumer(
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:legacy-reader",
+    )
+    manager.mark_draining(route_id="route-a", generation=1)
+    monkeypatch.setattr(
+        route_generation_lifecycle,
+        "route_generation_process_identity_is_alive",
+        lambda _identity: False,
+    )
+
+    reconciled = manager.reconcile_abandoned_consumers(route_id="route-a")
+
+    record = manager.load_table("route-a").payload["generations"][0]
+    assert reconciled.payload["removed_consumer_refs"] == []
+    assert reconciled.payload["unverified_consumer_refs"] == [
+        "route-a@g1:component:legacy-reader"
+    ]
+    assert record["active_consumers"] == ["component:legacy-reader"]
+    assert record["state"] == "draining"
+    assert runtime_route_dir.exists()
+
+
+def test_manager_retains_consumer_when_process_liveness_is_unknown(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = RouteRuntimeManager.from_roots(
+        controlfs_root=tmp_path / "controlfs",
+        runtime_root=tmp_path / "runtime",
+    )
+    manager.materialize_generation(_decision(generation=1))
+    manager.activate_generation(route_id="route-a", generation=1)
+    identity = RouteGenerationConsumerProcessIdentity(
+        consumer_id="component:reader-unknown",
+        boot_id="boot-a",
+        pid=123,
+        start_time_ticks=456,
+    )
+    manager.acquire_consumer(
+        route_id="route-a",
+        generation=1,
+        consumer_id=identity.consumer_id,
+        process_identity=identity,
+    )
+    manager.mark_draining(route_id="route-a", generation=1)
+    monkeypatch.setattr(
+        route_generation_lifecycle,
+        "route_generation_process_identity_is_alive",
+        lambda _identity: None,
+    )
+
+    reconciled = manager.reconcile_abandoned_consumers(route_id="route-a")
+
+    record = manager.load_table("route-a").payload["generations"][0]
+    assert reconciled.payload["removed_consumer_refs"] == []
+    assert reconciled.payload["unverified_consumer_refs"] == [
+        "route-a@g1:component:reader-unknown"
+    ]
+    assert record["active_consumers"] == ["component:reader-unknown"]
+    assert record["consumer_process_identities"][0]["pid"] == 123
+    assert record["state"] == "draining"

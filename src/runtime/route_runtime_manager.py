@@ -50,6 +50,7 @@ from runtime.route_generation_lifecycle import (
     cleanup_closed_route_generation,
     mark_route_generation_closed,
     mark_route_generation_draining,
+    reconcile_abandoned_route_generation_consumers,
     reconcile_route_generation_status_projections,
     release_route_generation_consumer,
     route_generation_cleanup_path,
@@ -57,6 +58,9 @@ from runtime.route_generation_lifecycle import (
 )
 from runtime.route_generation_locked_materializer import (
     materialize_route_generation_candidate_with_lock,
+)
+from runtime.route_generation_process_identity import (
+    RouteGenerationConsumerProcessIdentity,
 )
 from runtime.route_generation_table import (
     RouteGenerationCandidateResult,
@@ -79,6 +83,7 @@ RouteRuntimeManagerAction = Literal[
     "release_consumer",
     "reconcile_draining_generation",
     "reconcile_status_projections",
+    "reconcile_consumers",
 ]
 
 
@@ -274,6 +279,48 @@ class RouteRuntimeManager:
             },
         )
 
+    def reconcile_abandoned_consumers(
+        self,
+        *,
+        route_id: str,
+        transitioned_at: str | None = None,
+    ) -> RouteRuntimeManagerResult:
+        """Reconcile only references whose owning Linux process is proven gone.
+
+        Unknown legacy references and unavailable procfs evidence remain
+        retained. Draining generations are retired only after the reconciled
+        table shows that no consumer references remain.
+        """
+        result = reconcile_abandoned_route_generation_consumers(
+            controlfs_root=self.controlfs_root,
+            route_id=route_id,
+        )
+        timestamp = transitioned_at or _utc_now()
+        retirements: dict[str, Any] = {}
+        for record in result.table.generations:
+            if record.state == "draining" and not record.active_consumers:
+                retirement = self._reconcile_draining_generation(
+                    route_id=route_id,
+                    generation=record.generation,
+                    transitioned_at=timestamp,
+                )
+                if retirement is not None:
+                    retirements[str(record.generation)] = retirement
+        latest_table = load_route_generation_table(self.controlfs_root, route_id)
+        return RouteRuntimeManagerResult(
+            schema=ROUTE_RUNTIME_MANAGER_RESULT_SCHEMA,
+            action="reconcile_consumers",
+            route_id=route_id,
+            generation=None,
+            status="reconciled",
+            payload={
+                "removed_consumer_refs": list(result.removed_consumer_refs),
+                "unverified_consumer_refs": list(result.unverified_consumer_refs),
+                "retirements": retirements,
+                "table": latest_table.to_mapping(),
+            },
+        )
+
     def mark_draining(self, *, route_id: str, generation: int) -> RouteRuntimeManagerResult:
         """Mark an active generation draining."""
 
@@ -312,10 +359,20 @@ class RouteRuntimeManager:
         )
         return _result_from_cleanup(result)
 
-    def acquire_consumer(self, *, route_id: str, generation: int, consumer_id: str) -> RouteRuntimeManagerResult:
+    def acquire_consumer(
+        self,
+        *,
+        route_id: str,
+        generation: int,
+        consumer_id: str,
+        process_identity: RouteGenerationConsumerProcessIdentity | None = None,
+    ) -> RouteRuntimeManagerResult:
         result = acquire_route_generation_consumer(
-            controlfs_root=self.controlfs_root, route_id=route_id,
-            generation=generation, consumer_id=consumer_id,
+            controlfs_root=self.controlfs_root,
+            route_id=route_id,
+            generation=generation,
+            consumer_id=consumer_id,
+            process_identity=process_identity,
         )
         return _result_from_lifecycle("acquire_consumer", result)
 

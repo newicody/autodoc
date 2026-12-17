@@ -3693,14 +3693,26 @@ la composition Scheduler/OpenRC et la rotation complète.
    pour le prochain numéro non enregistré ; les artefacts sans table canonique
    et les chemins ambigus échouent fermés.
 
-   **Reste à fermer :** stratégie de remplacement contrôlé lorsqu'un
-   redémarrage hôte a vidé le ring placé sous `/dev/shm` mais laissé une table
-   ControlFS persistante ; tests de crash exhaustifs entre les écritures de
-   table, lease et nettoyage ; preuve de vie/réconciliation des consommateurs
-   après crash de Scheduler ou worker ; intégration du consommateur memfd au
-   vrai parcours de données ; raccordement de la réception `SCM_RIGHTS` à un
-   endpoint/worker interprocessus ; et validation opérationnelle complète
-   Scheduler/OpenRC.
+   **Reprise après perte du ring tmpfs — première tranche implémentée :**
+   `RouteGenerationMemfdConsumer` associe maintenant une référence de
+   consommateur au boot ID, au PID et au `starttime` de
+   `/proc/<pid>/stat`. Le `RouteRuntimeManager` ne retire que les références
+   dont la disparition est démontrée par le noyau ; une entrée procfs absente
+   doit également produire `ESRCH` via `kill(pid, 0)`, sinon la référence
+   reste conservée. Les références historiques sans identité et les états
+   inconnus restent également conservés. Le rejeu exact
+   d'une génération dont le ring manque échoue toujours fermé. Une nouvelle
+   requête Scheduler distincte peut allouer `gN+1` uniquement après
+   réconciliation de toutes les références et preuve de disparition des
+   détenteurs. Le drainage/fermeture de l'ancienne génération reste exécuté
+   par le manager existant.
+
+   **Reste à fermer :** tests de crash exhaustifs entre les écritures de table,
+   lease et nettoyage ; raccordement du consommateur memfd au vrai parcours de
+   données et de la réception `SCM_RIGHTS` à un endpoint/worker
+   interprocessus ; puis validation opérationnelle complète Scheduler/OpenRC.
+   Cette preuve de processus route ne clôt pas les reçus providers ni la
+   récupération transactionnelle des tentatives Scheduler `RUNNING`.
 
 5. **Validation installée.** Le script OpenRC root-owned et l'arbre cgroups
    dédié sont dans le dépôt, mais ne sont pas encore déployés et vérifiés sur

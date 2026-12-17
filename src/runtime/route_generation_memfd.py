@@ -15,6 +15,10 @@ from typing import Self
 
 from contracts.data_handle import DataHandle
 from runtime.memfd_data_block import MemfdDataBlock
+from runtime.route_generation_process_identity import (
+    RouteGenerationProcessIdentityError,
+    capture_route_generation_consumer_process_identity,
+)
 from runtime.route_runtime_manager import RouteRuntimeManager
 
 
@@ -59,10 +63,19 @@ class RouteGenerationMemfdConsumer:
         if len(handle_ids) != len(set(handle_ids)):
             raise RouteGenerationMemfdConsumerError("memfd handle ids must be unique within one consumer lease")
 
+        try:
+            process_identity = capture_route_generation_consumer_process_identity(
+                consumer_id
+            )
+        except RouteGenerationProcessIdentityError as exc:
+            raise RouteGenerationMemfdConsumerError(
+                "could not capture the consumer process identity"
+            ) from exc
         manager.acquire_consumer(
             route_id=route_id,
             generation=generation,
             consumer_id=consumer_id,
+            process_identity=process_identity,
         )
         duplicated: list[MemfdDataBlock] = []
         try:

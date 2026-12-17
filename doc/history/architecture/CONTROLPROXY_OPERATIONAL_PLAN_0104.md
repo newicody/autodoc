@@ -81,10 +81,24 @@ Ce mécanisme couvre la projection de statut et le rollback d'une candidate
 non commitée. Il ne garantit pas une transaction atomique commune entre la
 table, les leases et les processus consommateurs. Le ring restant sous
 `/dev/shm`, un redémarrage hôte peut le faire disparaître alors que la table
-ControlFS persiste ; le handler refuse alors le rejeu de cette génération au
-lieu d'annoncer un ring disponible. La stratégie de remplacement après
-redémarrage, la liveness des références après crash et les tests exhaustifs à
-chaque frontière restent ouverts.
+ControlFS persiste ; le handler refuse le rejeu exact de cette génération
+au lieu d'annoncer un ring disponible.
+
+**Première reprise après perte tmpfs — preuve de processus :** les références
+créées par `RouteGenerationMemfdConsumer` conservent maintenant boot ID, PID
+et `/proc/<pid>/stat` starttime. Le manager retire une référence uniquement
+lorsque le noyau prouve que cette incarnation a disparu. Une entrée procfs
+absente exige également `kill(pid, 0) = ESRCH` ; `EPERM` ou `hidepid` reste
+ambigu. Un zombie, un PID réutilisé et un changement de boot ID prouvent la
+fin de l'incarnation. Une preuve indisponible ou une ancienne référence sans
+identité reste retenue.
+Une nouvelle requête Scheduler distincte peut alors allouer `gN+1` et drainer
+l'ancienne génération seulement après réconciliation complète. Le rejeu exact
+de la requête ancienne n'est jamais utilisé pour recréer son ring.
+
+Les tests d'interruption exhaustifs à chaque frontière table/lease/nettoyage,
+le raccordement de la réception SCM_RIGHTS à un vrai endpoint/worker et la
+validation opérationnelle OpenRC restent ouverts.
 
 ## Prochaine phase
 

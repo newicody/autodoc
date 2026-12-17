@@ -66,3 +66,40 @@ une génération dont le ring ou le statut mmap a disparu, le handler doit
 ring sous une génération déjà commise et ne purge pas les références de
 consommateurs. Le remplacement de génération après redémarrage exige un
 protocole explicite qui prouve la fin de vie des anciens détenteurs.
+
+
+## Preuve de vie des consommateurs et remplacement après perte tmpfs
+
+Une référence de consommateur créée par
+`RouteGenerationMemfdConsumer` est associée à une identité de processus Linux
+immuable : identifiant du boot, PID et champ 22 (`starttime`) de
+`/proc/<pid>/stat`. Le PID seul ne suffit pas, car il peut être réutilisé.
+
+La réconciliation exécutée par le `RouteRuntimeManager` applique les règles
+suivantes sous le verrou de génération existant :
+
+- une identité dont le boot ID diffère prouve que le processus appartient à un
+  ancien démarrage et que sa référence volatile a disparu ;
+- un processus zombie/exité ou un PID réutilisé avec un autre
+  `starttime` prouve que l'incarnation enregistrée n'est plus vivante ;
+- une entrée procfs absente n'est une preuve que si `os.kill(pid, 0)`
+  confirme `ESRCH` ; `EPERM`, `hidepid` et les erreurs ambiguës conservent
+  la référence ;
+- une identité encore présente est conservée ;
+- une erreur ou une preuve procfs indisponible est « non vérifiée » et conserve
+  la référence ;
+- une ancienne référence sans identité de processus reste non vérifiée et
+  n'est jamais purgée sur la seule base d'un redémarrage Scheduler.
+
+Quand le ring d'une génération commise a disparu de `/dev/shm`, le rejeu exact
+de sa requête échoue fermé. Une nouvelle requête Scheduler distincte, déjà
+autorisée, ne peut allouer une génération successeur que si la réconciliation
+prouve la disparition de tous les détenteurs identifiés et ne trouve plus
+aucune référence non vérifiée. Le manager matérialise alors un nouveau ring
+sous `gN+1` et fait passer l'ancienne génération par le cycle normal
+`draining → closed → cleanup`. Si une référence reste vivante, inconnue ou
+non vérifiable, la substitution est refusée sans mutation de génération.
+
+Cette preuve concerne la durée de vie des consommateurs de routes. Elle ne
+remplace pas les reçus durables de fermeture des providers de tâches ni la
+récupération transactionnelle des tentatives Scheduler `RUNNING`.

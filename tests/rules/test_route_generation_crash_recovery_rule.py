@@ -10,6 +10,8 @@ LEASE = ROOT / "src" / "runtime" / "controlproxy_route_lease.py"
 ACTIVE_ROUTES = ROOT / "src" / "runtime" / "controlproxy_active_routes.py"
 ARCH = ROOT / "doc" / "architecture" / "CONTROLPROXY_ROUTE_GENERATION_SCHEDULER_BINDING.md"
 CODE_RULE = ROOT / "doc" / "history" / "code-rules" / "0287_r16_r43_controlproxy_scheduler_adapter_rule.md"
+PROCESS_IDENTITY = ROOT / "src" / "runtime" / "route_generation_process_identity.py"
+MEMFD_CONSUMER = ROOT / "src" / "runtime" / "route_generation_memfd.py"
 
 
 def _read(path: Path) -> str:
@@ -68,3 +70,27 @@ def test_crash_recovery_code_rule_preserves_runtime_and_postgresql_boundaries() 
     assert "Les références de consommateurs ne sont jamais effacées" in rule
     normalized_rule = " ".join(rule.split())
     assert "ni Scheduler, ni EventBus" in normalized_rule
+
+
+def test_tmpfs_replacement_requires_kernel_proof_for_every_consumer() -> None:
+    process_identity = _read(PROCESS_IDENTITY)
+    memfd_consumer = _read(MEMFD_CONSUMER)
+    lifecycle = _read(LIFECYCLE)
+    manager = _read(MANAGER)
+    adapter = _read(ADAPTER)
+    rule = _read(CODE_RULE)
+
+    assert "boot_id" in process_identity
+    assert "start_time_ticks" in process_identity
+    assert "/proc" in process_identity
+    assert "os.kill(pid, 0)" in process_identity
+    assert "errno.ESRCH" in process_identity
+    assert "capture_route_generation_consumer_process_identity" in memfd_consumer
+    assert "reconcile_abandoned_route_generation_consumers" in lifecycle
+    assert "route_generation_process_identity_is_alive" in lifecycle
+    assert "unverified_consumer_refs" in lifecycle
+    assert "reconcile_abandoned_consumers" in manager
+    assert "_ensure_missing_generation_can_be_replaced" in adapter
+    assert "missing committed route ring cannot be replaced while consumer references remain" in adapter
+    assert "nouvelle requête Scheduler distincte" in rule
+    assert "référence historique sans identité" in rule

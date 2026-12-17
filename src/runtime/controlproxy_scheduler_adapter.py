@@ -86,16 +86,24 @@ def handle_scheduler_route_request(request: object) -> SchedulerRouteReply:
     parsed = _parse_authorized_request(request)
     controlfs_root = _explicit_controlfs_root()
     runtime_binding = prepare_dev_shm_route_runtime_root()
-    manifest = ensure_desired_scheduler_route_manifest(
-        controlfs_root=controlfs_root,
-        request=parsed,
-    )
-    _prepare_request, base_decision = _prepare_request_and_decision_from_request(parsed)
     manager = RouteRuntimeManager.from_roots(
         controlfs_root=controlfs_root,
         runtime_root=runtime_binding.runtime_root,
     )
     manager.reconcile_generation_status_projections(route_id=parsed.route_id)
+    manager.reconcile_abandoned_consumers(
+        route_id=parsed.route_id,
+        transitioned_at=parsed.requested_at,
+    )
+    _ensure_missing_generation_can_be_replaced(
+        manager=manager,
+        route_id=parsed.route_id,
+    )
+    manifest = ensure_desired_scheduler_route_manifest(
+        controlfs_root=controlfs_root,
+        request=parsed,
+    )
+    _prepare_request, base_decision = _prepare_request_and_decision_from_request(parsed)
 
     record, previous_active = _resolve_scheduler_route_generation(
         manager=manager,
@@ -185,6 +193,26 @@ def handle_scheduler_route_request(request: object) -> SchedulerRouteReply:
     )
 
 
+def _ensure_missing_generation_can_be_replaced(
+    *,
+    manager: RouteRuntimeManager,
+    route_id: str,
+) -> None:
+    """Reject an unsafe tmpfs replacement before changing desired ControlFS state."""
+
+    table = load_route_generation_table(manager.controlfs_root, route_id)
+    if table.active_generation is None:
+        return
+    active = _generation_record(table, table.active_generation)
+    if (
+        not _generation_runtime_available(manager, active)
+        and active.active_consumers
+    ):
+        raise ControlProxySchedulerAdapterError(
+            "missing committed route ring cannot be replaced while consumer references remain"
+        )
+
+
 def _resolve_scheduler_route_generation(
     *,
     manager: RouteRuntimeManager,
@@ -238,7 +266,15 @@ def _resolve_scheduler_route_generation(
             raise ControlProxySchedulerAdapterError(
                 "active route generation belongs to another task"
             )
-        if active.max_frame_bytes >= base_decision.required_frame_bytes:
+        runtime_available = _generation_runtime_available(manager, active)
+        if not runtime_available and active.active_consumers:
+            raise ControlProxySchedulerAdapterError(
+                "missing committed route ring cannot be replaced while consumer references remain"
+            )
+        if (
+            runtime_available
+            and active.max_frame_bytes >= base_decision.required_frame_bytes
+        ):
             reuse_decision = replace(
                 base_decision,
                 route_handle=active.route_handle,
@@ -312,6 +348,18 @@ def _ensure_generation_runtime_available(
 ) -> None:
     """Fail closed when a committed generation's volatile mmap files are gone."""
 
+    if not _generation_runtime_available(manager, record):
+        raise ControlProxySchedulerAdapterError(
+            "committed route generation runtime artifact is missing or unsafe"
+        )
+
+
+def _generation_runtime_available(
+    manager: RouteRuntimeManager,
+    record: RouteGenerationRecord,
+) -> bool:
+    """Validate runtime paths; return False only for safely missing artifacts."""
+
     expected_handle = route_handle_for_generation(record.route_id, record.generation)
     if record.route_handle != expected_handle:
         raise ControlProxySchedulerAdapterError(
@@ -332,16 +380,24 @@ def _ensure_generation_runtime_available(
         manager.runtime_root.is_symlink()
         or expected_dir.parent.is_symlink()
         or expected_dir.is_symlink()
-        or not expected_dir.is_dir()
     ):
         raise ControlProxySchedulerAdapterError(
             "committed route generation runtime directory is missing or unsafe"
         )
+    if not expected_dir.is_dir():
+        return False
     for _actual, path in expected_paths[1:]:
-        if path.is_symlink() or not path.is_file():
+        if path.is_symlink():
             raise ControlProxySchedulerAdapterError(
                 "committed route generation runtime artifact is missing or unsafe"
             )
+        if not path.exists():
+            return False
+        if not path.is_file():
+            raise ControlProxySchedulerAdapterError(
+                "committed route generation runtime artifact is missing or unsafe"
+            )
+    return True
 
 
 def _generation_record(
