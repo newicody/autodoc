@@ -284,7 +284,7 @@ class DbApiGitHubResearchSchedulerCommandStore(
             raise GitHubResearchSchedulerCommandSqlAuthorityError(
                 "command must be a GitHubResearchSchedulerCommand"
             )
-        existing = self.get_command(command.command_ref)
+        existing = self._load_command(command.command_ref)
         if existing is not None:
             return self._replay_or_collision(existing, command)
 
@@ -317,8 +317,20 @@ class DbApiGitHubResearchSchedulerCommandStore(
         self,
         command_ref: str,
     ) -> GitHubResearchSchedulerCommand | None:
-        """Reconstruct the immutable typed command from normalized rows."""
+        """Read one command and close the standalone DB-API transaction."""
+        try:
+            command = self._load_command(command_ref)
+            self._commit_if_needed()
+            return command
+        except Exception:
+            self._rollback_if_possible()
+            raise
 
+    def _load_command(
+        self,
+        command_ref: str,
+    ) -> GitHubResearchSchedulerCommand | None:
+        """Reconstruct a command without committing a caller-owned transaction."""
         p = self._placeholder
         root = self._fetchone(
             "SELECT command_schema, command_ref, command_digest, issued_at, "
@@ -437,6 +449,16 @@ class DbApiGitHubResearchSchedulerCommandStore(
         )
 
     def get_state(self, command_ref: str) -> SchedulerCommandSqlState | None:
+        """Read one command state and close the standalone DB-API transaction."""
+        try:
+            state = self._load_state(command_ref)
+            self._commit_if_needed()
+            return state
+        except Exception:
+            self._rollback_if_possible()
+            raise
+
+    def _load_state(self, command_ref: str) -> SchedulerCommandSqlState | None:
         p = self._placeholder
         row = self._fetchone(
             "SELECT state_schema, command_ref, state, state_version, "
@@ -534,8 +556,8 @@ class DbApiGitHubResearchSchedulerCommandStore(
                 self._commit_if_needed()
                 return None
             command_ref = str(row[0])
-            command = self.get_command(command_ref)
-            state = self.get_state(command_ref)
+            command = self._load_command(command_ref)
+            state = self._load_state(command_ref)
             if command is None or state is None:
                 raise GitHubResearchSchedulerCommandSqlAuthorityError(
                     "claimed Scheduler command could not be reconstructed"
@@ -628,16 +650,22 @@ class DbApiGitHubResearchSchedulerCommandStore(
                 "limit must be a positive integer"
             )
         p = self._placeholder
-        rows = self._fetchall(
-            "SELECT c.command_ref FROM scheduler_commands c "
-            "JOIN scheduler_command_states s "
-            "ON s.command_ref = c.command_ref "
-            f"WHERE s.state = {p} "
-            "ORDER BY c.priority DESC, c.issued_at, c.command_ref "
-            f"LIMIT {p}",
-            ("pending", limit),
-        )
-        return tuple(str(row[0]) for row in rows)
+        try:
+            rows = self._fetchall(
+                "SELECT c.command_ref FROM scheduler_commands c "
+                "JOIN scheduler_command_states s "
+                "ON s.command_ref = c.command_ref "
+                f"WHERE s.state = {p} "
+                "ORDER BY c.priority DESC, c.issued_at, c.command_ref "
+                f"LIMIT {p}",
+                ("pending", limit),
+            )
+            result = tuple(str(row[0]) for row in rows)
+            self._commit_if_needed()
+            return result
+        except Exception:
+            self._rollback_if_possible()
+            raise
 
     def _insert_command_graph(
         self,
