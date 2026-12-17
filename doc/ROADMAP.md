@@ -3204,3 +3204,87 @@ Le lancement OpenRC utilise un wrapper root qui déplace son propre PID dans `sc
 Le nettoyage OpenRC agit uniquement sur l'arbre réservé, vérifie son propriétaire et l'absence de descendants inconnus, utilise `cgroup.kill` si l'arbre reste peuplé, attend `populated=0`, puis retire les deux feuilles et le parent. Le PID file est conservé dans un répertoire root-owned, refusant les liens symboliques et durs afin que le compte Scheduler ne puisse pas contrôler la cible d'arrêt privilégiée. Un arbre inattendu ou impossible à vider bloque le nettoyage. Aucun quota absolu n'est configuré et aucun fichier `cpu.max`, `memory.max`, `io.max` ou `pids.max` n'est écrit.
 
 **Clôture de cette tranche de code :** service, lanceur, permissions, cycle de vie et garde-fous sont raccordés dans le dépôt. **Clôture opérationnelle non encore acquise :** il faut déployer le script OpenRC root-owned sur `bareaux`, démarrer le service, exécuter l'audit sous `eric` et vérifier réellement le Scheduler, un enfant LocalProcess et le nettoyage. Les résultats Ruff/pytest de cette tranche doivent également être validés après pull. Cet incrément ne clôt pas le point 5 global ni les étapes 5.2 à 5.5 du plan directeur.
+
+## Point 5 — état consolidé de clôture et reliquats vérifiables (17 décembre 2026)
+
+Le point 5 reste **ouvert**. Les tranches suivantes sont présentes dans le
+dépôt : cycle Love déclenché par le TICK du Scheduler B ; transactions de claim,
+continuation, lancement et clôture sur le client PostgreSQL cellulaire ;
+réhydratation READY sous forme de port typé ; fermeture bornée du groupe de
+processus LocalProcess ; budgets hiérarchiques relatifs ; préparation OpenRC
+et placement cgroups v2 dans le dépôt. Les 53 tests ciblés exécutés sur
+`bareaux` valident la tranche cgroups antérieure à l'ajout du reçu de fermeture
+provider décrit ci-dessous.
+
+Le commit terminal transporte maintenant le reçu typé
+`SchedulerHandlerCloseReceipt`. La transaction PostgreSQL écrit son identité,
+la frontière d'exécution, la référence/digest de preuve et l'erreur éventuelle
+dans `scheduler_handler_execution_closure_receipts`, atomiquement avec l'issue
+terminale. Le rejeu compare le reçu complet et son digest ; l'absence de reçu
+historique bloque le rejeu sans mutation. Le client et le composant PostgreSQL
+utilisent `missipy.scheduler.handler_execution_commit_request.v2`. Code,
+tests et règle ont été ajoutés dans le commit
+`e20dcb4f01d898eec045b4e37429ed34cde62354`. Cette évolution n'a pas encore été
+validée par Ruff/pytest ni par le test PostgreSQL live après pull.
+
+### Reliquats bloquants
+
+1. **Composition et admission des tâches READY.** Le binding
+   `GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider` ne choisit pas
+   de tâche et ne décide pas d'admission : il attend ces décisions du Scheduler,
+   puis relit la commande et l'admission. Le lecteur concret
+   `GitHubResearchLoveReadyTaskAdmissionReader` et la fabrique des quatre
+   providers métier ne sont pas fournis dans le dépôt. La variable
+   `AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_EXECUTION_COMPONENT_FACTORY`
+   reste vide dans l'exemple de configuration. Le paquet Love persisté depuis
+   l'Issue humaine ne vaut donc pas encore tâche admise et exécutée. Il faut
+   fournir les implémentations typées à partir des autorités SQL existantes,
+   sans reconstituer un plan à partir de champs incomplets et sans créer de
+   routeur parallèle.
+
+2. **Preuve de fermeture des providers externes.** Le contrat exige maintenant
+   une preuve durable pour les frontières `local_process` et
+   `remote_service`. Le reçu SQL la conserve, mais le dépôt ne fournit pas
+   encore un protocole complet de preuve/réconciliation après crash pour ces
+   providers. La fermeture bornée du groupe de processus LocalProcess pendant
+   que son propriétaire fonctionne n'est pas une preuve de disparition après
+   crash de Scheduler. Aucun résultat de commande, timeout ou code de retour
+   isolé ne doit libérer une réservation sans preuve adaptée.
+
+3. **Récupération des tentatives orphelines.** Après commit du lancement, un
+   crash peut laisser une tentative et une tâche en `RUNNING`. Le cycle reprend
+   actuellement les tâches `READY` ; aucune opération ne réconcilie une
+   tentative orpheline, ne produit son reçu provider et ne décide
+   transactionnellement de la reprise/annulation avec ses budgets et réservations.
+   Cette récupération doit être définie par frontière d'exécution et validée
+   par tests de crash ; pas de relance aveugle.
+
+4. **Raccordement des routes ControlProxy.** Le chemin Scheduler courant
+   `SCHEDULER_ROUTE_REQUEST` délègue à l'adaptateur historique basé sur
+   `RouteLease` par route. `RouteRuntimeManager` gère séparément les
+   générations, consommateurs, drainage, fermeture et nettoyage. Le handler
+   moderne attend un `RoutePrepareDecision` et une enveloppe de dispatch que
+   le contrat historique n'apporte pas tels quels. Ces chemins ne forment pas
+   encore un seul cycle génération-aware ; il faut l'unifier sans perdre les
+   références de génération ni fermer une génération qui a encore des
+   consommateurs.
+
+5. **Validation installée.** Le script OpenRC root-owned et l'arbre cgroups
+   dédié sont dans le dépôt, mais ne sont pas encore déployés et vérifiés sur
+   `bareaux`. Il reste à démontrer le placement réel du Scheduler, le placement
+   d'un enfant LocalProcess, son arrêt et le nettoyage du sous-arbre. Les
+   readbacks GitHub réels de `server_context` et `copilot_orientation`
+   restent également des preuves opérationnelles requises.
+
+### Conditions de clôture du point 5
+
+Le point 5 ne sera déclaré terminé qu'après : (a) une fabrique installée non
+vide qui réhydrate une tâche READY déjà admise et exécute les handlers via
+Scheduler B ; (b) des reçus providers durables et réconciliables pour chaque
+frontière réellement utilisée ; (c) une récupération testée des tentatives
+orphelines sans double exécution ni libération prématurée ; (d) un seul chemin
+ControlProxy raccordé au cycle de générations et à ses consommateurs ; (e) les
+tests Ruff/pytest ciblés, le test PostgreSQL live, les readbacks GitHub et la
+validation OpenRC/cgroups sur la machine. Aucune seconde queue, aucun second
+Scheduler, EventBus, Registry ou manager ne doit être introduit pour atteindre
+ces critères.
