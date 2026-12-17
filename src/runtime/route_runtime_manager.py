@@ -13,28 +13,37 @@ Scheduler, PolicyEngine, PriorityQueue, Dispatcher and Handler:
 - No policy decision and no zone authority in ControlProxy.
 - No EventBus creation and no bus duplication.
 - Route mmap/eventfd is a data plane, not EventBus.
-- EventBus remains the canonical cellular transport owned by Scheduler; this manager never creates or duplicates it.
+- EventBus remains the canonical cellular transport owned by Scheduler;
+  this manager never creates or duplicates it.
 - Dispatcher remains EventType -> Handler only.
 - PolicyEngine remains minimal admission before queue.
 - Specialist branch owns business logic.
 
 RouteRuntimeManager is not a scheduler-like coordinator.  It receives an
 already-decided RoutePrepareDecision and performs only route runtime work:
-locked generation materialization, lifecycle transitions, closed-generation
-cleanup and deterministic table reads.
+locked generation materialization, lifecycle transitions, final-consumer
+retirement of draining generations, closed-generation cleanup and deterministic
+table reads.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Literal
 
 from runtime.controlproxy_prepare import RoutePrepareDecision
+from runtime.controlproxy_route_lease import (
+    load_route_generation_lease,
+    route_generation_lease_path,
+    transition_route_generation_lease,
+)
 from runtime.route_generation_lifecycle import (
     ClosedRouteGenerationCleanupResult,
+    RouteGenerationLifecycleError,
     RouteGenerationLifecycleResult,
     acquire_route_generation_consumer,
     activate_route_generation,
@@ -42,6 +51,7 @@ from runtime.route_generation_lifecycle import (
     mark_route_generation_closed,
     mark_route_generation_draining,
     release_route_generation_consumer,
+    route_generation_cleanup_path,
     switch_active_route_generation,
 )
 from runtime.route_generation_locked_materializer import (
@@ -66,6 +76,7 @@ RouteRuntimeManagerAction = Literal[
     "load_table",
     "acquire_consumer",
     "release_consumer",
+    "reconcile_draining_generation",
 ]
 
 
@@ -211,6 +222,7 @@ class RouteRuntimeManager:
         route_id: str,
         previous_generation: int,
         next_generation: int,
+        transitioned_at: str | None = None,
     ) -> RouteRuntimeManagerResult:
         """Switch the active route generation and retain the old one draining."""
 
@@ -220,13 +232,21 @@ class RouteRuntimeManager:
             previous_generation=previous_generation,
             next_generation=next_generation,
         )
+        retirement = self._reconcile_draining_generation(
+            route_id=route_id,
+            generation=previous_generation,
+            transitioned_at=transitioned_at,
+        )
+        payload = result.to_mapping()
+        if retirement is not None:
+            payload["previous_generation_retirement"] = retirement
         return RouteRuntimeManagerResult(
             schema=ROUTE_RUNTIME_MANAGER_RESULT_SCHEMA,
             action="switch_generation",
             route_id=result.active_record.route_id,
             generation=result.active_record.generation,
             status="active",
-            payload=result.to_mapping(),
+            payload=payload,
         )
 
     def mark_draining(self, *, route_id: str, generation: int) -> RouteRuntimeManagerResult:
@@ -274,12 +294,264 @@ class RouteRuntimeManager:
         )
         return _result_from_lifecycle("acquire_consumer", result)
 
-    def release_consumer(self, *, route_id: str, generation: int, consumer_id: str) -> RouteRuntimeManagerResult:
-        result = release_route_generation_consumer(
-            controlfs_root=self.controlfs_root, route_id=route_id,
-            generation=generation, consumer_id=consumer_id,
+    def release_consumer(
+        self,
+        *,
+        route_id: str,
+        generation: int,
+        consumer_id: str,
+    ) -> RouteRuntimeManagerResult:
+        """Release one consumer and retire a drained generation when it is safe.
+
+        A retry after the reference was persisted but retirement failed is
+        accepted for an already-draining/closed generation. Active generations
+        still reject unknown consumer releases.
+        """
+        table = load_route_generation_table(self.controlfs_root, route_id)
+        record = _record_for_generation(table, generation)
+        held = consumer_id in record.active_consumers
+        if held:
+            try:
+                result = release_route_generation_consumer(
+                    controlfs_root=self.controlfs_root,
+                    route_id=route_id,
+                    generation=generation,
+                    consumer_id=consumer_id,
+                )
+            except RouteGenerationLifecycleError:
+                # A concurrent close may have released this exact reference.
+                refreshed = load_route_generation_table(self.controlfs_root, route_id)
+                record = _record_for_generation(refreshed, generation)
+                if record.state not in {"draining", "closed"} or consumer_id in record.active_consumers:
+                    raise
+                result = RouteGenerationLifecycleResult(
+                    action="consumer_released",
+                    table=refreshed,
+                    record=record,
+                    previous_state=record.state,
+                )
+        elif record.state in {"draining", "closed"}:
+            if record.state == "closed" and record.active_consumers:
+                raise RouteRuntimeManagerError(
+                    "closed route generation still has active consumers"
+                )
+            result = RouteGenerationLifecycleResult(
+                action="consumer_released",
+                table=table,
+                record=record,
+                previous_state=record.state,
+            )
+        else:
+            # Preserve the lifecycle helper's precise rejection for unknown IDs.
+            result = release_route_generation_consumer(
+                controlfs_root=self.controlfs_root,
+                route_id=route_id,
+                generation=generation,
+                consumer_id=consumer_id,
+            )
+
+        retirement = self._reconcile_draining_generation(
+            route_id=route_id,
+            generation=generation,
+            transitioned_at=_utc_now(),
         )
-        return _result_from_lifecycle("release_consumer", result)
+        latest_table = load_route_generation_table(self.controlfs_root, route_id)
+        latest_record = _record_for_generation(latest_table, generation)
+        payload = result.to_mapping()
+        if retirement is not None:
+            payload["retirement"] = retirement
+        payload["record"] = latest_record.to_mapping()
+        payload["table"] = latest_table.to_mapping()
+        return RouteRuntimeManagerResult(
+            schema=ROUTE_RUNTIME_MANAGER_RESULT_SCHEMA,
+            action="release_consumer",
+            route_id=route_id,
+            generation=generation,
+            status=latest_record.state,
+            payload=payload,
+        )
+
+    def reconcile_draining_generation(
+        self,
+        *,
+        route_id: str,
+        generation: int,
+        transitioned_at: str | None = None,
+    ) -> RouteRuntimeManagerResult:
+        """Retry the safe close/lease/cleanup sequence for one drained generation."""
+        retirement = self._reconcile_draining_generation(
+            route_id=route_id,
+            generation=generation,
+            transitioned_at=transitioned_at,
+        )
+        table = load_route_generation_table(self.controlfs_root, route_id)
+        record = _record_for_generation(table, generation)
+        payload: dict[str, Any] = {
+            "record": record.to_mapping(),
+            "table": table.to_mapping(),
+        }
+        if retirement is not None:
+            payload["retirement"] = retirement
+        return RouteRuntimeManagerResult(
+            schema=ROUTE_RUNTIME_MANAGER_RESULT_SCHEMA,
+            action="reconcile_draining_generation",
+            route_id=route_id,
+            generation=generation,
+            status=record.state,
+            payload=payload,
+        )
+
+    def _reconcile_draining_generation(
+        self,
+        *,
+        route_id: str,
+        generation: int,
+        transitioned_at: str | None = None,
+    ) -> dict[str, Any] | None:
+        """Close leases and remove runtime files only after all references leave."""
+        timestamp = transitioned_at or _utc_now()
+        table = load_route_generation_table(self.controlfs_root, route_id)
+        record = _record_for_generation(table, generation)
+        if record.state not in {"draining", "closed"}:
+            return None
+
+        self._ensure_generation_lease_draining(
+            route_id=route_id,
+            generation=generation,
+            generation_state=record.state,
+            transitioned_at=timestamp,
+        )
+        if record.state == "draining":
+            if record.active_consumers:
+                return {
+                    "status": "draining",
+                    "active_consumers": record.active_consumers,
+                }
+            try:
+                mark_route_generation_closed(
+                    controlfs_root=self.controlfs_root,
+                    route_id=route_id,
+                    generation=generation,
+                )
+            except RouteGenerationLifecycleError:
+                # A concurrent reconciler may already have completed this step.
+                refreshed = load_route_generation_table(self.controlfs_root, route_id)
+                record = _record_for_generation(refreshed, generation)
+                if record.state != "closed":
+                    raise
+            table = load_route_generation_table(self.controlfs_root, route_id)
+            record = _record_for_generation(table, generation)
+
+        if record.state != "closed":
+            return None
+        if record.active_consumers:
+            raise RouteRuntimeManagerError(
+                "closed route generation still has active consumers"
+            )
+        self._ensure_generation_lease_closed(
+            route_id=route_id,
+            generation=generation,
+            transitioned_at=timestamp,
+        )
+        cleanup_status_path = route_generation_cleanup_path(
+            self.controlfs_root,
+            route_id,
+            generation,
+        )
+        runtime_route_dir = Path(record.runtime_route_dir)
+        if cleanup_status_path.is_file() and not runtime_route_dir.exists():
+            return {
+                "status": "closed",
+                "lease_state": "closed" if route_generation_lease_path(
+                    self.controlfs_root, route_id, generation
+                ).exists() else None,
+                "cleanup": {
+                    "cleanup_status_path": str(cleanup_status_path),
+                    "removed_runtime_route_dir": False,
+                    "already_cleaned": True,
+                },
+            }
+        cleanup = self.cleanup_closed(
+            route_id=route_id,
+            generation=generation,
+            cleaned_at=timestamp,
+        )
+        return {
+            "status": "closed",
+            "lease_state": "closed" if route_generation_lease_path(
+                self.controlfs_root, route_id, generation
+            ).exists() else None,
+            "cleanup": cleanup.to_mapping(),
+        }
+
+    def _ensure_generation_lease_draining(
+        self,
+        *,
+        route_id: str,
+        generation: int,
+        generation_state: str,
+        transitioned_at: str,
+    ) -> None:
+        path = route_generation_lease_path(
+            self.controlfs_root,
+            route_id,
+            generation,
+        )
+        if not path.exists():
+            return
+        lease = load_route_generation_lease(
+            self.controlfs_root,
+            route_id,
+            generation,
+        )
+        if lease.state in {"leased", "active"}:
+            transition_route_generation_lease(
+                controlfs_root=self.controlfs_root,
+                route_id=route_id,
+                generation=generation,
+                next_state="draining",
+                transitioned_at=transitioned_at,
+                reason="route generation is draining",
+            )
+        elif lease.state == "closed" and generation_state != "closed":
+            raise RouteRuntimeManagerError(
+                "a draining generation cannot retain a closed route lease"
+            )
+        elif lease.state != "draining" and lease.state != "closed":
+            raise RouteRuntimeManagerError("unsupported route-generation lease state")
+
+    def _ensure_generation_lease_closed(
+        self,
+        *,
+        route_id: str,
+        generation: int,
+        transitioned_at: str,
+    ) -> None:
+        path = route_generation_lease_path(
+            self.controlfs_root,
+            route_id,
+            generation,
+        )
+        if not path.exists():
+            return
+        lease = load_route_generation_lease(
+            self.controlfs_root,
+            route_id,
+            generation,
+        )
+        if lease.state == "draining":
+            transition_route_generation_lease(
+                controlfs_root=self.controlfs_root,
+                route_id=route_id,
+                generation=generation,
+                next_state="closed",
+                transitioned_at=transitioned_at,
+                reason="all route-generation consumers have released their references",
+            )
+        elif lease.state != "closed":
+            raise RouteRuntimeManagerError(
+                "closed route generation has a lease outside draining/closed state"
+            )
 
     def load_table(self, route_id: str) -> RouteRuntimeManagerResult:
         """Return the current persisted route generation table."""
@@ -313,6 +585,22 @@ class RouteRuntimeManager:
             status="no_runtime_effect",
             payload=decision.to_mapping(),
         )
+
+
+def _record_for_generation(table: Any, generation: int) -> Any:
+    records = [
+        record for record in table.generations
+        if record.generation == generation
+    ]
+    if len(records) != 1:
+        raise RouteRuntimeManagerError(
+            "route generation table does not contain exactly one requested generation"
+        )
+    return records[0]
+
+
+def _utc_now() -> str:
+    return datetime.now(tz=UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def _result_from_candidate(result: RouteGenerationCandidateResult) -> RouteRuntimeManagerResult:

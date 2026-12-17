@@ -321,6 +321,15 @@ def transition_route_generation_lease(
         lease = RouteLease.from_path(path)
         if lease.route_id != safe_route_id or lease.route_handle != record.route_handle:
             raise RouteLeaseError("route-generation lease does not match its generation")
+        recover_closed_lease = (
+            record.state == "closed"
+            and lease.state in {"leased", "active", "draining"}
+            and next_state == "draining"
+        )
+        if recover_closed_lease:
+            # Recover a crash or concurrent retry after the generation table
+            # closed but before the lease file reached its own closed state.
+            next_state = "closed"
         if next_state == "active" and record.state != "active":
             raise RouteLeaseTransitionError(
                 "route-generation lease can become active only with an active generation"
@@ -338,7 +347,18 @@ def transition_route_generation_lease(
             and next_state == "draining"
             and record.state == "draining"
         )
-        if not recover_lease_drain:
+        if lease.state == next_state:
+            return RouteLeaseTransition(
+                schema=ROUTE_LEASE_TRANSITION_SCHEMA,
+                lease_id=lease.lease_id,
+                route_id=lease.route_id,
+                route_handle=lease.route_handle,
+                previous_state=lease.state,
+                next_state=next_state,
+                transitioned_at=timestamp,
+                reason=reason,
+            )
+        if not recover_lease_drain and not recover_closed_lease:
             _ensure_transition(lease.state, next_state)
         updated = replace(lease, state=next_state, updated_at=timestamp)
         write_json_report_atomic(

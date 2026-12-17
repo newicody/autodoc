@@ -23,6 +23,7 @@ def test_r16_r43_adapter_uses_the_canonical_generation_runtime() -> None:
         "RouteRuntimeManager.from_roots",
         "manager.materialize_generation",
         "manager.switch_generation",
+        "manager.reconcile_draining_generation",
         "acquire_route_generation_lease",
         "route_generation_lease_path",
         "_prepare_request_and_decision_from_request",

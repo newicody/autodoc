@@ -113,17 +113,17 @@ def handle_scheduler_route_request(request: object) -> SchedulerRouteReply:
                 route_id=parsed.route_id,
                 previous_generation=previous_active.generation,
                 next_generation=record.generation,
+                transitioned_at=parsed.requested_at,
             )
         table = load_route_generation_table(controlfs_root, parsed.route_id)
         record = _generation_record(table, record.generation)
 
-    # Reconcile generation leases after a prior switch, including a replay that
-    # resumes after the table changed but before the old lease file was updated.
+    # Retry finalization after a process interruption between generation
+    # switch, lease transition, final consumer release and runtime cleanup.
     table = load_route_generation_table(controlfs_root, parsed.route_id)
     for generation_record in table.generations:
-        if generation_record.state == "draining":
-            _drain_previous_generation_lease(
-                controlfs_root=controlfs_root,
+        if generation_record.state in {"draining", "closed"}:
+            manager.reconcile_draining_generation(
                 route_id=parsed.route_id,
                 generation=generation_record.generation,
                 transitioned_at=parsed.requested_at,
@@ -305,28 +305,6 @@ def _ensure_generation_matches_manifest(
             raise ControlProxySchedulerAdapterError(
                 f"route generation {field_name} does not match the accepted manifest"
             )
-
-
-def _drain_previous_generation_lease(
-    *,
-    controlfs_root: Path,
-    route_id: str,
-    generation: int,
-    transitioned_at: str,
-) -> None:
-    path = route_generation_lease_path(controlfs_root, route_id, generation)
-    if not path.exists():
-        return
-    lease = load_route_generation_lease(controlfs_root, route_id, generation)
-    if lease.state in {"leased", "active"}:
-        transition_route_generation_lease(
-            controlfs_root=controlfs_root,
-            route_id=route_id,
-            generation=generation,
-            next_state="draining",
-            transitioned_at=transitioned_at,
-            reason="a successor route generation became active",
-        )
 
 
 def ensure_desired_scheduler_route_manifest(

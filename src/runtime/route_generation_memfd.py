@@ -4,7 +4,8 @@ This is a consumer-side lifetime adapter, not a manager or transport. It
 registers one generation reference, duplicates the supplied producer blocks,
 and closes those duplicates before releasing the logical generation reference.
 The DataHandle metadata can accompany an Event; the descriptors themselves
-remain explicit in-process objects.
+remain explicit in-process objects. Releasing the last reference to a draining
+generation lets RouteRuntimeManager close its lease and clean the route files.
 """
 from __future__ import annotations
 
@@ -135,7 +136,12 @@ class RouteGenerationMemfdConsumer:
         return self._released
 
     def close(self) -> None:
-        """Close owned FDs once, then release the retryable generation reference."""
+        """Close owned FDs once, then release and reconcile the generation reference.
+
+        When this is the last consumer of a draining generation, the manager
+        closes its lease, marks the generation closed and removes its runtime
+        route directory.
+        """
         if self._released:
             return
         close_errors: list[BaseException] = []

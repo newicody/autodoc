@@ -26,10 +26,24 @@ def test_0103_route_runtime_manager_locks_simplified_boundary_language() -> None
         "No policy decision and no zone authority in ControlProxy",
         "No EventBus creation and no bus duplication",
         "Route mmap/eventfd is a data plane, not EventBus",
-        "EventBus remains observation only",
+        "EventBus remains the canonical cellular transport owned by Scheduler",
         "Dispatcher remains EventType -> Handler only",
         "PolicyEngine remains minimal admission before queue",
         "Specialist branch owns business logic",
+    ]
+    for phrase in required:
+        assert phrase in text
+
+
+def test_route_runtime_manager_retires_only_after_generation_references_are_released() -> None:
+    text = _read(MODULE)
+    required = [
+        "def release_consumer(",
+        "def reconcile_draining_generation(",
+        "record.active_consumers",
+        "mark_route_generation_closed(",
+        "cleanup_closed(",
+        "_ensure_generation_lease_closed(",
     ]
     for phrase in required:
         assert phrase in text
@@ -78,7 +92,7 @@ def test_0103_route_runtime_manager_graph_is_root_attached_runtime_overlay() -> 
         "RouteRuntimeManager -> ControlFS",
         "RouteRuntimeManager -> RouteDataPlane",
         "RouteDataPlane [label=\"mmap/eventfd data plane\\nnot EventBus\"]",
-        "EventBusObservation [label=\"existing EventBus\\nobservation only\"]",
+        "EventBus [label=\"Scheduler-owned EventBus\\ncanonical cellular transport\"]",
     ]
     for phrase in required:
         assert phrase in graph

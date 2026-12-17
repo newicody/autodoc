@@ -80,11 +80,16 @@ elles ne sont plus utilisées par le handler de route du Scheduler B.
 
 ## Limites encore ouvertes
 
-- La libération des consommateurs de l'ancienne génération est déjà gérée par
-  les primitives `RouteGenerationMemfdConsumer` et
-  `RouteRuntimeManager`. Le raccord automatique entre fin du travail,
-  fermeture du lease, fermeture de génération et nettoyage doit encore être
-  branché et validé sur le cycle réel.
+- La fin de vie est maintenant raccordée à ces primitives :
+  `RouteGenerationMemfdConsumer.close()` ferme d'abord les descripteurs puis
+  appelle `RouteRuntimeManager.release_consumer()`. Si la génération est en
+  drainage et qu'il ne reste aucune référence, le manager ferme le lease,
+  marque la génération `closed` puis nettoie son répertoire runtime. Le switch
+  ferme/nettoie immédiatement l'ancienne génération lorsqu'elle n'a aucun
+  consommateur. Les demandes de route suivantes réconcilient aussi les états
+  `draining` et `closed` laissés par une interruption. Le chemin memfd reste
+  un adaptateur local : il ne prouve pas encore l'intégration à un worker
+  interprocessus réel.
 - Le manifeste désiré reste une projection unique par route. Un changement
   séquentiel de capacité est maintenant permis lorsqu'une génération active
   existe, qu'aucune candidate n'attend son activation et que l'identité,
@@ -101,5 +106,6 @@ elles ne sont plus utilisées par le handler de route du Scheduler B.
   Scheduler B reste l'unique autorité.
 
 La clôture exige encore des tests complets sur la composition OpenRC, des cas de
-crash entre mutations du ControlFS, des replays après rotation, du drainage avec
-consommateurs actifs et de la fermeture/nettoyage après leur libération.
+crash à chaque frontière d'écriture ControlFS, des replays concurrents pendant
+une candidate, des rotations successives et le raccordement à un véritable
+endpoint/worker interprocessus.

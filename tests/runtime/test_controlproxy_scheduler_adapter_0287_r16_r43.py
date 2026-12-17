@@ -21,7 +21,12 @@ from runtime.controlproxy_scheduler_adapter import (
     ensure_desired_scheduler_route_manifest,
     handle_scheduler_route_request,
 )
+from runtime.route_generation_lifecycle import (
+    mark_route_generation_closed,
+    release_route_generation_consumer,
+)
 from runtime.route_generation_table import load_route_generation_table
+from runtime.route_runtime_manager import RouteRuntimeManager
 from runtime.scheduler_route_adapter import scheduler_route_request_mapping
 
 
@@ -162,6 +167,45 @@ def test_scheduler_route_switches_generations_and_drains_the_previous_lease(
 
 
 
+
+
+
+def test_scheduler_route_switch_retires_unreferenced_previous_generation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "routes-runtime"
+    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setattr(
+        adapter,
+        "prepare_dev_shm_route_runtime_root",
+        lambda: SimpleNamespace(runtime_root=str(runtime_root)),
+    )
+    first_request = _request()
+    first_reply = handle_scheduler_route_request(first_request)
+    first_table = load_route_generation_table(
+        controlfs_root,
+        str(first_request["route_id"]),
+    )
+    first_runtime_dir = Path(first_table.generations[0].runtime_route_dir)
+
+    larger_request = dict(first_request)
+    larger_request["request_id"] = "request:" + ("u" * 9000)
+    larger_request["requested_at"] = "2026-12-17T00:05:00Z"
+    second_reply = handle_scheduler_route_request(larger_request)
+
+    route_id = str(first_request["route_id"])
+    table = load_route_generation_table(controlfs_root, route_id)
+    assert first_reply.route_handle.endswith("@g1")
+    assert second_reply.route_handle.endswith("@g2")
+    assert table.active_generation == 2
+    assert [record.state for record in table.generations] == ["closed", "active"]
+    assert load_route_generation_lease(controlfs_root, route_id, 1).state == "closed"
+    assert load_route_generation_lease(controlfs_root, route_id, 2).state == "active"
+    assert not first_runtime_dir.exists()
+
+
 def test_scheduler_route_replay_repairs_a_lease_left_leased_after_switch(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -205,6 +249,76 @@ def test_scheduler_route_replay_repairs_a_lease_left_leased_after_switch(
         1,
     ).state == "draining"
 
+
+
+
+def test_scheduler_route_reconciles_a_closed_generation_with_a_stale_lease_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "routes-runtime"
+    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setattr(
+        adapter,
+        "prepare_dev_shm_route_runtime_root",
+        lambda: SimpleNamespace(runtime_root=str(runtime_root)),
+    )
+    first_request = _request()
+    handle_scheduler_route_request(first_request)
+    manager = RouteRuntimeManager.from_roots(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+    )
+    manager.acquire_consumer(
+        route_id=str(first_request["route_id"]),
+        generation=1,
+        consumer_id="component:closed-lease-recovery",
+    )
+    larger_request = dict(first_request)
+    larger_request["request_id"] = "request:" + ("z" * 9000)
+    larger_request["requested_at"] = "2026-12-17T00:04:00Z"
+    handle_scheduler_route_request(larger_request)
+
+    route_id = str(first_request["route_id"])
+    table_before_close = load_route_generation_table(controlfs_root, route_id)
+    old_runtime_dir = Path(table_before_close.generations[0].runtime_route_dir)
+    release_route_generation_consumer(
+        controlfs_root=controlfs_root,
+        route_id=route_id,
+        generation=1,
+        consumer_id="component:closed-lease-recovery",
+    )
+    mark_route_generation_closed(
+        controlfs_root=controlfs_root,
+        route_id=route_id,
+        generation=1,
+    )
+    assert old_runtime_dir.exists()
+
+    # Simulate interruption after the generation table closed but before the
+    # generation-scoped lease and mmap directory were finalized.
+    old_lease_path = route_generation_lease_path(
+        controlfs_root,
+        route_id,
+        1,
+    )
+    old_lease = json.loads(old_lease_path.read_text(encoding="utf-8"))
+    old_lease["state"] = "active"
+    old_lease_path.write_text(
+        json.dumps(old_lease, sort_keys=True) + "\\n",
+        encoding="utf-8",
+    )
+
+    replay = handle_scheduler_route_request(larger_request)
+
+    assert replay.route_handle.endswith("@g2")
+    assert load_route_generation_lease(
+        controlfs_root,
+        route_id,
+        1,
+    ).state == "closed"
+    assert not old_runtime_dir.exists()
 
 def test_desired_manifest_replay_is_idempotent(
     tmp_path: Path,

@@ -23,7 +23,7 @@ digraph RouteRuntimeManager0103 {
   }
 
   Specialist [label="Specialist branch\nbusiness logic / reasoning"];
-  EventBusObservation [label="existing EventBus\nobservation only"];
+  EventBus [label="Scheduler-owned EventBus\ncanonical cellular transport"];
 
   Scheduler_emit -> PolicyEngine;
   PolicyEngine -> PriorityQueue;
@@ -40,6 +40,6 @@ digraph RouteRuntimeManager0103 {
   RouteDataPlane -> Journal [style=dashed, label="drained messages"];
 
   Dispatcher -> Specialist [style=dashed, label="other handlers"];
-  Dispatcher -> EventBusObservation [style=dotted, label="observable copy"];
-  RouteRuntimeManager -> EventBusObservation [style=dotted, label="future facts only"];
+  Dispatcher -> EventBus [style=dotted, label="cellular delivery / event publication"];
+  // RouteRuntimeManager never creates or owns EventBus.
 }

@@ -350,8 +350,12 @@ def cleanup_closed_route_generation(
         runtime_route_dir = _validated_runtime_route_dir(runtime_root, record)
         removed = False
         if runtime_route_dir.exists():
-            shutil.rmtree(runtime_route_dir)
-            removed = True
+            try:
+                shutil.rmtree(runtime_route_dir)
+                removed = True
+            except FileNotFoundError:
+                # A concurrent cleanup already removed the validated directory.
+                removed = False
         result = ClosedRouteGenerationCleanupResult(
             schema=ROUTE_GENERATION_CLEANUP_SCHEMA,
             route_id=record.route_id,

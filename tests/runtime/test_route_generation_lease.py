@@ -60,9 +60,10 @@ def test_generation_leases_coexist_across_an_atomic_route_switch(
         controlfs_root=controlfs_root,
         runtime_root=runtime_root,
     )
-    manager.materialize_generation(
+    first_candidate = manager.materialize_generation(
         _decision(generation=1, action="create_route_generation", slot_size=512)
     )
+    first_runtime_dir = Path(first_candidate.payload["record"]["runtime_route_dir"])
     manager.activate_generation(route_id="route-a", generation=1)
 
     first, first_reused = acquire_route_generation_lease(
@@ -81,6 +82,11 @@ def test_generation_leases_coexist_across_an_atomic_route_switch(
         generation=1,
         next_state="active",
         transitioned_at="2026-12-17T00:01:01Z",
+    )
+    manager.acquire_consumer(
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:reader-g1",
     )
 
     manager.materialize_generation(
@@ -102,7 +108,8 @@ def test_generation_leases_coexist_across_an_atomic_route_switch(
     assert second_reused is False
     assert second.state == "leased"
     assert first.lease_id != second.lease_id
-    assert route_generation_lease_path(controlfs_root, "route-a", 1).exists()
+    first_lease_path = route_generation_lease_path(controlfs_root, "route-a", 1)
+    assert first_lease_path.exists()
     assert route_generation_lease_path(controlfs_root, "route-a", 2).exists()
 
     manager.switch_generation(
@@ -131,6 +138,16 @@ def test_generation_leases_coexist_across_an_atomic_route_switch(
     assert new_lease.state == "active"
     assert old_lease.route_handle == "route-a@g1"
     assert new_lease.route_handle == "route-a@g2"
+
+    released = manager.release_consumer(
+        route_id="route-a",
+        generation=1,
+        consumer_id="component:reader-g1",
+    )
+    assert released.status == "closed"
+    assert load_route_generation_lease(controlfs_root, "route-a", 1).state == "closed"
+    assert first_lease_path.exists()
+    assert not first_runtime_dir.exists()
 
 
 def test_generation_lease_replay_is_idempotent_but_identity_conflicts_fail(

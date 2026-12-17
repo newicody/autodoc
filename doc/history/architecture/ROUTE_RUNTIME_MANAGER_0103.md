@@ -18,7 +18,7 @@ Dispatcher = EventType -> Handler only
 Handler = thin adapter
 Specialist branch owns business logic
 ControlProxy / RouteRuntimeManager = route/mmap/controlfs runtime transport
-EventBus = observation only
+EventBus = canonical cellular transport owned by Scheduler
 Route mmap/eventfd is a data plane, not EventBus
 ```
 
@@ -65,7 +65,7 @@ No global priority management
 No policy decision and no zone authority in ControlProxy
 No EventBus creation and no bus duplication
 Route mmap/eventfd is a data plane, not EventBus
-EventBus remains observation only
+EventBus remains the canonical cellular transport owned by Scheduler; the manager does not create or duplicate it
 Dispatcher remains EventType -> Handler only
 PolicyEngine remains minimal admission before queue
 Specialist branch owns business logic

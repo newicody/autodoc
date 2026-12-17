@@ -97,12 +97,18 @@ def test_memfd_consumer_closes_duplicates_before_releasing_generation(tmp_path: 
     with pytest.raises(RouteGenerationLifecycleError, match="consumers still hold"):
         manager.mark_closed(route_id="route-a", generation=1)
 
+    runtime_route_dir = Path(
+        manager.load_table("route-a").payload["generations"][0]["runtime_route_dir"]
+    )
     consumer.close()
     assert consumer.closed is True
     with pytest.raises(MemfdDataBlockError, match="closed"):
         _ = consumer_block.fd
     assert producer.read_bytes() == b"payload for consumer"
-    assert manager.mark_closed(route_id="route-a", generation=1).status == "closed"
+    generation = manager.load_table("route-a").payload["generations"][0]
+    assert generation["state"] == "closed"
+    assert generation["active_consumers"] == []
+    assert not runtime_route_dir.exists()
     producer.close()
 
 
