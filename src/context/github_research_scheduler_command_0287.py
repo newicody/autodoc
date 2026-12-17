@@ -16,7 +16,7 @@ from __future__ import annotations
 import hashlib
 import math
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Awaitable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol, runtime_checkable
 
@@ -345,18 +345,91 @@ class SchedulerCommandSqlWriteResult:
 
 
 @runtime_checkable
-class GitHubResearchSchedulerCommandStore(Protocol):
-    """PostgreSQL persistence port implemented by the server runtime."""
+class GitHubResearchSchedulerCommandReader(Protocol):
+    """Read-only command port; cellular implementations may be asynchronous."""
 
     def get_command(
         self,
         command_ref: str,
-    ) -> GitHubResearchSchedulerCommand | None: ...
+    ) -> (
+        GitHubResearchSchedulerCommand
+        | None
+        | Awaitable[GitHubResearchSchedulerCommand | None]
+    ): ...
+
+
+@runtime_checkable
+class GitHubResearchSchedulerCommandStore(
+    GitHubResearchSchedulerCommandReader,
+    Protocol,
+):
+    """PostgreSQL command persistence port used by intake and installation."""
 
     def put_command(
         self,
         command: GitHubResearchSchedulerCommand,
     ) -> SchedulerCommandSqlWriteResult: ...
+
+
+def decode_github_research_scheduler_command(
+    value: object,
+) -> GitHubResearchSchedulerCommand:
+    """Rehydrate and revalidate a command crossing the PostgreSQL cell boundary."""
+    if not isinstance(value, Mapping):
+        raise GitHubResearchSchedulerCommandError(
+            "persisted GitHub Scheduler command must be an object"
+        )
+    authorization_raw = _mapping(value, "authorization")
+    correlation_raw = _mapping(value, "correlation")
+    research_raw = _mapping(value, "research")
+    budget_raw = _mapping(value, "execution_budget")
+    route_raw = _mapping(value, "route_request")
+    command = GitHubResearchSchedulerCommand(
+        schema=_text(value, "schema"),
+        command_ref=_text(value, "command_ref"),
+        issued_at=_text(value, "issued_at"),
+        priority=_int_range(value, "priority", minimum=0, maximum=100),
+        authorization=SchedulerAuthorization(
+            schema=_text(authorization_raw, "schema"),
+            policy_decision_id=_text(authorization_raw, "policy_decision_id"),
+            policy_ref=_text(authorization_raw, "policy_ref"),
+            decision_digest=_text(authorization_raw, "decision_digest"),
+            decision=_text(authorization_raw, "decision"),
+            automatic=_bool(authorization_raw, "automatic"),
+        ),
+        correlation=GitHubResearchCorrelation(
+            repository=_text(correlation_raw, "repository"),
+            issue_number=_positive_int(correlation_raw, "issue_number"),
+            run_id=_run_id(correlation_raw, "run_id"),
+            conversation_ref=_text(correlation_raw, "conversation_ref"),
+            return_route_ref=_text(correlation_raw, "return_route_ref"),
+        ),
+        research=GitHubResearchPayload(
+            work_package_ref=_text(research_raw, "work_package_ref"),
+            route_candidate_ref=_text(research_raw, "route_candidate_ref"),
+            requested_status=_text(research_raw, "requested_status"),
+            request_mode=_text(research_raw, "request_mode"),
+            parent_event_ref=_optional_text(research_raw.get("parent_event_ref")),
+            context_generation=_non_negative_int(
+                research_raw, "context_generation"
+            ),
+            context_refs=_refs(research_raw, "context_refs"),
+            evidence_refs=_refs(research_raw, "evidence_refs"),
+            admissibility_digest=_text(research_raw, "admissibility_digest"),
+        ),
+        execution_budget=ResearchExecutionBudget(
+            max_scheduler_steps=_positive_int(
+                budget_raw, "max_scheduler_steps"
+            ),
+            max_specialist_visits=_positive_int(
+                budget_raw, "max_specialist_visits"
+            ),
+            max_wall_time_s=budget_raw.get("max_wall_time_s"),
+        ),
+        route_request=SchedulerRouteRequest.from_mapping(route_raw),
+        command_digest=_text(value, "command_digest"),
+    )
+    return command
 
 
 @dataclass(frozen=True, slots=True)
@@ -885,7 +958,9 @@ __all__ = (
     "GitHubResearchSchedulerCommand",
     "GitHubResearchSchedulerCommandBuildResult",
     "GitHubResearchSchedulerCommandError",
+    "GitHubResearchSchedulerCommandReader",
     "GitHubResearchSchedulerCommandStore",
+    "decode_github_research_scheduler_command",
     "ResearchExecutionBudget",
     "SchedulerAuthorization",
     "SchedulerCommand",
