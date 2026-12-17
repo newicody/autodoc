@@ -202,7 +202,9 @@ def audit_cgroup_v2(
     parent_process_ids = _process_ids(delegated_parent / "cgroup.procs")
     scheduler_process_ids = _process_ids(scheduler_cgroup / "cgroup.procs")
     local_process_ids = _process_ids(local_process_cgroup / "cgroup.procs")
+    parent_procs = delegated_parent / "cgroup.procs"
     subtree_control = delegated_parent / "cgroup.subtree_control"
+    scheduler_procs = scheduler_cgroup / "cgroup.procs"
     local_process_procs = local_process_cgroup / "cgroup.procs"
 
     control_files = {
@@ -236,10 +238,25 @@ def audit_cgroup_v2(
                 unified_path == expected_scheduler_path
             ),
             "delegated_parent_is_mount_root": is_mount_root,
+            "delegated_parent_directory_writable": os.access(
+                delegated_parent, os.W_OK
+            ),
+            "delegated_parent_procs_writable": os.access(
+                parent_procs, os.W_OK
+            ),
             "subtree_control_writable": os.access(
                 subtree_control, os.W_OK
             ),
+            "scheduler_directory_writable": os.access(
+                scheduler_cgroup, os.W_OK
+            ),
+            "scheduler_cgroup_procs_writable": os.access(
+                scheduler_procs, os.W_OK
+            ),
             "parent_has_no_internal_processes": not parent_process_ids,
+            "local_process_directory_writable": os.access(
+                local_process_cgroup, os.W_OK
+            ),
             "local_process_cgroup_procs_writable": os.access(
                 local_process_procs, os.W_OK
             ),
@@ -249,6 +266,8 @@ def audit_cgroup_v2(
         }
     )
 
+    if os.geteuid() == 0:
+        report["blockers"].append("audit_must_run_as_scheduler_user")
     if is_mount_root:
         report["blockers"].append("delegated_parent_must_not_be_mount_root")
     if parent_type != "domain":
@@ -256,6 +275,18 @@ def audit_cgroup_v2(
     if parent_process_ids:
         report["blockers"].append(
             "no_internal_process_constraint:delegated_parent_must_be_empty"
+        )
+    if os.access(delegated_parent, os.W_OK):
+        report["blockers"].append(
+            "delegated_parent_directory_writable_by_scheduler"
+        )
+    if os.access(parent_procs, os.W_OK):
+        report["blockers"].append(
+            "delegated_parent_cgroup_procs_writable_by_scheduler"
+        )
+    if os.access(subtree_control, os.W_OK):
+        report["blockers"].append(
+            "delegated_parent_subtree_control_writable_by_scheduler"
         )
 
     missing = sorted(set(REQUIRED_CONTROLLERS) - controllers)
@@ -268,10 +299,17 @@ def audit_cgroup_v2(
         report["blockers"].append(
             "required_controllers_not_enabled:" + ",".join(disabled)
         )
-    if not scheduler_cgroup.is_dir() or not (
-        scheduler_cgroup / "cgroup.procs"
-    ).is_file():
+    if not scheduler_cgroup.is_dir() or not scheduler_procs.is_file():
         report["blockers"].append("scheduler_cgroup_missing")
+    else:
+        if os.access(scheduler_cgroup, os.W_OK):
+            report["blockers"].append(
+                "scheduler_cgroup_directory_writable_by_scheduler"
+            )
+        if os.access(scheduler_procs, os.W_OK):
+            report["blockers"].append(
+                "scheduler_cgroup_procs_writable_by_scheduler"
+            )
     if unified_path != expected_scheduler_path:
         report["blockers"].append("scheduler_not_in_expected_cgroup")
     if pid not in scheduler_process_ids:
@@ -280,7 +318,12 @@ def audit_cgroup_v2(
         )
     if not local_process_cgroup.is_dir() or not local_process_procs.is_file():
         report["blockers"].append("local_process_cgroup_missing")
-    elif not os.access(local_process_procs, os.W_OK):
+    else:
+        if os.access(local_process_cgroup, os.W_OK):
+            report["blockers"].append(
+                "local_process_cgroup_directory_writable_by_scheduler"
+            )
+    if local_process_cgroup.is_dir() and local_process_procs.is_file() and not os.access(local_process_procs, os.W_OK):
         report["blockers"].append(
             "local_process_cgroup_procs_not_writable_by_audited_user"
         )
@@ -288,6 +331,10 @@ def audit_cgroup_v2(
         local_process_cgroup / "cgroup.type"
     ) != "domain":
         report["blockers"].append("local_process_cgroup_is_not_domain")
+    if any(details["writable"] for details in control_files.values()):
+        report["blockers"].append(
+            "local_process_resource_controls_writable_by_scheduler"
+        )
 
     for name in CONTROL_FILES:
         details = control_files[name]

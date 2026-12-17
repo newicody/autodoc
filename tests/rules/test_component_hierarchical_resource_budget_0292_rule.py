@@ -33,5 +33,6 @@ def test_hierarchical_budget_is_calculated_by_the_existing_registry() -> None:
     assert "openrc.autodoc" in rule
     assert "missipy.autodoc" in rule
     assert "resource_limits_configured" in audit
+    assert "audit_must_run_as_scheduler_user" in audit
     assert "read_only" in audit
     assert "no_internal_process_constraint" in audit
