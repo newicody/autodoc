@@ -70,6 +70,7 @@ def test_openrc_cgroup_lifecycle_places_scheduler_before_privilege_drop() -> Non
     assert 'AUTODOC_CGROUP_PATH="/missipy.autodoc"' in configuration
     assert "autodoc_cgroup_prepare()" in service
     assert "autodoc_cgroup_cleanup()" in service
+    assert service.count("autodoc_protect_pidfile_directory || return 1") == 2
     assert 'printf "%s\\n" "$$"' in service
     assert "scheduler/cgroup.procs" in service
     assert "setpriv --reuid=" in service
