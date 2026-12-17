@@ -110,6 +110,32 @@ autodoc_cgroup_prepare_failure() {
     return 1
 }
 
+autodoc_protect_pidfile_directory() {
+    local pidfile pidfile_identity
+    mkdir -p "${AUTODOC_RUN_DIR}" || return 1
+    chown root:root "${AUTODOC_RUN_DIR}" || return 1
+    chmod 0750 "${AUTODOC_RUN_DIR}" || return 1
+
+    pidfile="${AUTODOC_RUN_DIR}/autodoc.pid"
+    if [ -L "$pidfile" ]; then
+        echo "autodoc: refusing a symlink PID file: $pidfile" >&2
+        return 1
+    fi
+    if [ -e "$pidfile" ]; then
+        if [ ! -f "$pidfile" ]; then
+            echo "autodoc: refusing a non-regular PID file: $pidfile" >&2
+            return 1
+        fi
+        pidfile_identity="$(stat -c '%u:%h' "$pidfile" 2>/dev/null)" || return 1
+        if [ "$pidfile_identity" != "0:1" ]; then
+            echo "autodoc: PID file must be a root-owned regular file without hard links: $pidfile" >&2
+            return 1
+        fi
+        chmod 0600 "$pidfile" || return 1
+    fi
+    return 0
+}
+
 autodoc_cgroup_prepare() {
     local mount parent controller leaf
     mount="${AUTODOC_CGROUP_MOUNT_POINT%/}"
@@ -242,29 +268,8 @@ autodoc_cgroup_prepare() {
 start_pre() {
     # Gentoo's checkpath does not support --parents on all OpenRC versions.
     # mkdir/chown/chmod are executed here as root before dropping privileges.
-    mkdir -p "${AUTODOC_RUN_DIR}" "${AUTODOC_STATE_DIR}/cell-lens" "${AUTODOC_STATE_DIR}/logs" || return 1
-    # The PID file is a root-controlled stop target; its directory must not
-    # be writable by the unprivileged Scheduler account.
-    chown root:root "${AUTODOC_RUN_DIR}" || return 1
-    chmod 0750 "${AUTODOC_RUN_DIR}" || return 1
-    local pidfile pidfile_identity
-    pidfile="${AUTODOC_RUN_DIR}/autodoc.pid"
-    if [ -L "$pidfile" ]; then
-        echo "autodoc: refusing a symlink PID file: $pidfile" >&2
-        return 1
-    fi
-    if [ -e "$pidfile" ]; then
-        if [ ! -f "$pidfile" ]; then
-            echo "autodoc: refusing a non-regular PID file: $pidfile" >&2
-            return 1
-        fi
-        pidfile_identity="$(stat -c '%u:%h' "$pidfile" 2>/dev/null)" || return 1
-        if [ "$pidfile_identity" != "0:1" ]; then
-            echo "autodoc: PID file must be a root-owned regular file without hard links: $pidfile" >&2
-            return 1
-        fi
-        chmod 0600 "$pidfile" || return 1
-    fi
+    mkdir -p "${AUTODOC_STATE_DIR}/cell-lens" "${AUTODOC_STATE_DIR}/logs" || return 1
+    autodoc_protect_pidfile_directory || return 1
     chown "${AUTODOC_USER}:${AUTODOC_GROUP}" "${AUTODOC_STATE_DIR}/cell-lens" "${AUTODOC_STATE_DIR}/logs" || return 1
     chmod 0750 "${AUTODOC_STATE_DIR}/cell-lens" "${AUTODOC_STATE_DIR}/logs" || return 1
 
@@ -417,6 +422,7 @@ exec setpriv --reuid="$AUTODOC_USER" --regid="$AUTODOC_GROUP" --init-groups -- "
 stop() {
     local pidfile="${AUTODOC_RUN_DIR}/autodoc.pid"
     local pid=""
+    autodoc_protect_pidfile_directory || return 1
     [ -s "$pidfile" ] || return 0
     pid="$(cat "$pidfile" 2>/dev/null)"
     case "$pid" in
