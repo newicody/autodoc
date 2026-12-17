@@ -161,13 +161,23 @@ construit le snapshot Issue-first et le persiste par `PostgreSqlCellClient`
 auprès du composant PostgreSQL existant. Les cycles ultérieurs retrouvent la
 révision SQL précédente.
 
-Après persistance, le récepteur transmet une proposition par
-`EventType.SCHEDULER_ROUTE_REQUEST`. Le payload et les métadonnées conservent
-le rôle, les références d'artefact et de snapshot, et les drapeaux
-`proposal_only=true` / `execution_authorized=false`. Le gestionnaire Scheduler
-natif conserve la demande dans `received_route_requests`. Sans handler métier
-lié, aucune tâche de recherche n'est lancée ; cette liaison relève de la suite
-du cycle.
+Après persistance SQL, le récepteur transmet une notification
+`EventType.SCHEDULER_RESEARCH_PROPOSAL`, distincte du handshake
+`EventType.SCHEDULER_ROUTE_REQUEST` réservé à ControlProxy. Le payload de
+notification ne transporte que les identités Git vérifiées, le commit source,
+les références du projet/snapshot/révision SQL et les drapeaux
+`proposal_only=true`, `execution_authorized=false`, `approval_state=proposed`.
+Le contenu complet de l'orientation reste dans PostgreSQL ; il n'est pas
+recopié dans l'événement Scheduler.
+
+Le handler natif de Scheduler B valide le schéma, la provenance, la corrélation
+et les références durables, puis conserve la proposition dans
+`received_research_proposals` avec rejeu idempotent et rejet d'un conflit de
+digest. Cette réception ne crée aucune tâche, ne fait aucune admission, ne
+réserve aucune ressource et ne lance aucun spécialiste. L'événement
+`SCHEDULER_ROUTE_REQUEST` conserve exclusivement son contrat de route
+ControlProxy autorisée (requête typée, politique et lease) ; une proposition
+Copilot ne peut jamais l'emprunter.
 
 Le snapshot durable conserve la demande initiale, les références de contexte
 serveur, l'artefact Copilot, les digests, le commit source, le cycle, la

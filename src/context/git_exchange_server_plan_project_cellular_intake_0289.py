@@ -165,6 +165,10 @@ class GitExchangeServerPlanProjectCellularIntake:
             durable_project_ref=receipt.project_ref,
             durable_snapshot_ref=receipt.snapshot_ref,
             durable_revision_ref=receipt.revision_ref,
+            root_issue_ref=lineage.root_issue_ref,
+            source_issue_ref=lineage.source_issue_ref,
+            result_issue_ref=lineage.result_issue_ref,
+            source_revision=context.source_revision,
         )
 
     async def accept_orientation(
@@ -313,6 +317,10 @@ class GitExchangeServerPlanProjectCellularIntake:
             durable_project_ref=receipt.project_ref,
             durable_snapshot_ref=receipt.snapshot_ref,
             durable_revision_ref=receipt.revision_ref,
+            root_issue_ref=lineage.root_issue_ref,
+            source_issue_ref=lineage.source_issue_ref,
+            result_issue_ref=lineage.result_issue_ref,
+            source_revision=context.source_revision,
         )
 
     async def _resolve_root(

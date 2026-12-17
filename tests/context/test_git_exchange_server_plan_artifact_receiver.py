@@ -4,6 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from contracts.event import EventType
+
 from context.git_exchange_server_plan_artifact_receiver import (
     GitExchangeServerPlanArtifactReceiver,
 )
@@ -62,15 +64,45 @@ async def test_submits_bound_plan_to_scheduler_without_authorizing_execution():
         scheduler=SimpleNamespace(emit=emit),
     )
     artifact = _plan()
-    await receiver(artifact)
+    await receiver(
+        artifact,
+        durable_project_ref="research-project:" + "a" * 64,
+        durable_snapshot_ref="research-project-snapshot:" + "b" * 64,
+        durable_revision_ref="context-revision:" + "c" * 64,
+        root_issue_ref="github-frame:newicody/projects/issues/42",
+        source_issue_ref="github-frame:newicody/projects/issues/42",
+        result_issue_ref="github-frame:newicody/projects/issues/108",
+        source_revision="git-commit:" + "d" * 40,
+    )
     assert len(calls) == 1
     event = calls[0]
-    assert event.type.name == "SCHEDULER_ROUTE_REQUEST"
+    assert event.type is EventType.SCHEDULER_RESEARCH_PROPOSAL
     assert event.source == "git-exchange.copilot-server-plan"
-    assert event.payload == artifact
-    assert event.metadata["server_issue_number"] == 108
+    assert event.payload["schema"] == "missipy.scheduler.research_proposal.v1"
+    assert event.payload["artifact_ref"] == artifact["artifact_ref"]
+    assert event.payload["payload_digest"] == artifact["payload_digest"]
+    assert event.payload["durable_snapshot_ref"].startswith(
+        "research-project-snapshot:"
+    )
+    assert "research_proposal" not in event.payload
     assert event.metadata["proposal_only"] is True
     assert event.metadata["execution_authorized"] is False
+
+
+@pytest.mark.asyncio
+async def test_rejects_proposal_without_durable_sql_references():
+    calls = []
+
+    async def emit(event):
+        calls.append(event)
+
+    receiver = GitExchangeServerPlanArtifactReceiver(
+        repository="newicody/projects",
+        scheduler=SimpleNamespace(emit=emit),
+    )
+    with pytest.raises(ValueError, match="SQL persistence"):
+        await receiver(_plan())
+    assert calls == []
 
 
 @pytest.mark.asyncio
@@ -87,7 +119,16 @@ async def test_rejects_non_utc_timestamp_before_scheduler_submission():
         scheduler=SimpleNamespace(emit=emit),
     )
     with pytest.raises(ValueError, match="UTC"):
-        await receiver(artifact)
+        await receiver(
+            artifact,
+            durable_project_ref="research-project:" + "a" * 64,
+            durable_snapshot_ref="research-project-snapshot:" + "b" * 64,
+            durable_revision_ref="context-revision:" + "c" * 64,
+            root_issue_ref="github-frame:newicody/projects/issues/42",
+            source_issue_ref="github-frame:newicody/projects/issues/42",
+            result_issue_ref="github-frame:newicody/projects/issues/108",
+            source_revision="git-commit:" + "d" * 40,
+        )
     assert calls == []
 
 
@@ -150,13 +191,22 @@ async def test_submits_canonical_orientation_to_scheduler_as_non_authoritative_p
         repository="newicody/projects",
         scheduler=SimpleNamespace(emit=emit),
     )
-    await receiver(artifact)
+    await receiver(
+        artifact,
+        durable_project_ref="research-project:" + "e" * 64,
+        durable_snapshot_ref="research-project-snapshot:" + "f" * 64,
+        durable_revision_ref="context-revision:" + "1" * 64,
+        root_issue_ref="github-frame:newicody/projects/issues/42",
+        source_issue_ref="github-frame:newicody/projects/issues/42",
+        result_issue_ref="github-frame:newicody/projects/issues/108",
+        source_revision="git-commit:" + "2" * 40,
+    )
 
     assert len(calls) == 1
     event = calls[0]
+    assert event.type is EventType.SCHEDULER_RESEARCH_PROPOSAL
     assert event.source == "git-exchange.copilot-orientation"
-    assert event.payload == artifact
-    assert event.metadata["role"] == "copilot_orientation"
-    assert event.metadata["server_issue_number"] == 108
+    assert event.payload["role"] == "copilot_orientation"
+    assert event.payload["artifact_ref"] == artifact["artifact_ref"]
     assert event.metadata["proposal_only"] is True
     assert event.metadata["execution_authorized"] is False

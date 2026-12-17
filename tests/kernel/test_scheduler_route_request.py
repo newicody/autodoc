@@ -24,10 +24,22 @@ async def test_scheduler_retains_route_request_after_normal_policy_and_dispatch(
     reply = asyncio.get_running_loop().create_future()
     event = Event(
         type=EventType.SCHEDULER_ROUTE_REQUEST,
-        source="git-exchange.copilot-refined",
+        source="github.research.scheduler-intake",
         dest="scheduler",
-        payload={"role": "copilot_refined", "payload": {"request": "refined"}},
-        correlation_id="artifact-cycle-17-2",
+        payload={
+            "schema": "missipy.scheduler.route_adapter_request.v1",
+            "request_id": "request:controlproxy-route-17",
+            "route_id": "route:controlproxy-route-17",
+            "task_id": "task:controlproxy-route-17",
+            "holder": "scheduler",
+            "scope": "route.write",
+            "authorized": True,
+            "policy_decision_id": "policy:controlproxy-route-17",
+            "ttl_seconds": 300,
+            "activate": True,
+            "requested_at": "2026-12-17T10:00:00Z",
+        },
+        correlation_id="request:controlproxy-route-17",
         request=Request(reply=reply),
     )
     task = asyncio.create_task(scheduler.run())
@@ -39,7 +51,7 @@ async def test_scheduler_retains_route_request_after_normal_policy_and_dispatch(
         await scheduler.emit(event)
         result = await asyncio.wait_for(reply, timeout=1)
         assert result["received"] is True
-        assert scheduler.received_route_requests["artifact-cycle-17-2"] is event
+        assert scheduler.received_route_requests["request:controlproxy-route-17"] is event
     finally:
         if scheduler.running:
             await scheduler.shutdown()

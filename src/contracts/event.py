@@ -65,6 +65,9 @@ class EventType(Enum):
     SPECIALIST_REVISION_SELECTION = auto()
     SPECIALIST_REVISION_SELECTION_RESULT = auto()
 
+    # Proposition de recherche durable et non autoritative — intake GitExchange
+    SCHEDULER_RESEARCH_PROPOSAL = auto()
+
 
 @dataclass(frozen=True, slots=True)
 class CellMessageResponse:

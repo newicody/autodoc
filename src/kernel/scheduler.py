@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import time
 import uuid
+from collections.abc import Mapping
 from contextlib import suppress
 from datetime import UTC, datetime
 
@@ -83,6 +85,15 @@ class Scheduler(SchedulerContract):
             self.dispatcher.register(
                 EventType.SCHEDULER_ROUTE_REQUEST,
                 self._scheduler_route_request_handler,
+            )
+        self.received_research_proposals: dict[str, dict[str, object]] = {}
+        self._scheduler_research_proposal_handler = (
+            _SchedulerResearchProposalHandler(self)
+        )
+        if EventType.SCHEDULER_RESEARCH_PROPOSAL not in self.dispatcher.handlers:
+            self.dispatcher.register(
+                EventType.SCHEDULER_RESEARCH_PROPOSAL,
+                self._scheduler_research_proposal_handler,
             )
 
     def bind_route_request_handler(self, handler: Handler) -> str:
@@ -667,3 +678,125 @@ class _SchedulerRouteRequestHandler:
         if self._delegate is not None:
             return await self._delegate.handle(event)
         return {"ok": True, "received": True, "event_id": event.id}
+
+
+class _SchedulerResearchProposalHandler:
+    """Retain a SQL-backed, non-authoritative GitExchange proposal."""
+
+    _SOURCE_BY_ROLE = {
+        "copilot_server_plan": "git-exchange.copilot-server-plan",
+        "copilot_orientation": "git-exchange.copilot-orientation",
+    }
+
+    def __init__(self, scheduler: Scheduler) -> None:
+        self.scheduler = scheduler
+
+    async def handle(self, event: Event) -> object:
+        payload = event.payload
+        if not isinstance(payload, Mapping):
+            raise TypeError("research proposal payload must be a mapping")
+        if event.dest != "scheduler":
+            raise ValueError("research proposal must target the canonical Scheduler")
+        if payload.get("schema") != "missipy.scheduler.research_proposal.v1":
+            raise ValueError("unsupported Scheduler research proposal schema")
+
+        role = payload.get("role")
+        if not isinstance(role, str) or self._SOURCE_BY_ROLE.get(role) != event.source:
+            raise ValueError("research proposal source does not match its role")
+
+        repository = payload.get("repository")
+        if (
+            not isinstance(repository, str)
+            or re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository) is None
+        ):
+            raise ValueError("research proposal repository must use owner/name form")
+
+        artifact_ref = payload.get("artifact_ref")
+        if (
+            not isinstance(artifact_ref, str)
+            or not artifact_ref.startswith(f"git-artifact:{repository}:")
+            or not artifact_ref.split(":", 2)[-1]
+        ):
+            raise ValueError("research proposal artifact_ref must identify a Git artifact")
+        if event.correlation_id != artifact_ref:
+            raise ValueError("research proposal correlation must match artifact_ref")
+
+        digest = payload.get("payload_digest")
+        if not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+            raise ValueError("research proposal payload_digest must be a lowercase SHA-256")
+
+        issue_pattern = rf"github-frame:{re.escape(repository)}/issues/[1-9][0-9]*"
+        for field_name in ("root_issue_ref", "source_issue_ref", "result_issue_ref"):
+            value = payload.get(field_name)
+            if not isinstance(value, str) or re.fullmatch(issue_pattern, value) is None:
+                raise ValueError(f"{field_name} must identify an Issue in the repository")
+
+        cycle_ordinal = payload.get("cycle_ordinal")
+        if (
+            isinstance(cycle_ordinal, bool)
+            or not isinstance(cycle_ordinal, int)
+            or cycle_ordinal <= 0
+        ):
+            raise ValueError("research proposal cycle_ordinal must be positive")
+
+        source_revision = payload.get("source_revision")
+        if (
+            not isinstance(source_revision, str)
+            or re.fullmatch(r"git-commit:[0-9a-f]{40}", source_revision) is None
+        ):
+            raise ValueError("research proposal source_revision must be a full Git commit")
+
+        for field_name, prefix in (
+            ("durable_project_ref", "research-project:"),
+            ("durable_snapshot_ref", "research-project-snapshot:"),
+            ("durable_revision_ref", "context-revision:"),
+        ):
+            value = payload.get(field_name)
+            if not isinstance(value, str) or not value.startswith(prefix):
+                raise ValueError(f"{field_name} must use {prefix}")
+
+        if (
+            payload.get("proposal_only") is not True
+            or payload.get("execution_authorized") is not False
+            or payload.get("approval_state") != "proposed"
+        ):
+            raise ValueError("research proposal must remain non-authoritative")
+
+        for field_name, expected in (
+            ("schema", "missipy.scheduler.research_proposal.v1"),
+            ("artifact_ref", artifact_ref),
+            ("payload_digest", digest),
+            ("repository", repository),
+            ("role", role),
+            ("proposal_only", True),
+            ("execution_authorized", False),
+            ("durable_project_ref", payload["durable_project_ref"]),
+            ("durable_snapshot_ref", payload["durable_snapshot_ref"]),
+            ("durable_revision_ref", payload["durable_revision_ref"]),
+        ):
+            if event.metadata.get(field_name) != expected:
+                raise ValueError(f"research proposal metadata mismatch: {field_name}")
+
+        item = dict(payload)
+        previous = self.scheduler.received_research_proposals.get(artifact_ref)
+        if previous is not None:
+            if previous != item:
+                raise ValueError("research proposal replay conflicts with the stored artifact")
+            status = "replay"
+        else:
+            self.scheduler.received_research_proposals[artifact_ref] = item
+            status = "recorded"
+
+        return {
+            "schema": "missipy.scheduler.research_proposal_receipt.v1",
+            "status": status,
+            "artifact_ref": artifact_ref,
+            "payload_digest": digest,
+            "durable_project_ref": payload["durable_project_ref"],
+            "durable_snapshot_ref": payload["durable_snapshot_ref"],
+            "durable_revision_ref": payload["durable_revision_ref"],
+            "proposal_only": True,
+            "execution_authorized": False,
+            "scheduler_admission_performed": False,
+            "specialist_execution_started": False,
+        }
