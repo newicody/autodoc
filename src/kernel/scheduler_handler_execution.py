@@ -245,10 +245,14 @@ class SchedulerHandlerRecoveryCandidate:
             _require_typed_ref(name, value, prefix)
         if self.provider_ref:
             _require_typed_ref("provider_ref", self.provider_ref, "provider:")
-        if self.execution_boundary not in {
-            *(boundary.value for boundary in SchedulerExecutionBoundary),
-            "unknown",
-        }:
+        if (
+            not isinstance(self.execution_boundary, str)
+            or self.execution_boundary
+            not in {
+                *(boundary.value for boundary in SchedulerExecutionBoundary),
+                "unknown",
+            }
+        ):
             raise TypeError("execution_boundary de tentative orpheline invalide")
         for name, value in (
             ("attempt_number", self.attempt_number),
@@ -261,7 +265,10 @@ class SchedulerHandlerRecoveryCandidate:
         _parse_utc("deadline_at", self.deadline_at)
         if self.attempt_state != "running":
             raise TypeError("un candidat de récupération exige une tentative running")
-        if self.task_state not in {state.value for state in SchedulerTaskState}:
+        if (
+            not isinstance(self.task_state, str)
+            or self.task_state not in {state.value for state in SchedulerTaskState}
+        ):
             raise TypeError("task_state de tentative orpheline invalide")
         _require_sha256("task_digest", self.task_digest)
         for name, value in (

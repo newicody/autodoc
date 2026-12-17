@@ -555,7 +555,7 @@ def test_running_attempt_scan_is_read_only_and_excludes_terminal_commits() -> No
         execution_boundary=SchedulerExecutionBoundary.LOCAL_PROCESS,
     )
 
-    candidates = transaction.scan_orphaned_attempts(
+    candidates = transaction.scan_running_attempts(
         scheduler_ref="scheduler:canonical",
         limit=10,
     )
@@ -580,7 +580,7 @@ def test_running_attempt_scan_is_read_only_and_excludes_terminal_commits() -> No
         outcome=cast(Any, outcome),
         released_at="2026-07-19T10:01:01Z",
     )
-    assert transaction.scan_orphaned_attempts(
+    assert transaction.scan_running_attempts(
         scheduler_ref="scheduler:canonical",
     ) == ()
     assert connection.execute(
@@ -596,7 +596,7 @@ def test_running_attempt_scan_rejects_invalid_or_unbounded_limits(limit: object)
         SchedulerHandlerExecutionSqlAuthorityError,
         match="limit",
     ):
-        transaction.scan_orphaned_attempts(
+        transaction.scan_running_attempts(
             scheduler_ref="scheduler:canonical",
             limit=limit,  # type: ignore[arg-type]
         )

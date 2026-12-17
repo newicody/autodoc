@@ -322,10 +322,10 @@ terminal est persisté sans libérer la réservation. Ses nouveaux tests restent
 
 **Évolution r16-r69 — inventaire des tentatives RUNNING :** le composant
 PostgreSQL expose maintenant `scheduler.handler_execution.recovery.scan`
-sur le même `CELL_MESSAGE`, via `PostgreSqlCellClient.scan_orphaned_attempts()`
+sur le même `CELL_MESSAGE`, via `PostgreSqlCellClient.scan_running_attempts()`
 et le contrat typé `SchedulerHandlerRecoveryCandidate`. La lecture est bornée
 (1 à 256 éléments), limitée au Scheduler demandeur et sélectionne les tentatives
-toujours `RUNNING` sans commit terminal. Ce sont des candidates d'inspection, pas des orphelines démontrées : `scheduler_ref` est stable entre démarrages et aucun identifiant de session du processus n'est encore conservé. Le scan peut donc voir des tentatives toujours actives. Elle restitue aussi l'état courant de
+toujours `RUNNING` sans commit terminal. Ce sont des candidates d'inspection, pas des orphelines démontrées : `scheduler_ref` est stable entre démarrages et aucun identifiant de session du processus n'est encore conservé. Le scan peut donc voir des tentatives toujours actives. Il restitue aussi l'état courant de
 la tâche, de la réservation et de la commande, afin de rendre visibles les
 incohérences plutôt que de les masquer. Cette opération est strictement
 descriptive : elle ne modifie ni tentative, ni tâche, ni réservation, ne

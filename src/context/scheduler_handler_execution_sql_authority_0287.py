@@ -80,11 +80,20 @@ class DbApiSchedulerHandlerExecutionTransaction:
         limit: int = 100,
     ) -> tuple[SchedulerHandlerRecoveryCandidate, ...]:
         """Read a bounded inventory; never changes task or reservation state."""
-        if not isinstance(scheduler_ref, str) or not scheduler_ref.startswith("scheduler:"):
+        if (
+            not isinstance(scheduler_ref, str)
+            or not scheduler_ref.startswith("scheduler:")
+            or scheduler_ref == "scheduler:"
+            or any(character.isspace() for character in scheduler_ref)
+        ):
             raise SchedulerHandlerExecutionSqlAuthorityError(
                 "scheduler_ref doit commencer par scheduler:"
             )
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 256:
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 256
+        ):
             raise SchedulerHandlerExecutionSqlAuthorityError(
                 "limit doit être compris entre 1 et 256"
             )
@@ -151,7 +160,9 @@ class DbApiSchedulerHandlerExecutionTransaction:
                         deadline_at=text_column(13, "deadline_at"),
                         attempt_state=text_column(14, "attempt_state"),
                         task_state=text_column(15, "task_state"),
-                        task_state_version=self._sql_integer(row[16], "task_state_version"),
+                        task_state_version=self._sql_integer(
+                            row[16], "task_state_version"
+                        ),
                         task_digest=text_column(17, "task_digest"),
                         reservation_status=text_column(18, "reservation_status"),
                         command_state=text_column(19, "command_state"),

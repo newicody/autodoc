@@ -601,7 +601,7 @@ async def test_running_attempt_scan_client_uses_typed_cellular_contract() -> Non
 
     access = _SchedulerCellAccess()
     client = PostgreSqlCellClient(access)
-    found = await client.scan_orphaned_attempts(
+    found = await client.scan_running_attempts(
         scheduler_ref="scheduler:canonical",
         limit=4,
     )
@@ -645,7 +645,7 @@ async def test_postgresql_component_dispatches_read_only_running_attempt_scan() 
     )
 
     class _RecoveryTransaction:
-        def scan_orphaned_attempts(self, *, scheduler_ref, limit):
+        def scan_running_attempts(self, *, scheduler_ref, limit):
             assert scheduler_ref == "scheduler:canonical"
             assert limit == 7
             return (candidate,)

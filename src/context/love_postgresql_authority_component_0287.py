@@ -422,7 +422,7 @@ class LovePostgreSqlAuthorityComponent(Component):
             limit = arguments.get("limit", 100)
             if isinstance(limit, bool) or not isinstance(limit, int):
                 raise TypeError("limit doit être un entier")
-            candidates = transaction.scan_orphaned_attempts(
+            candidates = transaction.scan_running_attempts(
                 scheduler_ref=self._required_ref(arguments, "scheduler_ref"),
                 limit=limit,
             )
