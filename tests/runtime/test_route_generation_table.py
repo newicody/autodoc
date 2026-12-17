@@ -2,13 +2,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import runtime.route_generation_table as route_generation_table_module
 import pytest
 
 from runtime.controlproxy_prepare import (
     ROUTE_PREPARE_STATUS_SCHEMA,
     RoutePrepareDecision,
 )
-from runtime.mmap_fixed_slot_route import route_file_size
+from runtime.mmap_fixed_slot_route import route_dir_for_handle, route_file_size
 from runtime.route_generation_table import (
     RouteGenerationTableError,
     load_route_generation_table,
@@ -167,3 +168,81 @@ def test_generation_table_roundtrip_and_handle_helpers(tmp_path: Path) -> None:
     assert loaded.route_id == "route-a"
     assert loaded.next_generation == 2
     assert loaded.generations[0].route_handle == "route-a@g1"
+
+
+    
+def test_generation_table_recovers_interrupted_uncommitted_candidate(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "runtime"
+    decision = _decision(generation=1)
+    original_write_table = route_generation_table_module.write_route_generation_table
+    calls = 0
+
+    def fail_candidate_commit(
+        controlfs: Path | str,
+        table: route_generation_table_module.RouteGenerationTable,
+    ) -> Path:
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise OSError("simulated crash before candidate table commit")
+        return original_write_table(controlfs, table)
+
+    monkeypatch.setattr(
+        route_generation_table_module,
+        "write_route_generation_table",
+        fail_candidate_commit,
+    )
+    with pytest.raises(OSError, match="simulated crash"):
+        materialize_route_generation_candidate(
+            controlfs_root=controlfs_root,
+            runtime_root=runtime_root,
+            decision=decision,
+        )
+
+    orphan_dir = route_dir_for_handle(runtime_root, "route-a@g1")
+    assert (orphan_dir / "ring.bin").is_file()
+    assert route_generation_status_path(controlfs_root, "route-a", 1).is_file()
+    assert load_route_generation_table(controlfs_root, "route-a").generations == ()
+
+    monkeypatch.setattr(
+        route_generation_table_module,
+        "write_route_generation_table",
+        original_write_table,
+    )
+    recovered = materialize_route_generation_candidate(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+        decision=decision,
+    )
+
+    assert recovered.record.generation == 1
+    assert recovered.record.state == "candidate"
+    assert recovered.table.next_generation == 2
+    assert len(recovered.table.generations) == 1
+    assert Path(recovered.record.ring_path).is_file()
+
+
+def test_generation_table_fails_closed_on_orphan_without_authoritative_state(
+    tmp_path: Path,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "runtime"
+    orphan_dir = route_dir_for_handle(runtime_root, "route-a@g1")
+    orphan_dir.mkdir(parents=True)
+    (orphan_dir / "ring.bin").write_bytes(b"partial")
+
+    with pytest.raises(
+        RouteGenerationTableError,
+        match="without an authoritative generation table",
+    ):
+        materialize_route_generation_candidate(
+            controlfs_root=controlfs_root,
+            runtime_root=runtime_root,
+            decision=_decision(generation=1),
+        )
+
+    assert (orphan_dir / "ring.bin").read_bytes() == b"partial"

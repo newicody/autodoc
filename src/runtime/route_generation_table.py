@@ -29,6 +29,7 @@ Boundaries deliberately kept out of this module:
 from __future__ import annotations
 
 import json
+import shutil
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -274,7 +275,7 @@ def write_route_generation_table(
 
     path = route_generation_state_path(controlfs_root, table.route_id)
     path.parent.mkdir(parents=True, exist_ok=True)
-    write_json_report_atomic(JsonReportWritePolicy(path=path), table.to_mapping())
+    write_json_report_atomic(JsonReportWritePolicy(path=path, durable=True), table.to_mapping())
     return path
 
 
@@ -300,13 +301,39 @@ def materialize_route_generation_candidate(
     table = load_route_generation_table(controlfs_root, decision.route_id)
     if generation != table.next_generation:
         raise RouteGenerationTableError("decision next_generation does not match table next_generation")
-    ring_path = route_dir_for_handle(runtime_root, expected_handle) / "ring.bin"
+    state_path = route_generation_state_path(controlfs_root, decision.route_id)
+    status_path = route_generation_status_path(controlfs_root, decision.route_id, generation)
+    runtime_route_dir = route_dir_for_handle(runtime_root, expected_handle)
+    if state_path.is_symlink():
+        raise RouteGenerationTableError("route generation table path must not be a symlink")
+    if not state_path.exists():
+        if (
+            status_path.exists()
+            or status_path.is_symlink()
+            or runtime_route_dir.exists()
+            or runtime_route_dir.is_symlink()
+        ):
+            raise RouteGenerationTableError(
+                "uncommitted route artifacts exist without an authoritative generation table"
+            )
+        # Persist an empty canonical table before creating runtime artifacts. This
+        # makes every later interrupted allocation distinguishable from lost state.
+        write_route_generation_table(controlfs_root, table)
+    _discard_uncommitted_generation_artifacts(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+        route_id=decision.route_id,
+        generation=generation,
+        route_handle=expected_handle,
+    )
+    ring_path = runtime_route_dir / "ring.bin"
     if ring_path.exists():
         raise RouteGenerationTableError("route generation ring already exists")
     route: MmapFixedSlotRoute | None = None
     try:
         route = create_mmap_route_from_decision(runtime_root, decision, replace=False)
         stats = route.stats()
+        route.sync()
         status_path = route_generation_status_path(controlfs_root, decision.route_id, generation)
         record = RouteGenerationRecord(
             schema=ROUTE_GENERATION_RECORD_SCHEMA,
@@ -344,7 +371,75 @@ def next_generation_for_route(controlfs_root: Path | str, route_id: str) -> int:
 def _write_generation_record(record: RouteGenerationRecord) -> None:
     path = Path(record.controlfs_generation_status_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    write_json_report_atomic(JsonReportWritePolicy(path=path), record.to_mapping())
+    write_json_report_atomic(JsonReportWritePolicy(path=path, durable=True), record.to_mapping())
+
+
+def _discard_uncommitted_generation_artifacts(
+    *,
+    controlfs_root: Path | str,
+    runtime_root: Path | str,
+    route_id: str,
+    generation: int,
+    route_handle: str,
+) -> None:
+    """Remove only an uncommitted next-generation attempt under the route lock.
+
+    The generation table is the commit point. Artifacts for the next_generation
+    are not externally usable until that table contains the generation record.
+    Unknown files, leases, cleanup records and symlinks fail closed.
+    """
+
+    status_path = route_generation_status_path(controlfs_root, route_id, generation)
+    generation_dir = status_path.parent
+    runtime_route_dir = route_dir_for_handle(runtime_root, route_handle)
+    if status_path.is_symlink() or generation_dir.is_symlink():
+        raise RouteGenerationTableError("uncommitted generation status path must not be a symlink")
+    if runtime_route_dir.is_symlink() or runtime_route_dir.parent.is_symlink():
+        raise RouteGenerationTableError("uncommitted runtime route directory must not be a symlink")
+
+    if generation_dir.exists():
+        if not generation_dir.is_dir():
+            raise RouteGenerationTableError("uncommitted generation status path is not a directory")
+        for item in generation_dir.iterdir():
+            if item.name == "status.json":
+                if item.is_symlink() or not item.is_file():
+                    raise RouteGenerationTableError("uncommitted generation status must be a regular file")
+                continue
+            if item.name.startswith(".status.json.") and item.name.endswith(".tmp"):
+                if item.is_symlink() or not item.is_file():
+                    raise RouteGenerationTableError("uncommitted generation temporary status must be a regular file")
+                item.unlink()
+                continue
+            raise RouteGenerationTableError(
+                "uncommitted generation has unexpected ControlFS files; refusing recovery"
+            )
+
+    if runtime_route_dir.exists():
+        if not runtime_route_dir.is_dir():
+            raise RouteGenerationTableError("uncommitted runtime route path is not a directory")
+        for item in runtime_route_dir.iterdir():
+            if item.name in {"ring.bin", "status.json"}:
+                if item.is_symlink() or not item.is_file():
+                    raise RouteGenerationTableError("uncommitted runtime route files must be regular files")
+                continue
+            if item.name.startswith(".status.json.") and item.name.endswith(".tmp"):
+                if item.is_symlink() or not item.is_file():
+                    raise RouteGenerationTableError("uncommitted runtime temporary status must be a regular file")
+                continue
+            raise RouteGenerationTableError(
+                "uncommitted runtime route has unexpected files; refusing recovery"
+            )
+        shutil.rmtree(runtime_route_dir)
+
+    if status_path.exists():
+        status_path.unlink()
+    if generation_dir.exists():
+        try:
+            generation_dir.rmdir()
+        except OSError as exc:
+            raise RouteGenerationTableError(
+                "uncommitted generation directory is not empty; refusing recovery"
+            ) from exc
 
 
 def _validate_decision_for_new_generation(decision: RoutePrepareDecision) -> None:

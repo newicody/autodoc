@@ -27,6 +27,7 @@ from __future__ import annotations
 import hashlib
 import json
 import mmap
+import os
 import struct
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -306,6 +307,24 @@ class MmapFixedSlotRoute:
         route._mmap = mmap.mmap(route._file.fileno(), 0)
         return route
 
+    def sync(self) -> None:
+        """Flush a newly materialized ring and its directory entry to storage."""
+
+        mapped = self._require_mmap()
+        file_handle = self._file
+        if file_handle is None:
+            raise MmapFixedSlotRouteError("route file is closed")
+        mapped.flush()
+        os.fsync(file_handle.fileno())
+        directory_fd = os.open(
+            self.ring_path.parent,
+            os.O_RDONLY | getattr(os, "O_DIRECTORY", 0),
+        )
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+
     def close(self) -> None:
         if self._mmap is not None:
             self._mmap.flush()
@@ -508,7 +527,7 @@ class MmapFixedSlotRoute:
         if extra:
             payload.update(dict(extra))
         self.status_path.parent.mkdir(parents=True, exist_ok=True)
-        write_json_report_atomic(JsonReportWritePolicy(path=self.status_path), payload)
+        write_json_report_atomic(JsonReportWritePolicy(path=self.status_path, durable=True), payload)
         return payload
 
     def _require_mmap(self) -> mmap.mmap:
