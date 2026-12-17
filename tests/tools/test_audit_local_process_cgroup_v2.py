@@ -117,6 +117,9 @@ def test_cgroup_audit_reports_openrc_independent_delegated_tree(
     assert report["scheduler_process_in_expected_cgroup"] is True
     assert report["target_process_listed_in_scheduler_cgroup"] is True
     assert report["parent_has_no_internal_processes"] is True
+    assert report["delegated_parent_procs_readable"] is True
+    assert report["scheduler_cgroup_procs_readable"] is True
+    assert report["local_process_cgroup_procs_readable"] is True
     assert report["local_process_cgroup_procs_writable"] is True
     assert report["delegated_parent_directory_writable"] is False
     assert report["delegated_parent_procs_writable"] is True
