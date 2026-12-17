@@ -339,6 +339,28 @@ async def test_live_scheduler_launch_and_finish_use_postgresql_cellular_authorit
             "scheduler-launch-transaction:"
         )
 
+        running_attempts = await client.scan_running_attempts(
+            scheduler_ref=scheduler_ref,
+            limit=256,
+        )
+        matching_attempts = tuple(
+            item
+            for item in running_attempts
+            if item.attempt_ref == ticket.attempt.attempt_ref
+        )
+        assert len(matching_attempts) == 1
+        running_attempt = matching_attempts[0]
+        assert (
+            running_attempt.launch_transaction_ref
+            == ticket.launch_commit.transaction_ref
+        )
+        assert running_attempt.task_ref == task.task_ref
+        assert running_attempt.reservation_ref == ticket.reservation.reservation_ref
+        assert running_attempt.provider_ref == _LiveCellHandler.EXECUTION_POLICY.provider_ref
+        assert running_attempt.execution_boundary == "in_process"
+        assert running_attempt.task_state == "running"
+        assert running_attempt.reservation_status == "active"
+
         information_sink = _LiveCellInformationSink()
         lifecycle = SchedulerHandlerInstanceLifecycleService()
         created = lifecycle.create(
@@ -384,6 +406,15 @@ async def test_live_scheduler_launch_and_finish_use_postgresql_cellular_authorit
         )
         assert replay == receipt
         assert replay.released_at == stamp(6)
+
+        remaining_running_attempts = await client.scan_running_attempts(
+            scheduler_ref=scheduler_ref,
+            limit=256,
+        )
+        assert all(
+            item.attempt_ref != ticket.attempt.attempt_ref
+            for item in remaining_running_attempts
+        )
 
         cursor = connection.cursor()
         try:
