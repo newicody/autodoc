@@ -24,6 +24,7 @@ def test_route_memfd_binding_requires_the_exact_active_generation() -> None:
         'table.get("active_generation") != binding.generation',
         'matching[0].get("state") != "active"',
         'matching[0].get("route_handle") != binding.route_handle',
+        'matching[0].get("task_id") != lease.task_id',
     ]
     for phrase in required:
         assert phrase in source
@@ -46,6 +47,7 @@ def test_route_memfd_generation_binding_covers_drain_and_fd_cleanup() -> None:
     tests = _read(TEST)
     required = [
         "test_route_binding_rejects_lease_for_generation_that_is_no_longer_active",
+        "test_route_binding_rejects_lease_for_another_task_on_same_route_generation",
         "test_scm_rights_receive_acquires_generation_until_consumer_closes",
         "test_scm_rights_receive_closes_descriptors_when_drain_wins_acquisition_race",
         "manager.mark_draining(",
