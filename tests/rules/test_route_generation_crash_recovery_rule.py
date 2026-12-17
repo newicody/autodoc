@@ -8,6 +8,7 @@ LIFECYCLE = ROOT / "src" / "runtime" / "route_generation_lifecycle.py"
 MANAGER = ROOT / "src" / "runtime" / "route_runtime_manager.py"
 ADAPTER = ROOT / "src" / "runtime" / "controlproxy_scheduler_adapter.py"
 LEASE = ROOT / "src" / "runtime" / "controlproxy_route_lease.py"
+ACTIVE_ROUTES = ROOT / "src" / "runtime" / "controlproxy_active_routes.py"
 ARCH = ROOT / "doc" / "architecture" / "CONTROLPROXY_ROUTE_GENERATION_SCHEDULER_BINDING.md"
 
 
@@ -40,6 +41,7 @@ def test_interrupted_generation_artifacts_fail_closed_or_recover_under_existing_
 def test_controlfs_lease_and_route_projections_request_durable_writes() -> None:
     assert "durable=True" in _read(LEASE)
     assert "durable=True" in _read(ADAPTER)
+    assert "durable=True" in _read(ACTIVE_ROUTES)
 
 
 def test_recovery_keeps_scheduler_and_eventbus_authorities_unchanged() -> None:

@@ -246,3 +246,66 @@ def test_generation_table_fails_closed_on_orphan_without_authoritative_state(
         )
 
     assert (orphan_dir / "ring.bin").read_bytes() == b"partial"
+
+
+def test_generation_table_refuses_partial_cleanup_when_unexpected_artifacts_exist(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "runtime"
+    decision = _decision(generation=1)
+    original_write_table = route_generation_table_module.write_route_generation_table
+    calls = 0
+
+    def fail_candidate_commit(
+        controlfs: Path | str,
+        table: route_generation_table_module.RouteGenerationTable,
+    ) -> Path:
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise OSError("simulated crash before candidate table commit")
+        return original_write_table(controlfs, table)
+
+    monkeypatch.setattr(
+        route_generation_table_module,
+        "write_route_generation_table",
+        fail_candidate_commit,
+    )
+    with pytest.raises(OSError, match="simulated crash"):
+        materialize_route_generation_candidate(
+            controlfs_root=controlfs_root,
+            runtime_root=runtime_root,
+            decision=decision,
+        )
+    monkeypatch.setattr(
+        route_generation_table_module,
+        "write_route_generation_table",
+        original_write_table,
+    )
+
+    status_path = route_generation_status_path(controlfs_root, "route-a", 1)
+    generation_dir = status_path.parent
+    runtime_route_dir = route_dir_for_handle(runtime_root, "route-a@g1")
+    temporary_status = generation_dir / ".status.json.interrupted.tmp"
+    unexpected_runtime_file = runtime_route_dir / "worker.sock"
+    temporary_status.write_text("partial", encoding="utf-8")
+    unexpected_runtime_file.write_text("unexpected", encoding="utf-8")
+    ring_path = runtime_route_dir / "ring.bin"
+    ring_before = ring_path.read_bytes()
+
+    with pytest.raises(
+        RouteGenerationTableError,
+        match="unexpected files",
+    ):
+        materialize_route_generation_candidate(
+            controlfs_root=controlfs_root,
+            runtime_root=runtime_root,
+            decision=decision,
+        )
+
+    assert temporary_status.read_text(encoding="utf-8") == "partial"
+    assert unexpected_runtime_file.read_text(encoding="utf-8") == "unexpected"
+    assert ring_path.read_bytes() == ring_before
+    assert status_path.is_file()
