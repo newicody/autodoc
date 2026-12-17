@@ -247,6 +247,11 @@ def test_standalone_command_read_commits_while_claim_uses_one_transaction() -> N
     command = _command()
     store.put_command(command)
 
+    commits_before_replay = connection.commits
+    replay = store.put_command(command)
+    assert replay.idempotent_replay is True
+    assert connection.commits == commits_before_replay + 1
+
     commits_before_read = connection.commits
     assert store.get_command(command.command_ref) == command
     assert connection.commits == commits_before_read + 1
