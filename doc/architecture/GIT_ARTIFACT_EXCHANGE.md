@@ -301,3 +301,32 @@ LocalProcess décrit son placement/ownership et ne constitue pas une ACL
 d'appelants. Les opérations restent bornées par les contrats allowlistés de
 `LocalProcessRequest` ; l'accès partagé n'autorise jamais une commande shell
 ou un exécutable arbitraire.
+
+
+## Snapshot durable de la demande humaine source
+
+Pour le parcours v2, le publisher `server_context` conserve dans sa section
+`request` la référence `request_artifact_ref` construite à partir de la
+première Issue autoritative. À réception de `copilot_orientation`,
+GitExchange relit l'Issue source par l'opération REST allowlistée de
+`LocalProcessComponent`. Il vérifie le dépôt, le numéro, la nature Issue
+(et non Pull Request), l'URL canonique et recalcule la référence avec le même
+algorithme que le constructeur de la demande initiale. Si le titre, le corps
+ou la révision GitHub ont changé depuis cette demande, l'intake échoue fermé :
+il ne remplace pas la demande initiale par son état courant.
+
+Le contenu de l'Issue est ensuite sérialisé canoniquement et stocké dans le CAS
+existant par `PostgreSqlCellClient`, `CELL_MESSAGE` et un `DataHandle`
+memfd. Le descripteur SQL porte dépôt, Issue, demande initiale, horodatage,
+digest et taille ; le readback relit les octets CAS et vérifie leur digest et
+leur taille. Le snapshot de projet référence ce descripteur sous
+`proposal.authoritative_source_issue`. L'orientation Copilot reste une
+proposition consultative distincte ; ni le contenu initial ni l'orientation
+ne créent une admission ou une autorisation d'exécution.
+
+Ce raccord ne construit pas encore `LoveStudyRequest` ou
+`SpecialistTaskRequest`, ne déclenche pas les spécialistes et n'accorde
+aucune autorisation. La transformation métier, l'approbation explicite,
+l'admission Scheduler et le parcours de readback GitHub en production restent
+des étapes suivantes. Les anciennes publications `server_context` sans
+`request_artifact_ref` ne satisfont pas ce nouveau contrat d'intake.

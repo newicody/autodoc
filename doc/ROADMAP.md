@@ -3081,3 +3081,29 @@ pas un reçu provider durable lié à l'exécution Scheduler. Le placement cgrou
 reste non vérifié (`cgroup_placement_verified=false`) ; le point 5.2 demeure
 ouvert jusqu'au raccord du provider, des budgets hérités et du parcours GitHub
 → PostgreSQL → réhydratation → admission Scheduler.
+
+
+### Incrément de 5.2 — conservation de l'Issue humaine source dans le CAS (17 décembre 2026)
+
+Le publisher `server_context` transporte désormais la référence de la demande
+initiale `request_artifact_ref`. À réception de l'orientation v2, GitExchange
+relit l'Issue source par l'opération REST de LocalProcess, valide son identité
+et son URL, puis recalcule cette référence avec l'algorithme du constructeur
+initial. Toute modification du titre, du corps ou de la révision depuis la
+demande initiale fait échouer l'intake au lieu de substituer un contenu récent.
+
+Le contenu source complet est persisté comme artefact CAS par le
+`PostgreSqlCellClient` existant, via CELL_MESSAGE et DataHandle/memfd. Le
+descripteur est relu depuis PostgreSQL et les octets du CAS sont relus en flux ;
+digest et taille doivent correspondre. Le snapshot de projet lie ce contenu
+dans `proposal.authoritative_source_issue`, sans recopier le corps dans le
+message Scheduler. L'orientation Copilot reste un élément de proposition
+séparé et non autoritatif.
+
+Commits de code et tests ajoutés : `19b5c521`, `f26d63cd`,
+`28635b7b`, `3dbf12ce`. La règle 0294 fixe la frontière. Les tests locaux
+restent à exécuter après pull. Cet incrément ne transforme toujours pas la
+proposition en `LoveStudyRequest`/`SpecialistTaskRequest`, ne crée pas de
+tâche Scheduler et ne lance pas les spécialistes. L'approbation, la conversion
+métier typée, l'admission et les readbacks GitHub réels restent requis pour
+fermer 5.2.

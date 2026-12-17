@@ -194,6 +194,7 @@ def test_builds_server_context_v2_with_idempotent_child_issue(monkeypatch, tmp_p
     assert captured["payload"]["server_issue_marker"].startswith("autodoc:server-result:")
     assert captured["payload"]["schema"] == "missipy.github.server_context.v1"
     assert captured["payload"]["scheduler_component_snapshots"][0]["component_ref"] == "component:scheduler"
+    assert captured["payload"]["request"]["request_artifact_ref"] == "request:test"
     receipt = json.loads(capsys.readouterr().out)
     assert receipt["result_issue_ref"] == "github-frame:newicody/projects/issues/43"
     assert receipt["server_issue_number"] == 43
