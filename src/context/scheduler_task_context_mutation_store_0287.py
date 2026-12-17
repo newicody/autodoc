@@ -144,7 +144,7 @@ class PostgreSQLTaskContextMutationStore:
         except SchedulerTaskContextMutationStoreError as exc:
             self._rollback(exc)
             raise
-        except Exception as exc:  # noqa: BLE001 - shared DB-API boundary.
+        except Exception as exc:
             self._rollback(exc)
             raise SchedulerTaskContextMutationStoreError(
                 f"transaction de mutation annulée ({type(exc).__name__})"
