@@ -210,16 +210,23 @@ autodoc_cgroup_prepare() {
 
     # The Scheduler may migrate LocalProcess children, but cannot administer
     # the tree, move itself, alter controller distribution, or change limits.
-    local scheduler_gid
+    local scheduler_gid user_group_ids
     scheduler_gid="$(getent group "$AUTODOC_GROUP" | awk -F: 'NR == 1 { print $3 }')"
     if [ -z "$scheduler_gid" ]; then
         autodoc_cgroup_prepare_failure "cannot resolve Scheduler group ID"
         return 1
     fi
-    if ! id -G "$AUTODOC_USER" | tr ' ' '\\n' | grep -Fxq "$scheduler_gid"; then
-        autodoc_cgroup_prepare_failure "Scheduler user is not a member of the delegated cgroup group"
+    user_group_ids="$(id -G "$AUTODOC_USER" 2>/dev/null)" || {
+        autodoc_cgroup_prepare_failure "cannot resolve Scheduler group membership"
         return 1
-    fi
+    }
+    case " $user_group_ids " in
+        *" $scheduler_gid "*) ;;
+        *)
+            autodoc_cgroup_prepare_failure "Scheduler user is not a member of the delegated cgroup group"
+            return 1
+            ;;
+    esac
     if ! chown "root:$AUTODOC_GROUP" "$parent/cgroup.procs" "$parent/local-process/cgroup.procs" ||
         ! chmod 0660 "$parent/cgroup.procs" "$parent/local-process/cgroup.procs"; then
         autodoc_cgroup_prepare_failure "cannot delegate process migration files"
