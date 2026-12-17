@@ -158,7 +158,9 @@ explicitly. The producer retains its original descriptors.
 For ControlProxy route-bound transfers, `runtime.route_memfd_binding` wraps
 this generic receive path. Its binding identifies the expected
 `route_id@generation`, lease and Unix peer; it checks that the same generation
-is still active in `RouteRuntimeManager`. The route-bound
+and `task_id` are still active in `RouteRuntimeManager`. Its `consumer_id`
+names one unique live generation reference, so concurrent receives use distinct
+identifiers. The route-bound
 `recv_route_memfd_fds()` then acquires a `RouteGenerationMemfdConsumer`,
 closes the temporary delivery descriptors and returns the consumer-owned
 duplicates together with the generation reference. A generation entering
