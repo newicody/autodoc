@@ -32,6 +32,8 @@ def test_r11_reuses_existing_contracts_and_scheduler() -> None:
         "SpecialistLaboratoryConversationV2",
         "SpecialistArtifactReference",
         "LOVE_RELATIONAL_DYNAMICS_SPECIALIST_REF",
+        "NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF",
+        "SchedulerExecutionBoundary.IN_PROCESS",
         "direct_followup_execution",
         "global_synthesis_created",
     ):

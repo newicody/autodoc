@@ -4,6 +4,7 @@ import pytest
 
 from kernel.scheduler_task_model import (
     SchedulerTask,
+    SchedulerExecutionBoundary,
     SchedulerTaskAttemptState,
     SchedulerTaskDependency,
     SchedulerTaskDependencyKind,
@@ -99,6 +100,46 @@ def test_start_attempt_consumes_one_attempt_and_correlates_bundle() -> None:
     assert start.attempt.task_ref == start.task.task_ref
     assert start.attempt.number == 1
     assert start.transition.to_state is SchedulerTaskState.RUNNING
+
+
+def test_attempt_identity_captures_provider_and_execution_boundary() -> None:
+    first = _ready().start_attempt(
+        handler_ref="handler:love-first-analysis",
+        contract_version=1,
+        started_at="2026-07-19T10:03:00Z",
+        deadline_at="2026-07-19T10:13:00Z",
+        actor_ref=ACTOR_REF,
+        cause_ref="scheduler-cause:task-selected",
+        provider_ref="provider:love-native-first",
+        execution_boundary=SchedulerExecutionBoundary.IN_PROCESS,
+    )
+    second = _ready().start_attempt(
+        handler_ref="handler:love-first-analysis",
+        contract_version=1,
+        started_at="2026-07-19T10:03:00Z",
+        deadline_at="2026-07-19T10:13:00Z",
+        actor_ref=ACTOR_REF,
+        cause_ref="scheduler-cause:task-selected",
+        provider_ref="provider:love-native-collaborative",
+        execution_boundary=SchedulerExecutionBoundary.IN_PROCESS,
+    )
+
+    assert first.attempt.provider_ref == "provider:love-native-first"
+    assert first.attempt.execution_boundary is SchedulerExecutionBoundary.IN_PROCESS
+    assert first.attempt.attempt_ref != second.attempt.attempt_ref
+
+
+def test_non_in_process_attempt_requires_provider_identity() -> None:
+    with pytest.raises(SchedulerTaskModelError, match="provider_ref"):
+        _ready().start_attempt(
+            handler_ref="handler:local-analysis",
+            contract_version=1,
+            started_at="2026-07-19T10:03:00Z",
+            deadline_at="2026-07-19T10:13:00Z",
+            actor_ref=ACTOR_REF,
+            cause_ref="scheduler-cause:task-selected",
+            execution_boundary=SchedulerExecutionBoundary.LOCAL_PROCESS,
+        )
 
 
 def test_success_result_closes_task_and_attempt() -> None:

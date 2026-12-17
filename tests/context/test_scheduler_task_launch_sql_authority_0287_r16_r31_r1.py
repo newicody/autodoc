@@ -36,7 +36,10 @@ from kernel.scheduler_task_launch_preparation import (
     SchedulerTaskLaunchCommit,
     SchedulerTaskLaunchPreparationService,
 )
-from kernel.scheduler_task_model import SchedulerTask
+from kernel.scheduler_task_model import (
+    SchedulerExecutionBoundary,
+    SchedulerTask,
+)
 
 NOW = "2026-07-19T12:00:00Z"
 APPLIED_AT = "2026-07-19T12:00:01Z"
@@ -65,6 +68,8 @@ class DummyResearchHandler(SchedulerHandler[DummyCommand, DummyResult]):
         retry_policy_ref="retry-policy:bounded-exponential",
         resource_profile_ref="resource-profile:research-cpu",
         laboratory_compatibility=("laboratory-kind:love",),
+        provider_ref="provider:dummy-research",
+        execution_boundary=SchedulerExecutionBoundary.IN_PROCESS,
     )
     INFORMATION = HandlerInformation(
         title="Analyse factice",
@@ -281,6 +286,9 @@ def test_launch_commit_is_atomic_and_relational() -> None:
         "SELECT COUNT(*) FROM scheduler_task_attempts"
     ).fetchone() == (1,)
     assert connection.execute(
+        "SELECT provider_ref, execution_boundary FROM scheduler_task_attempts"
+    ).fetchone() == ("provider:dummy-research", "in_process")
+    assert connection.execute(
         "SELECT COUNT(*) FROM scheduler_task_transitions"
     ).fetchone() == (1,)
     assert connection.execute(
@@ -438,6 +446,63 @@ def test_malformed_resource_row_rolls_back_prior_launch_mutations(
     assert connection.execute(
         "SELECT SUM(reserved) FROM scheduler_resource_inventory"
     ).fetchone() == (0,)
+
+
+def test_legacy_attempt_rows_are_migrated_as_unknown_not_guessed() -> None:
+    connection = sqlite3.connect(":memory:")
+    connection.execute(
+        "CREATE TABLE scheduler_task_attempts ("
+        "attempt_ref TEXT PRIMARY KEY, task_ref TEXT NOT NULL, "
+        "attempt_number INTEGER NOT NULL, state TEXT NOT NULL, "
+        "handler_ref TEXT NOT NULL, capability_ref TEXT NOT NULL, "
+        "contract_version INTEGER NOT NULL, started_at TEXT NOT NULL, "
+        "deadline_at TEXT NOT NULL, finished_at TEXT NOT NULL, "
+        "result_ref TEXT NOT NULL, failure_ref TEXT NOT NULL, "
+        "UNIQUE(task_ref, attempt_number))"
+    )
+    connection.execute(
+        "INSERT INTO scheduler_task_attempts VALUES "
+        "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            "scheduler-attempt:legacy",
+            "scheduler-task:legacy",
+            1,
+            "running",
+            "handler:legacy",
+            "capability:legacy",
+            1,
+            NOW,
+            APPLIED_AT,
+            "",
+            "",
+            "",
+        ),
+    )
+    connection.commit()
+
+    transaction = DbApiSchedulerTaskLaunchTransaction(
+        cast(_Connection, connection),
+        paramstyle="qmark",
+    )
+    transaction.initialize_schema()
+
+    row = connection.execute(
+        "SELECT provider_ref, execution_boundary FROM scheduler_task_attempts "
+        "WHERE attempt_ref = ?",
+        ("scheduler-attempt:legacy",),
+    ).fetchone()
+    assert row == ("", "unknown")
+
+
+def test_handler_policy_requires_provider_for_non_in_process_boundary() -> None:
+    with pytest.raises(TypeError, match="provider_ref"):
+        HandlerExecutionPolicy(
+            idempotency=HandlerIdempotencyKind.DEDUPLICATED,
+            timeout_policy_ref="timeout-policy:external",
+            retry_policy_ref="retry-policy:external",
+            resource_profile_ref="resource-profile:external",
+            execution_boundary=SchedulerExecutionBoundary.REMOTE_SERVICE,
+        )
 
 
 def test_autocommit_connection_is_rejected() -> None:

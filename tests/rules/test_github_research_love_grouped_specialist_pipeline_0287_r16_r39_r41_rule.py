@@ -17,11 +17,16 @@ def test_r16_r39_r41_locks_grouped_but_distinct_pipeline() -> None:
         "project_github_research_love_analyses",
         "SchedulerHandlerCatalog",
         "ExplicitSchedulerHandlerFactory",
+        "NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF",
+        "SchedulerExecutionBoundary.IN_PROCESS",
+        "provider_ref=NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF",
     ):
         assert token in source
     assert "Scheduler(" not in source
     assert "Dispatcher(" not in source
     assert "EventBus(" not in source
+    assert "first-provider-mismatch" in source
+    assert "second-provider-mismatch" in source
     assert "384" in architecture
     assert "deux analyses" in architecture
     assert "VisPy reste observation-only" in architecture

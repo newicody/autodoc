@@ -20,6 +20,7 @@ from context.love_study_contracts_0287 import (
 )
 from context.native_love_laboratory_first_specialist_0287 import (
     NATIVE_LOVE_LABORATORY_COMPONENT_ID,
+    NATIVE_LOVE_LABORATORY_PROVIDER_REF,
     InMemoryLoveLaboratoryInputResolver,
     NativeLoveLaboratoryError,
     bind_native_love_laboratory_registration,
@@ -177,6 +178,8 @@ def test_concept_analysis_depends_on_supplied_text() -> None:
     assert first_payload["analysis_ref"] != second_payload["analysis_ref"]
     assert "trust" in first_payload["concepts"]
     assert "separation" in second_payload["concepts"]
+    assert first_record.provider_ref == NATIVE_LOVE_LABORATORY_PROVIDER_REF
+    assert first_record.execution_boundary.value == "in_process"
     assert first_record.real_specialist_executed is True
     assert first_record.content_dependent_result is True
     assert first_record.openvino_used is False

@@ -21,6 +21,8 @@ def test_native_love_provider_reuses_existing_architecture() -> None:
         "LoveStudyRequest",
         "LOVE_CONCEPT_AFFECT_SPECIALIST_REF",
         "provider_kind != \"autodoc_native\"",
+        "NATIVE_LOVE_LABORATORY_PROVIDER_REF",
+        "SchedulerExecutionBoundary.IN_PROCESS",
         "network-enabled visits are refused",
         "openvino_backend_reimplemented",
     ):
@@ -50,6 +52,7 @@ def test_first_specialist_is_content_dependent_not_scenario_driven() -> None:
     assert "fake_scenario" not in text
     assert '"real_specialist_executed": self.real_specialist_executed' in text
     assert '"content_dependent_result": self.content_dependent_result' in text
+    assert '"execution_boundary": self.execution_boundary.value' in text
 
 
 def test_r10_does_not_claim_second_specialist_or_global_synthesis() -> None:

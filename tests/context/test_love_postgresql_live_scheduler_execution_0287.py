@@ -65,7 +65,10 @@ from kernel.scheduler_task_admission import (
 from kernel.scheduler_task_launch_preparation import (
     SchedulerTaskLaunchPreparationService,
 )
-from kernel.scheduler_task_model import SchedulerTask
+from kernel.scheduler_task_model import (
+    SchedulerExecutionBoundary,
+    SchedulerTask,
+)
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("AUTODOC_RUN_POSTGRESQL_INTEGRATION") != "1",
@@ -95,6 +98,8 @@ class _LiveCellHandler(SchedulerHandler[_LiveCellCommand, _LiveCellResult]):
         timeout_policy_ref="timeout-policy:live-postgresql-cell-roundtrip",
         retry_policy_ref="retry-policy:live-postgresql-cell-roundtrip",
         resource_profile_ref="resource-profile:live-postgresql-cell-roundtrip",
+        provider_ref="provider:live-postgresql-cell-roundtrip",
+        execution_boundary=SchedulerExecutionBoundary.IN_PROCESS,
     )
     INFORMATION = HandlerInformation(
         title="Live PostgreSQL cell roundtrip",
@@ -386,13 +391,20 @@ async def test_live_scheduler_launch_and_finish_use_postgresql_cellular_authorit
             )
             assert cursor.fetchone() == ("completed", 4)
             cursor.execute(
-                "SELECT state, result_ref FROM scheduler_task_attempts "
-                "WHERE attempt_ref = %s",
+                "SELECT state, result_ref, provider_ref, execution_boundary "
+                "FROM scheduler_task_attempts WHERE attempt_ref = %s",
                 (ticket.attempt.attempt_ref,),
             )
-            attempt_state, result_ref = cursor.fetchone()
+            (
+                attempt_state,
+                result_ref,
+                provider_ref,
+                execution_boundary,
+            ) = cursor.fetchone()
             assert attempt_state == "succeeded"
             assert result_ref == outcome.completion.result.result_ref
+            assert provider_ref == "provider:live-postgresql-cell-roundtrip"
+            assert execution_boundary == "in_process"
             cursor.execute(
                 "SELECT status FROM scheduler_resource_reservations "
                 "WHERE reservation_ref = %s",

@@ -31,6 +31,7 @@ from context.native_love_laboratory_first_specialist_0287 import (
     build_native_love_laboratory_provider,
 )
 from context.native_love_laboratory_second_specialist_0287 import (
+    NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF,
     InMemoryCollaborativeLoveLaboratoryInputResolver,
     NativeLoveCollaborationError,
     build_completed_collaboration_record,
@@ -341,6 +342,10 @@ def test_two_visits_use_same_scheduler_and_close_v2_conversation() -> None:
             first_receipt,
             NativeLoveCollaborationSchedulerVisitReceipt,
         )
+        assert first_receipt.execution.provider_ref == (
+            NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF
+        )
+        assert first_receipt.execution.execution_boundary.value == "in_process"
         preparation = prepare_second_specialist_collaboration(
             first_visit=first_visit,
             first_result=first_receipt.execution.result,
@@ -356,6 +361,10 @@ def test_two_visits_use_same_scheduler_and_close_v2_conversation() -> None:
             scheduler,
             preparation.second_visit,
         )
+        assert second_receipt.execution.provider_ref == (
+            NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF
+        )
+        assert second_receipt.execution.execution_boundary.value == "in_process"
         record = build_completed_collaboration_record(
             preparation=preparation,
             first_execution=first_receipt.execution,
