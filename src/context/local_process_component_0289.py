@@ -143,13 +143,20 @@ class LocalProcessComponent(Component):
                 return {"ok": False, "error": "requester_cancelled", "duration_seconds": time.monotonic() - started_at}
             if wait_task not in done:
                 await self._terminate_process(process)
-                stdout_result, stderr_result = await asyncio.gather(
-                    stdout_task, stderr_task, return_exceptions=True,
+                output_results = await self._collect_output_readers(
+                    stdout_task,
+                    stderr_task,
                 )
                 await wait_task
                 self._failed_count += 1
-                stdout = stdout_result[0] if isinstance(stdout_result, tuple) else b""
-                stderr = stderr_result[0] if isinstance(stderr_result, tuple) else b""
+                stdout = (
+                    output_results[0][0]
+                    if output_results is not None else b""
+                )
+                stderr = (
+                    output_results[1][0]
+                    if output_results is not None else b""
+                )
                 return {
                     "ok": False,
                     "error": "local_process_timeout",
@@ -159,12 +166,36 @@ class LocalProcessComponent(Component):
                     "stdout": stdout.decode("utf-8", errors="replace"),
                     "stderr": stderr.decode("utf-8", errors="replace"),
                 }
-            stdout_result, stderr_result = await asyncio.gather(
+            descendants_remaining = await self._terminate_process(process)
+            output_results = await self._collect_output_readers(
                 stdout_task,
                 stderr_task,
             )
+            if output_results is None:
+                self._failed_count += 1
+                return {
+                    "ok": False,
+                    "error": "local_process_output_streams_not_closed",
+                    "duration_seconds": time.monotonic() - started_at,
+                    "returncode": process.returncode,
+                    "process_group_closed": True,
+                    "stdout": "",
+                    "stderr": "",
+                }
+            stdout_result, stderr_result = output_results
             stdout, stdout_truncated = stdout_result
             stderr, stderr_truncated = stderr_result
+            if descendants_remaining:
+                self._failed_count += 1
+                return {
+                    "ok": False,
+                    "error": "local_process_descendants_remained_after_leader_exit",
+                    "duration_seconds": time.monotonic() - started_at,
+                    "returncode": process.returncode,
+                    "process_group_closed": True,
+                    "stdout": stdout.decode("utf-8", errors="replace"),
+                    "stderr": stderr.decode("utf-8", errors="replace"),
+                }
             if stdout_truncated or stderr_truncated:
                 self._failed_count += 1
                 return {
@@ -195,12 +226,10 @@ class LocalProcessComponent(Component):
         except asyncio.CancelledError:
             if process is not None:
                 await self._terminate_process(process)
-            pending_readers = tuple(
-                task for task in (stdout_task, stderr_task, wait_task)
-                if task is not None
-            )
-            if pending_readers:
-                await asyncio.gather(*pending_readers, return_exceptions=True)
+            if stdout_task is not None and stderr_task is not None:
+                await self._collect_output_readers(stdout_task, stderr_task)
+            if wait_task is not None:
+                await asyncio.gather(wait_task, return_exceptions=True)
             self._cancelled_count += 1
             raise
         except (OSError, UnicodeDecodeError, json.JSONDecodeError, TypeError):
@@ -346,24 +375,112 @@ class LocalProcessComponent(Component):
         return b"".join(chunks), exceeded
 
     @staticmethod
-    async def _terminate_process(process: asyncio.subprocess.Process) -> None:
-        if process.returncode is not None:
-            return
+    async def _collect_output_readers(
+        stdout_task: asyncio.Task[tuple[bytes, bool]],
+        stderr_task: asyncio.Task[tuple[bytes, bool]],
+    ) -> tuple[tuple[bytes, bool], tuple[bytes, bool]] | None:
+        """Collect both pipes with a bound, even if a detached child holds one open."""
         try:
-            os.killpg(process.pid, signal.SIGTERM)
-        except ProcessLookupError:
-            pass
-        try:
-            await asyncio.wait_for(
-                process.wait(),
+            return await asyncio.wait_for(
+                asyncio.gather(stdout_task, stderr_task),
                 timeout=_TERMINATE_GRACE_SECONDS,
             )
         except TimeoutError:
+            for task in (stdout_task, stderr_task):
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(
+                stdout_task,
+                stderr_task,
+                return_exceptions=True,
+            )
+            return None
+
+    @staticmethod
+    def _process_group_exists(process_group_id: int) -> bool:
+        try:
+            os.killpg(process_group_id, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        return True
+
+    @staticmethod
+    async def _wait_for_process_group_exit(
+        process_group_id: int,
+        timeout: float,
+    ) -> bool:
+        """Wait only for the process group owned by this LocalProcess request."""
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + timeout
+        while LocalProcessComponent._process_group_exists(process_group_id):
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                return False
+            await asyncio.sleep(min(0.01, remaining))
+        return True
+
+    @staticmethod
+    async def _terminate_process(process: asyncio.subprocess.Process) -> bool:
+        """Close the whole owned process group and verify that it disappeared.
+
+        Returns whether the group still existed after its leader had exited.
+        A true result lets the caller classify an otherwise successful command
+        as having left descendants behind. This is not a durable crash proof
+        and does not cover descendants that escaped the original process group.
+        """
+        process_group_id = process.pid
+        group_was_present = LocalProcessComponent._process_group_exists(
+            process_group_id
+        )
+        if group_was_present:
+            os.killpg(process_group_id, signal.SIGTERM)
+
+        if process.returncode is None:
             try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
+                await asyncio.wait_for(
+                    process.wait(),
+                    timeout=_TERMINATE_GRACE_SECONDS,
+                )
+            except TimeoutError:
                 pass
-            await process.wait()
+
+        group_exited = await LocalProcessComponent._wait_for_process_group_exit(
+            process_group_id,
+            _TERMINATE_GRACE_SECONDS,
+        )
+        if not group_exited:
+            os.killpg(process_group_id, signal.SIGKILL)
+            if process.returncode is None:
+                try:
+                    await asyncio.wait_for(
+                        process.wait(),
+                        timeout=_TERMINATE_GRACE_SECONDS,
+                    )
+                except TimeoutError as exc:
+                    raise RuntimeError(
+                        "LocalProcess leader did not exit after SIGKILL"
+                    ) from exc
+            group_exited = await LocalProcessComponent._wait_for_process_group_exit(
+                process_group_id,
+                _TERMINATE_GRACE_SECONDS,
+            )
+        if not group_exited:
+            raise RuntimeError(
+                "LocalProcess process group remained alive after SIGKILL"
+            )
+        if process.returncode is None:
+            try:
+                await asyncio.wait_for(
+                    process.wait(),
+                    timeout=_TERMINATE_GRACE_SECONDS,
+                )
+            except TimeoutError as exc:
+                raise RuntimeError(
+                    "LocalProcess leader could not be reaped"
+                ) from exc
+        return group_was_present
 
 
 __all__ = ("LocalProcessComponent",)
