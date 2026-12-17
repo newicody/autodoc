@@ -4,7 +4,12 @@ Une frontière recevant `snapshot` et `task_ref` depuis
 `SchedulerCanonicalBoundedCycle` traite une tâche déjà choisie.
 
 Elle peut relire les objets durables nécessaires à cette tâche et injecter le
-bootstrap existant. Elle ne doit jamais :
+bootstrap existant. La commande est lue par le port étroit
+`GitHubResearchSchedulerCommandReader` ; son implémentation installée passe par
+`PostgreSqlCellClient` et le composant PostgreSQL existant. Le lecteur accepte
+une réponse synchrone historique ou asynchrone cellulaire, sans exposer de
+connexion DB-API au binding. Cette lecture ne doit pas être confondue avec une
+admission. La frontière ne doit jamais :
 
 - parcourir les capacités afin de choisir un fournisseur ;
 - résoudre ou choisir un handler ;
