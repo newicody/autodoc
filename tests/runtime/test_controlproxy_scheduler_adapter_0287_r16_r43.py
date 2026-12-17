@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
 import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
 from types import SimpleNamespace
@@ -13,6 +13,7 @@ from runtime.controlfs_manifest import (
     RouteManifest,
     route_manifest_path,
 )
+from runtime.controlproxy_prepare import RoutePrepareDecision
 from runtime.controlproxy_route_lease import (
     load_route_generation_lease,
     route_generation_lease_path,
@@ -28,7 +29,10 @@ from runtime.route_generation_lifecycle import (
     release_route_generation_consumer,
 )
 from runtime.route_generation_table import load_route_generation_table
-from runtime.route_runtime_manager import RouteRuntimeManager
+from runtime.route_runtime_manager import (
+    RouteRuntimeManager,
+    RouteRuntimeManagerResult,
+)
 from runtime.scheduler_route_adapter import scheduler_route_request_mapping
 
 
@@ -515,10 +519,10 @@ def test_concurrent_identical_scheduler_replays_converge_on_one_generation(
 
     def synchronize_materialization(
         self: RouteRuntimeManager,
-        decision: object,
+        decision: RoutePrepareDecision,
         *,
         blocking: bool | None = None,
-    ):
+    ) -> RouteRuntimeManagerResult:
         if getattr(decision, "next_generation", None) == 2:
             materialize_barrier.wait(timeout=5)
         return original_materialize(self, decision, blocking=blocking)
