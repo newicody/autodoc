@@ -50,3 +50,32 @@ def test_hierarchical_budget_is_calculated_by_the_existing_registry() -> None:
     assert "move_process_to_cgroup" in launcher
     assert "os.execvpe" in launcher
     assert "même identité Unix" in rule
+
+
+
+def test_openrc_cgroup_lifecycle_places_scheduler_before_privilege_drop() -> None:
+    service = (ROOT / "contrib/openrc/init.d/autodoc").read_text(
+        encoding="utf-8"
+    )
+    configuration = (ROOT / "contrib/openrc/conf.d/autodoc").read_text(
+        encoding="utf-8"
+    )
+    runner = (
+        ROOT / "tools/run_autonomous_scheduler_openrc_0289.py"
+    ).read_text(encoding="utf-8")
+
+    assert 'AUTODOC_CGROUP_PATH="/missipy.autodoc"' in configuration
+    assert "autodoc_cgroup_prepare()" in service
+    assert "autodoc_cgroup_cleanup()" in service
+    assert 'printf "%s\\n" "$$"' in service
+    assert "scheduler/cgroup.procs" in service
+    assert "setpriv --reuid=" in service
+    assert service.index("scheduler/cgroup.procs") < service.index(
+        "setpriv --reuid="
+    )
+    assert "stop_post()" in service
+    assert "cgroup.kill" in service
+    assert "unexpected nested cgroup" in service
+    assert "_verify_scheduler_cgroup(delegated_cgroup_path)" in runner
+    for control_file in ("cpu.max", "memory.max", "io.max", "pids.max"):
+        assert control_file not in service
