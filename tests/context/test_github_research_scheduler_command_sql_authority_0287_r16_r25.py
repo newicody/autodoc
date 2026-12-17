@@ -223,6 +223,46 @@ async def test_postgresql_cell_client_reads_typed_command_asynchronously() -> No
     assert access.metadata["operation"] == "scheduler.command.get"
 
 
+class _CountingConnection:
+    def __init__(self, connection: sqlite3.Connection) -> None:
+        self.connection = connection
+        self.commits = 0
+
+    def cursor(self):
+        return self.connection.cursor()
+
+    def commit(self) -> None:
+        self.commits += 1
+        self.connection.commit()
+
+    def rollback(self) -> None:
+        self.connection.rollback()
+
+
+def test_standalone_command_read_commits_while_claim_uses_one_transaction() -> None:
+    raw_connection = sqlite3.connect(":memory:")
+    connection = _CountingConnection(raw_connection)
+    store = DbApiGitHubResearchSchedulerCommandStore(cast(Any, connection))
+    store.initialize_schema()
+    command = _command()
+    store.put_command(command)
+
+    commits_before_read = connection.commits
+    assert store.get_command(command.command_ref) == command
+    assert connection.commits == commits_before_read + 1
+
+    commits_before_claim = connection.commits
+    claimed = store.claim_next_pending(
+        scheduler_ref="scheduler:canonical",
+        claimed_at="2026-07-19T07:00:00Z",
+    )
+    assert claimed is not None
+    assert claimed.command == command
+    assert connection.commits == commits_before_claim + 1
+
+    raw_connection.close()
+
+
 def test_exact_replay_is_idempotent() -> None:
     _connection, store = _store()
     command = _command()
