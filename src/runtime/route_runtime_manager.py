@@ -51,6 +51,7 @@ from runtime.route_generation_lifecycle import (
     mark_route_generation_closed,
     mark_route_generation_draining,
     release_route_generation_consumer,
+    reconcile_route_generation_status_projections,
     route_generation_cleanup_path,
     switch_active_route_generation,
 )
@@ -77,6 +78,7 @@ RouteRuntimeManagerAction = Literal[
     "acquire_consumer",
     "release_consumer",
     "reconcile_draining_generation",
+    "reconcile_status_projections",
 ]
 
 
@@ -247,6 +249,29 @@ class RouteRuntimeManager:
             generation=result.active_record.generation,
             status="active",
             payload=payload,
+        )
+
+    def reconcile_generation_status_projections(
+        self,
+        *,
+        route_id: str,
+    ) -> RouteRuntimeManagerResult:
+        """Restore status files from the canonical table after interrupted writes."""
+        repaired = reconcile_route_generation_status_projections(
+            controlfs_root=self.controlfs_root,
+            route_id=route_id,
+        )
+        table = load_route_generation_table(self.controlfs_root, route_id)
+        return RouteRuntimeManagerResult(
+            schema=ROUTE_RUNTIME_MANAGER_RESULT_SCHEMA,
+            action="reconcile_status_projections",
+            route_id=route_id,
+            generation=None,
+            status="reconciled",
+            payload={
+                "repaired_status_paths": [str(path) for path in repaired],
+                "table": table.to_mapping(),
+            },
         )
 
     def mark_draining(self, *, route_id: str, generation: int) -> RouteRuntimeManagerResult:

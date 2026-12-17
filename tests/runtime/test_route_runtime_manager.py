@@ -1,14 +1,21 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
+import pytest
+
+import runtime.route_generation_lifecycle as route_generation_lifecycle
 from runtime.controlproxy_prepare import (
     ROUTE_PREPARE_STATUS_SCHEMA,
     RoutePrepareDecision,
 )
 from runtime.mmap_fixed_slot_route import route_file_size
 from runtime.route_generation_lock import route_generation_lock_path
-from runtime.route_generation_table import load_route_generation_table
+from runtime.route_generation_table import (
+    load_route_generation_table,
+    route_generation_status_path,
+)
 from runtime.route_runtime_manager import RouteRuntimeManager
 
 
@@ -200,3 +207,46 @@ def test_route_runtime_manager_switch_cleans_previous_generation_without_consume
     assert table["active_generation"] == 2
     assert [record["state"] for record in table["generations"]] == ["closed", "active"]
     assert not first_runtime_dir.exists()
+
+
+    
+def test_manager_repairs_status_projection_after_interrupted_activation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = RouteRuntimeManager.from_roots(
+        controlfs_root=tmp_path / "controlfs",
+        runtime_root=tmp_path / "runtime",
+    )
+    candidate = manager.materialize_generation(_decision(generation=1))
+    status_path = route_generation_status_path(tmp_path / "controlfs", "route-a", 1)
+    original_write_table = route_generation_lifecycle.write_route_generation_table
+
+    def fail_table_commit(*args: object, **kwargs: object) -> None:
+        raise OSError("simulated crash before generation table commit")
+
+    monkeypatch.setattr(
+        route_generation_lifecycle,
+        "write_route_generation_table",
+        fail_table_commit,
+    )
+    with pytest.raises(OSError, match="simulated crash"):
+        manager.activate_generation(route_id="route-a", generation=1)
+
+    table_after_interruption = load_route_generation_table(tmp_path / "controlfs", "route-a")
+    projected_after_interruption = json.loads(status_path.read_text(encoding="utf-8"))
+    assert table_after_interruption.generations[0].state == "candidate"
+    assert projected_after_interruption["state"] == "active"
+
+    monkeypatch.setattr(
+        route_generation_lifecycle,
+        "write_route_generation_table",
+        original_write_table,
+    )
+    repaired = manager.reconcile_generation_status_projections(route_id="route-a")
+
+    projected_after_replay = json.loads(status_path.read_text(encoding="utf-8"))
+    assert repaired.action == "reconcile_status_projections"
+    assert repaired.payload["repaired_status_paths"] == [str(status_path)]
+    assert projected_after_replay == table_after_interruption.generations[0].to_mapping()
+    assert candidate.status == "candidate"

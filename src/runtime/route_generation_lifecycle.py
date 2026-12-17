@@ -27,6 +27,7 @@ Boundaries deliberately kept out of this module:
 
 from __future__ import annotations
 
+import json
 import shutil
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -128,6 +129,40 @@ def route_generation_cleanup_path(controlfs_root: Path | str, route_id: str, gen
         / f"g{gen}"
         / "cleanup.json"
     )
+
+
+def reconcile_route_generation_status_projections(
+    *,
+    controlfs_root: Path | str,
+    route_id: str,
+) -> tuple[Path, ...]:
+    """Repair per-generation status projections from the canonical table.
+
+    generation_state.json is the commit point. A crash may leave one or more
+    generations/gN/status.json files ahead of that table; the table wins on replay.
+    """
+
+    repaired: list[Path] = []
+    with acquire_route_generation_lock(controlfs_root=controlfs_root, route_id=route_id):
+        table = load_route_generation_table(controlfs_root, route_id)
+        for record in table.generations:
+            path = route_generation_status_path(controlfs_root, route_id, record.generation)
+            if path.is_symlink() or path.parent.is_symlink():
+                raise RouteGenerationLifecycleError(
+                    "generation status projection path must not be a symlink"
+                )
+            if path.exists() and not path.is_file():
+                raise RouteGenerationLifecycleError(
+                    "generation status projection must be a regular file"
+                )
+            try:
+                current = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                current = None
+            if current != record.to_mapping():
+                _write_generation_record(controlfs_root, record)
+                repaired.append(path)
+    return tuple(repaired)
 
 
 def activate_route_generation(
@@ -460,13 +495,13 @@ def _active_record(table: RouteGenerationTable) -> RouteGenerationRecord | None:
 def _write_generation_record(controlfs_root: Path | str, record: RouteGenerationRecord) -> None:
     path = route_generation_status_path(controlfs_root, record.route_id, record.generation)
     path.parent.mkdir(parents=True, exist_ok=True)
-    write_json_report_atomic(JsonReportWritePolicy(path=path), record.to_mapping())
+    write_json_report_atomic(JsonReportWritePolicy(path=path, durable=True), record.to_mapping())
 
 
 def _write_cleanup_result(result: ClosedRouteGenerationCleanupResult) -> None:
     path = Path(result.cleanup_status_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    write_json_report_atomic(JsonReportWritePolicy(path=path), result.to_mapping())
+    write_json_report_atomic(JsonReportWritePolicy(path=path, durable=True), result.to_mapping())
 
 
 def _validated_runtime_route_dir(runtime_root: Path | str, record: RouteGenerationRecord) -> Path:

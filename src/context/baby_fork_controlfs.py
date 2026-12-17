@@ -258,7 +258,7 @@ def write_baby_fork_desired_manifests(
         manifest = spec.to_manifest()
         path = route_manifest_path(root, manifest.route_id)
         path.parent.mkdir(parents=True, exist_ok=True)
-        write_json_report_atomic(JsonReportWritePolicy(path=path), manifest.to_mapping())
+        write_json_report_atomic(JsonReportWritePolicy(path=path, durable=True), manifest.to_mapping())
         written.append(path)
 
     return tuple(written)

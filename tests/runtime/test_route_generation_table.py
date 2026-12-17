@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import runtime.route_generation_table as route_generation_table_module
 import pytest
+
+import runtime.route_generation_table as route_generation_table_module
 
 from runtime.controlproxy_prepare import (
     ROUTE_PREPARE_STATUS_SCHEMA,

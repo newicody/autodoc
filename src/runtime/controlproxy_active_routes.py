@@ -171,7 +171,7 @@ def materialize_active_route(
         manifest_path = active_manifest_path(controlfs_root, decision.route_id)
         status_path = active_status_path(controlfs_root, decision.route_id)
 
-        write_json_report_atomic(JsonReportWritePolicy(path=manifest_path), desired_manifest.to_mapping())
+        write_json_report_atomic(JsonReportWritePolicy(path=manifest_path, durable=True), desired_manifest.to_mapping())
 
         record = ActiveRouteRecord(
             schema=ACTIVE_ROUTE_STATUS_SCHEMA,
@@ -205,7 +205,7 @@ def write_active_route_status(record: ActiveRouteRecord) -> None:
 
     path = Path(record.active_status_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    write_json_report_atomic(JsonReportWritePolicy(path=path), record.to_mapping())
+    write_json_report_atomic(JsonReportWritePolicy(path=path, durable=True), record.to_mapping())
 
 
 def load_active_route_status(path: Path | str) -> ActiveRouteRecord:

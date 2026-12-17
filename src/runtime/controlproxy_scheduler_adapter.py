@@ -95,6 +95,7 @@ def handle_scheduler_route_request(request: object) -> SchedulerRouteReply:
         controlfs_root=controlfs_root,
         runtime_root=runtime_binding.runtime_root,
     )
+    manager.reconcile_generation_status_projections(route_id=parsed.route_id)
 
     record, previous_active = _resolve_scheduler_route_generation(
         manager=manager,
@@ -630,7 +631,7 @@ def _write_manifest_replace(path: Path, manifest: RouteManifest) -> None:
             "ControlFS desired manifest must not be a symlink"
         )
     write_json_report_atomic(
-        JsonReportWritePolicy(path=path),
+        JsonReportWritePolicy(path=path, durable=True),
         manifest.to_mapping(),
     )
 
@@ -665,6 +666,14 @@ def _write_manifest_create_only(path: Path, manifest: RouteManifest) -> None:
             os.link(temporary, path)
         except FileExistsError:
             return
+        directory_fd = os.open(
+            path.parent,
+            os.O_RDONLY | getattr(os, "O_DIRECTORY", 0),
+        )
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)

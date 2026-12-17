@@ -284,7 +284,7 @@ def acquire_route_generation_lease(
         )
         path.parent.mkdir(parents=True, exist_ok=True)
         write_json_report_atomic(
-            JsonReportWritePolicy(path=path),
+            JsonReportWritePolicy(path=path, durable=True),
             lease.to_mapping(),
         )
         return lease, False
@@ -362,7 +362,7 @@ def transition_route_generation_lease(
             _ensure_transition(lease.state, next_state)
         updated = replace(lease, state=next_state, updated_at=timestamp)
         write_json_report_atomic(
-            JsonReportWritePolicy(path=path),
+            JsonReportWritePolicy(path=path, durable=True),
             updated.to_mapping(),
         )
         return RouteLeaseTransition(
@@ -529,7 +529,7 @@ def route_lease_summary(controlfs_root: Path | str, route_id: str) -> dict[str, 
 def _write_lease(controlfs_root: Path | str, lease: RouteLease) -> None:
     path = lease_path(controlfs_root, lease.route_id)
     path.parent.mkdir(parents=True, exist_ok=True)
-    write_json_report_atomic(JsonReportWritePolicy(path=path), lease.to_mapping())
+    write_json_report_atomic(JsonReportWritePolicy(path=path, durable=True), lease.to_mapping())
 
 
 def _load_active_status(path: Path) -> dict[str, Any]:
@@ -550,7 +550,7 @@ def _update_active_status(path: Path, status: dict[str, Any], lease: RouteLease,
     status["previous_lease_state"] = previous_state
     if next_state == "closed":
         status["state"] = "closed"
-    write_json_report_atomic(JsonReportWritePolicy(path=path), status)
+    write_json_report_atomic(JsonReportWritePolicy(path=path, durable=True), status)
 
 
 def _ensure_transition(current: str, next_state: str) -> None:
