@@ -517,7 +517,7 @@ connectée ; le raccordement au contrôle de route est décrit ci-dessous.
 
 ## Appartenance au groupe Core
 
-Le Scheduler, PolicyEngine, EventBus, PriorityQueue, Dispatcher, ComponentProxyBase, ComponentProxy, ControlProxy et RouteProxy relèvent du groupe architectural Core. Les primitives MemfdDataBlock, CellMessageMemfdConsumer et DataHandle en constituent l'infrastructure de transfert. Les messages cellulaires et les blocs de données métier utilisent le même chemin EventBus et les enveloppes memfd ; les blocs volumineux restent des pièces jointes brutes référencées par DataHandle. Voir [Groupe architectural Core](KERNEL_AND_SCHEDULER.md#groupe-architectural-core).
+Le Scheduler, PolicyEngine, EventBus, PriorityQueue, Dispatcher, ComponentProxyBase, ComponentProxy, ControlProxy et RouteProxy relèvent du groupe architectural Core. Les primitives MemfdDataBlock, CellMessageMemfdConsumer et DataHandle en constituent l'infrastructure de transfert. Les messages métier émis par les proxies utilisent l'EventBus canonique et les enveloppes memfd ; les blocs volumineux restent des pièces jointes brutes référencées par DataHandle. Les notifications compactes Cell Lens sont des événements d'observation, pas des messages métier. Voir [Groupe architectural Core](KERNEL_AND_SCHEDULER.md#groupe-architectural-core).
 
 
 ## Initial issue response: system availability and load
