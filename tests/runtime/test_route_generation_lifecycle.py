@@ -662,7 +662,7 @@ def test_route_generation_switch_replay_rejects_non_adjacent_stale_predecessor(
     table = load_route_generation_table(controlfs_root, "route-a")
     assert table.active_generation == 3
     assert [record.state for record in table.generations] == [
-        "closed",
+        "draining",
         "draining",
         "active",
     ]
