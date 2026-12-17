@@ -5,6 +5,7 @@ import socket
 import struct
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -306,12 +307,15 @@ def test_scm_rights_receive_closes_descriptors_when_drain_wins_acquisition_race(
     original_receive = route_memfd_binding.recv_memfd_fds
     original_acquire = RouteGenerationMemfdConsumer.acquire
 
-    def track_receive(*args: object, **kwargs: object):
+    def track_receive(*args: Any, **kwargs: Any) -> Any:
         delivery = original_receive(*args, **kwargs)
         received_fds.extend(block.fd for block in delivery.blocks)
         return delivery
 
-    def drain_before_acquire(_consumer_type: type[RouteGenerationMemfdConsumer], **kwargs: object):
+    def drain_before_acquire(
+        _consumer_type: type[RouteGenerationMemfdConsumer],
+        **kwargs: Any,
+    ) -> RouteGenerationMemfdConsumer:
         manager.mark_draining(route_id="route-a", generation=1)
         return original_acquire(**kwargs)
 
