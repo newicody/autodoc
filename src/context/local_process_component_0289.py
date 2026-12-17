@@ -412,7 +412,7 @@ class LocalProcessComponent(Component):
             except OSError as exc:
                 ready.set_exception(exc)
             else:
-                ready.set_result(payload == b"\\x01")
+                ready.set_result(payload == b"\x01")
 
         try:
             loop.add_reader(ready_fd, receive_receipt)

@@ -412,7 +412,7 @@ async def test_local_process_bounds_output_reader_drain(monkeypatch) -> None:
 
 
 
-def test_local_process_rejects_invalid_cgroup_paths(tmp_path) -> None:
+def test_local_process_rejects_invalid_cgroup_paths() -> None:
     with pytest.raises(ValueError, match="normalized absolute"):
         LocalProcessComponent(cgroup_path="/missipy.autodoc/../local-process")
     with pytest.raises(ValueError, match="normalized absolute"):
@@ -451,7 +451,7 @@ async def test_local_process_receives_verified_placement_receipt() -> None:
     read_fd, write_fd = os.pipe()
     try:
         loop = asyncio.get_running_loop()
-        loop.call_soon(os.write, write_fd, b"\\x01")
+        loop.call_soon(os.write, write_fd, b"\x01")
 
         assert await LocalProcessComponent._wait_for_cgroup_placement(
             read_fd,
