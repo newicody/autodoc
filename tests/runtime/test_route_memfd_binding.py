@@ -362,7 +362,6 @@ def test_scm_rights_receive_closes_descriptors_when_drain_wins_acquisition_race(
         return delivery
 
     def drain_before_acquire(
-        _consumer_type: type[RouteGenerationMemfdConsumer],
         **kwargs: Any,
     ) -> RouteGenerationMemfdConsumer:
         manager.mark_draining(route_id="route-a", generation=1)
