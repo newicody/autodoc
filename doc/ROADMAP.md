@@ -3263,6 +3263,30 @@ et ne suffisent donc pas, seuls, à autoriser la récupération d'une ligne
 heartbeat, cgroup par tentative ou gestionnaire de processus parallèle n'est
 justifié à ce stade.
 
+### Incrément du lecteur de commande READY — 17 décembre 2026
+
+Le binding READY dispose maintenant d'un port de lecture de commande distinct
+du store d'intake synchrone. L'opération `scheduler.command.get` réutilise le
+composant PostgreSQL existant et son transport `CELL_MESSAGE` ; le client
+cellulaire reconstitue la commande typée et vérifie à nouveau son digest. Le
+binding accepte le résultat asynchrone du client sans recevoir le store DB-API.
+Les lectures autonomes et les rejeux du store command ferment leur transaction
+en mode `auto_commit`, tandis que le claim composé conserve un seul commit
+après ses lectures internes.
+
+Code, tests de codec/transport/transaction et règle r16-r66 mis à jour. La
+validation Ruff/pytest de cet incrément est **à effectuer après pull** ; aucun
+résultat local n'est revendiqué ici.
+
+Cet incrément ne fournit pas encore `GitHubResearchLoveReadyTaskAdmissionReader`
+ni les quatre providers métier. L'audit confirme qu'aucun plan d'admission
+`candidate + plan` n'est persisté avant le lancement : le planner reste pur
+et le commit de lancement crée atomiquement la réservation, la charge de
+budget et l'état RUNNING. Il ne faut donc pas prétendre relire un plan durable
+inexistant, ni contourner ce manque par une nouvelle table. La frontière
+admission → lancement doit être corrigée dans le pipeline Scheduler existant
+avant la composition installée complète.
+
 ### Reliquats bloquants
 
 1. **Composition et admission des tâches READY.** Le binding
