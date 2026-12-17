@@ -30,5 +30,8 @@ def test_hierarchical_budget_is_calculated_by_the_existing_registry() -> None:
     assert "pids_share" in contract
     assert "cpu.max" in architecture
     assert "aucun cgroup par tâche" in rule.lower()
+    assert "openrc.autodoc" in rule
+    assert "missipy.autodoc" in rule
+    assert "resource_limits_configured" in audit
     assert "read_only" in audit
     assert "no_internal_process_constraint" in audit

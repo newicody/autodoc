@@ -1,25 +1,37 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
+
+import pytest
 
 from tools.audit_local_process_cgroup_v2 import audit_cgroup_v2
 
 
 def _fake_cgroup_tree(
-    tmp_path: Path, *, parent_processes: str = ""
-) -> tuple[Path, Path]:
+    tmp_path: Path,
+    *,
+    parent_processes: str = "",
+    process_cgroup_path: str = "/missipy.autodoc/scheduler",
+    available_controllers: tuple[str, ...] = ("cpu", "io", "memory", "pids"),
+    enabled_controllers: tuple[str, ...] = ("cpu", "io", "memory", "pids"),
+    limits: dict[str, str] | None = None,
+    local_process_writable: bool = True,
+) -> Path:
     proc_root = tmp_path / "proc"
     cgroup_root = tmp_path / "sys" / "fs" / "cgroup"
-    delegated = cgroup_root / "autodoc"
-    current = delegated / "scheduler"
+    delegated = cgroup_root / "missipy.autodoc"
+    scheduler = delegated / "scheduler"
+    local_process = delegated / "local-process"
     process_root = proc_root / "1234"
     process_root.mkdir(parents=True)
-    current.mkdir(parents=True)
+    scheduler.mkdir(parents=True)
+    local_process.mkdir()
     (proc_root / "filesystems").write_text(
         "nodev cgroup2\n", encoding="utf-8"
     )
     (process_root / "cgroup").write_text(
-        "0::/autodoc/scheduler\n", encoding="utf-8"
+        f"0::{process_cgroup_path}\n", encoding="utf-8"
     )
     (process_root / "mountinfo").write_text(
         f"29 23 0:26 / {cgroup_root} rw,nosuid,nodev,noexec,relatime "
@@ -27,82 +39,160 @@ def _fake_cgroup_tree(
         encoding="utf-8",
     )
     (delegated / "cgroup.controllers").write_text(
-        "cpu memory io pids\n", encoding="utf-8"
+        " ".join(available_controllers) + "\n", encoding="utf-8"
     )
     (delegated / "cgroup.subtree_control").write_text(
-        "cpu memory io pids\n", encoding="utf-8"
+        " ".join(enabled_controllers) + "\n", encoding="utf-8"
     )
     (delegated / "cgroup.type").write_text("domain\n", encoding="utf-8")
     (delegated / "cgroup.procs").write_text(
         parent_processes, encoding="utf-8"
     )
-    (current / "cgroup.procs").write_text("1234\n", encoding="utf-8")
-    for name, value in (
-        ("cpu.max", "max 100000\n"),
-        ("memory.max", "max\n"),
-        ("io.max", ""),
-        ("pids.max", "max\n"),
-    ):
-        (delegated / name).write_text(value, encoding="utf-8")
-    return proc_root, cgroup_root
+    (scheduler / "cgroup.type").write_text("domain\n", encoding="utf-8")
+    scheduler_processes = "1234\n" if (
+        process_cgroup_path == "/missipy.autodoc/scheduler"
+    ) else ""
+    (scheduler / "cgroup.procs").write_text(
+        scheduler_processes, encoding="utf-8"
+    )
+    (local_process / "cgroup.type").write_text(
+        "domain\n", encoding="utf-8"
+    )
+    (local_process / "cgroup.procs").write_text("", encoding="utf-8")
+    control_values = limits or {
+        "cpu.max": "max 100000\n",
+        "memory.max": "max\n",
+        "io.max": "",
+        "pids.max": "max\n",
+    }
+    for name in ("cpu.max", "memory.max", "io.max", "pids.max"):
+        (local_process / name).write_text(
+            control_values.get(name, ""), encoding="utf-8"
+        )
+    if not local_process_writable:
+        os.chmod(local_process / "cgroup.procs", 0o444)
+    return proc_root
 
 
-def test_cgroup_audit_reports_delegated_empty_parent(
-    tmp_path: Path,
-) -> None:
-    proc_root, _ = _fake_cgroup_tree(tmp_path)
-    report = audit_cgroup_v2(
+def _audit(proc_root: Path, **kwargs: object) -> dict[str, object]:
+    return audit_cgroup_v2(
         proc_root=proc_root,
         process_id=1234,
+        **kwargs,
     )
 
+
+def test_cgroup_audit_reports_openrc_independent_delegated_tree(
+    tmp_path: Path,
+) -> None:
+    proc_root = _fake_cgroup_tree(tmp_path)
+    report = _audit(proc_root)
+
+    assert report["schema"] == "missipy.local_process.cgroup_v2_audit.v2"
     assert report["read_only"] is True
     assert report["ready_for_component_child"] is True
-    assert report["available_controllers"] == [
-        "cpu",
-        "io",
-        "memory",
-        "pids",
-    ]
-    assert report["enabled_controllers_for_children"] == [
-        "cpu",
-        "io",
-        "memory",
-        "pids",
-    ]
-    assert report["target_process_listed_in_target_cgroup"] is True
-    assert report["delegated_parent_process_count"] == 0
+    assert report["delegated_parent_cgroup"].endswith("missipy.autodoc")
+    assert report["scheduler_process_in_expected_cgroup"] is True
+    assert report["target_process_listed_in_scheduler_cgroup"] is True
+    assert report["parent_has_no_internal_processes"] is True
+    assert report["local_process_cgroup_procs_writable"] is True
+    assert report["resource_limits_configured"] is False
+    assert set(report["resource_limit_blockers"]) == {
+        "cpu.max:finite_limit_not_configured",
+        "memory.max:finite_limit_not_configured",
+        "io.max:finite_limit_not_configured",
+        "pids.max:finite_limit_not_configured",
+    }
 
 
 def test_cgroup_audit_blocks_delegated_parent_with_internal_processes(
     tmp_path: Path,
 ) -> None:
-    proc_root, _ = _fake_cgroup_tree(
+    proc_root = _fake_cgroup_tree(
         tmp_path, parent_processes="9999\n"
     )
-    report = audit_cgroup_v2(
-        proc_root=proc_root,
-        process_id=1234,
-    )
+    report = _audit(proc_root)
 
     assert report["ready_for_component_child"] is False
-    assert any(
-        item.startswith("no_internal_process_constraint")
-        for item in report["blockers"]
+    assert (
+        "no_internal_process_constraint:delegated_parent_must_be_empty"
+        in report["blockers"]
     )
 
 
 def test_cgroup_audit_blocks_missing_io_controller(tmp_path: Path) -> None:
-    proc_root, cgroup_root = _fake_cgroup_tree(tmp_path)
-    delegated = cgroup_root / "autodoc"
-    (delegated / "cgroup.controllers").write_text(
-        "cpu memory pids\n", encoding="utf-8"
+    proc_root = _fake_cgroup_tree(
+        tmp_path,
+        available_controllers=("cpu", "memory", "pids"),
     )
-
-    report = audit_cgroup_v2(
-        proc_root=proc_root,
-        process_id=1234,
-    )
+    report = _audit(proc_root)
 
     assert report["ready_for_component_child"] is False
     assert "required_controllers_unavailable:io" in report["blockers"]
+
+
+def test_cgroup_audit_blocks_scheduler_left_in_openrc_service_cgroup(
+    tmp_path: Path,
+) -> None:
+    proc_root = _fake_cgroup_tree(
+        tmp_path, process_cgroup_path="/openrc.autodoc"
+    )
+    report = _audit(proc_root)
+
+    assert report["ready_for_component_child"] is False
+    assert "scheduler_not_in_expected_cgroup" in report["blockers"]
+    assert (
+        "audited_process_not_listed_in_scheduler_cgroup"
+        in report["blockers"]
+    )
+
+
+def test_cgroup_audit_requires_local_process_membership_write_access(
+    tmp_path: Path,
+) -> None:
+    proc_root = _fake_cgroup_tree(
+        tmp_path, local_process_writable=False
+    )
+    report = _audit(proc_root)
+
+    assert report["ready_for_component_child"] is False
+    assert (
+        "local_process_cgroup_procs_not_writable_by_audited_user"
+        in report["blockers"]
+    )
+
+
+def test_cgroup_audit_distinguishes_placement_from_finite_resource_limits(
+    tmp_path: Path,
+) -> None:
+    proc_root = _fake_cgroup_tree(
+        tmp_path,
+        limits={
+            "cpu.max": "50000 100000\n",
+            "memory.max": "1073741824\n",
+            "io.max": "259:0 rbps=1048576 wbps=max riops=max wiops=max\n",
+            "pids.max": "128\n",
+        },
+    )
+    report = _audit(proc_root)
+
+    assert report["ready_for_component_child"] is True
+    assert report["resource_limits_configured"] is True
+    assert report["resource_limit_blockers"] == []
+
+
+def test_cgroup_audit_rejects_mount_root_as_delegated_parent(
+    tmp_path: Path,
+) -> None:
+    proc_root = _fake_cgroup_tree(tmp_path)
+    with pytest.raises(ValueError, match="normalized absolute cgroup path"):
+        _audit(proc_root, delegated_cgroup_path="/")
+
+
+def test_cgroup_audit_validates_delegated_path_before_reading_proc(
+    tmp_path: Path,
+) -> None:
+    proc_root = tmp_path / "proc"
+    proc_root.mkdir()
+    with pytest.raises(ValueError, match="normalized absolute cgroup path"):
+        _audit(proc_root, delegated_cgroup_path="/missipy/../openrc")

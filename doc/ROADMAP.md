@@ -2873,21 +2873,29 @@ celui de cette branche unique. Les budgets plus stricts des appelants externes
 ni aucune limitation effective ne sont revendiqués.
 Une référence inconnue est rejetée avec `KeyError` avant l'accès à `Registry.hierarchy`, qui conserve son invariant de hiérarchie non vide.
 
-Le diagnostic en lecture seule `tools/audit_local_process_cgroup_v2.py` a été ajouté. Il inspecte le montage unifié, les contrôleurs disponibles et activés, les droits d'écriture, les limites exposées et la contrainte no-internal-process. Le rapport réel de `bareaux` est nécessaire avant de choisir la composition OpenRC : le parent délégué doit pouvoir distribuer les contrôleurs sans contenir le processus Scheduler, lequel devra être dans une feuille distincte. Le diagnostic n'écrit rien dans cgroups et ne modifie aucun service.
+Le diagnostic en lecture seule `tools/audit_local_process_cgroup_v2.py` inspecte maintenant une topologie explicite : le processus Scheduler doit être dans `/missipy.autodoc/scheduler`, son parent doit être un domaine vide qui distribue les contrôleurs, et `/missipy.autodoc/local-process/cgroup.procs` doit être accessible en écriture à l'utilisateur du Scheduler. Le rapport distingue la disponibilité de cette frontière de processus de la présence effective de limites finies dans `cpu.max`, `memory.max`, `io.max` et `pids.max`. Il reste strictement en lecture seule.
+
+**Résultat de l'inspection OpenRC 0.63.3 sur bareaux (17 décembre 2026) :** `openrc-run.sh` appelle `cgroup2_set_limits()` avant les commandes du service, et cette fonction déplace le processus `openrc-run` dans `/sys/fs/cgroup/openrc.autodoc/cgroup.procs` à chaque invocation, y compris au démarrage et à l'arrêt. Ce groupe ne peut donc pas servir de parent délégué vide. De plus, le nettoyage OpenRC utilise `cgroup.kill` sur ce groupe et ses descendants. La topologie retenue pour MissiPy est un arbre cgroup distinct, géré par le service root, frère de `openrc.autodoc` : `/sys/fs/cgroup/missipy.autodoc`, avec deux feuilles `scheduler` et `local-process`. Le Scheduler reste dans sa feuille ; les sous-processus appartenant à LocalProcess partagent la feuille `local-process`. L'arbre indépendant doit être nettoyé explicitement par le service et n'est pas couvert par le nettoyage OpenRC standard.
+
+**État réel :** le Scheduler de bareaux est encore dans `/openrc.autodoc`. L'arbre `/missipy.autodoc` n'a pas été créé ni activé ; aucune modification système n'a été effectuée. L'audit ne confond plus une frontière de placement disponible avec l'application de quotas.
 
 **Les cgroups v2 restent à réaliser et à vérifier.** Les proxies Python sont
 co-localisés dans le processus Scheduler et ne peuvent pas recevoir chacun un
-cgroup indépendant pour leur code. La frontière OS utilisable aujourd'hui est
-le groupe des sous-processus possédés par LocalProcess ; son parent hiérarchique
-unique détermine l'enveloppe globale, et les appelants supplémentaires restent
-une ACL distincte. Il faut encore vérifier délégation, permissions, contrôleurs,
-écriture/lecture des limites CPU, mémoire, I/O et PID, ainsi que l'appartenance
-effective et la fermeture des processus descendants. Aucun cgroup par tâche,
-tentative ou PID ne sera créé.
+cgroup indépendant pour leur code. La frontière OS utilisable est le groupe
+des sous-processus possédés par LocalProcess ; son parent hiérarchique unique
+détermine l'enveloppe globale, et les appelants supplémentaires restent une
+ACL distincte. Il reste à câbler le cycle de vie du nouvel arbre, le placement
+effectif des processus, leur fermeture après arrêt/redémarrage et les limites
+finies des quatre contrôleurs. Aucun cgroup par tâche, tentative ou PID ne
+sera créé.
 
-La réduction budgétaire plus stricte d'un appelant partagé doit être appliquée
-à l'admission/allocation Scheduler ; elle ne doit pas être présentée comme un
-quota OS indépendant de cet appelant tant que l'isolation n'est pas démontrée.
+Les parts CPU, mémoire, I/O et PID sont relatives : elles ne suffisent pas à
+elles seules à déterminer des valeurs absolues sûres pour tous les fichiers
+cgroup. En particulier, `io.max` requiert une limite par périphérique et
+`pids.max` un plafond de tâches explicite. Aucun quota ne sera calculé à
+partir d'une capacité inventée. La réduction budgétaire plus stricte d'un
+appelant partagé doit être appliquée à l'admission/allocation Scheduler ; elle
+ne doit pas être présentée comme un quota OS indépendant de cet appelant.
 
 ### Frontière transactionnelle Scheduler B — état après r16-r68
 

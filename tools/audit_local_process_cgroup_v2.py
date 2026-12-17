@@ -3,11 +3,15 @@ from __future__ import annotations
 import argparse
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
-REQUIRED_CONTROLLERS = ("cpu", "memory", "io", "pids")
-SCHEMA = "missipy.local_process.cgroup_v2_audit.v1"
+REQUIRED_CONTROLLERS = ("cpu", "io", "memory", "pids")
+DEFAULT_DELEGATED_CGROUP_PATH = "/missipy.autodoc"
+SCHEDULER_CGROUP_NAME = "scheduler"
+LOCAL_PROCESS_CGROUP_NAME = "local-process"
+CONTROL_FILES = ("cpu.max", "memory.max", "io.max", "pids.max")
+SCHEMA = "missipy.local_process.cgroup_v2_audit.v2"
 
 
 def _read(path: Path) -> str:
@@ -93,18 +97,48 @@ def _process_ids(path: Path) -> set[int]:
         return set()
 
 
+def _validate_cgroup_path(value: str) -> str:
+    if not isinstance(value, str):
+        raise TypeError("delegated_cgroup_path must be a string")
+    path = PurePosixPath(value)
+    if (
+        not path.is_absolute()
+        or path == PurePosixPath("/")
+        or str(path) != value
+        or ".." in path.parts
+    ):
+        raise ValueError("delegated_cgroup_path must be a normalized absolute cgroup path")
+    return value
+
+
+def _has_finite_limit(name: str, value: str) -> bool:
+    if not value:
+        return False
+    if name == "io.max":
+        for line in value.splitlines():
+            fields = line.split()
+            for field in fields[1:]:
+                if "=" in field and field.split("=", 1)[1] != "max":
+                    return True
+        return False
+    return value.split()[0].isdecimal()
+
+
 def audit_cgroup_v2(
     *,
     proc_root: Path = Path("/proc"),
     process_id: int | None = None,
+    delegated_cgroup_path: str = DEFAULT_DELEGATED_CGROUP_PATH,
 ) -> dict[str, Any]:
-    """Inspect the Scheduler cgroup and its delegated parent without writing."""
+    """Inspect the OpenRC-independent MissiPy cgroup tree without writing."""
+    delegated_path = _validate_cgroup_path(delegated_cgroup_path)
     if process_id is not None and (
         isinstance(process_id, bool)
         or not isinstance(process_id, int)
         or process_id <= 0
     ):
         raise ValueError("process_id must be a positive integer")
+
     pid = os.getpid() if process_id is None else process_id
     process_path = proc_root / ("self" if process_id is None else str(pid))
     filesystems = _read(proc_root / "filesystems")
@@ -112,20 +146,28 @@ def audit_cgroup_v2(
     process_cgroup = _read(process_path / "cgroup")
     mounts = _cgroup2_mounts(mountinfo)
     unified_path = _unified_cgroup_path(process_cgroup)
+    expected_scheduler_path = (
+        f"{delegated_path}/{SCHEDULER_CGROUP_NAME}"
+    )
 
     report: dict[str, Any] = {
         "schema": SCHEMA,
         "read_only": True,
         "process_id": pid,
+        "delegated_cgroup_path": delegated_path,
+        "expected_scheduler_cgroup_path": expected_scheduler_path,
+        "unified_cgroup_path": unified_path,
         "cgroup2_supported": "cgroup2" in filesystems,
         "cgroup2_mounts": [
             {"root": root, "mount_point": point} for root, point in mounts
         ],
-        "unified_cgroup_path": unified_path,
         "required_controllers": list(REQUIRED_CONTROLLERS),
         "ready_for_component_child": False,
+        "resource_limits_configured": False,
         "blockers": [],
+        "resource_limit_blockers": [],
     }
+
     if not report["cgroup2_supported"]:
         report["blockers"].append("cgroup2_not_listed_in_proc_filesystems")
     if not mounts:
@@ -135,64 +177,89 @@ def audit_cgroup_v2(
     if report["blockers"]:
         return report
 
-    mapped = _map_to_mount(unified_path, mounts)
+    mapped = _map_to_mount(delegated_path, mounts)
     if mapped is None:
-        report["blockers"].append("process_cgroup_not_under_cgroup2_mount")
+        report["blockers"].append(
+            "delegated_cgroup_not_under_cgroup2_mount"
+        )
         return report
 
-    target_cgroup, mount_point = mapped
-    is_mount_root = target_cgroup == Path(mount_point)
-    delegated_parent = target_cgroup if is_mount_root else target_cgroup.parent
+    delegated_parent, mount_point = mapped
+    scheduler_cgroup = delegated_parent / SCHEDULER_CGROUP_NAME
+    local_process_cgroup = delegated_parent / LOCAL_PROCESS_CGROUP_NAME
+    is_mount_root = delegated_parent == Path(mount_point)
     if not delegated_parent.is_dir():
         report["blockers"].append("delegated_parent_cgroup_missing")
         return report
 
-    controllers = set(_read(delegated_parent / "cgroup.controllers").split())
+    controllers = set(
+        _read(delegated_parent / "cgroup.controllers").split()
+    )
     enabled = _enabled_controllers(
         _read(delegated_parent / "cgroup.subtree_control")
     )
-    cgroup_type = _read(delegated_parent / "cgroup.type")
-    target_process_ids = _process_ids(target_cgroup / "cgroup.procs")
+    parent_type = _read(delegated_parent / "cgroup.type")
     parent_process_ids = _process_ids(delegated_parent / "cgroup.procs")
-    parent_is_mount_root = delegated_parent == Path(mount_point)
-    parent_has_internal_processes = bool(parent_process_ids)
+    scheduler_process_ids = _process_ids(scheduler_cgroup / "cgroup.procs")
+    local_process_ids = _process_ids(local_process_cgroup / "cgroup.procs")
     subtree_control = delegated_parent / "cgroup.subtree_control"
+    local_process_procs = local_process_cgroup / "cgroup.procs"
+
+    control_files = {
+        name: {
+            "exists": (local_process_cgroup / name).is_file(),
+            "writable": os.access(local_process_cgroup / name, os.W_OK),
+            "value": _read(local_process_cgroup / name),
+        }
+        for name in CONTROL_FILES
+    }
+    finite_limits = {
+        name: _has_finite_limit(name, details["value"])
+        for name, details in control_files.items()
+    }
 
     report.update(
         {
             "mount_point": mount_point,
-            "target_process_cgroup": str(target_cgroup),
             "delegated_parent_cgroup": str(delegated_parent),
+            "scheduler_cgroup": str(scheduler_cgroup),
+            "local_process_cgroup": str(local_process_cgroup),
             "available_controllers": sorted(controllers),
             "enabled_controllers_for_children": sorted(enabled),
-            "delegated_parent_type": cgroup_type,
-            "target_cgroup_process_count": len(target_process_ids),
+            "delegated_parent_type": parent_type,
             "delegated_parent_process_count": len(parent_process_ids),
-            "target_process_listed_in_target_cgroup": pid in target_process_ids,
-            "delegated_parent_is_mount_root": parent_is_mount_root,
-            "subtree_control_writable": os.access(subtree_control, os.W_OK),
-            "parent_has_no_internal_processes": parent_is_mount_root
-            or not parent_has_internal_processes,
-            "control_files": {
-                name: {
-                    "exists": (delegated_parent / name).is_file(),
-                    "writable": os.access(delegated_parent / name, os.W_OK),
-                    "value": _read(delegated_parent / name),
-                }
-                for name in (
-                    "cpu.max",
-                    "memory.max",
-                    "io.max",
-                    "pids.max",
-                )
-            },
+            "scheduler_cgroup_process_count": len(scheduler_process_ids),
+            "local_process_cgroup_process_count": len(local_process_ids),
+            "target_process_listed_in_scheduler_cgroup": pid
+            in scheduler_process_ids,
+            "scheduler_process_in_expected_cgroup": (
+                unified_path == expected_scheduler_path
+            ),
+            "delegated_parent_is_mount_root": is_mount_root,
+            "subtree_control_writable": os.access(
+                subtree_control, os.W_OK
+            ),
+            "parent_has_no_internal_processes": not parent_process_ids,
+            "local_process_cgroup_procs_writable": os.access(
+                local_process_procs, os.W_OK
+            ),
+            "local_process_control_files": control_files,
+            "resource_limits": finite_limits,
+            "permission_checks_run_as_root": os.geteuid() == 0,
         }
     )
 
+    if is_mount_root:
+        report["blockers"].append("delegated_parent_must_not_be_mount_root")
+    if parent_type != "domain":
+        report["blockers"].append("delegated_parent_is_not_domain")
+    if parent_process_ids:
+        report["blockers"].append(
+            "no_internal_process_constraint:delegated_parent_must_be_empty"
+        )
+
     missing = sorted(set(REQUIRED_CONTROLLERS) - controllers)
     disabled = sorted(set(REQUIRED_CONTROLLERS) - enabled)
-    if pid not in target_process_ids:
-        report["blockers"].append("audited_process_not_listed_in_target_cgroup")
     if missing:
         report["blockers"].append(
             "required_controllers_unavailable:" + ",".join(missing)
@@ -201,14 +268,40 @@ def audit_cgroup_v2(
         report["blockers"].append(
             "required_controllers_not_enabled:" + ",".join(disabled)
         )
-    if cgroup_type != "domain":
-        report["blockers"].append("delegated_parent_is_not_domain")
-    if parent_has_internal_processes and not parent_is_mount_root:
+    if not scheduler_cgroup.is_dir() or not (
+        scheduler_cgroup / "cgroup.procs"
+    ).is_file():
+        report["blockers"].append("scheduler_cgroup_missing")
+    if unified_path != expected_scheduler_path:
+        report["blockers"].append("scheduler_not_in_expected_cgroup")
+    if pid not in scheduler_process_ids:
         report["blockers"].append(
-            "no_internal_process_constraint:delegated_parent_must_be_empty"
+            "audited_process_not_listed_in_scheduler_cgroup"
         )
-    if not os.access(subtree_control, os.W_OK):
-        report["blockers"].append("subtree_control_not_writable")
+    if not local_process_cgroup.is_dir() or not local_process_procs.is_file():
+        report["blockers"].append("local_process_cgroup_missing")
+    elif not os.access(local_process_procs, os.W_OK):
+        report["blockers"].append(
+            "local_process_cgroup_procs_not_writable_by_audited_user"
+        )
+    if local_process_cgroup.is_dir() and _read(
+        local_process_cgroup / "cgroup.type"
+    ) != "domain":
+        report["blockers"].append("local_process_cgroup_is_not_domain")
+
+    for name in CONTROL_FILES:
+        details = control_files[name]
+        if not details["exists"]:
+            report["resource_limit_blockers"].append(
+                f"{name}:control_file_missing"
+            )
+        elif not finite_limits[name]:
+            report["resource_limit_blockers"].append(
+                f"{name}:finite_limit_not_configured"
+            )
+    report["resource_limits_configured"] = not report[
+        "resource_limit_blockers"
+    ]
     report["ready_for_component_child"] = not report["blockers"]
     return report
 
@@ -222,10 +315,23 @@ def main() -> int:
         type=int,
         help="PID du Scheduler à auditer (par défaut : processus courant).",
     )
+    parser.add_argument(
+        "--cgroup-path",
+        default=os.environ.get(
+            "AUTODOC_CGROUP_PATH", DEFAULT_DELEGATED_CGROUP_PATH
+        ),
+        help=(
+            "Chemin cgroup v2 du parent MissiPy, relatif à la hiérarchie "
+            "unifiée et commençant par /."
+        ),
+    )
     arguments = parser.parse_args()
     print(
         json.dumps(
-            audit_cgroup_v2(process_id=arguments.pid),
+            audit_cgroup_v2(
+                process_id=arguments.pid,
+                delegated_cgroup_path=arguments.cgroup_path,
+            ),
             ensure_ascii=False,
             indent=2,
         )
