@@ -132,7 +132,12 @@ def audit_cgroup_v2(
     process_id: int | None = None,
     delegated_cgroup_path: str = DEFAULT_DELEGATED_CGROUP_PATH,
 ) -> dict[str, Any]:
-    """Inspect the OpenRC-independent MissiPy cgroup tree without writing."""
+    """Inspect the OpenRC-independent MissiPy cgroup tree without writing.
+
+    Cross-leaf placement requires write access to the delegated parent's
+    cgroup.procs as the common ancestor. This permits migration within the
+    delegated subtree but not across its boundary.
+    """
     delegated_path = _validate_cgroup_path(delegated_cgroup_path)
     if process_id is not None and (
         isinstance(process_id, bool)
@@ -209,7 +214,15 @@ def audit_cgroup_v2(
     scheduler_procs = scheduler_cgroup / "cgroup.procs"
     local_process_procs = local_process_cgroup / "cgroup.procs"
 
-    control_files = {
+    parent_control_files = {
+        name: {
+            "exists": (delegated_parent / name).is_file(),
+            "writable": os.access(delegated_parent / name, os.W_OK),
+            "value": _read(delegated_parent / name),
+        }
+        for name in CONTROL_FILES
+    }
+    local_process_control_files = {
         name: {
             "exists": (local_process_cgroup / name).is_file(),
             "writable": os.access(local_process_cgroup / name, os.W_OK),
@@ -217,9 +230,13 @@ def audit_cgroup_v2(
         }
         for name in CONTROL_FILES
     }
-    finite_limits = {
+    parent_finite_limits = {
         name: _has_finite_limit(name, details["value"])
-        for name, details in control_files.items()
+        for name, details in parent_control_files.items()
+    }
+    local_process_finite_limits = {
+        name: _has_finite_limit(name, details["value"])
+        for name, details in local_process_control_files.items()
     }
 
     report.update(
@@ -262,8 +279,10 @@ def audit_cgroup_v2(
             "local_process_cgroup_procs_writable": os.access(
                 local_process_procs, os.W_OK
             ),
-            "local_process_control_files": control_files,
-            "resource_limits": finite_limits,
+            "delegated_parent_control_files": parent_control_files,
+            "local_process_control_files": local_process_control_files,
+            "delegated_parent_resource_limits": parent_finite_limits,
+            "local_process_resource_limits": local_process_finite_limits,
             "permission_checks_run_as_root": os.geteuid() == 0,
         }
     )
@@ -282,9 +301,9 @@ def audit_cgroup_v2(
         report["blockers"].append(
             "delegated_parent_directory_writable_by_scheduler"
         )
-    if os.access(parent_procs, os.W_OK):
+    if not os.access(parent_procs, os.W_OK):
         report["blockers"].append(
-            "delegated_parent_cgroup_procs_writable_by_scheduler"
+            "delegated_parent_cgroup_procs_not_writable_by_scheduler"
         )
     if os.access(subtree_control, os.W_OK):
         report["blockers"].append(
@@ -337,21 +356,34 @@ def audit_cgroup_v2(
         local_process_cgroup / "cgroup.type"
     ) != "domain":
         report["blockers"].append("local_process_cgroup_is_not_domain")
-    if any(details["writable"] for details in control_files.values()):
+    if any(
+        details["writable"]
+        for details in parent_control_files.values()
+    ):
+        report["blockers"].append(
+            "delegated_parent_resource_controls_writable_by_scheduler"
+        )
+    if any(
+        details["writable"]
+        for details in local_process_control_files.values()
+    ):
         report["blockers"].append(
             "local_process_resource_controls_writable_by_scheduler"
         )
 
-    for name in CONTROL_FILES:
-        details = control_files[name]
-        if not details["exists"]:
-            report["resource_limit_blockers"].append(
-                f"{name}:control_file_missing"
-            )
-        elif not finite_limits[name]:
-            report["resource_limit_blockers"].append(
-                f"{name}:finite_limit_not_configured"
-            )
+    for scope, files, finite in (
+        ("delegated-parent", parent_control_files, parent_finite_limits),
+        ("local-process", local_process_control_files, local_process_finite_limits),
+    ):
+        for name in CONTROL_FILES:
+            if not files[name]["exists"]:
+                report["resource_limit_blockers"].append(
+                    f"{scope}:{name}:control_file_missing"
+                )
+            elif not finite[name]:
+                report["resource_limit_blockers"].append(
+                    f"{scope}:{name}:finite_limit_not_configured"
+                )
     report["resource_limits_configured"] = not report[
         "resource_limit_blockers"
     ]

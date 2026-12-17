@@ -68,20 +68,24 @@ def _fake_cgroup_tree(
         "pids.max": "max\n",
     }
     for name in ("cpu.max", "memory.max", "io.max", "pids.max"):
-        (local_process / name).write_text(
-            control_values.get(name, ""), encoding="utf-8"
-        )
+        value = control_values.get(name, "")
+        (delegated / name).write_text(value, encoding="utf-8")
+        (local_process / name).write_text(value, encoding="utf-8")
     for directory in (delegated, scheduler, local_process):
         os.chmod(directory, 0o555)
     for path in (
-        delegated / "cgroup.procs",
         scheduler / "cgroup.procs",
+        delegated / "cpu.max",
+        delegated / "memory.max",
+        delegated / "io.max",
+        delegated / "pids.max",
         local_process / "cpu.max",
         local_process / "memory.max",
         local_process / "io.max",
         local_process / "pids.max",
     ):
         os.chmod(path, 0o444)
+    os.chmod(delegated / "cgroup.procs", 0o644)
     if delegated_controls_writable:
         os.chmod(delegated / "cgroup.subtree_control", 0o644)
     else:
@@ -114,21 +118,24 @@ def test_cgroup_audit_reports_openrc_independent_delegated_tree(
     assert report["parent_has_no_internal_processes"] is True
     assert report["local_process_cgroup_procs_writable"] is True
     assert report["delegated_parent_directory_writable"] is False
-    assert report["delegated_parent_procs_writable"] is False
+    assert report["delegated_parent_procs_writable"] is True
     assert report["subtree_control_writable"] is False
     assert report["scheduler_directory_writable"] is False
     assert report["scheduler_cgroup_procs_writable"] is False
     assert report["local_process_directory_writable"] is False
     assert all(
         not details["writable"]
+        for details in report["delegated_parent_control_files"].values()
+    )
+    assert all(
+        not details["writable"]
         for details in report["local_process_control_files"].values()
     )
     assert report["resource_limits_configured"] is False
     assert set(report["resource_limit_blockers"]) == {
-        "cpu.max:finite_limit_not_configured",
-        "memory.max:finite_limit_not_configured",
-        "io.max:finite_limit_not_configured",
-        "pids.max:finite_limit_not_configured",
+        f"{scope}:{name}:finite_limit_not_configured"
+        for scope in ("delegated-parent", "local-process")
+        for name in ("cpu.max", "memory.max", "io.max", "pids.max")
     }
 
 
@@ -250,3 +257,44 @@ def test_cgroup_audit_refuses_to_verify_permissions_as_root(
 
     assert report["ready_for_component_child"] is False
     assert "audit_must_run_as_scheduler_user" in report["blockers"]
+
+
+
+def test_cgroup_audit_requires_common_ancestor_migration_access(
+    tmp_path: Path,
+) -> None:
+    proc_root = _fake_cgroup_tree(tmp_path)
+    delegated = tmp_path / "sys" / "fs" / "cgroup" / "missipy.autodoc"
+    os.chmod(delegated / "cgroup.procs", 0o444)
+
+    report = _audit(proc_root)
+
+    assert report["ready_for_component_child"] is False
+    assert (
+        "delegated_parent_cgroup_procs_not_writable_by_scheduler"
+        in report["blockers"]
+    )
+
+
+def test_cgroup_audit_rejects_scheduler_leaf_migration_access(
+    tmp_path: Path,
+) -> None:
+    proc_root = _fake_cgroup_tree(tmp_path)
+    scheduler_procs = (
+        tmp_path
+        / "sys"
+        / "fs"
+        / "cgroup"
+        / "missipy.autodoc"
+        / "scheduler"
+        / "cgroup.procs"
+    )
+    os.chmod(scheduler_procs, 0o644)
+
+    report = _audit(proc_root)
+
+    assert report["ready_for_component_child"] is False
+    assert (
+        "scheduler_cgroup_procs_writable_by_scheduler"
+        in report["blockers"]
+    )
