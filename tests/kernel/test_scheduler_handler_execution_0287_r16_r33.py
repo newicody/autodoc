@@ -14,11 +14,11 @@ from kernel.scheduler_handler_contract import (
     SchedulerHandler,
 )
 from kernel.scheduler_handler_execution import (
+    SchedulerHandlerCloseReceipt,
+    SchedulerHandlerExecutionError,
     SchedulerHandlerExecutionService,
     SchedulerHandlerExecutionStatus,
     SchedulerHandlerFailureClassification,
-    SchedulerHandlerCloseReceipt,
-    SchedulerHandlerExecutionError,
     SchedulerHandlerResultProjection,
 )
 from kernel.scheduler_handler_instance_lifecycle import (
@@ -295,6 +295,7 @@ def _provider_close_receipt(
         provider_proof_ref=f"provider-closure:{attempt_token}",
         provider_proof_digest="sha256:" + "b" * 64,
     )
+
 
 def test_success_executes_once_completes_task_and_closes() -> None:
     lease, sink = _lease()
