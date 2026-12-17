@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 
 import runtime.route_memfd_binding as route_memfd_binding
-from contracts.data_handle import DataHandle
 from runtime.controlproxy_route_lease import RouteLease
 from runtime.controlproxy_prepare import (
     ROUTE_PREPARE_STATUS_SCHEMA,
@@ -312,7 +311,7 @@ def test_scm_rights_receive_closes_descriptors_when_drain_wins_acquisition_race(
         received_fds.extend(block.fd for block in delivery.blocks)
         return delivery
 
-    def drain_before_acquire(**kwargs: object):
+    def drain_before_acquire(_consumer_type: type[RouteGenerationMemfdConsumer], **kwargs: object):
         manager.mark_draining(route_id="route-a", generation=1)
         return original_acquire(**kwargs)
 
