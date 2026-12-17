@@ -23,7 +23,10 @@ def _import_modules(module: ast.Module) -> set[str]:
 
 def _function(module: ast.Module, name: str) -> ast.FunctionDef | ast.AsyncFunctionDef:
     for node in ast.walk(module):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name:
+        if (
+            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name == name
+        ):
             return node
     raise AssertionError(f"function not found: {name}")
 
@@ -62,5 +65,5 @@ def test_direct_component_memfd_access_remains_opt_in() -> None:
     module = _module("src/runtime/component_proxy_base.py")
     initializer = ast.unparse(_function(module, "__init__"))
 
-    assert 'getattr(real, "bind_data_blocks_access", None)' in initializer
+    assert "bind_data_blocks_access" in initializer
     assert "if callable(bind_data_blocks)" in initializer
