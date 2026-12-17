@@ -207,7 +207,8 @@ class LoveRelationalDynamicsSpecialistComponent(Component):
                 or task.task_ref != visit.objective_ref
             ):
                 raise ValueError(
-                    "first result, study and relational-dynamics continuation do not match"
+                    "first result, study and relational-dynamics continuation "
+                    "do not match"
                 )
             if first_result.schema != LABORATORY_VISIT_RESULT_SCHEMA:
                 raise ValueError("unsupported first specialist result schema")
