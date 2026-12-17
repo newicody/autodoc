@@ -3291,6 +3291,58 @@ inexistant, ni contourner ce manque par une nouvelle table. La frontière
 admission → lancement doit être corrigée dans le pipeline Scheduler existant
 avant la composition installée complète.
 
+### Audit des sources d'admission READY — 17 décembre 2026
+
+L'audit du chemin r16-r30/r16-r65 confirme que le planner d'admission est
+purement fonctionnel et que le runner transactionnel exige son
+`SchedulerTaskAdmissionCandidate` et son `SchedulerTaskAdmissionPlan` avant
+d'appeler `SchedulerTaskLaunchPreparationService.apply_async()`. Le cycle
+canonique choisit une tâche READY par le graphe, puis délègue au runner ; il ne
+construit pas de candidat et n'appelle pas `SchedulerTaskAdmissionPlanner`.
+Le reader r16-r66 ne fait que relire une admission déjà décidée.
+
+Les sources présentes ne suffisent pas à assembler honnêtement ce candidat :
+
+- La tâche SQL fournit `max_attempts`, `initial_priority`, `created_at` et
+  son état ; le budget de commande fournit les plafonds d'étapes/visites et la
+  durée globale. La durée/limite propre à une tentative n'est pas résolue depuis
+  le handler.
+- Les dix handlers Love déclarent des références `timeout-policy:`,
+  `retry-policy:` et `resource-profile:` dans `HandlerExecutionPolicy`,
+  mais ce descripteur ne contient pas les valeurs de timeout, de backoff ou
+  d'exigences de ressources, et aucun résolveur concret n'est injecté dans la
+  composition installée.
+- `scheduler_resource_inventory` est une autorité de capacité réelle ; elle
+  ne donne pas les exigences `resource_ref/amount/exclusive` d'un profil.
+- La politique d'équité doit aussi être explicite. `ResearchPortfolioPolicy`
+  ne remplace pas cette politique : elle produit un ajustement probabiliste
+  borné pour une candidature déjà construite.
+
+Les valeurs de `tests/kernel/test_scheduler_task_admission_0287_r16_r30.py`
+(timeout de 600 s, backoff 10/2/120, vieillissement 900 s/2 points et profils
+CPU/PostgreSQL) sont des fixtures de test, pas une configuration installée.
+Les reprendre comme valeurs par défaut ferait admettre des tâches selon une
+politique qui n'a jamais été autorisée. La règle r16-r30 exige au contraire le
+profil résolu depuis le descripteur du handler et des politiques explicites,
+sans registre global implicite.
+
+La prochaine tranche doit donc définir la source autoritative de ces valeurs
+dans les contrats/descripteurs existants ou dans la configuration Scheduler
+déjà prévue, puis construire et appliquer le plan dans le cycle canonique
+existant. Elle ne doit ni ajouter un registre de profils parallèle, ni créer
+une table candidate/plan artificielle, ni déduire les ressources de la charge
+physique seule.
+
+**Frontières effectivement déclarées par les dix handlers Love :** elles sont
+toutes `in_process` (les deux handlers spécialistes précisent explicitement
+cette valeur ; les autres utilisent la valeur par défaut du contrat). Les
+protocoles de preuve `local_process` et `remote_service` ne sont donc pas
+exercés par ce pipeline et doivent rester fail-closed tant qu'ils ne sont pas
+implémentés. Cela ne clôt pas la récupération `in_process` : le nettoyage
+OpenRC/cgroups peut établir la disparition du processus propriétaire après
+redémarrage, mais aucune décision SQL CAS ne réconcilie encore les tentatives
+`RUNNING` et leurs réservations.
+
 ### Audit du raccord ControlProxy génération-aware — 17 décembre 2026
 
 La lecture du code et des règles confirme le chemin réellement exécuté :
