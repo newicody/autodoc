@@ -82,7 +82,7 @@ async def test_local_process_rejects_missing_trusted_execution_metadata() -> Non
         ).to_mapping(),
     )
 
-    with pytest.raises(PermissionError, match="caller execution metadata"):
+    with pytest.raises(PermissionError, match="caller metadata"):
         await component.on_cell_message(event)
 
 
@@ -194,6 +194,9 @@ class _IdleComponent(Component):
         await asyncio.Event().wait()
         if False:
             yield Event(EventType.TICK, source=self.name)
+
+    async def context(self) -> dict[str, Any]:
+        return {"status": "idle"}
 
 
 class _LocalProcessCaller(Component):

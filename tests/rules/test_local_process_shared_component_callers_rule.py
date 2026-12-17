@@ -23,7 +23,7 @@ def test_local_process_is_a_shared_cell_service_with_explicit_callers() -> None:
     assert "placement.parent_component_ref != self.name" not in proxy
     assert 'if destination == "component:local-process":' in proxy
     for token in (
-        "service cellulaire de sous-processus local partagé",
+        "Service cellulaire de sous-processus local partagé",
         "GitExchange en est le premier consommateur",
         "allowed_caller_component_refs",
         "opérations restent typées et allowlistées",

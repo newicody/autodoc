@@ -21,7 +21,7 @@ from runtime.component_proxy_base import ComponentProxyBase
 
 
 class OneShotComponent(Component):
-    name = "OneShot"
+    name = "component:one-shot"
 
     def __init__(self) -> None:
         self.result: Any = None
@@ -34,7 +34,7 @@ class OneShotComponent(Component):
 
 
 class UnknownEventComponent(Component):
-    name = "UnknownEvent"
+    name = "component:unknown-event"
 
     def __init__(self) -> None:
         self.result: Any = None
@@ -51,7 +51,7 @@ class UnknownEventComponent(Component):
 
 
 class FailingComponent(Component):
-    name = "Failing"
+    name = "component:failing"
 
     async def tick(self) -> AsyncGenerator[Event, Any]:
         raise RuntimeError("boom")
@@ -119,7 +119,7 @@ async def test_component_proxy_tick_roundtrip() -> None:
     assert component.result["ok"] is True
     assert component.result["handled"] == "TICK"
     assert proxy.state is ComponentState.STOPPED
-    assert lifecycle.state_of("OneShot") is ComponentState.STOPPED
+    assert lifecycle.state_of("component:one-shot") is ComponentState.STOPPED
     tick_observations = [
         item for item in proxy._execution_recorder.snapshot()
         if item.function_ref and item.function_ref.endswith("OneShotComponent.tick")
@@ -169,10 +169,10 @@ async def test_failing_component_emits_error_and_does_not_block_kernel() -> None
     await scheduler.shutdown()
     await scheduler_task
 
-    assert error_event.source == "Failing"
+    assert error_event.source == "component:failing"
     assert "boom" in error_event.payload["error"]
     assert proxy.state is ComponentState.ERROR
-    assert lifecycle.errors["Failing"]["class"] == "RuntimeError"
+    assert lifecycle.errors["component:failing"]["class"] == "RuntimeError"
 
 
 class MemfdAccessOptIn:
@@ -185,7 +185,7 @@ class MemfdAccessOptIn:
 
 
 class ContextTargetComponent(Component):
-    name = "ContextTarget"
+    name = "component:context-target"
 
     async def tick(self) -> AsyncGenerator[Event, Any]:
         while True:
@@ -213,7 +213,7 @@ async def test_component_proxy_answers_correlated_cellular_context_request() -> 
     )
 
     assert response.source == proxy.name
-    assert response.dest == "ContextRequester"
+    assert response.dest == "component:context-requester"
     assert response.payload["ok"] is True
     assert response.payload["context"]["component"] == {
         "availability": "available",
@@ -231,7 +231,7 @@ async def test_component_request_reply_uses_scheduler_and_memfd_in_both_directio
     scheduler, registry, _lifecycle, bus = build_kernel()
 
     class RequesterComponent(ContextTargetComponent):
-        name = "ContextRequester"
+        name = "component:context-requester"
 
     requester = ComponentProxy(RequesterComponent(), scheduler)
     responder = ComponentProxy(ContextTargetComponent(), scheduler)
@@ -352,7 +352,7 @@ async def test_component_proxy_retains_received_binary_memfd_until_explicit_rele
 
 
 class UnavailableDependencyComponent(Component):
-    name = "UnavailableDependency"
+    name = "component:unavailable-dependency"
 
     def __init__(self) -> None:
         self.tick_started = False
@@ -400,7 +400,7 @@ async def test_component_initialization_failure_is_local_and_remains_queryable()
 
 
 class CellMessageTargetComponent(Component):
-    name = "CellMessageTarget"
+    name = "component:cell-message-target"
 
     def __init__(self) -> None:
         self.received: asyncio.Queue[Event] = asyncio.Queue()
@@ -455,7 +455,7 @@ async def test_component_proxy_delivers_broadcast_cell_messages_to_component() -
 
 
 class BroadcastObservationCollectorComponent(Component):
-    name = "BroadcastObservationCollector"
+    name = "component:broadcast-observation-collector"
 
     def __init__(self) -> None:
         self.received: asyncio.Queue[Event] = asyncio.Queue()
@@ -610,7 +610,7 @@ async def test_python_observation_selection_enforces_byte_budget_on_complete_pay
 
 
 class NonAcceptingCellMessageComponent(Component):
-    name = "NonAcceptingCellMessage"
+    name = "component:non-accepting-cell-message"
 
     async def tick(self) -> AsyncGenerator[Event, Any]:
         await asyncio.Event().wait()
@@ -770,7 +770,7 @@ async def test_component_proxy_transfers_json_cell_body_through_memfd() -> None:
 
 
 class FailingCellMessageComponent(Component):
-    name = "FailingCellMessage"
+    name = "component:failing-cell-message"
 
     async def tick(self) -> AsyncGenerator[Event, Any]:
         await asyncio.Event().wait()
