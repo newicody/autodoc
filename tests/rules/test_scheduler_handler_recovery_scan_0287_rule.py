@@ -36,7 +36,7 @@ def test_scheduler_running_attempt_inventory_is_read_only_and_provider_neutral(
     for statement in (
         "lecture seule",
         "1..256",
-        "sans commit terminal",
+        "dépourvues de commit terminal",
         "autorisation de récupération",
         "execution_boundary='unknown'",
     ):

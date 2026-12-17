@@ -336,7 +336,9 @@ La récupération après crash d'une tentative `RUNNING` demeure donc ouverte :
 l'inventaire identifie les tentatives à examiner mais ne prouve pas la disparition
 d'un processus local ou l'arrêt d'un service distant. Aucun timeout, aucune
 expiration de réservation et aucune annulation de coroutine ne déclenchent
-seuls libération et relance. L'unité suivante devra d'abord distinguer le processus Scheduler courant des sessions mortes, puis relier une preuve de fermeture/réconciliation propre au provider au commit transactionnel sous autorité du Scheduler. Les résultats des tests ciblés (84 passés) et du test
+seuls libération et relance. Le dépôt possède déjà le contrôle de session OpenRC : PID file protégé, validation du processus et de sa ligne de commande, vérification de son appartenance à `/missipy.autodoc/scheduler`, et nettoyage de l'arbre cgroups v2 avec `cgroup.kill` puis attente de `populated=0` avant un nouveau démarrage. LocalProcess possède aussi le cycle borné du groupe de processus et la collecte des flux. Il ne faut donc pas créer un heartbeat, un ProcessManager, une seconde table de sessions ni un cgroup par tentative pour refaire ces fonctions.
+
+Le manque exact est le raccordement durable : le lancement SQL ne conserve pas encore l'identité de la session OpenRC qui l'a créé, et le nettoyage global du cgroup n'est pas encore transformé en preuve provider durable liée à chaque tentative. La suite devra réutiliser le PID/cgroup et le propriétaire LocalProcess existants, puis relier leur preuve à la tentative avant le commit transactionnel sous autorité du Scheduler. Pour `remote_service`, le protocole de réconciliation appartient au provider distant et reste à définir. Les résultats des tests ciblés (84 passés) et du test
 PostgreSQL live (1 passé) rapportés le 17 décembre 2026 précèdent cette
 évolution ; les tests de l'inventaire sont à exécuter après pull.
 

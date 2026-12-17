@@ -67,17 +67,34 @@ utilisé par les deux handlers du pipeline groupé porte
 seconde visite contrôlent provider et frontière avant d'accepter le reçu. La
 seconde visite revalide également le reçu source de la première visite.
 
+## Mécanismes système déjà présents à réutiliser
+
+Le service OpenRC conserve un PID file root-owned, vérifie le PID et la ligne de
+commande du lanceur, confirme l'appartenance du processus à
+`/missipy.autodoc/scheduler`, et refuse un processus déjà actif hors du cgroup
+attendu. Lorsqu'un ancien service n'est plus actif, le script nettoie l'arbre
+cgroups v2 dédié avec `cgroup.kill`, attend `populated=0` et retire les deux
+feuilles `scheduler` et `local-process` avant le nouveau démarrage.
+
+LocalProcess possède déjà les leaders de processus, leurs groupes, la fermeture
+bornée SIGTERM/SIGKILL et la collecte des flux. Ces mécanismes doivent être
+réutilisés ; ils ne constituent toutefois pas encore un reçu durable après
+crash, corrélé à un `attempt_ref`.
+
 ## Ce que cette tranche ne prouve pas
 
 L'identité persistée ne prouve pas que le provider a fermé ses ressources
-après une panne. Pour `local_process`, il faudra un reçu du composant
-propriétaire prouvant la fermeture/récolte du processus exact et de ses
-descendants. Pour `remote_service`, il faudra une réconciliation ou un
+après une panne. Pour `local_process`, il faudra réutiliser le propriétaire LocalProcess et
+l'arbre cgroups v2 déjà préparé par OpenRC, puis conserver un reçu corrélé qui
+prouve la fermeture/récolte du processus exact et de ses descendants. Pour `remote_service`, il faudra une réconciliation ou un
 protocole d'idempotence confirmé côté service. Pour `in_process`, la reprise
 doit établir que l'instance précédente ne peut plus poursuivre son exécution.
 
 Aucun `deadline_at`, `expires_at`, timeout ou `CancelledError` ne suffit.
 L'état RUNNING et la réservation restent conservés quand la preuve manque.
+Aucun heartbeat ou gestionnaire de processus parallèle n'est nécessaire :
+l'identité de service et la fermeture OS doivent provenir du chemin OpenRC/cgroup
+déjà présent, puis être matérialisées dans le contrat provider existant.
 La future récupération reste une décision Scheduler et sera commitée avec
 CAS sur tâche, tentative, réservation et budget dans le composant PostgreSQL
 existant.

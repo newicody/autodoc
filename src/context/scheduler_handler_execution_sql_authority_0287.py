@@ -41,6 +41,15 @@ class _Connection(Protocol):
     def rollback(self) -> object: ...
 
 
+def _sql_text(row: Sequence[object], index: int, field: str) -> str:
+    value = row[index]
+    if not isinstance(value, str):
+        raise SchedulerHandlerExecutionSqlAuthorityError(
+            f"colonne SQL {field} mal typée"
+        )
+    return value
+
+
 class DbApiSchedulerHandlerExecutionTransaction:
     def __init__(self, connection: _Connection, *, paramstyle: str = "format") -> None:
         if paramstyle not in {"format", "qmark"}:
@@ -134,39 +143,31 @@ class DbApiSchedulerHandlerExecutionTransaction:
                         "ligne SQL mal formée pour l'inventaire des tentatives RUNNING"
                     )
 
-                def text_column(index: int, name: str) -> str:
-                    value = row[index]
-                    if not isinstance(value, str):
-                        raise SchedulerHandlerExecutionSqlAuthorityError(
-                            f"colonne SQL {name} mal typée"
-                        )
-                    return value
-
                 candidates.append(
                     SchedulerHandlerRecoveryCandidate(
-                        launch_transaction_ref=text_column(0, "transaction_ref"),
-                        scheduler_ref=text_column(1, "scheduler_ref"),
-                        command_ref=text_column(2, "command_ref"),
-                        task_ref=text_column(3, "task_ref"),
-                        attempt_ref=text_column(4, "attempt_ref"),
-                        reservation_ref=text_column(5, "reservation_ref"),
-                        provider_ref=text_column(6, "provider_ref"),
-                        execution_boundary=text_column(7, "execution_boundary"),
+                        launch_transaction_ref=_sql_text(row, 0, "transaction_ref"),
+                        scheduler_ref=_sql_text(row, 1, "scheduler_ref"),
+                        command_ref=_sql_text(row, 2, "command_ref"),
+                        task_ref=_sql_text(row, 3, "task_ref"),
+                        attempt_ref=_sql_text(row, 4, "attempt_ref"),
+                        reservation_ref=_sql_text(row, 5, "reservation_ref"),
+                        provider_ref=_sql_text(row, 6, "provider_ref"),
+                        execution_boundary=_sql_text(row, 7, "execution_boundary"),
                         attempt_number=self._sql_integer(row[8], "attempt_number"),
-                        handler_ref=text_column(9, "handler_ref"),
-                        capability_ref=text_column(10, "capability_ref"),
+                        handler_ref=_sql_text(row, 9, "handler_ref"),
+                        capability_ref=_sql_text(row, 10, "capability_ref"),
                         contract_version=self._sql_integer(row[11], "contract_version"),
-                        started_at=text_column(12, "started_at"),
-                        deadline_at=text_column(13, "deadline_at"),
-                        attempt_state=text_column(14, "attempt_state"),
-                        task_state=text_column(15, "task_state"),
+                        started_at=_sql_text(row, 12, "started_at"),
+                        deadline_at=_sql_text(row, 13, "deadline_at"),
+                        attempt_state=_sql_text(row, 14, "attempt_state"),
+                        task_state=_sql_text(row, 15, "task_state"),
                         task_state_version=self._sql_integer(
                             row[16], "task_state_version"
                         ),
-                        task_digest=text_column(17, "task_digest"),
-                        reservation_status=text_column(18, "reservation_status"),
-                        command_state=text_column(19, "command_state"),
-                        claimed_by=text_column(20, "claimed_by"),
+                        task_digest=_sql_text(row, 17, "task_digest"),
+                        reservation_status=_sql_text(row, 18, "reservation_status"),
+                        command_state=_sql_text(row, 19, "command_state"),
+                        claimed_by=_sql_text(row, 20, "claimed_by"),
                     )
                 )
             self._connection.commit()
