@@ -91,12 +91,14 @@ elles ne sont plus utilisées par le handler de route du Scheduler B.
   un adaptateur local : il ne prouve pas encore l'intégration à un worker
   interprocessus réel.
 - Le manifeste désiré reste une projection unique par route. Un changement
-  séquentiel de capacité est maintenant permis lorsqu'une génération active
-  existe, qu'aucune candidate n'attend son activation et que l'identité,
-  le scope et le TTL restent inchangés. Le test couvre une rotation g1→g2 et
-  refuse le rejeu de la requête g1 après son drainage. Les rotations multiples
-  rapprochées, les replays croisés pendant une candidate et les interruptions
-  entre écritures restent à éprouver.
+  séquentiel de capacité est permis lorsqu'une génération active existe,
+  qu'aucune candidate n'attend son activation et que l'identité, le scope et
+  le TTL restent inchangés. Les rotations successives g1→g2→g3 préservent les
+  références de consommateurs de chaque génération : la libération de g1 ne
+  ferme pas g2, et inversement. Deux requêtes identiques concurrentes pour la
+  même candidate convergent vers une génération et une lease uniques ; une
+  requête différente pendant qu'une candidate attend son activation échoue
+  fermée. Les interruptions entre écritures ControlFS restent à éprouver.
 - `SCM_RIGHTS` et `SO_PEERCRED` restent des primitives testées.
   Aucun endpoint/worker n'est encore raccordé à la composition Scheduler pour
   la réception interprocessus de bout en bout.
