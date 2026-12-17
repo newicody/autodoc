@@ -4,8 +4,40 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import re
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, Protocol
+
+from contracts.data_handle import DataHandle
+from context.github_research_love_intake_persistence_0287 import (
+    SUBJECT_CONTENT_SCHEMA,
+    build_github_research_love_intake_bundle,
+    persist_github_research_love_intake_cellular,
+)
+from context.laboratory_framework_contract_0273 import (
+    LABORATORY_VISIT_REQUEST_SCHEMA,
+    LaboratoryResourceBudget,
+    LaboratoryVisitRequest,
+)
+from context.love_study_contracts_0287 import (
+    LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
+    LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
+    LOVE_STUDY_REQUEST_CONTRACT_REF,
+    LOVE_STUDY_REQUEST_SCHEMA,
+    LOVE_STUDIES_LABORATORY_REF,
+    LoveStudyRequest,
+)
+from context.specialist_laboratory_message_v2_0287 import (
+    SPECIALIST_ARTIFACT_REFERENCE_SCHEMA,
+    SpecialistArtifactReference,
+)
+from context.specialist_multitask_model_0287 import (
+    SPECIALIST_TASK_REQUEST_SCHEMA,
+    SpecialistTaskRequest,
+    build_stable_task_idempotency_key,
+    build_stable_task_plan_ref,
+    build_stable_task_ref,
+)
 
 from context.git_exchange_artifact_watcher import (
     GitExchangeArtifactRejectedError,
@@ -58,6 +90,7 @@ class GitExchangeServerPlanProjectCellularIntake:
         lineage_resolver: IssueRootResolver,
         project_id: str | None = None,
         issue_reader: Callable[[str], Mapping[str, Any]] | None = None,
+        base_revision_ref: str | None = None,
         receiver: Callable[..., Awaitable[None]] | None = None,
     ) -> None:
         if not repository.strip():
@@ -71,12 +104,18 @@ class GitExchangeServerPlanProjectCellularIntake:
         self.scheduler = scheduler
         self.lineage_resolver = lineage_resolver
         self.issue_reader = issue_reader
+        if base_revision_ref is not None and not base_revision_ref.startswith(
+            "context-revision:"
+        ):
+            raise ValueError("base_revision_ref must be a context-revision reference")
+        self.base_revision_ref = base_revision_ref
         self.cell_access: Any | None = None
         self.receiver = receiver or GitExchangeServerPlanArtifactReceiver(
             repository=repository,
             scheduler=scheduler,
         )
         self.last_persistence_receipt: object | None = None
+        self.last_love_intake_receipt: object | None = None
 
     def bind_cell_access(self, cell_access: Any) -> None:
         """Reuse the owning GitExchange proxy for the existing CELL_MESSAGE/memfd path."""
@@ -190,6 +229,11 @@ class GitExchangeServerPlanProjectCellularIntake:
             source_issue_ref=lineage.source_issue_ref,
             result_issue_ref=lineage.result_issue_ref,
             source_revision=context.source_revision,
+            durable_love_intake_ref=love_intake["receipt"].intake_ref,
+            durable_love_intake_revision_ref=love_intake["receipt"].revision_ref,
+            love_study_ref=love_intake["study_ref"],
+            specialist_task_ref=love_intake["task_ref"],
+            laboratory_visit_ref=love_intake["visit_ref"],
         )
 
     async def accept_orientation(
@@ -199,6 +243,14 @@ class GitExchangeServerPlanProjectCellularIntake:
         """Retrieve, validate and persist the canonical orientation before research intake."""
         if not isinstance(context, GitExchangeCopilotOrientationArtifactContext):
             raise TypeError("context must carry a canonical Copilot orientation and predecessor")
+        if self.base_revision_ref is None:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "configured accepted Love base_revision_ref is required before durable research intake"
+            )
+        if self.cell_access is None:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "GitExchange CELL_MESSAGE/memfd access is not bound"
+            )
         artifact = validate_git_exchange_artifact_v2(context.artifact)
         server_context = validate_git_exchange_artifact_v2(context.server_context)
         if (
@@ -291,12 +343,26 @@ class GitExchangeServerPlanProjectCellularIntake:
             source_number,
             request_artifact_ref=request_artifact_ref,
         )
+        human_request = self._parse_authoritative_issue_request(source_issue)
         source_issue_artifact = await self._persist_authoritative_source_issue(
             source_issue,
         )
+        love_intake = await self._persist_love_research_intake(
+            source_issue=source_issue,
+            source_issue_artifact=source_issue_artifact,
+            human_request=human_request,
+            root_issue_number=int(
+                str(artifact["root_issue_ref"]).rsplit("/", 1)[-1]
+            ),
+            cycle_ordinal=int(artifact["cycle_ordinal"]),
+            source_revision=context.source_revision,
+            initial_artifact_ref=initial_ref,
+            orientation_artifact_ref=str(artifact["artifact_ref"]),
+        )
+        self.last_love_intake_receipt = love_intake["receipt"].to_mapping()
         project_proposal = {
             "schema": "missipy.research.project_proposal.v1",
-            "objective": orientation_payload["problem_formulation"],
+            "objective": human_request["objective"],
             "orientation": orientation_payload,
             "authoritative_source_issue": {
                 "artifact_ref": source_issue_artifact.artifact_ref,
@@ -304,6 +370,18 @@ class GitExchangeServerPlanProjectCellularIntake:
                 "content_schema_ref": source_issue_artifact.content_schema_ref,
                 "request_artifact_ref": request_artifact_ref,
                 "updated_at": source_issue["updated_at"],
+            },
+            "github_research_love_intake": {
+                "intake_ref": love_intake["receipt"].intake_ref,
+                "revision_ref": love_intake["receipt"].revision_ref,
+                "subject_artifact_ref": love_intake["receipt"].subject_artifact_ref,
+                "work_package_ref": love_intake["work_package_ref"],
+                "study_ref": love_intake["study_ref"],
+                "specialist_task_ref": love_intake["task_ref"],
+                "laboratory_visit_ref": love_intake["visit_ref"],
+                "readback_verified": love_intake["receipt"].readback_verified,
+                "proposal_only": True,
+                "execution_authorized": False,
             },
         }
         root_ref = issue_ref(self.repository, source_root)
@@ -365,6 +443,286 @@ class GitExchangeServerPlanProjectCellularIntake:
             result_issue_ref=lineage.result_issue_ref,
             source_revision=context.source_revision,
         )
+
+    @staticmethod
+    def _parse_authoritative_issue_request(
+        source_issue: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        """Extract only human-authored request fields; never use Copilot advice as authority."""
+        body = source_issue.get("body")
+        if not isinstance(body, str) or not body.strip():
+            raise GitExchangeServerPlanCellularIntakeError(
+                "authoritative source Issue body is empty"
+            )
+        matches = tuple(
+            re.finditer(r"(?m)^###\\s+(.+?)\\s*$", body)
+        )
+        if not matches:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "authoritative source Issue does not use the research request form"
+            )
+        sections: dict[str, str] = {}
+        for index, match in enumerate(matches):
+            key = match.group(1).strip().casefold()
+            if key in sections:
+                raise GitExchangeServerPlanCellularIntakeError(
+                    f"authoritative source Issue repeats section {match.group(1)!r}"
+                )
+            end = matches[index + 1].start() if index + 1 < len(matches) else len(body)
+            sections[key] = body[match.end():end].strip()
+        objective = sections.get("question ou objectif", "")
+        expected_result = sections.get("résultat attendu", "")
+        if not objective or not expected_result:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "authoritative source Issue requires Question ou objectif and Résultat attendu"
+            )
+        parameters = sections.get("paramètres et précisions", "")
+        meaningful_parameters = tuple(
+            line.strip()
+            for line in parameters.splitlines()
+            if line.strip()
+            and re.fullmatch(
+                r"(?:contraintes|hypothèses|éléments à exclure|format attendu)\\s*:",
+                line.strip(),
+                flags=re.IGNORECASE,
+            ) is None
+        )
+        constraint_text = "\\n".join(meaningful_parameters).strip()
+        context_level = sections.get("niveau de contexte", "")
+        if context_level and context_level not in {"Complet", "Condensé", "Minimal"}:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "authoritative source Issue context level is invalid"
+            )
+        return {
+            "objective": objective,
+            "success_criteria": (expected_result,),
+            "constraints": (constraint_text,) if constraint_text else (),
+            "context_level": context_level,
+        }
+
+    async def _persist_love_research_intake(
+        self,
+        *,
+        source_issue: Mapping[str, Any],
+        source_issue_artifact: ContextArtifactDescriptor,
+        human_request: Mapping[str, Any],
+        root_issue_number: int,
+        cycle_ordinal: int,
+        source_revision: str,
+        initial_artifact_ref: str,
+        orientation_artifact_ref: str,
+    ) -> dict[str, Any]:
+        """Turn the exact human Issue request into an immutable, non-admitted Love intake."""
+        if self.cell_access is None or self.base_revision_ref is None:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "Love intake requires the bound PostgreSQL cell and configured base revision"
+            )
+        body = source_issue.get("body")
+        request_artifact_ref = source_issue.get("request_artifact_ref")
+        issue_number = source_issue.get("issue_number")
+        updated_at = source_issue.get("updated_at")
+        if (
+            not isinstance(body, str)
+            or not isinstance(request_artifact_ref, str)
+            or not isinstance(issue_number, int)
+            or isinstance(issue_number, bool)
+            or not isinstance(updated_at, str)
+            or not re.fullmatch(r"git-commit:[0-9a-f]{40}", source_revision)
+        ):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "human source request identity is incomplete for Love intake"
+            )
+        identity = hashlib.sha256(
+            f"{request_artifact_ref}|{cycle_ordinal}".encode("utf-8")
+        ).hexdigest()[:24]
+        work_package_ref = f"research-work-package:github-{identity}"
+        study_ref = f"love-study:github-{identity}"
+        intake_suffix = hashlib.sha256(
+            work_package_ref.encode("utf-8")
+        ).hexdigest()[:20]
+        intake_revision_ref = (
+            f"context-revision:github-research-intake-{intake_suffix}"
+        )
+        subject_artifact_ref = (
+            f"artifact:github-research-subject-{intake_suffix}"
+        )
+        subject_bytes = body.encode("utf-8")
+        subject_digest = hashlib.sha256(subject_bytes).hexdigest()
+        source_issue_ref = f"github-issue:{self.repository}#{issue_number}"
+        root_issue_ref = f"github-issue:{self.repository}#{root_issue_number}"
+        evidence_refs = (source_issue_artifact.artifact_ref,)
+        study = LoveStudyRequest(
+            schema=LOVE_STUDY_REQUEST_SCHEMA,
+            study_ref=study_ref,
+            source_issue_ref=source_issue_ref,
+            objective=str(human_request["objective"]),
+            subject_text=body,
+            constraints=tuple(human_request["constraints"]),
+            success_criteria=tuple(human_request["success_criteria"]),
+            context_refs=(self.base_revision_ref,),
+            evidence_refs=evidence_refs,
+            metadata={
+                "request_artifact_ref": request_artifact_ref,
+                "source_issue_title": source_issue.get("title", ""),
+                "source_issue_updated_at": updated_at,
+                "context_level": human_request.get("context_level", ""),
+                "initial_artifact_ref": initial_artifact_ref,
+                "copilot_orientation_artifact_ref": orientation_artifact_ref,
+                "proposal_only": True,
+                "execution_authorized": False,
+            },
+        )
+        task_type_ref = "task-type:love.concept_analysis"
+        task_ref = build_stable_task_ref(
+            work_package_ref,
+            study_ref,
+            LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
+            task_type_ref,
+        )
+        plan_ref = build_stable_task_plan_ref(
+            work_package_ref,
+            study_ref,
+            LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
+            task_type_ref,
+        )
+        mission_ref = f"mission:github-{identity}"
+        conversation_ref = f"laboratory-conversation:github-{identity}"
+        return_route_ref = f"route:github-research-{identity}"
+        input_artifact = SpecialistArtifactReference(
+            schema=SPECIALIST_ARTIFACT_REFERENCE_SCHEMA,
+            artifact_ref=subject_artifact_ref,
+            artifact_schema=SUBJECT_CONTENT_SCHEMA,
+            producer_ref="autodoc:git-exchange",
+            storage_ref=subject_artifact_ref,
+            content_sha256=subject_digest,
+            media_type="text/plain; charset=utf-8",
+            byte_count=len(subject_bytes),
+            evidence_refs=evidence_refs,
+            provenance_refs=(source_issue_artifact.artifact_ref,),
+        )
+        task = SpecialistTaskRequest(
+            schema=SPECIALIST_TASK_REQUEST_SCHEMA,
+            task_ref=task_ref,
+            plan_ref=plan_ref,
+            mission_ref=mission_ref,
+            specialist_ref=LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
+            task_type_ref=task_type_ref,
+            capability="love.concept_analysis",
+            objective=study.objective,
+            input_contract_ref=LOVE_STUDY_REQUEST_CONTRACT_REF,
+            expected_output_contract_ref=LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
+            conversation_ref=conversation_ref,
+            return_route_ref=return_route_ref,
+            constraints=study.constraints,
+            success_criteria=study.success_criteria,
+            context_refs=(work_package_ref,),
+            evidence_refs=evidence_refs,
+            input_artifact_refs=(input_artifact,),
+            idempotency_key=build_stable_task_idempotency_key(
+                work_package_ref,
+                request_artifact_ref,
+                LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
+                task_type_ref,
+            ),
+            metadata={
+                "context_revision_ref": intake_revision_ref,
+                "work_package_ref": work_package_ref,
+                "study_ref": study_ref,
+                "proposal_only": True,
+                "execution_authorized": False,
+            },
+        )
+        visit_ref = f"laboratory-visit:github-research-{identity}"
+        visit = LaboratoryVisitRequest(
+            schema=LABORATORY_VISIT_REQUEST_SCHEMA,
+            visit_ref=visit_ref,
+            laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
+            specialist_ref=LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
+            objective_ref=task_ref,
+            source_candidate_ref=f"candidate:github-research-{identity}",
+            context_generation=cycle_ordinal,
+            input_contract_ref=LOVE_STUDY_REQUEST_CONTRACT_REF,
+            expected_output_contract_ref=LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
+            resource_budget=LaboratoryResourceBudget(
+                max_followup_requests=0,
+                max_specialist_messages=0,
+                max_external_calls=0,
+                allow_network=False,
+            ),
+            return_route_ref=return_route_ref,
+            evidence_refs=evidence_refs,
+            conversation_ref=conversation_ref,
+            metadata=(
+                ("context_revision_ref", intake_revision_ref),
+                ("proposal_only", "true"),
+            ),
+        )
+        work_package = {
+            "work_package_ref": work_package_ref,
+            "repository": self.repository,
+            "source_issue": {
+                "number": issue_number,
+                "url": source_issue["html_url"],
+            },
+            "root_issue_ref": root_issue_ref,
+            "source_issue_ref": source_issue_ref,
+            "source_candidate_ref": visit.source_candidate_ref,
+            "run_id": f"run:github-research-{identity}",
+            "commit_sha": source_revision.removeprefix("git-commit:"),
+            "context_generation": cycle_ordinal,
+            "evidence_refs": list(evidence_refs),
+            "request_authoritative": True,
+        }
+        client = PostgreSqlCellClient(self.cell_access)
+        parent_result = await client.execute(
+            "context.revision.get",
+            {"revision_ref": self.base_revision_ref},
+        )
+        parent_revision = parent_result.get("revision")
+        if (
+            not isinstance(parent_revision, Mapping)
+            or parent_revision.get("revision_ref") != self.base_revision_ref
+            or parent_revision.get("validation_status") != "accepted"
+        ):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "configured Love base revision is absent or not accepted in PostgreSQL"
+            )
+        data_blocks = self.cell_access.data_blocks
+        subject_handle: DataHandle = data_blocks.create(
+            subject_bytes,
+            content_schema=SUBJECT_CONTENT_SCHEMA,
+            zone="github-research-intake",
+        )
+        try:
+            bundle = build_github_research_love_intake_bundle(
+                work_package=work_package,
+                study=study.to_mapping(),
+                task=task.to_mapping(),
+                visit=visit.to_mapping(),
+                subject_handle=subject_handle,
+                parent_revision=parent_revision,
+                created_at=updated_at,
+            )
+            receipt = await persist_github_research_love_intake_cellular(
+                client,
+                bundle,
+                subject_handle,
+            )
+        finally:
+            data_blocks.release(subject_handle.handle_id)
+        if not receipt.readback_verified:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "Love intake PostgreSQL/CAS readback was not verified"
+            )
+        return {
+            "receipt": receipt,
+            "work_package_ref": work_package_ref,
+            "study_ref": study_ref,
+            "task_ref": task_ref,
+            "visit_ref": visit_ref,
+            "subject_artifact_ref": subject_artifact_ref,
+            "intake_revision_ref": intake_revision_ref,
+        }
 
     async def _read_authoritative_source_issue(
         self,
