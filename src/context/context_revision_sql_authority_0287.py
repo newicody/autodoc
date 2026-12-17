@@ -17,7 +17,8 @@ import hashlib
 import json
 import re
 import sqlite3
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
@@ -666,12 +667,11 @@ class DbApiContextRevisionAuthorityStore:
         )
 
     def get_object(self, object_ref: str) -> ContextAuthorityObject | None:
-        payload = self._get_payload(
-            "context_authority_objects",
-            "object_ref",
-            object_ref,
-        )
-        return None if payload is None else _authority_object_from_mapping(payload)
+        with self._read_transaction():
+            payload = self._get_payload(
+                "context_authority_objects", "object_ref", object_ref
+            )
+            return None if payload is None else _authority_object_from_mapping(payload)
 
     def put_artifact(
         self,
@@ -694,12 +694,11 @@ class DbApiContextRevisionAuthorityStore:
         self,
         artifact_ref: str,
     ) -> ContextArtifactDescriptor | None:
-        payload = self._get_payload(
-            "context_artifact_descriptors",
-            "artifact_ref",
-            artifact_ref,
-        )
-        return None if payload is None else _artifact_from_mapping(payload)
+        with self._read_transaction():
+            payload = self._get_payload(
+                "context_artifact_descriptors", "artifact_ref", artifact_ref
+            )
+            return None if payload is None else _artifact_from_mapping(payload)
 
     def put_relation(self, item: ContextRelation) -> ContextSqlWriteResult:
         if item.context_revision_ref is not None:
@@ -720,12 +719,11 @@ class DbApiContextRevisionAuthorityStore:
         )
 
     def get_relation(self, relation_ref: str) -> ContextRelation | None:
-        payload = self._get_payload(
-            "context_relations",
-            "relation_ref",
-            relation_ref,
-        )
-        return None if payload is None else _relation_from_mapping(payload)
+        with self._read_transaction():
+            payload = self._get_payload(
+                "context_relations", "relation_ref", relation_ref
+            )
+            return None if payload is None else _relation_from_mapping(payload)
 
     def put_revision(self, item: ContextRevision) -> ContextSqlWriteResult:
         existing = self.get_revision(item.revision_ref)
@@ -791,27 +789,27 @@ class DbApiContextRevisionAuthorityStore:
         )
 
     def get_revision(self, revision_ref: str) -> ContextRevision | None:
-        payload = self._get_payload(
-            "context_revisions",
-            "revision_ref",
-            revision_ref,
-        )
-        return None if payload is None else _revision_from_mapping(payload)
+        with self._read_transaction():
+            payload = self._get_payload(
+                "context_revisions", "revision_ref", revision_ref
+            )
+            return None if payload is None else _revision_from_mapping(payload)
 
     def list_context_revisions(
         self,
         context_ref: str,
     ) -> tuple[ContextRevision, ...]:
         _require_typed_ref("context_ref", context_ref)
-        p = self._placeholder
-        rows = self._fetchall(
-            "SELECT payload_json FROM context_revisions "
-            f"WHERE context_ref = {p} ORDER BY created_at, revision_ref",
-            (context_ref,),
-        )
-        return tuple(
-            _revision_from_mapping(_decode_payload(row[0])) for row in rows
-        )
+        with self._read_transaction():
+            p = self._placeholder
+            rows = self._fetchall(
+                "SELECT payload_json FROM context_revisions "
+                f"WHERE context_ref = {p} ORDER BY created_at, revision_ref",
+                (context_ref,),
+            )
+            return tuple(
+                _revision_from_mapping(_decode_payload(row[0])) for row in rows
+            )
 
     def put_projection(
         self,
@@ -844,65 +842,88 @@ class DbApiContextRevisionAuthorityStore:
         self,
         projection_ref: str,
     ) -> VectorProjectionMetadata | None:
-        payload = self._get_payload(
-            "context_vector_projections",
-            "projection_ref",
-            projection_ref,
-        )
-        return None if payload is None else _projection_from_mapping(payload)
+        with self._read_transaction():
+            payload = self._get_payload(
+                "context_vector_projections", "projection_ref", projection_ref
+            )
+            return None if payload is None else _projection_from_mapping(payload)
 
     def read_revision_bundle(self, revision_ref: str) -> ContextRevisionBundle:
-        revision = self.get_revision(revision_ref)
-        if revision is None:
-            raise ContextSqlAuthorityError("context revision does not exist")
-        objects: list[ContextAuthorityObject] = []
-        artifacts: list[ContextArtifactDescriptor] = []
-        for membership in revision.memberships:
-            authority_object = self.get_object(membership.object_ref)
-            if authority_object is not None:
-                objects.append(authority_object)
-                continue
-            artifact = self.get_artifact(membership.object_ref)
-            if artifact is not None:
-                artifacts.append(artifact)
-                continue
-            raise ContextSqlAuthorityError(
-                "revision membership cannot be rehydrated"
+        """Read one immutable bundle in a single request-scoped transaction."""
+        with self._read_transaction():
+            raw_revision = self._get_payload(
+                "context_revisions", "revision_ref", revision_ref
             )
-        p = self._placeholder
-        relation_rows = self._fetchall(
-            "SELECT payload_json FROM context_relations "
-            f"WHERE context_revision_ref = {p} ORDER BY relation_ref",
-            (revision_ref,),
-        )
-        relations = tuple(
-            _relation_from_mapping(_decode_payload(row[0]))
-            for row in relation_rows
-        )
-        member_refs = tuple(item.object_ref for item in revision.memberships)
-        projections: list[VectorProjectionMetadata] = []
-        for source_ref in member_refs:
-            rows = self._fetchall(
-                "SELECT payload_json FROM context_vector_projections "
-                f"WHERE source_ref = {p} ORDER BY projection_ref",
-                (source_ref,),
+            if raw_revision is None:
+                raise ContextSqlAuthorityError("context revision does not exist")
+            revision = _revision_from_mapping(raw_revision)
+
+            objects: list[ContextAuthorityObject] = []
+            artifacts: list[ContextArtifactDescriptor] = []
+            for membership in revision.memberships:
+                raw_object = self._get_payload(
+                    "context_authority_objects", "object_ref",
+                    membership.object_ref,
+                )
+                if raw_object is not None:
+                    objects.append(_authority_object_from_mapping(raw_object))
+                    continue
+                raw_artifact = self._get_payload(
+                    "context_artifact_descriptors", "artifact_ref",
+                    membership.object_ref,
+                )
+                if raw_artifact is not None:
+                    artifacts.append(_artifact_from_mapping(raw_artifact))
+                    continue
+                raise ContextSqlAuthorityError(
+                    "revision membership cannot be rehydrated"
+                )
+
+            p = self._placeholder
+            relation_rows = self._fetchall(
+                "SELECT payload_json FROM context_relations "
+                f"WHERE context_revision_ref = {p} ORDER BY relation_ref",
+                (revision_ref,),
             )
-            projections.extend(
-                _projection_from_mapping(_decode_payload(row[0]))
-                for row in rows
+            relations = tuple(
+                _relation_from_mapping(_decode_payload(row[0]))
+                for row in relation_rows
             )
-        return ContextRevisionBundle(
-            revision=revision,
-            objects=tuple(sorted(objects, key=lambda item: item.object_ref)),
-            artifacts=tuple(
-                sorted(artifacts, key=lambda item: item.artifact_ref)
-            ),
-            relations=relations,
-            projections=tuple(projections),
-        )
+            projections: list[VectorProjectionMetadata] = []
+            for membership in revision.memberships:
+                rows = self._fetchall(
+                    "SELECT payload_json FROM context_vector_projections "
+                    f"WHERE source_ref = {p} ORDER BY projection_ref",
+                    (membership.object_ref,),
+                )
+                projections.extend(
+                    _projection_from_mapping(_decode_payload(row[0]))
+                    for row in rows
+                )
+
+            return ContextRevisionBundle(
+                revision=revision,
+                objects=tuple(sorted(objects, key=lambda item: item.object_ref)),
+                artifacts=tuple(
+                    sorted(artifacts, key=lambda item: item.artifact_ref)
+                ),
+                relations=relations,
+                projections=tuple(projections),
+            )
 
     def close(self) -> None:
         self._connection.close()
+
+    @contextmanager
+    def _read_transaction(self) -> Iterator[None]:
+        """Close a read transaction before the shared connection is reused."""
+        try:
+            yield
+            self._commit_if_needed()
+        except Exception:
+            if self._policy.auto_commit:
+                self._rollback_if_possible()
+            raise
 
     @property
     def _placeholder(self) -> str:
@@ -917,27 +938,33 @@ class DbApiContextRevisionAuthorityStore:
         entity_kind: str,
         columns: Mapping[str, object],
     ) -> ContextSqlWriteResult:
-        existing = self._get_payload(table, key_column, key_value)
-        incoming = _decode_payload(str(columns["payload_json"]))
-        if existing is not None:
-            if existing != incoming:
-                raise ContextSqlAuthorityError(
-                    f"immutable {entity_kind} collision"
+        try:
+            existing = self._get_payload(table, key_column, key_value)
+            incoming = _decode_payload(str(columns["payload_json"]))
+            if existing is not None:
+                if existing != incoming:
+                    raise ContextSqlAuthorityError(
+                        f"immutable {entity_kind} collision"
+                    )
+                self._commit_if_needed()
+                return ContextSqlWriteResult(
+                    entity_kind=entity_kind,
+                    entity_ref=key_value,
+                    inserted=False,
+                    idempotent_replay=True,
                 )
+            self._insert_columns(table, columns)
+            self._commit_if_needed()
             return ContextSqlWriteResult(
                 entity_kind=entity_kind,
                 entity_ref=key_value,
-                inserted=False,
-                idempotent_replay=True,
+                inserted=True,
+                idempotent_replay=False,
             )
-        self._insert_columns(table, columns)
-        self._commit_if_needed()
-        return ContextSqlWriteResult(
-            entity_kind=entity_kind,
-            entity_ref=key_value,
-            inserted=True,
-            idempotent_replay=False,
-        )
+        except Exception:
+            if self._policy.auto_commit:
+                self._rollback_if_possible()
+            raise
 
     def _insert_columns(
         self,

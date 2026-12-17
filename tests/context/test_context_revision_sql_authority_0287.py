@@ -104,10 +104,40 @@ def _artifact() -> ContextArtifactDescriptor:
     )
 
 
+class _CommitTrackingConnection(sqlite3.Connection):
+    commit_count: int
+    rollback_count: int
+
+    def commit(self) -> None:
+        self.commit_count += 1
+        super().commit()
+
+    def rollback(self) -> None:
+        self.rollback_count += 1
+        super().rollback()
+
+
 def _store() -> tuple[sqlite3.Connection, DbApiContextRevisionAuthorityStore]:
     connection = sqlite3.connect(":memory:")
     store = DbApiContextRevisionAuthorityStore(connection)
     store.initialize_schema()
+    return connection, store
+
+
+def _tracking_store() -> tuple[
+    _CommitTrackingConnection,
+    DbApiContextRevisionAuthorityStore,
+]:
+    connection = sqlite3.connect(
+        ":memory:",
+        factory=_CommitTrackingConnection,
+    )
+    connection.commit_count = 0
+    connection.rollback_count = 0
+    store = DbApiContextRevisionAuthorityStore(connection)
+    store.initialize_schema()
+    connection.commit_count = 0
+    connection.rollback_count = 0
     return connection, store
 
 
@@ -345,6 +375,88 @@ def test_projection_metadata_matches_sql_digest_and_contains_no_vector() -> None
     assert "values" not in columns
     assert "embedding" not in columns
     assert "payload_json" in columns
+
+
+def test_auto_commit_closes_read_and_idempotent_write_transactions() -> None:
+    connection, store = _tracking_store()
+    item = _object(
+        "sql:specialist-output:transaction",
+        "transaction-safe read",
+        title="Transaction-safe",
+    )
+    artifact = _artifact()
+    revision = _revision(
+        "r9",
+        memberships=(
+            _membership(item.object_ref),
+            _membership(artifact.artifact_ref),
+        ),
+    )
+    relation = ContextRelation(
+        schema=CONTEXT_RELATION_SCHEMA,
+        relation_ref="context-relation:transaction-safe",
+        source_ref=item.object_ref,
+        target_ref=artifact.artifact_ref,
+        relation_kind="derived_from",
+        context_revision_ref=revision.revision_ref,
+        evidence_refs=("evidence:issue-7",),
+    )
+    projection = VectorProjectionMetadata(
+        schema=VECTOR_PROJECTION_METADATA_SCHEMA,
+        projection_ref="vector-projection:transaction-safe",
+        source_ref=item.object_ref,
+        source_content_digest=item.content_digest,
+        embedding_profile_ref="embedding-space:e5",
+        model_ref="model:multilingual-e5-small",
+        model_revision="rev-1",
+        dimension=384,
+        normalized=True,
+        vector_name="dense_e5_v1",
+        collection_name="autodoc_context",
+        point_id="point-transaction-safe",
+        projection_state="active",
+        metadata={"distance": "Cosine"},
+    )
+
+    store.put_object(item)
+    store.put_artifact(artifact)
+    store.put_revision(revision)
+    store.put_relation(relation)
+    store.put_projection(projection)
+
+    read_operations = (
+        lambda: store.get_object(item.object_ref),
+        lambda: store.get_artifact(artifact.artifact_ref),
+        lambda: store.get_relation(relation.relation_ref),
+        lambda: store.get_revision(revision.revision_ref),
+        lambda: store.list_context_revisions("context:love-study"),
+        lambda: store.get_projection(projection.projection_ref),
+        lambda: store.read_revision_bundle(revision.revision_ref),
+    )
+    for operation in read_operations:
+        previous_commits = connection.commit_count
+        operation()
+        assert connection.commit_count == previous_commits + 1
+
+    previous_commits = connection.commit_count
+    replay = store.put_object(item)
+    assert replay.idempotent_replay is True
+    assert connection.commit_count == previous_commits + 1
+
+    previous_commits = connection.commit_count
+    revision_replay = store.put_revision(revision)
+    assert revision_replay.idempotent_replay is True
+    assert connection.commit_count == previous_commits + 1
+
+    changed = _object(
+        item.object_ref,
+        "different immutable content",
+        title="Transaction-safe",
+    )
+    previous_rollbacks = connection.rollback_count
+    with pytest.raises(ContextSqlAuthorityError, match="collision"):
+        store.put_object(changed)
+    assert connection.rollback_count == previous_rollbacks + 1
 
 
 def test_revision_reference_builder_is_deterministic() -> None:

@@ -3064,3 +3064,16 @@ reçu sans mutation supplémentaire. Aucun changement de schéma n’est nécess
 `close_succeeded` et `released_at` existent déjà dans
 `scheduler_handler_execution_transactions`. La libération différée reste
 interdite tant qu’une preuve adaptée au provider n’est pas disponible.
+
+
+### Connexion PostgreSQL partagée — fermeture des transactions de lecture
+
+L'inventaire exécuté sur `bareaux` le 17 décembre 2026 a relevé une session
+`autodoc-love-runtime` en état `idle in transaction`. L'audit du chemin
+cellulaire a trouvé des lectures publiques et rejeux idempotents qui ne
+terminaient pas toujours la transaction sur la connexion persistante. Le
+correctif committe les lectures/réjeux en mode `auto_commit=True` et rollbacke
+les collisions/erreurs ; les bundles restent lus dans une transaction unique.
+Il n'ajoute ni changement de schéma ni réglage serveur. Tests locaux à
+exécuter après pull ; relancer ensuite l'inventaire de connexions pour vérifier
+la disparition de l'état `idle in transaction` entre les messages.

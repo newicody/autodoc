@@ -29,3 +29,12 @@
 ## Migration du schéma de lancement r16-r31-r2
 
 L'ajout des colonnes `provider_ref` et `execution_boundary` à `scheduler_task_attempts` est appliqué par `DbApiSchedulerTaskLaunchTransaction.initialize_schema()`, appelé dans le parcours explicite `install_love_postgresql_schema()`. L'ouverture normale du binding ne doit pas effectuer de DDL. Tout test d'intégration live qui exerce ce schéma sur une base installée antérieurement doit appeler l'installateur idempotent avant `open_love_postgresql_authority()` ; ne pas contourner la migration par un SQL ad hoc dans le test.
+
+
+## Durée des transactions sur la connexion partagée
+
+- Chaque opération cellulaire DB-API doit terminer sa transaction avant que le composant rende la connexion partagée à la requête suivante.
+- Avec `auto_commit=True`, toute lecture publique et tout rejeu idempotent terminent par commit ; toute collision ou erreur survenue après le début d'une lecture termine par rollback.
+- Une lecture de bundle cohérente garde ses SELECT dans une seule transaction et committe à la sortie ; elle ne délègue pas à des méthodes publiques qui committent chacune séparément.
+- Les chemins `auto_commit=False` conservent explicitement la propriété transactionnelle de leur appelant.
+- Ne pas utiliser `idle_in_transaction_session_timeout` comme substitut au cycle transactionnel applicatif.

@@ -97,49 +97,58 @@ class PostgreSQLTaskContextMutationStore:
             raise SchedulerTaskContextMutationStoreError("scheduler_task_ref invalide")
 
         digest = _sha256_mapping(mutation.to_mapping())
-        replay = self._load_receipt(mutation.mutation_ref)
-        if replay is not None:
-            stored_digest, receipt = replay
-            if stored_digest != digest:
-                raise SchedulerTaskContextMutationStoreError("task mutation idempotency collision")
-            return replace(receipt, replay=True)
-
         try:
-            _validate_mutation_against_state(mutation, state)
-            updated, forked, status = _apply_mutation_to_state(mutation, state)
-        except Exception as exc:
-            raise SchedulerTaskContextMutationStoreError(
-                f"mutation incompatible avec l'état Scheduler ({type(exc).__name__})"
-            ) from exc
+            replay = self._load_receipt(mutation.mutation_ref)
+            if replay is not None:
+                stored_digest, receipt = replay
+                if stored_digest != digest:
+                    raise SchedulerTaskContextMutationStoreError(
+                        "task mutation idempotency collision"
+                    )
+                self._connection.commit()
+                return replace(receipt, replay=True)
 
-        receipt = TaskContextMutationReceipt(
-            schema=TASK_CONTEXT_MUTATION_RECEIPT_SCHEMA,
-            mutation_ref=mutation.mutation_ref,
-            status=status,
-            task_ref=updated.task_ref,
-            action=mutation.action,
-            previous_state_version=state.state_version,
-            current_state_version=updated.state_version,
-            bound_revision_ref=updated.bound_revision_ref,
-            execution_ref=updated.execution_ref,
-            fork_task_ref=forked.task_ref if forked is not None else None,
-            fork_execution_ref=forked.execution_ref if forked is not None else None,
-        )
-        try:
+            try:
+                _validate_mutation_against_state(mutation, state)
+                updated, forked, status = _apply_mutation_to_state(
+                    mutation, state
+                )
+            except Exception as exc:
+                raise SchedulerTaskContextMutationStoreError(
+                    "mutation incompatible avec l'état Scheduler "
+                    f"({type(exc).__name__})"
+                ) from exc
+
+            receipt = TaskContextMutationReceipt(
+                schema=TASK_CONTEXT_MUTATION_RECEIPT_SCHEMA,
+                mutation_ref=mutation.mutation_ref,
+                status=status,
+                task_ref=updated.task_ref,
+                action=mutation.action,
+                previous_state_version=state.state_version,
+                current_state_version=updated.state_version,
+                bound_revision_ref=updated.bound_revision_ref,
+                execution_ref=updated.execution_ref,
+                fork_task_ref=forked.task_ref if forked is not None else None,
+                fork_execution_ref=(
+                    forked.execution_ref if forked is not None else None
+                ),
+            )
             self._ensure_binding(state, scheduler_task_ref)
             self._update_binding(state, updated, mutation.requested_at)
             if forked is not None:
                 self._insert_binding(forked, mutation.requested_at)
             self._insert_receipt(mutation, digest, receipt)
             self._connection.commit()
-        except Exception as exc:
+            return receipt
+        except SchedulerTaskContextMutationStoreError as exc:
             self._rollback(exc)
-            if isinstance(exc, SchedulerTaskContextMutationStoreError):
-                raise
+            raise
+        except Exception as exc:  # noqa: BLE001 - shared DB-API boundary.
+            self._rollback(exc)
             raise SchedulerTaskContextMutationStoreError(
                 f"transaction de mutation annulée ({type(exc).__name__})"
             ) from exc
-        return receipt
 
     def _ensure_binding(self, state: TaskContextRuntimeState, scheduler_task_ref: str) -> None:
         row = self._fetchone(

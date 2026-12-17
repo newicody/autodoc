@@ -54,6 +54,19 @@ def _mutation(*, version: int = 0, fork: str | None = None) -> TaskContextMutati
     )
 
 
+class _CommitTrackingConnection(sqlite3.Connection):
+    commit_count: int
+    rollback_count: int
+
+    def commit(self) -> None:
+        self.commit_count += 1
+        super().commit()
+
+    def rollback(self) -> None:
+        self.rollback_count += 1
+        super().rollback()
+
+
 def _store() -> tuple[PostgreSQLTaskContextMutationStore, sqlite3.Connection]:
     connection = sqlite3.connect(":memory:")
     store = PostgreSQLTaskContextMutationStore(cast(Any, connection), paramstyle="qmark")
@@ -74,6 +87,60 @@ def test_sql_service_persists_receipt_and_binding_without_runtime_port() -> None
         "FROM scheduler_task_context_bindings WHERE task_ref = ?",
         ("specialist-task:one",),
     ).fetchone() == ("scheduler-task:one", "context-revision:target", 1)
+
+
+def test_replay_and_rejection_close_the_shared_connection_transaction() -> None:
+    connection = sqlite3.connect(
+        ":memory:",
+        factory=_CommitTrackingConnection,
+    )
+    connection.commit_count = 0
+    connection.rollback_count = 0
+    store = PostgreSQLTaskContextMutationStore(
+        cast(Any, connection),
+        paramstyle="qmark",
+    )
+    store.initialize_schema()
+    mutation = _mutation()
+    store.apply(
+        mutation.to_mapping(),
+        _state().to_mapping(),
+        "scheduler-task:one",
+    )
+
+    previous_commits = connection.commit_count
+    replay = store.apply(
+        mutation.to_mapping(),
+        _state().to_mapping(),
+        "scheduler-task:one",
+    )
+    assert replay.replay is True
+    assert connection.commit_count == previous_commits + 1
+
+    previous_rollbacks = connection.rollback_count
+    collision = replace(
+        mutation,
+        target_revision_ref="context-revision:other",
+    )
+    with pytest.raises(
+        SchedulerTaskContextMutationStoreError,
+        match="idempotency collision",
+    ):
+        store.apply(
+            collision.to_mapping(),
+            _state().to_mapping(),
+            "scheduler-task:one",
+        )
+    assert connection.rollback_count == previous_rollbacks + 1
+
+    previous_rollbacks = connection.rollback_count
+    with pytest.raises(SchedulerTaskContextMutationStoreError):
+        store.apply(
+            _mutation(version=1).to_mapping(),
+            _state().to_mapping(),
+            "scheduler-task:one",
+        )
+    assert connection.rollback_count == previous_rollbacks + 1
 
 
 def test_sql_service_replay_is_idempotent_and_collision_fails_closed() -> None:

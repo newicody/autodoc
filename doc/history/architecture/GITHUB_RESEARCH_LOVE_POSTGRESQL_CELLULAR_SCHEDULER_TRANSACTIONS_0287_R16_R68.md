@@ -283,3 +283,33 @@ parcours normal de lancement/clôture sur le PostgreSQL installé ; elle ne
 couvre pas le redémarrage du processus après un commit de lancement ni la
 récupération d'une tentative orpheline RUNNING. Cette limite reste ouverte et
 aucun redémarrage aveugle n'est autorisé.
+
+
+## Transactions de lecture sur la connexion PostgreSQL partagée — 17 décembre 2026
+
+L'inventaire de l'instance installée a révélé une session
+`autodoc-love-runtime` en état `idle in transaction`. L'audit des chemins
+cellulaires a identifié deux causes possibles et corrigées dans les stores
+réutilisant la même connexion :
+
+- `DbApiContextRevisionAuthorityStore` exécutait ses lectures publiques
+  (`get_object`, `get_artifact`, `get_relation`, `get_revision`,
+  `list_context_revisions`, `get_projection` et
+  `read_revision_bundle`) sans terminer la transaction PostgreSQL. Le rejeu
+  identique de `_immutable_insert` faisait de même après son SELECT.
+- `PostgreSQLTaskContextMutationStore.apply()` restituait directement un reçu
+  de rejeu après `_load_receipt()`, ou levait sur collision/validation, sans
+  commit/rollback de cette lecture.
+
+Les lectures publiques du store de révisions terminent maintenant leur
+transaction lorsque `auto_commit=True`. Le bundle est lu dans une seule
+transaction de lecture, sans commit intermédiaire. Les rejeux immuables
+commitent leur lecture ; les collisions rollbackent. Le store de mutation
+committe les rejeux et rollbacke les collisions/erreurs avant de rendre la
+connexion au composant.
+
+Aucun timeout de session PostgreSQL n'est ajouté pour masquer un défaut
+applicatif. Aucun changement de schéma, nouvelle connexion, nouveau worker ou
+nouveau store n'est requis. La vérification opérationnelle consiste à relancer
+l'inventaire `pg_stat_activity` après synchronisation et à confirmer que le
+composant ne laisse plus de session `idle in transaction` entre les messages.

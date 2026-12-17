@@ -1460,3 +1460,12 @@ PostgreSQL, Qdrant et OpenVINO/E5 doivent être intégrés à Scheduler B par le
 - Le reçu transactionnel enregistre `released_at=''` pour signifier qu’aucune libération n’a été faite. Le rejeu idempotent doit restituer ce reçu sans libération secondaire.
 - Une libération ultérieure exige une preuve de fermeture/réconciliation provenant du propriétaire réel de la frontière d’exécution, puis une décision atomique du Scheduler. Ni timeout, ni échéance, ni annulation de coroutine ne remplacent cette preuve.
 - Ne créer aucun nouveau manager ou store pour appliquer cette règle ; réutiliser le Scheduler B et l’autorité PostgreSQL cellulaire existante.
+
+
+## Addendum — durée des transactions sur la connexion PostgreSQL partagée
+
+- Un store DB-API utilisé par un composant sur connexion persistante ne laisse aucune transaction de lecture ouverte entre deux messages cellulaires.
+- Avec `auto_commit=True`, les lectures publiques, les rejeux idempotents et les validations qui ne réalisent aucune écriture ferment leur transaction par commit ; les erreurs/collisions après un SELECT provoquent un rollback.
+- Un bundle multi-table est lu dans une seule transaction, puis committé en une fois. Les lectures internes ne déclenchent pas de commit intermédiaire.
+- Les chemins `auto_commit=False` restent sous contrôle transactionnel de leur appelant ; ne pas leur imposer un commit caché.
+- Garder le réglage serveur `idle_in_transaction_session_timeout` comme politique de dernier recours, pas comme mécanisme normal de nettoyage.
