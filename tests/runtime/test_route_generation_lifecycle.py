@@ -614,3 +614,56 @@ def test_route_generation_switch_replay_is_idempotent_after_commit(
     assert replay.active_record.state == "active"
     assert replay.table.active_generation == 2
 
+
+def test_route_generation_switch_replay_rejects_non_adjacent_stale_predecessor(
+    tmp_path: Path,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "runtime"
+    for generation, action, slot_size in (
+        (1, "create_route_generation", 512),
+        (2, "create_next_generation", 1024),
+        (3, "create_next_generation", 2048),
+    ):
+        materialize_route_generation_candidate(
+            controlfs_root=controlfs_root,
+            runtime_root=runtime_root,
+            decision=_decision(
+                generation=generation,
+                action=action,
+                slot_size=slot_size,
+            ),
+        )
+        if generation == 1:
+            activate_route_generation(
+                controlfs_root=controlfs_root,
+                route_id="route-a",
+                generation=1,
+            )
+        else:
+            switch_active_route_generation(
+                controlfs_root=controlfs_root,
+                route_id="route-a",
+                previous_generation=generation - 1,
+                next_generation=generation,
+            )
+
+    with pytest.raises(
+        RouteGenerationLifecycleError,
+        match="previous generation is not the route's active generation",
+    ):
+        switch_active_route_generation(
+            controlfs_root=controlfs_root,
+            route_id="route-a",
+            previous_generation=1,
+            next_generation=3,
+        )
+
+    table = load_route_generation_table(controlfs_root, "route-a")
+    assert table.active_generation == 3
+    assert [record.state for record in table.generations] == [
+        "closed",
+        "draining",
+        "active",
+    ]
+
