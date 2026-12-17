@@ -26,7 +26,7 @@ def _fake_cgroup_tree(tmp_path: Path, *, processes: str = "") -> tuple[Path, Pat
         "cpu memory io pids\n", encoding="utf-8"
     )
     (current / "cgroup.subtree_control").write_text(
-        "+cpu +memory +io +pids\n", encoding="utf-8"
+        "cpu memory io pids\n", encoding="utf-8"
     )
     (current / "cgroup.type").write_text("domain\n", encoding="utf-8")
     (current / "cgroup.procs").write_text(processes, encoding="utf-8")

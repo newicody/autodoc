@@ -53,11 +53,15 @@ def _unified_cgroup_path(value: str) -> str | None:
 
 
 def _enabled_controllers(value: str) -> set[str]:
-    return {
-        item[1:]
-        for item in value.split()
-        if len(item) > 1 and item[0] == "+"
-    }
+    enabled: set[str] = set()
+    for item in value.split():
+        if item.startswith("-"):
+            enabled.discard(item[1:])
+        elif item.startswith("+"):
+            enabled.add(item[1:])
+        else:
+            enabled.add(item)
+    return enabled
 
 
 def _map_to_mount(
