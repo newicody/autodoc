@@ -2859,6 +2859,10 @@ notamment parent 50 % × enfant 10 % = 5 %. Les composants dont les parts sont
 absentes gardent la part complète 1.0. Ce contrat calcule les plafonds hérités,
 mais ne prouve pas l'application par le noyau.
 
+Le Scheduler expose maintenant `effective_component_resource_budget(component_ref)`, qui lit le budget hérité du registre canonique. Le test multi-niveau couvre racine → GitExchange → LocalProcess. Cette API rend le plafond calculé disponible au Scheduler ; elle ne l'applique pas encore à l'admission des tâches ni au noyau Linux.
+
+Le diagnostic en lecture seule `tools/audit_local_process_cgroup_v2.py` a été ajouté. Il inspecte le montage unifié, les contrôleurs disponibles et activés, les droits d'écriture, les limites exposées et la contrainte no-internal-process. Le rapport réel de `bareaux` est nécessaire avant de choisir la composition OpenRC : le parent délégué doit pouvoir distribuer les contrôleurs sans contenir le processus Scheduler, lequel devra être dans une feuille distincte. Le diagnostic n'écrit rien dans cgroups et ne modifie aucun service.
+
 **Les cgroups v2 restent à réaliser et à vérifier.** Les proxies Python sont
 co-localisés dans le processus Scheduler et ne peuvent pas recevoir chacun un
 cgroup indépendant pour leur code. La frontière OS utilisable aujourd'hui est
