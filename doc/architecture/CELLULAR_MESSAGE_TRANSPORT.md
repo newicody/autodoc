@@ -163,9 +163,10 @@ names one unique live generation reference, so concurrent receives use distinct
 identifiers. The route-bound
 `recv_route_memfd_fds()` then acquires a `RouteGenerationMemfdConsumer`,
 closes the temporary delivery descriptors and returns the consumer-owned
-duplicates together with the generation reference. A generation entering
-drainage between validation and acquisition causes the receive to fail closed
-and close the received descriptors. This is a helper-level contract only: no
+duplicates together with the generation reference. The receiver revalidates
+the lease, peer and active generation after receiving the packet, so expiry or
+a generation transition during a blocking receive fails closed and closes the
+received descriptors. This is a helper-level contract only: no
 SCM_RIGHTS endpoint/worker is yet wired into the installed Scheduler/OpenRC
 composition, and the historical Scheduler route handshake still uses its
 separate legacy materializer and route lease.
