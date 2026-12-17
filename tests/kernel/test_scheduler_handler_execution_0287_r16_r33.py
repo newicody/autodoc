@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import replace
-
-import pytest
 from types import SimpleNamespace
 from typing import cast
+
+import pytest
 
 from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_handler_contract import (
