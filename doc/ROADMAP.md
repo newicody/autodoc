@@ -3447,6 +3447,19 @@ n'enregistre le consommateur du côté récepteur après réception des descript
 Un descripteur transmis ne suffit donc pas à empêcher la fermeture prématurée
 de sa génération distante.
 
+Le transport fournit toutefois déjà une primitive suffisante pour raccorder
+cette réception sans nouveau backend : `recv_memfd_fds()` retourne un
+`MemfdFdDelivery` propriétaire de ses `MemfdDataBlock`. Après validation du
+handle de génération contre la table active, le récepteur peut passer
+`delivery.blocks` à `RouteGenerationMemfdConsumer.acquire()`, puis fermer la
+delivery initiale ; le consumer conserve ses propres descripteurs et la
+référence manager. L'acquisition sous le verrou existant refuse une génération
+déjà en drainage ; si elle réussit avant le drainage, sa référence interdit la
+fermeture jusqu'à sa libération. Cela évite toute copie des octets et ne demande
+pas de nouveau transport. Il reste à exposer ce cycle dans le point d'entrée de
+réception réellement utilisé, qui n'a pas encore été identifié dans la
+composition de production.
+
 **Ordre de raccordement requis, sans nouveau Scheduler, bus, handler,
 adaptateur ou manager :**
 
