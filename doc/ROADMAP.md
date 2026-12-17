@@ -3368,6 +3368,16 @@ Les deux états ne sont pas interchangeables :
   qui bloquent la fermeture. `RouteGenerationMemfdConsumer` ferme ses
   descripteurs dupliqués avant de libérer la référence de génération.
 
+Un balayage des modules de production confirme toutefois que
+`RouteGenerationMemfdConsumer` n'a aucun point d'instanciation hors de sa
+définition (ses usages sont dans ses tests). De même, `RouteMemfdBinding`
+n'est raccordé à aucun chemin Scheduler de production trouvé dans l'arbre.
+Le consommateur moderne est donc encore une primitive isolée, pas un transfert
+réellement intégré au runtime installé. Il possède des `MemfdDataBlock`
+locaux ; le transfert SCM_RIGHTS remet des descripteurs dans un autre processus,
+qui doit acquérir et libérer lui-même la référence de génération. Aucun
+raccordement de ce cycle de vie distant n'existe actuellement.
+
 La correspondance entre le lease actif et une génération précise n'est pas
 encore garantie par le chemin Scheduler courant. L'adaptateur actuel calcule
 déjà un dimensionnement `RoutePrepareDecision` pour le manifeste, mais délègue
