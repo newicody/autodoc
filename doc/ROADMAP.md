@@ -3571,6 +3571,9 @@ génération en drainage, l'état/TTL du lease, le pair Unix, le maintien d'une
 référence pendant le drainage et la fermeture des FD lorsque le drainage gagne
 la course. Cette intégration concerne le wrapper route-bound ; le transport
 générique `recv_memfd_fds()` continue de retourner son `MemfdFdDelivery`.
+La règle `tests/rules/test_route_memfd_generation_binding_rule.py` verrouille
+l'identité de génération, l'acquisition/libération de la référence et les cas
+de drainage/refus.
 
 **Limite importante : ce raccord reste au niveau du protocole de réception.**
 Le chemin Scheduler installé demeure
