@@ -247,6 +247,24 @@ start_pre() {
     # be writable by the unprivileged Scheduler account.
     chown root:root "${AUTODOC_RUN_DIR}" || return 1
     chmod 0750 "${AUTODOC_RUN_DIR}" || return 1
+    local pidfile pidfile_identity
+    pidfile="${AUTODOC_RUN_DIR}/autodoc.pid"
+    if [ -L "$pidfile" ]; then
+        echo "autodoc: refusing a symlink PID file: $pidfile" >&2
+        return 1
+    fi
+    if [ -e "$pidfile" ]; then
+        if [ ! -f "$pidfile" ]; then
+            echo "autodoc: refusing a non-regular PID file: $pidfile" >&2
+            return 1
+        fi
+        pidfile_identity="$(stat -c '%u:%h' "$pidfile" 2>/dev/null)" || return 1
+        if [ "$pidfile_identity" != "0:1" ]; then
+            echo "autodoc: PID file must be a root-owned regular file without hard links: $pidfile" >&2
+            return 1
+        fi
+        chmod 0600 "$pidfile" || return 1
+    fi
     chown "${AUTODOC_USER}:${AUTODOC_GROUP}" "${AUTODOC_STATE_DIR}/cell-lens" "${AUTODOC_STATE_DIR}/logs" || return 1
     chmod 0750 "${AUTODOC_STATE_DIR}/cell-lens" "${AUTODOC_STATE_DIR}/logs" || return 1
 
