@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 
 from context.github_project_push_frame import (
@@ -18,47 +16,53 @@ from context.github_project_push_frame_config import (
 )
 
 
-def _config_text() -> str:
-    return """[github]
-token_env = GITHUB_TOKEN
-api_url = https://api.github.com
-
-[project]
-url = https://github.com/users/newicody/projects/2
-owner = newicody
-number = 2
-
-[artifact_source]
-repositories = newicody/autodoc-ideas
-workflow_name = autodoc-ticket-artifact.yml
-artifact_name_prefix = autodoc-ticket-artifact-
-trigger_source = github_action_on_ticket_event
-
-[scan]
-mode = fcron
-interval_minutes = 10
-working_directory = /home/eric/projet/git/autodoc
-python_executable = /home/eric/python/bin/python
-scan_command = tools/run_github_artifact_scan_once.py
-state_path = .var/github/artifacts/state/index.json
-inbox_dir = .var/github/artifacts/inbox
-fcron_table_path = .var/fcron/autodoc-github-artifact-scan.fcrontab
-
-[safety]
-development_repository = newicody/autodoc
-allowed_repositories = newicody/autodoc-ideas
-
-[pipeline]
-context_option_names = include_current_ticket, include_total_project, include_repository_context
-copilot_preliminary_opinion = true
-history_mode = append_only
-"""
+def _configuration():
+    return {
+        "github": {
+            "token_env": "GITHUB_TOKEN",
+            "api_url": "https://api.github.com",
+        },
+        "project": {
+            "url": "https://github.com/users/newicody/projects/2",
+            "owner": "newicody",
+            "number": 2,
+        },
+        "artifact_source": {
+            "repositories": ["newicody/autodoc-ideas"],
+            "workflow_name": "autodoc-ticket-artifact.yml",
+            "artifact_name_prefix": "autodoc-ticket-artifact-",
+            "trigger_source": "github_action_on_ticket_event",
+        },
+        "scan": {"mode": "fcron", "interval_minutes": 10},
+        "safety": {
+            "development_repository": "newicody/autodoc",
+            "allowed_repositories": ["newicody/autodoc-ideas"],
+        },
+        "pipeline": {
+            "context_option_names": [
+                "include_current_ticket",
+                "include_total_project",
+                "include_repository_context",
+            ],
+            "copilot_preliminary_opinion": True,
+            "history_mode": "append_only",
+        },
+    }
 
 
-def test_0165_loads_configobj_style_config_without_secret_literal(tmp_path: Path) -> None:
-    path = tmp_path / "github_project_push_frame.ini"
-    path.write_text(_config_text(), encoding="utf-8")
-    config = load_github_artifact_scan_config(path)
+def _paths(tmp_path):
+    return {
+        "working_directory": str(tmp_path),
+        "python_executable": "/usr/bin/python",
+        "scan_command": "tools/run_github_actions_artifact_scan_once_live_0272.py",
+        "state_path": ".var/github/artifacts/state/index.json",
+        "inbox_dir": ".var/github/artifacts/inbox",
+        "fcron_table_path": str(tmp_path / "autodoc.fcrontab"),
+    }
+
+
+def test_0165_builds_config_from_central_mappings_without_secret_literal(tmp_path) -> None:
+    config = load_github_artifact_scan_config(_configuration(), _paths(tmp_path))
     assert config.token_env == "GITHUB_TOKEN"
     assert config.external_repository == "newicody/autodoc-ideas"
     assert config.development_repository == "newicody/autodoc"
@@ -68,24 +72,22 @@ def test_0165_loads_configobj_style_config_without_secret_literal(tmp_path: Path
     assert "include_repository_context" in config.context_option_names
 
 
-def test_0165_rejects_development_repository_as_external_source(tmp_path: Path) -> None:
-    path = tmp_path / "bad.ini"
-    path.write_text(_config_text().replace("repositories = newicody/autodoc-ideas", "repositories = newicody/autodoc"), encoding="utf-8")
+def test_0165_rejects_development_repository_as_external_source(tmp_path) -> None:
+    payload = _configuration()
+    payload["artifact_source"]["repositories"] = ["newicody/autodoc"]
     with pytest.raises(ValueError, match="development_repo_ingestion"):
-        load_github_artifact_scan_config(path)
+        load_github_artifact_scan_config(payload, _paths(tmp_path))
 
 
-def test_0165_rejects_secret_keys_in_config(tmp_path: Path) -> None:
-    path = tmp_path / "bad_secret.ini"
-    path.write_text(_config_text() + "\n[bad]\nsecret = ghp_not_allowed\n", encoding="utf-8")
+def test_0165_rejects_secret_keys_in_config(tmp_path) -> None:
+    payload = _configuration()
+    payload["unexpected"] = {"secret": "ghp_not_allowed"}
     with pytest.raises(ValueError, match="secret_literal_forbidden"):
-        load_github_artifact_scan_config(path)
+        load_github_artifact_scan_config(payload, _paths(tmp_path))
 
 
-def test_0165_fcron_entry_upsert_is_idempotent_and_has_no_duplicate(tmp_path: Path) -> None:
-    path = tmp_path / "github_project_push_frame.ini"
-    path.write_text(_config_text(), encoding="utf-8")
-    config = load_github_artifact_scan_config(path)
+def test_0165_fcron_entry_upsert_is_idempotent_and_has_no_duplicate(tmp_path) -> None:
+    config = load_github_artifact_scan_config(_configuration(), _paths(tmp_path))
     entry = build_fcron_entry(config)
     marker = build_fcron_marker(config)
     first = upsert_fcron_table("MAILTO=eric\n", entry, marker)
@@ -93,8 +95,8 @@ def test_0165_fcron_entry_upsert_is_idempotent_and_has_no_duplicate(tmp_path: Pa
     assert first == second
     assert second.count(f"# BEGIN {marker}") == 1
     assert second.count(f"# END {marker}") == 1
-    assert "*/10 * * * * cd /home/eric/projet/git/autodoc" in second
-    assert "tools/run_github_artifact_scan_once.py --config" in second
+    assert "*/10 * * * * cd " + str(tmp_path) in second
+    assert "--config-root config" in second
 
 
 def test_0165_project_push_frame_from_ticket_payload_is_minimal() -> None:
