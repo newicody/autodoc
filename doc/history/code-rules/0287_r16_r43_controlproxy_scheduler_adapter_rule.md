@@ -112,3 +112,35 @@ bus fichier. Les mutations create/update/delete passent exclusivement par le
 chemin Scheduler autorisé et l'unique RouteRuntimeManager, sous le verrou de
 génération existant. Cette règle interdit de réintroduire un second
 matérialisateur ou un transport parallèle.
+
+## Transport cellulaire canonique et séparation des plans
+
+L'EventBus unique créé et possédé par Scheduler B est le transport cellulaire
+canonique des composants locaux. Les proxies s'y abonnent avec
+`subscribe_component()`, échangent des `CELL_MESSAGE` et utilisent les
+requêtes/réponses corrélées. Les données binaires locales sont associées aux
+messages par `DataHandle` et remises par les références `MemfdDataBlock`
+gérées par l'EventBus. Le bus ne décide jamais de l'admission, de la priorité ou
+de l'activation des routes.
+
+L'EventBus actuel est local au processus. Un composant exécuté dans un processus
+Linux distinct ne peut pas accéder directement aux objets Python, aux queues
+asyncio ou aux inbox du Scheduler. Pour un tel pair, le message de contrôle
+reste porté par le chemin cellulaire explicitement raccordé et le transfert des
+FD memfd peut utiliser le socket Unix `SOCK_SEQPACKET`/`SCM_RIGHTS`, après
+validation du pair, de la lease et de la génération. Les primitives seules ne
+valent pas preuve d'un endpoint installé.
+
+Le plan de contrôle des routes conserve le Scheduler B, le handler existant,
+l'adaptateur, l'unique `RouteRuntimeManager`, la table canonique des générations,
+les leases, le verrou et le cycle activation/drainage/fermeture. Ces éléments ne
+sont pas un bus de données. Le ring `mmap` encore matérialisé par le code courant
+est un couplage historique à découpler ; il ne doit pas être présenté comme le
+transport cellulaire canonique.
+
+Aucun retrait de `ring.bin`, des champs mmap de la table ou des mécanismes de
+reprise n'est permis avant d'avoir identifié tous les producteurs et
+consommateurs réels et migré leurs usages. La suppression doit préserver les
+identités de génération, leases, références vivantes et règles fail-closed des
+états ControlFS persistés. Ne pas ajouter de second bus, Scheduler, manager,
+daemon ou worker service pour cette migration.
