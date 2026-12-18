@@ -42,8 +42,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
             "republishing the Projects-owned initial Copilot advisory."
         )
     )
-    parser.add_argument("--project-config", type=Path, required=True)
-    parser.add_argument("--fetch-config", type=Path, required=True)
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--report-root", type=Path, default=_DEFAULT_REPORT_ROOT)
     parser.add_argument("--lock-path", type=Path, default=_DEFAULT_LOCK_PATH)
     parser.add_argument("--scan-tool", type=Path, default=_DEFAULT_SCAN_TOOL)
@@ -161,10 +160,6 @@ def _scan_command(args: argparse.Namespace) -> tuple[str, ...]:
     command = [
         sys.executable,
         str(_absolute(args.scan_tool)),
-        "--project-config",
-        str(args.project_config),
-        "--fetch-config",
-        str(args.fetch_config),
         "--policy-decision-id",
         f"{args.policy_decision_id}:artifact-scan",
         "--max-runs",
@@ -174,6 +169,8 @@ def _scan_command(args: argparse.Namespace) -> tuple[str, ...]:
         "--format",
         "json",
     ]
+    if args.config_root is not None:
+        command.extend(("--config-root", str(args.config_root)))
     if args.execute:
         command.append("--execute")
     return tuple(command)
@@ -264,8 +261,7 @@ def _base_payload(
         "cycle_id": cycle_id,
         "mode": "execute" if args.execute else "plan",
         "policy_decision_id": args.policy_decision_id,
-        "project_config": str(args.project_config),
-        "fetch_config": str(args.fetch_config),
+        "central_configuration": "config/config.ini",
         "reports": {
             "cycle": str(cycle_report_path),
             "artifact_scan": str(scan_report_path),
@@ -295,7 +291,7 @@ def _boundaries(*, scan_called: bool, overlap_prevented: bool) -> dict[str, Any]
 
 
 def _normalize_paths(args: argparse.Namespace) -> None:
-    for name in ("project_config", "fetch_config", "report_root", "lock_path"):
+    for name in ("report_root", "lock_path"):
         setattr(args, name, _absolute(Path(getattr(args, name))))
 
 
@@ -306,10 +302,6 @@ def _validate_args(args: argparse.Namespace) -> list[str]:
     for name in ("max_runs", "max_artifacts"):
         if int(getattr(args, name)) <= 0:
             issues.append(name.replace("_", "-") + " must be > 0")
-    if not args.project_config.is_file():
-        issues.append(f"project config not found: {args.project_config}")
-    if not args.fetch_config.is_file():
-        issues.append(f"fetch config not found: {args.fetch_config}")
     scan_tool = _absolute(args.scan_tool)
     if not scan_tool.is_file():
         issues.append(f"scan tool not found: {scan_tool}")
