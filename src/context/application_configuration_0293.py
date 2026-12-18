@@ -1,0 +1,90 @@
+"""Chargement central des quatre configurations applicatives par main()."""
+from __future__ import annotations
+
+import hashlib
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from types import MappingProxyType
+from typing import Any
+
+from context.scheduler_runtime_configuration_0287 import (
+    SchedulerRuntimeSettings,
+    load_scheduler_runtime_settings,
+)
+
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+_DEFAULT_CONFIG_ROOT = _REPOSITORY_ROOT / "config"
+
+
+class ApplicationConfigurationError(ValueError):
+    """Configuration applicative globale absente ou incohérente."""
+
+
+@dataclass(frozen=True, slots=True)
+class ApplicationConfiguration:
+    """Contexte unique chargé au point d'entrée Python puis transmis au Scheduler."""
+
+    components: Mapping[str, Any]
+    scheduler: SchedulerRuntimeSettings
+    language_models: Mapping[str, Any]
+    paths: Mapping[str, Any]
+    components_digest: str
+
+
+def _load_configobj(path: Path) -> Any:
+    try:
+        from configobj import ConfigObj
+    except ImportError as exc:
+        raise ApplicationConfigurationError(
+            "ConfigObj is required; install config/requirements-scheduler.txt"
+        ) from exc
+    try:
+        return ConfigObj(
+            str(path),
+            encoding="utf-8",
+            interpolation=False,
+            list_values=True,
+            file_error=True,
+        )
+    except OSError as exc:
+        raise ApplicationConfigurationError(
+            f"cannot read application configuration: {path}"
+        ) from exc
+
+
+def _required_section(config: Any, name: str, path: Path) -> Mapping[str, Any]:
+    value = config.get(name)
+    if not isinstance(value, Mapping) or not value:
+        raise ApplicationConfigurationError(
+            f"{path.name} requires a non-empty [{name}] section"
+        )
+    return MappingProxyType(dict(value))
+
+
+def load_application_configuration(
+    config_root: str | Path = _DEFAULT_CONFIG_ROOT,
+) -> ApplicationConfiguration:
+    """Charge les quatre fichiers globaux ; à appeler uniquement depuis main()."""
+    root = Path(config_root)
+    components_path = root / "components.ini"
+    scheduler_path = root / "scheduler.ini"
+    models_path = root / "language_models.ini"
+    paths_path = root / "paths.ini"
+
+    components_raw = components_path.read_bytes()
+    components_config = _load_configobj(components_path)
+    components = _required_section(components_config, "laboratories", components_path)
+    scheduler = load_scheduler_runtime_settings(scheduler_path)
+    models_config = _load_configobj(models_path)
+    language_models = _required_section(models_config, "models", models_path)
+    paths_config = _load_configobj(paths_path)
+    paths = _required_section(paths_config, "paths", paths_path)
+
+    return ApplicationConfiguration(
+        components=components,
+        scheduler=scheduler,
+        language_models=language_models,
+        paths=paths,
+        components_digest=hashlib.sha256(components_raw).hexdigest(),
+    )
