@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from enum import Enum
 
 from contracts.cell import CellState
+from kernel.scheduler_resource_engine import SchedulerResourceEngine
 from kernel.scheduler_task_model import SchedulerTask, SchedulerTaskState
 
 _TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\s].*$")
@@ -536,6 +537,12 @@ class SchedulerTaskAdmissionPlan:
 class SchedulerTaskAdmissionPlanner:
     """Planifie sans muter tâches, budgets, SQL, ressources ou handlers."""
 
+    def __init__(
+        self,
+        resource_engine: SchedulerResourceEngine | None = None,
+    ) -> None:
+        self._resource_engine = resource_engine or SchedulerResourceEngine()
+
     def plan(
         self,
         *,
@@ -603,7 +610,19 @@ class SchedulerTaskAdmissionPlanner:
                     )
                 )
                 continue
-            if not _resources_available(candidate.resource_profile, available):
+            current_inventory = tuple(
+                SchedulerResourceInventoryItem(
+                    resource_ref=resource_ref,
+                    capacity=remaining,
+                    reserved=0,
+                )
+                for resource_ref, remaining in sorted(available.items())
+            )
+            resource_assessment = self._resource_engine.assess(
+                candidate.resource_profile,
+                current_inventory,
+            )
+            if not resource_assessment.ready:
                 decisions.append(
                     _decision(
                         candidate,
