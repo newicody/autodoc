@@ -2,9 +2,8 @@ from pathlib import Path
 
 
 def test_manual_runtime_binding_preserves_architecture_boundaries() -> None:
-    config = Path("config/love_installed_runtime.example.ini").read_text(
-        encoding="utf-8"
-    )
+    config = Path("config/config.ini").read_text(encoding="utf-8")
+    paths = Path("config/paths.ini").read_text(encoding="utf-8")
     provider = Path(
         "src/context/love_manual_installed_runtime_provider_0287.py"
     ).read_text(encoding="utf-8")
@@ -21,10 +20,12 @@ def test_manual_runtime_binding_preserves_architecture_boundaries() -> None:
         "collection = autodoc_context_current",
         "dimension = 384",
         "distance = Cosine",
-        "model_dir = /home/eric/model/openvino/multilingual-e5-small",
-        "password_env = AUTODOC_POSTGRES_PASSWORD",
+        "password = ",
+
     ):
         assert marker in config
+    assert "openvino_model_dir = /home/eric/model/openvino/multilingual-e5-small" in paths
+    assert "password_env = AUTODOC_POSTGRES_PASSWORD" not in config
     assert "from kernel.scheduler import Scheduler" not in provider
     assert "Scheduler(" not in provider
     assert "INSERT " not in readiness

@@ -450,7 +450,9 @@ def test_tool_reuses_existing_adapters_and_creates_no_runtime_infrastructure() -
     assert "artifact_loader._load_ready_run_contents(" in source
     assert "lease.ports.projection_port" in source
     assert '"policy_decision_id": _policy_decision_id(' in source
-    assert "AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG" in source
+    assert "AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG" not in source
+    assert "settings=settings" in source
+    assert "application_configuration.runtime_factory_settings" in source
     assert "project_target_tool.resolve_project_target_report(" in source
     assert "project_target_resolved_read_only" in source
 
