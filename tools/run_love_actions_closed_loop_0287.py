@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import configparser
 import hashlib
 import importlib
 import json
@@ -330,6 +329,7 @@ def execute_love_actions_closed_loop_preview(
     actions_adapter: GitHubCliActionsRunAdapter,
     publication_adapter: GitHubCliFinalDeliverablePublicationAdapter,
     runtime_factory: ImportedActionsRuntimeFactory,
+    runtime_factory_settings: object,
 ) -> Mapping[str, Any]:
     """Import, execute locally, preview remotely and atomically persist JSON."""
 
@@ -462,6 +462,7 @@ def execute_love_actions_closed_loop_preview(
                 "policy_decision_id": command.policy_decision_id,
             },
             created_at=created_at,
+            settings=runtime_factory_settings,
         )
     )
     runtime = runtime_lease.ports
@@ -754,114 +755,48 @@ def _mapping(value: object, name: str) -> Mapping[str, Any]:
     return value
 
 
-def _read_ini(path: Path, *, required: bool) -> configparser.ConfigParser:
-    parser = configparser.ConfigParser(interpolation=None)
-    if not path.is_file():
-        if required:
-            raise LoveActionsClosedLoopPreviewError(
-                f"configuration file not found: {path}"
-            )
-        return parser
-    try:
-        with path.open("r", encoding="utf-8") as handle:
-            parser.read_file(handle)
-    except (OSError, configparser.Error) as exc:
-        raise LoveActionsClosedLoopPreviewError(
-            f"cannot read configuration file {path}: {exc}"
-        ) from exc
-    return parser
+def _resolve_local_settings(
+    args: argparse.Namespace,
+    application_configuration: object,
+) -> LoveClosedLoopLocalSettings:
+    config = getattr(application_configuration, "config", {})
+    project_group = config.get("github_project_v2_query_only", {}) if isinstance(config, Mapping) else {}
+    project = project_group.get("project", {}) if isinstance(project_group, Mapping) else {}
+    closed_loop = config.get("love_actions_closed_loop", {}) if isinstance(config, Mapping) else {}
+    local_project = closed_loop.get("project", {}) if isinstance(closed_loop, Mapping) else {}
+    local_runtime = closed_loop.get("runtime", {}) if isinstance(closed_loop, Mapping) else {}
+    local_github = closed_loop.get("github", {}) if isinstance(closed_loop, Mapping) else {}
+    project_github = project_group.get("github", {}) if isinstance(project_group, Mapping) else {}
 
-
-def _config_value(
-    parser: configparser.ConfigParser,
-    section: str,
-    option: str,
-) -> str:
-    if not parser.has_option(section, option):
-        return ""
-    return parser.get(section, option).strip()
-
-
-def _positive_int(value: str, name: str) -> int:
-    try:
-        parsed = int(value)
-    except (TypeError, ValueError) as exc:
-        raise LoveActionsClosedLoopPreviewError(
-            f"{name} must be a positive integer"
-        ) from exc
-    if parsed <= 0:
-        raise LoveActionsClosedLoopPreviewError(
-            f"{name} must be a positive integer"
-        )
-    return parsed
-
-
-def _resolve_local_settings(args: argparse.Namespace) -> LoveClosedLoopLocalSettings:
-    configured_path = str(args.config or os.environ.get(
-        "AUTODOC_LOVE_CLOSED_LOOP_CONFIG", ""
-    )).strip()
-    local_path = (
-        Path(configured_path)
-        if configured_path
-        else _ROOT / ".var/config/love_actions_closed_loop.ini"
-    )
-    local = _read_ini(local_path, required=bool(configured_path))
-
-    configured_project_path = str(args.project_config or os.environ.get(
-        "AUTODOC_GITHUB_PROJECT_CONFIG", ""
-    )).strip()
-    project_path = (
-        Path(configured_project_path)
-        if configured_project_path
-        else _ROOT / ".var/config/github_project_v2_query_only.ini"
-    )
-    project = _read_ini(
-        project_path,
-        required=bool(configured_project_path),
-    )
-
-    project_owner = (
-        str(args.project_owner or "").strip()
-        or _config_value(local, "project", "owner")
-        or _config_value(project, "project", "owner")
-    )
-    project_number_text = (
-        str(args.project_number or "").strip()
-        or _config_value(local, "project", "number")
-        or _config_value(project, "project", "number")
-    )
+    project_owner = str(args.project_owner or "").strip() or str(project.get("owner", "")).strip()
+    project_number_text = str(args.project_number or "").strip() or str(project.get("number", "")).strip()
     if not project_number_text:
         raise LoveActionsClosedLoopPreviewError(
-            "ProjectV2 number is not configured; keep "
-            ".var/config/github_project_v2_query_only.ini or pass "
-            "--project-number"
+            "ProjectV2 number is missing from [github_project_v2_query_only] [project] in config/config.ini"
         )
     project_field_name = (
         str(args.project_field_name or "").strip()
-        or _config_value(local, "project", "field_name")
+        or str(local_project.get("field_name", "")).strip()
         or "Statut révision"
     )
     project_status_value = (
         str(args.project_status_value or "").strip()
-        or _config_value(local, "project", "status_value")
+        or str(local_project.get("status_value", "")).strip()
         or "Terminé"
     )
     runtime_factory_ref = (
         str(args.runtime_factory or "").strip()
-        or os.environ.get("AUTODOC_LOVE_RUNTIME_FACTORY", "").strip()
-        or _config_value(local, "runtime", "factory")
+        or str(local_runtime.get("factory", "")).strip()
     )
     token_env = (
         str(args.token_env or "").strip()
-        or _config_value(local, "github", "token_env")
-        or _config_value(project, "github", "token_env")
-        or "AUTODOC_PROJECT_TOKEN"
+        or str(local_github.get("token_env", "")).strip()
+        or str(project_github.get("token_env", "")).strip()
+        or "GITHUB_TOKEN"
     )
     return LoveClosedLoopLocalSettings(
         project_owner=project_owner,
-        project_number=_positive_int(
-            project_number_text, "ProjectV2 number"
-        ),
+        project_number=_positive_int(project_number_text, "ProjectV2 number"),
         project_field_name=project_field_name,
         project_status_value=project_status_value,
         runtime_factory_ref=runtime_factory_ref,
@@ -869,12 +804,11 @@ def _resolve_local_settings(args: argparse.Namespace) -> LoveClosedLoopLocalSett
     )
 
 
+
 def _parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--repository", required=True)
-    parser.add_argument("--config")
-    parser.add_argument("--project-config")
     parser.add_argument("--project-owner")
     parser.add_argument("--project-number", type=int)
     parser.add_argument("--project-item-id", default="")
@@ -890,7 +824,7 @@ def _parse_args(argv: Sequence[str]) -> argparse.Namespace:
     )
     parser.add_argument("--output")
     parser.add_argument("--gh-command", default="gh")
-    parser.add_argument("--token-env")
+    parser.add_argument("--token-env", default="")
     parser.add_argument("--context-generation", type=int, default=1)
     parser.add_argument(
         "--candidate-decision",
@@ -915,7 +849,10 @@ def _parse_args(argv: Sequence[str]) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parse_args(sys.argv[1:] if argv is None else argv)
     try:
-        settings = _resolve_local_settings(args)
+        from context.application_configuration_0293 import load_application_configuration
+
+        application_configuration = load_application_configuration()
+        settings = _resolve_local_settings(args, application_configuration)
         run_id = str(args.run_id).strip()
         repository = str(args.repository).strip()
         slug = repository.replace("/", "-")
@@ -965,6 +902,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             actions_adapter=actions_adapter,
             publication_adapter=publication_adapter,
             runtime_factory=runtime_factory,
+            runtime_factory_settings=application_configuration.runtime_factory_settings,
         )
     except (
         LoveActionsClosedLoopPreviewError,
