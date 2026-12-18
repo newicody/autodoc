@@ -358,6 +358,7 @@ def _load_settings(
     loaded = load_github_artifact_server_fetch_config(
         section,
         path_section,
+        config_path=application_configuration.config_root / "config.ini",
     )
     validation = validate_github_artifact_server_fetch_config(loaded)
     if not validation["allowed"]:

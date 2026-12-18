@@ -60,10 +60,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     project = load_github_artifact_scan_config(
         application_configuration.config["github_project_push_frame"],
         application_configuration.paths["github_project_push_frame"],
+        config_path=application_configuration.config_root / "config.ini",
     )
     fetch = load_github_artifact_server_fetch_config(
         application_configuration.config["github_artifact_server_fetch"],
         application_configuration.paths["github_artifact_server_fetch"],
+        config_path=application_configuration.config_root / "config.ini",
     )
     project_payload = project.to_json_dict()
     fetch_payload = fetch.to_json_dict()
