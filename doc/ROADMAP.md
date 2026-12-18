@@ -3832,6 +3832,14 @@ readback GitHub est donc **partiellement satisfait**, pas clôturé globalement.
    Le backoff initial suit 2, 4, 8, 16 secondes puis croît jusqu'au plafond
    configuré ; `max_attempts` reste celui de chaque budget durable de tâche.
 
+   **Remontée d'informations déjà disponible :** le sink d'observation du
+   runtime tamponne les notices de cycle de vie des handlers, publie les
+   `CELL_MESSAGE` d'observation sur l'EventBus existant et projette les
+   observations temporelles dans PostgreSQL après le commit métier. Cette voie
+   reste observation-only ; elle ne décide ni l'admission ni la reprise. La
+   prochaine intégration doit la conserver et y raccorder les issues du cycle
+   sans créer un second canal.
+
    **Reste à raccorder :** la fabrique installée doit consommer ces politiques,
    construire le lecteur concret d'admission READY et composer les providers
    métier déjà existants avec le runner transactionnel dans le runtime possédé
