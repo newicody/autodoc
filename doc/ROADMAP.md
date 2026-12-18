@@ -3739,6 +3739,62 @@ la composition Scheduler/OpenRC et la rotation complète.
    readbacks GitHub réels de `server_context` et `copilot_orientation`
    restent également des preuves opérationnelles requises.
 
+### État actualisé du point 5 — 18 décembre 2026
+
+Le raccord ControlProxy décrit dans les audits historiques ci-dessus a depuis
+été réalisé dans le code courant. Le chemin de production est désormais :
+
+`SCHEDULER_ROUTE_REQUEST` → `ControlProxySchedulerRouteRequestHandler` →
+`runtime.controlproxy_scheduler_adapter` → `RouteRuntimeManager` →
+table canonique de générations et leases propres à chaque génération.
+
+L'adaptateur courant ne passe plus par `scheduler_route_adapter`,
+`prepare_route_for_scheduler()` ni `tick_controlproxy()`. Le pump historique
+reste disponible pour compatibilité et diagnostics historiques ; il n'est pas
+le chemin d'exécution du Scheduler B. Les mises à jour de capacité passent par
+une candidate et une rotation de génération, jamais par un redimensionnement
+du ring actif. Les suppressions et la fermeture suivent le drainage, les
+références consommateurs et le lease de la génération concernée.
+
+La tranche ControlProxy validée couvre maintenant les rotations successives,
+les replays concurrents, les leases par génération, la libération du dernier
+consommateur, la preuve Linux de fin de vie des consommateurs, le remplacement
+contrôlé après perte du tmpfs, la reprise des écritures ControlFS interrompues
+et le refus fermé lorsqu'un ring commis manque. Le commit
+`5c6db837` a été validé localement le 18 décembre : `git diff --check`
+propre, Ruff propre et 164 tests ciblés réussis. Cette validation ne vaut pas
+preuve de déploiement OpenRC ni de réception SCM_RIGHTS dans un worker réel.
+
+**État restant pour le point 5 :**
+
+1. **Admission READY et fabrique installée.** Le Scheduler B doit construire
+   le candidat et le plan depuis les entrées SQL et les providers métier
+   réellement installés, puis exécuter les handlers admis. La photographie SQL
+   seule ne vaut pas admission.
+2. **Preuve durable de fermeture provider.** Relier l'identité de session
+   OpenRC et le groupe LocalProcess aux tentatives SQL, produire un reçu
+   vérifiable après crash et définir séparément la preuve du provider
+   `remote_service` réellement utilisé.
+3. **Récupération transactionnelle RUNNING.** Réconcilier chaque tentative
+   avec la preuve de disparition de son provider, puis décider sous l'autorité
+   du Scheduler de la clôture, de la reprise ou de l'annulation, sans double
+   exécution ni libération prématurée des réservations.
+4. **Transport interprocessus de route.** Raccorder le wrapper
+   `recv_route_memfd_fds()` et l'acquisition/libération de la référence de
+   génération à un endpoint/worker déjà prévu par la composition, si un
+   transfert interprocessus est effectivement utilisé. Les primitives
+   `SCM_RIGHTS/SO_PEERCRED` et leurs tests ne prouvent pas à elles seules ce
+   parcours installé.
+5. **Validation installée.** Déployer et vérifier sur `bareaux` le processus
+   Scheduler OpenRC, son placement cgroups v2, un enfant LocalProcess, son
+   arrêt et la preuve `populated=0`. Exécuter également les readbacks GitHub
+   réels requis par le parcours.
+
+Aucun de ces reliquats ne justifie un nouveau Scheduler, bus, worker manager,
+registre, queue ou cgroup par tentative. Le travail doit réutiliser les
+autorités SQL, OpenRC, LocalProcess, Scheduler B et le RouteRuntimeManager
+existants. Le point 5 reste **ouvert** jusqu'à validation de tous ces critères.
+
 ### Conditions de clôture du point 5
 
 Le point 5 ne sera déclaré terminé qu'après : (a) une fabrique installée non
