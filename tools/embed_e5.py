@@ -15,7 +15,7 @@ for _path in (str(SRC), str(ROOT)):
         sys.path.insert(0, str(_path))
 
 from context.application_configuration_0293 import load_application_configuration
-from inference.e5_cli import main as _e5_main  # noqa: E402
+from inference.e5_cli import main as _e5_main
 
 
 def main(argv: Sequence[str] | None = None) -> int:
