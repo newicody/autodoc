@@ -1,6 +1,7 @@
 import json
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = (
@@ -27,7 +28,6 @@ def test_0275_r8_dispatch_tool_executes_once_and_persists_state(
     monkeypatch,
 ) -> None:
     module = _load(TOOL, "dispatch_tool_0275_r8")
-    config = tmp_path / "config.ini"
     changes = tmp_path / "changes"
     state = tmp_path / "state.json"
     report = tmp_path / "report.json"
@@ -68,26 +68,35 @@ def test_0275_r8_dispatch_tool_executes_once_and_persists_state(
         ),
         encoding="utf-8",
     )
-    config.write_text(
-        "\n".join(
-            (
-                "[workflow_dispatch]",
-                "repository = newicody/projects",
-                "workflow_name = autodoc-controlled-research.yml",
-                "ref = master",
-                "token_env = TEST_GITHUB_TOKEN",
-                "api_url = https://api.github.invalid",
-                "target_status = En cours",
-                f"change_set_dir = {changes}",
-                f"state_path = {state}",
-                f"report_path = {report}",
-                "max_dispatches = 10",
-                "allow_workflow_dispatch = true",
-                "allow_remote_mutation = true",
-                "",
-            )
-        ),
-        encoding="utf-8",
+    application_configuration = SimpleNamespace(
+        config={
+            "github_projects_workflow_dispatch": {
+                "workflow_dispatch": {
+                    "repository": "newicody/projects",
+                    "workflow_name": "autodoc-controlled-research.yml",
+                    "ref": "master",
+                    "token_env": "TEST_GITHUB_TOKEN",
+                    "api_url": "https://api.github.invalid",
+                    "target_status": "En cours",
+                    "max_dispatches": 10,
+                    "allow_workflow_dispatch": True,
+                    "allow_remote_mutation": True,
+                }
+            }
+        },
+        paths={
+            "repository_root": str(tmp_path),
+            "github_projects_workflow_dispatch": {
+                "change_set_dir": str(changes),
+                "state_path": str(state),
+                "report_path": str(report),
+            },
+        },
+    )
+    monkeypatch.setattr(
+        module,
+        "load_application_configuration",
+        lambda _config_root: application_configuration,
     )
 
     calls = []
@@ -100,8 +109,8 @@ def test_0275_r8_dispatch_tool_executes_once_and_persists_state(
 
     rc = module.main(
         (
-            "--config",
-            str(config),
+            "--config-root",
+            str(tmp_path / "config"),
             "--execute",
             "--policy-decision-id",
             "policy:test",
@@ -116,8 +125,8 @@ def test_0275_r8_dispatch_tool_executes_once_and_persists_state(
 
     rc = module.main(
         (
-            "--config",
-            str(config),
+            "--config-root",
+            str(tmp_path / "config"),
             "--execute",
             "--policy-decision-id",
             "policy:test-repeat",
