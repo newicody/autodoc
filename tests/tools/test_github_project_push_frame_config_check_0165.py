@@ -36,7 +36,7 @@ def _config_root(tmp_path: Path) -> Path:
         str(tmp_path / "autodoc.fcrontab"),
     )
     text = text.replace(
-        "config_check_output_dir = .var/smoke/artifacts/0165",
+        ".var/smoke/artifacts/0165",
         str(tmp_path / "central-output"),
     )
     paths.write_text(text, encoding="utf-8")
