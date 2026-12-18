@@ -14,7 +14,7 @@ from .e5_pipeline import (
     MultilingualE5SmallPipelineConfig,
     build_multilingual_e5_small_pipeline,
 )
-from .e5_profile import MULTILINGUAL_E5_SMALL_ENV, MultilingualE5SmallLocalConfig
+from .e5_profile import MultilingualE5SmallLocalConfig
 from .e5_ranker import E5LocalRanker, E5RankedResults
 from .e5_text import ensure_e5_text
 
@@ -52,6 +52,10 @@ class E5RankPolicy:
 
     def to_pipeline_config(self) -> MultilingualE5SmallPipelineConfig:
         """Construit la configuration déclarative du runtime E5."""
+        if not self.model_dir or not self.model_dir.strip():
+            raise ValueError(
+                "--model-dir is required; supply it from paths.ini or an explicit operator path"
+            )
         return MultilingualE5SmallPipelineConfig(
             local=MultilingualE5SmallLocalConfig(
                 model_dir=self.model_dir,
@@ -232,10 +236,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--model-dir",
         default=None,
-        help=(
-            "Dossier du modèle OpenVINO exporté. Par défaut: variable "
-            f"{MULTILINGUAL_E5_SMALL_ENV} ou chemin local configuré."
-        ),
+        help="Dossier du modèle OpenVINO, fourni par paths.ini ou explicitement.",
     )
     parser.add_argument("--device", default="CPU", help="Device OpenVINO, par exemple CPU ou GPU.")
     parser.add_argument("--max-length", type=int, default=128, help="Longueur maximale de tokenization.")
