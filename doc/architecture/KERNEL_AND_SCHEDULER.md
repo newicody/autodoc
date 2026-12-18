@@ -31,6 +31,17 @@ mécanismes externes, mais ne constituent pas le catalogue normal des chemins.
 Les fichiers ne contiennent aucune valeur secrète ; les valeurs concrètes et
 leurs valeurs par défaut doivent être validées avant activation.
 
+**Première tranche en place :** `config/scheduler.ini` fournit les paramètres
+initiaux du Scheduler B, du backoff exponentiel et de l'équité. Le lanceur
+OpenRC le charge avec ConfigObj et transmet l'objet immuable
+`scheduler_settings` à la fabrique runtime installée ; cette fabrique doit
+accepter explicitement ce paramètre et l'appliquer au cycle qu'elle compose.
+Le moteur initial `SchedulerResourceEngine` vérifie les profils déclarés face
+à l'inventaire disponible, sans score de réussite prédictif. Le score pondéré
+par ressources sera une deuxième étape. La limite de tentatives reste portée
+par le budget durable de chaque tâche ; le backoff configuré ne la remplace
+pas. ConfigObj est déclaré dans `config/requirements-scheduler.txt`.
+
 
 Le package `src/kernel/` contient le Scheduler, Dispatcher, EventBus, PriorityQueue et Registry. Le Scheduler coordonne la boucle, la politique d'admission, la file, le dispatch et le ContextEngine. Les contrats d'événement, Scheduler, politique et télémétrie sont dans `src/contracts/`.
 
