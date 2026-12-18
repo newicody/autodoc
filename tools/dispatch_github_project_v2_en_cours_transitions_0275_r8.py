@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import configparser
 import json
 import os
 import sys
@@ -19,6 +18,7 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
+from context.application_configuration_0293 import load_application_configuration
 from context.github_project_v2_en_cours_dispatch_0275_r8 import (
     GitHubProjectV2EnCoursDispatchCommand,
     GitHubProjectV2EnCoursDispatchConfig,
@@ -27,7 +27,6 @@ from context.github_project_v2_en_cours_dispatch_0275_r8 import (
     empty_dispatch_state,
 )
 
-_DEFAULT_CONFIG = Path("config/github_project_v2_query_only.example.ini")
 
 
 class GitHubWorkflowDispatchError(RuntimeError):
@@ -41,7 +40,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
             "dispatch the controlled projects workflow."
         )
     )
-    parser.add_argument("--config", type=Path, default=_DEFAULT_CONFIG)
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--change-set", type=Path, default=None)
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--policy-decision-id", default="")
@@ -51,7 +50,8 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
-    loaded = _load_config(args.config)
+    application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
+    loaded = _load_config(application_configuration)
     change_set_path = args.change_set or _latest_change_set(loaded["change_set_dir"])
     change_set = _read_json(change_set_path)
     state_path = loaded["state_path"]
@@ -147,49 +147,35 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0 if valid else 2
 
 
-def _load_config(path: Path) -> dict[str, Any]:
-    parser = configparser.ConfigParser(interpolation=None)
-    if not parser.read(path, encoding="utf-8"):
-        raise ValueError(f"config not found: {path}")
-    section = parser["workflow_dispatch"]
+def _load_config(application_configuration: object) -> dict[str, Any]:
+    configuration = getattr(application_configuration, "config", {})
+    paths = getattr(application_configuration, "paths", {})
+    root = configuration["github_projects_workflow_dispatch"]
+    section = root["workflow_dispatch"]
+    path_section = paths["github_projects_workflow_dispatch"]
     config = GitHubProjectV2EnCoursDispatchConfig(
-        repository=section.get("repository", "").strip(),
-        workflow_name=section.get("workflow_name", "").strip(),
-        ref=section.get("ref", "").strip(),
-        target_status=section.get("target_status", "En cours").strip(),
-        max_dispatches=section.getint("max_dispatches", fallback=10),
-        allow_workflow_dispatch=section.getboolean(
-            "allow_workflow_dispatch",
-            fallback=False,
-        ),
-        allow_remote_mutation=section.getboolean(
-            "allow_remote_mutation",
-            fallback=False,
-        ),
+        repository=str(section.get("repository", "")).strip(),
+        workflow_name=str(section.get("workflow_name", "")).strip(),
+        ref=str(section.get("ref", "")).strip(),
+        target_status=str(section.get("target_status", "En cours")).strip(),
+        max_dispatches=int(section.get("max_dispatches", 10)),
+        allow_workflow_dispatch=_bool_value(section.get("allow_workflow_dispatch", False)),
+        allow_remote_mutation=_bool_value(section.get("allow_remote_mutation", False)),
     )
     return {
         "config": config,
-        "token_env": section.get("token_env", "GITHUB_TOKEN").strip(),
-        "api_url": section.get("api_url", "https://api.github.com").strip(),
-        "change_set_dir": Path(
-            section.get(
-                "change_set_dir",
-                ".var/github/project_v2/changes",
-            ).strip()
-        ),
-        "state_path": Path(
-            section.get(
-                "state_path",
-                ".var/github/project_v2/state/en_cours_dispatch_0275_r8.json",
-            ).strip()
-        ),
-        "report_path": Path(
-            section.get(
-                "report_path",
-                ".var/reports/github_project_v2_en_cours_dispatch_0275_r8.json",
-            ).strip()
-        ),
+        "token_env": str(section.get("token_env", "GITHUB_TOKEN")).strip(),
+        "api_url": str(section.get("api_url", "https://api.github.com")).strip(),
+        "change_set_dir": Path(str(path_section.get("change_set_dir", ".var/github/project_v2/changes"))),
+        "state_path": Path(str(path_section.get("state_path", ".var/github/project_v2/state/en_cours_dispatch_0275_r8.json"))),
+        "report_path": Path(str(path_section.get("report_path", ".var/reports/github_project_v2_en_cours_dispatch_0275_r8.json"))),
     }
+
+
+def _bool_value(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().casefold() in {"1", "true", "yes", "on"}
 
 
 def _latest_change_set(directory: Path) -> Path:
