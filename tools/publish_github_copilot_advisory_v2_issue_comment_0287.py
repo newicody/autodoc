@@ -17,6 +17,7 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
+from context.application_configuration_0293 import load_application_configuration
 from context.github_copilot_advisory_v2_issue_publication_0287 import (
     CopilotAdvisoryV2IssuePublicationCommand,
     parse_issue_comment_snapshots,
@@ -26,6 +27,7 @@ from context.github_copilot_advisory_v2_issue_publication_0287 import (
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--repository", required=True)
     parser.add_argument("--issue-number", type=int, required=True)
     parser.add_argument("--preview", type=Path, required=True)
@@ -40,6 +42,12 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root
+        else load_application_configuration()
+    )
+    policy = application_configuration.config["github_actions_artifact_copilot_cycle"].get("safety", {})
     preview = _read_mapping(args.preview)
     comments = _fetch_comments(args.gh_command, args.repository, args.issue_number)
     plan = plan_copilot_advisory_v2_issue_publication(
@@ -68,12 +76,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not args.execute:
         _emit(report, args.format)
         return 0
-    if not _enabled("AUTODOC_REMOTE_MUTATION_ALLOWED"):
-        report["execution_error"] = "AUTODOC_REMOTE_MUTATION_ALLOWED is not enabled"
+    if not _config_bool(policy.get("allow_remote_mutation", False)):
+        report["execution_error"] = "allow_remote_mutation is disabled in config/config.ini"
         _emit(report, args.format)
         return 3
-    if not _enabled("AUTODOC_ISSUE_PUBLICATION_ALLOWED"):
-        report["execution_error"] = "AUTODOC_ISSUE_PUBLICATION_ALLOWED is not enabled"
+    if not _config_bool(policy.get("allow_issue_publication", False)):
+        report["execution_error"] = "allow_issue_publication is disabled in config/config.ini"
         _emit(report, args.format)
         return 3
     if args.confirm_plan_digest != plan.plan_digest:
@@ -160,8 +168,10 @@ def _read_mapping(path: Path) -> dict[str, Any]:
     return dict(payload)
 
 
-def _enabled(name: str) -> bool:
-    return os.environ.get(name, "").strip().lower() in {"1", "true", "yes", "on"}
+def _config_bool(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().casefold() in {"1", "true", "yes", "on"}
 
 
 def _emit(report: Mapping[str, Any], output_format: str) -> None:

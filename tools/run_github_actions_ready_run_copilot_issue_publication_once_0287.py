@@ -319,6 +319,8 @@ def _publisher_command(
         "--format",
         "json",
     ]
+    if args.config_root is not None:
+        command.extend(("--config-root", str(args.config_root)))
     if execute:
         command.extend(("--execute", "--confirm-plan-digest", plan_digest))
     return tuple(command)
