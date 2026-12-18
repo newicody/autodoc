@@ -4043,3 +4043,25 @@ sont résolus depuis `repository_root`.
 Le point d'entrée de synchronisation 0167 résout aussi le `dataset_root`
 relatif depuis `repository_root` avant de construire le contrat de dataset ;
 son résultat ne dépend donc plus du répertoire courant du processus.
+
+
+### Configuration PostgreSQL, Git Exchange et bootstrap OpenRC — 18 décembre 2026
+
+Le runtime courant ne charge plus de fichier distinct
+`love_installed_runtime.ini`. Les paramètres PostgreSQL et Git Exchange sont
+déclarés dans `config/config.ini`; les chemins des modèles, journaux et
+répertoires restent dans `config/paths.ini`. La section d'installation doit
+décrire cette configuration centrale et ne plus demander de créer ou protéger
+un ancien fichier privé.
+
+Le fichier `contrib/openrc/conf.d/autodoc` reste limité au bootstrap système
+nécessaire avant le démarrage Python : identité du service, checkout,
+interpréteur, répertoire PID/runtime, service PostgreSQL et cgroup. Les chemins
+Cell Lens ne sont plus des paramètres OpenRC : ils sont chargés depuis
+`paths.ini`. Les identifiants Git Exchange ProjectV2 sont lus par Python dans
+`config.ini`, non exportés par OpenRC.
+
+Le mot de passe PostgreSQL livré dans le dépôt est vide. Le code courant ne
+déclare pas encore de mécanisme de résolution d'un secret PostgreSQL externe ;
+ce raccord reste à traiter avant de prétendre à un déploiement authentifié
+avec un mot de passe non vide.

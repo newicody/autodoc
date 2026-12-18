@@ -1,4 +1,5 @@
-# OpenRC configuration for /etc/init.d/autodoc.
+# OpenRC service/bootstrap settings for /etc/init.d/autodoc.
+# Application runtime paths are read by Python from config/paths.ini.
 # This file is sourced by the root-owned OpenRC service script.
 # The daemon itself is dropped to AUTODOC_USER/AUTODOC_GROUP.
 
@@ -14,10 +15,6 @@ AUTODOC_POSTGRESQL_SERVICE="postgresql-18"
 # gh CLI uses this directory when the service runs as eric.
 # Configure authentication interactively as eric with: gh auth login
 AUTODOC_GH_CONFIG_DIR="/home/eric/.config/gh"
-
-# Optional explicit Cell Lens journal paths; defaults are below AUTODOC_ROOT.
-# AUTODOC_CELL_LENS_JOURNAL_PATH="/home/eric/projet/git/autodoc/.var/state/cell-lens/cells.jsonl"
-# AUTODOC_CELL_LENS_TRANSPORT_JOURNAL_PATH="/home/eric/projet/git/autodoc/.var/state/cell-lens/cell-transport.jsonl"
 
 # Dedicated cgroup v2 sibling of OpenRC's own openrc.autodoc group.
 # The root-owned init script prepares it and places the Scheduler before

@@ -1502,3 +1502,11 @@ puis transmet le contexte applicatif aux fabriques et composants.
 - `src/main.py` délègue au runner canonique `tools/run_autonomous_scheduler_openrc_0289.py`. Il ne doit pas construire un Scheduler historique, un EventBus parallèle ou un second cycle OpenRC.
 - Le journal des cellules et le journal de transport Cell Lens sont deux chemins opérationnels explicites de `config/paths.ini`. Le pont EventBus ne dérive ni ne crée implicitement le chemin du second journal.
 - Un chemin Cell Lens ne transite pas par une variable d'environnement ; les paramètres de visualisation reçoivent le chemin du journal à ouvrir par leur argument CLI.
+
+
+### Addendum — frontière entre chemins applicatifs et bootstrap OpenRC
+
+- Les chemins applicatifs (données, modèles, journaux Cell Lens, rapports, états, outils enfants et sorties) sont déclarés dans `config/paths.ini` et consommés par Python depuis `ApplicationConfiguration`.
+- OpenRC ne charge aucun INI. Son fichier `conf.d` peut uniquement porter les paramètres système nécessaires avant le démarrage de Python : utilisateur/groupe, HOME, racine du checkout et interpréteur permettant d'exécuter le point d'entrée, répertoire PID/runtime, service PostgreSQL à vérifier et paramètres cgroup nécessaires au placement du processus.
+- Ces valeurs de bootstrap ne remplacent pas `paths.ini` et ne doivent pas être recopiées dans le contexte métier. Les chemins applicatifs optionnels (dont les journaux Cell Lens) ne doivent pas être exposés par des variables AUTODOC supplémentaires.
+- La configuration PostgreSQL et les paramètres Git Exchange appartiennent aux sections correspondantes de `config/config.ini`. Aucun fichier privé `love_installed_runtime.ini` n'est chargé par le runtime central actuel.
