@@ -32,14 +32,18 @@ def test_dataset_root_from_paths_ini_is_authoritative(tmp_path: Path) -> None:
         "state_file": "index/fetch_state.json",
     }
 
-    result = load_github_artifact_server_fetch_config(configuration, paths)
+    result = load_github_artifact_server_fetch_config(
+        configuration,
+        paths,
+        config_path=tmp_path / "config.ini",
+    )
 
     assert result.dataset.root == configured_root
     assert result.dataset.state_path == configured_root / "index/fetch_state.json"
 
 def test_missing_dataset_paths_are_rejected() -> None:
     try:
-        load_github_artifact_server_fetch_config({}, {})
+        load_github_artifact_server_fetch_config({}, {}, config_path=Path("config/config.ini"))
     except ValueError as exc:
         assert "dataset_root" in str(exc)
     else:

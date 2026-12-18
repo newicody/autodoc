@@ -65,7 +65,7 @@ def load_github_artifact_server_fetch_config(
     configuration: Mapping[str, Any],
     paths: Mapping[str, Any],
     *,
-    config_path: Path = Path("config/config.ini"),
+    config_path: Path,
 ) -> GitHubArtifactServerFetchConfig:
     """Build dataset fetch settings from the central config and paths sections."""
 

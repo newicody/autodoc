@@ -59,7 +59,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
     config_section = application_configuration.config["github_artifact_server_fetch"]
     paths_section = application_configuration.paths["github_artifact_server_fetch"]
-    config = load_github_artifact_server_fetch_config(config_section, paths_section)
+    config = load_github_artifact_server_fetch_config(
+        config_section,
+        paths_section,
+        config_path=application_configuration.config_root / "config.ini",
+    )
     repository = args.repository or config.external_repository
     if repository not in config.allowed_repositories:
         raise SystemExit(f"repository not allowed: {repository}")
@@ -183,36 +187,6 @@ def sync_artifact_directory(
     _write_jsonl(queue_path, [record.to_json_dict() for record in queue_records])
     _write_json(dataset.state_path, {"last_sync": report.to_json_dict()})
     return report
-
-
-
-def _layout_from_config(config: object) -> ServerDatasetLayout:
-    dataset = getattr(config, "dataset", None)
-    if dataset is None:
-        dataset = getattr(config, "dataset_layout", None)
-
-    def value(*names: str, default: str) -> str:
-        for name in names:
-            if dataset is not None and hasattr(dataset, name):
-                candidate = getattr(dataset, name)
-                if candidate:
-                    return str(candidate)
-            if hasattr(config, name):
-                candidate = getattr(config, name)
-                if candidate:
-                    return str(candidate)
-        return default
-
-    root = value("root", "dataset_root", default=".var/server_datasets/github_artifacts")
-    return ServerDatasetLayout(
-        root=Path(root),
-        raw_dir=value("raw_dir", default="raw"),
-        index_dir=value("index_dir", default="index"),
-        history_dir=value("history_dir", default="history"),
-        conversion_queue_dir=value("conversion_queue_dir", default="conversion_queue"),
-        converted_dir=value("converted_dir", default="converted"),
-        vispy_events_dir=value("vispy_events_dir", default="vispy_events"),
-    )
 
 
 
