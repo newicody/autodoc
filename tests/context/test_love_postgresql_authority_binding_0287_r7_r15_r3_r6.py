@@ -79,7 +79,11 @@ class _Connector:
         return self.connection
 
 
-def _settings(*, schema_name: str = "autodoc") -> ManualInstalledRuntimeSettings:
+def _settings(
+    *,
+    schema_name: str = "autodoc",
+    password: str = "configured-test-password",
+) -> ManualInstalledRuntimeSettings:
     return ManualInstalledRuntimeSettings(
         schema=MANUAL_RUNTIME_CONFIGURATION_SCHEMA,
         config_path="/tmp/love-installed-runtime.ini",
@@ -98,7 +102,7 @@ def _settings(*, schema_name: str = "autodoc") -> ManualInstalledRuntimeSettings
             port=5432,
             database="autodoc",
             user="autodoc",
-            password_env="AUTODOC_POSTGRES_PASSWORD",
+            password=password,
             sslmode="disable",
             schema_name=schema_name,
             connect_timeout_seconds=5,
@@ -128,9 +132,8 @@ def test_opens_existing_db_api_authority_and_seeds_base_revision() -> None:
     connector = _Connector(connection)
 
     binding = open_love_postgresql_authority(
-        _settings(),
+        _settings(password="not-serialized"),
         connector=connector,
-        environment={"AUTODOC_POSTGRES_PASSWORD": "not-serialized"},
     )
 
     assert binding.authority_store.get_revision(
@@ -165,9 +168,8 @@ def test_opens_existing_db_api_authority_and_seeds_base_revision() -> None:
 
 def test_base_revision_seed_is_idempotent_on_same_authority() -> None:
     binding = open_love_postgresql_authority(
-        _settings(),
+        _settings(password="secret"),
         connector=_Connector(_Connection()),
-        environment={"AUTODOC_POSTGRES_PASSWORD": "secret"},
     )
 
     replay = ensure_love_base_revision(binding.authority_store, _settings())
@@ -182,12 +184,11 @@ def test_missing_password_fails_before_connector_is_called() -> None:
 
     with pytest.raises(
         LovePostgreSqlAuthorityBindingError,
-        match="AUTODOC_POSTGRES_PASSWORD",
+        match="postgresql.password.*config/config.ini",
     ):
         open_love_postgresql_authority(
-            _settings(),
+            _settings(password=""),
             connector=connector,
-            environment={},
         )
 
     assert connector.calls == []
@@ -201,9 +202,8 @@ def test_driver_error_is_sanitized_and_connection_is_not_leaked() -> None:
 
     with pytest.raises(LovePostgreSqlAuthorityBindingError) as captured:
         open_love_postgresql_authority(
-            _settings(),
+            _settings(password=secret),
             connector=failing_connector,
-            environment={"AUTODOC_POSTGRES_PASSWORD": secret},
         )
 
     assert secret not in str(captured.value)
@@ -218,9 +218,8 @@ def test_postgresql_schema_identifier_fails_closed() -> None:
         match="lowercase SQL identifier",
     ):
         open_love_postgresql_authority(
-            _settings(schema_name="autodoc;drop"),
+            _settings(schema_name="autodoc;drop", password="secret"),
             connector=_Connector(connection),
-            environment={"AUTODOC_POSTGRES_PASSWORD": "secret"},
         )
 
     assert connection.closed is True

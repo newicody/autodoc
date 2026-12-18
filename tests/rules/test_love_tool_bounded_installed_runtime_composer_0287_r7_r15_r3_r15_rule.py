@@ -26,8 +26,9 @@ def test_composer_uses_canonical_runtime_and_owned_leaf_resources() -> None:
         "ImportedActionsRuntimeLease(",
         "runtime-close:postgresql-authority",
         "runtime-close:qdrant-client",
-        "AUTODOC_QDRANT_POINT_WRITE_ALLOWED",
-        "AUTODOC_QDRANT_SEARCH_ALLOWED",
+        "settings.qdrant_point_write_allowed",
+        "settings.qdrant_search_allowed",
+        "config/config.ini",
     ):
         assert required in text
 

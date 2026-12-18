@@ -82,9 +82,6 @@ if TYPE_CHECKING:
 EXTERNALLY_MANAGED_BACKEND_FOUNDATION_SCHEMA = (
     "missipy.love.externally_managed_installed_backend_foundation.v1"
 )
-QDRANT_POINT_WRITE_GATE_ENV = "AUTODOC_QDRANT_POINT_WRITE_ALLOWED"
-QDRANT_SEARCH_GATE_ENV = "AUTODOC_QDRANT_SEARCH_ALLOWED"
-SERVICE_POLICY_DECISION_ENV = "AUTODOC_GITHUB_RESEARCH_SERVICE_POLICY_DECISION_ID"
 DEFAULT_SERVICE_POLICY_DECISION_ID = "policy:openrc-github-research-scheduler"
 
 
@@ -291,7 +288,7 @@ def build_love_externally_managed_installed_backend_foundation(
     postgres_binding: LovePostgreSqlAuthorityBinding | None = None
     qdrant_executor: QdrantClientProjectionExecutor | None = None
     try:
-        postgres_binding = open_love_postgresql_authority(manual, environment=env)
+        postgres_binding = open_love_postgresql_authority(manual)
         continuation_store = postgres_binding.shared_adapter_port.build_adapter(
             build_github_research_love_postgresql_continuation_store,
             required_methods=("load_snapshot", "commit_promotion"),
@@ -480,19 +477,6 @@ def _build_collection(
     )
 
 
-def _require_gate(environment: Mapping[str, str], name: str) -> None:
-    enabled = str(environment.get(name, "")).strip().casefold() in {
-        "1",
-        "true",
-        "yes",
-        "on",
-    }
-    if not enabled:
-        raise LoveExternallyManagedInstalledBackendFoundationError(
-            f"missing explicit effect gate {name}"
-        )
-
-
 def _method(value: object, name: str) -> None:
     if not callable(getattr(value, name, None)):
         raise TypeError(f"{type(value).__name__} doit exposer {name}")
@@ -521,9 +505,6 @@ def _unique_refs(values: tuple[str, ...]) -> tuple[str, ...]:
 __all__ = (
     "DEFAULT_SERVICE_POLICY_DECISION_ID",
     "EXTERNALLY_MANAGED_BACKEND_FOUNDATION_SCHEMA",
-    "QDRANT_POINT_WRITE_GATE_ENV",
-    "QDRANT_SEARCH_GATE_ENV",
-    "SERVICE_POLICY_DECISION_ENV",
     "LoveExternallyManagedInstalledBackendFoundation",
     "LoveExternallyManagedInstalledBackendFoundationError",
     "build_love_externally_managed_installed_backend_foundation",

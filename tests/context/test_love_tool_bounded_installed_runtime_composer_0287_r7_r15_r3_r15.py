@@ -149,7 +149,7 @@ def test_composer_builds_one_tool_bounded_lease_and_closes_reverse(monkeypatch) 
     monkeypatch.setattr(
         composer,
         "open_love_postgresql_authority",
-        lambda manual, environment: _PostgresBinding(close_order),
+        lambda manual: _PostgresBinding(close_order),
     )
     monkeypatch.setattr(
         composer,

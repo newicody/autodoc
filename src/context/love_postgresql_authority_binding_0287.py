@@ -275,17 +275,22 @@ def open_love_postgresql_authority(
     settings: ManualInstalledRuntimeSettings,
     *,
     connector: DbApiConnector | None = None,
-    environment: Mapping[str, str] | None = None,
 ) -> LovePostgreSqlAuthorityBinding:
     """Open PostgreSQL, initialize the authority schema and seed the root.
 
-    The caller owns the returned binding and should expose ``binding.close`` as
-    one tool-bounded runtime lease hook.  This function performs no Qdrant
-    write, no OpenVINO inference and no Scheduler construction.
+    The password is supplied by the validated PostgreSQL settings loaded
+    from config/config.ini. The caller owns the returned binding and should
+    expose ``binding.close`` as one tool-bounded runtime lease hook. This
+    function performs no Qdrant write, no OpenVINO inference and no Scheduler
+    construction.
     """
 
     postgres = settings.postgresql
     password = postgres.password
+    if not password.strip():
+        raise LovePostgreSqlAuthorityBindingError(
+            "postgresql.password must be configured in config/config.ini"
+        )
 
     connection_factory = connector or _load_psycopg_connector()
     connection: object | None = None

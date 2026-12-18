@@ -86,15 +86,6 @@ class ToolBoundedInstalledRuntimeComposerError(RuntimeError):
     """Raised when the concrete installed runtime cannot fail closed."""
 
 
-def _flag(environment: Mapping[str, str], name: str) -> bool:
-    return str(environment.get(name, "")).strip().casefold() in {
-        "1",
-        "true",
-        "yes",
-        "on",
-    }
-
-
 def _required_policy_decision_id(runtime_context: Mapping[str, object]) -> str:
     value = str(runtime_context.get("policy_decision_id", "")).strip()
     if not value.startswith("policy:"):
@@ -279,10 +270,7 @@ def build_tool_bounded_installed_runtime(
     postgres_binding: LovePostgreSqlAuthorityBinding | None = None
     qdrant_executor: QdrantClientProjectionExecutor | None = None
     try:
-        postgres_binding = open_love_postgresql_authority(
-            manual,
-            environment=env,
-        )
+        postgres_binding = open_love_postgresql_authority(manual)
         local = MultilingualE5SmallLocalConfig(
             model_dir=manual.openvino.model_dir,
             device=manual.openvino.device,
