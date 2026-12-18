@@ -77,6 +77,8 @@ def build_autonomous_scheduler(
     local_process_cgroup_path: str | None = None,
     local_process_cgroup_mount_point: str = "/sys/fs/cgroup",
     component_resource_budgets: Mapping[str, ComponentResourceBudget] | None = None,
+    laboratory_configuration: Mapping[str, object],
+    laboratory_config_digest: str,
 ) -> Scheduler:
     """Build the canonical core and register explicitly enabled backend components."""
     event_bus = EventBus()
@@ -104,7 +106,10 @@ def build_autonomous_scheduler(
         LinuxHardwareCollector(),
         LoveConceptAffectSpecialistComponent(),
         LoveRelationalDynamicsSpecialistComponent(),
-        *build_configured_laboratory_components(),
+        *build_configured_laboratory_components(
+            laboratory_configuration,
+            config_digest=laboratory_config_digest,
+        ),
     ]
     if postgresql_component is not None:
         if not isinstance(postgresql_component, LovePostgreSqlAuthorityComponent):
