@@ -143,7 +143,7 @@ async def _run(
     )
     cgroup_mount_point = (
         os.environ.get("AUTODOC_CGROUP_MOUNT_POINT", "").strip()
-        or "/sys/fs/cgroup"
+        or str(application_configuration.paths["cgroup_mount_point"])
     )
     scheduler = build_autonomous_scheduler(
         postgresql_component=postgresql_component,
