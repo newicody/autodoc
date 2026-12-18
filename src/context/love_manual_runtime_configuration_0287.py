@@ -7,9 +7,7 @@ environment-variable name and are never returned by public mappings.
 from __future__ import annotations
 
 import os
-import stat
 from collections.abc import Mapping
-from configparser import ConfigParser
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
@@ -19,33 +17,40 @@ from urllib.parse import urlparse
 MANUAL_RUNTIME_CONFIGURATION_SCHEMA = (
     "missipy.love.manual_installed_runtime_configuration.v1"
 )
-DEFAULT_MANUAL_RUNTIME_CONFIG = Path(".var/config/love_installed_runtime.ini")
-MANUAL_RUNTIME_CONFIG_ENV = "AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG"
 
 
 class ManualRuntimeConfigurationError(ValueError):
     """Raised when the local runtime configuration is incomplete or unsafe."""
 
 
-def _required(parser: ConfigParser, section: str, option: str) -> str:
-    value = parser.get(section, option, fallback="").strip()
+def _section(payload: Mapping[str, Any], name: str) -> Mapping[str, Any]:
+    value = payload.get(name)
+    return value if isinstance(value, Mapping) else {}
+
+
+def _required(
+    payload: Mapping[str, Any],
+    section: str,
+    option: str,
+) -> str:
+    value = str(_section(payload, section).get(option, "")).strip()
     if not value:
         raise ManualRuntimeConfigurationError(
-            f"missing [{section}] {option} in manual runtime configuration"
+            f"missing [{section}] {option} in config/config.ini"
         )
     return value
 
 
 def _positive_int(
-    parser: ConfigParser,
+    payload: Mapping[str, Any],
     section: str,
     option: str,
     *,
     fallback: int,
 ) -> int:
     try:
-        value = parser.getint(section, option, fallback=fallback)
-    except ValueError as exc:
+        value = int(_section(payload, section).get(option, fallback))
+    except (TypeError, ValueError) as exc:
         raise ManualRuntimeConfigurationError(
             f"[{section}] {option} must be an integer"
         ) from exc
@@ -57,15 +62,15 @@ def _positive_int(
 
 
 def _positive_float(
-    parser: ConfigParser,
+    payload: Mapping[str, Any],
     section: str,
     option: str,
     *,
     fallback: float,
 ) -> float:
     try:
-        value = parser.getfloat(section, option, fallback=fallback)
-    except ValueError as exc:
+        value = float(_section(payload, section).get(option, fallback))
+    except (TypeError, ValueError) as exc:
         raise ManualRuntimeConfigurationError(
             f"[{section}] {option} must be numeric"
         ) from exc
@@ -350,149 +355,116 @@ class ManualInstalledRuntimeSettings:
         )
 
 
-def resolve_manual_runtime_config_path(
-    explicit_path: str | os.PathLike[str] | None = None,
-) -> Path:
-    if explicit_path is not None and str(explicit_path).strip():
-        return Path(explicit_path).expanduser().resolve()
-    from_env = os.environ.get(MANUAL_RUNTIME_CONFIG_ENV, "").strip()
-    if from_env:
-        return Path(from_env).expanduser().resolve()
-    repository_root = Path(__file__).resolve().parents[2]
-    return (repository_root / DEFAULT_MANUAL_RUNTIME_CONFIG).resolve()
-
-
 def load_manual_installed_runtime_settings(
-    explicit_path: str | os.PathLike[str] | None = None,
+    configuration: Mapping[str, Any],
+    paths: Mapping[str, Any],
+    *,
+    config_path: str | Path = "config/config.ini",
 ) -> ManualInstalledRuntimeSettings:
-    path = resolve_manual_runtime_config_path(explicit_path)
-    if not path.is_file():
-        raise ManualRuntimeConfigurationError(
-            f"manual installed runtime configuration not found: {path}"
-        )
-    try:
-        permissions = stat.S_IMODE(path.stat().st_mode)
-    except OSError as exc:
-        raise ManualRuntimeConfigurationError(
-            f"cannot inspect manual runtime configuration permissions: {path}"
-        ) from exc
-    if permissions & 0o077:
-        raise ManualRuntimeConfigurationError(
-            "manual runtime configuration must not be accessible by group or others"
-        )
+    """Build runtime settings from the already-loaded central ConfigObj mappings."""
 
-    parser = ConfigParser(interpolation=None)
-    try:
-        parser.read(path, encoding="utf-8")
-    except OSError as exc:
-        raise ManualRuntimeConfigurationError(
-            f"cannot read manual runtime configuration: {path}"
-        ) from exc
+    runtime = _section(configuration, "love_installed_runtime")
+    manual_schema = _required(runtime, "manual_runtime", "schema")
+    path_settings = _section(paths, "love_installed_runtime")
 
     postgresql = PostgreSqlRuntimeSettings(
-        host=_required(parser, "postgresql", "host"),
-        port=_positive_int(parser, "postgresql", "port", fallback=5432),
-        database=_required(parser, "postgresql", "database"),
-        user=_required(parser, "postgresql", "user"),
-        password=_required(parser, "postgresql", "password"),
-        sslmode=parser.get(
-            "postgresql", "sslmode", fallback="disable"
-        ).strip(),
-        schema_name=_required(parser, "postgresql", "schema"),
+        host=_required(runtime, "postgresql", "host"),
+        port=_positive_int(runtime, "postgresql", "port", fallback=5432),
+        database=_required(runtime, "postgresql", "database"),
+        user=_required(runtime, "postgresql", "user"),
+        password=_required(runtime, "postgresql", "password"),
+        sslmode=str(_section(runtime, "postgresql").get("sslmode", "disable")).strip(),
+        schema_name=_required(runtime, "postgresql", "schema"),
         connect_timeout_seconds=_positive_int(
-            parser,
-            "postgresql",
-            "connect_timeout_seconds",
-            fallback=5,
+            runtime, "postgresql", "connect_timeout_seconds", fallback=5
         ),
     )
-    collection = _required(parser, "qdrant", "collection")
-    vector_name = parser.get("qdrant", "vector_name", fallback="").strip()
-    has_dense_name = parser.has_option("qdrant", "dense_vector_name")
-    has_sparse_name = parser.has_option("qdrant", "sparse_vector_name")
+    qdrant_section = _section(runtime, "qdrant")
+    collection = _required(runtime, "qdrant", "collection")
+    vector_name = str(qdrant_section.get("vector_name", "")).strip()
+    has_dense_name = bool(str(qdrant_section.get("dense_vector_name", "")).strip())
+    has_sparse_name = bool(str(qdrant_section.get("sparse_vector_name", "")).strip())
     if has_dense_name != has_sparse_name:
         raise ManualRuntimeConfigurationError(
             "qdrant dense_vector_name and sparse_vector_name must be configured together"
         )
-    named_vectors_enabled = has_dense_name and has_sparse_name
-    dense_vector_name = parser.get(
-        "qdrant",
-        "dense_vector_name",
-        fallback=vector_name or "dense_e5_v1",
+    named_vectors_enabled = _boolean(
+        qdrant_section.get("named_vectors_enabled", has_dense_name)
+    )
+    dense_vector_name = str(
+        qdrant_section.get("dense_vector_name", vector_name or "dense_e5_v1")
     ).strip()
-    sparse_vector_name = parser.get(
-        "qdrant",
-        "sparse_vector_name",
-        fallback="sparse_lexical_v1",
+    sparse_vector_name = str(
+        qdrant_section.get("sparse_vector_name", "sparse_lexical_v1")
     ).strip()
     qdrant = QdrantRuntimeSettings(
-        url=_required(parser, "qdrant", "url").rstrip("/"),
-        grpc_port=_positive_int(parser, "qdrant", "grpc_port", fallback=6334),
-        api_key_env=parser.get("qdrant", "api_key_env", fallback="").strip(),
+        url=_required(runtime, "qdrant", "url").rstrip("/"),
+        grpc_port=_positive_int(runtime, "qdrant", "grpc_port", fallback=6334),
+        api_key_env=str(qdrant_section.get("api_key_env", "")).strip(),
         collection=collection,
-        physical_collection=parser.get(
-            "qdrant", "physical_collection", fallback=collection
+        physical_collection=str(
+            qdrant_section.get("physical_collection", collection)
         ).strip(),
-        collection_alias=parser.get(
-            "qdrant", "collection_alias", fallback=collection
+        collection_alias=str(
+            qdrant_section.get("collection_alias", collection)
         ).strip(),
         vector_name=vector_name,
         dense_vector_name=dense_vector_name,
         sparse_vector_name=sparse_vector_name,
         named_vectors_enabled=named_vectors_enabled,
-        dimension=_positive_int(parser, "qdrant", "dimension", fallback=384),
-        distance=parser.get("qdrant", "distance", fallback="Cosine").strip(),
+        dimension=_positive_int(runtime, "qdrant", "dimension", fallback=384),
+        distance=str(qdrant_section.get("distance", "Cosine")).strip(),
         timeout_seconds=_positive_float(
-            parser, "qdrant", "timeout_seconds", fallback=5.0
+            runtime, "qdrant", "timeout_seconds", fallback=5.0
         ),
     )
     openvino = OpenVINORuntimeSettings(
-        model_dir=_required(parser, "openvino", "model_dir"),
-        model_xml=_required(parser, "openvino", "model_xml"),
-        device=parser.get("openvino", "device", fallback="CPU").strip(),
-        dimension=_positive_int(parser, "openvino", "dimension", fallback=384),
-        query_prefix=parser.get(
-            "openvino", "query_prefix", fallback="query:"
+        model_dir=_required(path_settings, "", "openvino_model_dir")
+        if "" in path_settings else str(path_settings.get("openvino_model_dir", "")).strip(),
+        model_xml=str(path_settings.get("openvino_model_xml", "")).strip(),
+        device=str(_section(runtime, "openvino").get("device", "CPU")).strip(),
+        dimension=_positive_int(runtime, "openvino", "dimension", fallback=384),
+        query_prefix=str(
+            _section(runtime, "openvino").get("query_prefix", "query:")
         ).strip(),
-        passage_prefix=parser.get(
-            "openvino", "passage_prefix", fallback="passage:"
+        passage_prefix=str(
+            _section(runtime, "openvino").get("passage_prefix", "passage:")
         ).strip(),
     )
 
     return ManualInstalledRuntimeSettings(
-        schema=parser.get(
-            "manual-runtime",
-            "schema",
-            fallback=MANUAL_RUNTIME_CONFIGURATION_SCHEMA,
+        schema=manual_schema,
+        config_path=str(Path(config_path)),
+        runtime_ref=_required(runtime, "runtime", "runtime_ref"),
+        scheduler_ref=_required(runtime, "scheduler", "scheduler_ref"),
+        scheduler_lifecycle=str(
+            _section(runtime, "scheduler").get("lifecycle", "externally-managed")
         ).strip(),
-        config_path=str(path),
-        runtime_ref=_required(parser, "runtime", "runtime_ref"),
-        scheduler_ref=_required(parser, "scheduler", "scheduler_ref"),
-        scheduler_lifecycle=parser.get(
-            "scheduler", "lifecycle", fallback="externally-managed"
-        ).strip(),
-        sql_authority_ref=_required(parser, "sql", "authority_ref"),
-        projection_backend_ref=_required(parser, "projection", "backend_ref"),
-        embedding_backend_ref=_required(parser, "embedding", "backend_ref"),
-        retrieval_backend_ref=_required(parser, "qdrant", "backend_ref"),
-        model_ref=_required(parser, "embedding", "model_ref"),
-        model_revision=_required(parser, "embedding", "model_revision"),
-        base_revision_ref=_required(parser, "sql", "base_revision_ref"),
+        sql_authority_ref=_required(runtime, "sql", "authority_ref"),
+        projection_backend_ref=_required(runtime, "projection", "backend_ref"),
+        embedding_backend_ref=_required(runtime, "embedding", "backend_ref"),
+        retrieval_backend_ref=_required(runtime, "qdrant", "backend_ref"),
+        model_ref=_required(runtime, "embedding", "model_ref"),
+        model_revision=_required(runtime, "embedding", "model_revision"),
+        base_revision_ref=_required(runtime, "sql", "base_revision_ref"),
         postgresql=postgresql,
         qdrant=qdrant,
         openvino=openvino,
     )
 
 
+def _boolean(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().casefold() in {"1", "true", "yes", "on"}
+
+
 __all__ = (
-    "DEFAULT_MANUAL_RUNTIME_CONFIG",
     "MANUAL_RUNTIME_CONFIGURATION_SCHEMA",
-    "MANUAL_RUNTIME_CONFIG_ENV",
     "ManualInstalledRuntimeSettings",
     "ManualRuntimeConfigurationError",
     "OpenVINORuntimeSettings",
     "PostgreSqlRuntimeSettings",
     "QdrantRuntimeSettings",
     "load_manual_installed_runtime_settings",
-    "resolve_manual_runtime_config_path",
 )

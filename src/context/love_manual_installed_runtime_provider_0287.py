@@ -15,9 +15,6 @@ from context.love_imported_actions_runtime_contract_0287 import (
     ImportedActionsRuntimePorts,
     validate_imported_actions_runtime_ports,
 )
-from context.love_manual_runtime_configuration_0287 import (
-    load_manual_installed_runtime_settings,
-)
 from context.love_manual_runtime_readiness_0287 import (
     inspect_manual_runtime_readiness,
 )
@@ -123,8 +120,12 @@ def build_installed_runtime_ports(
     not influence backend identities.  No live object is reconstructed from
     serialized runtime_context data.
     """
-    del repository, run_id, request_payload, runtime_context, created_at, settings
-    manual = load_manual_installed_runtime_settings()
+    del repository, run_id, request_payload, runtime_context, created_at
+    manual = getattr(settings, "manual_runtime_settings", None)
+    if manual is None:
+        raise ManualInstalledRuntimeProviderError(
+            "manual runtime settings must be injected from config/config.ini"
+        )
     readiness = inspect_manual_runtime_readiness(manual)
     if not readiness.valid:
         raise ManualInstalledRuntimeProviderError(

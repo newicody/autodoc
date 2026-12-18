@@ -10,14 +10,14 @@ against :mod:`context.love_imported_actions_runtime_contract_0287`.
 from __future__ import annotations
 
 import inspect
-import os
 from collections.abc import Callable, Mapping
-from configparser import ConfigParser
 from dataclasses import dataclass
 from importlib import import_module
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, cast
+
+from context.love_manual_runtime_configuration_0287 import ManualInstalledRuntimeSettings
 
 from context.love_imported_actions_runtime_contract_0287 import (
     IMPORTED_ACTIONS_REAL_BACKEND_ATTESTATION_SCHEMA,
@@ -32,10 +32,6 @@ from context.love_imported_actions_runtime_contract_0287 import (
 INSTALLED_RUNTIME_FACTORY_SCHEMA = (
     "missipy.love.installed_runtime_factory_configuration.v1"
 )
-DEFAULT_INSTALLED_RUNTIME_CONFIG = Path(
-    ".var/config/love_installed_runtime.ini"
-)
-INSTALLED_RUNTIME_CONFIG_ENV = "AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG"
 DEFAULT_INSTALLED_RUNTIME_PROVIDER = (
     "context.love_manual_installed_runtime_provider_0287:"
     "build_installed_runtime_ports"
@@ -66,6 +62,7 @@ class InstalledRuntimeFactorySettings:
     base_revision_ref: str
     evidence_refs: tuple[str, ...]
     embedding_dimension: int = 384
+    manual_runtime_settings: ManualInstalledRuntimeSettings | None = None
 
     def __post_init__(self) -> None:
         required = {
@@ -157,90 +154,79 @@ def _split_refs(raw: str) -> tuple[str, ...]:
     return tuple(values)
 
 
-def _required(parser: ConfigParser, section: str, option: str) -> str:
-    value = parser.get(section, option, fallback="").strip()
+def _section(payload: Mapping[str, Any], name: str) -> Mapping[str, Any]:
+    value = payload.get(name)
+    return value if isinstance(value, Mapping) else {}
+
+
+def _required(
+    payload: Mapping[str, Any],
+    section: str,
+    option: str,
+) -> str:
+    value = str(_section(payload, section).get(option, "")).strip()
     if not value:
         raise InstalledRuntimeFactoryError(
-            f"missing [{section}] {option} in installed runtime configuration"
+            f"missing [{section}] {option} in config/config.ini"
         )
     return value
 
 
-def resolve_installed_runtime_config_path(
-    explicit_path: str | os.PathLike[str] | None = None,
-) -> Path:
-    """Resolve the one installed runtime configuration path."""
-
-    if explicit_path is not None and str(explicit_path).strip():
-        return Path(explicit_path).expanduser().resolve()
-    from_env = os.environ.get(INSTALLED_RUNTIME_CONFIG_ENV, "").strip()
-    if from_env:
-        return Path(from_env).expanduser().resolve()
-    repository_root = Path(__file__).resolve().parents[2]
-    return (repository_root / DEFAULT_INSTALLED_RUNTIME_CONFIG).resolve()
-
-
 def load_installed_runtime_factory_settings(
-    explicit_path: str | os.PathLike[str] | None = None,
+    configuration: Mapping[str, Any],
+    *,
+    manual_runtime_settings: ManualInstalledRuntimeSettings | None = None,
+    config_path: str | Path = "config/config.ini",
 ) -> InstalledRuntimeFactorySettings:
-    """Load and validate the installed runtime composition configuration."""
+    """Build factory attestation settings from the central ConfigObj mapping."""
 
-    path = resolve_installed_runtime_config_path(explicit_path)
-    if not path.is_file():
-        raise InstalledRuntimeFactoryError(
-            "installed runtime configuration not found: "
-            f"{path}. Copy config/love_installed_runtime.example.ini to "
-            ".var/config/love_installed_runtime.ini and configure the existing "
-            "server composition provider."
-        )
-    parser = ConfigParser(interpolation=None)
+    runtime = _section(configuration, "love_installed_runtime")
     try:
-        parser.read(path, encoding="utf-8")
-    except OSError as exc:
-        raise InstalledRuntimeFactoryError(
-            f"cannot read installed runtime configuration: {path}"
-        ) from exc
-
-    try:
-        embedding_dimension = parser.getint(
-            "embedding", "dimension", fallback=384
+        embedding_dimension = int(
+            _section(runtime, "embedding").get("dimension", 384)
         )
-    except ValueError as exc:
+    except (TypeError, ValueError) as exc:
         raise InstalledRuntimeFactoryError(
             "[embedding] dimension must be an integer"
         ) from exc
 
+    provider_ref = str(
+        _section(runtime, "provider").get("factory", "")
+    ).strip() or DEFAULT_INSTALLED_RUNTIME_PROVIDER
+    qdrant_collection = (
+        str(_section(runtime, "qdrant").get("physical_collection", "")).strip()
+        or _required(runtime, "qdrant", "collection")
+    )
+    refs_value = _required(runtime, "evidence", "refs")
+    refs = (
+        [str(item).strip() for item in refs_value if str(item).strip()]
+        if isinstance(refs_value, (list, tuple))
+        else _split_refs(str(refs_value))
+    )
     return InstalledRuntimeFactorySettings(
-        schema=parser.get(
-            "runtime", "schema", fallback=INSTALLED_RUNTIME_FACTORY_SCHEMA
+        schema=str(
+            _section(runtime, "runtime").get(
+                "schema", INSTALLED_RUNTIME_FACTORY_SCHEMA
+            )
         ).strip(),
-        config_path=str(path),
-        provider_ref=(
-            parser.get("provider", "factory", fallback="").strip()
-            or DEFAULT_INSTALLED_RUNTIME_PROVIDER
-        ),
-        runtime_ref=_required(parser, "runtime", "runtime_ref"),
-        scheduler_ref=_required(parser, "scheduler", "scheduler_ref"),
-        scheduler_lifecycle=parser.get(
-            "scheduler", "lifecycle", fallback="externally-managed"
+        config_path=str(Path(config_path)),
+        provider_ref=provider_ref,
+        runtime_ref=_required(runtime, "runtime", "runtime_ref"),
+        scheduler_ref=_required(runtime, "scheduler", "scheduler_ref"),
+        scheduler_lifecycle=str(
+            _section(runtime, "scheduler").get("lifecycle", "externally-managed")
         ).strip(),
-        sql_authority_ref=_required(parser, "sql", "authority_ref"),
-        projection_backend_ref=_required(
-            parser, "projection", "backend_ref"
-        ),
-        embedding_backend_ref=_required(parser, "embedding", "backend_ref"),
-        retrieval_backend_ref=_required(parser, "qdrant", "backend_ref"),
-        model_ref=_required(parser, "embedding", "model_ref"),
-        model_revision=_required(parser, "embedding", "model_revision"),
-        qdrant_collection=(
-            parser.get(
-                "qdrant", "physical_collection", fallback=""
-            ).strip()
-            or _required(parser, "qdrant", "collection")
-        ),
-        base_revision_ref=_required(parser, "sql", "base_revision_ref"),
-        evidence_refs=_split_refs(_required(parser, "evidence", "refs")),
+        sql_authority_ref=_required(runtime, "sql", "authority_ref"),
+        projection_backend_ref=_required(runtime, "projection", "backend_ref"),
+        embedding_backend_ref=_required(runtime, "embedding", "backend_ref"),
+        retrieval_backend_ref=_required(runtime, "qdrant", "backend_ref"),
+        model_ref=_required(runtime, "embedding", "model_ref"),
+        model_revision=_required(runtime, "embedding", "model_revision"),
+        qdrant_collection=qdrant_collection,
+        base_revision_ref=_required(runtime, "sql", "base_revision_ref"),
+        evidence_refs=tuple(refs),
         embedding_dimension=embedding_dimension,
+        manual_runtime_settings=manual_runtime_settings,
     )
 
 
@@ -349,6 +335,7 @@ def build_runtime(
     request_payload: Mapping[str, object],
     runtime_context: Mapping[str, object],
     created_at: str,
+    settings: InstalledRuntimeFactorySettings | None = None,
 ) -> ImportedActionsRuntimeLease | ImportedActionsRuntimePorts:
     """Build validated r14/r15 ports from the installed server composition.
 
@@ -358,7 +345,14 @@ def build_runtime(
     OpenVINO/E5 or Qdrant backends.
     """
 
-    settings = load_installed_runtime_factory_settings()
+    if settings is None:
+        candidate = runtime_context.get("installed_runtime_settings")
+        if isinstance(candidate, InstalledRuntimeFactorySettings):
+            settings = candidate
+        else:
+            raise InstalledRuntimeFactoryError(
+                "installed runtime settings must be injected from config/config.ini"
+            )
     provider = _load_provider(settings.provider_ref)
     available = MappingProxyType(
         {
@@ -368,6 +362,7 @@ def build_runtime(
             "runtime_context": runtime_context,
             "created_at": created_at,
             "settings": settings,
+            "manual_runtime_settings": settings.manual_runtime_settings,
         }
     )
     try:
@@ -429,13 +424,10 @@ def build_runtime(
 
 
 __all__ = [
-    "DEFAULT_INSTALLED_RUNTIME_CONFIG",
     "DEFAULT_INSTALLED_RUNTIME_PROVIDER",
-    "INSTALLED_RUNTIME_CONFIG_ENV",
     "INSTALLED_RUNTIME_FACTORY_SCHEMA",
     "InstalledRuntimeFactoryError",
     "InstalledRuntimeFactorySettings",
     "build_runtime",
     "load_installed_runtime_factory_settings",
-    "resolve_installed_runtime_config_path",
 ]
