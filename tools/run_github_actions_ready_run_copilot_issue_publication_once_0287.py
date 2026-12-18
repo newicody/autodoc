@@ -65,6 +65,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         else load_application_configuration()
     )
     _apply_configuration_defaults(args, application_configuration)
+    _normalize_paths(args)
     issues: list[str] = []
     if not args.policy_decision_id.startswith("policy:"):
         issues.append("policy-decision-id must start with policy:")
@@ -376,6 +377,23 @@ def _apply_configuration_defaults(
         current = getattr(args, name)
         if current is None or current == 0:
             setattr(args, name, value)
+
+
+def _normalize_paths(args: argparse.Namespace) -> None:
+    for name in (
+        "scan_report",
+        "dataset_root",
+        "state_path",
+        "work_root",
+        "preview_builder",
+        "publisher_tool",
+    ):
+        value = Path(getattr(args, name)).expanduser()
+        setattr(
+            args,
+            name,
+            value if value.is_absolute() else _REPO_ROOT / value,
+        )
 
 
 def _config_bool(value: object) -> bool:

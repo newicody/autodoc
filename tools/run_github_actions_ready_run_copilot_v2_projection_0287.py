@@ -129,6 +129,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     config = application_configuration.config
     paths = application_configuration.paths
     projection_paths = paths.get("github_actions_ready_run_copilot_v2_projection", {})
+    repository_root_value = str(paths.get("repository_root", "")).strip()
+    if not repository_root_value:
+        raise ValueError("paths.ini [paths].repository_root is required")
+    repository_root = Path(repository_root_value).expanduser()
+    if not repository_root.is_absolute():
+        repository_root = ROOT / repository_root
     required_paths = (
         "scan_report",
         "dataset_root",
@@ -145,12 +151,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             "paths.ini [paths.github_actions_ready_run_copilot_v2_projection] "
             "requires: " + ", ".join(missing_paths)
         )
-    defaults = {
-        name: Path(str(projection_paths[name])) for name in required_paths
-    }
-    for name, value in defaults.items():
-        if getattr(args, name) is None:
-            setattr(args, name, value)
+    for name in required_paths:
+        configured = getattr(args, name)
+        value = (
+            Path(str(projection_paths[name]))
+            if configured is None
+            else Path(configured)
+        ).expanduser()
+        setattr(
+            args,
+            name,
+            value if value.is_absolute() else repository_root / value,
+        )
     project_config = config["github_project_v2_query_only"]
     artifact_source = project_config.get("artifact_source", {})
     repositories = artifact_source.get("repositories", ["newicody/projects"])

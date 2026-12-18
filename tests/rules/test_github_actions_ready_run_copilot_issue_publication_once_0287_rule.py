@@ -249,3 +249,11 @@ else:
     receipt = next(iter(state["completed"].values()))
     assert receipt["readback_verified"] is True
     assert receipt["run_id"] == "9001"
+
+
+
+def test_publication_paths_are_normalized_from_repository_root() -> None:
+    source = TOOL.read_text(encoding="utf-8")
+    assert "_normalize_paths(args)" in source
+    assert "def _normalize_paths(" in source
+    assert "_REPO_ROOT / value" in source
