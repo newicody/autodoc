@@ -22,6 +22,7 @@ _SRC = _ROOT / "src"
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
+from context.application_configuration_0293 import load_application_configuration
 from context.github_controlled_advisory_issue_publication_0281 import (
     GitHubIssueCommentSnapshot,
 )
@@ -41,9 +42,6 @@ from context.love_final_deliverable_remote_publication_0287 import (
     parse_love_final_deliverable_publication_plan,
 )
 
-_REMOTE_MUTATION_ENV = "AUTODOC_REMOTE_MUTATION_ALLOWED"
-_ISSUE_PUBLICATION_ENV = "AUTODOC_ISSUE_PUBLICATION_ALLOWED"
-_PROJECT_PROJECTION_ENV = "AUTODOC_PROJECT_PROJECTION_ALLOWED"
 
 _PROJECT_ITEM_QUERY = """
 query($itemId: ID!) {
@@ -529,13 +527,11 @@ def _sequence(value: object, name: str) -> Sequence[Any]:
     raise RuntimeError(f"{name} must be a JSON array")
 
 
-def _env_flag(name: str) -> bool:
-    return os.environ.get(name, "").strip().lower() in {
-        "1",
-        "true",
-        "yes",
-        "on",
-    }
+
+def _config_bool(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().casefold() in {"1", "true", "yes", "on"}
 
 
 def _parse_args(argv: Sequence[str]) -> argparse.Namespace:
@@ -553,7 +549,8 @@ def _parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--confirm-plan-digest", default="")
     parser.add_argument("--gh-command", default="gh")
-    parser.add_argument("--token-env", default="AUTODOC_PROJECT_TOKEN")
+    parser.add_argument("--token-env", default="")
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--format", choices=("json", "text"), default="json")
     return parser.parse_args(argv)
 
@@ -576,6 +573,11 @@ def _load_plan_payload(path: Path) -> Mapping[str, Any]:
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parse_args(sys.argv[1:] if argv is None else argv)
     try:
+        application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
+        love_config = application_configuration.config["love_actions_closed_loop"]
+        safety = love_config.get("safety", {})
+        github = love_config.get("github", {})
+        args.token_env = str(args.token_env or github.get("token_env", "GITHUB_TOKEN")).strip()
         payload = _load_plan_payload(Path(args.plan))
         plan = parse_love_final_deliverable_publication_plan(payload)
     except (OSError, ValueError) as exc:
@@ -587,9 +589,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         operator_decision=args.operator_decision,
         execute=bool(args.execute),
         confirm_plan_digest=str(args.confirm_plan_digest),
-        remote_mutation_allowed=_env_flag(_REMOTE_MUTATION_ENV),
-        issue_publication_allowed=_env_flag(_ISSUE_PUBLICATION_ENV),
-        project_projection_allowed=_env_flag(_PROJECT_PROJECTION_ENV),
+        remote_mutation_allowed=_config_bool(safety.get("allow_remote_mutation", False)),
+        issue_publication_allowed=_config_bool(safety.get("allow_issue_publication", False)),
+        project_projection_allowed=_config_bool(safety.get("allow_project_projection", False)),
     )
     adapter = GitHubCliFinalDeliverablePublicationAdapter(
         gh_command=args.gh_command,

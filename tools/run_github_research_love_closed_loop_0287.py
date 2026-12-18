@@ -161,7 +161,7 @@ def _parser() -> argparse.ArgumentParser:
         help="same installed runtime factory used for prepare",
     )
     complete.add_argument("--gh-command", default="gh")
-    complete.add_argument("--token-env", default="AUTODOC_PROJECT_TOKEN")
+    complete.add_argument("--token-env", default="")
     complete.add_argument("--closed-at")
     complete.add_argument("--output", type=Path, required=True)
     complete.add_argument(
@@ -411,6 +411,7 @@ def _run_complete(args: argparse.Namespace, application_configuration: object) -
         settings=application_configuration.runtime_factory_settings,
     )
 
+    safety = application_configuration.config["love_actions_closed_loop"].get("safety", {})
     remote = None
     closure = None
     close_payload: Mapping[str, Any] | None = None
@@ -433,15 +434,9 @@ def _run_complete(args: argparse.Namespace, application_configuration: object) -
                 operator_decision="approve",
                 execute=True,
                 confirm_plan_digest=expected_digest,
-                remote_mutation_allowed=publication_tool._env_flag(
-                    publication_tool._REMOTE_MUTATION_ENV
-                ),
-                issue_publication_allowed=publication_tool._env_flag(
-                    publication_tool._ISSUE_PUBLICATION_ENV
-                ),
-                project_projection_allowed=publication_tool._env_flag(
-                    publication_tool._PROJECT_PROJECTION_ENV
-                ),
+                remote_mutation_allowed=_config_bool(safety.get("allow_remote_mutation", False)),
+                issue_publication_allowed=_config_bool(safety.get("allow_issue_publication", False)),
+                project_projection_allowed=_config_bool(safety.get("allow_project_projection", False)),
             ),
             issue_port=adapter,
             project_port=adapter,
@@ -763,6 +758,11 @@ def _policy_decision_id(value: object) -> str:
     return normalized
 
 
+
+def _config_bool(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().casefold() in {"1", "true", "yes", "on"}
 
 def _load_callable(path: str) -> Callable[..., object]:
     normalized = path.strip()
