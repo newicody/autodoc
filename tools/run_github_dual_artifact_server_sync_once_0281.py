@@ -12,7 +12,6 @@ It performs no network call and no GitHub, SQL, Qdrant or Scheduler mutation.
 from __future__ import annotations
 
 import argparse
-import configparser
 import hashlib
 import json
 import re
@@ -28,6 +27,7 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
+from context.application_configuration_0293 import load_application_configuration
 from context.github_dual_artifact_run_assembly_0281 import (
     GitHubDualArtifactRunAssemblyCommand,
     GitHubDualArtifactRunMember,
@@ -60,7 +60,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
             "dual artifacts already staged for the same GitHub Actions run."
         )
     )
-    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--artifact-dir", type=Path, required=True)
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--artifact-id", required=True)
@@ -78,12 +78,13 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
-    settings = _load_settings(args)
+    application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
+    settings = _load_settings(args, application_configuration)
     _validate_inputs(args, settings)
 
     raw_sync = _run_base_sync(
         settings.base_sync_tool,
-        args.config,
+        args.config_root,
         args.artifact_dir,
         str(args.run_id),
         str(args.artifact_id),
@@ -145,28 +146,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
-def _load_settings(args: argparse.Namespace) -> IntegrationSettings:
-    parser = configparser.ConfigParser()
-    loaded = parser.read(args.config, encoding="utf-8")
-    if not loaded:
-        raise SystemExit(f"config not found: {args.config}")
-
-    source = parser["artifact_source"] if parser.has_section("artifact_source") else {}
-    dataset = parser["server_dataset"] if parser.has_section("server_dataset") else {}
-    if not dataset and parser.has_section("dataset"):
-        dataset = parser["dataset"]
-
+def _load_settings(
+    args: argparse.Namespace,
+    application_configuration: object,
+) -> IntegrationSettings:
+    configuration = getattr(application_configuration, "config", {})
+    paths = getattr(application_configuration, "paths", {})
+    source = configuration["github_artifact_server_fetch"]["artifact_source"]
+    path_section = paths["github_artifact_server_fetch"]
     repositories = _list_value(source.get("repositories", ""))
     repository = str(args.repository).strip() or (
         repositories[0] if repositories else ""
     )
-    dataset_root = Path(
-        str(
-            dataset.get("root")
-            or dataset.get("dataset_root")
-            or ".var/server_datasets/github_artifacts"
-        )
-    ).expanduser()
+    dataset_root = Path(str(path_section.get("dataset_root", ".var/server_datasets/github_artifacts"))).expanduser()
     report_root = (
         args.report_root
         if args.report_root is not None
@@ -200,7 +192,7 @@ def _validate_inputs(
 
 def _run_base_sync(
     base_sync_tool: Path,
-    config_path: Path,
+    config_root: Path | None,
     artifact_dir: Path,
     run_id: str,
     artifact_id: str,
@@ -208,8 +200,6 @@ def _run_base_sync(
     command = [
         sys.executable,
         str(base_sync_tool),
-        "--config",
-        str(config_path),
         "--artifact-dir",
         str(artifact_dir),
         "--run-id",
@@ -219,6 +209,8 @@ def _run_base_sync(
         "--format",
         "json",
     ]
+    if config_root is not None:
+        command.extend(("--config-root", str(config_root)))
     completed = subprocess.run(
         command,
         cwd=_REPO_ROOT,

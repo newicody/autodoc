@@ -53,8 +53,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
             "local Copilot advisory Issue-publication pass."
         )
     )
-    parser.add_argument("--project-config", type=Path, required=True)
-    parser.add_argument("--fetch-config", type=Path, required=True)
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--dataset-root", type=Path, default=_DEFAULT_DATASET_ROOT)
     parser.add_argument(
         "--publication-state-path", type=Path, default=_DEFAULT_PUBLICATION_STATE
@@ -235,10 +234,6 @@ def _scan_command(args: argparse.Namespace) -> tuple[str, ...]:
     command = [
         sys.executable,
         str(_absolute(args.scan_tool)),
-        "--project-config",
-        str(args.project_config),
-        "--fetch-config",
-        str(args.fetch_config),
         "--policy-decision-id",
         f"{args.policy_decision_id}:artifact-scan",
         "--max-runs",
@@ -248,6 +243,8 @@ def _scan_command(args: argparse.Namespace) -> tuple[str, ...]:
         "--format",
         "json",
     ]
+    if args.config_root is not None:
+        command.extend(("--config-root", str(args.config_root)))
     if args.execute:
         command.append("--execute")
     return tuple(command)
@@ -396,8 +393,7 @@ def _base_payload(
         "mode": "execute" if args.execute else "plan",
         "policy_decision_id": args.policy_decision_id,
         "operator_decision": args.operator_decision,
-        "project_config": str(args.project_config),
-        "fetch_config": str(args.fetch_config),
+        "central_configuration": "config/config.ini",
         "dataset_root": str(args.dataset_root),
         "publication_state_path": str(args.publication_state_path),
         "reports": {
@@ -438,8 +434,6 @@ def _boundaries(
 
 def _normalize_paths(args: argparse.Namespace) -> None:
     for name in (
-        "project_config",
-        "fetch_config",
         "dataset_root",
         "publication_state_path",
         "report_root",
@@ -455,10 +449,6 @@ def _validate_args(args: argparse.Namespace) -> list[str]:
     for name in ("max_runs", "max_artifacts", "max_publications"):
         if int(getattr(args, name)) <= 0:
             issues.append(name.replace("_", "-") + " must be > 0")
-    if not args.project_config.is_file():
-        issues.append(f"project config not found: {args.project_config}")
-    if not args.fetch_config.is_file():
-        issues.append(f"fetch config not found: {args.fetch_config}")
     for label, path in (
         ("scan tool", _absolute(args.scan_tool)),
         ("publication tool", _absolute(args.publication_tool)),
