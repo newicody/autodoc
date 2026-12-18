@@ -170,10 +170,11 @@ async def _run(
         transport_value = os.environ.get(
             "AUTODOC_CELL_LENS_TRANSPORT_JOURNAL_PATH", ""
         ).strip()
+        configured_journal = Path(str(application_configuration.paths["cell_lens_journal"]))
         journal_path = (
             Path(journal_value)
             if journal_value
-            else Path(root_value) / ".var" / "state" / "cell-lens" / "cells.jsonl"
+            else Path(root_value) / configured_journal
         )
         try:
             cell_lens = AutonomousSchedulerCellLens0289(
@@ -219,35 +220,39 @@ async def _run(
 
 
 def main() -> int:
-    log_path = Path(os.environ.get(
-        "AUTODOC_LOG_PATH",
-        str(Path(os.environ.get("AUTODOC_ROOT", str(ROOT))) / ".var" / "state" / "logs" / "autodoc.log"),
-    )).expanduser()
-    try:
-        log_path.parent.mkdir(parents=True, exist_ok=True)
-        logging.basicConfig(
-            level=logging.INFO,
-            format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-            handlers=[logging.FileHandler(log_path, encoding="utf-8"), logging.StreamHandler(sys.stderr)],
-        )
-    except OSError as exc:
-        logging.basicConfig(
-            level=logging.INFO,
-            format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-            stream=sys.stderr,
-        )
-        logging.getLogger(__name__).error("Journal de service indisponible %s: %s", log_path, exc)
     args = parse_args()
     try:
         # All four global INI files are loaded here. The private
         # love_installed_runtime.ini remains separate and unchanged.
         application_configuration = load_application_configuration()
         settings = load_manual_installed_runtime_settings()
+        root_value = os.environ.get("AUTODOC_ROOT", str(ROOT)).strip()
+        configured_log = Path(str(application_configuration.paths["log_file"]))
+        default_log = Path(root_value) / configured_log
+        log_path = Path(os.environ.get("AUTODOC_LOG_PATH", str(default_log))).expanduser()
+        try:
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            logging.basicConfig(
+                level=logging.INFO,
+                format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+                handlers=[
+                    logging.FileHandler(log_path, encoding="utf-8"),
+                    logging.StreamHandler(sys.stderr),
+                ],
+            )
+        except OSError as exc:
+            logging.basicConfig(
+                level=logging.INFO,
+                format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+                stream=sys.stderr,
+            )
+            logging.getLogger(__name__).error(
+                "Journal de service indisponible %s: %s", log_path, exc
+            )
         return asyncio.run(_run(args, settings, application_configuration))
-    except (RuntimeError, TypeError, ValueError, OSError) as exc:
+    except (RuntimeError, TypeError, ValueError, OSError, KeyError) as exc:
         print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
