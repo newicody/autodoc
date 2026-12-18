@@ -282,6 +282,8 @@ def _publication_command(
         "json",
         "--execute",
     ]
+    if args.config_root is not None:
+        command.extend(("--config-root", str(args.config_root)))
     for run_id in args.run_id:
         command.extend(("--run-id", str(run_id)))
     return tuple(command)
