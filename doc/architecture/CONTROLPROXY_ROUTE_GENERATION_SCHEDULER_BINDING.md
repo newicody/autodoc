@@ -225,3 +225,19 @@ En attendant cette migration, le ring mmap reste un artefact technique de
 l'implémentation actuelle, pas le transport applicatif canonique. Sa présence
 ne constitue pas une preuve que les applications l'utilisent ; son retrait
 n'est pas autorisé avant l'inventaire d'usage et la séparation du cycle de vie.
+
+
+## Inventaire des producteurs et consommateurs mmap — 18 décembre 2026
+
+L'inspection des modules runtime confirme les surfaces techniques suivantes :
+
+- `MmapFixedSlotRoute.write_message()/write_frame()` encode un `RouteMessage` et écrit les octets dans `ring.bin` ; `drain()` lit les slots et les décode. Le module se décrit explicitement comme un anneau mmap fichier mono-processus.
+- `route_write_notify_drain.write_route_message_and_notify()` appelle `write_message()`, puis notifie via `RouteNotifier` (eventfd ou fallback). `drain_notified_route_messages()` effectue le parcours inverse.
+- `InProcessFrameRouteRuntime` et `InProcessRouteRuntime` sont des registres mémoire locaux séparés ; ils stockent des `RouteMessage`, pas les inbox EventBus.
+- `FakeLocalRouteTransport` et le journal JSONL sont des outils de simulation/observation, pas des transports de production.
+- `RouteGenerationTable` est le seul raccord de production identifié dans ce relevé : il crée l'anneau via `create_mmap_route_from_decision()` et persiste ses chemins. L'adaptateur Scheduler renvoie encore ces chemins, mais indique `bus_event_count=0` et `bus_context_count=0`.
+- `route_memfd_binding` valide un lease et un pair Unix, puis transmet des blocs memfd ; il ne lit ni n'écrit de `RouteMessage` dans le ring.
+
+Cet inventaire distingue donc les API de ring et leurs tests de leur raccordement au chemin cellulaire Scheduler. Il ne prouve pas qu'aucune intégration externe ou outil historique n'utilise ces API ; une suppression globale reste conditionnée à la vérification des scripts et usages installés.
+
+**Conséquence de migration :** la première tranche de code doit supprimer la matérialisation obligatoire du ring du commit d'une génération, tout en conservant provisoirement la table, les leases, les références consommateurs et les transitions. Les champs mmap persistés nécessitent une lecture rétrocompatible : les anciennes tables doivent rester lisibles, mais les nouvelles générations ne doivent plus dépendre de l'existence de `ring.bin`. La réponse Scheduler ne doit plus présenter `ring_path` comme une capacité de transport. Les API mmap historiques ne seront supprimées qu'après cette migration et une recherche exhaustive de leurs consommateurs.
