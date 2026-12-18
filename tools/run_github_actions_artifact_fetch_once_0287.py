@@ -68,7 +68,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     cycle_paths = application_configuration.paths["github_actions_artifact_fetch_cycle"]
     args.scan_tool = args.scan_tool or _configured_path(scan_paths, "scan_command")
     args.python_executable = args.python_executable or _configured_path(
-        scan_paths,
+        application_configuration.paths,
         "python_executable",
     )
     args.report_root = args.report_root or _configured_path(cycle_paths, "report_root")

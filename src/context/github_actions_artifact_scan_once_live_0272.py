@@ -37,8 +37,6 @@ class GitHubActionsArtifactScanSnapshot:
     fetch_config_path: str
     repository: str
     fetch_repository: str
-    development_repository: str
-    fetch_development_repository: str
     project_url: str
     fetch_project_url: str
     workflow_name: str
@@ -352,11 +350,6 @@ def _validate_snapshot(
     issues: list[str] = []
     pairs = (
         ("repository", snapshot.repository, snapshot.fetch_repository),
-        (
-            "development_repository",
-            snapshot.development_repository,
-            snapshot.fetch_development_repository,
-        ),
         ("project_url", snapshot.project_url, snapshot.fetch_project_url),
         ("workflow_name", snapshot.workflow_name, snapshot.fetch_workflow_name),
         (
@@ -373,8 +366,6 @@ def _validate_snapshot(
         if project_value != fetch_value:
             issues.append(f"{name} mismatch between project and fetch configs")
 
-    if snapshot.repository == snapshot.development_repository:
-        issues.append("development repository cannot be an artifact source")
     if snapshot.repository not in snapshot.allowed_repositories:
         issues.append("repository missing from project allow-list")
     if snapshot.repository not in snapshot.fetch_allowed_repositories:

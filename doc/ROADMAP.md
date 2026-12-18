@@ -13,7 +13,8 @@ Le runtime utilise ConfigObj et cinq fichiers chargés par le main() Python :
 et `config.ini`. Les trois premiers décrivent respectivement les composants,
 le Scheduler et le catalogue des modèles ; `paths.ini` porte tous les chemins
 opérationnels, y compris les emplacements des modèles, les données, dépôts,
-journaux, rapports, états et outils ; `config.ini` contient les autres
+journaux, rapports, états et outils, ainsi que l'interpréteur Python unique
+utilisé par les commandes opératoires ; `config.ini` contient les autres
 paramètres, connexions, identités, autorisations, projets, workflows et
 références de fabriques.
 

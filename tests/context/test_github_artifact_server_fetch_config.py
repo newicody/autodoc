@@ -18,7 +18,6 @@ def test_dataset_root_from_paths_ini_is_authoritative(tmp_path: Path) -> None:
         "attachments": {"allowed_kinds": "image, pdf"},
         "conversion": {"queue_after_complete_sync": "true"},
         "safety": {
-            "development_repository": "newicody/autodoc",
             "allowed_repositories": "newicody/projects",
         },
     }

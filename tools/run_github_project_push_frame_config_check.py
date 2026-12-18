@@ -42,6 +42,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     config = load_github_artifact_scan_config(
         application_configuration.config["github_project_push_frame"],
         application_configuration.paths["github_project_push_frame"],
+        python_executable=str(application_configuration.paths["python_executable"]),
         config_path=application_configuration.config_root / "config.ini",
     )
     validation = validate_github_artifact_scan_config(config)

@@ -82,7 +82,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "working_directory",
         )
         python_executable = args.python_executable or _required_path_value(
-            scan_paths,
+            application_configuration.paths,
             "python_executable",
         )
         payload = build_artifact_scan_config_report(
@@ -124,6 +124,7 @@ def build_artifact_scan_config_report(
     project = load_github_artifact_scan_config(
         configuration["github_project_v2_query_only"],
         paths["github_project_v2_query_only"],
+        python_executable=python_executable,
         config_path=application_configuration.config_root / "config.ini",
     )
     fetch = load_github_artifact_server_fetch_config(
@@ -196,11 +197,6 @@ def _alignment_issues(
 ) -> list[str]:
     pairs = (
         ("repository", project.external_repository, fetch.external_repository),
-        (
-            "development_repository",
-            project.development_repository,
-            fetch.development_repository,
-        ),
         ("project_url", project.project_url, fetch.project_url),
         ("workflow_name", project.workflow_name, fetch.workflow_name),
         (
@@ -270,7 +266,6 @@ def _generated_mapping(
             ),
         },
         "safety": {
-            "development_repository": fetch.development_repository,
             "allowed_repositories": fetch.external_repository,
             "read_only_scan": "true",
             "query_only": "true",
@@ -306,8 +301,6 @@ def _snapshot(
         fetch_config_path=str(fetch.config_path),
         repository=project.external_repository,
         fetch_repository=fetch.external_repository,
-        development_repository=project.development_repository,
-        fetch_development_repository=fetch.development_repository,
         project_url=project.project_url,
         fetch_project_url=fetch.project_url,
         workflow_name=project.workflow_name,

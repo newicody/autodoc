@@ -12,8 +12,6 @@ def _snapshot(**overrides):
         "fetch_config_path": "config/fetch.ini",
         "repository": "newicody/autodoc-ideas",
         "fetch_repository": "newicody/autodoc-ideas",
-        "development_repository": "newicody/autodoc",
-        "fetch_development_repository": "newicody/autodoc",
         "project_url": "https://github.com/users/newicody/projects/2",
         "fetch_project_url": "https://github.com/users/newicody/projects/2",
         "workflow_name": "autodoc-ticket-artifact.yml",

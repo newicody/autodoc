@@ -57,6 +57,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     project = load_github_artifact_scan_config(
         application_configuration.config["github_project_push_frame"],
         application_configuration.paths["github_project_push_frame"],
+        python_executable=str(application_configuration.paths["python_executable"]),
         config_path=application_configuration.config_root / "config.ini",
     )
     fetch = load_github_artifact_server_fetch_config(
@@ -136,10 +137,6 @@ def _build_snapshot(
         fetch_config_path=str(fetch.config_path),
         repository=str(project.external_repository),
         fetch_repository=str(fetch.external_repository),
-        development_repository=str(project.development_repository),
-        fetch_development_repository=str(
-            fetch.development_repository
-        ),
         project_url=str(project.project_url),
         fetch_project_url=str(fetch.project_url),
         workflow_name=str(project.workflow_name),

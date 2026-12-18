@@ -29,7 +29,6 @@ class GithubArtifactScanConfig:
     project_owner: str
     project_number: int
     external_repository: str
-    development_repository: str
     workflow_name: str
     artifact_name_prefix: str
     trigger_source: str
@@ -69,7 +68,6 @@ class GithubArtifactScanConfig:
                 "fcron_table_path": str(self.fcron_table_path),
             },
             "safety": {
-                "development_repository": self.development_repository,
                 "allowed_repositories": list(self.allowed_repositories),
                 "read_only_scan": True,
                 "allow_workflow_dispatch": False,
@@ -89,6 +87,7 @@ def load_github_artifact_scan_config(
     configuration: Mapping[str, Any],
     paths: Mapping[str, Any],
     *,
+    python_executable: str,
     config_path: Path = Path("config/config.ini"),
 ) -> GithubArtifactScanConfig:
     """Build the scan settings from already-loaded central config/path sections."""
@@ -96,6 +95,10 @@ def load_github_artifact_scan_config(
     payload = dict(configuration)
     scan = dict(_section(payload, "scan"))
     scan.update(dict(paths))
+    configured_python = python_executable.strip()
+    if not configured_python:
+        raise ValueError("paths.ini [paths].python_executable is required")
+    scan["python_executable"] = configured_python
     payload["scan"] = scan
     return build_github_artifact_scan_config(config_path, payload)
 
@@ -122,7 +125,6 @@ def build_github_artifact_scan_config(path: Path, payload: Mapping[str, Any]) ->
         project_owner=str(project.get("owner", "")).strip(),
         project_number=int(project.get("number", 0)),
         external_repository=external_repository,
-        development_repository=str(safety.get("development_repository", "")).strip(),
         workflow_name=str(artifact.get("workflow_name", "")).strip(),
         artifact_name_prefix=str(artifact.get("artifact_name_prefix", _DEFAULT_ARTIFACT_PREFIX)).strip(),
         trigger_source=str(artifact.get("trigger_source", "github_action_on_ticket_event")).strip(),
@@ -156,10 +158,6 @@ def validate_github_artifact_scan_config(config: GithubArtifactScanConfig, *, ra
         issues.append(_issue("secret_literal_forbidden", "config must not contain token, secret, authorization or credential keys"))
     if not _is_owner_name(config.external_repository):
         issues.append(_issue("external_repository_format", "external repository must use owner/name form"))
-    if not _is_owner_name(config.development_repository):
-        issues.append(_issue("development_repository_format", "development repository must use owner/name form"))
-    if config.external_repository == config.development_repository:
-        issues.append(_issue("development_repo_ingestion", "external repository must not equal development repository"))
     if config.external_repository not in config.allowed_repositories:
         issues.append(_issue("repository_allowlist", "external repository must appear in safety.allowed_repositories"))
     if config.scan_mode != "fcron":

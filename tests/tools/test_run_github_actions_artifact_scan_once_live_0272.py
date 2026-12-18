@@ -23,7 +23,6 @@ def _configs(tmp_path: Path):
     project = SimpleNamespace(
         config_path=tmp_path / "project.ini",
         external_repository="newicody/autodoc-ideas",
-        development_repository="newicody/autodoc",
         project_url="https://github.com/users/newicody/projects/2",
         workflow_name="autodoc-ticket-artifact.yml",
         artifact_name_prefix="autodoc-ticket-artifact-",
@@ -49,7 +48,6 @@ def _configs(tmp_path: Path):
     fetch = SimpleNamespace(
         config_path=tmp_path / "fetch.ini",
         external_repository="newicody/autodoc-ideas",
-        development_repository="newicody/autodoc",
         project_url="https://github.com/users/newicody/projects/2",
         workflow_name="autodoc-ticket-artifact.yml",
         artifact_name_prefix="autodoc-ticket-artifact-",
@@ -79,6 +77,7 @@ def test_0272_r2_cli_plan_is_offline(tmp_path: Path, monkeypatch, capsys) -> Non
             "github_artifact_server_fetch": {},
         },
         paths={
+            "python_executable": "/usr/bin/python",
             "github_project_push_frame": {},
             "github_artifact_server_fetch": {},
             "github_actions_artifact_scan": {

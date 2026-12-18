@@ -20,7 +20,8 @@ allowed.
   the corresponding section of `paths.ini`; no Python path default is authoritative.
 - CLI path arguments may override configured values only when explicitly supplied.
 
-- Reject the Autodoc/MissiPy development repository as an artifact source.
+- Require the external repository to appear in the explicit safety allow-list;
+  the allow-list is the authoritative source boundary.
 - Lock the initial scan interval to 10 minutes.
 - Keep the command as scan-once and exit.
 - Keep history append-only.
@@ -39,7 +40,6 @@ allowed.
 - Do not write Qdrant.
 - Do not run Scheduler.
 - Do not run LLM or OpenVINO.
-- Do not use the Autodoc/MissiPy development repository as a business artifact source.
 
 ## Reuse
 

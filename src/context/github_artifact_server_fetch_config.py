@@ -22,7 +22,6 @@ class GitHubArtifactServerFetchConfig:
     api_url: str
     project_url: str
     external_repository: str
-    development_repository: str
     workflow_name: str
     artifact_name_prefix: str
     dataset: ServerDatasetLayout
@@ -53,7 +52,6 @@ class GitHubArtifactServerFetchConfig:
                 "skip_already_processed": self.skip_already_processed,
             },
             "safety": {
-                "development_repository": self.development_repository,
                 "allowed_repositories": list(self.allowed_repositories),
                 "read_only_fetch": True,
                 "allow_remote_mutation": False,
@@ -135,7 +133,6 @@ def build_github_artifact_server_fetch_config(path: Path, payload: Mapping[str, 
         api_url=str(github.get("api_url", "https://api.github.com")).strip(),
         project_url=str(project.get("url", "")).strip(),
         external_repository=external_repository,
-        development_repository=str(safety.get("development_repository", "")).strip(),
         workflow_name=str(artifact.get("workflow_name", "")).strip(),
         artifact_name_prefix=str(artifact.get("artifact_name_prefix", "autodoc-ticket-artifact-")).strip(),
         dataset=dataset,
@@ -160,8 +157,6 @@ def validate_github_artifact_server_fetch_config(config: GitHubArtifactServerFet
         issues.append(_issue("token_env_secret_value", "token_env must name an environment variable, not contain a token value"))
     if raw_payload is not None and _contains_forbidden_secret_key(raw_payload):
         issues.append(_issue("secret_literal_forbidden", "config must not contain token, secret, authorization or credential keys"))
-    if config.external_repository == config.development_repository:
-        issues.append(_issue("development_repo_ingestion", "external repository must not equal development repository"))
     if config.external_repository not in config.allowed_repositories:
         issues.append(_issue("repository_allowlist", "external repository must appear in safety.allowed_repositories"))
     if not str(config.dataset.root):

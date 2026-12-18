@@ -35,7 +35,6 @@ def _configuration():
         },
         "scan": {"mode": "fcron", "interval_minutes": 10},
         "safety": {
-            "development_repository": "newicody/autodoc",
             "allowed_repositories": ["newicody/autodoc-ideas"],
         },
         "pipeline": {
@@ -53,7 +52,6 @@ def _configuration():
 def _paths(tmp_path):
     return {
         "working_directory": str(tmp_path),
-        "python_executable": "/usr/bin/python",
         "scan_command": "tools/run_github_actions_artifact_scan_once_live_0272.py",
         "state_path": ".var/github/artifacts/state/index.json",
         "inbox_dir": ".var/github/artifacts/inbox",
@@ -62,21 +60,29 @@ def _paths(tmp_path):
 
 
 def test_0165_builds_config_from_central_mappings_without_secret_literal(tmp_path) -> None:
-    config = load_github_artifact_scan_config(_configuration(), _paths(tmp_path))
+    config = load_github_artifact_scan_config(
+        _configuration(),
+        _paths(tmp_path),
+        python_executable="/usr/bin/python",
+    )
     assert config.token_env == "GITHUB_TOKEN"
     assert config.external_repository == "newicody/autodoc-ideas"
-    assert config.development_repository == "newicody/autodoc"
+    assert config.python_executable == "/usr/bin/python"
     assert config.scan_mode == "fcron"
     assert config.interval_minutes == 10
     assert config.copilot_preliminary_opinion is True
     assert "include_repository_context" in config.context_option_names
 
 
-def test_0165_rejects_development_repository_as_external_source(tmp_path) -> None:
+def test_0165_rejects_repository_outside_explicit_allowlist(tmp_path) -> None:
     payload = _configuration()
-    payload["artifact_source"]["repositories"] = ["newicody/autodoc"]
-    with pytest.raises(ValueError, match="development_repo_ingestion"):
-        load_github_artifact_scan_config(payload, _paths(tmp_path))
+    payload["artifact_source"]["repositories"] = ["untrusted/source"]
+    with pytest.raises(ValueError, match="repository_allowlist"):
+        load_github_artifact_scan_config(
+            payload,
+            _paths(tmp_path),
+            python_executable="/usr/bin/python",
+        )
 
 
 def test_0165_rejects_secret_keys_in_config(tmp_path) -> None:
@@ -87,7 +93,11 @@ def test_0165_rejects_secret_keys_in_config(tmp_path) -> None:
 
 
 def test_0165_fcron_entry_upsert_is_idempotent_and_has_no_duplicate(tmp_path) -> None:
-    config = load_github_artifact_scan_config(_configuration(), _paths(tmp_path))
+    config = load_github_artifact_scan_config(
+        _configuration(),
+        _paths(tmp_path),
+        python_executable="/usr/bin/python",
+    )
     entry = build_fcron_entry(config)
     marker = build_fcron_marker(config)
     first = upsert_fcron_table("MAILTO=eric\n", entry, marker)
