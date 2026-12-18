@@ -4065,3 +4065,10 @@ Le mot de passe PostgreSQL livré dans le dépôt est vide. Le code courant ne
 déclare pas encore de mécanisme de résolution d'un secret PostgreSQL externe ;
 ce raccord reste à traiter avant de prétendre à un déploiement authentifié
 avec un mot de passe non vide.
+
+
+L'outil d'audit cgroup v2 lit maintenant `scheduler_cgroup_path` et
+`proc_mount_point` depuis `paths.ini` ; il n'utilise plus
+`AUTODOC_CGROUP_PATH` comme configuration applicative. Le chemin `/proc`
+est une valeur de configuration du point de montage noyau et reste distinct
+des répertoires d'état Autodoc.

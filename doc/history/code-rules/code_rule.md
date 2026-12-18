@@ -1510,3 +1510,6 @@ puis transmet le contexte applicatif aux fabriques et composants.
 - OpenRC ne charge aucun INI. Son fichier `conf.d` peut uniquement porter les paramètres système nécessaires avant le démarrage de Python : utilisateur/groupe, HOME, racine du checkout et interpréteur permettant d'exécuter le point d'entrée, répertoire PID/runtime, service PostgreSQL à vérifier et paramètres cgroup nécessaires au placement du processus.
 - Ces valeurs de bootstrap ne remplacent pas `paths.ini` et ne doivent pas être recopiées dans le contexte métier. Les chemins applicatifs optionnels (dont les journaux Cell Lens) ne doivent pas être exposés par des variables AUTODOC supplémentaires.
 - La configuration PostgreSQL et les paramètres Git Exchange appartiennent aux sections correspondantes de `config/config.ini`. Aucun fichier privé `love_installed_runtime.ini` n'est chargé par le runtime central actuel.
+
+
+- Les outils de diagnostic de la hiérarchie cgroup lisent `scheduler_cgroup_path` et `proc_mount_point` depuis `paths.ini`. Les chemins de montage noyau ne doivent pas être lus dans une variable AUTODOC.

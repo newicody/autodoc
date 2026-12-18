@@ -254,6 +254,7 @@ else:
 
 def test_publication_paths_are_normalized_from_repository_root() -> None:
     source = TOOL.read_text(encoding="utf-8")
-    assert "_normalize_paths(args)" in source
+    assert "_normalize_paths(args, application_configuration)" in source
     assert "def _normalize_paths(" in source
-    assert "_REPO_ROOT / value" in source
+    assert "repository_root / value" in source
+    assert 'paths.get("repository_root"' in source

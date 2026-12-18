@@ -12,7 +12,7 @@ _SRC_ROOT = _REPOSITORY_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
-from context.application_configuration_0293 import load_application_configuration
+from context.application_configuration_0293 import load_application_configuration  # noqa: E402
 
 REQUIRED_CONTROLLERS = ("cpu", "io", "memory", "pids")
 SCHEDULER_CGROUP_NAME = "scheduler"

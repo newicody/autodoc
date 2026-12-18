@@ -65,7 +65,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         else load_application_configuration()
     )
     _apply_configuration_defaults(args, application_configuration)
-    _normalize_paths(args)
+    _normalize_paths(args, application_configuration)
     issues: list[str] = []
     if not args.policy_decision_id.startswith("policy:"):
         issues.append("policy-decision-id must start with policy:")
@@ -379,7 +379,17 @@ def _apply_configuration_defaults(
             setattr(args, name, value)
 
 
-def _normalize_paths(args: argparse.Namespace) -> None:
+def _normalize_paths(
+    args: argparse.Namespace,
+    application_configuration: object,
+) -> None:
+    paths = getattr(application_configuration, "paths", {})
+    root_value = str(paths.get("repository_root", "")).strip()
+    if not root_value:
+        raise ValueError("paths.ini [paths].repository_root is required")
+    repository_root = Path(root_value).expanduser()
+    if not repository_root.is_absolute():
+        repository_root = _REPO_ROOT / repository_root
     for name in (
         "scan_report",
         "dataset_root",
@@ -392,7 +402,7 @@ def _normalize_paths(args: argparse.Namespace) -> None:
         setattr(
             args,
             name,
-            value if value.is_absolute() else _REPO_ROOT / value,
+            value if value.is_absolute() else repository_root / value,
         )
 
 
