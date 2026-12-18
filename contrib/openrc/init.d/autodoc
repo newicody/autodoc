@@ -14,7 +14,6 @@ name="autodoc"
 : "${AUTODOC_RUN_DIR:=/run/autodoc}"
 : "${AUTODOC_STATE_DIR:=${AUTODOC_ROOT}/.var/state}"
 : "${AUTODOC_POSTGRESQL_SERVICE:=postgresql-18}"
-: "${AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG:=${AUTODOC_ROOT}/.var/config/love_installed_runtime.ini}"
 : "${AUTODOC_CGROUP_PATH:=/missipy.autodoc}"
 : "${AUTODOC_CGROUP_MOUNT_POINT:=/sys/fs/cgroup}"
 
@@ -289,22 +288,6 @@ start_pre() {
         return 1
     fi
 
-    if [ ! -f "${AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG}" ]; then
-        echo "autodoc: installed runtime configuration not found: ${AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG}" >&2
-        return 1
-    fi
-    local config_owner config_mode
-    config_owner="$(stat -c '%U' "${AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG}" 2>/dev/null)" || return 1
-    config_mode="$(stat -c '%a' "${AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG}" 2>/dev/null)" || return 1
-    if [ "${config_owner}" != "${AUTODOC_USER}" ] || [ "${config_mode}" != "600" ]; then
-        echo "autodoc: runtime configuration must be owned by ${AUTODOC_USER} with mode 0600" >&2
-        return 1
-    fi
-    if ! su -s /bin/sh "${AUTODOC_USER}" -c '[ -r "$1" ]' sh "${AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG}"; then
-        echo "autodoc: runtime configuration is not readable by ${AUTODOC_USER}" >&2
-        return 1
-    fi
-
     if ! command -v setpriv >/dev/null 2>&1; then
         echo "autodoc: setpriv from util-linux is required for the privileged placement handoff" >&2
         return 1
@@ -337,17 +320,9 @@ start_pre() {
     export LOGNAME="${AUTODOC_USER}"
     export PATH="/usr/local/bin:/usr/bin:/bin"
     export AUTODOC_USER AUTODOC_GROUP AUTODOC_PYTHON AUTODOC_ROOT
-    export AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG
     export AUTODOC_CGROUP_PATH
     export AUTODOC_CGROUP_MOUNT_POINT
     export GH_CONFIG_DIR="${AUTODOC_GH_CONFIG_DIR}"
-    export AUTODOC_LOG_PATH="${AUTODOC_STATE_DIR}/logs/autodoc.log"
-    export AUTODOC_EXCHANGE_GIT_REPOSITORY="${AUTODOC_EXCHANGE_GIT_REPOSITORY:-newicody/projects}"
-    export AUTODOC_EXCHANGE_GIT_BRANCH="${AUTODOC_EXCHANGE_GIT_BRANCH:-master}"
-    export AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS="${AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS:-30}"
-    export AUTODOC_EXCHANGE_PROJECT_V2_ID="${AUTODOC_EXCHANGE_PROJECT_V2_ID:-}"
-    export AUTODOC_EXCHANGE_PROJECT_V2_STATUS_FIELD_ID="${AUTODOC_EXCHANGE_PROJECT_V2_STATUS_FIELD_ID:-}"
-
     local pidfile existing_pid
     pidfile="${AUTODOC_RUN_DIR}/autodoc.pid"
     existing_pid=""

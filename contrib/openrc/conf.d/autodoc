@@ -10,19 +10,10 @@ AUTODOC_PYTHON="/home/eric/python/bin/python"
 
 # PostgreSQL is managed by its own versioned Gentoo OpenRC service.
 AUTODOC_POSTGRESQL_SERVICE="postgresql-18"
-AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG="/home/eric/projet/git/autodoc/.var/config/love_installed_runtime.ini"
 
 # gh CLI uses this directory when the service runs as eric.
 # Configure authentication interactively as eric with: gh auth login
 AUTODOC_GH_CONFIG_DIR="/home/eric/.config/gh"
-
-AUTODOC_EXCHANGE_GIT_REPOSITORY="newicody/projects"
-AUTODOC_EXCHANGE_GIT_BRANCH="master"
-AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS="30"
-
-# ProjectV2 status reconciliation (both node IDs are required together).
-AUTODOC_EXCHANGE_PROJECT_V2_ID="PVT_kwHOA3ouXM4BdJZr"
-AUTODOC_EXCHANGE_PROJECT_V2_STATUS_FIELD_ID="PVTSSF_lAHOA3ouXM4BdJZrzhXtB6Q"
 
 # Optional explicit Cell Lens journal paths; defaults are below AUTODOC_ROOT.
 # AUTODOC_CELL_LENS_JOURNAL_PATH="/home/eric/projet/git/autodoc/.var/state/cell-lens/cells.jsonl"
