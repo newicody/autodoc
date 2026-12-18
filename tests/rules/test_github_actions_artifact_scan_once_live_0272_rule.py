@@ -5,7 +5,8 @@ CORE = ROOT / "src/context/github_actions_artifact_scan_once_live_0272.py"
 TOOL = ROOT / "tools/run_github_actions_artifact_scan_once_live_0272.py"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_ACTIONS_ARTIFACT_SCAN_ONCE_LIVE_0272.md'
 RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0272_github_actions_artifact_scan_once_live_rule.md'
-PROJECT_CONFIG = ROOT / "config/github_project_push_frame.example.ini"
+PROJECT_CONFIG = ROOT / "config/config.ini"
+PATHS_CONFIG = ROOT / "config/paths.ini"
 WORKFLOW = ROOT / "templates/github/autodoc-ticket-artifact.yml"
 
 
@@ -40,11 +41,14 @@ def test_0272_r2_keeps_mutation_and_secret_boundaries() -> None:
     assert "Authorization" not in CORE.read_text(encoding="utf-8")
 
 
-def test_0272_r2_aligns_example_config_and_workflow() -> None:
+def test_0272_r2_aligns_central_config_and_workflow() -> None:
     config = PROJECT_CONFIG.read_text(encoding="utf-8")
+    paths = PATHS_CONFIG.read_text(encoding="utf-8")
+    config = config.split("[github_project_push_frame]", 1)[1].split("[github_project_v2_query_only]", 1)[0]
     workflow = WORKFLOW.read_text(encoding="utf-8")
-    assert "scan_command = tools/run_github_actions_artifact_scan_once_live_0272.py" in config
-    assert "--execute --policy-decision-id policy:0272:fcron-actions-artifacts-read-only" in config
+    assert "interval_minutes = 10" in config
+    assert "scan_command = tools/run_github_actions_artifact_scan_once_live_0272.py" in paths
+    assert "--execute --policy-decision-id policy:0272:fcron-actions-artifacts-read-only" in paths
     assert "allow_workflow_dispatch = false" in config
     assert "workflow_dispatch:" not in workflow
 

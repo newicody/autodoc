@@ -1,7 +1,8 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CONFIG = ROOT / "config" / "github_project_push_frame.example.ini"
+CONFIG = ROOT / "config" / "config.ini"
+PATHS = ROOT / "config" / "paths.ini"
 FRAME = ROOT / "src" / "context" / "github_project_push_frame.py"
 CONFIG_MODULE = ROOT / "src" / "context" / "github_project_push_frame_config.py"
 TOOL = ROOT / "tools" / "run_github_project_push_frame_config_check.py"
@@ -11,15 +12,15 @@ MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0165_CHANGED_FILES
 
 
 def test_0165_files_exist() -> None:
-    for path in [CONFIG, FRAME, CONFIG_MODULE, TOOL, DOC, RULE, MANIFEST]:
+    for path in [CONFIG, PATHS, FRAME, CONFIG_MODULE, TOOL, DOC, RULE, MANIFEST]:
         assert path.exists()
 
 
 def test_0165_config_module_uses_configobj_and_idempotent_fcron_text() -> None:
     text = CONFIG_MODULE.read_text(encoding="utf-8")
-    for token in ["ConfigObj", "token_env", "upsert_fcron_table", "build_fcron_entry", "development_repo_ingestion", "interval_minutes != 10", "history_mode", "append_only"]:
+    for token in ["Mapping[str, Any]", "token_env", "upsert_fcron_table", "build_fcron_entry", "development_repo_ingestion", "interval_minutes != 10", "history_mode", "append_only"]:
         assert token in text
-    for forbidden in ["requests.", "urllib.", "http.client", "subprocess", "rc-service", "rc-update", "fcron start", "rc-update add fcron", "DbApiSqlContextStore(", "Qdrant", "OpenVINO"]:
+    for forbidden in ["read_text(", "ConfigParser(", "ConfigObj(", "requests.", "urllib.", "http.client", "subprocess", "rc-service", "rc-update", "fcron start", "rc-update add fcron", "DbApiSqlContextStore(", "Qdrant", "OpenVINO"]:
         assert forbidden not in text
 
 

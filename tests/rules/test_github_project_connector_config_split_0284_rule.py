@@ -1,22 +1,21 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-QUERY_CONFIG = ROOT / "config/github_project_v2_query_only.example.ini"
-DISPATCH_CONFIG = ROOT / "config/github_projects_workflow_dispatch.example.ini"
-PUSH_FRAME_CONFIG = ROOT / "config/github_project_push_frame.example.ini"
+CENTRAL_CONFIG = ROOT / "config/config.ini"
 BUNDLE_README = ROOT / "templates/github/projects-repository/README.md"
 INSTALLATION = ROOT / "templates/github/projects-repository/INSTALLATION.md"
 REPORT = ROOT / "PHASE0284_R1_R3_GITHUB_PROJECT_CONNECTOR_CONFIG_SPLIT_REPORT.md"
 
 
 def test_query_only_and_dispatch_configs_are_separate() -> None:
-    query = QUERY_CONFIG.read_text(encoding="utf-8")
-    dispatch = DISPATCH_CONFIG.read_text(encoding="utf-8")
+    central = CENTRAL_CONFIG.read_text(encoding="utf-8")
+    query = central.split("[github_project_v2_query_only]", 1)[1].split("[github_projects_workflow_dispatch]", 1)[0]
+    dispatch = central.split("[github_projects_workflow_dispatch]", 1)[1]
 
-    assert "[workflow_dispatch]" not in query
+    assert "[[workflow_dispatch]]" not in query
     assert "query_only = true" in query
     assert "graphql_mutation_allowed = false" in query
-    assert dispatch.startswith("[workflow_dispatch]\n")
+    assert "[[workflow_dispatch]]" in dispatch
     assert "repository = newicody/projects" in dispatch
     assert "allow_workflow_dispatch = false" in dispatch
     assert "allow_remote_mutation = false" in dispatch
@@ -24,13 +23,7 @@ def test_query_only_and_dispatch_configs_are_separate() -> None:
 
 
 def test_examples_no_longer_reference_retired_repository() -> None:
-    combined = "\n".join(
-        (
-            QUERY_CONFIG.read_text(encoding="utf-8"),
-            PUSH_FRAME_CONFIG.read_text(encoding="utf-8"),
-            DISPATCH_CONFIG.read_text(encoding="utf-8"),
-        )
-    )
+    combined = CENTRAL_CONFIG.read_text(encoding="utf-8")
 
     assert "newicody/autodoc-ideas" not in combined
     assert "repositories = newicody/projects" in combined

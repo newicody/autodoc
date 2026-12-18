@@ -3,7 +3,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "src/context/github_project_v2_query_only_snapshot_0272.py"
 TOOL = ROOT / "tools/run_github_project_v2_query_only_snapshot_0272.py"
-CONFIG = ROOT / "config/github_project_v2_query_only.example.ini"
+CONFIG = ROOT / "config/config.ini"
 DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_PROJECT_V2_QUERY_ONLY_SNAPSHOT_0272.md'
 RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0272_github_project_v2_query_only_snapshot_rule.md'
 OLD_DOC = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_ACTIONS_ARTIFACT_SCAN_ONCE_LIVE_0272.md'
@@ -11,7 +11,8 @@ OLD_RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0272_github_actions_artifa
 
 
 def test_0272_r3_uses_real_project_identity() -> None:
-    config = CONFIG.read_text(encoding="utf-8")
+    central = CONFIG.read_text(encoding="utf-8")
+    config = central.split("[github_project_v2_query_only]", 1)[1].split("[github_projects_workflow_dispatch]", 1)[0]
     for phrase in (
         "owner = newicody",
         "number = 2",

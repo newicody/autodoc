@@ -2,12 +2,29 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools/run_github_actions_artifact_fetch_once_0287.py"
+
+
+def _central_config_root(tmp_path: Path) -> Path:
+    config_root = tmp_path / "config"
+    config_root.mkdir()
+    for name in (
+        "components.ini",
+        "scheduler.ini",
+        "language_models.ini",
+        "paths.ini",
+        "config.ini",
+    ):
+        shutil.copy(ROOT / "config" / name, config_root / name)
+    return config_root
+
+
 
 
 def test_r16_r4_r3_r3_r1_fetch_is_canonical_and_non_mutating() -> None:
@@ -38,17 +55,14 @@ def test_r16_r4_r3_r3_r1_fetch_is_canonical_and_non_mutating() -> None:
 def test_r16_r4_r3_r3_r1_execute_fetches_without_issue_mutation_gates(
     tmp_path: Path,
 ) -> None:
-    project_config = tmp_path / "project.ini"
-    fetch_config = tmp_path / "fetch.ini"
-    project_config.write_text("[project]\nurl=x\n", encoding="utf-8")
-    fetch_config.write_text("[server_dataset]\nroot=x\n", encoding="utf-8")
+    config_root = _central_config_root(tmp_path)
 
     scan = tmp_path / "scan.py"
     scan.write_text(
         """#!/usr/bin/env python3
 import argparse, json
 p=argparse.ArgumentParser()
-p.add_argument('--project-config'); p.add_argument('--fetch-config')
+p.add_argument('--config-root')
 p.add_argument('--policy-decision-id'); p.add_argument('--max-runs')
 p.add_argument('--max-artifacts'); p.add_argument('--format')
 p.add_argument('--execute', action='store_true')
@@ -73,10 +87,8 @@ print(json.dumps({
         [
             sys.executable,
             str(TOOL),
-            "--project-config",
-            str(project_config),
-            "--fetch-config",
-            str(fetch_config),
+            "--config-root",
+            str(config_root),
             "--report-root",
             str(tmp_path / "reports"),
             "--lock-path",
