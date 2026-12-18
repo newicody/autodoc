@@ -176,3 +176,52 @@ La clôture exige encore des tests complets sur la composition OpenRC, des cas d
 crash à chaque frontière d'écriture ControlFS, des replays concurrents pendant
 une candidate, des rotations successives et le raccordement à un véritable
 endpoint/worker interprocessus.
+
+
+## Découplage du transport applicatif — décision du 18 décembre 2026
+
+Le transport applicatif cellulaire canonique est l'EventBus appartenant au Scheduler B.
+Les composants locaux utilisent leurs inbox via `subscribe_component()`, les
+messages `CELL_MESSAGE`, les requêtes/réponses corrélées et les références
+`DataHandle`. Les blocs binaires locaux sont remis par le même EventBus au
+moyen de duplications de descripteurs `MemfdDataBlock`, puis attachés par
+`acquire_data_blocks()`. L'EventBus ne prend aucune décision d'admission ou de
+priorité : ces décisions restent au Scheduler.
+
+Le transport de données interprocessus est distinct du transport cellulaire :
+les messages de contrôle doivent emprunter le chemin cellulaire déjà établi ;
+les descripteurs memfd peuvent être transmis au pair autorisé par
+`SCM_RIGHTS` sur un socket Unix `SOCK_SEQPACKET`. Les primitives
+`memfd_fd_transport` et `route_memfd_binding` existent, mais aucun endpoint
+worker intégré à la composition Scheduler ne prouve encore ce parcours de bout
+en bout. L'EventBus actuel reste local au processus ; il ne faut pas prétendre
+qu'un processus Linux séparé peut s'y abonner directement.
+
+Le code actuel couple encore la génération ControlProxy à un artefact mmap :
+`RouteGenerationTable` persiste `ring_path` et `mmap_status_path`, le
+matérialisateur crée `ring.bin`, et l'adaptateur refuse le replay si cet artefact
+volatile manque. La décision cible est de conserver dans le plan de contrôle
+l'identité des routes, les générations, les leases, les références consommateurs,
+le verrou, l'activation, le drainage et la fermeture, sans utiliser le ring mmap
+comme transport de messages ou de données applicatives.
+
+La migration doit être progressive et prouvée :
+
+1. inventorier tous les producteurs/consommateurs réels des API mmap et de
+   `RouteMessage`, y compris les imports indirects et les tests d'intégration ;
+2. séparer le contrat de génération (identité, état, sizing/politique si encore
+   requis, consommateurs et leases) du contrat de matérialisation des octets ;
+3. faire transiter les échanges locaux par EventBus + `DataHandle`/
+   `MemfdDataBlock`, et ne raccorder `SCM_RIGHTS` qu'à un pair réellement lancé
+   et autorisé ;
+4. supprimer les chemins mmap et leurs champs persistés seulement après
+   migration des consommateurs, reprise et nettoyage, et tests de compatibilité
+   des états ControlFS déjà écrits ;
+5. synchroniser sources, tests, code rules, architecture et roadmap dans chaque
+   tranche. Aucun second bus, Scheduler, daemon, worker manager ou service ne
+   doit être ajouté.
+
+En attendant cette migration, le ring mmap reste un artefact technique de
+l'implémentation actuelle, pas le transport applicatif canonique. Sa présence
+ne constitue pas une preuve que les applications l'utilisent ; son retrait
+n'est pas autorisé avant l'inventaire d'usage et la séparation du cycle de vie.
