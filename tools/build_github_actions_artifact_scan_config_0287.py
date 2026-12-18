@@ -136,7 +136,11 @@ def build_artifact_scan_config_report(
         payload_mapping,
     )
     plan = build_github_actions_artifact_scan_plan(
-        _snapshot(generated, fetch),
+        _snapshot(
+            generated,
+            fetch,
+            fetch_tool=str(paths["github_actions_artifact_scan"]["fetch_tool"]),
+        ),
         GitHubActionsArtifactScanCommand(execute=False),
     )
     issues.extend(plan.issues)
@@ -280,6 +284,8 @@ def _generated_mapping(
 def _snapshot(
     project: GithubArtifactScanConfig,
     fetch: GitHubArtifactServerFetchConfig,
+    *,
+    fetch_tool: str,
 ) -> GitHubActionsArtifactScanSnapshot:
     return GitHubActionsArtifactScanSnapshot(
         project_config_path=str(project.config_path),
@@ -304,6 +310,7 @@ def _snapshot(
         history_mode=project.history_mode,
         dataset_root=str(fetch.dataset.root),
         dataset_state_path=str(fetch.dataset.state_path),
+        fetch_tool=fetch_tool,
         read_only_scan=True,
         read_only_fetch=True,
         allow_workflow_dispatch=False,
