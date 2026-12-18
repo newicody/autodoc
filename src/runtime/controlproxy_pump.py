@@ -1,4 +1,4 @@
-"""Read-only compatibility observer for the historical ControlProxy pump.
+"""read-only compatibility observer for the historical ControlProxy pump.
 
 The authorized Scheduler route adapter and the single RouteRuntimeManager own
 materialization, generation switches, leases, draining and cleanup. This
