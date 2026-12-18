@@ -81,7 +81,7 @@ def _verify_scheduler_cgroup(
         or ".." in parsed_path.parts
     ):
         raise ValueError(
-            "AUTODOC_CGROUP_PATH must be a normalized absolute parent path"
+            "scheduler_cgroup_path must be a normalized absolute parent path"
         )
     expected = f"{delegated_cgroup_path}/scheduler"
     try:
@@ -112,8 +112,9 @@ async def _run(
     delegated_cgroup_path = str(
         application_configuration.paths.get("scheduler_cgroup_path", "")
     ).strip()
-    if delegated_cgroup_path:
-        _verify_scheduler_cgroup(delegated_cgroup_path)
+    if not delegated_cgroup_path:
+        raise ValueError("scheduler_cgroup_path must be configured in paths.ini")
+    _verify_scheduler_cgroup(delegated_cgroup_path)
 
     # PostgreSQL is a required autonomous service component. OpenRC checks the
     # external service; this Python boundary validates the protected runtime
