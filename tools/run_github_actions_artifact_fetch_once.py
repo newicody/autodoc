@@ -29,16 +29,10 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
-try:  # Reuse the 0167 config loader when available; keep this tool runnable.
-    from context.application_configuration_0293 import load_application_configuration
-from context.github_artifact_server_fetch_config import (  # type: ignore
-        load_github_artifact_server_fetch_config,
-        validate_github_artifact_server_fetch_config,
-    )
-except ImportError:  # pragma: no cover - optional config module in partial checkouts
-    load_github_artifact_server_fetch_config = None  # type: ignore[assignment]
-    validate_github_artifact_server_fetch_config = None  # type: ignore[assignment]
-
+from context.github_artifact_server_fetch_config import (
+    load_github_artifact_server_fetch_config,
+    validate_github_artifact_server_fetch_config,
+)
 
 _SCHEMA = "missipy.github_actions.artifact_fetch_once_report.v1"
 _STATE_SCHEMA = "missipy.github_actions.artifact_fetch_state.v1"
@@ -408,7 +402,7 @@ def _validate_settings(settings: FetchSettings) -> None:
         raise SystemExit("artifact_name_prefix missing")
 
 
-def _run_server_dataset_sync(sync_tool: Path, artifact_dir: Path, run_id: str, artifact_id: str) -> Mapping[str, Any>:
+def _run_server_dataset_sync(sync_tool: Path, artifact_dir: Path, run_id: str, artifact_id: str) -> Mapping[str, Any]:
     command = [
         sys.executable,
         str(sync_tool),
