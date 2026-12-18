@@ -58,6 +58,6 @@ def test_architecture_and_code_rule_record_the_migration_boundary() -> None:
         "local au processus",
         "ring mmap",
         "RouteRuntimeManager",
-        "aucun second bus",
+        "Ne pas ajouter de second bus",
     ):
         assert phrase in combined
