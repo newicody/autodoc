@@ -77,6 +77,7 @@ def test_0272_r2_cli_plan_is_offline(tmp_path: Path, monkeypatch, capsys) -> Non
             "github_artifact_server_fetch": {},
         },
         paths={
+            "repository_root": str(tmp_path),
             "python_executable": "/usr/bin/python",
             "github_project_push_frame": {},
             "github_artifact_server_fetch": {},

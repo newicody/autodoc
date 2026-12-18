@@ -132,6 +132,7 @@ def build_artifact_scan_config_report(
     fetch = load_github_artifact_server_fetch_config(
         configuration["github_artifact_server_fetch"],
         paths["github_artifact_server_fetch"],
+        config_path=application_configuration.config_root / "config.ini",
     )
     issues = _alignment_issues(project, fetch)
 
