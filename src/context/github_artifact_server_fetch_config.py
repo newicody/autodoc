@@ -71,6 +71,25 @@ def load_github_artifact_server_fetch_config(
 ) -> GitHubArtifactServerFetchConfig:
     """Build dataset fetch settings from the central config and paths sections."""
 
+    required_path_keys = (
+        "dataset_root",
+        "raw_dir",
+        "index_dir",
+        "history_dir",
+        "conversion_queue_dir",
+        "converted_dir",
+        "vispy_events_dir",
+        "state_file",
+    )
+    missing_paths = [
+        key for key in required_path_keys
+        if not str(paths.get(key, "")).strip()
+    ]
+    if missing_paths:
+        raise ValueError(
+            "paths.ini [github_artifact_server_fetch] requires: "
+            + ", ".join(missing_paths)
+        )
     payload = dict(configuration)
     dataset = dict(_section(payload, "server_dataset"))
     path_values = dict(paths)
@@ -100,14 +119,14 @@ def build_github_artifact_server_fetch_config(path: Path, payload: Mapping[str, 
     allowed_repositories = tuple(_list_value(safety.get("allowed_repositories")) or repositories)
 
     dataset = ServerDatasetLayout(
-        root=Path(str(dataset_section.get("root", ".var/server_datasets/github_artifacts"))).expanduser(),
-        raw_dir=str(dataset_section.get("raw_dir", "raw")),
-        index_dir=str(dataset_section.get("index_dir", "index")),
-        history_dir=str(dataset_section.get("history_dir", "history")),
-        conversion_queue_dir=str(dataset_section.get("conversion_queue_dir", "conversion_queue")),
-        converted_dir=str(dataset_section.get("converted_dir", "converted")),
-        vispy_events_dir=str(dataset_section.get("vispy_events_dir", "vispy_events")),
-        state_file=str(dataset_section.get("state_file", "index/fetch_state.json")),
+        root=Path(str(dataset_section["root"])).expanduser(),
+        raw_dir=str(dataset_section["raw_dir"]),
+        index_dir=str(dataset_section["index_dir"]),
+        history_dir=str(dataset_section["history_dir"]),
+        conversion_queue_dir=str(dataset_section["conversion_queue_dir"]),
+        converted_dir=str(dataset_section["converted_dir"]),
+        vispy_events_dir=str(dataset_section["vispy_events_dir"]),
+        state_file=str(dataset_section["state_file"]),
     )
 
     config = GitHubArtifactServerFetchConfig(

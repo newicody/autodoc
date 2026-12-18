@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -10,48 +11,34 @@ ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_github_actions_artifact_fetch_once.py"
 
 
-def _config_text(dataset_root: Path) -> str:
-    return f"""[github]
-token_env = GITHUB_TOKEN
-api_url = https://api.github.com
-
-[project]
-url = https://github.com/users/newicody/projects/2
-owner = newicody
-number = 2
-
-[artifact_source]
-repositories = newicody/autodoc-ideas
-workflow_name = autodoc-ticket-artifact.yml
-artifact_name_prefix = autodoc-ticket-artifact-
-
-[dataset]
-root = {dataset_root}
-raw_dir = raw
-index_dir = index
-history_dir = history
-conversion_queue_dir = conversion_queue
-converted_dir = converted
-vispy_events_dir = vispy_events
-
-[safety]
-development_repository = newicody/autodoc
-allowed_repositories = newicody/autodoc-ideas
-read_only_fetch = true
-allow_remote_mutation = false
-allow_sql_write = false
-allow_qdrant_write = false
-
-[pipeline]
-queue_after_complete_sync = true
-history_mode = append_only
-"""
+def _config_root(tmp_path: Path, dataset_root: Path) -> Path:
+    config_root = tmp_path / "config"
+    config_root.mkdir()
+    for name in (
+        "components.ini",
+        "scheduler.ini",
+        "language_models.ini",
+        "paths.ini",
+        "config.ini",
+    ):
+        shutil.copy(ROOT / "config" / name, config_root / name)
+    paths = config_root / "paths.ini"
+    paths_text = paths.read_text(encoding="utf-8")
+    paths_text = paths_text.replace(
+        "dataset_root = .var/server_datasets/github_artifacts",
+        f"dataset_root = {dataset_root}",
+    )
+    paths_text = paths_text.replace(
+        "staging_root = .var/server_datasets/github_artifacts/staging",
+        f"staging_root = {tmp_path / 'staging'}",
+    )
+    paths.write_text(paths_text, encoding="utf-8")
+    return config_root
 
 
 def test_0168_fetch_fixture_downloads_and_invokes_0167_dataset_sync(tmp_path: Path) -> None:
     dataset_root = tmp_path / "dataset"
-    config_path = tmp_path / "github_artifact_server_fetch.ini"
-    config_path.write_text(_config_text(dataset_root), encoding="utf-8")
+    config_root = _config_root(tmp_path, dataset_root)
 
     fixture_root = tmp_path / "fixture"
     fixture_root.mkdir()
@@ -95,12 +82,10 @@ def test_0168_fetch_fixture_downloads_and_invokes_0167_dataset_sync(tmp_path: Pa
         [
             sys.executable,
             str(TOOL),
-            "--config",
-            str(config_path),
+            "--config-root",
+            str(config_root),
             "--fixture-root",
             str(fixture_root),
-            "--staging-root",
-            str(tmp_path / "staging"),
             "--format",
             "json",
         ],
@@ -125,8 +110,7 @@ def test_0168_fetch_fixture_downloads_and_invokes_0167_dataset_sync(tmp_path: Pa
 
 def test_0168_fetch_fixture_skips_already_synced_artifact(tmp_path: Path) -> None:
     dataset_root = tmp_path / "dataset"
-    config_path = tmp_path / "github_artifact_server_fetch.ini"
-    config_path.write_text(_config_text(dataset_root), encoding="utf-8")
+    config_root = _config_root(tmp_path, dataset_root)
     fixture_root = tmp_path / "fixture"
     fixture_root.mkdir()
     (fixture_root / "workflow_runs.json").write_text(json.dumps({"workflow_runs": [{"id": 101}]}) + "\n", encoding="utf-8")
@@ -148,14 +132,14 @@ def test_0168_fetch_fixture_skips_already_synced_artifact(tmp_path: Path) -> Non
         archive.writestr("ticket_artifact.json", "{}\n")
 
     first = subprocess.run(
-        [sys.executable, str(TOOL), "--config", str(config_path), "--fixture-root", str(fixture_root), "--format", "json"],
+        [sys.executable, str(TOOL), "--config-root", str(config_root), "--fixture-root", str(fixture_root), "--format", "json"],
         cwd=ROOT,
         text=True,
         capture_output=True,
         check=True,
     )
     second = subprocess.run(
-        [sys.executable, str(TOOL), "--config", str(config_path), "--fixture-root", str(fixture_root), "--format", "json"],
+        [sys.executable, str(TOOL), "--config-root", str(config_root), "--fixture-root", str(fixture_root), "--format", "json"],
         cwd=ROOT,
         text=True,
         capture_output=True,

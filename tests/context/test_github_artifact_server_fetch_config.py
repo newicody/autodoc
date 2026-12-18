@@ -37,3 +37,12 @@ def test_dataset_root_from_paths_ini_is_authoritative(tmp_path: Path) -> None:
 
     assert result.dataset.root == configured_root
     assert result.dataset.state_path == configured_root / "index/fetch_state.json"
+
+def test_missing_dataset_paths_are_rejected() -> None:
+    try:
+        load_github_artifact_server_fetch_config({}, {})
+    except ValueError as exc:
+        assert "dataset_root" in str(exc)
+    else:
+        raise AssertionError("missing paths.ini entries must be rejected")
+
