@@ -277,7 +277,14 @@ def test_cleanup_failure_is_recorded_without_masking_alignment_error(monkeypatch
         module.build_github_research_love_externally_managed_installed_components(
             settings=_settings(),
             scheduler=scheduler,
-            environment={module.DURABLE_PORT_FACTORY_ENV: "installed:build"},
+            environment={},
+            application_configuration=SimpleNamespace(
+                config={
+                    "github_research_love_service": {
+                        "factories": {"durable_ports": "installed:build"}
+                    }
+                }
+            ),
         )
 
     assert closed == ["qdrant", "postgresql"]
