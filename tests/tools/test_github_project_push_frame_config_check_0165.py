@@ -35,6 +35,10 @@ def _config_root(tmp_path: Path) -> Path:
         ".var/fcron/autodoc-github-artifact-scan.fcrontab",
         str(tmp_path / "autodoc.fcrontab"),
     )
+    text = text.replace(
+        "config_check_output_dir = .var/smoke/artifacts/0165",
+        str(tmp_path / "central-output"),
+    )
     paths.write_text(text, encoding="utf-8")
     return config_root
 
@@ -48,8 +52,6 @@ def test_0165_config_check_writes_candidate_without_touching_system_scheduler(tm
             str(TOOL),
             "--config-root",
             str(config_root),
-            "--output-dir",
-            str(tmp_path / "out"),
             "--fcrontab-path",
             str(fcrontab_path),
             "--write-fcrontab",
@@ -64,6 +66,11 @@ def test_0165_config_check_writes_candidate_without_touching_system_scheduler(tm
     report = json.loads(completed.stdout)
     table = fcrontab_path.read_text(encoding="utf-8")
     assert report["status"] == "ok"
+    assert (
+        tmp_path
+        / "central-output"
+        / "github_project_push_frame_config_check.json"
+    ).is_file()
     assert report["fcron"]["started_fcron"] is False
     assert report["fcron"]["openrc_touched"] is False
     assert report["fcron"]["idempotent"] is True
@@ -75,8 +82,8 @@ def test_0165_config_check_writes_candidate_without_touching_system_scheduler(tm
         [
             sys.executable,
             str(TOOL),
-            "--config",
-            str(config_path),
+            "--config-root",
+            str(config_root),
             "--output-dir",
             str(tmp_path / "out2"),
             "--fcrontab-path",

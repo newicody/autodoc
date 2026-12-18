@@ -38,7 +38,6 @@ from context.github_artifact_server_fetch_config import (
 _SCHEMA = "missipy.github_actions.artifact_fetch_once_report.v1"
 _STATE_SCHEMA = "missipy.github_actions.artifact_fetch_state.v1"
 _DEFAULT_API_URL = "https://api.github.com"
-_DEFAULT_SYNC_TOOL = "tools/run_github_artifact_server_sync_once.py"
 
 
 @dataclass(frozen=True)
@@ -366,14 +365,14 @@ def _load_settings(
         raise SystemExit(f"config validation blocked: {validation}")
 
     repository = args.repository or loaded.external_repository
-    dataset_root = loaded.dataset.root
-    state_path = args.state_path or loaded.dataset.state_path
-    staging_value = str(path_section.get("staging_root", "")).strip()
-    staging_root = args.staging_root or (
-        Path(staging_value).expanduser() if staging_value else dataset_root / "staging" / "github_actions_artifacts"
+    dataset_root = _repository_path(loaded.dataset.root)
+    state_path = _repository_path(args.state_path or loaded.dataset.state_path)
+    staging_root = _repository_path(
+        args.staging_root or _configured_path(path_section, "staging_root")
     )
-    sync_tool_value = str(path_section.get("sync_tool", _DEFAULT_SYNC_TOOL)).strip()
-    sync_tool = args.sync_tool or Path(sync_tool_value or _DEFAULT_SYNC_TOOL)
+    sync_tool = _repository_path(
+        args.sync_tool or _configured_path(path_section, "sync_tool")
+    )
 
     return FetchSettings(
         repository=repository,
@@ -389,6 +388,20 @@ def _load_settings(
         max_runs=args.max_runs,
         max_artifacts=args.max_artifacts,
     )
+
+
+def _configured_path(paths: Mapping[str, Any], key: str) -> Path:
+    value = str(paths.get(key, "")).strip()
+    if not value:
+        raise ValueError(
+            f"paths.ini requires github_artifact_server_fetch.{key}"
+        )
+    return Path(value).expanduser()
+
+
+def _repository_path(path: Path) -> Path:
+    expanded = path.expanduser()
+    return expanded if expanded.is_absolute() else (_REPO_ROOT / expanded).resolve()
 
 
 def _validate_settings(settings: FetchSettings) -> None:

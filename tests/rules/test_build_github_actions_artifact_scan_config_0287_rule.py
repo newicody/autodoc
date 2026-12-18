@@ -33,6 +33,22 @@ def _application_configuration(tmp_path: Path, *, fetch_workflow: str | None = N
         "/home/eric/python/bin/python",
         sys.executable,
     )
+    paths_text = paths_text.replace(
+        "config_output_path = .var/config/github_actions_artifact_scan.ini",
+        f"config_output_path = {tmp_path / 'generated-scan.ini'}",
+    )
+    paths_text = paths_text.replace(
+        "state_path = .var/github/actions_artifacts/state/index.json",
+        f"state_path = {tmp_path / 'scan-state/index.json'}",
+    )
+    paths_text = paths_text.replace(
+        "inbox_dir = .var/github/actions_artifacts/inbox",
+        f"inbox_dir = {tmp_path / 'scan-inbox'}",
+    )
+    paths_text = paths_text.replace(
+        "fcron_table_path = .var/fcron/autodoc-github-actions-artifact-scan.fcrontab",
+        f"fcron_table_path = {tmp_path / 'scan.fcrontab'}",
+    )
     paths_path.write_text(paths_text, encoding="utf-8")
 
     if fetch_workflow is not None:
@@ -78,6 +94,25 @@ def test_builder_validates_central_source_sections_without_writing_an_ini(
     )
     assert result["boundaries"]["local_config_write_performed"] is False
     assert result["boundaries"]["token_value_read"] is False
+    assert f"state_path = {tmp_path / 'scan-state/index.json'}" in result["content"]
+    assert f"inbox_dir = {tmp_path / 'scan-inbox'}" in result["content"]
+    assert f"fcron_table_path = {tmp_path / 'scan.fcrontab'}" in result["content"]
+
+
+def test_builder_cli_defaults_to_configured_output_path(tmp_path: Path, capsys) -> None:
+    application_configuration = _application_configuration(tmp_path)
+    result = tool.main(
+        [
+            "--config-root",
+            str(application_configuration.config_root),
+            "--format",
+            "json",
+        ]
+    )
+    assert result == 0
+    payload = __import__("json").loads(capsys.readouterr().out)
+    assert payload["output"] == str(tmp_path / "generated-scan.ini")
+    assert not (tmp_path / "generated-scan.ini").exists()
 
 
 def test_plan_mode_does_not_write(tmp_path: Path) -> None:

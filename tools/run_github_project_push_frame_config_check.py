@@ -29,7 +29,7 @@ from context.github_project_push_frame_config import (
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Validate project push frame ConfigObj config and fcron table block.")
     parser.add_argument("--config-root", type=Path, default=None)
-    parser.add_argument("--output-dir", type=Path, default=Path(".var/smoke/artifacts/0165"))
+    parser.add_argument("--output-dir", type=Path, default=None)
     parser.add_argument("--fcrontab-path", type=Path, default=None)
     parser.add_argument("--write-fcrontab", action="store_true")
     parser.add_argument("--format", choices=("json", "markdown"), default="markdown")
@@ -48,7 +48,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     marker = build_fcron_marker(config)
     entry = build_fcron_entry(config)
 
-    output_dir = args.output_dir
+    path_settings = application_configuration.paths["github_project_push_frame"]
+    configured_output_dir = str(
+        path_settings.get("config_check_output_dir", "")
+    ).strip()
+    if args.output_dir is None and not configured_output_dir:
+        raise ValueError(
+            "paths.ini requires github_project_push_frame.config_check_output_dir"
+        )
+    output_dir = _absolute_path(
+        args.output_dir or Path(configured_output_dir)
+    )
     output_dir.mkdir(parents=True, exist_ok=True)
     table_target = args.fcrontab_path or config.fcron_table_path
     existing = table_target.read_text(encoding="utf-8") if table_target.exists() else ""
@@ -98,6 +108,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"fcron_candidate: `{candidate_path}`")
         print(f"idempotent: `{report['fcron']['idempotent']}`")
     return 0 if validation["allowed"] else 1
+
+
+def _absolute_path(path: Path) -> Path:
+    expanded = path.expanduser()
+    return expanded if expanded.is_absolute() else (_REPO_ROOT / expanded).resolve()
 
 
 if __name__ == "__main__":  # pragma: no cover
