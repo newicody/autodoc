@@ -87,6 +87,42 @@ def _supported_keywords(
     return {name: value for name, value in available.items() if name in supported}
 
 
+def _configured_runtime_environment(
+    application_configuration: ApplicationConfiguration,
+    source: Mapping[str, str] | None = None,
+) -> dict[str, str]:
+    """Pass only OS bootstrap and secret values named by the central config."""
+    available = os.environ if source is None else source
+    allowed = {
+        "PATH",
+        "HOME",
+        "USER",
+        "LOGNAME",
+        "XDG_CONFIG_HOME",
+        "GH_CONFIG_DIR",
+        "GH_HOST",
+        "GH_TOKEN",
+        "GITHUB_TOKEN",
+    }
+    pending: list[object] = [application_configuration.config]
+    while pending:
+        current = pending.pop()
+        if not isinstance(current, Mapping):
+            continue
+        for key, value in current.items():
+            if key in {"token_env", "api_key_env"} and isinstance(value, str):
+                secret_name = value.strip()
+                if secret_name:
+                    allowed.add(secret_name)
+            if isinstance(value, Mapping):
+                pending.append(value)
+    return {
+        name: available[name]
+        for name in allowed
+        if name in available
+    }
+
+
 def _build_bundle(
     args: argparse.Namespace,
     application_configuration: ApplicationConfiguration,
@@ -109,7 +145,7 @@ def _build_bundle(
     available = {
         "scheduler": scheduler,
         "application_configuration": application_configuration,
-        "environment": os.environ,
+        "environment": _configured_runtime_environment(application_configuration),
         "scheduler_settings": application_configuration.scheduler,
     }
     supported = _supported_keywords(factory, available)

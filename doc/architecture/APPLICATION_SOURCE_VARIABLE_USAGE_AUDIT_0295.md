@@ -245,6 +245,7 @@ depuis été intégrées à la branche :
 | Les templates OpenRC donnaient l'impression qu'un second Scheduler ou l'ancien fichier INI devait être activé. | Les templates alternatifs sont maintenant explicitement retirés/désactivés ; `contrib/openrc/init.d/autodoc` reste le lanceur principal. |
 | Plusieurs processus GitHub CLI héritaient de l'environnement complet. | Les producteurs Git Exchange concernés utilisent désormais une whitelist minimale avant d'ajouter `GH_TOKEN`; LocalProcess conserve sa whitelist dédiée. |
 | L'installateur ProjectV2 relayait les autorisations via des variables d'environnement. | Le commit `faf640002b70df236a5e8a1b7893adf1e6100cb3` transmet maintenant les barrières par options CLI explicites ; le sous-processus reçoit seulement le token secret et les variables standard nécessaires. |
+| Le runner Love transmettait `os.environ` entier à la fabrique. | Il passe désormais le bootstrap CLI et uniquement les valeurs des secrets dont le nom est déclaré par `token_env` ou `api_key_env` dans `config.ini` ; le test dédié vérifie l'absence de fuite de variables sans rapport. |
 
 ### Résidu fonctionnel corrigé dans la présente révision
 
