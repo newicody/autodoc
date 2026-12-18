@@ -4214,3 +4214,13 @@ centrale : elle ne demande plus l'ancien fichier privé
 `.var/config/love_installed_runtime.ini` et ne prétend plus qu'OpenRC le
 contrôle. Le message d'erreur du chargeur Scheduler désigne maintenant le
 seul `requirements.txt` racine.
+
+
+### Régression d'import E5 — correction
+
+La politique E5 par défaut est un contrat déclaratif sans chemin de modèle.
+La validation de `model_dir` intervient uniquement lors de la construction
+effective de la configuration du pipeline. Importer `inference` ou un
+adaptateur LLM ne déclenche donc pas la validation d'un modèle E5 local ;
+le point d'entrée CLI reste responsable du chargement de `paths.ini` et
+exige toujours un chemin explicite avant exécution.
