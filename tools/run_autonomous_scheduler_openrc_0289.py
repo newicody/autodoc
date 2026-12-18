@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -12,6 +13,8 @@ import signal
 import sys
 from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
+
+from configobj import ConfigObj
 
 ROOT = Path(__file__).resolve().parents[1]
 for path in (str(ROOT / "src"), str(ROOT)):
@@ -21,6 +24,7 @@ for path in (str(ROOT / "src"), str(ROOT)):
 from context.autonomous_scheduler_cell_lens_0289 import (
     AutonomousSchedulerCellLens0289,
 )
+from context.configured_laboratory_component_0289 import DEFAULT_COMPONENTS_CONFIG
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
@@ -103,7 +107,12 @@ def _verify_scheduler_cgroup(
         )
 
 
-async def _run(args: argparse.Namespace) -> int:
+async def _run(
+    args: argparse.Namespace,
+    settings: object,
+    laboratory_configuration: Mapping[str, object],
+    laboratory_config_digest: str,
+) -> int:
     delegated_cgroup_path = os.environ.get("AUTODOC_CGROUP_PATH", "").strip()
     if delegated_cgroup_path:
         _verify_scheduler_cgroup(delegated_cgroup_path)
@@ -111,7 +120,6 @@ async def _run(args: argparse.Namespace) -> int:
     # PostgreSQL is a required autonomous service component. OpenRC checks the
     # external service; this Python boundary validates the protected runtime
     # configuration and the real psycopg connection/authentication.
-    settings = load_manual_installed_runtime_settings()
     postgresql_component = LovePostgreSqlAuthorityComponent(
         lambda: open_love_postgresql_authority(settings)
     )
@@ -139,6 +147,8 @@ async def _run(args: argparse.Namespace) -> int:
     )
     scheduler = build_autonomous_scheduler(
         postgresql_component=postgresql_component,
+        laboratory_configuration=laboratory_configuration,
+        laboratory_config_digest=laboratory_config_digest,
         git_exchange_repository=repository,
         git_exchange_branch=branch,
         git_exchange_interval_seconds=scan_interval,
@@ -230,8 +240,26 @@ def main() -> int:
         logging.getLogger(__name__).error("Journal de service indisponible %s: %s", log_path, exc)
     args = parse_args()
     try:
-        return asyncio.run(_run(args))
-    except (RuntimeError, TypeError, ValueError) as exc:
+        # All application configuration is loaded at this Python entry point.
+        # The private love_installed_runtime.ini remains separate and unchanged.
+        settings = load_manual_installed_runtime_settings()
+        components_bytes = DEFAULT_COMPONENTS_CONFIG.read_bytes()
+        components_configuration = ConfigObj(
+            str(DEFAULT_COMPONENTS_CONFIG),
+            encoding="utf-8",
+            interpolation=False,
+            list_values=True,
+            file_error=True,
+        )
+        if not isinstance(components_configuration.get("laboratories"), Mapping):
+            raise ValueError("components.ini requires [laboratories]")
+        return asyncio.run(_run(
+            args,
+            settings,
+            components_configuration,
+            hashlib.sha256(components_bytes).hexdigest(),
+        ))
+    except (RuntimeError, TypeError, ValueError, OSError) as exc:
         print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
 
