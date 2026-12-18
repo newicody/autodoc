@@ -16,7 +16,7 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
-from context.application_configuration_0293 import load_application_configuration  # noqa: E402
+from context.application_configuration_0293 import load_application_configuration
 
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
