@@ -215,9 +215,9 @@ class LoveClosedLoopLocalSettings:
             )
         if ":" not in self.runtime_factory_ref:
             raise LoveActionsClosedLoopPreviewError(
-                "real runtime factory is not configured; set [runtime] factory "
-                "in .var/config/love_actions_closed_loop.ini or export "
-                "AUTODOC_LOVE_RUNTIME_FACTORY=module:function"
+                "real runtime factory is not configured in config/config.ini; "
+                "set [love_actions_closed_loop] [runtime] factory or pass "
+                "--runtime-factory module:function"
             )
         if not self.token_env.strip():
             raise LoveActionsClosedLoopPreviewError(

@@ -350,42 +350,47 @@ def test_low_level_project_identifiers_and_runtime_override_are_optional() -> No
     assert args.runtime_factory is None
 
 
-def test_local_settings_reuse_project_config_and_one_runtime_config(
-    tmp_path: Path,
-) -> None:
+def _application_configuration(
+    *,
+    owner: str = "newicody",
+    number: int = 3,
+    field_name: str = "Statut révision",
+    status_value: str = "Terminé",
+    runtime_factory: str = "configured.runtime:build_runtime",
+    token_env: str = "GITHUB_TOKEN",
+):
+    return SimpleNamespace(
+        config={
+            "love_actions_closed_loop": {
+                "project": {
+                    "field_name": field_name,
+                    "status_value": status_value,
+                },
+                "runtime": {"factory": runtime_factory},
+                "github": {},
+            },
+            "github_project_v2_query_only": {
+                "project": {"owner": owner, "number": number},
+                "github": {"token_env": token_env},
+            },
+        }
+    )
+
+
+def test_local_settings_reuse_central_configuration() -> None:
     tool = _load_tool(
         "run_love_actions_closed_loop_settings",
         "run_love_actions_closed_loop_0287.py",
     )
-    local = tmp_path / "love.ini"
-    local.write_text(
-        "[runtime]\n"
-        "factory = configured.runtime:build_runtime\n"
-        "[project]\n"
-        "field_name = Statut révision\n"
-        "status_value = Terminé\n",
-        encoding="utf-8",
-    )
-    project = tmp_path / "project.ini"
-    project.write_text(
-        "[github]\n"
-        "token_env = GITHUB_TOKEN\n"
-        "[project]\n"
-        "owner = newicody\n"
-        "number = 3\n",
-        encoding="utf-8",
-    )
     args = SimpleNamespace(
-        config=str(local),
-        project_config=str(project),
         project_owner=None,
         project_number=None,
         project_field_name=None,
         project_status_value=None,
-        runtime_factory=None,
-        token_env=None,
+        runtime_factory="",
+        token_env="",
     )
-    settings = tool._resolve_local_settings(args)
+    settings = tool._resolve_local_settings(args, _application_configuration())
     assert settings.project_owner == "newicody"
     assert settings.project_number == 3
     assert settings.project_field_name == "Statut révision"
@@ -394,19 +399,12 @@ def test_local_settings_reuse_project_config_and_one_runtime_config(
     assert settings.token_env == "GITHUB_TOKEN"
 
 
-def test_cli_values_override_local_configuration(tmp_path: Path) -> None:
+def test_cli_values_override_central_configuration() -> None:
     tool = _load_tool(
         "run_love_actions_closed_loop_settings_override",
         "run_love_actions_closed_loop_0287.py",
     )
-    local = tmp_path / "love.ini"
-    local.write_text(
-        "[runtime]\nfactory = configured.runtime:build_runtime\n",
-        encoding="utf-8",
-    )
     args = SimpleNamespace(
-        config=str(local),
-        project_config=None,
         project_owner="operator",
         project_number=7,
         project_field_name="Final",
@@ -414,7 +412,7 @@ def test_cli_values_override_local_configuration(tmp_path: Path) -> None:
         runtime_factory="override.runtime:build",
         token_env="TOKEN_ENV",
     )
-    settings = tool._resolve_local_settings(args)
+    settings = tool._resolve_local_settings(args, _application_configuration())
     assert settings.project_owner == "operator"
     assert settings.project_number == 7
     assert settings.project_field_name == "Final"
@@ -423,32 +421,24 @@ def test_cli_values_override_local_configuration(tmp_path: Path) -> None:
     assert settings.token_env == "TOKEN_ENV"
 
 
-def test_missing_runtime_configuration_has_operator_facing_error(
-    tmp_path: Path,
-) -> None:
+def test_missing_runtime_factory_has_operator_facing_error() -> None:
     tool = _load_tool(
         "run_love_actions_closed_loop_missing_runtime",
         "run_love_actions_closed_loop_0287.py",
     )
-    local = tmp_path / "love.ini"
-    local.write_text("", encoding="utf-8")
-    project = tmp_path / "project.ini"
-    project.write_text(
-        "[project]\nowner = newicody\nnumber = 3\n",
-        encoding="utf-8",
-    )
     args = SimpleNamespace(
-        config=str(local),
-        project_config=str(project),
         project_owner=None,
         project_number=None,
         project_field_name=None,
         project_status_value=None,
-        runtime_factory=None,
-        token_env=None,
+        runtime_factory="",
+        token_env="",
     )
     with pytest.raises(
         tool.LoveActionsClosedLoopPreviewError,
-        match="real runtime factory is not configured",
+        match="real runtime factory is not configured in config/config.ini",
     ):
-        tool._resolve_local_settings(args)
+        tool._resolve_local_settings(
+            args,
+            _application_configuration(runtime_factory=""),
+        )
