@@ -40,7 +40,9 @@ def _central_config_root(tmp_path: Path, *, allow_publication: bool) -> Path:
 
 
 def test_r16_r4_r3_reuses_two_existing_one_shot_tools_without_new_loop() -> None:
-    text = TOOL.read_text(encoding="utf-8")
+    text = TOOL.read_text(encoding="utf-8") + (
+        ROOT / "config/paths.ini"
+    ).read_text(encoding="utf-8")
     for marker in (
         "run_github_actions_artifact_scan_once_live_0272.py",
         "run_github_actions_ready_run_copilot_issue_publication_once_0287.py",

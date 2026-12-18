@@ -87,8 +87,8 @@ def test_0272_r3_cli_fixture_writes_immutable_snapshot(tmp_path: Path) -> None:
         [
             sys.executable,
             str(TOOL),
-            "--config",
-            str(_config(tmp_path)),
+            "--config-root",
+            str(_config_root(tmp_path)),
             "--execute",
             "--policy-decision-id",
             "policy:0272:fixture",

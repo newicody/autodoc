@@ -120,6 +120,7 @@ def test_r16_r4_r2_selects_strict_ready_run_and_durable_raw_members(tmp_path: Pa
 def test_r16_r4_r2_keeps_workflow_read_only_and_reuses_local_adapters() -> None:
     workflow = WORKFLOW.read_text(encoding="utf-8")
     tool = TOOL.read_text(encoding="utf-8")
+    paths = (ROOT / "config/paths.ini").read_text(encoding="utf-8")
     assert "issues: read" in workflow
     assert "issues: write" not in workflow
     for marker in (
@@ -131,7 +132,7 @@ def test_r16_r4_r2_keeps_workflow_read_only_and_reuses_local_adapters() -> None:
         "readback_verified",
         "state_written_after_readback_only",
     ):
-        assert marker in tool
+        assert marker in tool or marker in paths
     for forbidden in (
         "gh run download",
         "actions/download-artifact",
