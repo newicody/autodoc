@@ -89,7 +89,11 @@ def test_0165_rejects_secret_keys_in_config(tmp_path) -> None:
     payload = _configuration()
     payload["unexpected"] = {"secret": "ghp_not_allowed"}
     with pytest.raises(ValueError, match="secret_literal_forbidden"):
-        load_github_artifact_scan_config(payload, _paths(tmp_path))
+        load_github_artifact_scan_config(
+            payload,
+            _paths(tmp_path),
+            python_executable="/usr/bin/python",
+        )
 
 
 def test_0165_fcron_entry_upsert_is_idempotent_and_has_no_duplicate(tmp_path) -> None:
