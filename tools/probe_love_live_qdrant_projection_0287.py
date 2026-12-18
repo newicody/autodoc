@@ -16,6 +16,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
+from context.application_configuration_0293 import load_application_configuration
 from context.love_live_qdrant_projection_probe_0287 import (
     LoveLiveProjectionProbeGate,
     LoveLiveProjectionProbeRequest,
@@ -23,7 +24,6 @@ from context.love_live_qdrant_projection_probe_0287 import (
     execute_love_live_projection_probe,
     inspect_love_live_projection_probe,
 )
-from context.application_configuration_0293 import load_application_configuration
 from context.love_postgresql_authority_binding_0287 import (
     open_love_postgresql_authority,
 )
