@@ -227,3 +227,53 @@ Le lanceur maintenu pour le service principal est `contrib/openrc/init.d/autodoc
 - [Runner OpenRC Love secondaire](../../tools/run_github_research_love_openrc_scheduler_0287.py)
 - [Template OpenRC Love historique](../../templates/openrc/autodoc-github-research-scheduler)
 - [Template OpenRC dupliquant le Scheduler](../../templates/openrc/autodoc-scheduler-core)
+
+
+## 10. Vérification après corrections — branche postérieure à la baseline
+
+Les constats de sections précédentes sont un relevé de base au commit
+`128234910fa49f8f7f0c3c83c35a34d9340b1bc3`. Les corrections suivantes ont
+depuis été intégrées à la branche :
+
+| Constat initial | Correction vérifiée dans les sources |
+|---|---|
+| Readiness lisait `password_env` absent du modèle PostgreSQL. | `inspect_postgresql_readiness()` utilise `settings.postgresql.password`, retire tout `PGPASSWORD` ambiant et n'injecte que le mot de passe déclaré dans `config.ini` lorsqu'il est renseigné. Un mot de passe vide conserve les mécanismes locaux peer/trust/.pgpass. |
+| Outils Love/Qdrant utilisaient l'ancien INI privé et l'ancienne signature du chargeur. | Les trois outils chargent les cinq INI via `load_application_configuration()` et utilisent `manual_runtime_settings`. |
+| Fetch de pièces jointes utilisait ConfigParser et `GITHUB_TOKEN` direct. | Il charge `ApplicationConfiguration`, le groupe de chemins du dataset et le nom de secret `token_env` depuis `config.ini`. |
+| ControlFS était lu par `os.environ`. | `paths.ini [paths].controlfs_root` est injecté au handler par la composition Scheduler B ; l'adaptateur n'accède plus à l'environnement. |
+| Les E5 profiles et smokes avaient des replis absolus ou env. | La configuration du modèle est transmise depuis `paths.ini [paths.love_installed_runtime]` aux profiles et aux outils de smoke ; les chemins d'installation utilisateur codés en dur ont été supprimés des sources raccordées. |
+| Les templates OpenRC donnaient l'impression qu'un second Scheduler ou l'ancien fichier INI devait être activé. | Les templates alternatifs sont maintenant explicitement retirés/désactivés ; `contrib/openrc/init.d/autodoc` reste le lanceur principal. |
+| Plusieurs processus GitHub CLI héritaient de l'environnement complet. | Les producteurs Git Exchange concernés utilisent désormais une whitelist minimale avant d'ajouter `GH_TOKEN`; LocalProcess conserve sa whitelist dédiée. |
+| L'installateur ProjectV2 relayait les autorisations via des variables d'environnement. | Le commit `faf640002b70df236a5e8a1b7893adf1e6100cb3` transmet maintenant les barrières par options CLI explicites ; le sous-processus reçoit seulement le token secret et les variables standard nécessaires. |
+
+### Résidu fonctionnel corrigé dans la présente révision
+
+Les trois commandes `run_autodoc_copilot_orientation.py`,
+`run_autodoc_copilot_refinement.py` et
+`run_autodoc_copilot_server_plan.py` ne lisent plus
+`AUTODOC_COPILOT_COMMAND` ni `AUTODOC_COPILOT_TIMEOUT`. Elles chargent le
+nom de commande depuis `paths.ini [paths].copilot_executable`, le délai depuis
+`config.ini [github_copilot_cli][runtime].timeout_seconds`, et proposent des
+options CLI de remplacement explicites pour un run ponctuel.
+
+### Variables conservées volontairement
+
+- Les secrets GitHub (`GITHUB_TOKEN`, `GH_TOKEN` ou un nom configuré par
+  `token_env`) et la clé Qdrant dont le nom est configuré par `api_key_env`
+  restent dans l'environnement ; seules leurs valeurs sont des secrets.
+- Les métadonnées GitHub Actions (`GITHUB_EVENT_PATH`, `GITHUB_RUN_ID`,
+  `GITHUB_RUN_ATTEMPT`, `GITHUB_EVENT_NAME`, `GITHUB_SHA`) sont injectées
+  par la plateforme.
+- `HOME`, `PATH`, `GH_CONFIG_DIR` et l'identité Unix restent des
+  paramètres de bootstrap nécessaires au processus et à GitHub CLI.
+- `AIDER_BIN` et `CODEX_CMD` demeurent des overrides de l'orchestration de
+  développement `roadmap_b_*`, hors du parcours runtime du Scheduler.
+- `AUTODOC_SQL_CONTEXT_DB` demeure un override de base SQLite pour les
+  smokes/anciennes surfaces, pas la base PostgreSQL d'autorité.
+- `AUTODOC_VISPY_PROFILE` et `AUTODOC_VISPY_DEBUG_CLICKS` ne pilotent que
+  le diagnostic et le profilage visuel.
+
+Le contrôleproxy test-only conserve encore un shim d'environnement de
+compatibilité dans `tests/runtime/test_controlproxy_scheduler_adapter_0287_r16_r43.py`.
+Il n'est pas consommé par l'adaptateur de production ; il pourra être supprimé
+pour rendre les tests strictement identiques au contrat d'injection explicite.

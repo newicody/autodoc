@@ -39,6 +39,14 @@ Cette vérification complète la matrice INI et distingue les secrets, le bootst
 OpenRC, les variables fonctionnelles à éliminer et les sources historiques à
 migrer ou retirer.
 
+Les corrections de la première vague de variables et de chemins sont intégrées
+sur `docs/unification-027x` : readiness PostgreSQL, migrations Love/Qdrant et
+fetch des pièces jointes, injection ControlFS, chemin E5 centralisé, retrait
+des templates Scheduler concurrents, environnements enfants restreints,
+autorisations ProjectV2 en options CLI et configuration du binaire/timeout
+Copilot dans `paths.ini` et `config.ini`. L'audit 0295 décrit les constats
+de base et son complément dresse l'état après corrections.
+
 Un unique `requirements.txt` à la racine regroupe ConfigObj et les dépendances
 Python actives. Les anciens exemples applicatifs séparés `.example.ini` et
 `.example.env` ont été retirés après migration de leurs lecteurs. `pytest.ini`

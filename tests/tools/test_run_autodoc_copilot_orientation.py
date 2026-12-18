@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -221,17 +222,30 @@ def test_main_requires_and_includes_server_response_issue_when_context_reference
         stdout = json.dumps(_orientation())
         stderr = ""
 
-    def run(command, **_kwargs):
+    call_kwargs = {}
+
+    def run(command, **kwargs):
         calls.append(command)
+        call_kwargs.update(kwargs)
         return Completed()
 
     monkeypatch.setattr(producer.subprocess, "run", run)
+    monkeypatch.setattr(
+        producer,
+        "load_application_configuration",
+        lambda _root=None: SimpleNamespace(
+            paths={"copilot_executable": "copilot-configured"},
+            config={"github_copilot_cli": {"runtime": {"timeout_seconds": "73"}}},
+        ),
+    )
     assert producer.main([
         "--repository", "newicody/projects",
         "--server-context-envelope", str(context_path),
         "--server-issue-envelope", str(issue_path),
         "--output", str(output_path),
     ]) == 0
+    assert calls[0][0] == "copilot-configured"
+    assert call_kwargs["timeout"] == 73
     assert "Observed server state" in calls[0][2]
     assert "prioritize the verified structured context" in calls[0][2]
     assert "laboratory_candidates" in calls[0][2]

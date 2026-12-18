@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import subprocess
 import sys
@@ -15,6 +14,8 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
+
+from context.application_configuration_0293 import load_application_configuration
 
 from contracts.git_artifact_exchange import validate_git_exchange_artifact
 
@@ -148,7 +149,34 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--initial-envelope", type=Path, required=True)
     parser.add_argument("--server-issue", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--config-root", type=Path, default=None)
+    parser.add_argument("--copilot-command", default=None)
+    parser.add_argument("--copilot-timeout-seconds", type=int, default=None)
     args = parser.parse_args(argv)
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root is not None
+        else load_application_configuration()
+    )
+    runtime_config = application_configuration.config.get("github_copilot_cli", {})
+    runtime_settings = runtime_config.get("runtime", {}) if isinstance(runtime_config, Mapping) else {}
+    configured_command = str(
+        application_configuration.paths.get("copilot_executable", "")
+    ).strip()
+    command = str(args.copilot_command or configured_command).strip()
+    if not command:
+        raise ValueError("paths.ini [paths].copilot_executable is required")
+    timeout_value = (
+        args.copilot_timeout_seconds
+        if args.copilot_timeout_seconds is not None
+        else runtime_settings.get("timeout_seconds", "")
+    )
+    try:
+        timeout_seconds = int(timeout_value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("config.ini [github_copilot_cli][runtime].timeout_seconds must be an integer") from exc
+    if timeout_seconds <= 0:
+        raise ValueError("Copilot timeout_seconds must be positive")
     initial = _load(args.initial_envelope)
     server_issue = _load(args.server_issue)
     validate_git_exchange_artifact(initial)
@@ -177,7 +205,6 @@ def main(argv: list[str] | None = None) -> int:
             },
         }, ensure_ascii=False, sort_keys=True)
     )
-    command = os.environ.get("AUTODOC_COPILOT_COMMAND", "copilot")
     process = subprocess.run(
         [
             command, "-p", prompt, "--output-format=json", "--stream=off",
@@ -187,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
         ],
         capture_output=True,
         text=True,
-        timeout=int(os.environ.get("AUTODOC_COPILOT_TIMEOUT", "180")),
+        timeout=timeout_seconds,
         check=False,
     )
     if process.returncode:

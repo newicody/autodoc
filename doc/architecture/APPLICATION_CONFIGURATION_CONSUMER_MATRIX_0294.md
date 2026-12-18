@@ -367,3 +367,27 @@ cinq INI.
 - [Configuration Project Push Frame](../../src/context/github_project_push_frame_config.py)
 - [Configuration de fetch des artefacts](../../src/context/github_artifact_server_fetch_config.py)
 - [Composition durable Love — contrôle de execution_components](../../src/context/github_research_love_externally_managed_durable_component_composition_0287.py)
+
+
+## Complément — changements de câblage et état après corrections
+
+Cette matrice reste le relevé exhaustif initial du commit
+`08c15070580169213284c3d0830f85edb966f6a5`. Les corrections ultérieures
+ont changé plusieurs statuts :
+
+| Sujet | État corrigé |
+|---|---|
+| Readiness PostgreSQL | Mot de passe issu de `config.ini` ; le sous-processus `psql` ne reçoit `PGPASSWORD` que si le champ de config est rempli. L'environnement ambiant ne peut plus écraser la valeur centrale. |
+| Outils Love/Qdrant/seed | Chargent ApplicationConfiguration et utilisent `manual_runtime_settings`, plus l'ancien fichier INI privé. |
+| Fetch des pièces jointes | Charge paths et token_env depuis les cinq fichiers centraux. |
+| ControlFS | `paths.controlfs_root` est injecté dans le handler du Scheduler B ; pas de variable d'environnement runtime. |
+| E5 | Le chemin modèle est obligatoire dans les objets de profil/runtime et injecté depuis paths.ini par les outils raccordés. |
+| ProjectV2 installer | Les autorisations de mutation sont des options CLI explicites, le token reste un secret d'environnement. |
+| Exécution Copilot orientation/refinement/plan | `paths.copilot_executable` configure l'exécutable et `github_copilot_cli.runtime.timeout_seconds` le délai ; options CLI explicites disponibles pour override. |
+
+Ces corrections éliminent les variables non secrètes et les anciens lecteurs
+cités dans la baseline, mais ne résolvent pas à elles seules les gaps de
+composition documentés plus haut : politique retry/fairness/admission de
+scheduler.ini encore partiellement non appliquée au Scheduler B, catalogue
+language_models.ini non entièrement consommé par le runtime manuel, et
+`github_research_love_service.factories.execution_components` toujours vide.
