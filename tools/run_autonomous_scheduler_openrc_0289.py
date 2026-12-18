@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import hashlib
 import json
 import logging
 import os
@@ -14,13 +13,15 @@ import sys
 from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
 
-from configobj import ConfigObj
-
 ROOT = Path(__file__).resolve().parents[1]
 for path in (str(ROOT / "src"), str(ROOT)):
     if path not in sys.path:
         sys.path.insert(0, path)
 
+from context.application_configuration_0293 import (
+    ApplicationConfiguration,
+    load_application_configuration,
+)
 from context.autonomous_scheduler_cell_lens_0289 import (
     AutonomousSchedulerCellLens0289,
 )
@@ -28,7 +29,6 @@ from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
 )
-from context.configured_laboratory_component_0289 import DEFAULT_COMPONENTS_CONFIG
 from context.love_manual_runtime_configuration_0287 import (
     ManualInstalledRuntimeSettings,
     load_manual_installed_runtime_settings,
@@ -111,8 +111,7 @@ def _verify_scheduler_cgroup(
 async def _run(
     args: argparse.Namespace,
     settings: ManualInstalledRuntimeSettings,
-    laboratory_configuration: Mapping[str, object],
-    laboratory_config_digest: str,
+    application_configuration: ApplicationConfiguration,
 ) -> int:
     delegated_cgroup_path = os.environ.get("AUTODOC_CGROUP_PATH", "").strip()
     if delegated_cgroup_path:
@@ -148,8 +147,7 @@ async def _run(
     )
     scheduler = build_autonomous_scheduler(
         postgresql_component=postgresql_component,
-        laboratory_configuration=laboratory_configuration,
-        laboratory_config_digest=laboratory_config_digest,
+        application_configuration=application_configuration,
         git_exchange_repository=repository,
         git_exchange_branch=branch,
         git_exchange_interval_seconds=scan_interval,
@@ -241,25 +239,11 @@ def main() -> int:
         logging.getLogger(__name__).error("Journal de service indisponible %s: %s", log_path, exc)
     args = parse_args()
     try:
-        # All application configuration is loaded at this Python entry point.
-        # The private love_installed_runtime.ini remains separate and unchanged.
+        # All four global INI files are loaded here. The private
+        # love_installed_runtime.ini remains separate and unchanged.
+        application_configuration = load_application_configuration()
         settings = load_manual_installed_runtime_settings()
-        components_bytes = DEFAULT_COMPONENTS_CONFIG.read_bytes()
-        components_configuration = ConfigObj(
-            str(DEFAULT_COMPONENTS_CONFIG),
-            encoding="utf-8",
-            interpolation=False,
-            list_values=True,
-            file_error=True,
-        )
-        if not isinstance(components_configuration.get("laboratories"), Mapping):
-            raise TypeError("components.ini [laboratories] must be a mapping")
-        return asyncio.run(_run(
-            args,
-            settings,
-            components_configuration,
-            hashlib.sha256(components_bytes).hexdigest(),
-        ))
+        return asyncio.run(_run(args, settings, application_configuration))
     except (RuntimeError, TypeError, ValueError, OSError) as exc:
         print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
