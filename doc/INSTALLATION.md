@@ -85,8 +85,11 @@ Les identifiants `project_v2_id` et `status_field_id` sont à renseigner dans
 cette même section pour activer la réconciliation ProjectV2. Ils désignent
 respectivement le tableau et son champ simple sélection `Status`; ils sont
 obligatoires ensemble. Ce sont des identifiants publics GraphQL, pas des
-secrets. Les valeurs sont vides dans le modèle suivi. Ces paramètres ne sont
-pas transmis par des variables `AUTODOC_EXCHANGE_*` : Python les lit depuis
+secrets. Les identifiants actuellement utilisés pour le tableau
+`newicody/projects` sont déjà renseignés dans le modèle suivi. Pour un autre
+tableau, les remplacer par les identifiants retournés par l'API GraphQL GitHub.
+Ces paramètres ne sont pas transmis par des variables `AUTODOC_EXCHANGE_*` :
+Python les lit depuis
 la configuration centrale lors du chargement applicatif.
 
 Après une modification de `config/config.ini`, redémarrer le service :

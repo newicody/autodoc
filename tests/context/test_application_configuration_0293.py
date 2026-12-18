@@ -28,6 +28,13 @@ def test_application_configuration_loads_all_five_global_ini_files() -> None:
     assert configuration.paths["cell_lens_transport_journal"] == (
         ".var/state/cell-lens/cell-transport.jsonl"
     )
+    assert "github_research_love_service" not in configuration.paths
+    assert configuration.config["git_exchange"]["scan"]["project_v2_id"] == (
+        "PVT_kwHOA3ouXM4BdJZr"
+    )
+    assert configuration.config["git_exchange"]["scan"]["status_field_id"] == (
+        "PVTSSF_lAHOA3ouXM4BdJZrzhXtB6Q"
+    )
     assert configuration.paths["cgroup_mount_point"] == "/sys/fs/cgroup"
     assert configuration.paths["python_executable"] == "/home/eric/python/bin/python"
     assert configuration.paths["scheduler_cgroup_path"] == "/missipy.autodoc"
