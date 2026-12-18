@@ -73,7 +73,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         else load_application_configuration()
     )
     _apply_configuration_defaults(args, application_configuration)
-    _normalize_paths(args)
+    _normalize_paths(args, application_configuration)
     issues = _validate_args(args)
     if args.execute:
         policy = application_configuration.config["github_actions_artifact_copilot_cycle"].get("safety", {})
@@ -431,14 +431,31 @@ def _boundaries(
     }
 
 
-def _normalize_paths(args: argparse.Namespace) -> None:
+def _normalize_paths(
+    args: argparse.Namespace,
+    application_configuration: object,
+) -> None:
+    paths = getattr(application_configuration, "paths", {})
+    root_value = str(paths.get("repository_root", "")).strip()
+    if not root_value:
+        raise ValueError("paths.ini [paths].repository_root is required")
+    repository_root = Path(root_value).expanduser()
+    if not repository_root.is_absolute():
+        repository_root = _REPO_ROOT / repository_root
     for name in (
         "dataset_root",
         "publication_state_path",
         "report_root",
         "lock_path",
+        "scan_tool",
+        "publication_tool",
     ):
-        setattr(args, name, _absolute(Path(getattr(args, name))))
+        value = Path(getattr(args, name)).expanduser()
+        setattr(
+            args,
+            name,
+            value if value.is_absolute() else repository_root / value,
+        )
 
 
 def _validate_args(args: argparse.Namespace) -> list[str]:

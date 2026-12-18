@@ -73,7 +73,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args.report_root = args.report_root or _configured_path(cycle_paths, "report_root")
     args.lock_path = args.lock_path or _configured_path(cycle_paths, "lock_path")
-    _normalize_paths(args)
+    _normalize_paths(args, application_configuration)
 
     cycle_id = _cycle_id()
     cycle_dir = args.report_root / cycle_id
@@ -314,14 +314,29 @@ def _configured_path(paths: Mapping[str, Any], key: str) -> Path:
     return Path(value).expanduser()
 
 
-def _normalize_paths(args: argparse.Namespace) -> None:
+def _normalize_paths(
+    args: argparse.Namespace,
+    application_configuration: object,
+) -> None:
+    paths = getattr(application_configuration, "paths", {})
+    root_value = str(paths.get("repository_root", "")).strip()
+    if not root_value:
+        raise ValueError("paths.ini [paths].repository_root is required")
+    repository_root = Path(root_value).expanduser()
+    if not repository_root.is_absolute():
+        repository_root = _REPO_ROOT / repository_root
     for name in (
         "report_root",
         "lock_path",
         "scan_tool",
         "python_executable",
     ):
-        setattr(args, name, _absolute(Path(getattr(args, name))))
+        value = Path(getattr(args, name)).expanduser()
+        setattr(
+            args,
+            name,
+            value if value.is_absolute() else repository_root / value,
+        )
 
 
 def _validate_args(args: argparse.Namespace) -> list[str]:
