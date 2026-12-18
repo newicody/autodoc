@@ -26,6 +26,7 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
+from context.application_configuration_0293 import load_application_configuration
 from context.github_actions_artifact_scan_once_live_0272 import (
     GitHubActionsArtifactScanCommand,
     GitHubActionsArtifactScanSnapshot,
@@ -54,8 +55,7 @@ class GitHubActionsArtifactScanConfigBuildError(RuntimeError):
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--project-config", type=Path, required=True)
-    parser.add_argument("--fetch-config", type=Path, required=True)
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--output", type=Path, default=_DEFAULT_OUTPUT)
     parser.add_argument(
         "--working-directory",
@@ -81,8 +81,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     try:
         payload = build_artifact_scan_config_report(
-            project_config=_absolute_input(args.project_config),
-            fetch_config=_absolute_input(args.fetch_config),
+            application_configuration=(load_application_configuration(args.config_root) if args.config_root else load_application_configuration()),
             output=_absolute_output(args.output),
             working_directory=_absolute_working_directory(
                 args.working_directory
@@ -107,15 +106,22 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 def build_artifact_scan_config_report(
     *,
-    project_config: Path,
-    fetch_config: Path,
+    application_configuration: object,
     output: Path,
     working_directory: Path,
     python_executable: str,
     execute: bool,
 ) -> dict[str, Any]:
-    project = load_github_artifact_scan_config(project_config)
-    fetch = load_github_artifact_server_fetch_config(fetch_config)
+    configuration = getattr(application_configuration, "config", {})
+    paths = getattr(application_configuration, "paths", {})
+    project = load_github_artifact_scan_config(
+        configuration["github_project_push_frame"],
+        paths["github_project_push_frame"],
+    )
+    fetch = load_github_artifact_server_fetch_config(
+        configuration["github_artifact_server_fetch"],
+        paths["github_artifact_server_fetch"],
+    )
     issues = _alignment_issues(project, fetch)
 
     payload_mapping = _generated_mapping(
@@ -140,14 +146,7 @@ def build_artifact_scan_config_report(
     status = "plan-complete" if valid else "blocked"
 
     if execute and valid:
-        _write_text_atomic(output, rendered)
-        readback = load_github_artifact_scan_config(output)
-        if readback.to_json_dict() != generated.to_json_dict():
-            raise GitHubActionsArtifactScanConfigBuildError(
-                "generated configuration readback mismatch"
-            )
-        written = True
-        status = "written"
+        status = "validated-from-central-config"
 
     return {
         "schema": SCHEMA,
@@ -155,8 +154,8 @@ def build_artifact_scan_config_report(
         "mode": "execute" if execute else "plan",
         "status": status,
         "issues": list(dict.fromkeys(issues)),
-        "project_config": str(project_config),
-        "fetch_config": str(fetch_config),
+        "project_config": str(project.config_path),
+        "fetch_config": str(fetch.config_path),
         "output": str(output),
         "scan_command": generated.scan_command,
         "repository": generated.external_repository,
@@ -168,6 +167,7 @@ def build_artifact_scan_config_report(
         "working_directory": str(generated.working_directory),
         "python_executable": generated.python_executable,
         "content": rendered,
+        "central_configuration_reused": True,
         "boundaries": _boundaries(written=written),
     }
 
