@@ -3910,3 +3910,12 @@ supprimer les artefacts mmap avec tests de reprise et compatibilité ControlFS.
 Aucun second bus, Scheduler, daemon, manager ou worker service ne sera ajouté.
 Le point 5 reste ouvert ; cette décision ne vaut ni migration exécutée ni preuve
 IPC installée.
+
+
+### Audit d'usage du ring mmap — 18 décembre 2026
+
+L'audit des modules runtime a identifié deux familles indépendantes : (1) les API historiques `MmapFixedSlotRoute` et `route_write_notify_drain` qui écrivent/lisent des `RouteMessage` dans un anneau mmap avec notification eventfd ; (2) le transport cellulaire Scheduler fondé sur EventBus/`CELL_MESSAGE` et `DataHandle`/`MemfdDataBlock`. Le binding memfd de génération valide une lease et un pair Unix, puis transfère les blocs ; il n'utilise pas le ring.
+
+Le raccord de production encore présent est dans `RouteGenerationTable` : création de `ring.bin`, persistance de `ring_path` et `mmap_status_path`, puis vérification de ces fichiers par le replay Scheduler. L'adaptateur renvoie encore les chemins, avec `bus_event_count=0`. La génération est donc inutilement dépendante d'un artefact de transport qui n'est pas le transport cellulaire canonique.
+
+**Prochaine tranche :** rendre la génération indépendante de la matérialisation mmap tout en préservant les anciennes tables ControlFS en lecture, puis retirer les chemins mmap de la réponse Scheduler. Les API ring et eventfd restent en place provisoirement tant que les usages hors Scheduler et les scripts historiques ne sont pas exhaustivement vérifiés. Aucune suppression de leases, références, générations, verrou ou drainage n'est autorisée. Cette étape n'est pas encore implémentée ; le point 5 reste ouvert.
