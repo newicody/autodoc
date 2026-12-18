@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Plan or apply fields and views owned by the copied Projects repository."""
 
 from __future__ import annotations
