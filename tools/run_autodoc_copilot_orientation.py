@@ -16,7 +16,6 @@ if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
 from context.application_configuration_0293 import load_application_configuration
-
 from contracts.copilot_orientation_candidate import (
     CANDIDATE_SCHEMA,
     candidate_path,
