@@ -96,7 +96,7 @@ async def test_autonomous_scheduler_service_rejects_noncanonical_scheduler():
 
 @pytest.mark.asyncio
 async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
-    scheduler = build_autonomous_scheduler()
+    scheduler = _build_scheduler()
     components = scheduler.registry.all()
     assert set(components) == {
         "component:specialist-love-concept-affect",
@@ -187,11 +187,11 @@ async def test_git_exchange_is_registered_as_a_scheduler_component(tmp_path):
     from context.git_exchange_component_0289 import GitExchangeComponent
 
     with pytest.raises(ValueError, match="PostgreSQL authority component"):
-        build_autonomous_scheduler(
+        _build_scheduler(
             git_exchange_repository="newicody/projects",
             git_exchange_branch="master",
         )
-    scheduler = build_autonomous_scheduler(
+    scheduler = _build_scheduler(
         postgresql_component=LovePostgreSqlAuthorityComponent(
             lambda: cast(LovePostgreSqlAuthorityBinding, object())
         ),
