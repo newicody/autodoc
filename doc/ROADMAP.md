@@ -3823,10 +3823,11 @@ readback GitHub est donc **partiellement satisfait**, pas clôturé globalement.
    Scheduler et l'inventaire de ressources borné. Elle demeure read-only.
    **Première tranche de configuration et moteur de ressources réalisée :**
    `config/scheduler.ini` porte des valeurs initiales explicites pour le
-   Scheduler, l'équité et le backoff. Le lanceur
-   `run_github_research_love_openrc_scheduler_0287.py` charge ce fichier via
-   ConfigObj et transmet `scheduler_settings` à la fabrique runtime, qui doit
-   déclarer ce paramètre. Le moteur `SchedulerResourceEngine` est maintenant
+   Scheduler, l'équité et le backoff. Le point d'entrée Python
+   `run_github_research_love_openrc_scheduler_0287.py`, exécuté sous la
+   supervision OpenRC, charge ce fichier via ConfigObj et transmet
+   `scheduler_settings` à la fabrique runtime, qui doit déclarer ce paramètre.
+   Le script OpenRC ne lit aucun INI et ne dépend pas de ConfigObj. Le moteur `SchedulerResourceEngine` est maintenant
    appelé par le planner d'admission : il vérifie les exigences déclarées face
    à l'inventaire réel, sans score prédictif et sans inventer de capacité.
    Le backoff initial suit 2, 4, 8, 16 secondes puis croît jusqu'au plafond
