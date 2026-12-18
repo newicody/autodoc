@@ -27,10 +27,7 @@ from context.github_research_love_openrc_scheduler_service_0287 import (
     GitHubResearchLoveOpenRcSchedulerServiceError,
     GitHubResearchLoveOpenRcServiceBundle,
 )
-from context.scheduler_runtime_configuration_0287 import (
-    SchedulerRuntimeSettings,
-    load_scheduler_runtime_settings,
-)
+from context.scheduler_runtime_configuration_0287 import load_scheduler_runtime_settings
 
 DEFAULT_RUNTIME_CONFIG = ROOT / ".var/config/love_installed_runtime.ini"
 DEFAULT_SCHEDULER_CONFIG = ROOT / "config/scheduler.ini"
@@ -195,7 +192,6 @@ def main() -> int:
     except (
         GitHubResearchLoveOpenRcSchedulerServiceError,
         OpenRcSchedulerServiceCliError,
-        ValueError,
         ValueError,
         TypeError,
     ) as exc:
