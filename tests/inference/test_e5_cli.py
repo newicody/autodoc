@@ -168,7 +168,8 @@ def test_e5_cli_can_apply_passage_role_to_raw_text() -> None:
     assert payload["text"] == "passage: document à indexer"
 
 
-def test_default_e5_command_policy_defers_model_path_validation() -> None:
+def test_default_e5_command_policy_defers_model_path_validation(
+) -> None:
     command = E5EmbedCommand(text="query text")
 
     assert command.policy.model_dir is None
