@@ -13,51 +13,65 @@ from context.github_artifact_server_fetch_config import (
 )
 
 
-def _config_text(root: Path) -> str:
-    return f"""[github]
-token_env = GITHUB_TOKEN
-api_url = https://api.github.com
-
-[project]
-url = https://github.com/users/newicody/projects/2
-
-[artifact_source]
-repositories = newicody/autodoc-ideas
-workflow_name = autodoc-ticket-artifact.yml
-artifact_name_prefix = autodoc-ticket-artifact-
-
-[server_dataset]
-root = {root}
-raw_dir = raw
-index_dir = index
-history_dir = history
-conversion_queue_dir = conversion_queue
-converted_dir = converted
-vispy_events_dir = vispy_events
-state_file = index/fetch_state.json
-
-[attachments]
-allowed_kinds = image, audio, video, pdf, archive, text, binary
-max_attachment_bytes = 524288000
-
-[conversion]
-queue_after_complete_sync = true
-skip_already_processed = true
-
-[safety]
-development_repository = newicody/autodoc
-allowed_repositories = newicody/autodoc-ideas
-"""
-
-
 def test_0167_config_loads_server_dataset_boundary(tmp_path: Path) -> None:
-    path = tmp_path / "fetch.ini"
-    path.write_text(_config_text(tmp_path / "dataset"), encoding="utf-8")
-    config = load_github_artifact_server_fetch_config(path)
+    config_path = tmp_path / "config" / "config.ini"
+    dataset_root = tmp_path / "dataset"
+    configuration = {
+        "github": {
+            "token_env": "GITHUB_TOKEN",
+            "api_url": "https://api.github.com",
+        },
+        "project": {
+            "url": "https://github.com/users/newicody/projects/2",
+        },
+        "artifact_source": {
+            "repositories": "newicody/autodoc-ideas",
+            "workflow_name": "autodoc-ticket-artifact.yml",
+            "artifact_name_prefix": "autodoc-ticket-artifact-",
+        },
+        "attachments": {
+            "allowed_kinds": [
+                "image",
+                "audio",
+                "video",
+                "pdf",
+                "archive",
+                "text",
+                "binary",
+            ],
+            "max_attachment_bytes": 524288000,
+        },
+        "conversion": {
+            "queue_after_complete_sync": True,
+            "skip_already_processed": True,
+        },
+        "safety": {
+            "allowed_repositories": "newicody/autodoc-ideas",
+        },
+    }
+    paths = {
+        "dataset_root": str(dataset_root),
+        "raw_dir": "raw",
+        "index_dir": "index",
+        "history_dir": "history",
+        "conversion_queue_dir": "conversion_queue",
+        "converted_dir": "converted",
+        "vispy_events_dir": "vispy_events",
+        "state_file": "index/fetch_state.json",
+    }
 
+    config = load_github_artifact_server_fetch_config(
+        configuration,
+        paths,
+        config_path=config_path,
+    )
+
+    assert config.config_path == config_path
     assert config.external_repository == "newicody/autodoc-ideas"
-    assert config.development_repository == "newicody/autodoc"
-    assert config.dataset.root == tmp_path / "dataset"
+    assert config.allowed_repositories == ("newicody/autodoc-ideas",)
+    assert config.dataset.root == dataset_root
+    assert config.dataset.raw_path == dataset_root / "raw"
+    assert config.dataset.state_path == dataset_root / "index/fetch_state.json"
     assert config.queue_after_complete_sync is True
     assert "image" in config.allowed_attachment_kinds
 
