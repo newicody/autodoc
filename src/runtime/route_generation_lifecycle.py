@@ -432,7 +432,7 @@ def acquire_route_generation_consumer(
         record = _record_for_generation(table, generation)
         if record.state != "active":
             raise RouteGenerationLifecycleError("consumer acquisition requires an active generation")
-        _validate_consumer_id(consumer_id)
+        validate_route_generation_consumer_id(consumer_id)
         if consumer_id in record.active_consumers:
             raise RouteGenerationLifecycleError("consumer already holds a generation reference")
         identities = record.consumer_process_identities
@@ -479,7 +479,7 @@ def release_route_generation_consumer(
         record = _record_for_generation(table, generation)
         if record.state not in {"active", "draining"}:
             raise RouteGenerationLifecycleError("consumer release requires an active or draining generation")
-        _validate_consumer_id(consumer_id)
+        validate_route_generation_consumer_id(consumer_id)
         if consumer_id not in record.active_consumers:
             raise RouteGenerationLifecycleError("consumer does not hold a generation reference")
         remaining = tuple(item for item in record.active_consumers if item != consumer_id)
@@ -499,7 +499,7 @@ def release_route_generation_consumer(
         return RouteGenerationLifecycleResult("consumer_released", next_table, updated, record.state)
 
 
-def _validate_consumer_id(value: str) -> None:
+def validate_route_generation_consumer_id(value: str) -> None:
     if not isinstance(value, str) or not value or len(value) > 128:
         raise RouteGenerationLifecycleError("consumer_id must be a non-empty identifier of at most 128 characters")
     if any(char not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.:-" for char in value):
