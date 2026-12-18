@@ -12,8 +12,10 @@ WORKFLOW = ROOT / "templates/github/autodoc-ticket-artifact.yml"
 
 def test_0272_r2_reuses_existing_artifact_fetch_without_issue_api() -> None:
     combined = CORE.read_text(encoding="utf-8") + TOOL.read_text(encoding="utf-8")
-    assert "tools/run_github_actions_artifact_fetch_once.py" in combined
+    paths = PATHS_CONFIG.read_text(encoding="utf-8")
     assert "direct_issue_scan_required" in combined
+    assert "fetch_tool = tools/run_github_actions_artifact_fetch_once.py" in paths
+    assert 'fetch_tool=str(scan_paths["fetch_tool"])' in TOOL.read_text(encoding="utf-8")
     for forbidden in (
         "/issues?",
         "list_repository_issues",

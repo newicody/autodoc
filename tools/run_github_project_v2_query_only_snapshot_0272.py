@@ -125,7 +125,11 @@ def _load_config(application_configuration: object) -> GitHubProjectV2QueryConfi
     paths = getattr(application_configuration, "paths", {})
     section = configuration["github_project_v2_query_only"]
     path_section = paths["github_project_v2_query_only"]
-    base = load_github_artifact_scan_config(section, path_section)
+    base = load_github_artifact_scan_config(
+        section,
+        path_section,
+        python_executable=str(paths["python_executable"]),
+    )
     project = section.get("project", {})
     snapshot = section.get("project_snapshot", {})
     safety = section.get("safety", {})
