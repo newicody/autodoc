@@ -73,3 +73,12 @@ def test_scan_report_path_is_resolved_from_configured_repository_root() -> None:
     source = TOOL.read_text(encoding="utf-8")
     assert 'paths.get("repository_root"' in source
     assert "repository_root / output_path" in source
+
+
+
+def test_scan_fetch_child_uses_configured_repository_root() -> None:
+    source = TOOL.read_text(encoding="utf-8")
+    assert "repository_root=repository_root" in source
+    assert "fetch_tool = Path(str(plan.fetch_tool)).expanduser()" in source
+    assert "cwd=repository_root" in source
+    assert "repository_root / fixture_root" not in source

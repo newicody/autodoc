@@ -148,3 +148,11 @@ print(json.dumps({
     assert Path(report["reports"]["cycle"]).is_file()
     assert Path(report["reports"]["cycle"]).is_relative_to(tmp_path / "reports")
     assert (tmp_path / "cycle.lock").exists()
+
+
+
+def test_fetch_paths_are_resolved_from_configured_repository_root() -> None:
+    source = TOOL.read_text(encoding="utf-8")
+    assert "_normalize_paths(args, application_configuration)" in source
+    assert 'paths.get("repository_root"' in source
+    assert "repository_root / value" in source

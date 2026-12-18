@@ -207,3 +207,11 @@ def test_r16_r4_r3_execute_requires_local_publication_gates(tmp_path: Path) -> N
     assert report["status"] == "rejected"
     assert "allow_remote_mutation is disabled in config/config.ini" in report["issues"]
     assert "allow_issue_publication is disabled in config/config.ini" in report["issues"]
+
+
+
+def test_cycle_paths_are_resolved_from_configured_repository_root() -> None:
+    source = TOOL.read_text(encoding="utf-8")
+    assert "_normalize_paths(args, application_configuration)" in source
+    assert 'paths.get("repository_root"' in source
+    assert "repository_root / value" in source
