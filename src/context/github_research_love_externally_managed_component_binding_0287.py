@@ -162,7 +162,7 @@ def build_github_research_love_externally_managed_installed_components(
 
     if not isinstance(scheduler, Scheduler):
         raise TypeError("scheduler doit être le Scheduler canonique")
-    env = {} if environment is None else environment
+    env = os.environ if environment is None else environment
     foundation = build_love_externally_managed_installed_backend_foundation(
         settings=settings,
         scheduler=scheduler,
@@ -189,7 +189,6 @@ def build_github_research_love_externally_managed_installed_components(
                     "environment": env,
                     "application_configuration": application_configuration,
                     "foundation": foundation,
-                    "application_configuration": application_configuration,
                 },
             )
         )

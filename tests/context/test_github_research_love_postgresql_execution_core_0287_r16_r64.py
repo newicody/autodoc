@@ -91,12 +91,21 @@ def test_core_reuses_cellular_client_over_shared_postgresql_authority(
     monkeypatch.setattr(
         module,
         "_load_required_factory",
-        lambda environment, variable_name: runner_factory,
+        lambda reference: runner_factory,
     )
 
     core = module.build_github_research_love_postgresql_execution_core(
         foundation=foundation,
         environment={},
+        application_configuration=SimpleNamespace(
+            config={
+                "github_research_love_service": {
+                    "factories": {
+                        "transactional_step_runner": "installed:build"
+                    }
+                }
+            }
+        ),
     )
 
     assert core.adapter_port is port
@@ -129,9 +138,6 @@ def test_core_reuses_cellular_client_over_shared_postgresql_authority(
 def test_missing_step_runner_factory_fails_closed() -> None:
     with pytest.raises(
         module.GitHubResearchLovePostgreSqlExecutionCoreError,
-        match=module.TRANSACTIONAL_STEP_RUNNER_FACTORY_ENV,
+        match="fabrique transactional_step_runner absente dans config/config.ini",
     ):
-        module._load_required_factory(
-            {},
-            module.TRANSACTIONAL_STEP_RUNNER_FACTORY_ENV,
-        )
+        module._load_required_factory("")

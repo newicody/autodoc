@@ -3,7 +3,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "src/context/github_research_love_externally_managed_postgresql_execution_core_0287.py"
 COMPOSITION = ROOT / "src/context/github_research_love_externally_managed_durable_component_composition_0287.py"
-CONFIG = ROOT / "config/github_research_love_externally_managed_durable_ports.example.env"
+CONFIG = ROOT / "config/config.ini"
 ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE_POSTGRESQL_EXECUTION_CORE_0287_R16_R64.md'
 RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r64_postgresql_execution_core_rule.md'
 REPORT = ROOT / "PHASE0287_R16_R64_TEST_REPORT.md"
@@ -72,9 +72,6 @@ def test_r16_r64_composition_rejects_execution_object_replacement() -> None:
 
 def test_r16_r68_configuration_exposes_only_active_core_factories() -> None:
     text = CONFIG.read_text(encoding="utf-8")
-    assert "AUTODOC_GITHUB_RESEARCH_POSTGRESQL_CONTINUATION_STORE_FACTORY" not in text
-    for marker in (
-        "AUTODOC_GITHUB_RESEARCH_TRANSACTIONAL_STEP_RUNNER_FACTORY",
-        "AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_EXECUTION_COMPONENT_FACTORY",
-    ):
-        assert marker in text
+    assert "transactional_step_runner = context.github_research_love_transactional_step_runner_0287:build_github_research_love_transactional_step_runner" in text
+    assert "execution_components = " in text
+    assert "AUTODOC_GITHUB_RESEARCH_TRANSACTIONAL_STEP_RUNNER_FACTORY" not in text

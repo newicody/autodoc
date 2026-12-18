@@ -164,7 +164,14 @@ def test_binding_returns_r16_r58_components_without_new_backend(monkeypatch) -> 
     result = module.build_github_research_love_externally_managed_installed_components(
         settings=_settings(),
         scheduler=scheduler,
-        environment={module.DURABLE_PORT_FACTORY_ENV: "installed:build"},
+        environment={},
+        application_configuration=SimpleNamespace(
+            config={
+                "github_research_love_service": {
+                    "factories": {"durable_ports": "installed:build"}
+                }
+            }
+        ),
     )
 
     assert foundation_arguments["scheduler"] is scheduler
@@ -202,7 +209,14 @@ def test_alignment_error_closes_foundation_in_reverse_order(monkeypatch) -> None
         module.build_github_research_love_externally_managed_installed_components(
             settings=_settings(),
             scheduler=scheduler,
-            environment={module.DURABLE_PORT_FACTORY_ENV: "installed:build"},
+            environment={},
+            application_configuration=SimpleNamespace(
+                config={
+                    "github_research_love_service": {
+                        "factories": {"durable_ports": "installed:build"}
+                    }
+                }
+            ),
         )
 
     assert closed == ["qdrant", "postgresql"]
@@ -226,6 +240,7 @@ def test_missing_durable_factory_fails_closed(monkeypatch) -> None:
             settings=_settings(),
             scheduler=scheduler,
             environment={},
+            application_configuration=SimpleNamespace(config={}),
         )
 
     assert closed == ["qdrant", "postgresql"]
