@@ -27,7 +27,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-DEFAULT_MODEL_DIR = "/home/eric/model/openvino/multilingual-e5-small"
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src"
+for _path in (str(SRC), str(ROOT)):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
+from context.application_configuration_0293 import load_application_configuration  # noqa: E402
 DEFAULT_QDRANT_URL = "http://127.0.0.1:6333"
 DEFAULT_COLLECTION = "autodoc_smoke_e5_384"
 DEFAULT_DIMENSION = 384
@@ -613,7 +619,8 @@ def execute_scheduler_vector_indexing_smoke(plan: SchedulerVectorIndexingSmokePl
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Plan or execute Scheduler route to vector indexing smoke through existing surfaces.")
     parser.add_argument("repository_root", type=Path)
-    parser.add_argument("--model-dir", type=Path, default=Path(DEFAULT_MODEL_DIR))
+    parser.add_argument("--config-root", type=Path, default=None)
+    parser.add_argument("--model-dir", type=Path, default=None)
     parser.add_argument("--qdrant-url", default=DEFAULT_QDRANT_URL)
     parser.add_argument("--collection", default=DEFAULT_COLLECTION)
     parser.add_argument("--dimension", type=int, default=DEFAULT_DIMENSION)
@@ -637,9 +644,16 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root is not None
+        else load_application_configuration()
+    )
+    configured_model_dir = application_configuration.manual_runtime_settings.openvino.model_dir
+    model_dir = args.model_dir or Path(configured_model_dir)
     plan = build_scheduler_vector_indexing_smoke_plan(
         args.repository_root,
-        model_dir=args.model_dir,
+        model_dir=model_dir,
         qdrant_url=args.qdrant_url,
         collection=args.collection,
         dimension=args.dimension,

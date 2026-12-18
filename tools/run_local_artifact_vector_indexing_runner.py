@@ -25,7 +25,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-DEFAULT_MODEL_DIR = "/home/eric/model/openvino/multilingual-e5-small"
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+_SRC_ROOT = _REPOSITORY_ROOT / "src"
+for _path in (str(_SRC_ROOT), str(_REPOSITORY_ROOT)):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
+from context.application_configuration_0293 import load_application_configuration  # noqa: E402
 DEFAULT_QDRANT_URL = "http://127.0.0.1:6333"
 DEFAULT_COLLECTION = "autodoc_smoke_e5_384"
 DEFAULT_DIMENSION = 384
@@ -452,7 +458,8 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--artifact-kind", default=DEFAULT_ARTIFACT_KIND)
     parser.add_argument("--text-kind", choices=("query", "passage"), default=DEFAULT_TEXT_KIND)
     parser.add_argument("--vector-indexing-job-ref", default=DEFAULT_VECTOR_INDEXING_JOB_REF)
-    parser.add_argument("--model-dir", type=Path, default=Path(DEFAULT_MODEL_DIR))
+    parser.add_argument("--config-root", type=Path, default=None)
+    parser.add_argument("--model-dir", type=Path, default=None)
     parser.add_argument("--qdrant-url", default=DEFAULT_QDRANT_URL)
     parser.add_argument("--collection", default=DEFAULT_COLLECTION)
     parser.add_argument("--dimension", type=int, default=DEFAULT_DIMENSION)
@@ -466,6 +473,14 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root is not None
+        else load_application_configuration()
+    )
+    model_dir = args.model_dir or Path(
+        application_configuration.manual_runtime_settings.openvino.model_dir
+    )
     plan = build_local_artifact_vector_indexing_plan(
         args.repository_root,
         artifact_dir=args.artifact_dir,
@@ -473,7 +488,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         artifact_kind=args.artifact_kind,
         text_kind=args.text_kind,
         vector_indexing_job_ref=args.vector_indexing_job_ref,
-        model_dir=args.model_dir,
+        model_dir=model_dir,
         qdrant_url=args.qdrant_url,
         collection=args.collection,
         dimension=args.dimension,

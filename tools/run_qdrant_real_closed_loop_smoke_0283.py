@@ -30,6 +30,7 @@ for _path in (str(SRC), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
+from context.application_configuration_0293 import load_application_configuration
 from context.scheduler_managed_qdrant_projection_binding_0283 import (
     QdrantControlledSchedulerProjectionCommand,
     run_qdrant_controlled_scheduler_projection_binding,
@@ -71,9 +72,6 @@ DEFAULT_OUTPUT = (
     ROOT
     / ".var/reports/"
     "qdrant_real_closed_loop_smoke_0283.json"
-)
-DEFAULT_MODEL_DIR = Path(
-    "/home/eric/model/openvino/multilingual-e5-small"
 )
 DEFAULT_FIXTURE_ID = "0283-real-closed-loop-smoke-v1"
 DEFAULT_FIXTURE_TITLE = "Autodoc Qdrant real closed-loop smoke"
@@ -123,7 +121,8 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     )
     parser.add_argument("--policy-decision-id", default="")
     parser.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
-    parser.add_argument("--model-dir", type=Path, default=DEFAULT_MODEL_DIR)
+    parser.add_argument("--config-root", type=Path, default=None)
+    parser.add_argument("--model-dir", type=Path, default=None)
     parser.add_argument("--device", default="CPU")
     parser.add_argument(
         "--qdrant-url",
@@ -180,6 +179,15 @@ def run_smoke(
         run_qdrant_controlled_scheduler_recall_binding
     ),
 ) -> dict[str, Any]:
+    if args.model_dir is None:
+        application_configuration = (
+            load_application_configuration(args.config_root)
+            if args.config_root is not None
+            else load_application_configuration()
+        )
+        args.model_dir = Path(
+            application_configuration.manual_runtime_settings.openvino.model_dir
+        )
     issues = _validate_gate(args)
     fixture = _fixture_mapping(args)
     if issues:
