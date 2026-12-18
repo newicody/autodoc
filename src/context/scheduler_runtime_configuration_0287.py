@@ -141,9 +141,9 @@ def load_scheduler_runtime_settings(
     if resource_mode != "capacity-only":
         raise SchedulerConfigurationError("resources.mode must be capacity-only")
     inventory_value = str(resources.get("require_inventory", "")).strip().casefold()
-    if inventory_value not in {"true", "false"}:
+    if inventory_value != "true":
         raise SchedulerConfigurationError(
-            "resources.require_inventory must be true or false"
+            "resources.require_inventory must remain true in capacity-only mode"
         )
     return SchedulerRuntimeSettings(
         scheduler_ref=scheduler_ref,
@@ -153,5 +153,5 @@ def load_scheduler_runtime_settings(
         retry_policy=retry_policy,
         fairness_policy=fairness_policy,
         resource_mode=resource_mode,
-        require_resource_inventory=inventory_value == "true",
+        require_resource_inventory=True,
     )
