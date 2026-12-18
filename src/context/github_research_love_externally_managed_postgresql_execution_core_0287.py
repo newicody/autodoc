@@ -39,9 +39,7 @@ from kernel.scheduler_task_launch_preparation import SchedulerTaskLaunchTransact
 POSTGRESQL_EXECUTION_CORE_SCHEMA = (
     "missipy.github.research_love_postgresql_execution_core.v1"
 )
-TRANSACTIONAL_STEP_RUNNER_FACTORY_ENV = (
-    "AUTODOC_GITHUB_RESEARCH_TRANSACTIONAL_STEP_RUNNER_FACTORY"
-)
+TRANSACTIONAL_STEP_RUNNER_FACTORY_CONFIG_KEY = "transactional_step_runner"
 
 
 class GitHubResearchLovePostgreSqlExecutionCoreError(RuntimeError):
