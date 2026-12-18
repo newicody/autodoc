@@ -120,6 +120,7 @@ def build_github_research_love_postgresql_execution_core(
     *,
     foundation: LoveExternallyManagedInstalledBackendFoundation,
     environment: Mapping[str, str] | None = None,
+    application_configuration: object,
 ) -> GitHubResearchLovePostgreSqlExecutionCore:
     """Build continuation and step execution on the already-owned SQL port."""
 
@@ -155,10 +156,11 @@ def build_github_research_love_postgresql_execution_core(
             "commit_outcome",
         ),
     )
-    step_runner_factory = _load_required_factory(
-        env,
-        TRANSACTIONAL_STEP_RUNNER_FACTORY_ENV,
-    )
+    config = getattr(application_configuration, "config", {})
+    service = config.get("github_research_love_service", {}) if isinstance(config, Mapping) else {}
+    factories = service.get("factories", {}) if isinstance(service, Mapping) else {}
+    factory_ref = str(factories.get("transactional_step_runner", "")).strip() if isinstance(factories, Mapping) else ""
+    step_runner_factory = _load_required_factory(factory_ref)
 
     continuation_store = client
     step_runner_builder = _build_bound_step_runner_builder(
@@ -223,30 +225,27 @@ def _build_bound_step_runner_builder(
     return build_step_runner
 
 
-def _load_required_factory(
-    environment: Mapping[str, str],
-    variable_name: str,
-) -> Callable[..., object]:
-    reference = str(environment.get(variable_name, "")).strip()
+def _load_required_factory(reference: str) -> Callable[..., object]:
+    reference = str(reference).strip()
     if not reference:
         raise GitHubResearchLovePostgreSqlExecutionCoreError(
-            f"fabrique absente: définir {variable_name}"
+            "fabrique transactional_step_runner absente dans config/config.ini"
         )
     module_name, separator, function_name = reference.partition(":")
     if not separator or not module_name.strip() or not function_name.strip():
         raise GitHubResearchLovePostgreSqlExecutionCoreError(
-            f"{variable_name} doit utiliser module:function"
+            "transactional_step_runner doit utiliser module:function"
         )
     try:
         module = import_module(module_name.strip())
     except Exception as exc:
         raise GitHubResearchLovePostgreSqlExecutionCoreError(
-            f"impossible d'importer {module_name.strip()}"
+            "impossible d'importer la fabrique transactional_step_runner"
         ) from exc
     factory = getattr(module, function_name.strip(), None)
     if not callable(factory):
         raise GitHubResearchLovePostgreSqlExecutionCoreError(
-            f"la fabrique configurée par {variable_name} n'est pas callable"
+            "la fabrique transactional_step_runner configurée dans config.ini n'est pas callable"
         )
     return factory
 
