@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any
 
 _CONFIG_SCHEMA = "missipy.github_project.project_push_frame_fcron_config.v1"
-_DEFAULT_SCAN_COMMAND = "tools/run_github_artifact_scan_once.py"
 _DEFAULT_ARTIFACT_PREFIX = "autodoc-ticket-artifact-"
 _MARKER_PREFIX = "AUTODOC-GITHUB-ARTIFACT-SCAN"
 
@@ -88,10 +87,26 @@ def load_github_artifact_scan_config(
     paths: Mapping[str, Any],
     *,
     python_executable: str,
-    config_path: Path = Path("config/config.ini"),
+    config_path: Path,
 ) -> GithubArtifactScanConfig:
     """Build the scan settings from already-loaded central config/path sections."""
 
+    required_path_keys = (
+        "working_directory",
+        "scan_command",
+        "state_path",
+        "inbox_dir",
+        "fcron_table_path",
+    )
+    missing_paths = [
+        key for key in required_path_keys
+        if not str(paths.get(key, "")).strip()
+    ]
+    if missing_paths:
+        raise ValueError(
+            "paths.ini [paths.github_project_push_frame] requires: "
+            + ", ".join(missing_paths)
+        )
     payload = dict(configuration)
     scan = dict(_section(payload, "scan"))
     scan.update(dict(paths))
@@ -130,12 +145,12 @@ def build_github_artifact_scan_config(path: Path, payload: Mapping[str, Any]) ->
         trigger_source=str(artifact.get("trigger_source", "github_action_on_ticket_event")).strip(),
         scan_mode=str(scan.get("mode", "fcron")).strip(),
         interval_minutes=int(scan.get("interval_minutes", 10)),
-        working_directory=Path(str(scan.get("working_directory", "."))).expanduser(),
-        python_executable=str(scan.get("python_executable", "python")).strip(),
-        scan_command=str(scan.get("scan_command", _DEFAULT_SCAN_COMMAND)).strip(),
-        state_path=Path(str(scan.get("state_path", ".var/github/artifacts/state/index.json"))),
-        inbox_dir=Path(str(scan.get("inbox_dir", ".var/github/artifacts/inbox"))),
-        fcron_table_path=Path(str(scan.get("fcron_table_path", ".var/fcron/autodoc-github-artifact-scan.fcrontab"))),
+        working_directory=Path(str(scan["working_directory"])).expanduser(),
+        python_executable=str(scan["python_executable"]).strip(),
+        scan_command=str(scan["scan_command"]).strip(),
+        state_path=Path(str(scan["state_path"])),
+        inbox_dir=Path(str(scan["inbox_dir"])),
+        fcron_table_path=Path(str(scan["fcron_table_path"])),
         allowed_repositories=allowed_repositories,
         context_option_names=tuple(_list_value(pipeline.get("context_option_names")) or ("include_current_ticket",)),
         copilot_preliminary_opinion=_bool_value(pipeline.get("copilot_preliminary_opinion", True)),
