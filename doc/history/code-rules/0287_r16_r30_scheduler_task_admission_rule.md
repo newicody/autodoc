@@ -42,9 +42,10 @@
 15. Le planificateur d'admission réutilise ce moteur avant de proposer une
     réservation. Le commit transactionnel SQL reste l'autorité effective de
     réservation et de passage à `RUNNING`.
-16. `config/scheduler.ini` est lu via ConfigObj par le point d'entrée Python
-    du service supervisé par OpenRC. Le script de supervision OpenRC ne lit
-    aucun INI et ne dépend pas de ConfigObj. La fabrique runtime installée doit
+16. `config/scheduler.ini` est lu via ConfigObj par le `main()` de l'application
+    Python, avant la composition du Scheduler. À terme, ce même `main()` charge
+    les quatre fichiers globaux. Le script de supervision OpenRC ne lit aucun
+    INI et ne dépend pas de ConfigObj. La fabrique runtime installée doit
     accepter `scheduler_settings` et réutiliser ces politiques dans le cycle
     existant. Les secrets restent hors du fichier.
 17. Le backoff initial est exponentiel, déterministe (2, 4, 8, 16 secondes,
