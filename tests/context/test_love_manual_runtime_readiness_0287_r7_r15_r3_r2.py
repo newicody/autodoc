@@ -22,52 +22,60 @@ def _settings(tmp_path: Path):
         "openvino_tokenizer.bin",
     ):
         (model / name).write_bytes(b"x")
-    config = tmp_path / "runtime.ini"
-    config.write_text(
-        f"""
-[manual-runtime]
-schema = missipy.love.manual_installed_runtime_configuration.v1
-[runtime]
-runtime_ref = runtime:love-installed
-[scheduler]
-scheduler_ref = scheduler:main
-lifecycle = externally-managed
-[sql]
-authority_ref = sql-authority:context-revisions
-base_revision_ref = context-revision:love-base
-[projection]
-backend_ref = projection:context-revision-sql-authority
-[embedding]
-backend_ref = openvino:multilingual-e5-small
-model_ref = model:multilingual-e5-small
-model_revision = installed
-[qdrant]
-backend_ref = qdrant:local
-url = http://127.0.0.1:6333
-grpc_port = 6334
-collection = autodoc_context_current
-dimension = 384
-distance = Cosine
-[postgresql]
-host = 127.0.0.1
-port = 5432
-database = autodoc
-user = autodoc
-password_env = AUTODOC_POSTGRES_PASSWORD
-sslmode = disable
-schema = autodoc
-[openvino]
-model_dir = {model}
-model_xml = {model / 'openvino_model.xml'}
-device = CPU
-dimension = 384
-query_prefix = query:
-passage_prefix = passage:
-""".strip()
-        + "\n",
-        encoding="utf-8",
-    )
-    return load_manual_installed_runtime_settings(config)
+    configuration = {
+        "love_installed_runtime": {
+            "manual_runtime": {
+                "schema": "missipy.love.manual_installed_runtime_configuration.v1"
+            },
+            "runtime": {"runtime_ref": "runtime:love-installed"},
+            "scheduler": {
+                "scheduler_ref": "scheduler:main",
+                "lifecycle": "externally-managed",
+            },
+            "sql": {
+                "authority_ref": "sql-authority:context-revisions",
+                "base_revision_ref": "context-revision:love-base",
+            },
+            "projection": {
+                "backend_ref": "projection:context-revision-sql-authority"
+            },
+            "embedding": {
+                "backend_ref": "openvino:multilingual-e5-small",
+                "model_ref": "model:multilingual-e5-small",
+                "model_revision": "installed",
+            },
+            "qdrant": {
+                "backend_ref": "qdrant:local",
+                "url": "http://127.0.0.1:6333",
+                "grpc_port": 6334,
+                "collection": "autodoc_context_current",
+                "dimension": 384,
+                "distance": "Cosine",
+            },
+            "postgresql": {
+                "host": "127.0.0.1",
+                "port": 5432,
+                "database": "autodoc",
+                "user": "autodoc",
+                "password": "test-password",
+                "sslmode": "disable",
+                "schema": "autodoc",
+            },
+            "openvino": {
+                "device": "CPU",
+                "dimension": 384,
+                "query_prefix": "query:",
+                "passage_prefix": "passage:",
+            },
+        }
+    }
+    paths = {
+        "love_installed_runtime": {
+            "openvino_model_dir": str(model),
+            "openvino_model_xml": str(model / "openvino_model.xml"),
+        }
+    }
+    return load_manual_installed_runtime_settings(configuration, paths)
 
 
 def test_combined_readiness_is_read_only_and_secret_free(tmp_path: Path) -> None:

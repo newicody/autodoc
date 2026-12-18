@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import sys
-from pathlib import Path
 from types import MappingProxyType, ModuleType, SimpleNamespace
 from typing import Any, cast
 
@@ -10,47 +9,49 @@ import pytest
 import context.love_installed_runtime_factory_0287 as factory
 
 
-def _write_config(path: Path, *, provider: str = "installed_provider:build") -> None:
-    path.write_text(
-        f"""
-[provider]
-factory = {provider}
-[runtime]
-schema = {factory.INSTALLED_RUNTIME_FACTORY_SCHEMA}
-runtime_ref = runtime:love-installed
-[scheduler]
-scheduler_ref = scheduler:main
-lifecycle = externally-managed
-[sql]
-authority_ref = sql-authority:context-revisions
-base_revision_ref = context-revision:love-base
-[projection]
-backend_ref = projection:sql-authority
-[embedding]
-backend_ref = openvino:multilingual-e5-small
-model_ref = model:multilingual-e5-small
-model_revision = 2026-07
-dimension = 384
-[qdrant]
-backend_ref = qdrant:local
-collection = autodoc_context_e5_384
-[evidence]
-refs = evidence:openvino-model, evidence:qdrant-collection
-""".strip()
-        + "\n",
-        encoding="utf-8",
-    )
+def _configuration(provider: str = "installed_provider:build") -> dict[str, Any]:
+    return {
+        "love_installed_runtime": {
+            "provider": {"factory": provider},
+            "runtime": {
+                "schema": factory.INSTALLED_RUNTIME_FACTORY_SCHEMA,
+                "runtime_ref": "runtime:love-installed",
+            },
+            "scheduler": {
+                "scheduler_ref": "scheduler:main",
+                "lifecycle": "externally-managed",
+            },
+            "sql": {
+                "authority_ref": "sql-authority:context-revisions",
+                "base_revision_ref": "context-revision:love-base",
+            },
+            "projection": {"backend_ref": "projection:sql-authority"},
+            "embedding": {
+                "backend_ref": "openvino:multilingual-e5-small",
+                "model_ref": "model:multilingual-e5-small",
+                "model_revision": "2026-07",
+                "dimension": 384,
+            },
+            "qdrant": {
+                "backend_ref": "qdrant:local",
+                "collection": "autodoc_context_e5_384",
+            },
+            "evidence": {
+                "refs": [
+                    "evidence:openvino-model",
+                    "evidence:qdrant-collection",
+                ]
+            },
+        }
+    }
 
 
-def test_settings_are_loaded_from_one_local_configuration(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    config = tmp_path / "love.ini"
-    _write_config(config)
-    monkeypatch.setenv(factory.INSTALLED_RUNTIME_CONFIG_ENV, str(config))
+def _settings():
+    return factory.load_installed_runtime_factory_settings(_configuration())
 
-    settings = factory.load_installed_runtime_factory_settings()
 
+def test_settings_are_loaded_from_central_configuration() -> None:
+    settings = _settings()
     assert settings.provider_ref == "installed_provider:build"
     assert settings.scheduler_lifecycle == "externally-managed"
     assert settings.embedding_dimension == 384
@@ -61,33 +62,22 @@ def test_settings_are_loaded_from_one_local_configuration(
     )
 
 
-def test_missing_config_has_operator_facing_error(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    missing = tmp_path / "missing.ini"
-    monkeypatch.setenv(factory.INSTALLED_RUNTIME_CONFIG_ENV, str(missing))
-
-    with pytest.raises(factory.InstalledRuntimeFactoryError, match="Copy config"):
-        factory.load_installed_runtime_factory_settings()
+def test_missing_central_settings_have_operator_facing_error() -> None:
+    with pytest.raises(factory.InstalledRuntimeFactoryError, match="runtime_ref"):
+        factory.load_installed_runtime_factory_settings({"love_installed_runtime": {}})
 
 
-def test_non_real_provider_markers_are_rejected(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    config = tmp_path / "love.ini"
-    _write_config(config, provider="tests.fake_runtime:build")
-    monkeypatch.setenv(factory.INSTALLED_RUNTIME_CONFIG_ENV, str(config))
-
+def test_non_real_provider_markers_are_rejected() -> None:
     with pytest.raises(factory.InstalledRuntimeFactoryError, match="non-real"):
-        factory.load_installed_runtime_factory_settings()
+        factory.load_installed_runtime_factory_settings(
+            _configuration("tests.fake_runtime:build")
+        )
 
 
 def test_provider_mapping_is_composed_into_existing_runtime_contract(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    config = tmp_path / "love.ini"
-    _write_config(config)
-    monkeypatch.setenv(factory.INSTALLED_RUNTIME_CONFIG_ENV, str(config))
+    settings = _settings()
     provider_module = ModuleType("installed_provider")
     ports = {
         "scheduler": object(),
@@ -101,7 +91,7 @@ def test_provider_mapping_is_composed_into_existing_runtime_contract(
     provider_module.build = lambda **_: MappingProxyType(ports)
     monkeypatch.setitem(sys.modules, "installed_provider", provider_module)
 
-    seen = {}
+    seen: dict[str, Any] = {}
 
     class Attestation:
         def __init__(self, **kwargs):
@@ -115,11 +105,10 @@ def test_provider_mapping_is_composed_into_existing_runtime_contract(
 
     monkeypatch.setattr(factory, "ImportedActionsRealBackendAttestation", Attestation)
     monkeypatch.setattr(factory, "ImportedActionsRuntimePorts", RuntimePorts)
-    monkeypatch.setattr(
-        factory, "validate_imported_actions_runtime_ports", lambda value: value
-    )
+    monkeypatch.setattr(factory, "validate_imported_actions_runtime_ports", lambda value: value)
 
     result = factory.build_runtime(
+        settings=settings,
         repository="newicody/projects",
         run_id=cast(str, 123),
         request_payload=MappingProxyType({"issue_number": 42}),
@@ -143,11 +132,8 @@ def test_provider_mapping_is_composed_into_existing_runtime_contract(
 
 
 def test_provider_must_return_every_existing_port(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    config = tmp_path / "love.ini"
-    _write_config(config)
-    monkeypatch.setenv(factory.INSTALLED_RUNTIME_CONFIG_ENV, str(config))
     provider_module = ModuleType("installed_provider")
     provider_module.build = lambda **_: {"scheduler": object()}
     monkeypatch.setitem(sys.modules, "installed_provider", provider_module)
@@ -159,6 +145,7 @@ def test_provider_must_return_every_existing_port(
 
     with pytest.raises(factory.InstalledRuntimeFactoryError, match="dispatcher"):
         factory.build_runtime(
+            settings=_settings(),
             repository="newicody/projects",
             run_id=cast(str, 123),
             request_payload={},
