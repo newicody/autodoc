@@ -1,0 +1,6 @@
+# Dépendances Python des configurations et composants Autodoc.
+ConfigObj>=5.0.9
+numpy>=2.4
+scipy>=1.16
+sympy>=1.14
+qdrant-client==1.18.0

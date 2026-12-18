@@ -21,16 +21,6 @@ class ApplicationConfigurationError(ValueError):
     """Configuration applicative globale absente ou incohérente."""
 
 
-def _freeze(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return MappingProxyType(
-            {str(key): _freeze(item) for key, item in value.items()}
-        )
-    if isinstance(value, list):
-        return tuple(_freeze(item) for item in value)
-    return value
-
-
 @dataclass(frozen=True, slots=True)
 class ApplicationConfiguration:
     """Contexte unique chargé au point d'entrée Python puis transmis au Scheduler."""
@@ -40,8 +30,8 @@ class ApplicationConfiguration:
     language_models: Mapping[str, Any]
     paths: Mapping[str, Any]
     config: Mapping[str, Any]
-    config_path: Path
     components_digest: str
+    config_digest: str
 
 
 def _load_configobj(path: Path) -> Any:
@@ -49,7 +39,7 @@ def _load_configobj(path: Path) -> Any:
         from configobj import ConfigObj
     except ImportError as exc:
         raise ApplicationConfigurationError(
-            "ConfigObj is required; install config/requirements.txt"
+            "ConfigObj is required; install the root requirements.txt"
         ) from exc
     try:
         return ConfigObj(
@@ -71,26 +61,22 @@ def _required_section(config: Any, name: str, path: Path) -> Mapping[str, Any]:
         raise ApplicationConfigurationError(
             f"{path.name} requires a non-empty [{name}] section"
         )
-    return _freeze(value)
+    return MappingProxyType(dict(value))
 
 
 def load_application_configuration(
     config_root: str | Path = _DEFAULT_CONFIG_ROOT,
 ) -> ApplicationConfiguration:
-    """Charge les cinq fichiers globaux ; à appeler dans les points d'entrée Python."""
-    root = Path(config_root).expanduser().resolve()
+    """Charge les cinq INI globaux ; à appeler uniquement depuis main()."""
+    root = Path(config_root)
     components_path = root / "components.ini"
     scheduler_path = root / "scheduler.ini"
     models_path = root / "language_models.ini"
     paths_path = root / "paths.ini"
     config_path = root / "config.ini"
 
-    try:
-        components_raw = components_path.read_bytes()
-    except OSError as exc:
-        raise ApplicationConfigurationError(
-            f"cannot read application configuration: {components_path}"
-        ) from exc
+    components_raw = components_path.read_bytes()
+    config_raw = config_path.read_bytes()
     components_config = _load_configobj(components_path)
     _required_section(components_config, "laboratories", components_path)
     scheduler = load_scheduler_runtime_settings(scheduler_path)
@@ -98,24 +84,18 @@ def load_application_configuration(
     language_models = _required_section(models_config, "models", models_path)
     paths_config = _load_configobj(paths_path)
     paths = _required_section(paths_config, "paths", paths_path)
-    application_config = _load_configobj(config_path)
-    required_config_sections = (
-        "runtime", "manual-runtime", "scheduler", "sql", "projection",
-        "embedding", "openvino", "postgresql", "qdrant", "github",
-        "love_actions", "github_project_push_frame", "github_artifact_scan",
-        "github_artifact_fetch", "github_project_v2", "workflow_dispatch",
-        "externally_managed", "git_exchange", "observability",
-    )
-    for section in required_config_sections:
-        _required_section(application_config, section, config_path)
+    central_config = _load_configobj(config_path)
+    if not central_config:
+        raise ApplicationConfigurationError(
+            f"{config_path.name} must contain application configuration sections"
+        )
 
     return ApplicationConfiguration(
-        # Keep the [laboratories] root: the composition consumes that section.
-        components=_freeze(components_config),
+        components=MappingProxyType(dict(components_config)),
         scheduler=scheduler,
         language_models=language_models,
         paths=paths,
-        config=_freeze(application_config),
-        config_path=config_path,
+        config=MappingProxyType(dict(central_config)),
         components_digest=hashlib.sha256(components_raw).hexdigest(),
+        config_digest=hashlib.sha256(config_raw).hexdigest(),
     )
