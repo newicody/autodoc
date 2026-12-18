@@ -32,6 +32,7 @@ if str(_SRC_ROOT) not in sys.path:
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from context.application_configuration_0293 import load_application_configuration
 from context.human_readable_artifact_identity_0287 import (
     matches_actions_artifact_name,
 )
@@ -47,9 +48,6 @@ _ROLE_NAMES = {
     "copilot_advisory": "autodoc-copilot-advisory",
     "run_manifest": "autodoc-dual-artifact-manifest",
 }
-_REMOTE_GATE = "AUTODOC_REMOTE_MUTATION_ALLOWED"
-_ISSUE_GATE = "AUTODOC_ISSUE_CREATION_ALLOWED"
-_PROJECT_GATE = "AUTODOC_PROJECT_PROJECTION_ALLOWED"
 
 
 class CleanResearchCycleError(RuntimeError):
@@ -153,24 +151,19 @@ class CyclePlan:
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--repository",
-        default="newicody/projects",
-    )
-    parser.add_argument("--project-owner", required=True)
-    parser.add_argument("--project-number", type=int, required=True)
-    parser.add_argument(
-        "--workflow",
-        default="autodoc-controlled-research.yml",
-    )
-    parser.add_argument("--ref", default="master")
+    parser.add_argument("--config-root", type=Path, default=None)
+    parser.add_argument("--repository", default="")
+    parser.add_argument("--project-owner", default="")
+    parser.add_argument("--project-number", type=int, default=0)
+    parser.add_argument("--workflow", default="")
+    parser.add_argument("--ref", default="")
     parser.add_argument("--title", required=True)
     parser.add_argument("--body-file", type=Path, required=True)
     parser.add_argument("--cycle-ref", required=True)
-    parser.add_argument("--token-env", default="GITHUB_TOKEN")
+    parser.add_argument("--token-env", default="")
     parser.add_argument("--gh-command", default="gh")
-    parser.add_argument("--wait-seconds", type=int, default=900)
-    parser.add_argument("--poll-seconds", type=int, default=5)
+    parser.add_argument("--wait-seconds", type=int, default=0)
+    parser.add_argument("--poll-seconds", type=int, default=0)
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--confirm-plan-digest", default="")
     parser.add_argument("--output", type=Path, required=True)
@@ -188,6 +181,26 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     output = _absolute_output(args.output)
     try:
+        application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
+        query = application_configuration.config["github_project_v2_query_only"]
+        project = query.get("project", {})
+        dispatch = application_configuration.config["github_projects_workflow_dispatch"].get("workflow_dispatch", {})
+        cycle = application_configuration.config.get("github_clean_research_cycle", {})
+        cycle_settings = cycle.get("settings", {}) if isinstance(cycle, Mapping) else {}
+        args.repository = str(args.repository or dispatch.get("repository", "newicody/projects")).strip()
+        args.project_owner = str(args.project_owner or project.get("owner", "")).strip()
+        args.project_number = int(args.project_number or project.get("number", 0))
+        args.workflow = str(args.workflow or dispatch.get("workflow_name", "autodoc-controlled-research.yml")).strip()
+        args.ref = str(args.ref or dispatch.get("ref", "master")).strip()
+        args.token_env = str(args.token_env or dispatch.get("token_env", "GITHUB_TOKEN")).strip()
+        args.wait_seconds = int(args.wait_seconds or cycle_settings.get("wait_seconds", 900))
+        args.poll_seconds = int(args.poll_seconds or cycle_settings.get("poll_seconds", 5))
+        safety = cycle.get("safety", {}) if isinstance(cycle, Mapping) else {}
+        mutation_gates = {
+            "remote_mutation": _config_bool(safety.get("allow_remote_mutation", False)),
+            "issue_creation": _config_bool(safety.get("allow_issue_creation", False)),
+            "project_projection": _config_bool(safety.get("allow_project_projection", False)),
+        }
         plan = _build_plan(args)
         if not args.execute:
             payload = _plan_report(plan)
@@ -198,6 +211,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 confirm_plan_digest=str(
                     args.confirm_plan_digest
                 ),
+                mutation_gates=mutation_gates,
             )
     except (OSError, TypeError, ValueError, RuntimeError) as exc:
         context = (
@@ -277,6 +291,7 @@ def execute_clean_cycle(
     gh_command: str,
     confirm_plan_digest: str,
     command_runner: Callable[..., Mapping[str, Any]] | None = None,
+    mutation_gates: Mapping[str, bool] | None = None,
     sleeper: Callable[[float], None] = time.sleep,
     monotonic: Callable[[], float] = time.monotonic,
 ) -> dict[str, Any]:
@@ -284,8 +299,14 @@ def execute_clean_cycle(
         raise CleanResearchCycleError(
             "confirm-plan-digest mismatch"
         )
-    for gate in (_REMOTE_GATE, _ISSUE_GATE, _PROJECT_GATE):
-        _require_gate(gate)
+    gates = mutation_gates or {}
+    required_gates = ("remote_mutation", "issue_creation", "project_projection")
+    missing_gates = tuple(name for name in required_gates if gates.get(name) is not True)
+    if missing_gates:
+        raise CleanResearchCycleError(
+            "mutation authorization disabled in config/config.ini: "
+            + ", ".join(missing_gates)
+        )
 
     token = os.environ.get(plan.token_env, "").strip()
     if not token:
@@ -729,12 +750,11 @@ def _run_gh_json(
     return decoded
 
 
-def _require_gate(name: str) -> None:
-    value = os.environ.get(name, "").strip().casefold()
-    if value not in {"1", "true", "yes", "on"}:
-        raise CleanResearchCycleError(
-            f"missing explicit mutation gate {name}"
-        )
+
+def _config_bool(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().casefold() in {"1", "true", "yes", "on"}
 
 
 def _required_text(
