@@ -228,7 +228,7 @@ def _load_dataset_paths(
         index_dir=str(section.get("index_dir", "index")),
         history_dir=str(section.get("history_dir", "history")),
         conversion_queue_dir=str(section.get("conversion_queue_dir", "conversion_queue")),
-        visvy_events_dir=str(section.get("vispy_events_dir", "vispy_events")),
+        vispy_events_dir=str(section.get("vispy_events_dir", "vispy_events")),
     )
 
 def _resolve_reference_bytes(

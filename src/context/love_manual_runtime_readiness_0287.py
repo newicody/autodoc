@@ -321,7 +321,10 @@ def inspect_qdrant_readiness(
             "collection_http_status": collection_status,
             "api_key_env": cfg.api_key_env,
             "api_key_loaded": bool(
-                cfg.api_key_env and os.environ.get(cfg.api_key_env, "")
+                cfg.api_key_env
+                and (
+                    environment if environment is not None else os.environ
+                ).get(cfg.api_key_env, "")
             ),
             "secret_value_serialized": False,
             "request_kind": "GET-only",
