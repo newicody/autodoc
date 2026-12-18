@@ -17,10 +17,12 @@ from runtime.memfd_data_block import (
     memfd_available,
 )
 from runtime.route_generation_lifecycle import RouteGenerationLifecycleError
-from runtime.route_generation_process_identity import RouteGenerationConsumerProcessIdentity
 from runtime.route_generation_memfd import (
     RouteGenerationMemfdConsumer,
     RouteGenerationMemfdConsumerError,
+)
+from runtime.route_generation_process_identity import (
+    RouteGenerationConsumerProcessIdentity,
 )
 from runtime.route_runtime_manager import RouteRuntimeManager
 
@@ -1670,6 +1672,7 @@ def test_memfd_consumer_materializes_single_pass_iterable_before_lease(
         route_id: str,
         generation: int,
         consumer_id: str,
+        process_identity: RouteGenerationConsumerProcessIdentity | None = None,
     ) -> None:
         events.append("lease-acquire")
         original_acquire(
