@@ -31,7 +31,6 @@ from context.love_imported_actions_runtime_contract_0287 import (
 )
 from context.love_manual_runtime_configuration_0287 import (
     ManualInstalledRuntimeSettings,
-    load_manual_installed_runtime_settings,
 )
 from context.love_openvino_e5_async_query_adapter_0287 import (
     LOVE_OPENVINO_E5_ASYNC_QUERY_ADAPTER_SCHEMA,
@@ -259,19 +258,23 @@ def build_tool_bounded_installed_runtime(
         )
 
     env = os.environ if environment is None else environment
-    manual = load_manual_installed_runtime_settings(settings.config_path)
+    manual = settings.manual_runtime_settings
+    if manual is None:
+        raise ToolBoundedInstalledRuntimeComposerError(
+            "manual runtime settings must be loaded by main() from config/config.ini"
+        )
     _validate_alignment(settings, manual)
     policy_decision_id = _required_policy_decision_id(runtime_context)
 
-    allow_write = _flag(env, QDRANT_POINT_WRITE_GATE_ENV)
-    allow_search = _flag(env, QDRANT_SEARCH_GATE_ENV)
+    allow_write = settings.qdrant_point_write_allowed
+    allow_search = settings.qdrant_search_allowed
     if not allow_write:
         raise ToolBoundedInstalledRuntimeComposerError(
-            f"missing explicit Qdrant write gate {QDRANT_POINT_WRITE_GATE_ENV}"
+            "Qdrant point writes are disabled in config/config.ini"
         )
     if not allow_search:
         raise ToolBoundedInstalledRuntimeComposerError(
-            f"missing explicit Qdrant search gate {QDRANT_SEARCH_GATE_ENV}"
+            "Qdrant search is disabled in config/config.ini"
         )
 
     scheduler, dispatcher = _build_scheduler_stack()

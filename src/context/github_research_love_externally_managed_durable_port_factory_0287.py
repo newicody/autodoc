@@ -9,7 +9,6 @@ returns the typed r16-r60 bundle aligned with the existing foundation.
 from __future__ import annotations
 
 import inspect
-import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from importlib import import_module
@@ -150,6 +149,7 @@ def build_github_research_love_externally_managed_durable_ports(
     foundation: LoveExternallyManagedInstalledBackendFoundation,
     config_path: str | os.PathLike[str] | None = None,
     environment: Mapping[str, str] | None = None,
+    application_configuration: object,
 ) -> GitHubResearchLoveExternallyManagedDurablePorts:
     """Build the typed r16-r60 durable ports without reopening a backend."""
 
@@ -172,11 +172,14 @@ def build_github_research_love_externally_managed_durable_ports(
             "base_revision_ref de la fondation diverge de la configuration installée"
         )
 
-    env = os.environ if environment is None else environment
-    factory_ref = str(env.get(DURABLE_COMPONENT_FACTORY_ENV, "")).strip()
+    env = {} if environment is None else environment
+    config = getattr(application_configuration, "config", {})
+    service = config.get("github_research_love_service", {}) if isinstance(config, Mapping) else {}
+    factories = service.get("factories", {}) if isinstance(service, Mapping) else {}
+    factory_ref = str(factories.get("durable_components", "")).strip() if isinstance(factories, Mapping) else ""
     if not factory_ref:
         raise GitHubResearchLoveExternallyManagedDurablePortFactoryError(
-            f"fabrique de composants durables absente: définir {DURABLE_COMPONENT_FACTORY_ENV}"
+            "fabrique durable absente dans [github_research_love_service] [factories] durable_components de config/config.ini"
         )
     factory = _load_factory(factory_ref)
     provided = factory(
@@ -187,6 +190,7 @@ def build_github_research_love_externally_managed_durable_ports(
                 "foundation": foundation,
                 "config_path": Path(config_path or settings.config_path),
                 "environment": env,
+                "application_configuration": application_configuration,
             },
         )
     )

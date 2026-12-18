@@ -14,7 +14,6 @@ runner reuse and returns the typed durable component bundle.
 from __future__ import annotations
 
 import inspect
-import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from importlib import import_module
@@ -170,6 +169,7 @@ def build_github_research_love_externally_managed_durable_components(
     foundation: LoveExternallyManagedInstalledBackendFoundation,
     config_path: str | os.PathLike[str] | None = None,
     environment: Mapping[str, str] | None = None,
+    application_configuration: object,
 ) -> GitHubResearchLoveExternallyManagedDurableComponents:
     """Build durable ports around the installed PostgreSQL cell client."""
 
@@ -195,7 +195,7 @@ def build_github_research_love_externally_managed_durable_components(
             )
         )
 
-    env = os.environ if environment is None else environment
+    env = {} if environment is None else environment
     postgresql = (
         build_github_research_love_externally_managed_postgresql_adapter_boundary(
             foundation=foundation,
@@ -208,12 +208,15 @@ def build_github_research_love_externally_managed_durable_components(
     )
     _validate_execution_core(foundation, postgresql, execution_core)
 
-    factory_ref = str(env.get(EXECUTION_COMPONENT_FACTORY_ENV, "")).strip()
+    config = getattr(application_configuration, "config", {})
+    service = config.get("github_research_love_service", {}) if isinstance(config, Mapping) else {}
+    factories = service.get("factories", {}) if isinstance(service, Mapping) else {}
+    factory_ref = str(factories.get("execution_components", "")).strip() if isinstance(factories, Mapping) else ""
     if not factory_ref:
         raise (
             GitHubResearchLoveExternallyManagedDurableComponentCompositionError(
                 "fabrique de composants d'exécution absente: définir "
-                + EXECUTION_COMPONENT_FACTORY_ENV
+                + "la clé [github_research_love_service] [factories] execution_components dans config/config.ini"
             )
         )
     factory = _load_factory(factory_ref)
@@ -235,6 +238,7 @@ def build_github_research_love_externally_managed_durable_components(
                 "base_revision_ref": foundation.base_revision_ref,
                 "config_path": Path(config_path or settings.config_path),
                 "environment": env,
+                "application_configuration": application_configuration,
             },
         )
     )

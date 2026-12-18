@@ -17,7 +17,6 @@ or JSONL queue is introduced.
 from __future__ import annotations
 
 import inspect
-import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from importlib import import_module
@@ -159,12 +158,13 @@ def build_github_research_love_externally_managed_installed_components(
     scheduler: Scheduler,
     config_path: str | os.PathLike[str] | None = None,
     environment: Mapping[str, str] | None = None,
+    application_configuration: object,
 ) -> GitHubResearchLoveExternallyManagedInstalledComponents:
     """Build durable ports around the canonical Scheduler supplied by OpenRC."""
 
     if not isinstance(scheduler, Scheduler):
         raise TypeError("scheduler doit être le Scheduler canonique")
-    env = os.environ if environment is None else environment
+    env = {} if environment is None else environment
     foundation = build_love_externally_managed_installed_backend_foundation(
         settings=settings,
         scheduler=scheduler,
@@ -186,6 +186,7 @@ def build_github_research_love_externally_managed_installed_components(
                     "settings": settings,
                     "config_path": Path(config_path or settings.config_path),
                     "environment": env,
+                    "application_configuration": application_configuration,
                     "foundation": foundation,
                 },
             )

@@ -25,7 +25,6 @@ from context.github_research_scheduler_command_claim_0287 import (
 )
 from context.love_manual_runtime_configuration_0287 import (
     ManualInstalledRuntimeSettings,
-    load_manual_installed_runtime_settings,
 )
 from context.love_openvino_e5_async_query_adapter_0287 import (
     LOVE_OPENVINO_E5_ASYNC_QUERY_ADAPTER_SCHEMA,
@@ -269,16 +268,24 @@ def build_love_externally_managed_installed_backend_foundation(
         )
 
     env = os.environ if environment is None else environment
-    manual = load_manual_installed_runtime_settings(config_path or settings.config_path)
+    manual = settings.manual_runtime_settings
+    if manual is None:
+        raise LoveExternallyManagedInstalledBackendFoundationError(
+            "manual runtime settings must be loaded by main() from config/config.ini"
+        )
     validate_love_externally_managed_backend_alignment(settings, manual)
-    _require_gate(env, QDRANT_POINT_WRITE_GATE_ENV)
-    _require_gate(env, QDRANT_SEARCH_GATE_ENV)
-    policy_decision_id = str(
-        env.get(SERVICE_POLICY_DECISION_ENV, DEFAULT_SERVICE_POLICY_DECISION_ID)
-    ).strip()
+    if not settings.qdrant_point_write_allowed:
+        raise LoveExternallyManagedInstalledBackendFoundationError(
+            "Qdrant point writes are disabled in config/config.ini"
+        )
+    if not settings.qdrant_search_allowed:
+        raise LoveExternallyManagedInstalledBackendFoundationError(
+            "Qdrant search is disabled in config/config.ini"
+        )
+    policy_decision_id = settings.service_policy_decision_id.strip()
     if not policy_decision_id.startswith("policy:"):
         raise LoveExternallyManagedInstalledBackendFoundationError(
-            f"{SERVICE_POLICY_DECISION_ENV} doit être une référence policy:"
+            "github_research_love_service.backends.service_policy_decision_id doit être une référence policy:"
         )
 
     postgres_binding: LovePostgreSqlAuthorityBinding | None = None
