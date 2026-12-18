@@ -372,7 +372,8 @@ start() {
     # and Python exec in place, preserving the PID already in scheduler/.
     launch_command='
 set -eu
-printf "%s\n" "$" > "${AUTODOC_CGROUP_MOUNT_POINT%/}${AUTODOC_CGROUP_PATH}/scheduler/cgroup.procs"
+IFS=" " read -r wrapper_pid _ < /proc/self/stat
+printf "%s\n" "$wrapper_pid" > "${AUTODOC_CGROUP_MOUNT_POINT%/}${AUTODOC_CGROUP_PATH}/scheduler/cgroup.procs"
 scheduler_user="$AUTODOC_USER"
 scheduler_group="$AUTODOC_GROUP"
 python_executable="$AUTODOC_PYTHON"
