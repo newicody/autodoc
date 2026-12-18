@@ -27,11 +27,9 @@ from context.github_research_love_openrc_scheduler_service_0287 import (
     GitHubResearchLoveOpenRcSchedulerServiceError,
     GitHubResearchLoveOpenRcServiceBundle,
 )
-from context.scheduler_runtime_configuration_0287 import load_scheduler_runtime_settings
 
 DEFAULT_RUNTIME_CONFIG = ROOT / ".var/config/love_installed_runtime.ini"
 DEFAULT_SCHEDULER_CONFIG = ROOT / "config/scheduler.ini"
-SCHEDULER_CONFIG_ENV = "AUTODOC_SCHEDULER_CONFIG"
 FACTORY_ENV = "AUTODOC_GITHUB_RESEARCH_OPENRC_SERVICE_FACTORY"
 CONFIG_ENV = "AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG"
 
@@ -46,10 +44,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--config",
         default=os.environ.get(CONFIG_ENV, str(DEFAULT_RUNTIME_CONFIG)),
-    )
-    parser.add_argument(
-        "--scheduler-config",
-        default=os.environ.get(SCHEDULER_CONFIG_ENV, str(DEFAULT_SCHEDULER_CONFIG)),
     )
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--format", choices=("json", "summary"), default="summary")
@@ -101,7 +95,10 @@ def _supported_keywords(
     return {name: value for name, value in available.items() if name in supported}
 
 
-def _build_bundle(args: argparse.Namespace) -> GitHubResearchLoveOpenRcServiceBundle:
+def _build_bundle(
+    args: argparse.Namespace,
+    scheduler_settings: object,
+) -> GitHubResearchLoveOpenRcServiceBundle:
     reference = str(args.factory).strip()
     if not reference:
         raise OpenRcSchedulerServiceCliError(
@@ -112,8 +109,6 @@ def _build_bundle(args: argparse.Namespace) -> GitHubResearchLoveOpenRcServiceBu
         raise OpenRcSchedulerServiceCliError(
             f"configuration runtime introuvable: {config_path}"
         )
-    scheduler_config_path = Path(args.scheduler_config).expanduser().resolve()
-    scheduler_settings = load_scheduler_runtime_settings(scheduler_config_path)
     factory = _load_factory(reference)
     # Build Scheduler B first. The Love foundation may register its owned
     # PostgreSQL component, but it must reuse this exact kernel and bus.
@@ -160,8 +155,8 @@ def _emit(payload: Mapping[str, object], *, output_format: str) -> None:
     )
 
 
-async def _run(args: argparse.Namespace) -> int:
-    bundle = _build_bundle(args)
+async def _run(args: argparse.Namespace, scheduler_settings: object) -> int:
+    bundle = _build_bundle(args, scheduler_settings)
     payload: Mapping[str, object]
     if args.check:
         payload = {
@@ -188,7 +183,14 @@ async def _run(args: argparse.Namespace) -> int:
 def main() -> int:
     args = parse_args()
     try:
-        return asyncio.run(_run(args))
+        # The application main owns configuration loading. OpenRC only starts
+        # this Python process and supervises its lifetime.
+        from context.scheduler_runtime_configuration_0287 import (
+            load_scheduler_runtime_settings,
+        )
+
+        scheduler_settings = load_scheduler_runtime_settings(DEFAULT_SCHEDULER_CONFIG)
+        return asyncio.run(_run(args, scheduler_settings))
     except (
         GitHubResearchLoveOpenRcSchedulerServiceError,
         OpenRcSchedulerServiceCliError,
