@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Mapping
 
 import pytest
 from configobj import ConfigObj
@@ -13,7 +14,10 @@ from context.configured_laboratory_component_0289 import (
 )
 from contracts.event import Event, EventType
 
-def _laboratory_configuration(laboratory_id: str) -> tuple[object, str]:
+
+def _laboratory_configuration(
+    laboratory_id: str,
+) -> tuple[Mapping[str, object], str]:
     raw = DEFAULT_COMPONENTS_CONFIG.read_bytes()
     config = ConfigObj(
         str(DEFAULT_COMPONENTS_CONFIG),
@@ -26,9 +30,15 @@ def _laboratory_configuration(laboratory_id: str) -> tuple[object, str]:
 
 @pytest.mark.asyncio
 async def test_nine_laboratory_configs_load_and_report_software_probes() -> None:
-    config = ConfigObj(str(DEFAULT_COMPONENTS_CONFIG), encoding="utf-8", interpolation=False, list_values=True)
+    config = ConfigObj(
+        str(DEFAULT_COMPONENTS_CONFIG),
+        encoding="utf-8",
+        interpolation=False,
+        list_values=True,
+    )
     components = build_configured_laboratory_components(
-        config, config_digest=hashlib.sha256(DEFAULT_COMPONENTS_CONFIG.read_bytes()).hexdigest()
+        config,
+        config_digest=hashlib.sha256(DEFAULT_COMPONENTS_CONFIG.read_bytes()).hexdigest(),
     )
     assert tuple(item.laboratory_id for item in components) == EXPECTED_LABORATORY_IDS
     for component in components:
@@ -49,7 +59,9 @@ async def test_nine_laboratory_configs_load_and_report_software_probes() -> None
 @pytest.mark.asyncio
 async def test_laboratory_answers_context_and_software_requests() -> None:
     configuration, digest = _laboratory_configuration("mathematics")
-    component = ConfiguredLaboratoryComponent("mathematics", configuration=configuration, config_digest=digest)
+    component = ConfiguredLaboratoryComponent(
+        "mathematics", configuration=configuration, config_digest=digest
+    )
     await component.initialize()
     context_reply = await component.on_cell_message(Event(
         EventType.CELL_MESSAGE,
@@ -136,5 +148,7 @@ async def test_missing_laboratory_config_is_reported_without_raising() -> None:
 
 
 def test_components_ini_contains_exactly_nine_laboratory_profiles() -> None:
-    config = ConfigObj(str(DEFAULT_COMPONENTS_CONFIG), encoding="utf-8", interpolation=False)
+    config = ConfigObj(
+        str(DEFAULT_COMPONENTS_CONFIG), encoding="utf-8", interpolation=False
+    )
     assert set(config["laboratories"]) == set(EXPECTED_LABORATORY_IDS)
