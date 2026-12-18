@@ -45,7 +45,6 @@ def _central_config_root(tmp_path: Path) -> Path:
 def test_r16_r4_r3_r3_r1_fetch_is_canonical_and_non_mutating() -> None:
     text = TOOL.read_text(encoding="utf-8")
     for marker in (
-        "run_github_actions_artifact_scan_once_live_0272.py",
         "load_application_configuration",
         "github_actions_artifact_fetch_cycle",
         "python_executable",
@@ -57,6 +56,13 @@ def test_r16_r4_r3_r3_r1_fetch_is_canonical_and_non_mutating() -> None:
         'status = "artifacts-fetched"',
     ):
         assert marker in text
+
+    paths_text = (ROOT / "config/paths.ini").read_text(encoding="utf-8")
+    assert (
+        "scan_command = tools/run_github_actions_artifact_scan_once_live_0272.py"
+        in paths_text
+    )
+    assert 'scan_paths, "scan_command"' in text
 
     for forbidden in (
         "run_github_actions_ready_run_copilot_issue_publication_once_0287.py",

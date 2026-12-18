@@ -122,8 +122,8 @@ def build_artifact_scan_config_report(
     configuration = getattr(application_configuration, "config", {})
     paths = getattr(application_configuration, "paths", {})
     project = load_github_artifact_scan_config(
-        configuration["github_project_push_frame"],
-        paths["github_project_push_frame"],
+        configuration["github_project_v2_query_only"],
+        paths["github_project_v2_query_only"],
         config_path=application_configuration.config_root / "config.ini",
     )
     fetch = load_github_artifact_server_fetch_config(
@@ -149,6 +149,7 @@ def build_artifact_scan_config_report(
             generated,
             fetch,
             fetch_tool=str(paths["github_actions_artifact_scan"]["fetch_tool"]),
+            scan_command=_required_path_value(scan_paths, "scan_command"),
         ),
         GitHubActionsArtifactScanCommand(execute=False),
     )
@@ -298,6 +299,7 @@ def _snapshot(
     fetch: GitHubArtifactServerFetchConfig,
     *,
     fetch_tool: str,
+    scan_command: str,
 ) -> GitHubActionsArtifactScanSnapshot:
     return GitHubActionsArtifactScanSnapshot(
         project_config_path=str(project.config_path),
@@ -318,7 +320,7 @@ def _snapshot(
         fetch_api_url=fetch.api_url,
         allowed_repositories=project.allowed_repositories,
         fetch_allowed_repositories=fetch.allowed_repositories,
-        scan_command=project.scan_command,
+        scan_command=scan_command,
         history_mode=project.history_mode,
         dataset_root=str(fetch.dataset.root),
         dataset_state_path=str(fetch.dataset.state_path),

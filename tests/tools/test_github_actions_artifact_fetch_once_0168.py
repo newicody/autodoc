@@ -102,8 +102,21 @@ def test_0168_fetch_fixture_downloads_and_invokes_0167_dataset_sync(tmp_path: Pa
     assert report["counts"]["downloaded_count"] == 1
     assert report["counts"]["synced_count"] == 1
     assert report["downloaded_artifacts"][0]["sync_status"] == "ok"
-    assert str(report["downloaded_artifacts"][0]["sync_report"]["vispy_event_path"]).startswith(str(dataset_root))
-    assert (dataset_root / "raw" / "newicody__autodoc-ideas" / "101" / "202" / "artifact_bundle.json").exists()
+    sync_report = report["downloaded_artifacts"][0]["sync_report"]
+    assert str(sync_report["vispy_event_path"]).startswith(str(dataset_root))
+    assert sync_report["repository"] == "newicody/projects"
+    assert sync_report["origin_frame_id"] == (
+        "github-frame:newicody/autodoc-ideas/issues/42"
+    )
+    repository_directory = sync_report["repository"].replace("/", "__")
+    assert (
+        dataset_root
+        / "raw"
+        / repository_directory
+        / "101"
+        / "202"
+        / "artifact_bundle.json"
+    ).is_file()
     assert (dataset_root / "conversion_queue").exists()
     assert Path(report["state_path"]).exists()
 
