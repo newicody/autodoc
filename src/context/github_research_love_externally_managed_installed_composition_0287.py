@@ -489,38 +489,6 @@ def _method(value: object, name: str) -> None:
         raise TypeError(f"{type(value).__name__} doit exposer {name}")
 
 
-def _int_setting(
-    environment: Mapping[str, str],
-    name: str,
-    default: int,
-) -> int:
-    raw = str(environment.get(name, "")).strip()
-    if not raw:
-        return default
-    try:
-        return int(raw)
-    except ValueError as exc:
-        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
-            f"{name} doit être un entier"
-        ) from exc
-
-
-def _float_setting(
-    environment: Mapping[str, str],
-    name: str,
-    default: float,
-) -> float:
-    raw = str(environment.get(name, "")).strip()
-    if not raw:
-        return default
-    try:
-        return float(raw)
-    except ValueError as exc:
-        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
-            f"{name} doit être un nombre"
-        ) from exc
-
-
 def _unique_refs(values: tuple[str, ...]) -> tuple[str, ...]:
     result: list[str] = []
     for value in values:

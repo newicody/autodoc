@@ -341,6 +341,10 @@ def test_tool_bounded_configuration_is_rejected() -> None:
             service_settings=OpenRcSchedulerServiceSettings(
                 scheduler_ref="scheduler:main"
             ),
+            application_configuration=_application_configuration(
+                Path("/tmp/cell-lens-disabled/cells.jsonl"),
+                cell_lens_enabled=False,
+            ),
         )
     except GitHubResearchLoveExternallyManagedInstalledCompositionError as exc:
         assert "externally-managed" in str(exc)
