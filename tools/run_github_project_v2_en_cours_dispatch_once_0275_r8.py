@@ -12,9 +12,11 @@ from pathlib import Path
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
-_DEFAULT_REPORT = Path(
-    ".var/reports/github_project_v2_en_cours_dispatch_once_0275_r8.json"
-)
+_SRC_ROOT = _REPO_ROOT / "src"
+if str(_SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SRC_ROOT))
+
+from context.application_configuration_0293 import load_application_configuration  # noqa: E402
 
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
@@ -27,13 +29,34 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--policy-decision-id", default="")
-    parser.add_argument("--output", type=Path, default=_DEFAULT_REPORT)
+    parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--format", choices=("json", "summary"), default="summary")
     return parser.parse_args(argv)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root
+        else load_application_configuration()
+    )
+    if args.output is None:
+        paths = application_configuration.paths
+        path_section = paths.get("github_projects_workflow_dispatch", {})
+        output_value = str(path_section.get("runner_report_path", "")).strip()
+        repository_root_value = str(paths.get("repository_root", "")).strip()
+        if not output_value or not repository_root_value:
+            raise ValueError(
+                "paths.ini requires repository_root and "
+                "github_projects_workflow_dispatch.runner_report_path"
+            )
+        repository_root = Path(repository_root_value)
+        if not repository_root.is_absolute():
+            repository_root = _REPO_ROOT / repository_root
+        output_path = Path(output_value).expanduser()
+        args.output = output_path if output_path.is_absolute() else repository_root / output_path
+
     issues: list[str] = []
     steps: list[dict[str, Any]] = []
 
@@ -113,7 +136,6 @@ def _commands(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
             [
                 python,
                 "tools/run_github_project_v2_query_only_snapshot_0272.py",
-                "--config",
                 *(("--config-root", str(args.config_root)) if args.config_root else ()),
                 "--execute",
                 "--policy-decision-id",

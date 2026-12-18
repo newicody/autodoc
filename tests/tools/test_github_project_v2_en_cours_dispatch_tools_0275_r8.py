@@ -131,8 +131,8 @@ def test_0275_r8_run_once_reuses_0272_tools_without_loop() -> None:
     module = _load(RUN_ONCE, "run_once_0275_r8")
     args = module.parse_args(
         (
-            "--config",
-            "config/example.ini",
+            "--config-root",
+            "config",
             "--policy-decision-id",
             "policy:test",
         )

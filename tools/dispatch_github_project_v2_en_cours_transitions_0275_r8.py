@@ -153,6 +153,27 @@ def _load_config(application_configuration: object) -> dict[str, Any]:
     root = configuration["github_projects_workflow_dispatch"]
     section = root["workflow_dispatch"]
     path_section = paths["github_projects_workflow_dispatch"]
+    repository_root_value = str(paths.get("repository_root", "")).strip()
+    if not repository_root_value:
+        raise ValueError("paths.ini [paths].repository_root is required")
+    repository_root = Path(repository_root_value)
+    if not repository_root.is_absolute():
+        repository_root = _REPO_ROOT / repository_root
+    required_paths = ("change_set_dir", "state_path", "report_path")
+    missing_paths = [
+        key for key in required_paths
+        if not str(path_section.get(key, "")).strip()
+    ]
+    if missing_paths:
+        raise ValueError(
+            "paths.ini [paths.github_projects_workflow_dispatch] requires: "
+            + ", ".join(missing_paths)
+        )
+
+    def configured_path(key: str) -> Path:
+        value = Path(str(path_section[key]).strip()).expanduser()
+        return value if value.is_absolute() else repository_root / value
+
     config = GitHubProjectV2EnCoursDispatchConfig(
         repository=str(section.get("repository", "")).strip(),
         workflow_name=str(section.get("workflow_name", "")).strip(),
@@ -166,9 +187,9 @@ def _load_config(application_configuration: object) -> dict[str, Any]:
         "config": config,
         "token_env": str(section.get("token_env", "GITHUB_TOKEN")).strip(),
         "api_url": str(section.get("api_url", "https://api.github.com")).strip(),
-        "change_set_dir": Path(str(path_section.get("change_set_dir", ".var/github/project_v2/changes"))),
-        "state_path": Path(str(path_section.get("state_path", ".var/github/project_v2/state/en_cours_dispatch_0275_r8.json"))),
-        "report_path": Path(str(path_section.get("report_path", ".var/reports/github_project_v2_en_cours_dispatch_0275_r8.json"))),
+        "change_set_dir": configured_path("change_set_dir"),
+        "state_path": configured_path("state_path"),
+        "report_path": configured_path("report_path"),
     }
 
 

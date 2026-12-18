@@ -4010,3 +4010,13 @@ résout leurs chemins relatifs depuis `repository_root` et les transmet au
 pont passif ; celui-ci n'invente plus de nom de fichier secondaire par défaut.
 La validation locale Ruff/pytest de cette tranche reste à réaliser après
 récupération du commit par l'opérateur.
+
+
+### Chemins ProjectV2 de dispatch — 18 décembre 2026
+
+Les outils de dispatch 0275 utilisent désormais obligatoirement les chemins
+déclarés dans `paths.ini` pour le répertoire des change sets, l'état durable,
+le rapport du dispatcher et le rapport du runner one-shot. Les chemins relatifs
+sont résolus depuis `repository_root`. Les valeurs de repli `.var/...` ont
+été retirées de ces deux points d'entrée ; le chemin du rapport du runner est
+distinct du rapport d'exécution du dispatcher.
