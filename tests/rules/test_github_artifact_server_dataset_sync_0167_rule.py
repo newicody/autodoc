@@ -1,7 +1,8 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CONFIG = ROOT / "config" / "github_artifact_server_fetch.example.ini"
+CONFIG = ROOT / "config" / "config.ini"
+PATHS = ROOT / "config" / "paths.ini"
 DATASET = ROOT / "src" / "context" / "github_artifact_server_dataset.py"
 CONFIG_MODULE = ROOT / "src" / "context" / "github_artifact_server_fetch_config.py"
 TOOL = ROOT / "tools" / "run_github_artifact_server_sync_once.py"
@@ -19,8 +20,30 @@ def test_0167_relative_artifact_input_uses_configured_repository_root() -> None:
 
 
 def test_0167_files_exist() -> None:
-    for path in [CONFIG, DATASET, CONFIG_MODULE, TOOL, DOC, RULE, MANIFEST]:
+    for path in [
+        CONFIG,
+        PATHS,
+        DATASET,
+        CONFIG_MODULE,
+        TOOL,
+        DOC,
+        RULE,
+        MANIFEST,
+    ]:
         assert path.exists()
+
+
+def test_0167_configuration_uses_the_central_ini_files() -> None:
+    config = CONFIG.read_text(encoding="utf-8")
+    paths = PATHS.read_text(encoding="utf-8")
+
+    assert "[github_artifact_server_fetch]" in config
+    assert "workflow_name = autodoc-ticket-artifact.yml" in config
+    assert "[[github_artifact_server_fetch]]" in paths
+    assert "dataset_root = .var/server_datasets/github_artifacts" in paths
+    assert not (
+        ROOT / "config" / "github_artifact_server_fetch.example.ini"
+    ).exists()
 
 
 def test_0167_context_is_server_dataset_contract_not_network_client() -> None:

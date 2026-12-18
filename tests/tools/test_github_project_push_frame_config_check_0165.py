@@ -76,9 +76,10 @@ def test_0165_config_check_writes_candidate_without_touching_system_scheduler(tm
     assert "tools/run_github_actions_artifact_scan_once_live_0272.py" in table
     assert "--config-root " + str(config_root) in table
     assert f"cd {tmp_path} &&" in table
-    assert report["config"]["fcron_table_path"] == str(
+    assert report["config"]["scan"]["fcron_table_path"] == str(
         tmp_path / ".var/fcron/autodoc-github-artifact-scan.fcrontab"
     )
+    assert report["fcron"]["table_target"] == str(fcrontab_path)
     completed_again = subprocess.run(
         [
             sys.executable,

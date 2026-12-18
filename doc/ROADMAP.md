@@ -4130,3 +4130,21 @@ trois exécutables (snapshot, détection et dispatch) proviennent de
 `paths.ini`. Les tests associés emploient une racine temporaire indépendante
 du checkout pour éviter de valider par accident le seul cas où le répertoire
 courant coïncide avec la racine du dépôt.
+
+### Configuration centrale du dataset GitHub 0167 — 18 décembre 2026
+
+La configuration d'exécution du dataset GitHub 0167 ne repose plus sur
+`config/github_artifact_server_fetch.example.ini`. Les paramètres fonctionnels
+du fetch sont lus dans `config/config.ini`, section
+`[github_artifact_server_fetch]`, et ses chemins dans
+`config/paths.ini`, section `[[github_artifact_server_fetch]]`.
+Le manifeste historique 0167 conserve la trace du fichier exemple livré à
+l'origine ; il ne signifie pas que ce fichier doit être recréé ni chargé au
+runtime. Les tests de présence portent désormais sur les deux fichiers INI
+centraux et vérifient explicitement l'absence de configuration parallèle.
+
+Le rapport 0165 conserve la structure du contrat JSON : le chemin fcron
+canonique est `config.scan.fcron_table_path`, tandis que la cible éventuellement
+remplacée par `--fcrontab-path` est rapportée séparément dans
+`fcron.table_target`. Aucun alias de configuration aplati n'est ajouté au
+rapport.
