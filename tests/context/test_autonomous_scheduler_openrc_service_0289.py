@@ -2,16 +2,16 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-from typing import cast
+from typing import Any, cast
 
 import pytest
 from configobj import ConfigObj
 
-from context.configured_laboratory_component_0289 import DEFAULT_COMPONENTS_CONFIG
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
 )
+from context.configured_laboratory_component_0289 import DEFAULT_COMPONENTS_CONFIG
 from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
 )
@@ -25,7 +25,7 @@ from runtime.controlproxy_scheduler_handler import (
 )
 
 
-def _build_scheduler(**kwargs: object) -> Scheduler:
+def _build_scheduler(**kwargs: Any) -> Scheduler:
     raw = DEFAULT_COMPONENTS_CONFIG.read_bytes()
     configuration = ConfigObj(
         str(DEFAULT_COMPONENTS_CONFIG),
@@ -38,7 +38,6 @@ def _build_scheduler(**kwargs: object) -> Scheduler:
         laboratory_config_digest=hashlib.sha256(raw).hexdigest(),
         **kwargs,
     )
-
 
 
 async def _wait_for_components_running(scheduler: Scheduler) -> None:
