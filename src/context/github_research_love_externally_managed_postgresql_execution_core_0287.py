@@ -296,7 +296,7 @@ def _typed_ref(name: str, value: object) -> None:
 
 __all__ = (
     "POSTGRESQL_EXECUTION_CORE_SCHEMA",
-    "TRANSACTIONAL_STEP_RUNNER_FACTORY_ENV",
+    "TRANSACTIONAL_STEP_RUNNER_FACTORY_CONFIG_KEY",
     "GitHubResearchLovePostgreSqlExecutionCore",
     "GitHubResearchLovePostgreSqlExecutionCoreError",
     "build_github_research_love_postgresql_execution_core",

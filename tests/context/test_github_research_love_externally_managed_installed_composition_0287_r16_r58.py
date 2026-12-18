@@ -4,6 +4,7 @@ import asyncio
 import json
 from collections.abc import Mapping
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, cast
 
 from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
@@ -118,6 +119,21 @@ class StepRunner:
         raise AssertionError(kwargs)
 
 
+def _application_configuration(
+    journal_path: Path,
+    *,
+    cell_lens_enabled: bool = True,
+) -> object:
+    return SimpleNamespace(
+        config={
+            "observability": {
+                "cell_lens": {"enabled": cell_lens_enabled}
+            }
+        },
+        paths={"cell_lens_journal": str(journal_path)},
+    )
+
+
 def _settings(lifecycle: str = "externally-managed") -> InstalledRuntimeFactorySettings:
     return InstalledRuntimeFactorySettings(
         schema=INSTALLED_RUNTIME_FACTORY_SCHEMA,
@@ -176,7 +192,9 @@ def test_composition_builds_one_service_with_ten_handlers() -> None:
             scheduler_ref="scheduler:main"
         ),
         clock=lambda: "2026-07-20T08:00:00Z",
-        environment={"AUTODOC_ROOT": "/tmp/autodoc-cell-lens-test"},
+        application_configuration=_application_configuration(
+            Path("/tmp/autodoc-cell-lens-test/.var/state/cell-lens/cells.jsonl")
+        ),
     )
 
     assert bundle.service.scheduler is components.scheduler
@@ -190,8 +208,7 @@ def test_composition_builds_one_service_with_ten_handlers() -> None:
     bridge, runtime_observer = observers
     assert isinstance(bridge, EventBusCellLensLiveBridge)
     assert bridge.journal_path == (
-        Path("/tmp/autodoc-cell-lens-test")
-        / ".var" / "state" / "cell-lens" / "cells.jsonl"
+        Path("/tmp/autodoc-cell-lens-test/.var/state/cell-lens/cells.jsonl")
     )
     assert bridge._event_bus is scheduler.event_bus
     assert isinstance(runtime_observer, CellLensLinuxRuntimeObserver)
@@ -227,6 +244,10 @@ def test_composition_rejects_an_existing_tick_handler() -> None:
             service_settings=OpenRcSchedulerServiceSettings(
                 scheduler_ref="scheduler:main"
             ),
+            application_configuration=_application_configuration(
+                Path("/tmp/cell-lens-disabled/cells.jsonl"),
+                cell_lens_enabled=False,
+            ),
         )
     except GitHubResearchLoveExternallyManagedInstalledCompositionError as exc:
         assert "EventType.TICK" in str(exc)
@@ -244,7 +265,9 @@ def test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus(tmp_
             scheduler_ref="scheduler:main"
         ),
         clock=lambda: "2026-11-30T12:00:00Z",
-        environment={"AUTODOC_ROOT": str(root)},
+        application_configuration=_application_configuration(
+            root / ".var" / "state" / "cell-lens" / "cells.jsonl"
+        ),
     )
     runtime = cast(
         GitHubResearchLoveExternallyManagedRuntime,
@@ -333,6 +356,10 @@ def test_scheduler_reference_mismatch_is_rejected() -> None:
             service_settings=OpenRcSchedulerServiceSettings(
                 scheduler_ref="scheduler:other"
             ),
+            application_configuration=_application_configuration(
+                Path("/tmp/cell-lens-disabled/cells.jsonl"),
+                cell_lens_enabled=False,
+            ),
         )
     except GitHubResearchLoveExternallyManagedInstalledCompositionError as exc:
         assert "scheduler_ref" in str(exc)
@@ -366,6 +393,10 @@ def test_installed_runtime_exposes_component_owned_scientific_assessment() -> No
             scheduler_ref="scheduler:main"
         ),
         clock=lambda: "2026-11-28T12:01:00Z",
+        application_configuration=_application_configuration(
+            Path("/tmp/cell-lens-disabled/cells.jsonl"),
+            cell_lens_enabled=False,
+        ),
     )
 
     runtime = cast(

@@ -46,9 +46,7 @@ from kernel.scheduler_canonical_continuation import SchedulerDurableContinuation
 EXTERNALLY_MANAGED_DURABLE_COMPONENTS_SCHEMA = (
     "missipy.github.research_love_externally_managed_durable_components.v1"
 )
-DURABLE_COMPONENT_FACTORY_ENV = (
-    "AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_DURABLE_COMPONENT_FACTORY"
-)
+DURABLE_COMPONENT_FACTORY_CONFIG_KEY = "durable_components"
 
 
 class GitHubResearchLoveExternallyManagedDurablePortFactoryError(RuntimeError):
@@ -231,7 +229,7 @@ def _load_factory(reference: str) -> Callable[..., object]:
     module_name, separator, function_name = reference.partition(":")
     if not separator or not module_name.strip() or not function_name.strip():
         raise GitHubResearchLoveExternallyManagedDurablePortFactoryError(
-            f"{DURABLE_COMPONENT_FACTORY_ENV} doit utiliser module:function"
+            "la fabrique durable configurée doit utiliser module:function"
         )
     try:
         module = import_module(module_name.strip())
@@ -297,7 +295,7 @@ def _unique_refs(values: tuple[str, ...]) -> tuple[str, ...]:
 
 
 __all__ = (
-    "DURABLE_COMPONENT_FACTORY_ENV",
+    "DURABLE_COMPONENT_FACTORY_CONFIG_KEY",
     "EXTERNALLY_MANAGED_DURABLE_COMPONENTS_SCHEMA",
     "GitHubResearchLoveExternallyManagedDurableComponents",
     "GitHubResearchLoveExternallyManagedDurablePortFactoryError",

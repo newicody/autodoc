@@ -55,7 +55,6 @@ from context.github_research_scheduler_command_claim_0287 import (
 )
 from context.love_installed_runtime_factory_0287 import (
     InstalledRuntimeFactorySettings,
-    load_installed_runtime_factory_settings,
 )
 from contracts.event import EventType
 from kernel.event_bus import EventBus
@@ -74,17 +73,7 @@ EXTERNALLY_MANAGED_INSTALLED_COMPOSITION_SCHEMA = (
 EXTERNALLY_MANAGED_COMPONENTS_SCHEMA = (
     "missipy.github.research_love_externally_managed_installed_components.v1"
 )
-COMPONENT_FACTORY_ENV = (
-    "AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_COMPONENT_FACTORY"
-)
-SERVICE_REF_ENV = "AUTODOC_GITHUB_RESEARCH_SERVICE_REF"
-ACTOR_REF_ENV = "AUTODOC_GITHUB_RESEARCH_SERVICE_ACTOR_REF"
-CAUSE_REF_ENV = "AUTODOC_GITHUB_RESEARCH_SERVICE_CAUSE_REF"
-POLL_INTERVAL_ENV = "AUTODOC_GITHUB_RESEARCH_POLL_INTERVAL_SECONDS"
-MAX_TASK_STEPS_ENV = "AUTODOC_GITHUB_RESEARCH_MAX_TASK_STEPS"
-STARTUP_YIELD_LIMIT_ENV = "AUTODOC_GITHUB_RESEARCH_STARTUP_YIELD_LIMIT"
-CELL_LENS_JOURNAL_PATH_ENV = "AUTODOC_CELL_LENS_JOURNAL_PATH"
-AUTODOC_ROOT_ENV = "AUTODOC_ROOT"
+COMPONENT_FACTORY_CONFIG_KEY = "components"
 
 
 class GitHubResearchLoveExternallyManagedInstalledCompositionError(RuntimeError):
@@ -447,7 +436,7 @@ def _load_factory(reference: str) -> Callable[..., object]:
     module_name, separator, function_name = reference.partition(":")
     if not separator or not module_name.strip() or not function_name.strip():
         raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
-            f"{COMPONENT_FACTORY_ENV} doit utiliser module:function"
+            "la fabrique [github_research_love_service] [factories] components doit utiliser module:function"
         )
     try:
         module = import_module(module_name.strip())
@@ -557,17 +546,8 @@ def _utc_now() -> str:
 
 
 __all__ = (
-    "ACTOR_REF_ENV",
-    "AUTODOC_ROOT_ENV",
-    "CAUSE_REF_ENV",
-    "CELL_LENS_JOURNAL_PATH_ENV",
-    "COMPONENT_FACTORY_ENV",
     "EXTERNALLY_MANAGED_COMPONENTS_SCHEMA",
     "EXTERNALLY_MANAGED_INSTALLED_COMPOSITION_SCHEMA",
-    "MAX_TASK_STEPS_ENV",
-    "POLL_INTERVAL_ENV",
-    "SERVICE_REF_ENV",
-    "STARTUP_YIELD_LIMIT_ENV",
     "GitHubResearchLoveExternallyManagedInstalledComponents",
     "GitHubResearchLoveExternallyManagedInstalledCompositionError",
     "build_github_research_love_openrc_service_bundle",

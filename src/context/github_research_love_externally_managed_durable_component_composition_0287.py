@@ -58,9 +58,7 @@ from kernel.scheduler_canonical_continuation import SchedulerDurableContinuation
 EXTERNALLY_MANAGED_EXECUTION_COMPONENTS_SCHEMA = (
     "missipy.github.research_love_externally_managed_execution_components.v1"
 )
-EXECUTION_COMPONENT_FACTORY_ENV = (
-    "AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_EXECUTION_COMPONENT_FACTORY"
-)
+EXECUTION_COMPONENT_FACTORY_CONFIG_KEY = "execution_components"
 
 
 class GitHubResearchLoveExternallyManagedDurableComponentCompositionError(
@@ -343,7 +341,7 @@ def _load_factory(reference: str) -> Callable[..., object]:
     if not separator or not module_name.strip() or not function_name.strip():
         raise (
             GitHubResearchLoveExternallyManagedDurableComponentCompositionError(
-                f"{EXECUTION_COMPONENT_FACTORY_ENV} doit utiliser module:function"
+                "la fabrique execution_components doit utiliser module:function"
             )
         )
     try:
@@ -420,7 +418,7 @@ def _unique_refs(values: tuple[str, ...]) -> tuple[str, ...]:
 
 
 __all__ = (
-    "EXECUTION_COMPONENT_FACTORY_ENV",
+    "EXECUTION_COMPONENT_FACTORY_CONFIG_KEY",
     "EXTERNALLY_MANAGED_EXECUTION_COMPONENTS_SCHEMA",
     "GitHubResearchLoveExternallyManagedDurableComponentCompositionError",
     "GitHubResearchLoveExternallyManagedExecutionComponents",
