@@ -315,3 +315,38 @@ filiation des processus ; l'instrumentation Python observe éventuellement des
 références de corrélation, sans fusionner leurs responsabilités ni publier
 chaque événement brut sur EventBus.
 
+## Configuration applicative centrale — ConfigObj
+
+Les quatre fichiers globaux sont chargés au point d'entrée Python, dans le
+`main()` de chaque lanceur applicatif :
+
+- `config/components.ini` : profils et paramètres des composants/laboratoires ;
+- `config/scheduler.ini` : cadence, limites de cycle, backoff, équité et
+  politique initiale de capacité ;
+- `config/language_models.ini` : catalogue des modèles et paramètres
+  d'inférence ;
+- `config/paths.ini` : chemins opérationnels non liés aux modèles.
+
+`load_application_configuration()` rassemble ces données dans un contexte
+applicatif unique. Ce contexte est transmis à `build_autonomous_scheduler()`
+et, pour la fabrique de runtime GitHub Research, également transmis avec les
+paramètres typés du Scheduler. La composition distribue les sections utiles
+aux composants ; aucun composant ne relit son propre fichier INI.
+
+Les chemins du modèle OpenVINO E5 restent pour le moment dans
+`.var/config/love_installed_runtime.ini`. Ce fichier privé d'installation
+conserve son emplacement, son contenu et son rôle actuels ; il n'est pas
+fusionné dans les quatre fichiers globaux. `language_models.ini` décrit le
+profil E5 (tokenizer, périphérique, dimension, pooling, normalisation,
+distance et préfixes), sans dupliquer les chemins du modèle.
+
+La première version de `paths.ini` ne reprend que les chemins opérationnels
+déjà établis dans le code : racines dépôt/configuration/état, journal du
+service et journal Cell Lens. Les chemins de données, sockets et autres
+répertoires runtime ne seront ajoutés qu'après inventaire de leurs valeurs
+canoniques ; aucune valeur n'est devinée. Les chemins de modèles ne relèvent
+pas de `paths.ini`.
+
+OpenRC reste strictement responsable du lancement, de l'arrêt et de la
+supervision du processus. Il ne charge ni ConfigObj, ni fichiers INI, ni
+paramètres métier.
