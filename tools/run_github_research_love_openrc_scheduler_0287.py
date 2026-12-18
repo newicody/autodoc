@@ -231,6 +231,7 @@ def main() -> int:
         OpenRcSchedulerServiceCliError,
         ValueError,
         TypeError,
+        OSError,
     ) as exc:
         print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
