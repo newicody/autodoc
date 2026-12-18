@@ -105,6 +105,7 @@ def inspect_postgresql_readiness(
     environment: Mapping[str, str] | None = None,
 ) -> BackendReadiness:
     cfg = settings.postgresql
+    issues: list[str] = []
     source = environment if environment is not None else os.environ
     password = cfg.password
 
