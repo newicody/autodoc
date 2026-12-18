@@ -44,11 +44,13 @@ Les fichiers ne contiennent aucune valeur secrète ; les valeurs concrètes et
 leurs valeurs par défaut doivent être validées avant activation.
 
 **Première tranche en place :** `config/scheduler.ini` fournit les paramètres
-initiaux du Scheduler B, du backoff exponentiel et de l'équité. Le `main()` Python charge `scheduler.ini` avec ConfigObj et transmet l'objet
-immuable `scheduler_settings` à la fabrique runtime installée ; cette fabrique
-doit accepter explicitement ce paramètre et l'appliquer au cycle qu'elle
-compose. À terme, ce même `main()` chargera les quatre fichiers avant toute
-composition. Le script de supervision OpenRC ne lit aucun fichier INI et ne
+initiaux du Scheduler B, du backoff exponentiel et de l'équité. Le `main()` de
+l'application Python charge `scheduler.ini` avec ConfigObj et transmet
+`scheduler_settings` à la fabrique runtime ; il charge également
+`components.ini` et transmet les profils des neuf laboratoires à la composition
+Scheduler B. Le chargement de `language_models.ini` et `paths.ini`, puis le
+regroupement des quatre fichiers dans un contexte applicatif unique, restent
+à réaliser. Le script de supervision OpenRC ne lit aucun fichier INI et ne
 connaît pas ConfigObj.
 Le moteur initial `SchedulerResourceEngine` vérifie les profils déclarés face
 à l'inventaire disponible, sans score de réussite prédictif. Le score pondéré
