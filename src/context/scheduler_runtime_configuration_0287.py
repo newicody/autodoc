@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from pathlib import Path
 from typing import Any
 
@@ -43,7 +44,7 @@ def _number(section: Any, name: str, *, minimum: float, maximum: float) -> float
         value = float(section[name])
     except (KeyError, TypeError, ValueError) as exc:
         raise SchedulerConfigurationError(f"{name} must be numeric") from exc
-    if not minimum <= value <= maximum:
+    if not math.isfinite(value) or not minimum <= value <= maximum:
         raise SchedulerConfigurationError(
             f"{name} must be between {minimum} and {maximum}"
         )
