@@ -117,6 +117,7 @@ def build_artifact_scan_config_report(
     project = load_github_artifact_scan_config(
         configuration["github_project_push_frame"],
         paths["github_project_push_frame"],
+        config_path=application_configuration.config_root / "config.ini",
     )
     fetch = load_github_artifact_server_fetch_config(
         configuration["github_artifact_server_fetch"],

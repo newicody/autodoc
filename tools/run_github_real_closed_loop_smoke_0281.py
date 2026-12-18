@@ -100,6 +100,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     config = load_github_artifact_server_fetch_config(
         application_configuration.config["github_artifact_server_fetch"],
         application_configuration.paths["github_artifact_server_fetch"],
+        config_path=application_configuration.config_root / "config.ini",
     )
     repository = config.external_repository
     run_id = str(args.run_id)
@@ -143,7 +144,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "repository": repository,
         "run_id": run_id,
         "issue_number": args.issue_number,
-        "config_path": "config/config.ini",
+        "config_path": str(application_configuration.config_root / "config.ini"),
         "dataset_root": str(config.dataset.root.resolve()),
         "run_group_report_path": str(imported.report_path),
         "run_group_report_ref": imported.report_ref,

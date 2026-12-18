@@ -144,7 +144,11 @@ def _load_config(application_configuration: object) -> GitHubProjectSystemReadin
     paths = getattr(application_configuration, "paths", {})
     root = configuration["github_project_v2_query_only"]
     path_section = paths["github_project_v2_query_only"]
-    base = load_github_artifact_scan_config(root, path_section)
+    base = load_github_artifact_scan_config(
+        root,
+        path_section,
+        config_path=application_configuration.config_root / "config.ini",
+    )
     project = root.get("project", {})
     snapshot = root.get("project_snapshot", {})
     safety = root.get("safety", {})
