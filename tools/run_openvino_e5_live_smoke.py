@@ -22,6 +22,7 @@ for _path in (str(SRC), str(ROOT)):
         sys.path.insert(0, _path)
 
 from context.application_configuration_0293 import load_application_configuration
+
 DEFAULT_QUERY = "query: route proxy scheduler vector indexing smoke"
 DEFAULT_PASSAGE = "passage: Scheduler queues vector indexing work while OpenVINO stays behind the existing inference membrane."
 
