@@ -43,11 +43,17 @@
     réservation. Le commit transactionnel SQL reste l'autorité effective de
     réservation et de passage à `RUNNING`.
 16. `config/scheduler.ini` est lu via ConfigObj par le `main()` de l'application
-    Python, avant la composition du Scheduler. À terme, ce même `main()` charge
-    les quatre fichiers globaux. Le script de supervision OpenRC ne lit aucun
-    INI et ne dépend pas de ConfigObj. La fabrique runtime installée doit
-    accepter `scheduler_settings` et réutiliser ces politiques dans le cycle
-    existant. Les secrets restent hors du fichier.
+    Python, avant la composition du Scheduler. Le même `main()` charge
+    `config/components.ini` et transmet les sections des neuf laboratoires à
+    `build_autonomous_scheduler()`. Aucun composant ne lit individuellement
+    un fichier INI. Les anciens profils `config/laboratories/*.ini` ont été
+    retirés après migration. `.var/config/love_installed_runtime.ini` reste
+    une configuration privée distincte, inchangée et hors des quatre fichiers
+    globaux. Le chargement de `language_models.ini` et `paths.ini` reste à
+    réaliser. Le script de supervision OpenRC ne lit aucun INI et ne dépend
+    pas de ConfigObj. La fabrique runtime installée doit accepter
+    `scheduler_settings` et réutiliser ces politiques dans le cycle existant.
+    Les secrets restent hors des fichiers globaux.
 17. Le backoff initial est exponentiel, déterministe (2, 4, 8, 16 secondes,
     puis croissance jusqu'au plafond configuré). La limite de tentatives reste
     celle du budget durable de chaque tâche ; le fichier ne remplace pas ce
