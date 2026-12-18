@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 from typing import cast
 
 import pytest
+from configobj import ConfigObj
 
+from context.configured_laboratory_component_0289 import DEFAULT_COMPONENTS_CONFIG
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
@@ -17,6 +20,21 @@ from context.love_postgresql_authority_component_0287 import (
 )
 from contracts.component_hierarchy import ComponentResourceBudget
 from kernel.scheduler import Scheduler
+def _build_scheduler(**kwargs: object) -> Scheduler:
+    raw = DEFAULT_COMPONENTS_CONFIG.read_bytes()
+    configuration = ConfigObj(
+        str(DEFAULT_COMPONENTS_CONFIG),
+        encoding="utf-8",
+        interpolation=False,
+        list_values=True,
+    )
+    return build_autonomous_scheduler(
+        laboratory_configuration=configuration,
+        laboratory_config_digest=hashlib.sha256(raw).hexdigest(),
+        **kwargs,
+    )
+
+
 from runtime.controlproxy_scheduler_handler import (
     ControlProxySchedulerRouteRequestHandler,
 )
@@ -46,7 +64,7 @@ async def _wait_for_components_running(scheduler: Scheduler) -> None:
 
 @pytest.mark.asyncio
 async def test_autonomous_scheduler_starts_without_managed_services_and_stops_cleanly():
-    scheduler = build_autonomous_scheduler()
+    scheduler = _build_scheduler()
     service = AutonomousSchedulerOpenRcService(scheduler)
     stop_event = asyncio.Event()
     service_task = asyncio.create_task(service.run(stop_event))
