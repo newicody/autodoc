@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
-_DEFAULT_CONFIG = Path("config/github_project_v2_query_only.example.ini")
 _DEFAULT_REPORT = Path(
     ".var/reports/github_project_v2_en_cours_dispatch_once_0275_r8.json"
 )
@@ -25,7 +24,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
             "with the governed 0275-r8 workflow dispatcher."
         )
     )
-    parser.add_argument("--config", type=Path, default=_DEFAULT_CONFIG)
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--policy-decision-id", default="")
     parser.add_argument("--output", type=Path, default=_DEFAULT_REPORT)
@@ -115,7 +114,7 @@ def _commands(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
                 python,
                 "tools/run_github_project_v2_query_only_snapshot_0272.py",
                 "--config",
-                str(args.config),
+                *(("--config-root", str(args.config_root)) if args.config_root else ()),
                 "--execute",
                 "--policy-decision-id",
                 f"{policy}:snapshot",
@@ -136,8 +135,7 @@ def _commands(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
             [
                 python,
                 "tools/dispatch_github_project_v2_en_cours_transitions_0275_r8.py",
-                "--config",
-                str(args.config),
+                *(("--config-root", str(args.config_root)) if args.config_root else ()),
                 "--execute",
                 "--policy-decision-id",
                 f"{policy}:dispatch",
