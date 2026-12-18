@@ -3886,3 +3886,27 @@ Ce correctif ferme l'incohérence de propriété entre le pump historique et le
 chemin Scheduler. Il ne clôt pas encore le raccord SCM_RIGHTS à un processus
 consommateur réellement installé, ni l'admission READY, la récupération des
 tentatives Scheduler RUNNING, ou les preuves opérationnelles OpenRC/GitHub.
+
+### Décision d'architecture — transport des routes (18 décembre 2026)
+
+L'audit du chemin courant confirme que l'EventBus du Scheduler B transporte
+les `CELL_MESSAGE` locaux et leurs références `DataHandle`, tandis que
+`MemfdDataBlock` fournit les octets et que l'EventBus gère les duplications
+locales de descripteurs. L'EventBus est local au processus. Les primitives
+`SCM_RIGHTS`/`SO_PEERCRED` et `route_memfd_binding` existent, mais aucun
+endpoint worker intégré ne prouve encore le transfert interprocessus complet.
+
+Le plan de contrôle reste constitué du handler Scheduler, de
+`controlproxy_scheduler_adapter`, de l'unique `RouteRuntimeManager`, de la
+table de générations, des leases, des références consommateurs, du verrou et
+du cycle activation/drainage/fermeture. Il doit rester distinct du transport.
+
+Le code courant matérialise encore `ring.bin` et persiste les chemins mmap dans
+les générations. Ce couplage n'a pas été retiré : une suppression isolée
+casserait le commit/replay des générations et la récupération après incident.
+La prochaine tranche doit inventorier tous les usages réels mmap/RouteMessage,
+séparer l'état de génération de la matérialisation des octets, puis migrer et
+supprimer les artefacts mmap avec tests de reprise et compatibilité ControlFS.
+Aucun second bus, Scheduler, daemon, manager ou worker service ne sera ajouté.
+Le point 5 reste ouvert ; cette décision ne vaut ni migration exécutée ni preuve
+IPC installée.
