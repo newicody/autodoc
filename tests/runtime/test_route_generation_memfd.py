@@ -17,6 +17,7 @@ from runtime.memfd_data_block import (
     memfd_available,
 )
 from runtime.route_generation_lifecycle import RouteGenerationLifecycleError
+from runtime.route_generation_process_identity import RouteGenerationConsumerProcessIdentity
 from runtime.route_generation_memfd import (
     RouteGenerationMemfdConsumer,
     RouteGenerationMemfdConsumerError,
@@ -1492,6 +1493,7 @@ def test_memfd_consumer_does_not_duplicate_when_lease_acquisition_fails(
         route_id: str,
         generation: int,
         consumer_id: str,
+        process_identity: RouteGenerationConsumerProcessIdentity | None = None,
     ) -> None:
         acquire_calls.append((route_id, generation, consumer_id))
         raise acquire_error
@@ -1542,6 +1544,7 @@ def test_memfd_consumer_rejects_empty_iterable_before_acquiring_lease(
         route_id: str,
         generation: int,
         consumer_id: str,
+        process_identity: RouteGenerationConsumerProcessIdentity | None = None,
     ) -> object:
         acquire_calls.append((route_id, generation, consumer_id))
         return original_acquire(
@@ -1674,6 +1677,7 @@ def test_memfd_consumer_materializes_single_pass_iterable_before_lease(
             route_id=route_id,
             generation=generation,
             consumer_id=consumer_id,
+            process_identity=process_identity,
         )
 
     def track_duplicate(block: MemfdDataBlock) -> MemfdDataBlock:
