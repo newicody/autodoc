@@ -1,0 +1,359 @@
+# Matrice exhaustive des configurations applicatives
+
+**État audité :** branche `docs/unification-027x`, commit de référence `08c15070580169213284c3d0830f85edb966f6a5`.  
+**Périmètre :** les cinq INI runtime, toutes leurs clés, leurs chargeurs, les consommateurs actuellement identifiés et les tests associés. Cette matrice décrit le code présent à ce commit ; elle ne transforme pas une valeur chargée en fonctionnalité raccordée.
+
+## 1. Lire les statuts correctement
+
+| Statut | Signification |
+|---|---|
+| **UTILISÉ** | La valeur est transmise jusqu'à un consommateur opérationnel identifié. |
+| **PARTIEL** | Une partie seulement du groupe est consommée, ou le consommateur n'est actif que dans un parcours secondaire. |
+| **CHARGÉ / NON APPLIQUÉ** | Le chargeur lit et valide la valeur, mais le parcours runtime canonique ne l'applique pas. |
+| **SANS CONSOMMATEUR IDENTIFIÉ** | La clé existe dans l'INI ; aucun lecteur effectif n'a été retrouvé dans l'audit. |
+| **DUPLIQUÉ / DORMANT** | Une autre section porte déjà la configuration effectivement consommée, ou la section n'est pas lue par les parcours audités. |
+| **BLOQUANT** | Le raccordement échoue explicitement ou une fabrique obligatoire est absente. |
+
+Un test qui vérifie le chargement, la forme ou la validation d'un objet ne prouve pas à lui seul que sa valeur pilote un composant actif. La colonne « test » indique donc la preuve disponible, pas une certification implicite du parcours complet.
+
+## 2. Parcours global de chargement
+
+Le chemin du service principal est :
+
+1. OpenRC prépare l'environnement minimal du processus et lance Python ; il ne lit aucun INI.
+2. `tools/run_autonomous_scheduler_openrc_0289.py:main()` appelle `load_application_configuration()`.
+3. `src/context/application_configuration_0293.py` charge les cinq fichiers et construit `ApplicationConfiguration`.
+4. Le runner transmet les réglages PostgreSQL et les chemins nécessaires à `build_autonomous_scheduler()`.
+5. `build_autonomous_scheduler()` construit un unique Scheduler B, son Dispatcher, son EventBus et son Registry ; il enregistre les composants explicitement composés.
+6. Les outils GitHub autonomes appellent aussi le chargeur central, puis sélectionnent leurs groupes de configuration.
+
+Références : [chargeur central](../../src/context/application_configuration_0293.py), [runner OpenRC canonique](../../tools/run_autonomous_scheduler_openrc_0289.py), [composition Scheduler B](../../src/context/autonomous_scheduler_openrc_service_0289.py).
+
+### Limites du conteneur ApplicationConfiguration
+
+| Champ | Source | Objet fourni | Utilisation constatée |
+|---|---|---|---|
+| `components` | components.ini / [laboratories] | Mapping déclaratif | Transmis au constructeur des neuf composants laboratoire. |
+| `scheduler` | scheduler.ini | SchedulerRuntimeSettings validé | Le cœur B utilise actuellement l'intervalle de tick ; les autres politiques ne sont pas raccordées dans son constructeur. |
+| `language_models` | language_models.ini / [models] | Mapping ConfigObj | Conservé dans le contexte ; non transmis au chargeur de runtime manuel. |
+| `paths` | paths.ini / [paths] | Mapping ConfigObj | De nombreux chemins sont consommés directement par les runners et outils. Plusieurs clés restent sans consommateur identifié. |
+| `config` | config.ini | Mapping ConfigObj | Source des connexions, identités, permissions, projets, workflows et fabriques. Certaines clés de chaque groupe ne sont pas lues. |
+| `manual_runtime_settings` | config.ini + paths.ini | Paramètres PostgreSQL, Qdrant et OpenVINO | PostgreSQL est utilisé par le runner canonique ; readiness et ports Qdrant/OpenVINO appartiennent au chemin Love installé, pas au cœur minimal Scheduler B. |
+| `runtime_factory_settings` | config.ini | Attestation/fabrique Love typée | Utilisé par les commandes Love et la composition installée ; ce champ n'est pas consommé par le runner minimal du Scheduler B. |
+| `components_digest`, `config_digest` | composants et config uniquement | SHA-256 | Le digest des laboratoires est exposé dans leurs contextes. Les cinq INI ne possèdent pas tous un digest dédié. |
+
+Point important : le fait qu'un fichier soit lu une fois ne garantit pas que toutes ses clés soient transmises à un composant.
+
+## 3. components.ini — déclarations des laboratoires
+
+Fichier : [config/components.ini](../../config/components.ini).  
+Chargeur : `load_application_configuration()`, section [laboratories].  
+Consommateur : `build_configured_laboratory_components()`, puis `ConfiguredLaboratoryComponent.initialize()`, puis Registry du Scheduler B.
+
+| Clé | Application | Statut | Test |
+|---|---|---|---|
+| `laboratories` | Le constructeur exige exactement les neuf identifiants attendus. | UTILISÉ | `test_application_configuration_0293.py`, `test_configured_laboratory_component_0289.py` |
+| `ref` | Identité typée du laboratoire. | UTILISÉ | `test_configured_laboratory_component_0289.py` |
+| `display_name` | Nom publié dans le contexte cellulaire. | UTILISÉ | idem |
+| `domain` | Domaine publié dans le contexte. | UTILISÉ | idem |
+| `role` | Rôle déclaré du laboratoire. | UTILISÉ | idem |
+| `enabled` | État déclaré/disabled du laboratoire. | UTILISÉ | idem |
+| `capabilities` | Capacités normalisées puis publiées. | UTILISÉ | idem |
+| `software.probes` | Détection de commandes et modules Python ; chaque entrée suit le format ref, type, cible, motif. | UTILISÉ | idem |
+
+**Limite fonctionnelle :** ces paramètres produisent un catalogue de capacités déclarées et d'outils détectés. Le contexte du composant annonce encore `execution_backend=not_configured`, `load.status=not_connected` et aucun compteur d'exécution de visite. Cela ne constitue pas un fournisseur d'exécution scientifique. Les fournisseurs de visites doivent être raccordés au Scheduler B sans créer un autre Scheduler, bus, registre ou gestionnaire de laboratoires.
+
+## 4. scheduler.ini — paramètres du Scheduler B
+
+Fichier : [config/scheduler.ini](../../config/scheduler.ini).  
+Chargeur/validation : [scheduler_runtime_configuration_0287.py](../../src/context/scheduler_runtime_configuration_0287.py).  
+Objet : `SchedulerRuntimeSettings`, comprenant deux objets de politique typés.
+
+| Section / clé | Objet ou effet attendu | Consommateur réellement identifié | Statut |
+|---|---|---|---|
+| scheduler.ref | Identité du Scheduler. | Le parseur valide le préfixe ; le cœur B et ses reçus utilisent encore l'identité canonique codée scheduler:main. | CHARGÉ / PARTIEL |
+| scheduler.poll_interval_seconds | Intervalle d'horloge/context tick. | `build_autonomous_scheduler()` le passe à `Scheduler(context_interval=...)`. | UTILISÉ |
+| scheduler.max_task_steps | Limite de pas d'une tâche. | Pas transmis au constructeur du cœur B. Le service Love secondaire possède une limite distincte dans config.ini / service.max_task_steps. | CHARGÉ / NON APPLIQUÉ au cœur B |
+| scheduler.max_admissions_per_cycle | Fenêtre maximale d'admissions. | Le parseur la valide ; le planificateur d'admission accepte un paramètre max_admissions, mais aucun raccordement au constructeur B actif n'a été trouvé. | CHARGÉ / NON APPLIQUÉ |
+| retry.policy_ref | Identité de politique retry. | Injectée dans SchedulerRetryPolicy ; pas appliquée au cycle canonique actif par build_autonomous_scheduler. | CHARGÉ / NON APPLIQUÉ |
+| retry.base_delay_seconds | Délai initial. | SchedulerRetryPolicy.delay_seconds() ; aucune injection démontrée dans le cycle d'exécution B. | CHARGÉ / NON APPLIQUÉ |
+| retry.multiplier | Facteur d'augmentation. | Même objet de politique retry. | CHARGÉ / NON APPLIQUÉ |
+| retry.max_delay_seconds | Plafond du backoff. | Même objet de politique retry. | CHARGÉ / NON APPLIQUÉ |
+| fairness.policy_ref | Identité de politique d'équité. | Injectée dans SchedulerFairnessPolicy ; pas raccordée au Dispatcher/Scheduler B actif. | CHARGÉ / NON APPLIQUÉ |
+| fairness.aging_interval_seconds | Période de vieillissement. | Objet SchedulerFairnessPolicy seulement dans le chemin audité. | CHARGÉ / NON APPLIQUÉ |
+| fairness.aging_priority_points | Points d'ancienneté. | Objet SchedulerFairnessPolicy seulement dans le chemin audité. | CHARGÉ / NON APPLIQUÉ |
+| fairness.maximum_priority | Plafond de priorité. | Objet SchedulerFairnessPolicy seulement dans le chemin audité. | CHARGÉ / NON APPLIQUÉ |
+| fairness.deadline_boost_window_seconds | Fenêtre d'anticipation d'échéance. | Objet SchedulerFairnessPolicy seulement dans le chemin audité. | CHARGÉ / NON APPLIQUÉ |
+| fairness.deadline_boost_points | Bonus d'échéance. | Objet SchedulerFairnessPolicy seulement dans le chemin audité. | CHARGÉ / NON APPLIQUÉ |
+| resources.mode | Mode d'admission des ressources. | Parseur : seule la valeur capacity-only est acceptée. Aucun branchement vers un moteur d'admission n'est fait par le builder du cœur B. | CHARGÉ / VALIDÉ, NON APPLIQUÉ |
+| resources.require_inventory | Exige une inventaire de ressources. | Parseur : la valeur true est obligatoire ; aucune lecture d'inventaire n'est raccordée dans ce builder. | CHARGÉ / VALIDÉ, NON APPLIQUÉ |
+
+### Incompatibilité de la composition Love secondaire
+
+`tools/run_github_research_love_openrc_scheduler_0287.py` exige que la fabrique service accepte le mot-clé `scheduler_settings`. La fabrique actuellement référencée dans config.ini est `build_github_research_love_openrc_service_bundle()`, dont la signature reçoit `scheduler`, `application_configuration` et `environment`, mais pas `scheduler_settings`. Ce parcours échoue donc avant de rendre le bundle Love, avec une erreur explicite exigeant ce paramètre.
+
+En outre, le service Love utilise `config.ini [github_research_love_service][service].max_task_steps` pour construire son cycle borné. Cette valeur dupliquée ne remplace pas le champ homonyme de scheduler.ini. Il faut unifier la source puis passer les réglages validés à travers la fabrique existante. Il ne faut pas créer un deuxième Scheduler ni un nouveau service de planification.
+
+Tests existants : `tests/context/test_scheduler_runtime_configuration_0287.py` valide le parsing, les politiques et le rejet d'un mode non capacity-only ; `tests/context/test_application_configuration_0293.py` vérifie le chargement ; `tests/tools/test_run_autonomous_scheduler_openrc_0289.py` couvre surtout les chemins cgroup. Aucun de ces tests ne démontre actuellement que les politiques de retry/fairness/admission influencent une tâche sur le Scheduler B actif.
+
+## 5. language_models.ini — catalogue des modèles
+
+Fichier : [config/language_models.ini](../../config/language_models.ini).  
+Chargeur : `ApplicationConfiguration.language_models`. Le mapping [models] est lu, mais `load_manual_installed_runtime_settings()` ne reçoit que config.ini et paths.ini.
+
+| Clé du modèle multilingual-e5-small | Consommateur constaté | Statut |
+|---|---|---|
+| ref | L'identité `model_ref` runtime est actuellement lue séparément dans config.ini / embedding.model_ref. | DUPLIQUÉ |
+| backend | Aucun choix de backend à partir du catalogue dans le chargeur manuel. | CHARGÉ / NON APPLIQUÉ |
+| task | Aucun routage de tâche à partir de cette clé. | CHARGÉ / NON APPLIQUÉ |
+| tokenizer | Non transmis au runtime manuel ni à la fabrique OpenVINO à travers ApplicationConfiguration. | CHARGÉ / NON APPLIQUÉ |
+| device | La valeur active est lue séparément depuis config.ini / openvino.device. | DUPLIQUÉ |
+| candidate_devices | Aucun sélecteur de périphérique alimenté par cette liste dans le chemin audité. | CHARGÉ / NON APPLIQUÉ |
+| dimension | Une dimension 384 est lue séparément depuis config.ini / openvino.dimension, qdrant.dimension et embedding.dimension. | DUPLIQUÉ |
+| normalized | Non transmis par le chargeur manuel. | CHARGÉ / NON APPLIQUÉ |
+| pooling | Non transmis par le chargeur manuel. | CHARGÉ / NON APPLIQUÉ |
+| qdrant_distance | La distance active est lue depuis config.ini / qdrant.distance (Cosine). | DUPLIQUÉ |
+| query_prefix | Valeur identique lue séparément depuis config.ini / openvino.query_prefix. | DUPLIQUÉ |
+| passage_prefix | Valeur identique lue séparément depuis config.ini / openvino.passage_prefix. | DUPLIQUÉ |
+
+Le chemin XML et le répertoire du modèle viennent de paths.ini / love_installed_runtime ; le runtime manuel construit OpenVINORuntimeSettings avec ces chemins et les options OpenVINO du bloc config.ini. Le catalogue language_models.ini n'est donc pas encore la source d'autorité effective. Cette duplication permet une divergence silencieuse.
+
+**Raccordement requis :** transmettre le modèle sélectionné du catalogue au constructeur des paramètres runtime, valider une seule fois son identité complète (modèle, poids/révision, tokenizer, prétraitement, pooling, dimension, normalisation, device), puis réutiliser cette configuration dans OpenVINO et Qdrant. Le modèle ne doit pas être chargé par un second gestionnaire. Les tests de parsing globaux vérifient seulement la dimension et le préfixe de requête ; les tests readiness et provider vérifient les réglages manuels, pas l'intégralité du catalogue.
+
+Tests : `tests/context/test_application_configuration_0293.py`, `tests/context/test_love_manual_runtime_configuration_0287_r7_r15_r3_r2.py`, `tests/context/test_love_manual_runtime_readiness_0287_r7_r15_r3_r2.py`, `tests/context/test_love_manual_installed_runtime_provider_0287_r7_r15_r3_r2.py`.
+
+## 6. paths.ini — inventaire complet des chemins
+
+Fichier : [config/paths.ini](../../config/paths.ini). Le chargeur central expose le mapping [paths] sans effectuer une validation exhaustive de chaque clé. Les groupes sont consommés par les runners opératoires concernés.
+
+### 6.1 Clés de premier niveau
+
+| Clé | Consommateur | Statut / remarque |
+|---|---|---|
+| repository_root | Base de résolution dans les runners OpenRC et GitHub. | UTILISÉ |
+| proc_mount_point | Runner OpenRC pour former le chemin de lecture de /proc/self/cgroup. | UTILISÉ |
+| config_root | Non utilisé pour choisir le chemin de configuration initial : le défaut du chargeur est ancré au dépôt ; seul l'argument explicite config_root le remplace. | SANS CONSOMMATEUR |
+| state_root | Aucun consommateur direct identifié ; les sous-chemins d'état sont consommés explicitement. | SANS CONSOMMATEUR IDENTIFIÉ |
+| logs_root | Aucun consommateur direct identifié ; log_file est utilisé. | SANS CONSOMMATEUR IDENTIFIÉ |
+| log_file | Runner OpenRC, création du répertoire parent et journalisation du processus. | UTILISÉ |
+| cell_lens_journal | Cell Lens passif du Scheduler B. | UTILISÉ |
+| cell_lens_transport_journal | Journal du transport du Cell Lens passif du Scheduler B. | UTILISÉ |
+| cell_lens_demo_root | Aucun consommateur dans le runner canonique ; valeur destinée à une démonstration. | HORS PARCOURS PRINCIPAL |
+| cell_lens_demo_journal | Aucun consommateur dans le runner canonique ; valeur destinée à une démonstration. | HORS PARCOURS PRINCIPAL |
+| cgroup_mount_point | Runner OpenRC, passé au composant LocalProcess. | UTILISÉ |
+| scheduler_cgroup_path | Runner OpenRC, vérification du cgroup délégué et construction du cgroup LocalProcess enfant. | UTILISÉ |
+| python_executable | Commandes fcron et outils opératoires enfants ; le processus principal est lancé par le wrapper OpenRC. | UTILISÉ |
+
+### 6.2 Groupes opérationnels imbriqués
+
+| Groupe / clés | Lecteurs et consommateurs | Statut / remarque |
+|---|---|---|
+| love_installed_runtime: openvino_model_dir, openvino_model_xml | `load_manual_installed_runtime_settings()` forme OpenVINORuntimeSettings ; readiness vérifie les artefacts du modèle installés. | UTILISÉ dans le runtime manuel ; pas de modèle selectionné depuis le catalogue language_models.ini. |
+| github_actions_artifact_scan: working_directory, scan_command, fetch_tool, config_output_path, report_path, state_path, inbox_dir, fcron_table_path | Builder de configuration du scanner et runner de cycle de récupération d'artefacts. | PARTIEL : les chemins réellement utilisés dépendent du sous-outil ; garder les entrées seulement lorsqu'un lecteur les réclame. |
+| github_actions_artifact_fetch_cycle: report_root, lock_path | `run_github_actions_artifact_fetch_once_0287.py`. | UTILISÉ |
+| github_artifact_server_fetch: dataset_root, raw_dir, index_dir, history_dir, conversion_queue_dir, converted_dir, vispy_events_dir, state_file, staging_root, sync_tool, dual_sync_report_root | Chargeur de layout, synchronisation des données, outil de fetch réseau et assemblage dual-artifact. | UTILISÉ ; certains chemins sont consommés par des outils distincts dans la même chaîne. |
+| github_project_push_frame: working_directory, scan_command, state_path, inbox_dir, fcron_table_path, config_check_output_dir | Loader Project Push Frame et vérificateur de table fcron ; runner du scan réutilise la configuration. | UTILISÉ |
+| github_project_v2_query_only: working_directory, scan_command, state_path, inbox_dir, fcron_table_path, output_dir, report_path, change_detection_report_path, workflow_path, workflow_template_path, builder_path, builder_template_path, snapshot_tool_path, change_detection_tool_path, report_dir, change_set_dir, handoff_dir, decision_dir | Snapshot query-only, détection des changements, préparation et transfert des handoffs, readiness de déploiement, wrapper dispatch. | UTILISÉ dans les outils ProjectV2 correspondants ; vérifier séparément chaque commande avant suppression d'une clé. |
+| github_projects_workflow_dispatch: change_set_dir, state_path, report_path, runner_report_path, dispatch_tool_path | Dispatch ponctuel ProjectV2 et son wrapper d'exécution. | UTILISÉ |
+| github_actions_artifact_copilot_cycle: dataset_root, publication_state_path, report_root, lock_path, scan_tool, publication_tool | `run_github_actions_artifact_copilot_cycle_once_0287.py`. | UTILISÉ |
+| github_actions_ready_run_copilot_issue_publication: dataset_root, state_path, work_root, preview_builder, publisher_tool | Outil de publication consultative d'une Issue depuis un ready-run. | UTILISÉ |
+| github_actions_ready_run_copilot_v2_projection: scan_report, dataset_root, projects_scripts_dir, project_config, workdir | Outil de projection ProjectV2 du ready-run. | UTILISÉ |
+
+### 6.3 Précautions sur les chemins
+
+- Les chemins relatifs sont résolus depuis repository_root par chaque outil ; ils ne sont pas tous normalisés par le chargeur central.
+- Les options CLI explicites peuvent remplacer certains chemins pour un test ou une exécution ponctuelle.
+- config_root dans paths.ini ne pilote pas le bootstrap du chargeur central : la valeur effective est son argument ou son défaut codé.
+- state_root et logs_root sont actuellement redondants avec les chemins concrets log_file et les sous-répertoires déclarés. Ne pas les conserver comme s'ils étaient déjà la base de résolution universelle.
+- Les chemins cell_lens_demo_* ne font pas partie du parcours OpenRC de production audité.
+
+Tests principaux : `tests/tools/test_run_autonomous_scheduler_openrc_0289.py`, `tests/context/test_application_configuration_0293.py`, `tests/tools/test_run_github_actions_artifact_scan_once_live_0272.py`, `tests/tools/test_github_project_push_frame_config_check_0165.py`, `tests/tools/test_run_github_project_v2_query_only_snapshot_0272.py`, `tests/tools/test_github_project_v2_en_cours_dispatch_tools_0275_r8.py`.
+
+## 7. config.ini — toutes les sections applicatives
+
+Fichier : [config/config.ini](../../config/config.ini). Le chargeur central le lit intégralement dans un mapping, mais les lecteurs spécialisés consomment les sous-sections de manière sélective. Les clés listées comme « non lues » sont présentes, mais ne doivent pas être considérées comme des commandes effectives.
+
+### 7.1 love_installed_runtime
+
+Lecteurs : `load_manual_installed_runtime_settings()`, `load_installed_runtime_factory_settings()`, fournisseur manuel installé et readiness.
+
+| Sous-section / clés | Consommation | Statut |
+|---|---|---|
+| provider.factory | Référence du fournisseur importé par la fabrique runtime (valeur par défaut connue si vide). | UTILISÉ |
+| runtime.schema, runtime.runtime_ref | Identité et schéma de l'attestation runtime. | UTILISÉ |
+| manual_runtime.schema | Schéma des paramètres manuels validés. | UTILISÉ |
+| scheduler.scheduler_ref | Vérifié dans l'attestation des ports et comparé à la fondation. | UTILISÉ |
+| scheduler.lifecycle | Vérifié comme externally-managed ou tool-bounded. | UTILISÉ |
+| sql.authority_ref, sql.base_revision_ref | Autorité SQL et révision de base injectées/vérifiées. | UTILISÉ |
+| projection.backend_ref | Identité de la projection vérifiée par attestation. | UTILISÉ |
+| embedding.backend_ref, embedding.model_ref, embedding.model_revision, embedding.dimension | Identité d'embedding et dimension vérifiées par la fabrique et le provider. | UTILISÉ, mais doublon d'identité avec language_models.ini |
+| postgresql.host, port, database, user, password, sslmode, schema, connect_timeout_seconds | Construit PostgreSqlRuntimeSettings ; le composant PostgreSQL utilise réellement cette configuration dans le runner principal. Le password du dépôt est vide. | UTILISÉ sous réserve de l'authentification locale |
+| qdrant.backend_ref, url, grpc_port, api_key_env, collection, physical_collection, collection_alias, vector_name, dense_vector_name, sparse_vector_name, dimension, distance, timeout_seconds, named_vectors_enabled | Construit QdrantRuntimeSettings et alimente la fondation installée/readiness. api_key_env ne contient qu'un nom de variable ; sa valeur éventuelle reste externe. | UTILISÉ dans la composition Love installée, pas dans le cœur minimal Scheduler B |
+| openvino.device, dimension, query_prefix, passage_prefix | Construit OpenVINORuntimeSettings ; ces options sont également présentes dans le catalogue language_models.ini. | UTILISÉ dans le runtime manuel, mais DUPLIQUÉ |
+| evidence.refs | Références de preuve exigées par l'attestation runtime. | UTILISÉ |
+
+**Attention secrets :** password PostgreSQL est actuellement vide dans le fichier versionné. Le démarrage réel dépend donc de la configuration locale d'authentification PostgreSQL ; cette matrice ne prétend pas que l'authentification fonctionnera sans vérifier pg_hba et le secret local. api_key_env Qdrant est vide, ce qui convient à une instance locale sans authentification mais ne fournit pas de secret si l'instance en exige un.
+
+Le fournisseur manuel vérifie readiness PostgreSQL/Qdrant/OpenVINO puis retourne les ports déjà enregistrés. Il ne construit pas à lui seul un nouveau Scheduler ni les backends manquants.
+
+### 7.2 love_actions_closed_loop
+
+| Clés | Lecteurs | Statut / remarque |
+|---|---|---|
+| safety.allow_remote_mutation, allow_issue_publication, allow_project_projection | Runner de closed-loop et préparation Love ; servent de barrières avant les opérations distantes. | UTILISÉ |
+| project.field_name, project.status_value | Paramètres de champ/statut pour la projection ProjectV2. | UTILISÉ |
+| runtime.factory | Fabrique de runtime sélectionnée par les runners Love. | UTILISÉ |
+| github.token_env | Nom de variable contenant le jeton GitHub, jamais la valeur du jeton. | UTILISÉ |
+
+### 7.3 github_actions_artifact_scan
+
+| Clés | Consommateur retrouvé | Statut |
+|---|---|---|
+| github.token_env, github.api_url | Aucun lecteur du parcours de scan actif ne sélectionne cette section. | DUPLIQUÉ / DORMANT |
+| project.url, owner, number | Le scan actif utilise github_project_push_frame ou github_project_v2_query_only. | DUPLIQUÉ / DORMANT |
+| artifact_source.repositories, workflow_name, artifact_name_prefix, trigger_source | Le scan actif utilise github_project_push_frame et github_artifact_server_fetch. | DUPLIQUÉ / DORMANT |
+| scan.mode, interval_minutes | Les valeurs de scan actives sont reprises d'autres sections ; aucun consommateur de ce groupe n'est identifié. | DUPLIQUÉ / DORMANT |
+| safety.allowed_repositories, read_only_scan, query_only, graphql_mutation_allowed, allow_workflow_dispatch, allow_remote_mutation, allow_sql_write, allow_qdrant_write | Pas de lecteur identifié dans les runners audités. | DUPLIQUÉ / DORMANT |
+| pipeline.context_option_names, copilot_preliminary_opinion, history_mode | Pas de lecteur identifié dans les runners audités. | DUPLIQUÉ / DORMANT |
+
+Le scan live observé compose sa configuration à partir de github_project_push_frame et github_artifact_server_fetch et de paths.github_actions_artifact_scan. Cette section racine github_actions_artifact_scan est donc une copie non raccordée dans l'état audité. Il faut décider explicitement de sa suppression ou de son réemploi ; ne pas supposer qu'elle pilote le scan.
+
+### 7.4 github_artifact_server_fetch
+
+| Clés | Consommation | Statut / remarque |
+|---|---|---|
+| github.token_env, github.api_url | Transmis au client GitHub / fetch. | UTILISÉ |
+| project.url | Inclus dans les paramètres de fetch. | UTILISÉ |
+| project.owner, project.number | Non présents dans l'objet de configuration résultant du loader de fetch. | SANS CONSOMMATEUR |
+| artifact_source.repositories, workflow_name, artifact_name_prefix | Filtrage du dépôt, workflow et nom d'artefact. | UTILISÉ |
+| artifact_source.trigger_source | Non repris dans GitHubArtifactServerFetchConfig. | SANS CONSOMMATEUR |
+| attachments.allowed_kinds, attachments.max_attachment_bytes | Validation des types et taille des pièces jointes. | UTILISÉ |
+| conversion.queue_after_complete_sync, conversion.skip_already_processed | Contrôle de mise en file et de déduplication. | UTILISÉ |
+| safety.allowed_repositories | Allowlist de dépôt vérifiée par le loader et le runner. | UTILISÉ |
+| safety.read_only_fetch, allow_workflow_dispatch, allow_remote_mutation, allow_sql_write, allow_qdrant_write | Le résultat expose des garde-fous constants ; ces options INI ne sont pas lues comme valeurs configurables par le loader. | PARTIEL : déclarations sans effet propre |
+
+### 7.5 github_project_push_frame
+
+| Clés | Consommation | Statut / remarque |
+|---|---|---|
+| github.token_env, github.api_url | Identifiants de transport non secret et API GitHub. | UTILISÉ |
+| project.url, owner, number | Cible ProjectV2. | UTILISÉ |
+| project.kind | Absent du modèle de configuration généré par le loader. | SANS CONSOMMATEUR |
+| artifact_source.repositories, workflow_name, artifact_name_prefix, trigger_source | Identité de la source d'artefacts et du workflow. | UTILISÉ |
+| scan.mode, scan.interval_minutes | Configuration du scan/fcron. | UTILISÉ |
+| safety.allowed_repositories | Liste des dépôts admis. | UTILISÉ |
+| safety.read_only_scan, allow_workflow_dispatch, allow_remote_mutation, allow_sql_write, allow_qdrant_write | Les sorties de configuration et la politique de scan imposent des constantes read-only ; les clés ne sont pas des bascules runtime libres. | PARTIEL : valeurs INI non appliquées individuellement |
+| pipeline.context_option_names, copilot_preliminary_opinion, history_mode | Propriétés de pipeline conservées par le modèle de configuration. | UTILISÉ |
+| pipeline.copilot_opinion_policy | Non présent dans le modèle de configuration résultant. | SANS CONSOMMATEUR |
+
+### 7.6 github_project_v2_query_only
+
+| Clés | Consommation | Statut / remarque |
+|---|---|---|
+| github.token_env, github.api_url | Authentification et endpoint API. | UTILISÉ |
+| project.url, owner, number, id, view_number_hint, source_mode | Cible du snapshot ProjectV2 et identification de la vue/source. | UTILISÉ |
+| project.kind | Pas de champ correspondant dans le modèle QueryConfig audité. | SANS CONSOMMATEUR |
+| artifact_source.repositories, workflow_name, artifact_name_prefix, trigger_source | Valeurs de base reprises du loader Project Push Frame ; certaines ne sont pas utiles au snapshot GraphQL seul. | PARTIEL |
+| scan.mode, scan.interval_minutes | Repris par l'objet de base ; la planification récurrente reste opérée par fcron, pas par le snapshot one-shot. | PARTIEL |
+| project_snapshot.graphql_url, page_size, max_items, max_pages | Endpoint GraphQL et bornes de pagination du snapshot. | UTILISÉ |
+| safety.query_only, graphql_mutation_allowed, allow_remote_mutation, allow_sql_write, allow_qdrant_write | Convertis en booléens et fournis au contrat de commande. | UTILISÉ |
+| safety.allowed_repositories, read_only_scan, allow_workflow_dispatch | Pas tous représentés comme réglages indépendants dans QueryConfig ; la commande reste query-only et les mutations sont interdites par son contrat. | PARTIEL |
+| pipeline.context_option_names, copilot_preliminary_opinion, copilot_opinion_policy, history_mode | Certains champs existent dans la configuration de base, mais le QueryConfig spécifique ne les expose pas comme options du snapshot. | PARTIEL / NON APPLIQUÉ au snapshot |
+| deployment_readiness.workflow_repository, workflow_name, require_actions_deployment | Consommés par le vérificateur de déploiement ProjectV2. | UTILISÉ |
+| change_handoff.max_handoffs, include_removed, include_baseline | Paramètres déclarés pour la génération des handoffs ; leur usage est limité à l'outil de handoff et ne configure pas le lecteur du snapshot lui-même. | UTILISÉ dans le sous-parcours handoff |
+
+### 7.7 github_projects_workflow_dispatch
+
+| Clés | Consommation | Statut |
+|---|---|---|
+| workflow_dispatch.repository, workflow_name, ref, token_env, api_url, target_status, max_dispatches, allow_workflow_dispatch, allow_remote_mutation | Loader de dispatch construit GitHubProjectV2EnCoursDispatchConfig ; le runner applique les deux barrières de mutation et le plafond. | UTILISÉ |
+
+### 7.8 github_research_love_service
+
+| Clés | Consommation | Statut / remarque |
+|---|---|---|
+| service.service_ref, actor_ref, cause_ref, poll_interval_seconds, max_task_steps, startup_yield_limit | Paramètres de GitHubResearchLoveOpenRcSchedulerService et de son cycle borné. | UTILISÉ dans la composition Love si elle démarre |
+| backends.qdrant_point_write_allowed, qdrant_search_allowed | Exposés dans InstalledRuntimeFactorySettings et testés comme barrières avant les opérations Qdrant. | UTILISÉ |
+| backends.service_policy_decision_id | Identifiant de décision transmis aux opérations du service. | UTILISÉ |
+| factories.service | Charge le bundle Love autour du Scheduler B. | BLOQUANT à cause du contrat scheduler_settings décrit en section 4 |
+| factories.components | Fabrique les composants installés autour des ressources existantes. | UTILISÉ si le parcours secondaire est démarré |
+| factories.durable_ports | Fournit les ports métier durables à partir de la fondation existante. | UTILISÉ si configuré et démarré |
+| factories.durable_components | Construit les composants durables. | UTILISÉ si les fabriques précédentes sont alignées |
+| factories.transactional_step_runner | Construit le runner transactionnel de pas. | UTILISÉ par la composition durable |
+| factories.execution_components | La valeur est vide ; le composeur durable l'exige et lève une erreur si elle manque. | BLOQUANT |
+| factories.postgresql_adapter_boundary | Construit la frontière adaptateur PostgreSQL existante. | UTILISÉ |
+
+La présence des références de fabrique n'assure pas que les providers métier sont disponibles. En particulier, execution_components est vide dans le fichier versionné ; aucun chemin d'exécution ne doit être considéré prêt tant que la fabrique attendue n'existe pas, n'est pas configurée et ne fournit pas les ports exigés. Ne pas remplir cette clé avec une référence fictive.
+
+### 7.9 github_actions_artifact_copilot_cycle
+
+| Clés | Consommation | Statut |
+|---|---|---|
+| limits.max_runs, max_artifacts, max_publications | Valeurs par défaut du cycle borné de scan/publication. | UTILISÉ |
+| safety.allow_remote_mutation, allow_issue_publication | Garde-fous contrôlant l'exécution et la publication d'Issue. | UTILISÉ |
+
+### 7.10 github_clean_research_cycle
+
+| Clés | Consommation | Statut |
+|---|---|---|
+| settings.wait_seconds, poll_seconds | Bornes d'attente et intervalle de lecture du cycle de démarrage. | UTILISÉ |
+| safety.allow_remote_mutation, allow_issue_creation, allow_project_projection | Barrières avant les mutations externes du cycle. | UTILISÉ |
+
+### 7.11 git_exchange
+
+| Clés | Consommation | Statut |
+|---|---|---|
+| scan.repository, branch, interval_seconds, project_v2_id, status_field_id | Le runner OpenRC transmet ces valeurs à GitExchangeComponent, qui est enregistré dans le Scheduler B ; la composition ajoute LocalProcess sous Git Exchange. | UTILISÉ |
+
+Il s'agit du parcours principal actif de veille Git Exchange. Il réutilise Scheduler B, son EventBus et son Registry ; il ne constitue pas un planificateur indépendant.
+
+### 7.12 observability
+
+| Clé | Consommation | Statut |
+|---|---|---|
+| cell_lens.enabled | Active ou désactive le Cell Lens passif dans le runner canonique et la composition Love. | UTILISÉ |
+
+## 8. Matrice des tests et limites de preuve
+
+| Surface | Tests présents | Ce qu'ils prouvent | Ce qu'ils ne prouvent pas à eux seuls |
+|---|---|---|---|
+| Chargeur des cinq fichiers | `tests/context/test_application_configuration_0293.py` | Chargement des sections, quelques valeurs, racine relative, absence d'anciens fichiers d'exemple. | Que chaque clé est consommée par son véritable composant. |
+| Laboratoires | `tests/context/test_configured_laboratory_component_0289.py`, `test_configured_laboratory_component_proxy_0289.py` | Parsing des déclarations et exposition du contexte cellulaire. | Exécution d'une visite scientifique via un provider réel. |
+| Scheduler config | `tests/context/test_scheduler_runtime_configuration_0287.py` | Validation des politiques et des contraintes de valeurs. | Application de retry/fairness/max admissions/ressources au Scheduler B en production. |
+| Runtime manuel et provider | Tests love_manual_runtime_configuration, love_manual_runtime_readiness, love_manual_installed_runtime_provider et love_installed_runtime_factory. | Construction/validation des réglages manuels et identité des ports déjà enregistrés. | Que le catalogue language_models.ini soit utilisé comme source de configuration du modèle. |
+| GitHub artifact scan/fetch | `tests/context/test_github_actions_artifact_scan_once_live_0272.py`, `test_github_artifact_server_fetch_config.py`, tests/tools correspondants. | Cohérence des configurations de scan/fetch et exécution one-shot. | Que les options INI ignorées deviennent des contrôles effectifs. |
+| Project Push Frame / ProjectV2 | `tests/context/test_github_project_push_frame_config_0165.py`, `test_github_project_v2_query_only_snapshot_0272.py`, `test_github_project_v2_en_cours_dispatch_0275_r8.py` et tests/tools associés. | Contrats de configuration, query-only, dispatch borné et chemins. | La consommation de toutes les clés décoratives ou non représentées dans les objets de configuration. |
+| OpenRC / Scheduler B | `tests/tools/test_run_autonomous_scheduler_openrc_0289.py`, tests de la composition Love OpenRC. | Résolution du repository root, chemins /proc/cgroup, composition et lifecycle ciblés. | L'application de toutes les politiques de scheduler.ini ou le démarrage de la fabrique Love avec son contrat actuel. |
+
+## 9. Écarts à traiter, dans l'ordre
+
+1. **Contrat de configuration du Scheduler.** Définir un unique chemin validé pour poll interval, limite de pas, admissions, retry, fairness et inventaire de ressources ; transmettre ces valeurs aux composants/cycles existants. Corriger la signature attendue par le runner Love secondaire. Ne pas garder deux sources max_task_steps.
+2. **Catalogue du modèle.** Faire de language_models.ini la source unique des propriétés E5 et injecter le modèle choisi dans le runtime manuel existant. Retirer les duplications seulement après raccordement et tests de non-régression.
+3. **Composition des providers Love.** Fournir la véritable fabrique execution_components et les providers attendus, ou maintenir clairement ce parcours bloqué. Ne pas inscrire un nom de module hypothétique.
+4. **Nettoyage des options non consommées.** Pour chaque clé marquée dormant/sans consommateur, décider : raccorder au lecteur existant, la supprimer, ou la garder explicitement comme future configuration documentée. Ne pas conserver une clé qui semble active alors que le code l'ignore.
+5. **Chemins.** Clarifier config_root, state_root, logs_root et les chemins de démo ; soit leur donner un consommateur réel, soit réduire le fichier aux chemins effectivement utilisés.
+6. **Preuve par tests d'intégration de configuration.** Ajouter des tests qui modifient une valeur de configuration, construisent le Scheduler ou le consommateur réel et vérifient le changement de comportement. Les seuls tests de parsing ne suffisent pas.
+
+## 10. Règles à préserver pendant le raccordement
+
+- Cinq fichiers INI runtime restent la frontière de configuration ; pas de sixième fichier et pas de relecture d'INI par les composants.
+- Python charge la configuration au point d'entrée ; OpenRC ne charge aucun INI.
+- Les variables d'environnement restent réservées aux secrets externes et au bootstrap minimal du processus.
+- Scheduler B reste l'unique autorité d'admission, de sélection et d'orchestration ; EventBus et Registry restent ceux du Scheduler.
+- PostgreSQL reste l'autorité durable ; Qdrant est une projection/rappel reconstructible ; OpenVINO/E5 produit les vecteurs à identité de modèle explicite.
+- Aucune fabrique vide, aucun provider fictif et aucune configuration seulement décorative ne sont présentés comme opérationnels.
+- `.var/config/love_installed_runtime.ini` n'est pas réintroduit : l'état actuel repose sur les cinq fichiers centraux.
+
+## 11. Sources de code de référence
+
+- [ApplicationConfiguration et chargement des cinq INI](../../src/context/application_configuration_0293.py)
+- [Validation des paramètres Scheduler](../../src/context/scheduler_runtime_configuration_0287.py)
+- [Configuration manuelle PostgreSQL/Qdrant/OpenVINO](../../src/context/love_manual_runtime_configuration_0287.py)
+- [Fabrique runtime installée](../../src/context/love_installed_runtime_factory_0287.py)
+- [Composants de laboratoire ConfigObj](../../src/context/configured_laboratory_component_0289.py)
+- [Composition canonique Scheduler B](../../src/context/autonomous_scheduler_openrc_service_0289.py)
+- [Runner OpenRC canonique](../../tools/run_autonomous_scheduler_openrc_0289.py)
+- [Runner Love OpenRC secondaire](../../tools/run_github_research_love_openrc_scheduler_0287.py)
+- [Configuration Project Push Frame](../../src/context/github_project_push_frame_config.py)
+- [Configuration de fetch des artefacts](../../src/context/github_artifact_server_fetch_config.py)
+- [Composition durable Love — contrôle de execution_components](../../src/context/github_research_love_externally_managed_durable_component_composition_0287.py)

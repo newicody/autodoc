@@ -24,6 +24,14 @@ mappings typés ou leurs paramètres validés : ils ne relisent pas de fichiers
 INI. OpenRC ne charge aucun fichier de configuration et ne distribue aucun
 paramètre ; il démarre, arrête et supervise le processus Python.
 
+La matrice exhaustive qui relie chaque paramètre à son fichier, son chargeur,
+son consommateur réel et ses tests est maintenue dans
+[APPLICATION_CONFIGURATION_CONSUMER_MATRIX_0294.md](architecture/APPLICATION_CONFIGURATION_CONSUMER_MATRIX_0294.md).
+Elle distingue explicitement les valeurs appliquées, les valeurs seulement
+chargées, les clés sans lecteur identifié et les raccordements bloquants.
+La matrice décrit le code présent ; elle ne présume pas que tout le catalogue
+de configuration est déjà fonctionnel.
+
 Un unique `requirements.txt` à la racine regroupe ConfigObj et les dépendances
 Python actives. Les anciens exemples applicatifs séparés `.example.ini` et
 `.example.env` ont été retirés après migration de leurs lecteurs. `pytest.ini`
