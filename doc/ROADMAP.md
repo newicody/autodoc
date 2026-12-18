@@ -3826,9 +3826,13 @@ readback GitHub est donc **partiellement satisfait**, pas clôturé globalement.
    Scheduler, l'équité et le backoff. Le `main()` de l'application Python
    `run_github_research_love_openrc_scheduler_0287.py` charge ce fichier via
    ConfigObj et transmet `scheduler_settings` à la fabrique runtime, qui doit
-   déclarer ce paramètre. À terme, ce `main()` chargera les quatre fichiers
-   globaux avant la composition. Le script OpenRC ne lit aucun INI et ne dépend
-   pas de ConfigObj. Le moteur `SchedulerResourceEngine` est maintenant
+   déclarer ce paramètre. Le même `main()` charge également `components.ini`
+   avec ConfigObj et transmet les profils des neuf laboratoires à la composition
+   Scheduler B. Les anciens fichiers `config/laboratories/*.ini` ont été retirés
+   après migration des lecteurs. `.var/config/love_installed_runtime.ini` reste
+   séparé et inchangé. Le chargement de `language_models.ini` et `paths.ini`, puis
+   le regroupement des quatre configurations dans un contexte applicatif unique,
+   restent à réaliser. Le script OpenRC ne lit aucun INI et ne dépend pas de ConfigObj. Le moteur `SchedulerResourceEngine` est maintenant
    appelé par le planner d'admission : il vérifie les exigences déclarées face
    à l'inventaire réel, sans score prédictif et sans inventer de capacité.
    Le backoff initial suit 2, 4, 8, 16 secondes puis croît jusqu'au plafond
