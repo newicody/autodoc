@@ -20,9 +20,15 @@ les paramètres qui les concernent par les interfaces existantes. Cette lecture
 ne crée ni service de configuration, ni registre, ni orchestrateur supplémentaire.
 OpenRC ne lit aucun INI et ne connaît pas ConfigObj.
 
-À ce stade, `scheduler.ini` est le seul des quatre fichiers globaux présent ;
-les chargeurs et fichiers `components.ini`, `language_models.ini` et `paths.ini`
-restent à réaliser.
+La première migration de composants est réalisée : les neuf profils
+déclaratifs de laboratoires sont réunis dans `config/components.ini`.
+Le `main()` Python charge ce fichier avec ConfigObj et transmet les sections
+aux composants pendant la composition de Scheduler B. Les anciens fichiers
+`config/laboratories/*.ini` ne sont plus lus et ont été retirés. Le fichier
+privé `.var/config/love_installed_runtime.ini` reste distinct et inchangé.
+
+`language_models.ini` et `paths.ini`, ainsi que l'assemblage des quatre
+fichiers dans un contexte applicatif unique, restent à réaliser.
 
 Aucun secret n'est stocké dans ces fichiers. La configuration SQL actuellement
 utilisée est transitoire ; la cible d'identification des utilisateurs repose
