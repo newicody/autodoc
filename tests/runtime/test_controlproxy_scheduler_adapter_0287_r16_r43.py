@@ -30,6 +30,9 @@ from runtime.route_generation_lifecycle import (
     mark_route_generation_closed,
     release_route_generation_consumer,
 )
+from runtime.route_generation_process_identity import (
+    RouteGenerationConsumerProcessIdentity,
+)
 from runtime.route_generation_table import load_route_generation_table
 from runtime.route_runtime_manager import (
     RouteRuntimeManager,
