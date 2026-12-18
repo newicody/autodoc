@@ -1495,3 +1495,10 @@ puis transmet le contexte applicatif aux fabriques et composants.
 - Une valeur secrète réelle ne doit jamais être inventée. Le mot de passe SQL
   peut être stocké en clair si le mainteneur le demande, mais un champ vide
   ne constitue pas une configuration de connexion opérationnelle.
+
+
+### Addendum — point d'entrée Scheduler et journaux Cell Lens
+
+- `src/main.py` délègue au runner canonique `tools/run_autonomous_scheduler_openrc_0289.py`. Il ne doit pas construire un Scheduler historique, un EventBus parallèle ou un second cycle OpenRC.
+- Le journal des cellules et le journal de transport Cell Lens sont deux chemins opérationnels explicites de `config/paths.ini`. Le pont EventBus ne dérive ni ne crée implicitement le chemin du second journal.
+- Un chemin Cell Lens ne transite pas par une variable d'environnement ; les paramètres de visualisation reçoivent le chemin du journal à ouvrir par leur argument CLI.

@@ -55,6 +55,7 @@ def test_live_bridge_records_scheduler_events_without_projecting_them_as_cells(t
         bridge = EventBusCellLensLiveBridge(
             event_bus,
             journal_path,
+            transport_journal_path=journal_path.with_name("cell-transport.jsonl"),
             clock=lambda: "2026-07-14T18:00:01Z",
         )
         await bridge.start()
@@ -92,7 +93,11 @@ def test_live_bridge_observes_correlated_request_and_reply_round_trip(tmp_path: 
 
     async def scenario() -> tuple[EventBusCellLensLiveBridge, Event]:
         event_bus = EventBus()
-        bridge = EventBusCellLensLiveBridge(event_bus, journal_path)
+        bridge = EventBusCellLensLiveBridge(
+            event_bus,
+            journal_path,
+            transport_journal_path=journal_path.with_name("cell-transport.jsonl"),
+        )
         await bridge.start()
         inbox = event_bus.subscribe_component("component:echo")
 
@@ -153,7 +158,11 @@ def test_live_bridge_write_failure_never_propagates_to_event_producer(tmp_path: 
 
     async def scenario() -> EventBusCellLensLiveBridge:
         event_bus = EventBus()
-        bridge = EventBusCellLensLiveBridge(event_bus, journal_path)
+        bridge = EventBusCellLensLiveBridge(
+            event_bus,
+            journal_path,
+            transport_journal_path=journal_path.with_name("cell-transport.jsonl"),
+        )
         await bridge.start()
         state = CellState(
             cell_id="cell:component-a",
@@ -211,7 +220,11 @@ def test_live_bridge_preserves_rich_component_cell_state(tmp_path: Path) -> None
 
     async def scenario() -> EventBusCellLensLiveBridge:
         event_bus = EventBus()
-        bridge = EventBusCellLensLiveBridge(event_bus, journal_path)
+        bridge = EventBusCellLensLiveBridge(
+            event_bus,
+            journal_path,
+            transport_journal_path=journal_path.with_name("cell-transport.jsonl"),
+        )
         await bridge.start()
         state = CellState(
             cell_id="cell:openvino:1",
@@ -261,7 +274,11 @@ def test_live_bridge_records_real_cell_message_source_and_destination(tmp_path: 
 
     async def scenario() -> EventBusCellLensLiveBridge:
         event_bus = EventBus()
-        bridge = EventBusCellLensLiveBridge(event_bus, journal_path)
+        bridge = EventBusCellLensLiveBridge(
+            event_bus,
+            journal_path,
+            transport_journal_path=journal_path.with_name("cell-transport.jsonl"),
+        )
         await bridge.start()
         await event_bus.publish(
             Event(
@@ -309,7 +326,11 @@ def test_live_bridge_journals_only_cells_selected_by_kernel_telemetry(
 
     async def scenario() -> EventBusCellLensLiveBridge:
         event_bus = EventBus()
-        bridge = EventBusCellLensLiveBridge(event_bus, journal_path)
+        bridge = EventBusCellLensLiveBridge(
+            event_bus,
+            journal_path,
+            transport_journal_path=journal_path.with_name("cell-transport.jsonl"),
+        )
         await bridge.start()
         await event_bus.publish(
             Event(
@@ -366,7 +387,11 @@ def test_selected_python_execution_cells_flow_from_telemetry_to_vispy_journal(
         telemetry = KernelTelemetry(executable="missipy-bpftrace-not-installed")
         proxy = ComponentProxy(telemetry, scheduler)
         registry.register(telemetry.COMPONENT_ID, proxy)
-        bridge = EventBusCellLensLiveBridge(event_bus, journal_path)
+        bridge = EventBusCellLensLiveBridge(
+            event_bus,
+            journal_path,
+            transport_journal_path=journal_path.with_name("cell-transport.jsonl"),
+        )
         await bridge.start()
         scheduler_task = asyncio.create_task(scheduler.run())
         await proxy.start()

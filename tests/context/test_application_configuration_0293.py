@@ -24,6 +24,10 @@ def test_application_configuration_loads_all_five_global_ini_files() -> None:
     assert configuration.language_models["multilingual-e5-small"]["dimension"] == "384"
     assert configuration.language_models["multilingual-e5-small"]["query_prefix"] == "query:"
     assert configuration.paths["log_file"] == ".var/state/logs/autodoc.log"
+    assert configuration.paths["cell_lens_journal"] == ".var/state/cell-lens/cells.jsonl"
+    assert configuration.paths["cell_lens_transport_journal"] == (
+        ".var/state/cell-lens/cell-transport.jsonl"
+    )
     assert configuration.paths["cgroup_mount_point"] == "/sys/fs/cgroup"
     assert configuration.paths["python_executable"] == "/home/eric/python/bin/python"
     assert configuration.paths["scheduler_cgroup_path"] == "/missipy.autodoc"

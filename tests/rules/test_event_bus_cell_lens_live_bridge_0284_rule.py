@@ -14,6 +14,7 @@ REPORT = ROOT / "PHASE0284_R1_R1_EVENTBUS_VISPY_LIVE_BRIDGE_REPORT.md"
 def test_bridge_reuses_observation_contract_and_has_no_control_path() -> None:
     source = BRIDGE.read_text(encoding="utf-8")
     for required in (
+        "transport_journal_path: Path",
         "EventBusSubscriber",
         "subscribe(None)",
         "CellObservationEvent",
@@ -46,8 +47,10 @@ def test_activation_is_optional_and_composed_outside_kernel_launcher() -> None:
     source = MAIN.read_text(encoding="utf-8")
     launcher = (ROOT / "src/kernel/launcher.py").read_text(encoding="utf-8")
 
-    assert "MISSIPY_CELL_LENS_JOURNAL" in source
-    assert "EventBusCellLensLiveBridge(launcher.event_bus" in source
+    assert "run_autonomous_scheduler_openrc_0289" in source
+    assert "MISSIPY_CELL_LENS_JOURNAL" not in source
+    assert "kernel.launcher" not in source
+    assert "EventBusCellLensLiveBridge(launcher.event_bus" not in source
     assert "event_bus_cell_lens_live_bridge_0284" not in launcher
 
 
@@ -56,7 +59,8 @@ def test_existing_vispy_profile_uses_existing_tail_mode() -> None:
     assert '"--tail"' in source
     assert '"--interval-seconds"' in source
     assert '"0.25"' in source
-    assert "MISSIPY_CELL_LENS_JOURNAL" in source
+    assert "MISSIPY_CELL_LENS_JOURNAL" not in source
+    assert "config/paths.ini" in source
 
 
 def test_phase_documents_lock_passive_boundaries() -> None:

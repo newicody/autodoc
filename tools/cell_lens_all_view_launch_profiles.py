@@ -94,7 +94,7 @@ def build_cell_lens_all_view_launch_profiles(
             notes=(
                 "Use wayland on a native Wayland session.",
                 "Use xcb only when the Qt XCB platform plugin dependencies are present.",
-                "Set MISSIPY_CELL_LENS_JOURNAL to this same journal path on the kernel process.",
+                "The Scheduler B journal path is configured centrally in config/paths.ini.",
             ),
         ),
         CellLensAllViewLaunchProfile(

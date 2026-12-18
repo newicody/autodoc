@@ -3994,3 +3994,19 @@ L'audit des modules runtime a identifié deux familles indépendantes : (1) les 
 Le raccord de production encore présent est dans `RouteGenerationTable` : création de `ring.bin`, persistance de `ring_path` et `mmap_status_path`, puis vérification de ces fichiers par le replay Scheduler. L'adaptateur renvoie encore les chemins, avec `bus_event_count=0`. La génération est donc inutilement dépendante d'un artefact de transport qui n'est pas le transport cellulaire canonique.
 
 **Prochaine tranche :** rendre la génération indépendante de la matérialisation mmap tout en préservant les anciennes tables ControlFS en lecture, puis retirer les chemins mmap de la réponse Scheduler. Les API ring et eventfd restent en place provisoirement tant que les usages hors Scheduler et les scripts historiques ne sont pas exhaustivement vérifiés. Aucune suppression de leases, références, générations, verrou ou drainage n'est autorisée. Cette étape n'est pas encore implémentée ; le point 5 reste ouvert.
+
+
+## Point d'entrée et journaux Cell Lens — 18 décembre 2026
+
+Le point d'entrée Python `src/main.py` délègue maintenant au runner OpenRC du
+Scheduler B (`tools/run_autonomous_scheduler_openrc_0289.py`). Il ne démarre
+plus le `kernel.Launcher` historique et ne lit plus
+`MISSIPY_CELL_LENS_JOURNAL`. Le Scheduler B reste l'unique autorité et
+conserve son EventBus propre.
+
+Les deux journaux Cell Lens — snapshots de cellules et événements de transport
+— sont désormais configurés explicitement dans `config/paths.ini`. Le runner
+résout leurs chemins relatifs depuis `repository_root` et les transmet au
+pont passif ; celui-ci n'invente plus de nom de fichier secondaire par défaut.
+La validation locale Ruff/pytest de cette tranche reste à réaliser après
+récupération du commit par l'opérateur.
