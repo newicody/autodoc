@@ -217,7 +217,6 @@ def render_config_check(config: GithubArtifactScanConfig) -> str:
         f"status: `{'ok' if validation['allowed'] else 'blocked'}`",
         f"project_url: `{config.project_url}`",
         f"external_repository: `{config.external_repository}`",
-        f"development_repository: `{config.development_repository}`",
         f"scan_mode: `{config.scan_mode}`",
         f"interval_minutes: `{config.interval_minutes}`",
         f"fcron_table_path: `{config.fcron_table_path}`",
