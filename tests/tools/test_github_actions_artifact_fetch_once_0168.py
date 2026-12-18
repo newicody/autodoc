@@ -68,7 +68,7 @@ def test_0168_fetch_fixture_downloads_and_invokes_0167_dataset_sync(tmp_path: Pa
             json.dumps(
                 {
                     "schema": "missipy.github_action.ticket_artifact_bundle.v1",
-                    "origin_frame_id": "github-frame:newicody/autodoc-ideas/issues/42",
+                    "origin_frame_id": "github-frame:newicody/projects/issues/42",
                     "ticket_revision_id": "github-ticket-revision:0168demo",
                 }
             )
@@ -106,7 +106,7 @@ def test_0168_fetch_fixture_downloads_and_invokes_0167_dataset_sync(tmp_path: Pa
     assert str(sync_report["vispy_event_path"]).startswith(str(dataset_root))
     assert sync_report["repository"] == "newicody/projects"
     assert sync_report["origin_frame_id"] == (
-        "github-frame:newicody/autodoc-ideas/issues/42"
+        "github-frame:newicody/projects/issues/42"
     )
     repository_directory = sync_report["repository"].replace("/", "__")
     assert (
@@ -136,7 +136,7 @@ def test_0168_fetch_fixture_skips_already_synced_artifact(tmp_path: Path) -> Non
             "artifact_bundle.json",
             json.dumps(
                 {
-                    "origin_frame_id": "github-frame:newicody/autodoc-ideas/issues/42",
+                    "origin_frame_id": "github-frame:newicody/projects/issues/42",
                     "ticket_revision_id": "github-ticket-revision:0168demo",
                 }
             )
