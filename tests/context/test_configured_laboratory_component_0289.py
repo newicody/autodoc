@@ -1,32 +1,36 @@
 from __future__ import annotations
 
 from pathlib import Path
+import hashlib
 
 import pytest
+from configobj import ConfigObj
 
 from context.configured_laboratory_component_0289 import (
-    DEFAULT_LABORATORY_CONFIG_DIR,
+    DEFAULT_COMPONENTS_CONFIG,
+    EXPECTED_LABORATORY_IDS,
     ConfiguredLaboratoryComponent,
     build_configured_laboratory_components,
 )
 from contracts.event import Event, EventType
 
-EXPECTED_LABORATORY_IDS = (
-    "mechanical-analytical",
-    "physics",
-    "technical-drawing",
-    "mathematics",
-    "rendering-production",
-    "drawing",
-    "video",
-    "schematics",
-    "music",
-)
+def _laboratory_configuration(laboratory_id: str) -> tuple[object, str]:
+    raw = DEFAULT_COMPONENTS_CONFIG.read_bytes()
+    config = ConfigObj(
+        str(DEFAULT_COMPONENTS_CONFIG),
+        encoding="utf-8",
+        interpolation=False,
+        list_values=True,
+    )
+    return config["laboratories"][laboratory_id], hashlib.sha256(raw).hexdigest()
 
 
 @pytest.mark.asyncio
 async def test_nine_laboratory_configs_load_and_report_software_probes() -> None:
-    components = build_configured_laboratory_components()
+    config = ConfigObj(str(DEFAULT_COMPONENTS_CONFIG), encoding="utf-8", interpolation=False, list_values=True)
+    components = build_configured_laboratory_components(
+        config, config_digest=hashlib.sha256(DEFAULT_COMPONENTS_CONFIG.read_bytes()).hexdigest()
+    )
     assert tuple(item.laboratory_id for item in components) == EXPECTED_LABORATORY_IDS
     for component in components:
         await component.initialize()
@@ -45,7 +49,8 @@ async def test_nine_laboratory_configs_load_and_report_software_probes() -> None
 
 @pytest.mark.asyncio
 async def test_laboratory_answers_context_and_software_requests() -> None:
-    component = ConfiguredLaboratoryComponent("mathematics")
+    configuration, digest = _laboratory_configuration("mathematics")
+    component = ConfiguredLaboratoryComponent("mathematics", configuration=configuration, config_digest=digest)
     await component.initialize()
     context_reply = await component.on_cell_message(Event(
         EventType.CELL_MESSAGE,
@@ -122,8 +127,8 @@ async def test_laboratory_rejects_context_update_for_another_lab() -> None:
     }
 
 @pytest.mark.asyncio
-async def test_missing_laboratory_config_is_reported_without_raising(tmp_path: Path) -> None:
-    component = ConfiguredLaboratoryComponent("missing", config_dir=tmp_path)
+async def test_missing_laboratory_config_is_reported_without_raising() -> None:
+    component = ConfiguredLaboratoryComponent("missing")
     await component.initialize()
     context = await component.context()
     assert context["availability"] == "unavailable"
@@ -131,7 +136,6 @@ async def test_missing_laboratory_config_is_reported_without_raising(tmp_path: P
     assert context["software"] == []
 
 
-def test_default_config_directory_contains_exactly_nine_laboratory_profiles() -> None:
-    assert {
-        path.stem for path in DEFAULT_LABORATORY_CONFIG_DIR.glob("*.ini")
-    } == set(EXPECTED_LABORATORY_IDS)
+def test_components_ini_contains_exactly_nine_laboratory_profiles() -> None:
+    config = ConfigObj(str(DEFAULT_COMPONENTS_CONFIG), encoding="utf-8", interpolation=False)
+    assert set(config["laboratories"]) == set(EXPECTED_LABORATORY_IDS)
