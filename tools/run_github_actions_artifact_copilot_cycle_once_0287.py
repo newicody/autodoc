@@ -23,6 +23,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TextIO
 
+from context.application_configuration_0293 import load_application_configuration
+
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 
 SCHEMA = "missipy.github_actions.artifact_copilot_publication_cycle_once.v1"
@@ -54,21 +56,21 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         )
     )
     parser.add_argument("--config-root", type=Path, default=None)
-    parser.add_argument("--dataset-root", type=Path, default=_DEFAULT_DATASET_ROOT)
+    parser.add_argument("--dataset-root", type=Path, default=None)
     parser.add_argument(
-        "--publication-state-path", type=Path, default=_DEFAULT_PUBLICATION_STATE
+        "--publication-state-path", type=Path, default=None
     )
-    parser.add_argument("--report-root", type=Path, default=_DEFAULT_REPORT_ROOT)
-    parser.add_argument("--lock-path", type=Path, default=_DEFAULT_LOCK_PATH)
-    parser.add_argument("--scan-tool", type=Path, default=_DEFAULT_SCAN_TOOL)
+    parser.add_argument("--report-root", type=Path, default=None)
+    parser.add_argument("--lock-path", type=Path, default=None)
+    parser.add_argument("--scan-tool", type=Path, default=None)
     parser.add_argument(
-        "--publication-tool", type=Path, default=_DEFAULT_PUBLICATION_TOOL
+        "--publication-tool", type=Path, default=None
     )
     parser.add_argument("--policy-decision-id", required=True)
     parser.add_argument("--operator-decision", choices=("approve",), required=True)
-    parser.add_argument("--max-runs", type=int, default=10)
-    parser.add_argument("--max-artifacts", type=int, default=30)
-    parser.add_argument("--max-publications", type=int, default=10)
+    parser.add_argument("--max-runs", type=int, default=0)
+    parser.add_argument("--max-artifacts", type=int, default=0)
+    parser.add_argument("--max-publications", type=int, default=0)
     parser.add_argument("--run-id", action="append", default=[])
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--format", choices=("json", "summary"), default="summary")
@@ -77,10 +79,17 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root
+        else load_application_configuration()
+    )
+    _apply_configuration_defaults(args, application_configuration)
     _normalize_paths(args)
     issues = _validate_args(args)
     if args.execute:
-        issues.extend(_execute_gate_issues())
+        policy = application_configuration.config["github_actions_artifact_copilot_cycle"].get("safety", {})
+        issues.extend(_execute_gate_issues(policy))
 
     cycle_id = _cycle_id()
     cycle_dir = args.report_root / cycle_id
@@ -458,15 +467,46 @@ def _validate_args(args: argparse.Namespace) -> list[str]:
     return issues
 
 
-def _execute_gate_issues() -> list[str]:
+def _execute_gate_issues(policy: Mapping[str, Any]) -> list[str]:
     issues: list[str] = []
-    for name in (
-        "AUTODOC_REMOTE_MUTATION_ALLOWED",
-        "AUTODOC_ISSUE_PUBLICATION_ALLOWED",
-    ):
-        if not _enabled(name):
-            issues.append(f"{name} is not enabled")
+    if not _config_bool(policy.get("allow_remote_mutation", False)):
+        issues.append("allow_remote_mutation is disabled in config/config.ini")
+    if not _config_bool(policy.get("allow_issue_publication", False)):
+        issues.append("allow_issue_publication is disabled in config/config.ini")
     return issues
+
+
+def _apply_configuration_defaults(
+    args: argparse.Namespace,
+    application_configuration: object,
+) -> None:
+    config = getattr(application_configuration, "config", {})
+    paths = getattr(application_configuration, "paths", {})
+    cycle = config.get("github_actions_artifact_copilot_cycle", {}) if isinstance(config, Mapping) else {}
+    limits = cycle.get("limits", {}) if isinstance(cycle, Mapping) else {}
+    configured_paths = paths.get("github_actions_artifact_copilot_cycle", {}) if isinstance(paths, Mapping) else {}
+    dataset_root = Path(str(configured_paths.get("dataset_root", _DEFAULT_DATASET_ROOT)))
+    defaults = {
+        "dataset_root": dataset_root,
+        "publication_state_path": Path(str(configured_paths.get("publication_state_path", dataset_root / "index/copilot_issue_publication_state.json"))),
+        "report_root": Path(str(configured_paths.get("report_root", _DEFAULT_REPORT_ROOT))),
+        "lock_path": Path(str(configured_paths.get("lock_path", _DEFAULT_LOCK_PATH))),
+        "scan_tool": Path(str(configured_paths.get("scan_tool", _DEFAULT_SCAN_TOOL))),
+        "publication_tool": Path(str(configured_paths.get("publication_tool", _DEFAULT_PUBLICATION_TOOL))),
+        "max_runs": int(limits.get("max_runs", 10)),
+        "max_artifacts": int(limits.get("max_artifacts", 30)),
+        "max_publications": int(limits.get("max_publications", 10)),
+    }
+    for name, value in defaults.items():
+        current = getattr(args, name)
+        if current is None or current == 0:
+            setattr(args, name, value)
+
+
+def _config_bool(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().casefold() in {"1", "true", "yes", "on"}
 
 
 @contextmanager
@@ -505,10 +545,6 @@ def _cycle_id() -> str:
 
 def _absolute(path: Path) -> Path:
     return path if path.is_absolute() else _REPO_ROOT / path
-
-
-def _enabled(name: str) -> bool:
-    return os.environ.get(name, "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _mapping(value: object) -> Mapping[str, Any]:
