@@ -14,6 +14,10 @@ def test_all_view_launch_profiles_declares_versioned_schema() -> None:
     assert 'CELL_LENS_ALL_VIEW_LAUNCH_PROFILES_SCHEMA = "missipy.cell_lens_all_view_launch_profiles.v1"' in source
     assert "build_cell_lens_all_view_launch_profiles" in source
     assert "browser-health-canvas" in source
+    assert "load_application_configuration" in source
+    assert "cell_lens_journal" in source
+    assert "python_executable" in source
+    assert ".var/cell_lens_demo" not in source
 
 
 def test_all_view_launch_profiles_has_no_live_or_mutation_path() -> None:

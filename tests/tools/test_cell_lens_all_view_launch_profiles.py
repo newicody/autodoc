@@ -21,7 +21,11 @@ def test_detect_qt_platform_prefers_wayland_before_xcb() -> None:
 
 
 def test_all_view_profiles_include_four_read_only_modes() -> None:
-    bundle = build_cell_lens_all_view_launch_profiles(Path(".var/cell_lens_demo/cells.jsonl"), qt_platform="wayland")
+    bundle = build_cell_lens_all_view_launch_profiles(
+        Path("cells.jsonl"),
+        qt_platform="wayland",
+        python_executable="python",
+    )
 
     assert bundle.schema == CELL_LENS_ALL_VIEW_LAUNCH_PROFILES_SCHEMA
     assert [profile.name for profile in bundle.profiles] == [
@@ -30,6 +34,7 @@ def test_all_view_profiles_include_four_read_only_modes() -> None:
         "browser-health-canvas",
         "sse-stream",
     ]
+    assert bundle.profiles[0].command[0] == "python"
     assert bundle.profiles[0].environment == (
         ("PYTHONPATH", "src:."),
         ("VISPY_APP", "pyqt6"),
@@ -41,7 +46,11 @@ def test_all_view_profiles_include_four_read_only_modes() -> None:
 
 
 def test_shell_command_formats_environment_prefix() -> None:
-    profile = build_cell_lens_all_view_launch_profiles(Path("cells.jsonl"), qt_platform="wayland").profiles[0]
+    profile = build_cell_lens_all_view_launch_profiles(
+        Path("cells.jsonl"),
+        qt_platform="wayland",
+        python_executable="python",
+    ).profiles[0]
 
     command = shell_command(profile)
 
