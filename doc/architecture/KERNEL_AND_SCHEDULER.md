@@ -13,10 +13,16 @@ responsabilité :
 - `paths.ini` : racines et chemins des dépôts, données, configurations,
   sockets, journaux et répertoires runtime.
 
-Le Scheduler B charge et valide cette configuration au démarrage, puis transmet
-aux composants les paramètres qui les concernent par leur composition et leurs
-interfaces existantes. Cette lecture ne crée ni service de configuration,
-ni registre, ni orchestrateur supplémentaire.
+Le `main()` de l'application Python charge et valide les quatre fichiers au
+démarrage, avant de construire le Scheduler B. Il transmet ensuite le contexte
+de configuration à la composition du Scheduler, qui distribue aux composants
+les paramètres qui les concernent par les interfaces existantes. Cette lecture
+ne crée ni service de configuration, ni registre, ni orchestrateur supplémentaire.
+OpenRC ne lit aucun INI et ne connaît pas ConfigObj.
+
+À ce stade, `scheduler.ini` est le seul des quatre fichiers globaux présent ;
+les chargeurs et fichiers `components.ini`, `language_models.ini` et `paths.ini`
+restent à réaliser.
 
 Aucun secret n'est stocké dans ces fichiers. La configuration SQL actuellement
 utilisée est transitoire ; la cible d'identification des utilisateurs repose
