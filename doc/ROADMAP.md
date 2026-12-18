@@ -30,10 +30,12 @@ reste une configuration de tests indépendante.
 
 Les variables d'environnement ne sont pas utilisées comme configuration
 générale. Elles restent réservées aux valeurs de secrets externes (jetons
-GitHub et éventuelle clé Qdrant) et aux informations système fournies au
-processus, comme le chemin cgroup délégué. Les noms de variables de secrets
-restent configurables dans `config.ini`, mais leurs valeurs ne sont pas
-copiées dans le dépôt.
+GitHub et éventuelle clé Qdrant). Les chemins et paramètres opérationnels,
+dont le chemin du cgroup délégué, sont chargés depuis les fichiers INI.
+Les variables AUTODOC_* nécessaires au shell OpenRC ne servent qu'à préparer
+et lancer le processus ; le wrapper les retire avant l'exécution de Python.
+Les noms de variables de secrets restent configurables dans `config.ini`,
+mais leurs valeurs ne sont pas copiées dans le dépôt.
 
 Le mot de passe PostgreSQL peut être stocké en clair dans `config.ini`, selon
 la décision explicite du mainteneur. Le champ livré dans le dépôt est vide :

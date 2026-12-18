@@ -7,7 +7,6 @@ import argparse
 import asyncio
 import json
 import logging
-import os
 import signal
 import sys
 from collections.abc import Mapping
@@ -110,7 +109,9 @@ async def _run(
     settings: ManualInstalledRuntimeSettings,
     application_configuration: ApplicationConfiguration,
 ) -> int:
-    delegated_cgroup_path = os.environ.get("AUTODOC_CGROUP_PATH", "").strip()
+    delegated_cgroup_path = str(
+        application_configuration.paths.get("scheduler_cgroup_path", "")
+    ).strip()
     if delegated_cgroup_path:
         _verify_scheduler_cgroup(delegated_cgroup_path)
 

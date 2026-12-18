@@ -25,6 +25,7 @@ def test_application_configuration_loads_all_five_global_ini_files() -> None:
     assert configuration.language_models["multilingual-e5-small"]["query_prefix"] == "query:"
     assert configuration.paths["log_file"] == ".var/state/logs/autodoc.log"
     assert configuration.paths["cgroup_mount_point"] == "/sys/fs/cgroup"
+    assert configuration.paths["scheduler_cgroup_path"] == "/missipy.autodoc"
     assert configuration.paths["love_installed_runtime"]["openvino_model_dir"]
     assert configuration.config["love_installed_runtime"]["postgresql"]["password"] == ""
     assert configuration.runtime_factory_settings.qdrant_point_write_allowed is True
