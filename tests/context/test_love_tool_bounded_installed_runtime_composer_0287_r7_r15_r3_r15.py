@@ -88,6 +88,9 @@ def _factory_settings() -> InstalledRuntimeFactorySettings:
         base_revision_ref="context-revision:love-base",
         evidence_refs=("evidence:installed-runtime",),
         embedding_dimension=384,
+        manual_runtime_settings=_manual_settings(),
+        qdrant_point_write_allowed=True,
+        qdrant_search_allowed=True,
     )
 
 
@@ -110,7 +113,7 @@ def _manual_settings() -> ManualInstalledRuntimeSettings:
             port=5432,
             database="autodoc",
             user="autodoc",
-            password_env="AUTODOC_POSTGRES_PASSWORD",
+            password="local-test-password",
             sslmode="disable",
             schema_name="autodoc",
         ),
@@ -145,11 +148,6 @@ def test_composer_builds_one_tool_bounded_lease_and_closes_reverse(monkeypatch) 
 
     monkeypatch.setattr(
         composer,
-        "load_manual_installed_runtime_settings",
-        lambda path: _manual_settings(),
-    )
-    monkeypatch.setattr(
-        composer,
         "open_love_postgresql_authority",
         lambda manual, environment: _PostgresBinding(close_order),
     )
@@ -172,9 +170,6 @@ def test_composer_builds_one_tool_bounded_lease_and_closes_reverse(monkeypatch) 
         created_at="2026-07-17T00:00:00Z",
         settings=_factory_settings(),
         environment={
-            "AUTODOC_POSTGRES_PASSWORD": "secret",
-            composer.QDRANT_POINT_WRITE_GATE_ENV: "true",
-            composer.QDRANT_SEARCH_GATE_ENV: "true",
         },
     )
 
@@ -198,15 +193,10 @@ def test_composer_builds_one_tool_bounded_lease_and_closes_reverse(monkeypatch) 
     assert close_order == ["qdrant", "postgresql"]
 
 
-def test_composer_requires_separate_write_and_search_gates(monkeypatch) -> None:
-    monkeypatch.setattr(
-        composer,
-        "load_manual_installed_runtime_settings",
-        lambda path: _manual_settings(),
-    )
+def test_composer_requires_configured_write_and_search_permissions() -> None:
     with pytest.raises(
         composer.ToolBoundedInstalledRuntimeComposerError,
-        match="write gate",
+        match="Qdrant point writes are disabled in config/config.ini",
     ):
         composer.build_tool_bounded_installed_runtime(
             repository="newicody/projects",
@@ -214,13 +204,16 @@ def test_composer_requires_separate_write_and_search_gates(monkeypatch) -> None:
             request_payload={},
             runtime_context={"policy_decision_id": "policy:test"},
             created_at="2026-07-17T00:00:00Z",
-            settings=_factory_settings(),
-            environment={composer.QDRANT_SEARCH_GATE_ENV: "true"},
+            settings=replace(
+                _factory_settings(),
+                qdrant_point_write_allowed=False,
+            ),
+            environment={},
         )
 
     with pytest.raises(
         composer.ToolBoundedInstalledRuntimeComposerError,
-        match="search gate",
+        match="Qdrant search is disabled in config/config.ini",
     ):
         composer.build_tool_bounded_installed_runtime(
             repository="newicody/projects",
@@ -228,18 +221,16 @@ def test_composer_requires_separate_write_and_search_gates(monkeypatch) -> None:
             request_payload={},
             runtime_context={"policy_decision_id": "policy:test"},
             created_at="2026-07-17T00:00:00Z",
-            settings=_factory_settings(),
-            environment={composer.QDRANT_POINT_WRITE_GATE_ENV: "true"},
+            settings=replace(
+                _factory_settings(),
+                qdrant_search_allowed=False,
+            ),
+            environment={},
         )
 
 
 def test_composer_rejects_external_scheduler_lifecycle(monkeypatch) -> None:
     manual = replace(_manual_settings(), scheduler_lifecycle="externally-managed")
-    monkeypatch.setattr(
-        composer,
-        "load_manual_installed_runtime_settings",
-        lambda path: manual,
-    )
     with pytest.raises(
         composer.ToolBoundedInstalledRuntimeComposerError,
         match="scheduler_lifecycle",
@@ -251,8 +242,5 @@ def test_composer_rejects_external_scheduler_lifecycle(monkeypatch) -> None:
             runtime_context={"policy_decision_id": "policy:test"},
             created_at="2026-07-17T00:00:00Z",
             settings=_factory_settings(),
-            environment={
-                composer.QDRANT_POINT_WRITE_GATE_ENV: "true",
-                composer.QDRANT_SEARCH_GATE_ENV: "true",
-            },
+            environment={},
         )

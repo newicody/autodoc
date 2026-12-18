@@ -80,8 +80,6 @@ if TYPE_CHECKING:
 TOOL_BOUNDED_INSTALLED_RUNTIME_COMPOSER_SCHEMA = (
     "missipy.love.tool_bounded_installed_runtime_composer.v1"
 )
-QDRANT_POINT_WRITE_GATE_ENV = "AUTODOC_QDRANT_POINT_WRITE_ALLOWED"
-QDRANT_SEARCH_GATE_ENV = "AUTODOC_QDRANT_SEARCH_ALLOWED"
 
 
 class ToolBoundedInstalledRuntimeComposerError(RuntimeError):
@@ -396,8 +394,6 @@ def build_tool_bounded_installed_runtime(
 
 
 __all__ = (
-    "QDRANT_POINT_WRITE_GATE_ENV",
-    "QDRANT_SEARCH_GATE_ENV",
     "TOOL_BOUNDED_INSTALLED_RUNTIME_COMPOSER_SCHEMA",
     "ToolBoundedInstalledRuntimeComposerError",
     "build_tool_bounded_installed_runtime",
