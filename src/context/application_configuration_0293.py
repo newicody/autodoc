@@ -8,13 +8,13 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
-from context.love_manual_runtime_configuration_0287 import (
-    ManualInstalledRuntimeSettings,
-    load_manual_installed_runtime_settings,
-)
 from context.love_installed_runtime_factory_0287 import (
     InstalledRuntimeFactorySettings,
     load_installed_runtime_factory_settings,
+)
+from context.love_manual_runtime_configuration_0287 import (
+    ManualInstalledRuntimeSettings,
+    load_manual_installed_runtime_settings,
 )
 from context.scheduler_runtime_configuration_0287 import (
     SchedulerRuntimeSettings,
