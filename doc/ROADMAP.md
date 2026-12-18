@@ -6,6 +6,21 @@ Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'
 
 ## Invariants d'architecture
 
+### Configuration runtime verrouillée
+
+Le runtime utilise ConfigObj et quatre fichiers sans secrets :
+`components.ini`, `scheduler.ini`, `language_models.ini` et
+`paths.ini`. Ce dernier centralise les chemins pour éviter de dépendre
+d'exports de variables d'environnement pour localiser les ressources.
+PostgreSQL conserve la structure durable dans son schéma et ses migrations ;
+la configuration SQL actuelle est transitoire. La cible d'identification
+utilisateur est la clé explicitement spécifiée dans l'Issue et transmise dans
+la requête. Le Scheduler B charge et valide les quatre fichiers et transmet
+les paramètres aux composants par les interfaces existantes. Les valeurs
+concrètes et valeurs par défaut restent à définir/valider avant activation ;
+aucun secret ne doit être ajouté aux fichiers.
+
+
 - OpenRC charge et démarre uniquement le processus Python principal et son initialisation. Il ne supervise pas les composants ; leur cycle d'exécution relève du Scheduler et du runtime applicatif.
 - Le Scheduler est l'unique autorité d'admission, de sélection, de priorité et d'orchestration des tâches.
 - Le Scheduler B construit par `build_autonomous_scheduler()` est la base canonique retenue ; les capacités durables de l'ancien chemin externally-managed A doivent s'y adapter selon `doc/SCHEDULER_ADAPTABILITY_CONTRACT.md`, sans conserver sa construction parallèle.
