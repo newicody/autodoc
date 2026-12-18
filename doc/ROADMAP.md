@@ -3821,16 +3821,25 @@ readback GitHub est donc **partiellement satisfait**, pas clôturé globalement.
    L'opération cellulaire `scheduler.task.admission.inputs.read` fournit
    maintenant les budgets durables de commande, leur consommation, le claim
    Scheduler et l'inventaire de ressources borné. Elle demeure read-only.
-   Les descripteurs `HandlerExecutionPolicy` ne portent actuellement que les
-   références `timeout-policy:`, `retry-policy:` et
-   `resource-profile:`, sans leurs valeurs. Le planner requiert aussi une
-   politique d'équité et la charge budgétaire des tâches. La fabrique
-   `AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_EXECUTION_COMPONENT_FACTORY`
-   demeure vide dans la configuration exemple ; les quatre providers métier
-   ne sont donc pas composés dans le runtime installé. Aucune valeur issue des
-   fixtures de test ne doit être promue en politique de production. Les valeurs
-   doivent venir d'une configuration/descripteur explicite et approuvé, puis
-   être consommées dans le cycle Scheduler B existant.
+   **Première tranche de configuration et moteur de ressources réalisée :**
+   `config/scheduler.ini` porte des valeurs initiales explicites pour le
+   Scheduler, l'équité et le backoff. Le lanceur
+   `run_github_research_love_openrc_scheduler_0287.py` charge ce fichier via
+   ConfigObj et transmet `scheduler_settings` à la fabrique runtime, qui doit
+   déclarer ce paramètre. Le moteur `SchedulerResourceEngine` est maintenant
+   appelé par le planner d'admission : il vérifie les exigences déclarées face
+   à l'inventaire réel, sans score prédictif et sans inventer de capacité.
+   Le backoff initial suit 2, 4, 8, 16 secondes puis croît jusqu'au plafond
+   configuré ; `max_attempts` reste celui de chaque budget durable de tâche.
+
+   **Reste à raccorder :** la fabrique installée doit consommer ces politiques,
+   construire le lecteur concret d'admission READY et composer les providers
+   métier déjà existants avec le runner transactionnel dans le runtime possédé
+   par OpenRC. La photographie SQL reste read-only et ne vaut pas admission.
+   Les descripteurs `HandlerExecutionPolicy` portent encore des références
+   `timeout-policy:`, `retry-policy:` et `resource-profile:` ; leurs valeurs
+   doivent être résolues explicitement par la configuration runtime. Aucune
+   fixture de test n'est promue en politique de production.
 2. **Preuve durable de fermeture provider.** Relier l'identité de session
    OpenRC et le groupe LocalProcess aux tentatives SQL, produire un reçu
    vérifiable après crash et définir séparément la preuve du provider
