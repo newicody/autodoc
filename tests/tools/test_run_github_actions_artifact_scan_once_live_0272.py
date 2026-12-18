@@ -94,12 +94,12 @@ def test_0272_r2_cli_plan_is_offline(tmp_path: Path, monkeypatch, capsys) -> Non
     monkeypatch.setattr(
         module,
         "load_github_artifact_scan_config",
-        lambda configuration, paths: project,
+        lambda configuration, paths, **kwargs: project,
     )
     monkeypatch.setattr(
         module,
         "load_github_artifact_server_fetch_config",
-        lambda configuration, paths: fetch,
+        lambda configuration, paths, **kwargs: fetch,
     )
     output = tmp_path / "report.json"
     code = module.main(("--output", str(output), "--format", "summary"))
