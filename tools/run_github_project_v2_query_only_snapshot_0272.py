@@ -54,10 +54,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
     application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
     config = _load_config(application_configuration)
+    repository_root = _repository_root(application_configuration.paths)
+    if args.fixture_json is not None:
+        args.fixture_json = _absolute(args.fixture_json, repository_root)
     configured_report_path = Path(
         str(application_configuration.paths["github_project_v2_query_only"]["report_path"])
     )
-    output_path = _absolute(args.output or configured_report_path)
+    output_path = _absolute(args.output or configured_report_path, repository_root)
     command = GitHubProjectV2QueryCommand(
         execute=args.execute,
         policy_decision_id=args.policy_decision_id,
@@ -148,7 +151,9 @@ def _load_config(application_configuration: object) -> GitHubProjectV2QueryConfi
         project_url=base.project_url,
         view_number_hint=int(project.get("view_number_hint", 2)),
         source_mode=str(project.get("source_mode", "")).strip(),
-        output_dir=str(path_section["output_dir"]).strip(),
+        output_dir=str(
+            _absolute(Path(str(path_section["output_dir"]).strip()), _repository_root(paths))
+        ),
         page_size=int(snapshot.get("page_size", 50)),
         max_items=int(snapshot.get("max_items", 500)),
         max_pages=int(snapshot.get("max_pages", 20)),
@@ -160,8 +165,17 @@ def _load_config(application_configuration: object) -> GitHubProjectV2QueryConfi
     )
 
 
-def _absolute(path: Path) -> Path:
-    return path if path.is_absolute() else _REPO_ROOT / path
+def _repository_root(paths: Mapping[str, Any]) -> Path:
+    value = str(paths.get("repository_root", "")).strip()
+    if not value:
+        raise ValueError("paths.ini [paths].repository_root is required")
+    root = Path(value).expanduser()
+    return (root if root.is_absolute() else _REPO_ROOT / root).resolve()
+
+
+def _absolute(path: Path, repository_root: Path) -> Path:
+    expanded = path.expanduser()
+    return expanded if expanded.is_absolute() else (repository_root / expanded).resolve()
 
 
 def _bool_value(value: object) -> bool:

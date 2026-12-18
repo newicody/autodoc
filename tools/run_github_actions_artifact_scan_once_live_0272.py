@@ -54,6 +54,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
     application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
+    args.config_root = application_configuration.config_root
     paths = application_configuration.paths
     repository_root_value = str(paths.get("repository_root", "")).strip()
     if not repository_root_value:
@@ -61,6 +62,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     repository_root = Path(repository_root_value).expanduser()
     if not repository_root.is_absolute():
         repository_root = _REPO_ROOT / repository_root
+    repository_root = repository_root.resolve()
     project = load_github_artifact_scan_config(
         application_configuration.config["github_project_push_frame"],
         application_configuration.paths["github_project_push_frame"],

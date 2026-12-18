@@ -69,12 +69,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         tuple(sys.argv[1:] if argv is None else argv)
     )
     output_path = args.output
+    repository_root = _REPO_ROOT
     try:
         application_configuration = (
             load_application_configuration(args.config_root)
             if args.config_root is not None
             else load_application_configuration()
         )
+        repository_root = _repository_root(application_configuration.paths)
         scan_paths = application_configuration.paths["github_actions_artifact_scan"]
         output_path = output_path or _configured_path(scan_paths, "config_output_path")
         working_directory = args.working_directory or _configured_path(
@@ -87,8 +89,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         payload = build_artifact_scan_config_report(
             application_configuration=application_configuration,
-            output=_absolute_output(output_path),
-            working_directory=_absolute_working_directory(working_directory),
+            output=_absolute_output(output_path, repository_root),
+            working_directory=_absolute_working_directory(working_directory, repository_root),
             python_executable=str(python_executable),
             execute=bool(args.execute),
         )
@@ -100,7 +102,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "status": "failed",
             "issues": [f"{type(exc).__name__}: {exc}"],
             "output": (
-                str(_absolute_output(output_path))
+                str(_absolute_output(output_path, repository_root))
                 if output_path is not None
                 else ""
             ),
@@ -343,16 +345,19 @@ def _render_ini(
     return "\n".join(lines).rstrip() + "\n"
 
 
-def _absolute_input(path: Path) -> Path:
-    return path if path.is_absolute() else (_REPO_ROOT / path).resolve()
+def _repository_root(paths: Mapping[str, Any]) -> Path:
+    root = Path(_required_path_value(paths, "repository_root")).expanduser()
+    return (root if root.is_absolute() else _REPO_ROOT / root).resolve()
 
 
-def _absolute_output(path: Path) -> Path:
-    return path if path.is_absolute() else _REPO_ROOT / path
+def _absolute_output(path: Path, repository_root: Path) -> Path:
+    expanded = path.expanduser()
+    return expanded if expanded.is_absolute() else repository_root / expanded
 
 
-def _absolute_working_directory(path: Path) -> Path:
-    return path if path.is_absolute() else (_REPO_ROOT / path).resolve()
+def _absolute_working_directory(path: Path, repository_root: Path) -> Path:
+    expanded = path.expanduser()
+    return expanded if expanded.is_absolute() else (repository_root / expanded).resolve()
 
 
 def _configured_path(paths: Mapping[str, Any], key: str) -> Path:

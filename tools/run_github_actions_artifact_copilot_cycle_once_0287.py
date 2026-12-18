@@ -150,7 +150,7 @@ def _run_cycle(
     publication_report_path: Path,
 ) -> dict[str, Any]:
     scan_command = _scan_command(args)
-    scan_child = _run_child_json(scan_command, scan_report_path)
+    scan_child = _run_child_json(scan_command, scan_report_path, cwd=args.repository_root)
     scan_report = scan_child["payload"]
     scan_valid = (
         scan_child["returncode"] == 0
@@ -166,6 +166,7 @@ def _run_cycle(
         publication_child = _run_child_json(
             _publication_command(args, scan_report_path),
             publication_report_path,
+            cwd=args.repository_root,
         )
 
     publication_valid = True
@@ -230,7 +231,7 @@ def _run_cycle(
 def _scan_command(args: argparse.Namespace) -> tuple[str, ...]:
     command = [
         sys.executable,
-        str(_absolute(args.scan_tool)),
+        str(args.scan_tool),
         "--policy-decision-id",
         f"{args.policy_decision_id}:artifact-scan",
         "--max-runs",
@@ -253,7 +254,7 @@ def _publication_command(
 ) -> tuple[str, ...]:
     command = [
         sys.executable,
-        str(_absolute(args.publication_tool)),
+        str(args.publication_tool),
         "--scan-report",
         str(scan_report_path),
         "--dataset-root",
@@ -280,10 +281,12 @@ def _publication_command(
 def _run_child_json(
     command: Sequence[str],
     report_path: Path,
+    *,
+    cwd: Path,
 ) -> dict[str, Any]:
     completed = subprocess.run(
         list(command),
-        cwd=_REPO_ROOT,
+        cwd=cwd,
         text=True,
         capture_output=True,
         check=False,
@@ -442,6 +445,10 @@ def _normalize_paths(
     repository_root = Path(root_value).expanduser()
     if not repository_root.is_absolute():
         repository_root = _REPO_ROOT / repository_root
+    repository_root = repository_root.resolve()
+    args.repository_root = repository_root
+    if args.config_root is not None:
+        args.config_root = args.config_root.expanduser().resolve()
     for name in (
         "dataset_root",
         "publication_state_path",
@@ -466,8 +473,8 @@ def _validate_args(args: argparse.Namespace) -> list[str]:
         if int(getattr(args, name)) <= 0:
             issues.append(name.replace("_", "-") + " must be > 0")
     for label, path in (
-        ("scan tool", _absolute(args.scan_tool)),
-        ("publication tool", _absolute(args.publication_tool)),
+        ("scan tool", args.scan_tool),
+        ("publication tool", args.publication_tool),
     ):
         if not path.is_file():
             issues.append(f"{label} not found: {path}")
@@ -564,10 +571,6 @@ def _exclusive_cycle_lock(path: Path) -> Iterator[TextIO]:
 
 def _cycle_id() -> str:
     return datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ") + f"-{os.getpid()}"
-
-
-def _absolute(path: Path) -> Path:
-    return path if path.is_absolute() else _REPO_ROOT / path
 
 
 def _mapping(value: object) -> Mapping[str, Any]:

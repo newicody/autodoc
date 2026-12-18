@@ -146,7 +146,12 @@ def test_0275_r8_run_once_reuses_0272_tools_without_loop() -> None:
             "policy:test",
         )
     )
-    commands = module._commands(args)
+    application_configuration = module.load_application_configuration()
+    commands = module._commands(
+        args,
+        application_configuration.paths,
+        ROOT,
+    )
     flattened = "\n".join(" ".join(command) for _, command in commands)
 
     assert "run_github_project_v2_query_only_snapshot_0272.py" in flattened
@@ -155,3 +160,55 @@ def test_0275_r8_run_once_reuses_0272_tools_without_loop() -> None:
     source = RUN_ONCE.read_text(encoding="utf-8")
     assert "while " not in source
     assert "Scheduler" not in source
+
+
+
+def test_0275_r8_runner_uses_configured_root_for_child_processes_and_report(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    module = _load(RUN_ONCE, "run_once_0275_r8_paths")
+    application_configuration = SimpleNamespace(
+        paths={
+            "repository_root": str(tmp_path),
+            "github_project_v2_query_only": {
+                "snapshot_tool_path": "tools/run_github_project_v2_query_only_snapshot_0272.py",
+                "change_detection_tool_path": "tools/detect_github_project_v2_snapshot_changes_0272.py",
+            },
+            "github_projects_workflow_dispatch": {
+                "runner_report_path": ".var/reports/dispatch-once.json",
+                "dispatch_tool_path": "tools/dispatch_github_project_v2_en_cours_transitions_0275_r8.py",
+            },
+        },
+        config={},
+    )
+    monkeypatch.setattr(
+        module,
+        "load_application_configuration",
+        lambda _config_root: application_configuration,
+    )
+    calls = []
+
+    def fake_run(command, *, cwd, text, capture_output, check):
+        calls.append((command, cwd))
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(module.subprocess, "run", fake_run)
+    result = module.main(
+        (
+            "--config-root",
+            str(tmp_path / "config"),
+            "--execute",
+            "--policy-decision-id",
+            "policy:test:repository-root",
+            "--format",
+            "json",
+        )
+    )
+
+    assert result == 0
+    assert len(calls) == 3
+    assert all(cwd == tmp_path.resolve() for _, cwd in calls)
+    assert (
+        tmp_path / ".var/reports/dispatch-once.json"
+    ).is_file()

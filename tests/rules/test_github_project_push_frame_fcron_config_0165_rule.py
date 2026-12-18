@@ -68,3 +68,14 @@ def test_0165_manifest_lists_limited_changes() -> None:
         "PHASE0165_TEST_REPORT.md",
     ]:
         assert path in text
+
+
+
+def test_0165_paths_are_resolved_from_the_configured_repository_root() -> None:
+    source = TOOL.read_text(encoding="utf-8")
+    assert "_repository_root(application_configuration.paths)" in source
+    assert "path_settings = dict(application_configuration.paths" in source
+    assert "_absolute_path(Path(value), repository_root)" in source
+    assert "args.output_dir or Path(configured_output_dir)" in source
+    assert "args.fcrontab_path or config.fcron_table_path" in source
+    assert "repository_root / expanded" in source

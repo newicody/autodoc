@@ -23,6 +23,11 @@ def test_0168_fetch_tool_locks_read_only_dataset_boundary() -> None:
     ]:
         assert token in text
 
+    assert "repository_root: Path" in text
+    assert "cwd=settings.repository_root" in text
+    assert "def _repository_path(path: Path, repository_root: Path)" in text
+    assert "repository_root / expanded" in text
+
     forbidden = ["requests.post", "requests.patch", "requests.delete", "method=\"POST\"", "method=\"PATCH\"", "method=\"DELETE\""]
     lowered = text.lower()
     for token in forbidden:

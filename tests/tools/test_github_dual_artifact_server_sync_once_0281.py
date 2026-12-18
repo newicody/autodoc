@@ -179,6 +179,8 @@ def test_base_sync_is_called_through_existing_cli_contract(tmp_path: Path) -> No
     fake_sync.write_text(
         """
 import json
+from pathlib import Path
+assert Path.cwd() == Path(__file__).parent
 print(json.dumps({
     "status": "ok",
     "vispy_event_path": "/tmp/observation.json"
@@ -197,7 +199,17 @@ print(json.dumps({
         artifact_dir,
         "42",
         "100",
+        cwd=tmp_path,
     )
 
     assert result["status"] == "ok"
     assert result["vispy_event_path"] == "/tmp/observation.json"
+
+
+
+def test_relative_sync_adapter_paths_resolve_from_repository_root(tmp_path: Path) -> None:
+    tool = _load_tool()
+    assert tool._resolve_configured_path(
+        Path(".var/server_datasets/github_artifacts"),
+        tmp_path,
+    ) == tmp_path / ".var/server_datasets/github_artifacts"

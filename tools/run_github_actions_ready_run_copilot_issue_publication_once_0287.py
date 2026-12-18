@@ -207,7 +207,7 @@ def _process_candidate(args: argparse.Namespace, candidate: Mapping[str, Any]) -
         _run_json_command(
             (
                 sys.executable,
-                str(_absolute(args.preview_builder)),
+                str(args.preview_builder),
                 "--advisory",
                 str(members["copilot_advisory"]),
                 "--request",
@@ -224,6 +224,7 @@ def _process_candidate(args: argparse.Namespace, candidate: Mapping[str, Any]) -
                 str(preview_path),
             ),
             output_path=None,
+            cwd=args.repository_root,
             parse_json=False,
         )
         preview = _read_mapping(preview_path)
@@ -241,6 +242,7 @@ def _process_candidate(args: argparse.Namespace, candidate: Mapping[str, Any]) -
                 plan_digest="",
             ),
             output_path=plan_path,
+            cwd=args.repository_root,
         )
         plan_payload = _mapping(plan.get("plan"))
         if plan_payload.get("valid") is not True:
@@ -266,6 +268,7 @@ def _process_candidate(args: argparse.Namespace, candidate: Mapping[str, Any]) -
                 plan_digest=plan_digest,
             ),
             output_path=execute_path,
+            cwd=args.repository_root,
         )
         result["execute_path"] = str(execute_path)
         result["mutation_action"] = str(execution.get("mutation_action", "none"))
@@ -294,7 +297,7 @@ def _publisher_command(
 ) -> tuple[str, ...]:
     command = [
         sys.executable,
-        str(_absolute(args.publisher_tool)),
+        str(args.publisher_tool),
         "--repository",
         repository,
         "--issue-number",
@@ -321,11 +324,12 @@ def _run_json_command(
     command: Sequence[str],
     *,
     output_path: Path | None,
+    cwd: Path,
     parse_json: bool = True,
 ) -> dict[str, Any]:
     completed = subprocess.run(
         list(command),
-        cwd=_REPO_ROOT,
+        cwd=cwd,
         text=True,
         capture_output=True,
         check=False,
@@ -390,6 +394,10 @@ def _normalize_paths(
     repository_root = Path(root_value).expanduser()
     if not repository_root.is_absolute():
         repository_root = _REPO_ROOT / repository_root
+    repository_root = repository_root.resolve()
+    args.repository_root = repository_root
+    if args.config_root is not None:
+        args.config_root = args.config_root.expanduser().resolve()
     for name in (
         "scan_report",
         "dataset_root",
@@ -428,10 +436,6 @@ def _read_optional_state(path: Path) -> dict[str, Any]:
 def _require_regular_file(role: str, path: Path) -> None:
     if not path.is_file():
         raise ValueError(f"missing durable raw member for {role}: {path}")
-
-
-def _absolute(path: Path) -> Path:
-    return path if path.is_absolute() else _REPO_ROOT / path
 
 
 def _mapping(value: object) -> Mapping[str, Any]:

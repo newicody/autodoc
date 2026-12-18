@@ -47,6 +47,7 @@ _EXPECTED_ARTIFACT_BY_FILENAME = {
 @dataclass(frozen=True, slots=True)
 class IntegrationSettings:
     repository: str
+    repository_root: Path
     dataset_root: Path
     report_root: Path
     base_sync_tool: Path
@@ -79,6 +80,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
     application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
     settings = _load_settings(args, application_configuration)
+    if args.config_root is not None:
+        args.config_root = args.config_root.expanduser().resolve()
+    args.artifact_dir = _resolve_configured_path(args.artifact_dir, settings.repository_root)
     _validate_inputs(args, settings)
 
     raw_sync = _run_base_sync(
@@ -87,6 +91,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.artifact_dir,
         str(args.run_id),
         str(args.artifact_id),
+        cwd=settings.repository_root,
     )
     raw_status = str(raw_sync.get("status", "unknown"))
     if raw_status != "ok":
@@ -159,6 +164,7 @@ def _load_settings(
     repository_root = Path(repository_root_value).expanduser()
     if not repository_root.is_absolute():
         repository_root = _REPO_ROOT / repository_root
+    repository_root = repository_root.resolve()
 
     repositories = _list_value(source.get("repositories", ""))
     repository = str(args.repository).strip() or (
@@ -197,10 +203,16 @@ def _load_settings(
 
     return IntegrationSettings(
         repository=repository,
+        repository_root=repository_root,
         dataset_root=dataset_root,
         report_root=report_root,
         base_sync_tool=base_sync_tool,
     )
+
+
+def _resolve_configured_path(value: Path, repository_root: Path) -> Path:
+    expanded = value.expanduser()
+    return expanded if expanded.is_absolute() else (repository_root / expanded).resolve()
 
 
 def _validate_inputs(
@@ -227,6 +239,8 @@ def _run_base_sync(
     artifact_dir: Path,
     run_id: str,
     artifact_id: str,
+    *,
+    cwd: Path,
 ) -> Mapping[str, Any]:
     command = [
         sys.executable,
@@ -244,7 +258,7 @@ def _run_base_sync(
         command.extend(("--config-root", str(config_root)))
     completed = subprocess.run(
         command,
-        cwd=_REPO_ROOT,
+        cwd=cwd,
         text=True,
         capture_output=True,
         check=False,

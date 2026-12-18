@@ -41,21 +41,26 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.config_root
         else load_application_configuration()
     )
+    paths = application_configuration.paths
+    repository_root_value = str(paths.get("repository_root", "")).strip()
+    if not repository_root_value:
+        raise ValueError("paths.ini [paths].repository_root is required")
+    repository_root = Path(repository_root_value).expanduser()
+    if not repository_root.is_absolute():
+        repository_root = _REPO_ROOT / repository_root
+    repository_root = repository_root.resolve()
+    if args.config_root is not None:
+        args.config_root = args.config_root.expanduser().resolve()
     if args.output is None:
-        paths = application_configuration.paths
         path_section = paths.get("github_projects_workflow_dispatch", {})
         output_value = str(path_section.get("runner_report_path", "")).strip()
-        repository_root_value = str(paths.get("repository_root", "")).strip()
-        if not output_value or not repository_root_value:
+        if not output_value:
             raise ValueError(
-                "paths.ini requires repository_root and "
-                "github_projects_workflow_dispatch.runner_report_path"
+                "paths.ini requires github_projects_workflow_dispatch.runner_report_path"
             )
-        repository_root = Path(repository_root_value)
-        if not repository_root.is_absolute():
-            repository_root = _REPO_ROOT / repository_root
-        output_path = Path(output_value).expanduser()
-        args.output = output_path if output_path.is_absolute() else repository_root / output_path
+        args.output = Path(output_value).expanduser()
+    if not args.output.is_absolute():
+        args.output = (repository_root / args.output).resolve()
 
     issues: list[str] = []
     steps: list[dict[str, Any]] = []
@@ -63,12 +68,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.execute and not args.policy_decision_id.strip():
         issues.append("policy_decision_id is required for execute mode")
 
-    commands = _commands(args)
+    commands = _commands(args, paths, repository_root)
     if args.execute and not issues:
         for name, command in commands:
             completed = subprocess.run(
                 command,
-                cwd=_REPO_ROOT,
+                cwd=repository_root,
                 text=True,
                 capture_output=True,
                 check=False,
@@ -127,15 +132,30 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0 if not issues else 2
 
 
-def _commands(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
+def _commands(
+    args: argparse.Namespace,
+    paths: Mapping[str, Any],
+    repository_root: Path,
+) -> list[tuple[str, list[str]]]:
     python = sys.executable
     policy = args.policy_decision_id
+    query_paths = paths.get("github_project_v2_query_only", {})
+    dispatch_paths = paths.get("github_projects_workflow_dispatch", {})
+    snapshot_tool = _configured_tool_path(
+        query_paths, "snapshot_tool_path", repository_root
+    )
+    change_detection_tool = _configured_tool_path(
+        query_paths, "change_detection_tool_path", repository_root
+    )
+    dispatch_tool = _configured_tool_path(
+        dispatch_paths, "dispatch_tool_path", repository_root
+    )
     return [
         (
             "project_v2_query_only_snapshot_0272",
             [
                 python,
-                "tools/run_github_project_v2_query_only_snapshot_0272.py",
+                str(snapshot_tool),
                 *(("--config-root", str(args.config_root)) if args.config_root else ()),
                 "--execute",
                 "--policy-decision-id",
@@ -146,7 +166,7 @@ def _commands(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
             "project_v2_snapshot_change_detection_0272",
             [
                 python,
-                "tools/detect_github_project_v2_snapshot_changes_0272.py",
+                str(change_detection_tool),
                 *(("--config-root", str(args.config_root)) if args.config_root else ()),
                 "--execute",
                 "--policy-decision-id",
@@ -157,7 +177,7 @@ def _commands(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
             "project_v2_en_cours_dispatch_0275_r8",
             [
                 python,
-                "tools/dispatch_github_project_v2_en_cours_transitions_0275_r8.py",
+                str(dispatch_tool),
                 *(("--config-root", str(args.config_root)) if args.config_root else ()),
                 "--execute",
                 "--policy-decision-id",
@@ -165,6 +185,19 @@ def _commands(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
             ],
         ),
     ]
+
+
+def _configured_tool_path(
+    section: object,
+    key: str,
+    repository_root: Path,
+) -> Path:
+    values = section if isinstance(section, Mapping) else {}
+    value = str(values.get(key, "")).strip()
+    if not value:
+        raise ValueError(f"paths.ini requires {key}")
+    path = Path(value).expanduser()
+    return path if path.is_absolute() else (repository_root / path).resolve()
 
 
 def _write_json_atomic(path: Path, payload: Mapping[str, Any]) -> None:

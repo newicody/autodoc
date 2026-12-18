@@ -69,6 +69,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     repository_root = Path(repository_root_value).expanduser()
     if not repository_root.is_absolute():
         repository_root = _REPO_ROOT / repository_root
+    repository_root = repository_root.resolve()
+    artifact_dir = args.artifact_dir.expanduser()
+    args.artifact_dir = (
+        artifact_dir if artifact_dir.is_absolute()
+        else (repository_root / artifact_dir).resolve()
+    )
+    args.config_root = application_configuration.config_root
     dataset_root_value = str(paths_section.get("dataset_root", "")).strip()
     if not dataset_root_value:
         raise ValueError(

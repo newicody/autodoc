@@ -67,3 +67,13 @@ def test_0272_r3_documents_canonical_and_secondary_paths() -> None:
         "remote mutation",
     ):
         assert phrase in combined
+
+
+
+def test_0272_relative_runtime_paths_use_paths_repository_root() -> None:
+    tool = TOOL.read_text(encoding="utf-8")
+    assert "repository_root = _repository_root(application_configuration.paths)" in tool
+    assert "args.fixture_json = _absolute(args.fixture_json, repository_root)" in tool
+    assert "_absolute(args.output or configured_report_path, repository_root)" in tool
+    assert "_absolute(Path(str(path_section[\"output_dir\"]).strip()), _repository_root(paths))" in tool
+    assert "repository_root / expanded" in tool

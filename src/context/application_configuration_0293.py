@@ -79,7 +79,10 @@ def load_application_configuration(
     config_root: str | Path = _DEFAULT_CONFIG_ROOT,
 ) -> ApplicationConfiguration:
     """Charge les cinq INI globaux ; à appeler uniquement depuis main()."""
-    root = Path(config_root)
+    root = Path(config_root).expanduser()
+    if not root.is_absolute():
+        root = _REPOSITORY_ROOT / root
+    root = root.resolve()
     components_path = root / "components.ini"
     scheduler_path = root / "scheduler.ini"
     models_path = root / "language_models.ini"

@@ -25,6 +25,11 @@ def _central_config_root(tmp_path: Path) -> Path:
     paths = config_root / "paths.ini"
     paths_text = paths.read_text(encoding="utf-8")
     paths_text = paths_text.replace(
+        "repository_root = .",
+        f"repository_root = {tmp_path}",
+        1,
+    )
+    paths_text = paths_text.replace(
         "/home/eric/python/bin/python",
         sys.executable,
     )
@@ -85,7 +90,9 @@ def test_r16_r4_r3_r3_r1_execute_fetches_without_issue_mutation_gates(
     scan = tmp_path / "scan.py"
     scan.write_text(
         """#!/usr/bin/env python3
+from pathlib import Path
 import argparse, json
+assert Path.cwd() == Path(__file__).parent
 p=argparse.ArgumentParser()
 p.add_argument('--config-root')
 p.add_argument('--policy-decision-id'); p.add_argument('--max-runs')
@@ -156,3 +163,6 @@ def test_fetch_paths_are_resolved_from_configured_repository_root() -> None:
     assert "_normalize_paths(args, application_configuration)" in source
     assert 'paths.get("repository_root"' in source
     assert "repository_root / value" in source
+    assert "cwd=args.repository_root" in source
+    assert "cwd=cwd" in source
+    assert "def _absolute(" not in source

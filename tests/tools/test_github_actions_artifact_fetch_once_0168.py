@@ -25,6 +25,11 @@ def _config_root(tmp_path: Path, dataset_root: Path) -> Path:
     paths = config_root / "paths.ini"
     paths_text = paths.read_text(encoding="utf-8")
     paths_text = paths_text.replace(
+        "repository_root = .",
+        f"repository_root = {tmp_path}",
+        1,
+    )
+    paths_text = paths_text.replace(
         "dataset_root = .var/server_datasets/github_artifacts",
         f"dataset_root = {dataset_root}",
     )
@@ -32,7 +37,12 @@ def _config_root(tmp_path: Path, dataset_root: Path) -> Path:
         "staging_root = .var/server_datasets/github_artifacts/staging",
         f"staging_root = {tmp_path / 'staging'}",
     )
+    paths_text = paths_text.replace(
+        "sync_tool = tools/run_github_artifact_server_sync_once.py",
+        f"sync_tool = {ROOT / 'tools/run_github_artifact_server_sync_once.py'}",
+    )
     paths.write_text(paths_text, encoding="utf-8")
+    assert f"repository_root = {tmp_path}" in paths_text
     return config_root
 
 

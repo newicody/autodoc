@@ -6,8 +6,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
@@ -39,9 +40,15 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
     application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
+    repository_root = _repository_root(application_configuration.paths)
+    path_settings = dict(application_configuration.paths["github_project_push_frame"])
+    for key in ("working_directory", "state_path", "inbox_dir", "fcron_table_path", "config_check_output_dir"):
+        value = str(path_settings.get(key, "")).strip()
+        if value:
+            path_settings[key] = str(_absolute_path(Path(value), repository_root))
     config = load_github_artifact_scan_config(
         application_configuration.config["github_project_push_frame"],
-        application_configuration.paths["github_project_push_frame"],
+        path_settings,
         python_executable=str(application_configuration.paths["python_executable"]),
         config_path=application_configuration.config_root / "config.ini",
     )
@@ -49,7 +56,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     marker = build_fcron_marker(config)
     entry = build_fcron_entry(config)
 
-    path_settings = application_configuration.paths["github_project_push_frame"]
     configured_output_dir = str(
         path_settings.get("config_check_output_dir", "")
     ).strip()
@@ -58,10 +64,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             "paths.ini requires github_project_push_frame.config_check_output_dir"
         )
     output_dir = _absolute_path(
-        args.output_dir or Path(configured_output_dir)
+        args.output_dir or Path(configured_output_dir),
+        repository_root,
     )
     output_dir.mkdir(parents=True, exist_ok=True)
-    table_target = args.fcrontab_path or config.fcron_table_path
+    table_target = _absolute_path(
+        args.fcrontab_path or config.fcron_table_path,
+        repository_root,
+    )
     existing = table_target.read_text(encoding="utf-8") if table_target.exists() else ""
     table_candidate = upsert_fcron_table(existing, entry, marker)
 
@@ -111,9 +121,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0 if validation["allowed"] else 1
 
 
-def _absolute_path(path: Path) -> Path:
+def _repository_root(paths: Mapping[str, Any]) -> Path:
+    value = str(paths.get("repository_root", "")).strip()
+    if not value:
+        raise ValueError("paths.ini [paths].repository_root is required")
+    root = Path(value).expanduser()
+    return (root if root.is_absolute() else _REPO_ROOT / root).resolve()
+
+
+def _absolute_path(path: Path, repository_root: Path) -> Path:
     expanded = path.expanduser()
-    return expanded if expanded.is_absolute() else (_REPO_ROOT / expanded).resolve()
+    return expanded if expanded.is_absolute() else (repository_root / expanded).resolve()
 
 
 if __name__ == "__main__":  # pragma: no cover

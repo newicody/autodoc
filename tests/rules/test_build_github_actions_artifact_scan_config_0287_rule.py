@@ -26,6 +26,11 @@ def _application_configuration(tmp_path: Path, *, fetch_workflow: str | None = N
     paths_path = config_root / "paths.ini"
     paths_text = paths_path.read_text(encoding="utf-8")
     paths_text = paths_text.replace(
+        "repository_root = .",
+        f"repository_root = {tmp_path}",
+        1,
+    )
+    paths_text = paths_text.replace(
         "/home/eric/projet/git/autodoc",
         str(tmp_path),
     )
@@ -35,7 +40,7 @@ def _application_configuration(tmp_path: Path, *, fetch_workflow: str | None = N
     )
     paths_text = paths_text.replace(
         "config_output_path = .var/config/github_actions_artifact_scan.ini",
-        f"config_output_path = {tmp_path / 'generated-scan.ini'}",
+        "config_output_path = .var/config/generated-scan.ini",
     )
     paths_text = paths_text.replace(
         "state_path = .var/github/actions_artifacts/state/index.json",
@@ -111,8 +116,8 @@ def test_builder_cli_defaults_to_configured_output_path(tmp_path: Path, capsys) 
     )
     assert result == 0
     payload = __import__("json").loads(capsys.readouterr().out)
-    assert payload["output"] == str(tmp_path / "generated-scan.ini")
-    assert not (tmp_path / "generated-scan.ini").exists()
+    assert payload["output"] == str(tmp_path / ".var/config/generated-scan.ini")
+    assert not (tmp_path / ".var/config/generated-scan.ini").exists()
 
 
 def test_plan_mode_does_not_write(tmp_path: Path) -> None:
@@ -169,6 +174,9 @@ def test_central_config_and_tool_keep_scan_boundaries() -> None:
     assert "allow_sql_write = false" in central
     assert "allow_qdrant_write = false" in central
     assert "scan_command = tools/run_github_actions_artifact_scan_once_live_0272.py" in paths
+    assert "_repository_root(application_configuration.paths)" in source
+    assert "_absolute_output(output_path, repository_root)" in source
+    assert "repository_root / expanded" in source
 
     for forbidden in (
         "subprocess.run(",

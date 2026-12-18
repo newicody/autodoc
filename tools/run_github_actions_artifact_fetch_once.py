@@ -43,6 +43,7 @@ _DEFAULT_API_URL = "https://api.github.com"
 @dataclass(frozen=True)
 class FetchSettings:
     repository: str
+    repository_root: Path
     allowed_repositories: tuple[str, ...]
     workflow_name: str
     artifact_name_prefix: str
@@ -78,7 +79,10 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
     application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
+    args.config_root = application_configuration.config_root
     settings = _load_settings(args, application_configuration)
+    if args.fixture_root is not None:
+        args.fixture_root = _repository_path(args.fixture_root, settings.repository_root)
     _validate_settings(settings)
 
     token = ""
@@ -133,6 +137,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 run_id,
                 artifact_id,
                 application_configuration.config_root,
+                cwd=settings.repository_root,
             )
             sync_status = str(sync_report.get("status", "unknown"))
             if sync_status == "ok":
@@ -355,6 +360,13 @@ def _load_settings(
     paths = getattr(application_configuration, "paths", {})
     section = config.get("github_artifact_server_fetch", {}) if isinstance(config, Mapping) else {}
     path_section = paths.get("github_artifact_server_fetch", {}) if isinstance(paths, Mapping) else {}
+    repository_root_value = str(paths.get("repository_root", "")).strip()
+    if not repository_root_value:
+        raise ValueError("paths.ini [paths].repository_root is required")
+    repository_root = Path(repository_root_value).expanduser()
+    if not repository_root.is_absolute():
+        repository_root = _REPO_ROOT / repository_root
+    repository_root = repository_root.resolve()
     loaded = load_github_artifact_server_fetch_config(
         section,
         path_section,
@@ -365,17 +377,20 @@ def _load_settings(
         raise SystemExit(f"config validation blocked: {validation}")
 
     repository = args.repository or loaded.external_repository
-    dataset_root = _repository_path(loaded.dataset.root)
-    state_path = _repository_path(args.state_path or loaded.dataset.state_path)
+    dataset_root = _repository_path(loaded.dataset.root, repository_root)
+    state_path = _repository_path(args.state_path or loaded.dataset.state_path, repository_root)
     staging_root = _repository_path(
-        args.staging_root or _configured_path(path_section, "staging_root")
+        args.staging_root or _configured_path(path_section, "staging_root"),
+        repository_root,
     )
     sync_tool = _repository_path(
-        args.sync_tool or _configured_path(path_section, "sync_tool")
+        args.sync_tool or _configured_path(path_section, "sync_tool"),
+        repository_root,
     )
 
     return FetchSettings(
         repository=repository,
+        repository_root=repository_root,
         allowed_repositories=loaded.allowed_repositories,
         workflow_name=args.workflow_name or loaded.workflow_name,
         artifact_name_prefix=args.artifact_name_prefix or loaded.artifact_name_prefix,
@@ -399,9 +414,9 @@ def _configured_path(paths: Mapping[str, Any], key: str) -> Path:
     return Path(value).expanduser()
 
 
-def _repository_path(path: Path) -> Path:
+def _repository_path(path: Path, repository_root: Path) -> Path:
     expanded = path.expanduser()
-    return expanded if expanded.is_absolute() else (_REPO_ROOT / expanded).resolve()
+    return expanded if expanded.is_absolute() else (repository_root / expanded).resolve()
 
 
 def _validate_settings(settings: FetchSettings) -> None:
@@ -423,6 +438,8 @@ def _run_server_dataset_sync(
     run_id: str,
     artifact_id: str,
     config_root: Path,
+    *,
+    cwd: Path,
 ) -> Mapping[str, Any]:
     command = [
         sys.executable,
@@ -438,7 +455,7 @@ def _run_server_dataset_sync(
         "--format",
         "json",
     ]
-    completed = subprocess.run(command, cwd=_REPO_ROOT, text=True, capture_output=True, check=True)
+    completed = subprocess.run(command, cwd=cwd, text=True, capture_output=True, check=True)
     payload = json.loads(completed.stdout)
     return payload if isinstance(payload, Mapping) else {}
 

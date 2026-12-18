@@ -10,6 +10,14 @@ RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0167_github_artifact_server_da
 MANIFEST = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0167_CHANGED_FILES.md'
 
 
+def test_0167_relative_artifact_input_uses_configured_repository_root() -> None:
+    text = TOOL.read_text(encoding="utf-8")
+    assert "repository_root = repository_root.resolve()" in text
+    assert "args.artifact_dir.expanduser()" in text
+    assert "(repository_root / artifact_dir).resolve()" in text
+    assert "args.config_root = application_configuration.config_root" in text
+
+
 def test_0167_files_exist() -> None:
     for path in [CONFIG, DATASET, CONFIG_MODULE, TOOL, DOC, RULE, MANIFEST]:
         assert path.exists()

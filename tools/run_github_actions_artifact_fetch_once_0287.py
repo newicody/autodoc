@@ -64,6 +64,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.config_root is not None
         else load_application_configuration()
     )
+    if args.config_root is not None:
+        args.config_root = application_configuration.config_root
     scan_paths = application_configuration.paths["github_actions_artifact_scan"]
     cycle_paths = application_configuration.paths["github_actions_artifact_fetch_cycle"]
     args.scan_tool = args.scan_tool or _configured_path(scan_paths, "scan_command")
@@ -134,7 +136,7 @@ def _run_cycle(
     scan_report_path: Path,
 ) -> dict[str, Any]:
     command = _scan_command(args)
-    child = _run_child_json(command, scan_report_path)
+    child = _run_child_json(command, scan_report_path, cwd=args.repository_root)
     scan_report = _mapping(child.get("payload"))
     valid = (
         child.get("returncode") == 0
@@ -175,8 +177,8 @@ def _run_cycle(
 
 def _scan_command(args: argparse.Namespace) -> tuple[str, ...]:
     command = [
-        str(_absolute(args.python_executable)),
-        str(_absolute(args.scan_tool)),
+        str(args.python_executable),
+        str(args.scan_tool),
         "--policy-decision-id",
         f"{args.policy_decision_id}:artifact-scan",
         "--max-runs",
@@ -193,10 +195,15 @@ def _scan_command(args: argparse.Namespace) -> tuple[str, ...]:
     return tuple(command)
 
 
-def _run_child_json(command: Sequence[str], report_path: Path) -> dict[str, Any]:
+def _run_child_json(
+    command: Sequence[str],
+    report_path: Path,
+    *,
+    cwd: Path,
+) -> dict[str, Any]:
     completed = subprocess.run(
         list(command),
-        cwd=_REPO_ROOT,
+        cwd=cwd,
         text=True,
         capture_output=True,
         check=False,
@@ -325,6 +332,8 @@ def _normalize_paths(
     repository_root = Path(root_value).expanduser()
     if not repository_root.is_absolute():
         repository_root = _REPO_ROOT / repository_root
+    repository_root = repository_root.resolve()
+    args.repository_root = repository_root
     for name in (
         "report_root",
         "lock_path",
@@ -346,10 +355,10 @@ def _validate_args(args: argparse.Namespace) -> list[str]:
     for name in ("max_runs", "max_artifacts"):
         if int(getattr(args, name)) <= 0:
             issues.append(name.replace("_", "-") + " must be > 0")
-    scan_tool = _absolute(args.scan_tool)
+    scan_tool = Path(args.scan_tool)
     if not scan_tool.is_file():
         issues.append(f"scan tool not found: {scan_tool}")
-    python_executable = _absolute(args.python_executable)
+    python_executable = Path(args.python_executable)
     if not python_executable.is_file():
         issues.append(f"python executable not found: {python_executable}")
     return issues
@@ -389,11 +398,6 @@ def _exclusive_cycle_lock(path: Path) -> Iterator[TextIO]:
 
 def _cycle_id() -> str:
     return datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ") + f"-{os.getpid()}"
-
-
-def _absolute(path: Path) -> Path:
-    expanded = path.expanduser()
-    return expanded if expanded.is_absolute() else (_REPO_ROOT / expanded).resolve()
 
 
 def _mapping(value: object) -> Mapping[str, Any]:

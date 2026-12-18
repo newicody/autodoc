@@ -23,6 +23,13 @@ def _central_config_root(tmp_path: Path, *, allow_publication: bool) -> Path:
         import shutil
 
         shutil.copy(ROOT / "config" / name, config_root / name)
+    paths = config_root / "paths.ini"
+    paths_text = paths.read_text(encoding="utf-8").replace(
+        "repository_root = .",
+        f"repository_root = {tmp_path}",
+        1,
+    )
+    paths.write_text(paths_text, encoding="utf-8")
     if allow_publication:
         path = config_root / "config.ini"
         text = path.read_text(encoding="utf-8")
@@ -71,7 +78,9 @@ def test_r16_r4_r3_execute_chains_scan_then_publication(tmp_path: Path) -> None:
     scan = tmp_path / "scan.py"
     scan.write_text(
         """#!/usr/bin/env python3
+from pathlib import Path
 import argparse, json
+assert Path.cwd() == Path(__file__).parent
 p=argparse.ArgumentParser()
 p.add_argument('--config-root')
 p.add_argument('--policy-decision-id'); p.add_argument('--max-runs')
@@ -94,6 +103,7 @@ print(json.dumps({
         """#!/usr/bin/env python3
 import argparse, json
 from pathlib import Path
+assert Path.cwd() == Path(__file__).parent
 p=argparse.ArgumentParser()
 p.add_argument('--config-root'); p.add_argument('--scan-report'); p.add_argument('--dataset-root')
 p.add_argument('--state-path'); p.add_argument('--policy-decision-id')
@@ -215,3 +225,7 @@ def test_cycle_paths_are_resolved_from_configured_repository_root() -> None:
     assert "_normalize_paths(args, application_configuration)" in source
     assert 'paths.get("repository_root"' in source
     assert "repository_root / value" in source
+    assert "cwd=args.repository_root" in source
+    assert "cwd=cwd" in source
+    assert "args.repository_root = repository_root" in source
+    assert "def _absolute(" not in source

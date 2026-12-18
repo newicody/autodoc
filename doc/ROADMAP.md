@@ -4072,3 +4072,61 @@ L'outil d'audit cgroup v2 lit maintenant `scheduler_cgroup_path` et
 `AUTODOC_CGROUP_PATH` comme configuration applicative. Le chemin `/proc`
 est une valeur de configuration du point de montage noyau et reste distinct
 des répertoires d'état Autodoc.
+
+
+### Audit des résolutions de chemins runtime — 18 décembre 2026
+
+L'audit des points d'entrée GitHub et Scheduler a supprimé plusieurs dépendances
+implicites au répertoire courant ou à la racine du dépôt utilisée au moment de
+l'import. Les chemins relatifs du cycle de récupération d'artefacts, du
+constructeur de configuration du scanner, du vérificateur Project Push Frame
+et du snapshot ProjectV2 sont désormais ancrés à
+`paths.repository_root`. Le processus enfant du cycle de récupération est
+également lancé depuis cette racine, et les chemins de fixtures ProjectV2
+suivent la même règle.
+
+Le runner OpenRC du Scheduler construit le chemin de vérification
+`/self/cgroup` depuis `paths.proc_mount_point`, au lieu de coder en dur
+`/proc/self/cgroup`. La résolution de la racine et des journaux Cell Lens
+utilise les mêmes fonctions dans le lanceur. Les chemins de bootstrap Python
+(`src`, racine du dépôt et emplacement initial des cinq INI) restent
+nécessairement déterminés avant le chargement de la configuration ; les chemins
+du système OpenRC et les interfaces noyau restent séparés de la configuration
+applicative.
+
+Le runner de dispatch ProjectV2 lit également les chemins du snapshot, du
+détecteur et du dispatcher depuis `paths.ini` au lieu de conserver les trois
+emplacements dans son code.
+
+Les tests couvrent maintenant une racine de dépôt temporaire distincte du
+checkout afin de vérifier que les chemins relatifs ne retombent pas sur le
+répertoire courant. Cette tranche reste à valider localement après récupération
+du commit par l'opérateur.
+
+
+Le synchroniseur historique 0167 ancre maintenant également son argument
+`--artifact-dir` relatif à `paths.repository_root`. Le test d'intégration
+lance volontairement le synchroniseur depuis le checkout avec un nom de
+répertoire relatif qui n'existe que sous la racine configurée ; il vérifie ainsi
+que le résultat ne dépend plus du répertoire courant.
+
+
+Le chargeur commun des cinq INI ancre maintenant tout `config_root` relatif
+à la racine du dépôt, avant d'ouvrir le moindre fichier. Ce choix couvre aussi
+les appels qui fournissent explicitement `--config-root config` depuis un
+autre répertoire ; il évite de reproduire ce bootstrap dans chaque application.
+
+Le fetcher 0168 résout son dataset, son état, son staging, son script 0167 et
+ses fixtures depuis `repository_root`, puis exécute le synchroniseur avec
+cette racine comme répertoire courant. Le synchroniseur 0167 applique la même
+règle à son argument `--artifact-dir` relatif. Le test d'intégration 0167
+lance désormais le programme depuis le checkout avec un répertoire d'artefact
+relatif qui n'existe que sous la racine temporaire configurée.
+
+Les orchestrateurs du cycle Copilot, de publication Issue et de synchronisation
+duale utilisent aussi `repository_root` pour leurs chemins et processus
+enfants. Le rapport du dispatch ProjectV2 est placé sous cette racine et ses
+trois exécutables (snapshot, détection et dispatch) proviennent de
+`paths.ini`. Les tests associés emploient une racine temporaire indépendante
+du checkout pour éviter de valider par accident le seul cas où le répertoire
+courant coïncide avec la racine du dépôt.

@@ -67,3 +67,16 @@ def test_split_application_config_examples_and_requirements_are_removed() -> Non
     assert all(not (config_root / name).exists() for name in obsolete_files)
     assert (root / "requirements.txt").is_file()
     assert not tuple(config_root.glob("requirements*.txt"))
+
+
+
+def test_relative_config_root_is_anchored_to_repository_root(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    configuration = load_application_configuration("config")
+
+    expected = Path(__file__).resolve().parents[2] / "config"
+    assert configuration.config_root == expected

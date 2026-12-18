@@ -24,20 +24,17 @@ def _config_root(tmp_path: Path) -> Path:
     paths = config_root / "paths.ini"
     text = paths.read_text(encoding="utf-8")
     text = text.replace(
+        "repository_root = .",
+        f"repository_root = {tmp_path}",
+        1,
+    )
+    text = text.replace(
         "/home/eric/projet/git/autodoc",
         str(tmp_path),
     )
     text = text.replace(
         "/home/eric/python/bin/python",
         sys.executable,
-    )
-    text = text.replace(
-        ".var/fcron/autodoc-github-artifact-scan.fcrontab",
-        str(tmp_path / "autodoc.fcrontab"),
-    )
-    text = text.replace(
-        ".var/smoke/artifacts/0165",
-        str(tmp_path / "central-output"),
     )
     paths.write_text(text, encoding="utf-8")
     return config_root
@@ -68,7 +65,7 @@ def test_0165_config_check_writes_candidate_without_touching_system_scheduler(tm
     assert report["status"] == "ok"
     assert (
         tmp_path
-        / "central-output"
+        / ".var/smoke/artifacts/0165"
         / "github_project_push_frame_config_check.json"
     ).is_file()
     assert report["fcron"]["started_fcron"] is False
@@ -78,6 +75,10 @@ def test_0165_config_check_writes_candidate_without_touching_system_scheduler(tm
     assert "*/10 * * * *" in table
     assert "tools/run_github_actions_artifact_scan_once_live_0272.py" in table
     assert "--config-root " + str(config_root) in table
+    assert f"cd {tmp_path} &&" in table
+    assert report["config"]["fcron_table_path"] == str(
+        tmp_path / ".var/fcron/autodoc-github-artifact-scan.fcrontab"
+    )
     completed_again = subprocess.run(
         [
             sys.executable,

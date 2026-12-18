@@ -11,6 +11,7 @@ import signal
 import sys
 from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 for path in (str(ROOT / "src"), str(ROOT)):
@@ -69,10 +70,33 @@ def _emit(payload: Mapping[str, object], output_format: str) -> None:
         )
 
 
+def _repository_root(paths: Mapping[str, Any]) -> Path:
+    value = str(paths.get("repository_root", "")).strip()
+    if not value:
+        raise ValueError("paths.ini [paths].repository_root is required")
+    root = Path(value).expanduser()
+    return (root if root.is_absolute() else ROOT / root).resolve()
+
+
+def _resolve_configured_path(value: str, repository_root: Path) -> Path:
+    path = Path(value).expanduser()
+    return path if path.is_absolute() else (repository_root / path).resolve()
+
+
+def _configured_proc_cgroup_path(paths: Mapping[str, Any]) -> Path:
+    value = str(paths.get("proc_mount_point", "")).strip()
+    if not value:
+        raise ValueError("proc_mount_point must be configured in paths.ini")
+    mount_point = Path(value).expanduser()
+    if not mount_point.is_absolute():
+        raise ValueError("proc_mount_point must be absolute")
+    return mount_point / "self" / "cgroup"
+
+
 def _verify_scheduler_cgroup(
     delegated_cgroup_path: str,
     *,
-    proc_cgroup_path: Path = Path("/proc/self/cgroup"),
+    proc_cgroup_path: Path,
 ) -> None:
     """Fail closed unless this Scheduler already occupies its dedicated leaf."""
     parsed_path = PurePosixPath(delegated_cgroup_path)
@@ -116,7 +140,10 @@ async def _run(
     ).strip()
     if not delegated_cgroup_path:
         raise ValueError("scheduler_cgroup_path must be configured in paths.ini")
-    _verify_scheduler_cgroup(delegated_cgroup_path)
+    _verify_scheduler_cgroup(
+        delegated_cgroup_path,
+        proc_cgroup_path=_configured_proc_cgroup_path(application_configuration.paths),
+    )
 
     # PostgreSQL is a required autonomous service component. OpenRC checks the
     # external service; this Python boundary validates the protected runtime
@@ -157,24 +184,15 @@ async def _run(
     cell_lens_settings = observability.get("cell_lens", {}) if isinstance(observability, Mapping) else {}
     cell_lens_enabled = str(cell_lens_settings.get("enabled", True)).strip().casefold() not in {"0", "false", "no", "off"}
     if cell_lens_enabled:
-        repository_root_value = str(application_configuration.paths.get("repository_root", "."))
-        repository_root = Path(repository_root_value)
-        if not repository_root.is_absolute():
-            repository_root = ROOT / repository_root
+        repository_root = _repository_root(application_configuration.paths)
         journal_value = str(application_configuration.paths.get("cell_lens_journal", "")).strip()
         transport_value = str(application_configuration.paths.get("cell_lens_transport_journal", "")).strip()
         if not journal_value or not transport_value:
             raise ValueError(
                 "cell_lens_journal and cell_lens_transport_journal must both be configured in paths.ini"
             )
-        configured_journal = Path(journal_value)
-        journal_path = configured_journal if configured_journal.is_absolute() else repository_root / configured_journal
-        configured_transport = Path(transport_value)
-        transport_path = (
-            configured_transport
-            if configured_transport.is_absolute()
-            else repository_root / configured_transport
-        )
+        journal_path = _resolve_configured_path(journal_value, repository_root)
+        transport_path = _resolve_configured_path(transport_value, repository_root)
         try:
             cell_lens = AutonomousSchedulerCellLens0289(
                 scheduler,
@@ -224,12 +242,11 @@ def main() -> int:
         # All five global ConfigObj files are loaded once at the Python entry point.
         application_configuration = load_application_configuration()
         settings = application_configuration.manual_runtime_settings
-        repository_root = Path(str(application_configuration.paths.get("repository_root", ".")))
-        if not repository_root.is_absolute():
-            repository_root = ROOT / repository_root
-        configured_log = Path(str(application_configuration.paths["log_file"]))
-        log_path = configured_log if configured_log.is_absolute() else repository_root / configured_log
-        log_path = log_path.expanduser()
+        repository_root = _repository_root(application_configuration.paths)
+        log_path = _resolve_configured_path(
+            str(application_configuration.paths["log_file"]),
+            repository_root,
+        )
         try:
             log_path.parent.mkdir(parents=True, exist_ok=True)
             logging.basicConfig(

@@ -23,8 +23,9 @@ def _config_root(tmp_path: Path) -> Path:
     paths = config_root / "paths.ini"
     text = paths.read_text(encoding="utf-8")
     text = text.replace(
-        "output_dir = .var/github/project_v2/snapshots",
-        "output_dir = " + str(tmp_path / "snapshots"),
+        "repository_root = .",
+        f"repository_root = {tmp_path}",
+        1,
     )
     paths.write_text(text, encoding="utf-8")
     return config_root
@@ -111,6 +112,9 @@ def test_0272_r3_cli_fixture_writes_immutable_snapshot(tmp_path: Path) -> None:
     assert payload["external_call_performed"] is False
     snapshot_path = Path(payload["snapshot_path"])
     assert snapshot_path.exists()
+    assert snapshot_path.is_relative_to(
+        tmp_path / ".var/github/project_v2/snapshots"
+    )
     snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
     assert snapshot["project"]["id"] == "PVT_kwHOA3ouXM4Ba3Ar"
     assert "GITHUB_TOKEN" not in snapshot_path.read_text(encoding="utf-8")
