@@ -89,6 +89,7 @@ def build_autonomous_scheduler(
         dispatcher=dispatcher,
         event_bus=event_bus,
         registry=registry,
+        context_interval=application_configuration.scheduler.poll_interval_seconds,
         telemetry=SchedulerTelemetry(),
     )
     scheduler.bind_route_request_handler(
