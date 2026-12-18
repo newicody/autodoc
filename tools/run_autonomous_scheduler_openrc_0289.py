@@ -24,12 +24,13 @@ for path in (str(ROOT / "src"), str(ROOT)):
 from context.autonomous_scheduler_cell_lens_0289 import (
     AutonomousSchedulerCellLens0289,
 )
-from context.configured_laboratory_component_0289 import DEFAULT_COMPONENTS_CONFIG
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
 )
+from context.configured_laboratory_component_0289 import DEFAULT_COMPONENTS_CONFIG
 from context.love_manual_runtime_configuration_0287 import (
+    ManualInstalledRuntimeSettings,
     load_manual_installed_runtime_settings,
 )
 from context.love_postgresql_authority_binding_0287 import (
@@ -109,7 +110,7 @@ def _verify_scheduler_cgroup(
 
 async def _run(
     args: argparse.Namespace,
-    settings: object,
+    settings: ManualInstalledRuntimeSettings,
     laboratory_configuration: Mapping[str, object],
     laboratory_config_digest: str,
 ) -> int:
