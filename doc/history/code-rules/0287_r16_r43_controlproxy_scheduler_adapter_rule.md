@@ -88,7 +88,7 @@ suivantes sous le verrou de génération existant :
 - une identité encore présente est conservée ;
 - une erreur ou une preuve procfs indisponible est « non vérifiée » et conserve
   la référence ;
-- une ancienne référence sans identité de processus reste non vérifiée et
+- une référence historique sans identité de processus reste non vérifiée et
   n'est jamais purgée sur la seule base d'un redémarrage Scheduler.
 
 Quand le ring d'une génération commise a disparu de `/dev/shm`, le rejeu exact
