@@ -23,3 +23,13 @@ def test_scheduler_ini_uses_exponential_retry_and_capacity_only_mode() -> None:
     assert "max_delay_seconds = 300" in config
     assert "mode = capacity-only" in config
     assert "require_inventory = true" in config
+
+
+
+def test_openrc_launcher_loads_and_passes_scheduler_settings() -> None:
+    source = (
+        ROOT / "tools/run_github_research_love_openrc_scheduler_0287.py"
+    ).read_text(encoding="utf-8")
+    assert "load_scheduler_runtime_settings(scheduler_config_path)" in source
+    assert '"scheduler_settings": scheduler_settings' in source
+    assert 'if "scheduler_settings" not in supported:' in source
