@@ -15,6 +15,7 @@ from typing import Self
 
 from contracts.data_handle import DataHandle
 from runtime.memfd_data_block import MemfdDataBlock
+from runtime.route_generation_lifecycle import validate_route_generation_consumer_id
 from runtime.route_generation_process_identity import (
     RouteGenerationProcessIdentityError,
     capture_route_generation_consumer_process_identity,
@@ -63,6 +64,7 @@ class RouteGenerationMemfdConsumer:
         if len(handle_ids) != len(set(handle_ids)):
             raise RouteGenerationMemfdConsumerError("memfd handle ids must be unique within one consumer lease")
 
+        validate_route_generation_consumer_id(consumer_id)
         try:
             process_identity = capture_route_generation_consumer_process_identity(
                 consumer_id
