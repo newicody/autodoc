@@ -202,11 +202,11 @@ def main() -> int:
     try:
         # The application main owns configuration loading. OpenRC only starts
         # this Python process and supervises its lifetime.
+        from configobj import ConfigObj
+
         from context.scheduler_runtime_configuration_0287 import (
             load_scheduler_runtime_settings,
         )
-
-        from configobj import ConfigObj
 
         components_bytes = DEFAULT_COMPONENTS_CONFIG.read_bytes()
         components_configuration = ConfigObj(
@@ -218,7 +218,7 @@ def main() -> int:
         )
         laboratories = components_configuration.get("laboratories")
         if not isinstance(laboratories, Mapping):
-            raise ValueError("components.ini requires [laboratories]")
+            raise TypeError("components.ini [laboratories] must be a mapping")
         scheduler_settings = load_scheduler_runtime_settings(DEFAULT_SCHEDULER_CONFIG)
         return asyncio.run(_run(
             args,
