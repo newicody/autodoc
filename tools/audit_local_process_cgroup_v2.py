@@ -3,11 +3,18 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+_SRC_ROOT = _REPOSITORY_ROOT / "src"
+if str(_SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SRC_ROOT))
+
+from context.application_configuration_0293 import load_application_configuration
+
 REQUIRED_CONTROLLERS = ("cpu", "io", "memory", "pids")
-DEFAULT_DELEGATED_CGROUP_PATH = "/missipy.autodoc"
 SCHEDULER_CGROUP_NAME = "scheduler"
 LOCAL_PROCESS_CGROUP_NAME = "local-process"
 CONTROL_FILES = ("cpu.max", "memory.max", "io.max", "pids.max")
@@ -128,9 +135,9 @@ def _has_finite_limit(name: str, value: str) -> bool:
 
 def audit_cgroup_v2(
     *,
-    proc_root: Path = Path("/proc"),
+    proc_root: Path,
     process_id: int | None = None,
-    delegated_cgroup_path: str = DEFAULT_DELEGATED_CGROUP_PATH,
+    delegated_cgroup_path: str,
 ) -> dict[str, Any]:
     """Inspect the OpenRC-independent MissiPy cgroup tree without writing.
 
@@ -427,22 +434,44 @@ def main() -> int:
         type=int,
         help="PID du Scheduler à auditer (par défaut : processus courant).",
     )
+    parser.add_argument("--config-root", type=Path, default=None)
+    parser.add_argument("--proc-root", type=Path, default=None)
     parser.add_argument(
         "--cgroup-path",
-        default=os.environ.get(
-            "AUTODOC_CGROUP_PATH", DEFAULT_DELEGATED_CGROUP_PATH
-        ),
+        default=None,
         help=(
             "Chemin cgroup v2 du parent MissiPy, relatif à la hiérarchie "
             "unifiée et commençant par /."
         ),
     )
     arguments = parser.parse_args()
+    application_configuration = (
+        load_application_configuration(arguments.config_root)
+        if arguments.config_root is not None
+        else load_application_configuration()
+    )
+    paths = application_configuration.paths
+    repository_root_value = str(paths.get("repository_root", "")).strip()
+    proc_root_value = str(paths.get("proc_mount_point", "")).strip()
+    cgroup_path = str(paths.get("scheduler_cgroup_path", "")).strip()
+    if not repository_root_value or not proc_root_value or not cgroup_path:
+        raise ValueError(
+            "paths.ini requires repository_root, proc_mount_point and "
+            "scheduler_cgroup_path"
+        )
+    repository_root = Path(repository_root_value).expanduser()
+    if not repository_root.is_absolute():
+        repository_root = _REPOSITORY_ROOT / repository_root
+    proc_root = arguments.proc_root or Path(proc_root_value)
+    proc_root = proc_root.expanduser()
+    if not proc_root.is_absolute():
+        proc_root = repository_root / proc_root
     print(
         json.dumps(
             audit_cgroup_v2(
+                proc_root=proc_root,
                 process_id=arguments.pid,
-                delegated_cgroup_path=arguments.cgroup_path,
+                delegated_cgroup_path=arguments.cgroup_path or cgroup_path,
             ),
             ensure_ascii=False,
             indent=2,

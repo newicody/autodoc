@@ -97,6 +97,7 @@ def _fake_cgroup_tree(
 
 
 def _audit(proc_root: Path, **kwargs: Any) -> dict[str, Any]:
+    kwargs.setdefault("delegated_cgroup_path", "/missipy.autodoc")
     return audit_cgroup_v2(
         proc_root=proc_root,
         process_id=1234,
@@ -348,3 +349,18 @@ def test_cgroup_audit_requires_read_access_to_all_process_lists(
 
     assert report["ready_for_component_child"] is False
     assert blocker in report["blockers"]
+
+
+
+def test_audit_cli_reads_kernel_paths_from_central_configuration() -> None:
+    root = Path(__file__).resolve().parents[2]
+    source = (root / "tools/audit_local_process_cgroup_v2.py").read_text(
+        encoding="utf-8"
+    )
+    paths = (root / "config/paths.ini").read_text(encoding="utf-8")
+    assert "load_application_configuration" in source
+    assert "scheduler_cgroup_path" in source
+    assert "proc_mount_point" in source
+    assert 'os.environ.get("AUTODOC_CGROUP_PATH"' not in source
+    assert "scheduler_cgroup_path = /missipy.autodoc" in paths
+    assert "proc_mount_point = /proc" in paths
