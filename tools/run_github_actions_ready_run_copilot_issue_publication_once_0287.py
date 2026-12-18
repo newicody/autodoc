@@ -23,6 +23,7 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
+from context.application_configuration_0293 import load_application_configuration
 from context.github_actions_ready_run_copilot_issue_publication_once_0287 import (
     RESULT_SCHEMA,
     STATE_SCHEMA,
@@ -48,14 +49,15 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
             "present in the durable local GitHub artifact dataset."
         )
     )
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--scan-report", type=Path, required=True)
-    parser.add_argument("--dataset-root", type=Path, default=_DEFAULT_DATASET_ROOT)
-    parser.add_argument("--state-path", type=Path, default=_DEFAULT_STATE_PATH)
-    parser.add_argument("--work-root", type=Path, default=_DEFAULT_WORK_ROOT)
-    parser.add_argument("--preview-builder", type=Path, default=_DEFAULT_BUILDER)
-    parser.add_argument("--publisher-tool", type=Path, default=_DEFAULT_PUBLISHER)
+    parser.add_argument("--dataset-root", type=Path, default=None)
+    parser.add_argument("--state-path", type=Path, default=None)
+    parser.add_argument("--work-root", type=Path, default=None)
+    parser.add_argument("--preview-builder", type=Path, default=None)
+    parser.add_argument("--publisher-tool", type=Path, default=None)
     parser.add_argument("--run-id", action="append", default=[])
-    parser.add_argument("--max-runs", type=int, default=10)
+    parser.add_argument("--max-runs", type=int, default=0)
     parser.add_argument("--include-completed", action="store_true")
     parser.add_argument("--policy-decision-id", required=True)
     parser.add_argument("--operator-decision", choices=("approve",), required=True)
@@ -67,6 +69,12 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root
+        else load_application_configuration()
+    )
+    _apply_configuration_defaults(args, application_configuration)
     issues: list[str] = []
     if not args.policy_decision_id.startswith("policy:"):
         issues.append("policy-decision-id must start with policy:")
@@ -89,12 +97,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             issues.append(str(exc))
 
     if args.execute:
-        for name in (
-            "AUTODOC_REMOTE_MUTATION_ALLOWED",
-            "AUTODOC_ISSUE_PUBLICATION_ALLOWED",
-        ):
-            if not _enabled(name):
-                issues.append(f"{name} is not enabled")
+        policy = application_configuration.config["github_actions_artifact_copilot_cycle"].get("safety", {})
+        if not _config_bool(policy.get("allow_remote_mutation", False)):
+            issues.append("allow_remote_mutation is disabled in config/config.ini")
+        if not _config_bool(policy.get("allow_issue_publication", False)):
+            issues.append("allow_issue_publication is disabled in config/config.ini")
 
     results: list[dict[str, Any]] = []
     completed = dict(state.get("completed", {})) if state else {}
@@ -343,6 +350,36 @@ def _run_json_command(
     return payload
 
 
+def _apply_configuration_defaults(
+    args: argparse.Namespace,
+    application_configuration: object,
+) -> None:
+    config = getattr(application_configuration, "config", {})
+    paths = getattr(application_configuration, "paths", {})
+    cycle = config.get("github_actions_artifact_copilot_cycle", {}) if isinstance(config, Mapping) else {}
+    limits = cycle.get("limits", {}) if isinstance(cycle, Mapping) else {}
+    configured_paths = paths.get("github_actions_ready_run_copilot_issue_publication", {}) if isinstance(paths, Mapping) else {}
+    dataset_root = Path(str(configured_paths.get("dataset_root", _DEFAULT_DATASET_ROOT)))
+    defaults = {
+        "dataset_root": dataset_root,
+        "state_path": Path(str(configured_paths.get("state_path", dataset_root / "index/copilot_issue_publication_state.json"))),
+        "work_root": Path(str(configured_paths.get("work_root", _DEFAULT_WORK_ROOT))),
+        "preview_builder": Path(str(configured_paths.get("preview_builder", _DEFAULT_BUILDER))),
+        "publisher_tool": Path(str(configured_paths.get("publisher_tool", _DEFAULT_PUBLISHER))),
+        "max_runs": int(limits.get("max_publications", 10)),
+    }
+    for name, value in defaults.items():
+        current = getattr(args, name)
+        if current is None or current == 0:
+            setattr(args, name, value)
+
+
+def _config_bool(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().casefold() in {"1", "true", "yes", "on"}
+
+
 def _read_mapping(path: Path) -> dict[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
@@ -367,10 +404,6 @@ def _absolute(path: Path) -> Path:
 
 def _mapping(value: object) -> Mapping[str, Any]:
     return value if isinstance(value, Mapping) else {}
-
-
-def _enabled(name: str) -> bool:
-    return os.environ.get(name, "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _write_json_atomic(path: Path, payload: Mapping[str, Any]) -> None:
