@@ -26,6 +26,7 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
+from context.application_configuration_0293 import load_application_configuration
 from context.github_artifact_server_fetch_config import (
     load_github_artifact_server_fetch_config,
 )
@@ -64,7 +65,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
             "fake laboratory -> publication preview smoke."
         )
     )
-    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--issue-number", type=int, required=True)
     parser.add_argument(
@@ -95,7 +96,11 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
-    config = load_github_artifact_server_fetch_config(args.config)
+    application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
+    config = load_github_artifact_server_fetch_config(
+        application_configuration.config["github_artifact_server_fetch"],
+        application_configuration.paths["github_artifact_server_fetch"],
+    )
     repository = config.external_repository
     run_id = str(args.run_id)
 
@@ -138,7 +143,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "repository": repository,
         "run_id": run_id,
         "issue_number": args.issue_number,
-        "config_path": str(args.config.resolve()),
+        "config_path": "config/config.ini",
         "dataset_root": str(config.dataset.root.resolve()),
         "run_group_report_path": str(imported.report_path),
         "run_group_report_ref": imported.report_ref,

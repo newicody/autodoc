@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import base64
-import configparser
 import json
 import os
 import sys
@@ -20,6 +19,7 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
+from context.application_configuration_0293 import load_application_configuration
 from context.github_project_push_frame_config import load_github_artifact_scan_config
 from context.github_project_system_deployment_readiness_0272 import (
     PROJECT_QUERY,
@@ -34,13 +34,12 @@ from context.github_project_v2_query_only_snapshot_0272 import (
     validate_query_only_document,
 )
 
-_DEFAULT_CONFIG = Path("config/github_project_v2_query_only.example.ini")
 _DEFAULT_OUTPUT = Path(".var/reports/github_project_system_deployment_readiness_0272.json")
 
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=_DEFAULT_CONFIG)
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--policy-decision-id", default="")
     parser.add_argument("--fixture-json", type=Path, default=None)
@@ -56,11 +55,12 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
-    config = _load_config(args.config)
+    application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
+    config = _load_config(application_configuration)
     if args.check_actions_bridge and not config.require_actions_deployment:
         config = replace(config, require_actions_deployment=True)
     local_paths = {
-        "config": args.config,
+        "config": Path("config/config.ini"),
         "workflow_template": _repo_path(config.workflow_template_path),
         "builder_template": _repo_path(config.builder_template_path),
         "snapshot_tool": _repo_path(config.snapshot_tool_path),
@@ -139,39 +139,46 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0 if result.valid else 2
 
 
-def _load_config(path: Path) -> GitHubProjectSystemReadinessConfig:
-    base = load_github_artifact_scan_config(path)
-    parser = configparser.ConfigParser(interpolation=None)
-    if not parser.read(path, encoding="utf-8"):
-        raise ValueError(f"config not found: {path}")
-    project = parser["project"]
-    snapshot = parser["project_snapshot"]
-    safety = parser["safety"]
-    readiness = parser["deployment_readiness"]
+def _load_config(application_configuration: object) -> GitHubProjectSystemReadinessConfig:
+    configuration = getattr(application_configuration, "config", {})
+    paths = getattr(application_configuration, "paths", {})
+    root = configuration["github_project_v2_query_only"]
+    path_section = paths["github_project_v2_query_only"]
+    base = load_github_artifact_scan_config(root, path_section)
+    project = root.get("project", {})
+    snapshot = root.get("project_snapshot", {})
+    safety = root.get("safety", {})
+    deployment = root.get("deployment_readiness", {})
     return GitHubProjectSystemReadinessConfig(
-        config_path=str(path),
+        config_path=str(base.config_path),
         token_env=base.token_env,
         api_url=base.api_url.rstrip("/"),
-        graphql_url=snapshot.get("graphql_url", base.api_url.rstrip("/") + "/graphql"),
+        graphql_url=str(snapshot.get("graphql_url", base.api_url.rstrip("/") + "/graphql")),
         project_owner=base.project_owner,
         project_number=base.project_number,
-        project_id=project.get("id", "").strip(),
+        project_id=str(project.get("id", "")).strip(),
         project_url=base.project_url,
-        workflow_repository=readiness.get("workflow_repository", base.external_repository).strip(),
-        workflow_name=readiness.get("workflow_name", base.workflow_name).strip(),
-        workflow_path=readiness.get("workflow_path", ".github/workflows/autodoc-ticket-artifact.yml").strip(),
-        workflow_template_path=readiness.get("workflow_template_path", "templates/github/autodoc-ticket-artifact.yml").strip(),
-        builder_path=readiness.get("builder_path", "scripts/build_autodoc_ticket_artifact.py").strip(),
-        builder_template_path=readiness.get("builder_template_path", "templates/github/scripts/build_autodoc_ticket_artifact.py").strip(),
-        snapshot_tool_path=readiness.get("snapshot_tool_path", "tools/run_github_project_v2_query_only_snapshot_0272.py").strip(),
-        change_detection_tool_path=readiness.get("change_detection_tool_path", "tools/detect_github_project_v2_snapshot_changes_0272.py").strip(),
-        snapshot_dir=snapshot.get("output_dir", ".var/github/project_v2/snapshots").strip(),
-        report_dir=readiness.get("report_dir", ".var/reports").strip(),
-        require_actions_deployment=readiness.getboolean("require_actions_deployment", fallback=True),
-        query_only=safety.getboolean("query_only", fallback=True),
-        graphql_mutation_allowed=safety.getboolean("graphql_mutation_allowed", fallback=False),
-        remote_mutation_allowed=safety.getboolean("allow_remote_mutation", fallback=False),
+        workflow_repository=str(deployment.get("workflow_repository", base.external_repository)).strip(),
+        workflow_name=str(deployment.get("workflow_name", base.workflow_name)).strip(),
+        workflow_path=str(path_section.get("workflow_path", ".github/workflows/autodoc-ticket-artifact.yml")).strip(),
+        workflow_template_path=str(path_section.get("workflow_template_path", "templates/github/autodoc-ticket-artifact.yml")).strip(),
+        builder_path=str(path_section.get("builder_path", "scripts/build_autodoc_ticket_artifact.py")).strip(),
+        builder_template_path=str(path_section.get("builder_template_path", "templates/github/scripts/build_autodoc_ticket_artifact.py")).strip(),
+        snapshot_tool_path=str(path_section.get("snapshot_tool_path", "tools/run_github_project_v2_query_only_snapshot_0272.py")).strip(),
+        change_detection_tool_path=str(path_section.get("change_detection_tool_path", "tools/detect_github_project_v2_snapshot_changes_0272.py")).strip(),
+        snapshot_dir=str(path_section.get("output_dir", ".var/github/project_v2/snapshots")).strip(),
+        report_dir=str(path_section.get("report_dir", ".var/reports")).strip(),
+        require_actions_deployment=_bool_value(deployment.get("require_actions_deployment", False)),
+        query_only=_bool_value(safety.get("query_only", True)),
+        graphql_mutation_allowed=_bool_value(safety.get("graphql_mutation_allowed", False)),
+        remote_mutation_allowed=_bool_value(safety.get("allow_remote_mutation", False)),
     )
+
+
+def _bool_value(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().casefold() in {"1", "true", "yes", "on"}
 
 
 def _query_project(config: GitHubProjectSystemReadinessConfig, token: str) -> Mapping[str, Any]:
