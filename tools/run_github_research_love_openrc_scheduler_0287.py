@@ -29,9 +29,7 @@ from context.github_research_love_openrc_scheduler_service_0287 import (
     GitHubResearchLoveOpenRcServiceBundle,
 )
 
-DEFAULT_RUNTIME_CONFIG = ROOT / ".var/config/love_installed_runtime.ini"
 FACTORY_ENV = "AUTODOC_GITHUB_RESEARCH_OPENRC_SERVICE_FACTORY"
-CONFIG_ENV = "AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG"
 
 
 class OpenRcSchedulerServiceCliError(RuntimeError):
@@ -40,11 +38,7 @@ class OpenRcSchedulerServiceCliError(RuntimeError):
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--factory", default=os.environ.get(FACTORY_ENV, ""))
-    parser.add_argument(
-        "--config",
-        default=os.environ.get(CONFIG_ENV, str(DEFAULT_RUNTIME_CONFIG)),
-    )
+    parser.add_argument("--factory", default="")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--format", choices=("json", "summary"), default="summary")
     return parser.parse_args()
@@ -99,15 +93,13 @@ def _build_bundle(
     args: argparse.Namespace,
     application_configuration: ApplicationConfiguration,
 ) -> GitHubResearchLoveOpenRcServiceBundle:
-    reference = str(args.factory).strip()
+    config = application_configuration.config
+    service = config.get("github_research_love_service", {})
+    factories = service.get("factories", {}) if isinstance(service, Mapping) else {}
+    reference = str(args.factory or factories.get("service", "")).strip()
     if not reference:
         raise OpenRcSchedulerServiceCliError(
             f"fabrique absente: définir {FACTORY_ENV} ou --factory"
-        )
-    config_path = Path(args.config).expanduser().resolve()
-    if not config_path.is_file():
-        raise OpenRcSchedulerServiceCliError(
-            f"configuration runtime introuvable: {config_path}"
         )
     factory = _load_factory(reference)
     # Build Scheduler B first. The Love foundation may register its owned
@@ -117,7 +109,7 @@ def _build_bundle(
     )
     available = {
         "scheduler": scheduler,
-        "config_path": config_path,
+        "application_configuration": application_configuration,
         "environment": os.environ,
         "scheduler_settings": application_configuration.scheduler,
         "application_configuration": application_configuration,
@@ -192,7 +184,7 @@ async def _run(
 def main() -> int:
     args = parse_args()
     try:
-        # The application main owns configuration loading. OpenRC only starts
+        # The application main owns all ConfigObj loading. OpenRC only starts
         # this Python process and supervises its lifetime.
         from context.application_configuration_0293 import (
             load_application_configuration,

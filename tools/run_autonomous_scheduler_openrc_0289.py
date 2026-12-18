@@ -29,10 +29,7 @@ from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
 )
-from context.love_manual_runtime_configuration_0287 import (
-    ManualInstalledRuntimeSettings,
-    load_manual_installed_runtime_settings,
-)
+from context.love_manual_runtime_configuration_0287 import ManualInstalledRuntimeSettings
 from context.love_postgresql_authority_binding_0287 import (
     open_love_postgresql_authority,
 )
@@ -123,28 +120,19 @@ async def _run(
     postgresql_component = LovePostgreSqlAuthorityComponent(
         lambda: open_love_postgresql_authority(settings)
     )
-    repository = (
-        os.environ.get("AUTODOC_EXCHANGE_GIT_REPOSITORY", "").strip()
-        or "newicody/projects"
-    )
-    branch = os.environ.get("AUTODOC_EXCHANGE_GIT_BRANCH", "").strip() or "master"
-    scan_interval = float(
-        os.environ.get("AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS", "30")
-    )
-    project_v2_id = os.environ.get("AUTODOC_EXCHANGE_PROJECT_V2_ID", "").strip() or None
-    status_field_id = (
-        os.environ.get("AUTODOC_EXCHANGE_PROJECT_V2_STATUS_FIELD_ID", "").strip()
-        or None
-    )
+    exchange = application_configuration.config.get("git_exchange", {})
+    exchange_scan = exchange.get("scan", {}) if isinstance(exchange, Mapping) else {}
+    repository = str(exchange_scan.get("repository", "newicody/projects")).strip()
+    branch = str(exchange_scan.get("branch", "master")).strip()
+    scan_interval = float(exchange_scan.get("interval_seconds", 30))
+    project_v2_id = str(exchange_scan.get("project_v2_id", "")).strip() or None
+    status_field_id = str(exchange_scan.get("status_field_id", "")).strip() or None
     local_process_cgroup_path = (
         f"{delegated_cgroup_path}/local-process"
         if delegated_cgroup_path
         else None
     )
-    cgroup_mount_point = (
-        os.environ.get("AUTODOC_CGROUP_MOUNT_POINT", "").strip()
-        or str(application_configuration.paths["cgroup_mount_point"])
-    )
+    cgroup_mount_point = str(application_configuration.paths["cgroup_mount_point"])
     scheduler = build_autonomous_scheduler(
         postgresql_component=postgresql_component,
         application_configuration=application_configuration,
@@ -161,26 +149,26 @@ async def _run(
     _install_signal_handlers(stop_event)
 
     cell_lens = None
-    cell_lens_enabled = os.environ.get(
-        "AUTODOC_CELL_LENS_ENABLED", "true"
-    ).strip().lower()
-    if cell_lens_enabled not in {"0", "false", "no", "off"}:
-        root_value = os.environ.get("AUTODOC_ROOT", str(ROOT)).strip()
-        journal_value = os.environ.get("AUTODOC_CELL_LENS_JOURNAL_PATH", "").strip()
-        transport_value = os.environ.get(
-            "AUTODOC_CELL_LENS_TRANSPORT_JOURNAL_PATH", ""
-        ).strip()
-        configured_journal = Path(str(application_configuration.paths["cell_lens_journal"]))
-        journal_path = (
-            Path(journal_value)
-            if journal_value
-            else Path(root_value) / configured_journal
-        )
+    observability = application_configuration.config.get("observability", {})
+    cell_lens_settings = observability.get("cell_lens", {}) if isinstance(observability, Mapping) else {}
+    cell_lens_enabled = str(cell_lens_settings.get("enabled", True)).strip().casefold() not in {"0", "false", "no", "off"}
+    if cell_lens_enabled:
+        repository_root_value = str(application_configuration.paths.get("repository_root", "."))
+        repository_root = Path(repository_root_value)
+        if not repository_root.is_absolute():
+            repository_root = ROOT / repository_root
+        journal_value = str(application_configuration.paths["cell_lens_journal"]).strip()
+        transport_value = str(application_configuration.paths.get("cell_lens_transport_journal", "")).strip()
+        configured_journal = Path(journal_value)
+        journal_path = configured_journal if configured_journal.is_absolute() else repository_root / configured_journal
+        transport_path = Path(transport_value) if transport_value else None
+        if transport_path is not None and not transport_path.is_absolute():
+            transport_path = repository_root / transport_path
         try:
             cell_lens = AutonomousSchedulerCellLens0289(
                 scheduler,
                 journal_path,
-                transport_journal_path=Path(transport_value) if transport_value else None,
+                transport_journal_path=transport_path,
             )
             await cell_lens.start()
             if cell_lens.errors:
@@ -222,14 +210,15 @@ async def _run(
 def main() -> int:
     args = parse_args()
     try:
-        # All four global INI files are loaded here. The private
-        # love_installed_runtime.ini remains separate and unchanged.
+        # All five global ConfigObj files are loaded once at the Python entry point.
         application_configuration = load_application_configuration()
-        settings = load_manual_installed_runtime_settings()
-        root_value = os.environ.get("AUTODOC_ROOT", str(ROOT)).strip()
+        settings = application_configuration.manual_runtime_settings
+        repository_root = Path(str(application_configuration.paths.get("repository_root", ".")))
+        if not repository_root.is_absolute():
+            repository_root = ROOT / repository_root
         configured_log = Path(str(application_configuration.paths["log_file"]))
-        default_log = Path(root_value) / configured_log
-        log_path = Path(os.environ.get("AUTODOC_LOG_PATH", str(default_log))).expanduser()
+        log_path = configured_log if configured_log.is_absolute() else repository_root / configured_log
+        log_path = log_path.expanduser()
         try:
             log_path.parent.mkdir(parents=True, exist_ok=True)
             logging.basicConfig(

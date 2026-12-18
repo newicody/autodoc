@@ -12,6 +12,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
+from context.application_configuration_0293 import load_application_configuration
 from context.love_manual_runtime_configuration_0287 import (
     ManualRuntimeConfigurationError,
     load_manual_installed_runtime_settings,
@@ -28,7 +29,7 @@ def _parser() -> argparse.ArgumentParser:
             "configuration without SQL/Qdrant writes or model inference."
         )
     )
-    parser.add_argument("--config", help="manual runtime INI path")
+    parser.add_argument("--config-root", type=Path, default=None, help="directory containing the five central INI files")
     parser.add_argument(
         "--skip-openvino-compile",
         action="store_true",
@@ -45,7 +46,8 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
-        settings = load_manual_installed_runtime_settings(args.config)
+        application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
+        settings = application_configuration.manual_runtime_settings
         report = inspect_manual_runtime_readiness(
             settings,
             compile_openvino_model=not args.skip_openvino_compile,
