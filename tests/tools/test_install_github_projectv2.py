@@ -22,9 +22,12 @@ def test_reconciler_preview_never_enables_remote_mutations(monkeypatch, tmp_path
     )
 
     assert captured["env"]["CUSTOM_PROJECT_TOKEN"] == "secret-value"
-    assert captured["env"]["AUTODOC_REMOTE_MUTATION_ALLOWED"] == "false"
-    assert captured["env"]["AUTODOC_PROJECT_CONFIGURATION_ALLOWED"] == "false"
+    assert "AUTODOC_REMOTE_MUTATION_ALLOWED" not in captured["env"]
+    assert "AUTODOC_PROJECT_CONFIGURATION_ALLOWED" not in captured["env"]
     assert "--execute" not in captured["arguments"]
+    assert "--allow-remote-mutation" not in captured["arguments"]
+    assert "--allow-project-configuration" not in captured["arguments"]
+    assert captured["arguments"][captured["arguments"].index("--token-env") + 1] == "CUSTOM_PROJECT_TOKEN"
 
 
 def test_reconciler_apply_requires_digest_and_enables_only_project_configuration(monkeypatch, tmp_path):
@@ -43,7 +46,9 @@ def test_reconciler_apply_requires_digest_and_enables_only_project_configuration
         digest="confirmed-digest",
     )
 
-    assert captured["env"]["AUTODOC_REMOTE_MUTATION_ALLOWED"] == "true"
-    assert captured["env"]["AUTODOC_PROJECT_CONFIGURATION_ALLOWED"] == "true"
+    assert "AUTODOC_REMOTE_MUTATION_ALLOWED" not in captured["env"]
+    assert "AUTODOC_PROJECT_CONFIGURATION_ALLOWED" not in captured["env"]
     assert "--execute" in captured["arguments"]
+    assert "--allow-remote-mutation" in captured["arguments"]
+    assert "--allow-project-configuration" in captured["arguments"]
     assert captured["arguments"][-1] == "confirmed-digest"

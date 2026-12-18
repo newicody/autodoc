@@ -101,7 +101,11 @@ class GhCliTransport:
         )
 
     def _run(self, arguments: Sequence[str], payload: Mapping[str, Any] | None) -> Any:
-        env = dict(os.environ)
+        env = {
+            name: os.environ[name]
+            for name in ("PATH", "HOME", "XDG_CONFIG_HOME", "GH_HOST")
+            if name in os.environ
+        }
         env["GH_TOKEN"] = self._token
         completed = subprocess.run(
             [self._command, *arguments, *( ["--input", "-"] if payload is not None else [] )],
@@ -398,14 +402,13 @@ def execute_projectv2_configuration(
     )
 
 
-def _enabled(name: str) -> bool:
-    return os.environ.get(name, "").strip().lower() in {"1", "true", "yes", "on"}
-
-
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", type=Path, default=Path("projectv2_views.json"))
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--allow-remote-mutation", action="store_true")
+    parser.add_argument("--allow-project-configuration", action="store_true")
+    parser.add_argument("--token-env", default="AUTODOC_PROJECT_TOKEN")
     parser.add_argument("--confirm-plan-digest", default="")
     parser.add_argument("--gh-command", default="gh")
     parser.add_argument("--format", choices=("summary", "json"), default="summary")
@@ -428,15 +431,20 @@ def _summary(plan: ProjectConfigurationPlan) -> str:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(tuple(sys.argv[1:] if argv is None else argv))
+    if (
+        (args.allow_remote_mutation or args.allow_project_configuration)
+        and not args.execute
+    ):
+        raise SystemExit("mutation authorization flags require --execute")
     command = ProjectConfigurationCommand(
         configuration_path=args.config,
         execute=args.execute,
-        remote_mutation_allowed=_enabled("AUTODOC_REMOTE_MUTATION_ALLOWED"),
-        project_configuration_allowed=_enabled("AUTODOC_PROJECT_CONFIGURATION_ALLOWED"),
+        remote_mutation_allowed=args.allow_remote_mutation,
+        project_configuration_allowed=args.allow_project_configuration,
         confirm_plan_digest=args.confirm_plan_digest,
     )
     transport = GhCliTransport(
-        token=os.environ.get("AUTODOC_PROJECT_TOKEN", ""),
+        token=os.environ.get(args.token_env, ""),
         command=args.gh_command,
     )
     plan = execute_projectv2_configuration(command, transport=transport)

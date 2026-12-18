@@ -32,10 +32,12 @@ def _run_reconciler(
     gh_command: str = "gh",
     token_env: str = _TOKEN_ENV,
 ) -> subprocess.CompletedProcess[str]:
-    env = dict(os.environ)
+    env = {
+        name: os.environ[name]
+        for name in ("PATH", "HOME", "XDG_CONFIG_HOME", "GH_HOST")
+        if name in os.environ
+    }
     env[token_env] = token
-    env["AUTODOC_REMOTE_MUTATION_ALLOWED"] = "true" if execute else "false"
-    env["AUTODOC_PROJECT_CONFIGURATION_ALLOWED"] = "true" if execute else "false"
     arguments = [
         sys.executable,
         str(_RECONCILER),
@@ -45,9 +47,19 @@ def _run_reconciler(
         "json",
         "--gh-command",
         gh_command,
+        "--token-env",
+        token_env,
     ]
     if execute:
-        arguments.extend(["--execute", "--confirm-plan-digest", digest])
+        arguments.extend(
+            [
+                "--execute",
+                "--allow-remote-mutation",
+                "--allow-project-configuration",
+                "--confirm-plan-digest",
+                digest,
+            ]
+        )
     return subprocess.run(
         arguments,
         text=True,
