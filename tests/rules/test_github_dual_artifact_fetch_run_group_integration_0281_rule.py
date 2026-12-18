@@ -44,3 +44,15 @@ def test_phase_declares_no_projects_repository_change() -> None:
     assert "projects_repository_change_required: false" in combined
     assert "newicody/projects: no modification required" in combined
     assert "--sync-tool tools/run_github_dual_artifact_server_sync_once_0281.py" in combined
+
+
+
+def test_dual_artifact_sync_paths_are_required_from_paths_ini() -> None:
+    source = (ROOT / "tools/run_github_dual_artifact_server_sync_once_0281.py").read_text(
+        encoding="utf-8"
+    )
+    paths = (ROOT / "config/paths.ini").read_text(encoding="utf-8")
+    assert "_DEFAULT_BASE_SYNC_TOOL" not in source
+    assert "dual_sync_report_root" in source
+    assert 'path_section.get("sync_tool")' in source
+    assert "dual_sync_report_root = .var/server_datasets/github_artifacts/index/github_dual_artifact_run_groups" in paths

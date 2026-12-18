@@ -36,7 +36,6 @@ from context.github_dual_artifact_run_assembly_0281 import (
 
 _SCHEMA = "missipy.github.dual_artifact_server_sync_once.v1"
 _RUN_GROUP_SCHEMA = "missipy.github.dual_artifact_fetch_run_group.v1"
-_DEFAULT_BASE_SYNC_TOOL = Path("tools/run_github_artifact_server_sync_once.py")
 _REPOSITORY = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _EXPECTED_ARTIFACT_BY_FILENAME = {
     "authoritative_request.json": "autodoc-authoritative-request",
@@ -68,7 +67,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument(
         "--base-sync-tool",
         type=Path,
-        default=_DEFAULT_BASE_SYNC_TOOL,
+        default=None,
     )
     parser.add_argument("--report-root", type=Path, default=None)
     parser.add_argument("--no-run-report-write", action="store_true")
@@ -154,21 +153,53 @@ def _load_settings(
     paths = getattr(application_configuration, "paths", {})
     source = configuration["github_artifact_server_fetch"]["artifact_source"]
     path_section = paths["github_artifact_server_fetch"]
+    repository_root_value = str(paths.get("repository_root", "")).strip()
+    if not repository_root_value:
+        raise ValueError("paths.ini [paths].repository_root is required")
+    repository_root = Path(repository_root_value).expanduser()
+    if not repository_root.is_absolute():
+        repository_root = _REPO_ROOT / repository_root
+
     repositories = _list_value(source.get("repositories", ""))
     repository = str(args.repository).strip() or (
         repositories[0] if repositories else ""
     )
-    dataset_root = Path(str(path_section.get("dataset_root", ".var/server_datasets/github_artifacts"))).expanduser()
-    report_root = (
-        args.report_root
-        if args.report_root is not None
-        else dataset_root / "index" / "github_dual_artifact_run_groups"
+
+    def configured_path(value: object, key: str) -> Path:
+        text = str(value or "").strip()
+        if not text:
+            raise ValueError(
+                f"paths.ini [paths.github_artifact_server_fetch].{key} is required"
+            )
+        path = Path(text).expanduser()
+        return path if path.is_absolute() else repository_root / path
+
+    dataset_root = configured_path(
+        path_section.get("dataset_root"), "dataset_root"
     )
+    report_root = (
+        args.report_root.expanduser()
+        if args.report_root is not None
+        else configured_path(
+            path_section.get("dual_sync_report_root"),
+            "dual_sync_report_root",
+        )
+    )
+    base_sync_tool = (
+        args.base_sync_tool.expanduser()
+        if args.base_sync_tool is not None
+        else configured_path(path_section.get("sync_tool"), "sync_tool")
+    )
+    if not report_root.is_absolute():
+        report_root = repository_root / report_root
+    if not base_sync_tool.is_absolute():
+        base_sync_tool = repository_root / base_sync_tool
+
     return IntegrationSettings(
         repository=repository,
         dataset_root=dataset_root,
         report_root=report_root,
-        base_sync_tool=args.base_sync_tool,
+        base_sync_tool=base_sync_tool,
     )
 
 

@@ -4029,3 +4029,12 @@ sets ainsi que son rapport depuis `paths.ini`. Les chemins sont résolus depuis
 `repository_root` ; les arguments CLI restent des substitutions explicites
 pour les tests et les opérations ponctuelles. Le runner 0275 transmet également
 son éventuel `--config-root` à cette étape.
+
+
+### Synchronisation des groupes d'artefacts — 18 décembre 2026
+
+Le synchroniseur dual 0281 ne définit plus d'outil de synchronisation ni de
+répertoire de rapports par défaut dans le code. Il reprend `sync_tool` et
+`dataset_root` dans `paths.ini`, et utilise le chemin explicite
+`dual_sync_report_root` pour les rapports de groupes ; les chemins relatifs
+sont résolus depuis `repository_root`.
