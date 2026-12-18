@@ -42,18 +42,19 @@
 15. Le planificateur d'admission réutilise ce moteur avant de proposer une
     réservation. Le commit transactionnel SQL reste l'autorité effective de
     réservation et de passage à `RUNNING`.
-16. `config/scheduler.ini` est lu via ConfigObj par le `main()` de l'application
-    Python, avant la composition du Scheduler. Le même `main()` charge
-    `config/components.ini` et transmet les sections des neuf laboratoires à
-    `build_autonomous_scheduler()`. Aucun composant ne lit individuellement
-    un fichier INI. Les anciens profils `config/laboratories/*.ini` ont été
-    retirés après migration. `.var/config/love_installed_runtime.ini` reste
-    une configuration privée distincte, inchangée et hors des quatre fichiers
-    globaux. Le chargement de `language_models.ini` et `paths.ini` reste à
-    réaliser. Le script de supervision OpenRC ne lit aucun INI et ne dépend
-    pas de ConfigObj. La fabrique runtime installée doit accepter
-    `scheduler_settings` et réutiliser ces politiques dans le cycle existant.
-    Les secrets restent hors des fichiers globaux.
+16. Les quatre fichiers globaux ConfigObj sont chargés dans le `main()`
+    Python par `load_application_configuration()` : `components.ini`,
+    `scheduler.ini`, `language_models.ini` et `paths.ini`. Le contexte
+    applicatif unique est transmis à `build_autonomous_scheduler()` ; la
+    fabrique runtime reçoit également ce contexte et les paramètres typés du
+    Scheduler. Aucun composant ne lit individuellement un fichier INI.
+    `components.ini` contient les neuf profils migrés depuis
+    `config/laboratories/*.ini`. `language_models.ini` décrit le profil E5
+    sans recopier ses chemins. `paths.ini` ne contient que les chemins
+    opérationnels déjà établis ; les chemins de modèles restent dans
+    `.var/config/love_installed_runtime.ini`. Ce fichier privé est conservé
+    à son emplacement et inchangé. OpenRC ne lit aucun INI et ne dépend pas
+    de ConfigObj. Les secrets restent hors des fichiers globaux.
 17. Le backoff initial est exponentiel, déterministe (2, 4, 8, 16 secondes,
     puis croissance jusqu'au plafond configuré). La limite de tentatives reste
     celle du budget durable de chaque tâche ; le fichier ne remplace pas ce
