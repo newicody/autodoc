@@ -82,7 +82,7 @@ def test_embedding_text_policy_caps_and_truncates_payloads() -> None:
 
 
 def test_embedding_adapter_executes_injected_executor_and_returns_serializable_batch() -> None:
-    target = OpenVINOEmbeddingRuntimeTarget(dimension=3)
+    target = OpenVINOEmbeddingRuntimeTarget(model_dir="/tmp/e5", dimension=3)
     policy = OpenVINOEmbeddingPolicy(expected_dimension=3)
     adapter = OpenVINOEmbeddingAdapter(FakeEmbeddingExecutor(), target=target, policy=policy)
 
@@ -98,7 +98,7 @@ def test_embedding_adapter_executes_injected_executor_and_returns_serializable_b
 
 def test_embedding_vector_rejects_wrong_dimension_or_non_normalized_vector() -> None:
     text = build_embedding_texts_from_hydrated_bundle(_bundle())[0][0]
-    target = OpenVINOEmbeddingRuntimeTarget(dimension=3)
+    target = OpenVINOEmbeddingRuntimeTarget(model_dir="/tmp/e5", dimension=3)
     policy = OpenVINOEmbeddingPolicy(expected_dimension=3)
 
     with pytest.raises(ValueError, match="dimension"):
@@ -109,9 +109,9 @@ def test_embedding_vector_rejects_wrong_dimension_or_non_normalized_vector() -> 
 
 
 def test_local_target_documents_user_openvino_e5_export() -> None:
-    target = local_multilingual_e5_openvino_target(device="GPU")
+    target = local_multilingual_e5_openvino_target(model_dir="/tmp/e5", device="GPU")
 
     assert target.device == "GPU"
-    assert target.model_dir == "/home/eric/model/openvino/multilingual-e5-small"
+    assert target.model_dir == "/tmp/e5"
     assert target.model_xml_path.endswith("/openvino_model.xml")
     assert target.dimension == 384

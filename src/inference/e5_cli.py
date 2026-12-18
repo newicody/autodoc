@@ -13,7 +13,7 @@ from .e5_pipeline import (
     MultilingualE5SmallPipelineConfig,
     build_multilingual_e5_small_pipeline,
 )
-from .e5_profile import MULTILINGUAL_E5_SMALL_ENV, MultilingualE5SmallLocalConfig
+from .e5_profile import MultilingualE5SmallLocalConfig
 from .e5_text import ensure_e5_text
 from .embedding_pipeline import OpenVINOEmbeddingPipelineResult
 
@@ -53,6 +53,8 @@ class E5EmbedPolicy:
             raise ValueError("--preview must be >= 0")
         if self.output_format not in ("text", "json"):
             raise ValueError("--format must be text or json")
+        if not self.model_dir or not self.model_dir.strip():
+            raise ValueError("--model-dir is required; supply it from paths.ini or an explicit operator path")
 
     def to_pipeline_config(self) -> MultilingualE5SmallPipelineConfig:
         """Construit la configuration déclarative du runtime E5."""
@@ -186,11 +188,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--model-dir",
-        default=None,
-        help=(
-            "Dossier du modèle OpenVINO exporté. Par défaut: variable "
-            f"{MULTILINGUAL_E5_SMALL_ENV} ou chemin local configuré."
-        ),
+        required=True,
+        help="Dossier du modèle OpenVINO exporté, fourni par paths.ini ou explicitement.",
     )
     parser.add_argument("--device", default="CPU", help="Device OpenVINO, par exemple CPU ou GPU.")
     parser.add_argument("--max-length", type=int, default=128, help="Longueur maximale de tokenization.")

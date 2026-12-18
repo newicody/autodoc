@@ -164,8 +164,13 @@ def build_openvino_embedding_batch_from_0261_mapping(
     metadata = dict(embedding.get("metadata", {}))
     metadata.setdefault("context_ref", sql_ref)
     vector = tuple(float(value) for value in embedding["vector"])
+    model_path = str(metadata.get("model_path") or "").strip()
+    if not model_path:
+        raise ValueError(
+            "embedding.metadata.model_path must provide the configured OpenVINO model directory"
+        )
     target = OpenVINOEmbeddingRuntimeTarget(
-        model_dir=str(metadata.get("model_path") or "/home/eric/model/openvino/multilingual-e5-small"),
+        model_dir=model_path,
         device=str(metadata.get("device") or "CPU"),
         dimension=vector_dimension,
         normalized=True,

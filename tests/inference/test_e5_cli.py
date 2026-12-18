@@ -41,7 +41,7 @@ class CaptureBuilder:
 
 
 def test_e5_embed_command_and_policy_are_immutable_typed_contracts() -> None:
-    policy = E5EmbedPolicy(role="passage", device="CPU", max_length=64, preview=3)
+    policy = E5EmbedPolicy(role="passage", model_dir="/tmp/e5", device="CPU", max_length=64, preview=3)
     command = E5EmbedCommand(text="document", policy=policy)
 
     assert command.text == "document"
@@ -89,7 +89,7 @@ def test_e5_cli_json_output_hides_full_vector_by_default() -> None:
     stderr = StringIO()
 
     exit_code = run(
-        ["query: test", "--format", "json", "--preview", "3"],
+        ["--model-dir", "/tmp/e5", "query: test", "--format", "json", "--preview", "3"],
         stdout=stdout,
         stderr=stderr,
         builder=CaptureBuilder(),
@@ -107,7 +107,7 @@ def test_e5_cli_json_output_can_include_full_vector() -> None:
     stderr = StringIO()
 
     exit_code = run(
-        ["query: test", "--format", "json", "--full-vector"],
+        ["--model-dir", "/tmp/e5", "query: test", "--format", "json", "--full-vector"],
         stdout=stdout,
         stderr=stderr,
         builder=CaptureBuilder(),
@@ -124,7 +124,7 @@ def test_e5_cli_rejects_invalid_preview_before_building_pipeline() -> None:
     stderr = StringIO()
 
     exit_code = run(
-        ["query: test", "--preview", "-1"],
+        ["--model-dir", "/tmp/e5", "query: test", "--preview", "-1"],
         stdout=stdout,
         stderr=stderr,
         builder=builder,
@@ -141,7 +141,7 @@ def test_e5_cli_applies_query_role_to_raw_text_by_default() -> None:
     stderr = StringIO()
 
     exit_code = run(
-        ["texte brut", "--format", "json"],
+        ["--model-dir", "/tmp/e5", "texte brut", "--format", "json"],
         stdout=stdout,
         stderr=stderr,
         builder=CaptureBuilder(),
@@ -157,7 +157,7 @@ def test_e5_cli_can_apply_passage_role_to_raw_text() -> None:
     stderr = StringIO()
 
     exit_code = run(
-        ["document à indexer", "--role", "passage", "--format", "json"],
+        ["--model-dir", "/tmp/e5", "document à indexer", "--role", "passage", "--format", "json"],
         stdout=stdout,
         stderr=stderr,
         builder=CaptureBuilder(),

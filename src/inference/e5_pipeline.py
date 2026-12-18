@@ -28,10 +28,6 @@ def _empty_mapping() -> Mapping[str, Any]:
     return MappingProxyType({})
 
 
-def _default_local_config() -> MultilingualE5SmallLocalConfig:
-    return MultilingualE5SmallLocalConfig()
-
-
 RuntimeFactory = Callable[[], OpenVINORuntime]
 TokenizerFactory = Callable[[TransformersTokenizerAdapterConfig], TextTokenizer]
 
@@ -42,12 +38,12 @@ class MultilingualE5SmallPipelineConfig:
 
     Cette structure assemble les décisions déjà prises pour le premier modèle
     réel : profil multilingual-e5-small, tokenizer local Transformers optionnel,
-    runtime OpenVINO injecté et pipeline embedding mono-texte. Elle ne lance pas
-    de téléchargement et ne dépend pas de l'environnement tant que l'appelant ne
-    choisit pas ``MultilingualE5SmallLocalConfig(model_dir=None)``.
+    runtime OpenVINO injecté et pipeline embedding mono-texte. Le répertoire du
+    modèle doit être injecté par le composant appelant depuis la configuration
+    applicative ; ce module ne lit aucun INI ni variable d'environnement.
     """
 
-    local: MultilingualE5SmallLocalConfig = field(default_factory=_default_local_config)
+    local: MultilingualE5SmallLocalConfig
     require_model_exists: bool = False
     make_backend_default: bool = True
     make_tokenizer_default: bool = True
@@ -137,7 +133,11 @@ class MultilingualE5SmallPipelineFactory:
     ) -> MultilingualE5SmallPipelineBundle:
         """Construit les registres, le backend et le pipeline E5 local."""
 
-        resolved = config or MultilingualE5SmallPipelineConfig()
+        if config is None:
+            raise ValueError(
+                "MultilingualE5SmallPipelineConfig with an explicit local model_dir is required"
+            )
+        resolved = config
         local = resolved.local
         if resolved.require_model_exists and not local.model_path.exists():
             raise FileNotFoundError(f"missing OpenVINO E5 model: {local.model_path}")

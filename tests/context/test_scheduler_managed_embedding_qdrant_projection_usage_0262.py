@@ -68,3 +68,22 @@ def test_projection_execute_uses_injected_executor() -> None:
     assert payload["execute"] is True
     assert payload["write_result"]["acknowledged"] is True
     assert payload["write_result"]["point_count"] == 1
+
+
+
+def test_projection_mapping_requires_explicit_model_path() -> None:
+    invalid = {
+        **EMBEDDING_REPORT,
+        "embedding": {
+            **EMBEDDING_REPORT["embedding"],
+            "metadata": {"device": "CPU"},
+        },
+    }
+    import pytest
+
+    with pytest.raises(ValueError, match="metadata.model_path"):
+        from context.scheduler_managed_embedding_qdrant_projection_usage_0262 import (
+            build_openvino_embedding_batch_from_0261_mapping,
+        )
+
+        build_openvino_embedding_batch_from_0261_mapping(invalid["embedding"])

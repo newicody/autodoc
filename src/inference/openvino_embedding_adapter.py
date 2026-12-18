@@ -47,11 +47,11 @@ class OpenVINOEmbeddingExecutor(Protocol):
 class OpenVINOEmbeddingRuntimeTarget:
     """Explicit local OpenVINO embedding runtime target.
 
-    The default model path documents the user's local multilingual-e5-small
-    OpenVINO export.  The target is data only; it does not load OpenVINO.
+    The model path is injected by the composition from the application paths.
+    The target is data only; it does not load OpenVINO.
     """
 
-    model_dir: str = "/home/eric/model/openvino/multilingual-e5-small"
+    model_dir: str
     device: str = "CPU"
     dimension: int = 384
     normalized: bool = True
@@ -236,11 +236,11 @@ class OpenVINOEmbeddingAdapter:
     def __init__(
         self,
         executor: OpenVINOEmbeddingExecutor,
-        target: OpenVINOEmbeddingRuntimeTarget | None = None,
+        target: OpenVINOEmbeddingRuntimeTarget,
         policy: OpenVINOEmbeddingPolicy | None = None,
     ) -> None:
         self._executor = executor
-        self._target = target or OpenVINOEmbeddingRuntimeTarget()
+        self._target = target
         self._policy = policy or OpenVINOEmbeddingPolicy()
         if self._target.dimension != self._policy.expected_dimension:
             raise ValueError("target dimension must match expected_dimension")
@@ -332,10 +332,14 @@ def build_embedding_vector(
     )
 
 
-def local_multilingual_e5_openvino_target(*, device: str = "CPU") -> OpenVINOEmbeddingRuntimeTarget:
-    """Return the documented local multilingual-e5-small OpenVINO target."""
+def local_multilingual_e5_openvino_target(
+    *,
+    model_dir: str,
+    device: str = "CPU",
+) -> OpenVINOEmbeddingRuntimeTarget:
+    """Build the existing E5 target from an explicitly injected model directory."""
 
-    return OpenVINOEmbeddingRuntimeTarget(device=device)
+    return OpenVINOEmbeddingRuntimeTarget(model_dir=model_dir, device=device)
 
 
 def _bounded_text(

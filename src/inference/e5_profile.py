@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -13,8 +12,6 @@ from .transformers_tokenizer import TransformersTokenizerAdapterConfig
 
 MULTILINGUAL_E5_SMALL_PROFILE_NAME = "openvino.embedding.e5-small"
 MULTILINGUAL_E5_SMALL_TOKENIZER_NAME = "transformers.multilingual-e5-small"
-MULTILINGUAL_E5_SMALL_ENV = "MISSIPY_E5_SMALL_DIR"
-MULTILINGUAL_E5_SMALL_DEFAULT_DIR = "/home/eric/model/openvino/multilingual-e5-small"
 
 
 def _empty_mapping() -> Mapping[str, Any]:
@@ -31,7 +28,7 @@ class MultilingualE5SmallLocalConfig:
     pooling ``mean`` et ``token_type_ids`` requis côté modèle OpenVINO.
     """
 
-    model_dir: str | None = None
+    model_dir: str
     name: str = MULTILINGUAL_E5_SMALL_PROFILE_NAME
     tokenizer_name: str = MULTILINGUAL_E5_SMALL_TOKENIZER_NAME
     device: str = "CPU"
@@ -45,18 +42,16 @@ class MultilingualE5SmallLocalConfig:
             raise ValueError("MultilingualE5SmallLocalConfig.tokenizer_name must not be empty")
         if not self.device:
             raise ValueError("MultilingualE5SmallLocalConfig.device must not be empty")
+        if not self.model_dir.strip():
+            raise ValueError("MultilingualE5SmallLocalConfig.model_dir must not be empty")
         if self.max_length <= 0:
             raise ValueError("MultilingualE5SmallLocalConfig.max_length must be positive")
         object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata)))
 
     @property
     def resolved_model_dir(self) -> Path:
-        """Résout le dossier local depuis la config ou l'environnement."""
-        return Path(
-            self.model_dir
-            or os.environ.get(MULTILINGUAL_E5_SMALL_ENV)
-            or MULTILINGUAL_E5_SMALL_DEFAULT_DIR
-        )
+        """Retourne le répertoire fourni explicitement par la composition appelante."""
+        return Path(self.model_dir).expanduser()
 
     @property
     def model_path(self) -> Path:
