@@ -163,7 +163,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
 
 @pytest.mark.asyncio
 async def test_configured_laboratory_answers_through_the_canonical_cell_bus():
-    scheduler = build_autonomous_scheduler()
+    scheduler = _build_scheduler()
     service = AutonomousSchedulerOpenRcService(scheduler)
     stop_event = asyncio.Event()
     task = asyncio.create_task(service.run(stop_event))
