@@ -96,7 +96,6 @@ def test_core_reuses_cellular_client_over_shared_postgresql_authority(
 
     core = module.build_github_research_love_postgresql_execution_core(
         foundation=foundation,
-        environment={},
         application_configuration=SimpleNamespace(
             config={
                 "github_research_love_service": {

@@ -454,14 +454,6 @@ def _policy_decision_id(value: object) -> str:
     return normalized
 
 
-def _require_effect_gate(name: str) -> None:
-    enabled = os.environ.get(name, "").strip().casefold()
-    if enabled not in {"1", "true", "yes", "on"}:
-        raise GitHubResearchLovePrepareOnceError(
-            f"missing explicit effect gate {name}"
-        )
-
-
 def _required_mapping(
     value: Mapping[str, Any],
     name: str,

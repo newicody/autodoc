@@ -13,7 +13,6 @@ JSONL queue is created here.
 from __future__ import annotations
 
 import inspect
-import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from importlib import import_module
@@ -117,7 +116,6 @@ class GitHubResearchLovePostgreSqlExecutionCore:
 def build_github_research_love_postgresql_execution_core(
     *,
     foundation: LoveExternallyManagedInstalledBackendFoundation,
-    environment: Mapping[str, str] | None = None,
     application_configuration: object,
 ) -> GitHubResearchLovePostgreSqlExecutionCore:
     """Build continuation and step execution on the already-owned SQL port."""
@@ -138,7 +136,6 @@ def build_github_research_love_postgresql_execution_core(
     _methods(foundation.task_launch_transaction, ("commit_launch",))
     _methods(foundation.handler_execution_transaction, ("commit_outcome",))
 
-    env = os.environ if environment is None else environment
     client = foundation.postgresql_client
     if not isinstance(client, PostgreSqlCellClient):
         raise GitHubResearchLovePostgreSqlExecutionCoreError(

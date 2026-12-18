@@ -202,7 +202,6 @@ def build_github_research_love_externally_managed_durable_components(
     _validate_postgresql_boundary(foundation, postgresql)
     execution_core = build_github_research_love_postgresql_execution_core(
         foundation=foundation,
-        environment=env,
         application_configuration=application_configuration,
     )
     _validate_execution_core(foundation, postgresql, execution_core)
