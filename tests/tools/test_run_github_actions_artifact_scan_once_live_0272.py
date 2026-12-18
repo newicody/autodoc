@@ -72,8 +72,31 @@ def _configs(tmp_path: Path):
 def test_0272_r2_cli_plan_is_offline(tmp_path: Path, monkeypatch, capsys) -> None:
     module = _load_tool()
     project, fetch = _configs(tmp_path)
-    monkeypatch.setattr(module, "load_github_artifact_scan_config", lambda path: project)
-    monkeypatch.setattr(module, "load_github_artifact_server_fetch_config", lambda path: fetch)
+    application_configuration = SimpleNamespace(
+        config={
+            "github_project_push_frame": {},
+            "github_artifact_server_fetch": {},
+        },
+        paths={
+            "github_project_push_frame": {},
+            "github_artifact_server_fetch": {},
+        },
+    )
+    monkeypatch.setattr(
+        module,
+        "load_application_configuration",
+        lambda config_root=None: application_configuration,
+    )
+    monkeypatch.setattr(
+        module,
+        "load_github_artifact_scan_config",
+        lambda configuration, paths: project,
+    )
+    monkeypatch.setattr(
+        module,
+        "load_github_artifact_server_fetch_config",
+        lambda configuration, paths: fetch,
+    )
     output = tmp_path / "report.json"
     code = module.main(("--output", str(output), "--format", "summary"))
     payload = json.loads(output.read_text(encoding="utf-8"))
@@ -138,7 +161,7 @@ def test_0272_r2_cli_wraps_existing_fetch_tool(tmp_path: Path, monkeypatch) -> N
     assert not output.with_suffix(".json.tmp").exists()
 
 
-def test_0272_r2_cli_keeps_0165_config_alias() -> None:
+def test_0272_r2_cli_accepts_central_config_root() -> None:
     module = _load_tool()
-    args = module.parse_args(("--config", "custom-project.ini"))
-    assert args.project_config == Path("custom-project.ini")
+    args = module.parse_args(("--config-root", "custom-config"))
+    assert args.config_root == Path("custom-config")
