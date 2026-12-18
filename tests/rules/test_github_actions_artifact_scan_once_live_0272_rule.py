@@ -81,4 +81,5 @@ def test_scan_fetch_child_uses_configured_repository_root() -> None:
     assert "repository_root=repository_root" in source
     assert "fetch_tool = Path(str(plan.fetch_tool)).expanduser()" in source
     assert "cwd=repository_root" in source
-    assert "repository_root / fixture_root" not in source
+    assert "if not fixture_root.is_absolute()" in source
+    assert "fixture_root = repository_root / fixture_root" in source
