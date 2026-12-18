@@ -144,3 +144,10 @@ consommateurs réels et migré leurs usages. La suppression doit préserver les
 identités de génération, leases, références vivantes et règles fail-closed des
 états ControlFS persistés. Ne pas ajouter de second bus, Scheduler, manager,
 daemon ou worker service pour cette migration.
+
+
+## Inventaire avant découplage du ring
+
+Le module `MmapFixedSlotRoute` expose encore un transport historique `RouteMessage` via `write_message()/write_frame()/drain()`. Le helper `route_write_notify_drain` couple ces opérations à `RouteNotifier`. Ces API ne sont pas l'EventBus et ne doivent pas être présentées comme le transport cellulaire canonique.
+
+Le chemin Scheduler courant matérialise encore le ring depuis `RouteGenerationTable`, mais l'adaptateur ne publie pas d'événements bus pour ce ring (`bus_event_count=0`). Le binding memfd de génération transporte des blocs de données et ne consomme pas le ring. Toute migration doit d'abord retirer la dépendance de matérialisation du cycle de génération, garder la lecture des tables historiques, puis supprimer les API mmap après audit de leurs consommateurs hors Scheduler. Ne pas supprimer les leases, générations, références consommateurs ou verrou.
