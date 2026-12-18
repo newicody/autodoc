@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import inspect
 import hashlib
+import inspect
 import json
 import os
 import signal
