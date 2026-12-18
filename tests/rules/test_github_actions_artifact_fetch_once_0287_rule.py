@@ -22,6 +22,17 @@ def _central_config_root(tmp_path: Path) -> Path:
         "config.ini",
     ):
         shutil.copy(ROOT / "config" / name, config_root / name)
+    paths = config_root / "paths.ini"
+    paths_text = paths.read_text(encoding="utf-8")
+    paths_text = paths_text.replace(
+        ".var/reports/github_actions_artifact_fetch_cycle",
+        str(tmp_path / "reports"),
+    )
+    paths_text = paths_text.replace(
+        ".var/locks/github_actions_artifact_fetch_cycle.lock",
+        str(tmp_path / "cycle.lock"),
+    )
+    paths.write_text(paths_text, encoding="utf-8")
     return config_root
 
 
@@ -30,7 +41,9 @@ def _central_config_root(tmp_path: Path) -> Path:
 def test_r16_r4_r3_r3_r1_fetch_is_canonical_and_non_mutating() -> None:
     text = TOOL.read_text(encoding="utf-8")
     for marker in (
-        "run_github_actions_artifact_scan_once_live_0272.py",
+        "run_github_actions_artifact_scan_once_live_0272.py",        "load_application_configuration",
+        "github_actions_artifact_fetch_cycle",
+        "_configured_path",
         "projects_repository_owns_initial_copilot_comment",
         '"local_initial_copilot_comment_publication": False',
         '"remote_issue_mutation_allowed": False',
@@ -78,6 +91,14 @@ print(json.dumps({
 """,
         encoding="utf-8",
     )
+    paths = config_root / "paths.ini"
+    paths_text = paths.read_text(encoding="utf-8")
+    paths_text = paths_text.replace(
+        "scan_command = tools/run_github_actions_artifact_scan_once_live_0272.py",
+        f"scan_command = {scan}",
+        1,
+    )
+    paths.write_text(paths_text, encoding="utf-8")
 
     env = dict(os.environ)
     env.pop("AUTODOC_REMOTE_MUTATION_ALLOWED", None)
@@ -89,12 +110,6 @@ print(json.dumps({
             str(TOOL),
             "--config-root",
             str(config_root),
-            "--report-root",
-            str(tmp_path / "reports"),
-            "--lock-path",
-            str(tmp_path / "cycle.lock"),
-            "--scan-tool",
-            str(scan),
             "--policy-decision-id",
             "policy:test:r16-r4-r3-r3-r1",
             "--execute",
@@ -119,3 +134,5 @@ print(json.dumps({
     assert report["boundaries"]["local_initial_copilot_comment_publication"] is False
     assert report["boundaries"]["remote_issue_mutation_allowed"] is False
     assert Path(report["reports"]["cycle"]).is_file()
+    assert Path(report["reports"]["cycle"]).is_relative_to(tmp_path / "reports")
+    assert (tmp_path / "cycle.lock").exists()

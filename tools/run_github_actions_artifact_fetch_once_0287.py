@@ -23,12 +23,14 @@ from pathlib import Path
 from typing import Any, TextIO
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
+_SRC_ROOT = _REPO_ROOT / "src"
+if str(_SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SRC_ROOT))
+
+from context.application_configuration_0293 import load_application_configuration
 
 SCHEMA = "missipy.github_actions.artifact_fetch_cycle_once.v1"
 _SCAN_SCHEMA = "missipy.github_actions.artifact_scan_once_live.v1"
-_DEFAULT_SCAN_TOOL = Path("tools/run_github_actions_artifact_scan_once_live_0272.py")
-_DEFAULT_REPORT_ROOT = Path(".var/reports/github_actions_artifact_fetch_cycle")
-_DEFAULT_LOCK_PATH = Path(".var/locks/github_actions_artifact_fetch_cycle.lock")
 
 
 class FetchCycleLockedError(RuntimeError):
@@ -43,9 +45,9 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         )
     )
     parser.add_argument("--config-root", type=Path, default=None)
-    parser.add_argument("--report-root", type=Path, default=_DEFAULT_REPORT_ROOT)
-    parser.add_argument("--lock-path", type=Path, default=_DEFAULT_LOCK_PATH)
-    parser.add_argument("--scan-tool", type=Path, default=_DEFAULT_SCAN_TOOL)
+    parser.add_argument("--report-root", type=Path, default=None)
+    parser.add_argument("--lock-path", type=Path, default=None)
+    parser.add_argument("--scan-tool", type=Path, default=None)
     parser.add_argument("--policy-decision-id", required=True)
     parser.add_argument("--max-runs", type=int, default=10)
     parser.add_argument("--max-artifacts", type=int, default=30)
@@ -56,6 +58,16 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root is not None
+        else load_application_configuration()
+    )
+    scan_paths = application_configuration.paths["github_actions_artifact_scan"]
+    cycle_paths = application_configuration.paths["github_actions_artifact_fetch_cycle"]
+    args.scan_tool = args.scan_tool or _configured_path(scan_paths, "scan_command")
+    args.report_root = args.report_root or _configured_path(cycle_paths, "report_root")
+    args.lock_path = args.lock_path or _configured_path(cycle_paths, "lock_path")
     _normalize_paths(args)
 
     cycle_id = _cycle_id()
@@ -290,6 +302,13 @@ def _boundaries(*, scan_called: bool, overlap_prevented: bool) -> dict[str, Any]
     }
 
 
+def _configured_path(paths: Mapping[str, Any], key: str) -> Path:
+    value = str(paths.get(key, "")).strip()
+    if not value:
+        raise ValueError(f"paths.ini requires {key}")
+    return Path(value).expanduser()
+
+
 def _normalize_paths(args: argparse.Namespace) -> None:
     for name in ("report_root", "lock_path"):
         setattr(args, name, _absolute(Path(getattr(args, name))))
@@ -345,7 +364,8 @@ def _cycle_id() -> str:
 
 
 def _absolute(path: Path) -> Path:
-    return path if path.is_absolute() else _REPO_ROOT / path
+    expanded = path.expanduser()
+    return expanded if expanded.is_absolute() else (_REPO_ROOT / expanded).resolve()
 
 
 def _mapping(value: object) -> Mapping[str, Any]:

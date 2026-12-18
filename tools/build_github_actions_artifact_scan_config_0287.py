@@ -43,10 +43,6 @@ from context.github_project_push_frame_config import (
 )
 
 SCHEMA = "missipy.github_actions.artifact_scan_config_builder.v1"
-_CANONICAL_SCAN_COMMAND = (
-    "tools/run_github_actions_artifact_scan_once_live_0272.py"
-)
-_DEFAULT_OUTPUT = Path(".var/config/github_actions_artifact_scan.ini")
 
 
 class GitHubActionsArtifactScanConfigBuildError(RuntimeError):
@@ -56,16 +52,9 @@ class GitHubActionsArtifactScanConfigBuildError(RuntimeError):
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config-root", type=Path, default=None)
-    parser.add_argument("--output", type=Path, default=_DEFAULT_OUTPUT)
-    parser.add_argument(
-        "--working-directory",
-        type=Path,
-        default=_REPO_ROOT,
-    )
-    parser.add_argument(
-        "--python-executable",
-        default=sys.executable,
-    )
+    parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--working-directory", type=Path, default=None)
+    parser.add_argument("--python-executable", default=None)
     parser.add_argument("--execute", action="store_true")
     parser.add_argument(
         "--format",
@@ -79,24 +68,42 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(
         tuple(sys.argv[1:] if argv is None else argv)
     )
+    output_path = args.output
     try:
+        application_configuration = (
+            load_application_configuration(args.config_root)
+            if args.config_root is not None
+            else load_application_configuration()
+        )
+        scan_paths = application_configuration.paths["github_actions_artifact_scan"]
+        output_path = output_path or _configured_path(scan_paths, "config_output_path")
+        working_directory = args.working_directory or _configured_path(
+            scan_paths,
+            "working_directory",
+        )
+        python_executable = args.python_executable or _required_path_value(
+            scan_paths,
+            "python_executable",
+        )
         payload = build_artifact_scan_config_report(
-            application_configuration=(load_application_configuration(args.config_root) if args.config_root else load_application_configuration()),
-            output=_absolute_output(args.output),
-            working_directory=_absolute_working_directory(
-                args.working_directory
-            ),
-            python_executable=str(args.python_executable),
+            application_configuration=application_configuration,
+            output=_absolute_output(output_path),
+            working_directory=_absolute_working_directory(working_directory),
+            python_executable=str(python_executable),
             execute=bool(args.execute),
         )
-    except (OSError, TypeError, ValueError, RuntimeError) as exc:
+    except (OSError, KeyError, TypeError, ValueError, RuntimeError) as exc:
         payload = {
             "schema": SCHEMA,
             "valid": False,
             "mode": "execute" if args.execute else "plan",
             "status": "failed",
             "issues": [f"{type(exc).__name__}: {exc}"],
-            "output": str(_absolute_output(args.output)),
+            "output": (
+                str(_absolute_output(output_path))
+                if output_path is not None
+                else ""
+            ),
             "boundaries": _boundaries(written=False),
         }
 
@@ -125,9 +132,11 @@ def build_artifact_scan_config_report(
     )
     issues = _alignment_issues(project, fetch)
 
+    scan_paths = paths["github_actions_artifact_scan"]
     payload_mapping = _generated_mapping(
         project=project,
         fetch=fetch,
+        scan_paths=scan_paths,
         working_directory=working_directory,
         python_executable=python_executable,
     )
@@ -173,7 +182,10 @@ def build_artifact_scan_config_report(
         "python_executable": generated.python_executable,
         "content": rendered,
         "central_configuration_reused": True,
-        "boundaries": _boundaries(written=written),
+        "boundaries": _boundaries(
+            written=written,
+            scan_command=generated.scan_command,
+        ),
     }
 
 
@@ -218,6 +230,7 @@ def _generated_mapping(
     *,
     project: GithubArtifactScanConfig,
     fetch: GitHubArtifactServerFetchConfig,
+    scan_paths: Mapping[str, Any],
     working_directory: Path,
     python_executable: str,
 ) -> dict[str, dict[str, object]]:
@@ -247,13 +260,12 @@ def _generated_mapping(
             "interval_minutes": 10,
             "working_directory": str(working_directory),
             "python_executable": normalized_python,
-            "scan_command": _CANONICAL_SCAN_COMMAND,
-            "state_path": (
-                ".var/github/actions_artifacts/state/index.json"
-            ),
-            "inbox_dir": ".var/github/actions_artifacts/inbox",
-            "fcron_table_path": (
-                ".var/fcron/autodoc-github-actions-artifact-scan.fcrontab"
+            "scan_command": _required_path_value(scan_paths, "scan_command"),
+            "state_path": _required_path_value(scan_paths, "state_path"),
+            "inbox_dir": _required_path_value(scan_paths, "inbox_dir"),
+            "fcron_table_path": _required_path_value(
+                scan_paths,
+                "fcron_table_path",
             ),
         },
         "safety": {
@@ -336,13 +348,6 @@ def _render_ini(
     return "\n".join(lines).rstrip() + "\n"
 
 
-def _write_text_atomic(path: Path, content: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(content, encoding="utf-8")
-    temporary.replace(path)
-
-
 def _absolute_input(path: Path) -> Path:
     return path if path.is_absolute() else (_REPO_ROOT / path).resolve()
 
@@ -355,7 +360,22 @@ def _absolute_working_directory(path: Path) -> Path:
     return path if path.is_absolute() else (_REPO_ROOT / path).resolve()
 
 
-def _boundaries(*, written: bool) -> dict[str, object]:
+def _configured_path(paths: Mapping[str, Any], key: str) -> Path:
+    return Path(_required_path_value(paths, key)).expanduser()
+
+
+def _required_path_value(paths: Mapping[str, Any], key: str) -> str:
+    value = str(paths.get(key, "")).strip()
+    if not value:
+        raise ValueError(f"paths.ini requires {key}")
+    return value
+
+
+def _boundaries(
+    *,
+    written: bool,
+    scan_command: str | None = None,
+) -> dict[str, object]:
     return {
         "local_config_write_performed": written,
         "source_configs_modified": False,
@@ -367,7 +387,7 @@ def _boundaries(*, written: bool) -> dict[str, object]:
         "qdrant_write_performed": False,
         "scheduler_dispatch_started": False,
         "laboratory_execution_started": False,
-        "canonical_scan_surface": _CANONICAL_SCAN_COMMAND,
+        "canonical_scan_surface": scan_command,
     }
 
 
