@@ -315,7 +315,11 @@ def execute_clean_cycle(
         )
 
     runner = command_runner or _run_gh_json
-    environment = dict(os.environ)
+    environment = {
+        key: os.environ[key]
+        for key in ("PATH", "HOME", "XDG_CONFIG_HOME", "GH_CONFIG_DIR", "GH_HOST", "LANG", "LC_ALL", "TMPDIR", "GH_TOKEN", "GITHUB_TOKEN")
+        if key in os.environ
+    }
     environment["GH_TOKEN"] = token
     context: dict[str, Any] = {}
 

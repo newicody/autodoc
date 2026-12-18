@@ -18,6 +18,11 @@ from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
+
+
+def _github_cli_environment() -> dict[str, str]:
+    allowed = ("PATH", "HOME", "XDG_CONFIG_HOME", "GH_CONFIG_DIR", "GH_HOST", "LANG", "LC_ALL", "TMPDIR", "GH_TOKEN", "GITHUB_TOKEN")
+    return {key: os.environ[key] for key in allowed if key in os.environ}
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
@@ -109,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
         text=True,
         capture_output=True,
         check=False,
-        env=dict(os.environ),
+        env=_github_cli_environment(),
     )
     if fetch.returncode:
         raise RuntimeError(f"initial Git artifact fetch failed: {fetch.stderr.strip()}")
@@ -154,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
         text=True,
         capture_output=True,
         check=False,
-        env=dict(os.environ),
+        env=_github_cli_environment(),
     )
     if publish.returncode:
         raise RuntimeError(f"server response Git publication failed: {publish.stderr.strip()}")

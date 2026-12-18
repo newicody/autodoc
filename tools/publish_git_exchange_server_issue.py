@@ -30,6 +30,11 @@ from contracts.git_artifact_exchange import (
 )
 from contracts.server_component_state import ServerComponentStateSnapshot
 
+def _github_cli_environment() -> dict[str, str]:
+    allowed = ("PATH", "HOME", "XDG_CONFIG_HOME", "GH_CONFIG_DIR", "GH_HOST", "LANG", "LC_ALL", "TMPDIR", "GH_TOKEN", "GITHUB_TOKEN")
+    return {key: os.environ[key] for key in allowed if key in os.environ}
+
+
 _MAX_ANCESTRY_DEPTH = 32
 
 
@@ -48,6 +53,7 @@ def _gh_json(
         text=True,
         capture_output=True,
         check=False,
+        env=_github_cli_environment(),
     )
     if completed.returncode:
         detail = completed.stderr.strip() or "unknown GitHub CLI failure"
@@ -382,6 +388,7 @@ def _publish_v2(
             text=True,
             capture_output=True,
             check=False,
+            env=_github_cli_environment(),
         )
     finally:
         temporary.unlink(missing_ok=True)

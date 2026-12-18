@@ -172,8 +172,12 @@ class GitHubCliFinalDeliverablePublicationAdapter:
         if not token_env.strip():
             raise ValueError("token_env must be non-empty")
         self._gh_command = gh_command
-        self._env = os.environ.copy()
-        token = self._env.get(token_env, "").strip()
+        self._env = {
+            key: os.environ[key]
+            for key in ("PATH", "HOME", "XDG_CONFIG_HOME", "GH_CONFIG_DIR", "GH_HOST", "LANG", "LC_ALL", "TMPDIR", "GH_TOKEN", "GITHUB_TOKEN")
+            if key in os.environ
+        }
+        token = os.environ.get(token_env, "").strip()
         if token:
             self._env["GH_TOKEN"] = token
         self._field_cache: dict[tuple[str, str, str], dict[str, Any]] = {}

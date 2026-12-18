@@ -23,6 +23,11 @@ from contracts.git_artifact_exchange import (
     validate_git_exchange_artifact_v2,
 )
 
+def _github_cli_environment() -> dict[str, str]:
+    allowed = ("PATH", "HOME", "XDG_CONFIG_HOME", "GH_CONFIG_DIR", "GH_HOST", "LANG", "LC_ALL", "TMPDIR", "GH_TOKEN", "GITHUB_TOKEN")
+    return {key: os.environ[key] for key in allowed if key in os.environ}
+
+
 _SERVER_CONTEXT_PATH = re.compile(
     r"^autodoc/exchanges/issues/([1-9][0-9]*)/cycles/([1-9][0-9]*)/"
     r"sources/([1-9][0-9]*)/server-context\.json$"
@@ -134,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("--root-issue-number is required and must be positive for server_context v2")
         path = _find_server_context_path(
             args.repository, args.branch, args.issue_number, args.cycle_ordinal,
-            root_issue_number=args.root_issue_number, env=os.environ,
+            root_issue_number=args.root_issue_number, env=_github_cli_environment(),
         )
         raw = _read_blob(args.repository, args.branch, path, env=os.environ)
         try:
