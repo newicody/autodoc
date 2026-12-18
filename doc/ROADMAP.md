@@ -4020,3 +4020,12 @@ le rapport du dispatcher et le rapport du runner one-shot. Les chemins relatifs
 sont résolus depuis `repository_root`. Les valeurs de repli `.var/...` ont
 été retirées de ces deux points d'entrée ; le chemin du rapport du runner est
 distinct du rapport d'exécution du dispatcher.
+
+
+### Détection locale des changements ProjectV2 — 18 décembre 2026
+
+Le détecteur 0272 reçoit maintenant ses répertoires de snapshots et de change
+sets ainsi que son rapport depuis `paths.ini`. Les chemins sont résolus depuis
+`repository_root` ; les arguments CLI restent des substitutions explicites
+pour les tests et les opérations ponctuelles. Le runner 0275 transmet également
+son éventuel `--config-root` à cette étape.

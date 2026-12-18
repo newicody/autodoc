@@ -147,6 +147,7 @@ def _commands(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
             [
                 python,
                 "tools/detect_github_project_v2_snapshot_changes_0272.py",
+                *(("--config-root", str(args.config_root)) if args.config_root else ()),
                 "--execute",
                 "--policy-decision-id",
                 f"{policy}:diff",

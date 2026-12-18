@@ -15,6 +15,7 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
+from context.application_configuration_0293 import load_application_configuration
 from context.github_project_v2_snapshot_change_detection_0272 import (
     GitHubProjectV2SnapshotChangeCommand,
     build_snapshot_change_plan,
@@ -22,30 +23,58 @@ from context.github_project_v2_snapshot_change_detection_0272 import (
     close_snapshot_change_result,
 )
 
-_DEFAULT_SNAPSHOT_DIR = Path(".var/github/project_v2/snapshots")
-_DEFAULT_CHANGE_DIR = Path(".var/github/project_v2/changes")
-_DEFAULT_REPORT = Path(
-    ".var/reports/github_project_v2_snapshot_change_detection_0272.json"
-)
-
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Compare the newest immutable ProjectV2 snapshots locally."
     )
-    parser.add_argument("--snapshot-dir", type=Path, default=_DEFAULT_SNAPSHOT_DIR)
+    parser.add_argument("--config-root", type=Path, default=None)
+    parser.add_argument("--snapshot-dir", type=Path, default=None)
     parser.add_argument("--previous-snapshot", type=Path, default=None)
     parser.add_argument("--current-snapshot", type=Path, default=None)
-    parser.add_argument("--change-dir", type=Path, default=_DEFAULT_CHANGE_DIR)
+    parser.add_argument("--change-dir", type=Path, default=None)
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--policy-decision-id", default="")
-    parser.add_argument("--output", type=Path, default=_DEFAULT_REPORT)
+    parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--format", choices=("json", "summary"), default="summary")
     return parser.parse_args(argv)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root
+        else load_application_configuration()
+    )
+    paths = application_configuration.paths
+    repository_root_value = str(paths.get("repository_root", "")).strip()
+    if not repository_root_value:
+        raise ValueError("paths.ini [paths].repository_root is required")
+    repository_root = Path(repository_root_value).expanduser()
+    if not repository_root.is_absolute():
+        repository_root = _REPO_ROOT / repository_root
+
+    def configured_path(section_name: str, key: str) -> Path:
+        section = paths.get(section_name, {})
+        value = str(section.get(key, "")).strip()
+        if not value:
+            raise ValueError(
+                f"paths.ini [paths.{section_name}].{key} is required"
+            )
+        path = Path(value).expanduser()
+        return path if path.is_absolute() else repository_root / path
+
+    args.snapshot_dir = args.snapshot_dir or configured_path(
+        "github_project_v2_query_only", "output_dir"
+    )
+    args.change_dir = args.change_dir or configured_path(
+        "github_projects_workflow_dispatch", "change_set_dir"
+    )
+    args.output = args.output or configured_path(
+        "github_project_v2_query_only", "change_detection_report_path"
+    )
+
     previous_path, current_path, selection_errors = _select_snapshot_paths(
         snapshot_dir=args.snapshot_dir,
         previous_snapshot=args.previous_snapshot,
