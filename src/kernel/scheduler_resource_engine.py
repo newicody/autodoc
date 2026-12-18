@@ -37,7 +37,11 @@ class SchedulerResourceAssessment:
     def __post_init__(self) -> None:
         if not self.profile_ref.startswith("resource-profile:"):
             raise ValueError("profile_ref must be a typed resource-profile reference")
-        if self.reason not in {"capacity-available", "inventory-missing", "capacity-exhausted"}:
+        if self.reason not in {
+            "capacity-available",
+            "inventory-missing",
+            "capacity-exhausted",
+        }:
             raise ValueError("unsupported resource assessment reason")
         if self.ready != (self.reason == "capacity-available"):
             raise ValueError("resource assessment status and reason diverge")
@@ -58,9 +62,13 @@ class SchedulerResourceEngine:
         available: dict[str, int] = {}
         for item in inventory:
             if item.resource_ref in available:
-                raise ValueError(f"duplicate resource inventory item: {item.resource_ref}")
+                raise ValueError(
+                    f"duplicate resource inventory item: {item.resource_ref}"
+                )
             if item.capacity < 0 or item.reserved < 0 or item.reserved > item.capacity:
-                raise ValueError(f"invalid resource inventory item: {item.resource_ref}")
+                raise ValueError(
+                    f"invalid resource inventory item: {item.resource_ref}"
+                )
             available[item.resource_ref] = item.capacity - item.reserved
         for requirement in profile.requirements:
             if requirement.amount <= 0:
