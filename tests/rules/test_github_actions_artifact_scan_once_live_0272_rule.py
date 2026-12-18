@@ -66,3 +66,10 @@ def test_0272_r2_documents_actions_artifact_path() -> None:
         "append-only",
     ):
         assert phrase in combined
+
+
+
+def test_scan_report_path_is_resolved_from_configured_repository_root() -> None:
+    source = TOOL.read_text(encoding="utf-8")
+    assert 'paths.get("repository_root"' in source
+    assert "repository_root / output_path" in source
