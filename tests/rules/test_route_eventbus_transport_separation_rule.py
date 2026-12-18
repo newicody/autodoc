@@ -65,10 +65,18 @@ def test_architecture_and_code_rule_record_the_migration_boundary() -> None:
 
 
 def test_legacy_ring_transport_is_distinct_from_generation_memfd_binding() -> None:
-    ring = (ROOT / "src" / "runtime" / "mmap_fixed_slot_route.py").read_text(encoding="utf-8")
-    writer = (ROOT / "src" / "runtime" / "route_write_notify_drain.py").read_text(encoding="utf-8")
-    binding = (ROOT / "src" / "runtime" / "route_memfd_binding.py").read_text(encoding="utf-8")
-    adapter = (ROOT / "src" / "runtime" / "controlproxy_scheduler_adapter.py").read_text(encoding="utf-8")
+    ring = (ROOT / "src" / "runtime" / "mmap_fixed_slot_route.py").read_text(
+        encoding="utf-8"
+    )
+    writer = (ROOT / "src" / "runtime" / "route_write_notify_drain.py").read_text(
+        encoding="utf-8"
+    )
+    binding = (ROOT / "src" / "runtime" / "route_memfd_binding.py").read_text(
+        encoding="utf-8"
+    )
+    adapter = (
+        ROOT / "src" / "runtime" / "controlproxy_scheduler_adapter.py"
+    ).read_text(encoding="utf-8")
 
     assert "single-process file-backed mmap ring" in ring
     assert "def write_message(" in ring
