@@ -21,8 +21,19 @@ from contracts.component import Component
 from contracts.event import Event, EventType
 
 CONFIGURED_LABORATORY_COMPONENT_VERSION = "0289.r1"
-DEFAULT_LABORATORY_CONFIG_DIR = (
-    Path(__file__).resolve().parents[2] / "config" / "laboratories"
+DEFAULT_COMPONENTS_CONFIG = (
+    Path(__file__).resolve().parents[2] / "config" / "components.ini"
+)
+EXPECTED_LABORATORY_IDS = (
+    "mechanical-analytical",
+    "physics",
+    "technical-drawing",
+    "mathematics",
+    "rendering-production",
+    "drawing",
+    "video",
+    "schematics",
+    "music",
 )
 
 
@@ -60,7 +71,8 @@ class ConfiguredLaboratoryComponent(Component):
         self,
         laboratory_id: str,
         *,
-        config_dir: Path = DEFAULT_LABORATORY_CONFIG_DIR,
+        configuration: Mapping[str, object] | None = None,
+        config_digest: str = "",
     ) -> None:
         if not isinstance(laboratory_id, str) or not laboratory_id.strip():
             raise ValueError("laboratory_id must be non-empty")
@@ -69,8 +81,9 @@ class ConfiguredLaboratoryComponent(Component):
             raise ValueError("laboratory_id may contain only letters, digits and hyphens")
         self.laboratory_id = normalized
         self.name = f"component:laboratory-{normalized}"
-        self.config_path = Path(config_dir) / f"{normalized}.ini"
-        self._config_digest = ""
+        self.config_path = DEFAULT_COMPONENTS_CONFIG
+        self._configuration = configuration
+        self._config_digest = config_digest
         self._laboratory_ref = f"laboratory:{normalized}"
         self._display_name = normalized.replace("-", " ").title()
         self._domain = normalized
@@ -84,23 +97,14 @@ class ConfiguredLaboratoryComponent(Component):
         self._context_updates: dict[str, dict[str, object]] = {}
 
     async def initialize(self) -> None:
-        """Load the declared configuration and probe software without launching it."""
+        """Apply the laboratory section already loaded by the application main()."""
         try:
-            from configobj import ConfigObj
-
-            raw = self.config_path.read_bytes()
-            self._config_digest = hashlib.sha256(raw).hexdigest()
-            config: Any = ConfigObj(
-                str(self.config_path),
-                encoding="utf-8",
-                interpolation=False,
-                list_values=True,
-                file_error=True,
-            )
-            laboratory = config.get("laboratory")
-            software = config.get("software")
-            if not isinstance(laboratory, Mapping) or not isinstance(software, Mapping):
-                raise TypeError("configuration requires [laboratory] and [software] sections")
+            if not isinstance(self._configuration, Mapping):
+                raise TypeError("laboratory configuration was not supplied by application main()")
+            laboratory = self._configuration
+            software = laboratory.get("software")
+            if not isinstance(software, Mapping):
+                raise TypeError("laboratory configuration requires [software]")
 
             laboratory_ref = laboratory.get("ref")
             display_name = laboratory.get("display_name")
@@ -120,7 +124,7 @@ class ConfiguredLaboratoryComponent(Component):
 
             capabilities = laboratory.get("capabilities", [])
             if isinstance(capabilities, str):
-                capabilities = [capabilities]
+                capabilities = [item.strip() for item in capabilities.split(",")]
             if not isinstance(capabilities, (list, tuple)) or any(
                 not isinstance(item, str) or not item.strip() for item in capabilities
             ):
@@ -133,7 +137,7 @@ class ConfiguredLaboratoryComponent(Component):
 
             probes = software.get("probes", [])
             if isinstance(probes, str):
-                probes = [probes]
+                probes = [item.strip() for item in probes.split(",")]
             if not isinstance(probes, (list, tuple)):
                 raise TypeError("software probes must be a list")
 
@@ -175,9 +179,7 @@ class ConfiguredLaboratoryComponent(Component):
             self._capabilities = tuple(str(item) for item in capabilities)
             self._enabled = enabled
             self._software = tuple(discovered)
-            self._availability = (
-                "declared" if enabled else "disabled"
-            )
+            self._availability = "declared" if enabled else "disabled"
             self._config_error = None
         except Exception as exc:  # noqa: BLE001 - one invalid lab must not stop Scheduler siblings
             self._availability = "unavailable"
@@ -268,22 +270,21 @@ class ConfiguredLaboratoryComponent(Component):
 
 
 def build_configured_laboratory_components(
+    configuration: Mapping[str, object],
     *,
-    config_dir: Path = DEFAULT_LABORATORY_CONFIG_DIR,
+    config_digest: str,
 ) -> tuple[ConfiguredLaboratoryComponent, ...]:
-    """Build the nine domain components; ComponentProxy registration stays with Scheduler."""
-    laboratory_ids = (
-        "mechanical-analytical",
-        "physics",
-        "technical-drawing",
-        "mathematics",
-        "rendering-production",
-        "drawing",
-        "video",
-        "schematics",
-        "music",
-    )
+    """Build laboratory components from the configuration loaded by main()."""
+    laboratories = configuration.get("laboratories")
+    if not isinstance(laboratories, Mapping):
+        raise TypeError("components.ini requires [laboratories]")
+    if set(laboratories) != set(EXPECTED_LABORATORY_IDS):
+        raise ValueError("components.ini must declare exactly the nine configured laboratories")
     return tuple(
-        ConfiguredLaboratoryComponent(laboratory_id, config_dir=config_dir)
-        for laboratory_id in laboratory_ids
+        ConfiguredLaboratoryComponent(
+            laboratory_id,
+            configuration=laboratories[laboratory_id],
+            config_digest=config_digest,
+        )
+        for laboratory_id in EXPECTED_LABORATORY_IDS
     )
