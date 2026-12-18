@@ -344,6 +344,16 @@ Il s'agit du parcours principal actif de veille Git Exchange. Il réutilise Sche
 - Aucune fabrique vide, aucun provider fictif et aucune configuration seulement décorative ne sont présentés comme opérationnels.
 - `.var/config/love_installed_runtime.ini` n'est pas réintroduit : l'état actuel repose sur les cinq fichiers centraux.
 
+## Complément — audit des variables dans les sources
+
+La matrice des paramètres INI est complétée par
+[APPLICATION_SOURCE_VARIABLE_USAGE_AUDIT_0295.md](APPLICATION_SOURCE_VARIABLE_USAGE_AUDIT_0295.md),
+qui inspecte les accès aux variables d'environnement, les chemins codés en dur,
+les héritages de sous-processus et les anciens lecteurs de configuration dans
+les sources Python et les lanceurs OpenRC. Cet audit distingue les secrets et
+le bootstrap système des paramètres fonctionnels qui doivent rejoindre les
+cinq INI.
+
 ## 11. Sources de code de référence
 
 - [ApplicationConfiguration et chargement des cinq INI](../../src/context/application_configuration_0293.py)

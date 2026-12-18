@@ -32,6 +32,13 @@ chargées, les clés sans lecteur identifié et les raccordements bloquants.
 La matrice décrit le code présent ; elle ne présume pas que tout le catalogue
 de configuration est déjà fonctionnel.
 
+L'utilisation des variables d'environnement, chemins résiduels, paramètres
+portés par l'environnement et anciens lanceurs est auditée dans
+[APPLICATION_SOURCE_VARIABLE_USAGE_AUDIT_0295.md](architecture/APPLICATION_SOURCE_VARIABLE_USAGE_AUDIT_0295.md).
+Cette vérification complète la matrice INI et distingue les secrets, le bootstrap
+OpenRC, les variables fonctionnelles à éliminer et les sources historiques à
+migrer ou retirer.
+
 Un unique `requirements.txt` à la racine regroupe ConfigObj et les dépendances
 Python actives. Les anciens exemples applicatifs séparés `.example.ini` et
 `.example.env` ont été retirés après migration de leurs lecteurs. `pytest.ini`

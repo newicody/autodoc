@@ -1,0 +1,229 @@
+# Audit d'utilisation des variables dans les sources
+
+**Référence auditée :** `128234910fa49f8f7f0c3c83c35a34d9340b1bc3`, branche `docs/unification-027x`.  
+**Périmètre statique :** les 716 fichiers Python sous `src/` et `tools/`, avec recherche des accès à l'environnement (`os.environ`, `os.getenv`, `environ[]`), des variables transmises aux processus enfants et des chemins absolus usuels. Les lanceurs OpenRC suivis dans `contrib/openrc/` et les modèles sous `templates/openrc/` ont également été inspectés.
+
+Cet audit porte sur les variables de configuration, variables d'environnement, chemins et interrupteurs opératoires. Il ne prétend pas faire une analyse de vivacité de toutes les variables locales Python. Les chemins de test, prototypes historiques et outils de développement sont distingués du parcours runtime canonique.
+
+## 1. Conclusion
+
+L'usage des variables n'est pas encore conforme à la règle « les INI portent la configuration ; l'environnement ne transporte que les secrets et le bootstrap nécessaire ».
+
+Le service canonique OpenRC est plutôt bien isolé : le script prépare le compte, le cgroup et le lancement, puis retire plusieurs variables `AUTODOC_*` avant d'exécuter Python. Le code Python lit alors les cinq INI. En revanche, des chemins, choix de modèle, autorisations et paramètres d'outils restent lus directement depuis l'environnement dans des sources secondaires.
+
+Les principaux écarts constatés sont :
+
+1. `AUTODOC_CONTROLFS_ROOT` est une configuration de chemin runtime lue directement par un adaptateur Python.
+2. Les emplacements E5 ont plusieurs valeurs de repli codées en dur et une variable d'environnement legacy, alors que le chemin du modèle est déjà déclaré dans `paths.ini`.
+3. Des commandes ponctuelles utilisent des variables d'environnement comme interrupteurs de mutation, en parallèle de permissions déclarées dans `config.ini`.
+4. Plusieurs outils conservent une configuration INI historique indépendante ou ne savent plus appeler le chargeur manuel actuel.
+5. Le nom de variable utilisé pour le mot de passe PostgreSQL par le readiness ne correspond pas au modèle de configuration actuel.
+6. Certaines définitions d'environnement dans les templates OpenRC ne sont plus lues par les sources du Scheduler B.
+
+**Aucune source applicative n'a été modifiée dans cet audit.** Les constats ci-dessous constituent la base des corrections ultérieures.
+
+## 2. Variables du lanceur OpenRC canonique
+
+Le couple de lancement de référence est :
+
+- [contrib/openrc/conf.d/autodoc](../../contrib/openrc/conf.d/autodoc)
+- [contrib/openrc/init.d/autodoc](../../contrib/openrc/init.d/autodoc)
+
+Le premier fichier définit les valeurs système ; le second prépare les ressources sous privilèges root, place le processus dans le cgroup, puis exécute Python sous l'identité applicative.
+
+| Variable | Utilisation shell | Arrive dans Python ? | Classe |
+|---|---|---|---|
+| `AUTODOC_USER`, `AUTODOC_GROUP` | Identité Unix et permissions du cgroup. | Non : supprimées avant `exec setpriv`. | Bootstrap système nécessaire. |
+| `AUTODOC_HOME` | Définit `HOME`. | La valeur reste visible sous le nom standard `HOME`, pas sous `AUTODOC_HOME`. | Bootstrap système. |
+| `AUTODOC_ROOT` | Répertoire du dépôt et chemin du runner Python. | Non : supprimée avant Python. | Bootstrap de lancement nécessaire. |
+| `AUTODOC_PYTHON` | Interpréteur exécuté. | Non : supprimée avant Python. | Bootstrap de lancement nécessaire. |
+| `AUTODOC_CGROUP_PATH` | Création, contrôle et placement du processus dans le cgroup v2. | Non : supprimée avant Python. | Bootstrap système nécessaire. |
+| `AUTODOC_CGROUP_MOUNT_POINT` | Montage cgroup v2 utilisé par le script root. | Non : supprimée avant Python. | Bootstrap système nécessaire. |
+| `AUTODOC_GH_CONFIG_DIR` | Prépare `GH_CONFIG_DIR`. | La variable standard `GH_CONFIG_DIR` reste visible. | Chemin de configuration GitHub CLI. |
+| `AUTODOC_POSTGRESQL_SERVICE` | Dépendance et vérification `rc-service`. | Non exportée au runtime Python. | Paramètre OpenRC uniquement. |
+| `AUTODOC_RUN_DIR` | PID file sous `/run/autodoc`. | Non exportée au runtime Python. | Paramètre OpenRC uniquement. |
+| `AUTODOC_STATE_DIR` | Création et permissions des répertoires d'état avant démarrage. | Non exportée au runtime Python. | Paramètre OpenRC uniquement. |
+
+Le processus Python conserve les variables standard `HOME`, `USER`, `LOGNAME`, `PATH` et `GH_CONFIG_DIR`. Ce sont des informations nécessaires à l'environnement Unix et à GitHub CLI, pas les paramètres fonctionnels des composants.
+
+### Synchronisation obligatoire avec paths.ini
+
+Les valeurs de bootstrap doivent rester cohérentes avec celles que Python relit :
+
+| OpenRC | paths.ini | Motif |
+|---|---|---|
+| `AUTODOC_ROOT` | `repository_root` | Racine du dépôt côté shell et côté Python. |
+| `AUTODOC_PYTHON` | `python_executable` | Interpréteur du service et des outils enfants. |
+| `AUTODOC_CGROUP_MOUNT_POINT` | `cgroup_mount_point` | Contrôle du cgroup avant et après le lancement. |
+| `AUTODOC_CGROUP_PATH` | `scheduler_cgroup_path` | Emplacement du Scheduler dans l'arbre cgroup v2. |
+| `AUTODOC_STATE_DIR` | `state_root` | Création des répertoires avant que Python les utilise. |
+
+Ces doublons sont acceptables uniquement parce qu'OpenRC ne doit pas lire les INI et doit préparer le cgroup avant le lancement de Python. Ils doivent être traités comme un contrat de bootstrap strict, non comme une seconde configuration fonctionnelle.
+
+**Point résiduel :** `GH_CONFIG_DIR` est transmis par OpenRC et conservé dans la whitelist de `LocalProcessComponent`. Il n'existe pas dans `paths.ini`. Il faut soit s'appuyer sur le chemin standard `$HOME/.config/gh`, soit déclarer ce chemin dans `paths.ini` et le transmettre explicitement au processus enfant. Ne pas ajouter un nouveau système de configuration.
+
+Références : [init.d/autodoc](../../contrib/openrc/init.d/autodoc), [conf.d/autodoc](../../contrib/openrc/conf.d/autodoc), [whitelist LocalProcess](../../src/context/local_process_component_0289.py).
+
+## 3. Variables d'environnement lues dans les sources Python
+
+### 3.1 Secrets externes ou métadonnées fournies par GitHub
+
+| Variable / mécanisme | Sources | Usage | État |
+|---|---|---|---|
+| `GITHUB_TOKEN` / `GH_TOKEN` | Outils GitHub, `LocalProcessComponent`, GitHub CLI. | Secret d'authentification ; les lecteurs du parcours central peuvent choisir le nom par `token_env` dans `config.ini`. | À conserver comme secret, mais le nom doit venir de la configuration centrale lorsque celle-ci existe. |
+| `qdrant.api_key_env` | `love_manual_runtime_configuration_0287.py`, readiness Qdrant et fabriques. | Le nom est lu depuis `config.ini`, la valeur du secret depuis l'environnement. | Correct comme frontière de secret ; la clé est actuellement vide dans le fichier versionné. |
+| `GITHUB_EVENT_PATH`, `GITHUB_RUN_ID`, `GITHUB_RUN_ATTEMPT`, `GITHUB_EVENT_NAME`, `GITHUB_SHA` | `tools/build_github_action_ticket_artifact_from_event.py`. | Métadonnées que GitHub Actions injecte à l'exécution. | Variables système du workflow, pas des paramètres runtime MissiPy. |
+| `GH_CONFIG_DIR`, `GH_HOST`, `GH_TOKEN`, `GITHUB_TOKEN` | `LocalProcessComponent._github_environment()`. | Whitelist limitée des variables nécessaires au processus `gh`. | Bonne pratique : liste blanche au lieu de transmettre tout l'environnement. |
+
+Le token GitHub est bien pris dynamiquement à partir des valeurs `token_env` configurées dans plusieurs outils du parcours ProjectV2 et artifact scan : `run_github_actions_artifact_scan_once_live_0272.py`, `run_github_actions_artifact_fetch_once.py`, `run_github_project_v2_query_only_snapshot_0272.py`, `dispatch_github_project_v2_en_cours_transitions_0275_r8.py`, `run_github_project_system_deployment_readiness_0272.py`, `run_github_actions_ready_run_copilot_v2_projection_0287.py`, `start_clean_github_research_cycle_0287.py` et `run_love_actions_closed_loop_0287.py`.
+
+**Exceptions à corriger :**
+
+- `tools/run_github_attachment_reference_fetch_once.py` lit directement `GITHUB_TOKEN`, au lieu de recevoir le nom `token_env` depuis la configuration centrale.
+- `tools/publish_readable_copilot_advisory_v2_0287.py` lit directement `AUTODOC_PROJECT_TOKEN`, alors que la cible ProjectV2 possède déjà un champ `github.token_env` dans `config.ini`.
+- Les utilitaires d'installation `install_github_projects_bundle.py`, `install_github_projectv2.py` et `resolve_github_research_project_target_0287.py` conservent les noms par défaut `AUTODOC_BUNDLE_INSTALL_TOKEN` ou `AUTODOC_PROJECT_TOKEN`. Ce sont des commandes opérateur distinctes, mais leurs noms de secrets doivent être documentés et leurs valeurs ne doivent jamais être déplacées dans les INI.
+
+### 3.2 Variables qui portent encore des paramètres de fonctionnement
+
+| Variable | Source | Paramètre réellement porté | Destination attendue |
+|---|---|---|---|
+| `AUTODOC_CONTROLFS_ROOT` | `src/runtime/controlproxy_scheduler_adapter.py` | Racine du ControlFS nécessaire à l'adaptateur Scheduler → ControlProxy. | `paths.ini`, puis injection explicite dans l'adaptateur existant. |
+| `MISSIPY_E5_SMALL_DIR` | `src/inference/e5_profile.py` | Répertoire du modèle E5. | `paths.ini [paths.love_installed_runtime].openvino_model_dir`. |
+| `AUTODOC_E5_MODEL_DIR` | `tools/run_openvino_e5_live_smoke.py` | Répertoire du modèle pour un smoke opérateur. | Argument CLI explicite ou chemin issu de `paths.ini`. |
+| `AUTODOC_COPILOT_COMMAND` | Trois commandes `run_autodoc_copilot_*.py`. | Exécutable Copilot à lancer. | Argument CLI ou paramètre de l'outil ; chemin éventuel dans `paths.ini`. |
+| `AUTODOC_COPILOT_TIMEOUT` | Mêmes commandes. | Timeout du processus Copilot. | Paramètre CLI/config de l'outil, pas variable d'environnement générale. |
+| `AIDER_BIN` | `tools/roadmap_b_aider_orchestrator.py`. | Exécutable Aider. | Paramètre de l'orchestrateur de développement. |
+| `CODEX_CMD` | `tools/roadmap_b_orchestrator.py`. | Commande Codex. | Paramètre de l'orchestrateur de développement. |
+| `AUTODOC_SQL_CONTEXT_DB` | Outils de smoke SQLite legacy. | Chemin d'une base SQLite de test. | Argument CLI ou configuration strictement locale de test ; ce n'est pas l'autorité PostgreSQL du runtime. |
+| `AUTODOC_VISPY_PROFILE`, `AUTODOC_VISPY_DEBUG_CLICKS` | `tools/visualize_cell_population_vispy.py`. | Profilage et diagnostic visuel. | Variables de diagnostic acceptables hors runtime, à ne pas exporter dans le service. |
+
+Ces variables ne sont pas des secrets. Elles contredisent donc l'objectif de réduire la configuration fonctionnelle dans l'environnement.
+
+### 3.3 Interrupteurs d'autorisation transmis par l'environnement
+
+| Variable | Lecteur | Autorisation concernée | Observation |
+|---|---|---|---|
+| `AUTODOC_QDRANT_COLLECTION_MUTATION_ALLOWED` | `tools/control_love_qdrant_named_collection_0287.py`. | Création contrôlée de collection Qdrant. | Le programme utilise aussi `--execute` et un digest de plan ; l'autorisation reste cependant un env flag. |
+| `AUTODOC_QDRANT_POINT_WRITE_ALLOWED` | `tools/probe_love_live_qdrant_projection_0287.py`. | Écriture dans la projection Qdrant. | Doublon de nature avec les permissions backend déjà déclarées dans `config.ini`. |
+| `AUTODOC_SQL_PROJECTION_SEED_WRITE_ALLOWED` | `tools/seed_love_live_projection_sql_0287.py`. | Écriture de données de seed SQL. | Garde séparée, actuellement hors de la configuration centrale. |
+| `AUTODOC_REMOTE_MUTATION_ALLOWED` | `templates/github/projects-repository/scripts/reconcile_projectv2_configuration.py`, alimenté par l'outil d'installation. | Autorisation de mutation distante ProjectV2. | Contrat d'installation ancien à rapprocher des barrières de `config.ini`. |
+| `AUTODOC_PROJECT_CONFIGURATION_ALLOWED` | Même script de réconciliation. | Autorisation de mutation de configuration ProjectV2. | Env injecté par `install_github_projectv2.py`. |
+| `AUTODOC_ISSUE_PUBLICATION_ALLOWED`, `AUTODOC_PROJECT_PROJECTION_ALLOWED` | `tools/publish_readable_copilot_advisory_v2_0287.py`. | Publication Issue et projection ProjectV2. | Correspond à des permissions également représentées dans `config.ini`. |
+
+Ces permissions doivent avoir une source d'autorité identifiable. Pour les parcours applicatifs permanents, cette source doit être `config.ini`. Pour les opérations administratives one-shot, une option de commande explicite accompagnée d'un digest de plan est préférable à une variable d'environnement implicite. Ne pas supprimer les garde-fous : unifier leur source et leur traçabilité.
+
+### 3.4 Variables internes, de développement ou de test
+
+| Variable | Usage | Traitement |
+|---|---|---|
+| `PGPASSWORD` | Variable standard injectée par readiness dans l'environnement du sous-processus `psql`. | Mécanisme local au processus enfant ; le secret source doit rester défini par le contrat PostgreSQL choisi. |
+| `PYTHONPATH` | Injecté par `run_production_prototype_smoke_composition_0269.py` pour lancer les outils du dépôt. | Variable de sous-processus/dev, pas configuration du Scheduler. |
+| `AUTODOC_BUNDLE_INSTALL_TOKEN`, `AUTODOC_PROJECT_TOKEN` | Jetons d'installation ou d'administration ; les outils proposent aussi une saisie interactive. | Secrets de commandes opérateur ; documenter les noms par défaut et accepter des overrides explicites. |
+| `AUTODOC_COPILOT_COMMAND`, `AUTODOC_COPILOT_TIMEOUT`, `AIDER_BIN`, `CODEX_CMD` | Choix des exécutables et délais des outils de développement. | Hors du runtime principal ; préférer des options CLI/config propres à ces outils. |
+| `AUTODOC_SQL_CONTEXT_DB` | Base SQLite locale pour des tests et smokes historiques. | Ne pas confondre avec PostgreSQL, autorité durable du runtime. |
+
+Les chaînes `AUTODOC_EXCHANGE_GIT_TOKEN` et `AUTODOC_ISSUE_COMMENT_TOKEN` rencontrées dans les fichiers d'audit/règles correspondent à des listes de surfaces à interdire ; elles ne sont pas des lectures runtime de ces variables.
+
+## 4. Transmission d'environnement aux processus enfants
+
+Les comportements ne sont pas uniformes :
+
+- `LocalProcessComponent._github_environment()` applique une liste blanche explicite. C'est la référence à préserver.
+- `tools/start_clean_github_research_cycle_0287.py` copie tout `os.environ`, puis ajoute `GH_TOKEN`.
+- `tools/run_love_actions_closed_loop_0287.py` copie tout l'environnement pour GitHub CLI et ajoute le token sous `GH_TOKEN`.
+- `tools/publish_git_exchange_artifact.py`, certains outils de publication Git Exchange et `tools/fetch_git_exchange_artifact.py` utilisent ou transmettent l'environnement complet.
+- `run_github_research_love_openrc_scheduler_0287.py` transmet `os.environ` à la fabrique de service.
+- Plusieurs `subprocess.run()` ne fournissent pas de paramètre `env` et héritent donc implicitement de tout l'environnement parent.
+
+Ce n'est pas nécessairement une fuite de secret démontrée, mais cela rend les dépendances implicites et propage des variables sans rapport avec le sous-processus. Pour les processus applicatifs et cellulaires, préférer une liste blanche minimale et ajouter explicitement les secrets requis. Garder les héritages larges uniquement pour les outils d'administration qui ont un besoin justifié.
+
+## 5. Chemins codés en dur ou repliés hors de paths.ini
+
+Le modèle OpenVINO est déjà défini par `paths.ini`, mais plusieurs sources ont encore leur propre chemin par défaut :
+
+| Chemin codé en dur | Sources | Consommation actuelle / remarque |
+|---|---|---|
+| `/home/eric/model/openvino/multilingual-e5-small` | `src/inference/e5_profile.py`, `src/inference/openvino_embedding_adapter.py`, `src/context/scheduler_managed_embedding_qdrant_projection_usage_0262.py`, plusieurs smokes E5 locaux. | Valeur de repli du modèle qui peut diverger de `paths.ini`. |
+| `/srv/autodoc/qdrant/storage`, `/srv/autodoc/qdrant/snapshots` | `src/inference/qdrant_projection_adapter.py`. | Valeurs par défaut du DTO de projection, non réconciliées avec un chemin central. |
+| `/srv/autodoc/postgres/data` | `src/context/sql_context_store.py`. | Cible descriptive PostgreSQL ; chemin système non déclaré dans `paths.ini`. |
+| `/proc/self/cgroup` | `src/context/local_process_cgroup_launcher.py`. | Valeur par défaut d'un helper ; le runner canonique utilise le point de montage de `paths.ini`. |
+| `/sys/fs/cgroup` | Défauts du builder Scheduler et de `LocalProcessComponent`. | Le runner OpenRC actif injecte le chemin de `paths.ini`, mais les valeurs par défaut demeurent. |
+| `/run/autodoc-local-runtime.pid` | `src/context/openrc_launcher_minimal_readiness_0268.py`. | Ancienne surface de readiness, non utilisée par le runner canonique. |
+| `.var/server_datasets/github_artifacts` | `tools/run_github_attachment_reference_fetch_once.py`. | Repli d'un ancien lecteur INI ; doit venir de `paths.ini` s'il est conservé. |
+
+Les chemins de démonstration `.var/smoke/`, les fichiers temporaires sous `/tmp` et les chemins d'exemples ne sont pas tous à centraliser : les options CLI explicites sont adaptées à un outil ponctuel. En revanche, une source runtime ou un outil opérationnel récurrent ne doit pas posséder un deuxième chemin d'installation concurrent.
+
+## 6. Sources qui contournent encore les cinq fichiers centraux
+
+### 6.1 Outils Love/Qdrant encore attachés à love_installed_runtime.ini
+
+Les trois outils suivants ont encore le défaut `.var/config/love_installed_runtime.ini` et appellent `load_manual_installed_runtime_settings(args.config)` :
+
+- `tools/control_love_qdrant_named_collection_0287.py`
+- `tools/probe_love_live_qdrant_projection_0287.py`
+- `tools/seed_love_live_projection_sql_0287.py`
+
+Or la fonction actuelle `load_manual_installed_runtime_settings()` attend le mapping `configuration`, le mapping `paths`, puis éventuellement `config_path`. Elle ne prend plus un chemin de fichier en argument unique. Ces outils ne suivent donc plus le contrat de chargement central et leur appel n'est pas compatible avec la signature actuelle.
+
+Ils doivent être migrés vers `load_application_configuration()` et ses champs `manual_runtime_settings` / `runtime_factory_settings`, ou explicitement retirés s'ils sont historiques. Ne pas recréer le fichier privé supprimé.
+
+### 6.2 Readiness PostgreSQL : modèle de mot de passe incohérent
+
+`PostgreSqlRuntimeSettings` dans `src/context/love_manual_runtime_configuration_0287.py` possède le champ `password`. Il ne déclare pas de champ ni propriété `password_env`. Le chargeur remplit bien `password` depuis `config.ini [love_installed_runtime][postgresql][password]`.
+
+Pourtant `inspect_postgresql_readiness()` dans `src/context/love_manual_runtime_readiness_0287.py` lit `cfg.password_env`, puis cherche cette variable dans l'environnement et prépare `PGPASSWORD`. Cette lecture ne correspond pas au modèle de données et déclenchera une erreur d'attribut avant la vérification réelle. La correction doit choisir explicitement un seul contrat : utiliser le champ `password` déjà présent dans config.ini, ou faire évoluer le modèle/configuration pour référencer un nom de secret externe. Ne pas mélanger les deux.
+
+### 6.3 Fetch des pièces jointes encore sur ConfigParser historique
+
+`tools/run_github_attachment_reference_fetch_once.py` impose `--config`, lit ce fichier avec `configparser.ConfigParser`, cherche `[server_dataset]` ou `[dataset]`, et utilise directement `GITHUB_TOKEN`. Il ne charge pas `ApplicationConfiguration`, `paths.ini` ni le `token_env` de `config.ini`.
+
+Ce lecteur doit être branché sur la configuration centrale (ou retiré au profit du fetch/sync déjà centralisé) avant d'être considéré comme un outil opératoire conforme.
+
+### 6.4 Templates OpenRC historiques
+
+Les templates suivants ne correspondent pas tous au lanceur canonique :
+
+- `templates/openrc/autodoc-github-research-scheduler` transmet `--config` à `run_github_research_love_openrc_scheduler_0287.py`, alors que son parseur ne reconnaît que `--factory`, `--check` et `--format`. Il référence aussi `.var/config/love_installed_runtime.ini`.
+- `templates/openrc/conf.d/autodoc-github-research-scheduler` exporte `AUTODOC_RUNTIME_CONFIG`, `AUTODOC_CELL_LENS_JOURNAL_PATH`, `AUTODOC_QDRANT_POINT_WRITE_ALLOWED` et `AUTODOC_QDRANT_SEARCH_ALLOWED`. Plusieurs de ces valeurs ne sont pas lues par les sources correspondantes ; la variable de chemin runtime est utilisée via un argument CLI non accepté.
+- `templates/openrc/autodoc-scheduler-core` et `templates/openrc/conf.d/autodoc-scheduler-core` forment une autre unité Scheduler. Le fichier conf.d expose `AUTODOC_EXCHANGE_GIT_REPOSITORY`, `AUTODOC_EXCHANGE_GIT_BRANCH`, `AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS`, `AUTODOC_EXCHANGE_PROJECT_V2_ID` et `AUTODOC_EXCHANGE_PROJECT_V2_STATUS_FIELD_ID`, mais le runner actif lit `config.ini [git_exchange][scan]`, pas ces variables.
+
+Le lanceur maintenu pour le service principal est `contrib/openrc/init.d/autodoc` avec `contrib/openrc/conf.d/autodoc`. Les templates alternatifs doivent être mis à jour ou explicitement marqués historiques afin qu'ils ne donnent pas l'impression qu'un second Scheduler ou l'ancien fichier INI doit être installé.
+
+## 7. Diagnostic synthétique
+
+| Domaine | État |
+|---|---|
+| Bootstrap du service OpenRC | **Correct dans son principe** : les variables de lancement sont limitées et plusieurs `AUTODOC_*` sont retirées avant Python. |
+| Secrets GitHub/Qdrant | **Partiellement cohérent** : les lecteurs centraux utilisent `token_env` / `api_key_env`, mais quelques outils fixent encore leur nom. |
+| Paramètres fonctionnels via environnement | **Non conforme** : ControlFS, E5, permissions Qdrant/SQL/ProjectV2 et commandes Copilot utilisent encore des variables. |
+| Transmission aux processus enfants | **Hétérogène** : whitelist correcte dans LocalProcess, mais copies/héritages complets dans plusieurs outils. |
+| Chemins runtime | **Non conforme partout** : plusieurs defaults E5/Qdrant/PostgreSQL et anciens chemins de configuration subsistent. |
+| Outils historiques Love/Qdrant | **Non raccordés** : ancien chemin INI et signature de chargeur incompatibles. |
+| Readiness PostgreSQL | **Bloquant** : `password_env` lu alors que le modèle expose `password`. |
+| Templates OpenRC | **À nettoyer** : références anciennes, options CLI invalides et variables sans lecteur actif. |
+
+## 8. Ordre recommandé des corrections
+
+1. **Réparer le contrat PostgreSQL readiness** et ajouter un test qui prouve que le secret configuré est utilisé sans fuite dans les rapports.
+2. **Migrer ou retirer les trois outils Love/Qdrant/seed** qui appellent encore le chargeur manuel avec un seul chemin.
+3. **Migrer ou retirer le fetch des pièces jointes 0171** qui utilise ConfigParser et `GITHUB_TOKEN` direct.
+4. **Raccorder ControlFS et le modèle E5 à paths.ini** ; supprimer leurs valeurs d'environnement/defaults d'installation lorsqu'un chemin central existe.
+5. **Unifier les permissions one-shot** dans les configurations et contrats de commande existants ; ne jamais supprimer les barrières de mutation.
+6. **Réduire l'héritage d'environnement** aux seules variables nécessaires aux sous-processus ; préserver la whitelist LocalProcess.
+7. **Nettoyer les templates OpenRC alternatifs** pour qu'ils correspondent au seul runner et au seul Scheduler B, et retirer les variables mortes.
+8. **Ajouter des tests de contrat de variables** : un changement de valeur INI doit influer sur le consommateur réel ; un environnement dépourvu de variable de configuration doit continuer à fonctionner hors secrets/bootstrap requis.
+
+## 9. Références principales
+
+- [OpenRC canonique](../../contrib/openrc/init.d/autodoc)
+- [Configuration OpenRC canonique](../../contrib/openrc/conf.d/autodoc)
+- [Chargeur central](../../src/context/application_configuration_0293.py)
+- [Configuration manuelle](../../src/context/love_manual_runtime_configuration_0287.py)
+- [Readiness PostgreSQL/Qdrant/OpenVINO](../../src/context/love_manual_runtime_readiness_0287.py)
+- [LocalProcess et whitelist GitHub CLI](../../src/context/local_process_component_0289.py)
+- [Racine ControlFS lue depuis l'environnement](../../src/runtime/controlproxy_scheduler_adapter.py)
+- [Profil E5 et variable de répertoire](../../src/inference/e5_profile.py)
+- [Fetch des pièces jointes legacy](../../tools/run_github_attachment_reference_fetch_once.py)
+- [Runner OpenRC Love secondaire](../../tools/run_github_research_love_openrc_scheduler_0287.py)
+- [Template OpenRC Love historique](../../templates/openrc/autodoc-github-research-scheduler)
+- [Template OpenRC dupliquant le Scheduler](../../templates/openrc/autodoc-scheduler-core)
