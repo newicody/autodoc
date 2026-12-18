@@ -96,7 +96,7 @@ def tick_controlproxy(
 
     publish_bus remains a no-op compatibility argument. Notifications use the
     Scheduler canonical EventBus/CELL_MESSAGE path; this function never
-    creates event.bus.jsonl or context.bus.jsonl.
+    creates a file-backed event or context journal.
     """
 
     if not isinstance(publish_bus, bool):
