@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -9,53 +10,44 @@ ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_github_project_push_frame_config_check.py"
 
 
-def _config_text(tmp_path: Path) -> str:
-    return f"""[github]
-token_env = GITHUB_TOKEN
-api_url = https://api.github.com
-
-[project]
-url = https://github.com/users/newicody/projects/2
-owner = newicody
-number = 2
-
-[artifact_source]
-repositories = newicody/autodoc-ideas
-workflow_name = autodoc-ticket-artifact.yml
-artifact_name_prefix = autodoc-ticket-artifact-
-trigger_source = github_action_on_ticket_event
-
-[scan]
-mode = fcron
-interval_minutes = 10
-working_directory = {tmp_path}
-python_executable = {sys.executable}
-scan_command = tools/run_github_artifact_scan_once.py
-state_path = .var/github/artifacts/state/index.json
-inbox_dir = .var/github/artifacts/inbox
-fcron_table_path = {tmp_path / 'autodoc.fcrontab'}
-
-[safety]
-development_repository = newicody/autodoc
-allowed_repositories = newicody/autodoc-ideas
-
-[pipeline]
-context_option_names = include_current_ticket, include_total_project, include_repository_context
-copilot_preliminary_opinion = true
-history_mode = append_only
-"""
+def _config_root(tmp_path: Path) -> Path:
+    config_root = tmp_path / "config"
+    config_root.mkdir()
+    for name in (
+        "components.ini",
+        "scheduler.ini",
+        "language_models.ini",
+        "paths.ini",
+        "config.ini",
+    ):
+        shutil.copy(ROOT / "config" / name, config_root / name)
+    paths = config_root / "paths.ini"
+    text = paths.read_text(encoding="utf-8")
+    text = text.replace(
+        "/home/eric/projet/git/autodoc",
+        str(tmp_path),
+    )
+    text = text.replace(
+        "/home/eric/python/bin/python",
+        sys.executable,
+    )
+    text = text.replace(
+        ".var/fcron/autodoc-github-artifact-scan.fcrontab",
+        str(tmp_path / "autodoc.fcrontab"),
+    )
+    paths.write_text(text, encoding="utf-8")
+    return config_root
 
 
 def test_0165_config_check_writes_candidate_without_touching_system_scheduler(tmp_path: Path) -> None:
-    config_path = tmp_path / "github_project_push_frame.ini"
-    config_path.write_text(_config_text(tmp_path), encoding="utf-8")
+    config_root = _config_root(tmp_path)
     fcrontab_path = tmp_path / "user.fcrontab"
     completed = subprocess.run(
         [
             sys.executable,
             str(TOOL),
-            "--config",
-            str(config_path),
+            "--config-root",
+            str(config_root),
             "--output-dir",
             str(tmp_path / "out"),
             "--fcrontab-path",
@@ -77,7 +69,8 @@ def test_0165_config_check_writes_candidate_without_touching_system_scheduler(tm
     assert report["fcron"]["idempotent"] is True
     assert table.count("AUTODOC-GITHUB-ARTIFACT-SCAN") == 2
     assert "*/10 * * * *" in table
-    assert "tools/run_github_artifact_scan_once.py --config" in table
+    assert "tools/run_github_actions_artifact_scan_once_live_0272.py" in table
+    assert "--config-root " + str(config_root) in table
     completed_again = subprocess.run(
         [
             sys.executable,
