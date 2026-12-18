@@ -211,8 +211,8 @@ def _load_dataset_paths(
 ) -> DatasetPaths:
     section = paths.get("github_artifact_server_fetch")
     if not isinstance(section, Mapping):
-        raise ValueError(
-            "paths.ini [paths.github_artifact_server_fetch] is required"
+        raise TypeError(
+            "paths.ini [paths.github_artifact_server_fetch] must be a mapping"
         )
     root_value = str(section.get("dataset_root", "")).strip()
     if not root_value:
