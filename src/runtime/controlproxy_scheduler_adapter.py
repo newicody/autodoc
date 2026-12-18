@@ -20,6 +20,7 @@ SQL store, Qdrant client or durable JSON queue is created here.
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
@@ -776,7 +777,6 @@ def _write_manifest_create_only(path: Path, manifest: RouteManifest) -> None:
 
 
 __all__ = (
-    "CONTROLFS_ROOT_ENV",
     "ControlProxySchedulerAdapterError",
     "ensure_desired_scheduler_route_manifest",
     "handle_scheduler_route_request",
