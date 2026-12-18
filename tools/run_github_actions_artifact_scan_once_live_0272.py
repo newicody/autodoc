@@ -23,6 +23,7 @@ from context.github_actions_artifact_scan_once_live_0272 import (
     build_github_actions_artifact_scan_plan,
     close_github_actions_artifact_scan_result,
 )
+from context.application_configuration_0293 import load_application_configuration
 from context.github_artifact_server_fetch_config import (
     load_github_artifact_server_fetch_config,
 )
@@ -30,8 +31,6 @@ from context.github_project_push_frame_config import (
     load_github_artifact_scan_config,
 )
 
-_DEFAULT_PROJECT_CONFIG = Path("config/github_project_push_frame.example.ini")
-_DEFAULT_FETCH_CONFIG = Path("config/github_artifact_server_fetch.example.ini")
 _DEFAULT_FETCH_TOOL = Path("tools/run_github_actions_artifact_fetch_once.py")
 _DEFAULT_OUTPUT = Path(".var/reports/github_actions_artifact_scan_once_live_0272.json")
 
@@ -43,29 +42,29 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
             "the existing 0168 fetch and 0167 dataset sync surfaces."
         )
     )
-    parser.add_argument(
-        "--project-config",
-        "--config",
-        dest="project_config",
-        type=Path,
-        default=_DEFAULT_PROJECT_CONFIG,
-    )
-    parser.add_argument("--fetch-config", type=Path, default=_DEFAULT_FETCH_CONFIG)
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--policy-decision-id", default="")
     parser.add_argument("--max-runs", type=int, default=10)
     parser.add_argument("--max-artifacts", type=int, default=20)
     parser.add_argument("--fixture-root", type=Path, default=None)
     parser.add_argument("--force", action="store_true")
-    parser.add_argument("--output", type=Path, default=_DEFAULT_OUTPUT)
+    parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--format", choices=("json", "summary"), default="summary")
     return parser.parse_args(argv)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
-    project = load_github_artifact_scan_config(args.project_config)
-    fetch = load_github_artifact_server_fetch_config(args.fetch_config)
+    application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
+    project = load_github_artifact_scan_config(
+        application_configuration.config["github_project_push_frame"],
+        application_configuration.paths["github_project_push_frame"],
+    )
+    fetch = load_github_artifact_server_fetch_config(
+        application_configuration.config["github_artifact_server_fetch"],
+        application_configuration.paths["github_artifact_server_fetch"],
+    )
     project_payload = project.to_json_dict()
     fetch_payload = fetch.to_json_dict()
 
@@ -106,7 +105,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         token_present=token_present,
     )
     payload = result.to_json_dict()
-    _write_json_atomic(args.output, payload)
+    output_path = args.output or Path(".var/reports/github_actions_artifact_scan_once_live_0272.json")
+    _write_json_atomic(output_path, payload)
     if args.format == "json":
         print(json.dumps(payload, indent=2, sort_keys=True))
     else:
@@ -175,8 +175,6 @@ def _run_existing_fetch_tool(
     command = [
         sys.executable,
         str(fetch_tool),
-        "--config",
-        str(args.fetch_config),
         "--repository",
         str(plan.repository),
         "--workflow-name",
@@ -190,6 +188,8 @@ def _run_existing_fetch_tool(
         "--format",
         "json",
     ]
+    if args.config_root is not None:
+        command.extend(("--config-root", str(args.config_root)))
     if args.fixture_root is not None:
         command.extend(("--fixture-root", str(args.fixture_root)))
     if args.force:
