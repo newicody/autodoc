@@ -26,8 +26,7 @@ import importlib
 import json
 import os
 import sys
-from collections.abc import Callable, Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -39,6 +38,7 @@ if str(_SRC_ROOT) not in sys.path:
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from context.application_configuration_0293 import load_application_configuration
 from context.github_research_love_complete_closed_loop_0287 import (
     GitHubResearchLoveClosedLoopPrepareCommand,
 )
@@ -89,14 +89,14 @@ def _parser() -> argparse.ArgumentParser:
         "prepare",
         help="execute local stages and stop at publication confirmation",
     )
+    prepare.add_argument("--config-root", type=Path, default=None)
     prepare.add_argument("--fetch-cycle-report", type=Path, required=True)
     prepare.add_argument("--run-id", required=True)
     prepare.add_argument(
         "--runtime-factory",
-        required=True,
+        default="",
         help="import path module:function implementing ImportedActionsRuntimeFactory",
     )
-    prepare.add_argument("--runtime-config", type=Path)
     prepare.add_argument(
         "--policy-decision-id",
         required=True,
@@ -109,16 +109,16 @@ def _parser() -> argparse.ArgumentParser:
         default=5 * 1024 * 1024,
     )
     prepare.add_argument("--issue-number", type=int, required=True)
-    prepare.add_argument("--project-owner", required=True)
-    prepare.add_argument("--project-number", type=int, required=True)
-    prepare.add_argument("--project-field-name", default="Résumé")
+    prepare.add_argument("--project-owner", default="")
+    prepare.add_argument("--project-number", type=int, default=0)
+    prepare.add_argument("--project-field-name", default="")
     prepare.add_argument("--project-item-id-override", default="")
     prepare.add_argument("--project-field-ref-override", default="")
     prepare.add_argument("--gh-command", default="gh")
-    prepare.add_argument("--token-env", default="AUTODOC_PROJECT_TOKEN")
+    prepare.add_argument("--token-env", default="")
     prepare.add_argument(
         "--project-status-value",
-        default="Livrable final prêt",
+        default="",
     )
     prepare.add_argument(
         "--recall-query",
@@ -152,14 +152,14 @@ def _parser() -> argparse.ArgumentParser:
         "complete",
         help="publish the prepared plan and close the SQL cycle",
     )
+    complete.add_argument("--config-root", type=Path, default=None)
     complete.add_argument("--prepared-report", type=Path, required=True)
     complete.add_argument("--confirm-plan-digest", required=True)
     complete.add_argument(
         "--runtime-factory",
-        required=True,
+        default="",
         help="same installed runtime factory used for prepare",
     )
-    complete.add_argument("--runtime-config", type=Path)
     complete.add_argument("--gh-command", default="gh")
     complete.add_argument("--token-env", default="AUTODOC_PROJECT_TOKEN")
     complete.add_argument("--closed-at")
@@ -178,10 +178,31 @@ def main(argv: Sequence[str] | None = None) -> int:
         tuple(sys.argv[1:] if argv is None else argv)
     )
     try:
+        application_configuration = (
+            load_application_configuration(args.config_root)
+            if args.config_root
+            else load_application_configuration()
+        )
+        closed_loop = application_configuration.config["love_actions_closed_loop"]
+        closed_project = closed_loop.get("project", {})
+        closed_runtime = closed_loop.get("runtime", {})
+        closed_github = closed_loop.get("github", {})
+        query_group = application_configuration.config["github_project_v2_query_only"]
+        query_project = query_group.get("project", {})
+        query_github = query_group.get("github", {})
+        args.runtime_factory = str(args.runtime_factory or closed_runtime.get("factory", "")).strip()
+        if not args.runtime_factory:
+            raise OperationalClosedLoopError("Love runtime factory is missing from config/config.ini")
         if args.mode == "prepare":
-            payload = _run_prepare(args)
+            args.project_owner = str(args.project_owner or query_project.get("owner", "")).strip()
+            args.project_number = int(args.project_number or query_project.get("number", 0))
+            args.project_field_name = str(args.project_field_name or closed_project.get("field_name", "Résumé")).strip()
+            args.project_status_value = str(args.project_status_value or closed_project.get("status_value", "Livrable final prêt")).strip()
+            args.token_env = str(args.token_env or closed_github.get("token_env", query_github.get("token_env", "GITHUB_TOKEN"))).strip()
+            payload = _run_prepare(args, application_configuration)
         else:
-            payload = _run_complete(args)
+            args.token_env = str(args.token_env or closed_github.get("token_env", query_github.get("token_env", "GITHUB_TOKEN"))).strip()
+            payload = _run_complete(args, application_configuration)
     except (OSError, TypeError, ValueError, RuntimeError) as exc:
         payload = {
             "schema": REPORT_SCHEMA,
@@ -197,7 +218,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0 if payload.get("valid") is True else 2
 
 
-def _run_prepare(args: argparse.Namespace) -> dict[str, Any]:
+def _run_prepare(args: argparse.Namespace, application_configuration: object) -> dict[str, Any]:
     created_at = _utc_timestamp(args.created_at)
     ready_run, artifact_contents = _load_one_fetched_ready_run(
         fetch_cycle_report=args.fetch_cycle_report,
@@ -220,11 +241,6 @@ def _run_prepare(args: argparse.Namespace) -> dict[str, Any]:
         "fetch_cycle_report": str(
             _absolute_input(args.fetch_cycle_report)
         ),
-        "runtime_config": (
-            ""
-            if args.runtime_config is None
-            else str(_absolute_input(args.runtime_config))
-        ),
         "output": str(_absolute_output(args.output)),
         "project_item_id": project_target["project_item_id"],
         "project_field_ref": project_target["project_field_ref"],
@@ -234,15 +250,15 @@ def _run_prepare(args: argparse.Namespace) -> dict[str, Any]:
         ),
     }
 
-    with _runtime_config_scope(args.runtime_config):
-        lease = _acquire_runtime(
-            factory_path=str(args.runtime_factory),
-            repository=repository,
-            run_id=run_id,
-            request_payload=ready_run,
-            runtime_context=runtime_context,
-            created_at=created_at,
-        )
+    lease = _acquire_runtime(
+        factory_path=str(args.runtime_factory),
+        repository=repository,
+        run_id=run_id,
+        request_payload=ready_run,
+        runtime_context=runtime_context,
+        created_at=created_at,
+        settings=application_configuration.runtime_factory_settings,
+    )
     prepared = None
     close_payload: Mapping[str, Any] | None = None
     try:
@@ -320,7 +336,6 @@ def _run_prepare(args: argparse.Namespace) -> dict[str, Any]:
                 "policy_decision_id"
             ],
             "runtime_factory": str(args.runtime_factory),
-            "runtime_config": runtime_context["runtime_config"],
             "project_target": project_target,
         },
         "prepared": prepared_mapping,
@@ -346,7 +361,7 @@ def _run_prepare(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
-def _run_complete(args: argparse.Namespace) -> dict[str, Any]:
+def _run_complete(args: argparse.Namespace, application_configuration: object) -> dict[str, Any]:
     report_path = _absolute_input(args.prepared_report)
     prepared_report = _read_mapping(report_path, "prepared report")
     _validate_prepared_report(prepared_report)
@@ -383,23 +398,18 @@ def _run_complete(args: argparse.Namespace) -> dict[str, Any]:
             _required_text(input_mapping, "policy_decision_id")
         ),
         "prepared_report": str(report_path),
-        "runtime_config": (
-            ""
-            if args.runtime_config is None
-            else str(_absolute_input(args.runtime_config))
-        ),
         "output": str(_absolute_output(args.output)),
         "publication_plan_digest": expected_digest,
     }
-    with _runtime_config_scope(args.runtime_config):
-        lease = _acquire_runtime(
-            factory_path=str(args.runtime_factory),
-            repository=repository,
-            run_id=run_id,
-            request_payload=ready_run,
-            runtime_context=runtime_context,
-            created_at=closed_at,
-        )
+    lease = _acquire_runtime(
+        factory_path=str(args.runtime_factory),
+        repository=repository,
+        run_id=run_id,
+        request_payload=ready_run,
+        runtime_context=runtime_context,
+        created_at=closed_at,
+        settings=application_configuration.runtime_factory_settings,
+    )
 
     remote = None
     closure = None
@@ -656,6 +666,7 @@ def _acquire_runtime(
     request_payload: Mapping[str, Any],
     runtime_context: Mapping[str, Any],
     created_at: str,
+    settings: object,
 ) -> ImportedActionsRuntimeLease:
     factory = _load_callable(factory_path)
     produced = factory(
@@ -664,6 +675,7 @@ def _acquire_runtime(
         request_payload=request_payload,
         runtime_context=runtime_context,
         created_at=created_at,
+        settings=settings,
     )
     return acquire_imported_actions_runtime_lease(
         produced,
@@ -750,30 +762,6 @@ def _policy_decision_id(value: object) -> str:
         )
     return normalized
 
-
-@contextmanager
-def _runtime_config_scope(
-    path: Path | None,
-) -> Iterator[None]:
-    if path is None:
-        yield
-        return
-
-    resolved = _absolute_input(path)
-    if not resolved.is_file():
-        raise OperationalClosedLoopError(
-            f"runtime config not found: {resolved}"
-        )
-    variable = "AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG"
-    previous = os.environ.get(variable)
-    os.environ[variable] = str(resolved)
-    try:
-        yield
-    finally:
-        if previous is None:
-            os.environ.pop(variable, None)
-        else:
-            os.environ[variable] = previous
 
 
 def _load_callable(path: str) -> Callable[..., object]:
