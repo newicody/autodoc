@@ -31,21 +31,6 @@ if str(_SRC_ROOT) not in sys.path:
 from context.application_configuration_0293 import load_application_configuration
 
 SCHEMA = "missipy.github_actions.artifact_copilot_publication_cycle_once.v1"
-_DEFAULT_SCAN_TOOL = Path("tools/run_github_actions_artifact_scan_once_live_0272.py")
-_DEFAULT_PUBLICATION_TOOL = Path(
-    "tools/run_github_actions_ready_run_copilot_issue_publication_once_0287.py"
-)
-_DEFAULT_DATASET_ROOT = Path(".var/server_datasets/github_artifacts")
-_DEFAULT_PUBLICATION_STATE = (
-    _DEFAULT_DATASET_ROOT / "index/copilot_issue_publication_state.json"
-)
-_DEFAULT_REPORT_ROOT = Path(
-    ".var/reports/github_actions_artifact_copilot_publication_cycle"
-)
-_DEFAULT_LOCK_PATH = Path(
-    ".var/locks/github_actions_artifact_copilot_publication_cycle.lock"
-)
-
 
 class CycleLockedError(RuntimeError):
     """Raised when another one-shot cycle currently owns the local lock."""
@@ -489,19 +474,35 @@ def _apply_configuration_defaults(
     paths = getattr(application_configuration, "paths", {})
     cycle = config.get("github_actions_artifact_copilot_cycle", {}) if isinstance(config, Mapping) else {}
     limits = cycle.get("limits", {}) if isinstance(cycle, Mapping) else {}
-    configured_paths = paths.get("github_actions_artifact_copilot_cycle", {}) if isinstance(paths, Mapping) else {}
-    dataset_root = Path(str(configured_paths.get("dataset_root", _DEFAULT_DATASET_ROOT)))
+    configured_paths = _mapping(paths).get("github_actions_artifact_copilot_cycle", {})
+    configured_paths = _mapping(configured_paths)
+    required_paths = (
+        "dataset_root",
+        "publication_state_path",
+        "report_root",
+        "lock_path",
+        "scan_tool",
+        "publication_tool",
+    )
+    missing_paths = [
+        name for name in required_paths
+        if not str(configured_paths.get(name, "")).strip()
+    ]
+    if missing_paths:
+        raise ValueError(
+            "paths.ini [paths.github_actions_artifact_copilot_cycle] requires: "
+            + ", ".join(missing_paths)
+        )
     defaults = {
-        "dataset_root": dataset_root,
-        "publication_state_path": Path(str(configured_paths.get("publication_state_path", dataset_root / "index/copilot_issue_publication_state.json"))),
-        "report_root": Path(str(configured_paths.get("report_root", _DEFAULT_REPORT_ROOT))),
-        "lock_path": Path(str(configured_paths.get("lock_path", _DEFAULT_LOCK_PATH))),
-        "scan_tool": Path(str(configured_paths.get("scan_tool", _DEFAULT_SCAN_TOOL))),
-        "publication_tool": Path(str(configured_paths.get("publication_tool", _DEFAULT_PUBLICATION_TOOL))),
-        "max_runs": int(limits.get("max_runs", 10)),
-        "max_artifacts": int(limits.get("max_artifacts", 30)),
-        "max_publications": int(limits.get("max_publications", 10)),
+        name: Path(str(configured_paths[name])) for name in required_paths
     }
+    defaults.update(
+        {
+            "max_runs": int(limits["max_runs"]),
+            "max_artifacts": int(limits["max_artifacts"]),
+            "max_publications": int(limits["max_publications"]),
+        }
+    )
     for name, value in defaults.items():
         current = getattr(args, name)
         if current is None or current == 0:

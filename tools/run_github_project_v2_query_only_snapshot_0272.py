@@ -32,8 +32,6 @@ from context.github_project_v2_query_only_snapshot_0272 import (
     close_github_project_v2_query_result,
 )
 
-_DEFAULT_REPORT = Path(".var/reports/github_project_v2_query_only_snapshot_0272.json")
-
 
 class GitHubProjectV2QueryError(RuntimeError):
     """Typed operator-facing failure at the GraphQL IO boundary."""
@@ -47,7 +45,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--policy-decision-id", default="")
     parser.add_argument("--fixture-json", type=Path, default=None)
-    parser.add_argument("--output", type=Path, default=_DEFAULT_REPORT)
+    parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--format", choices=("json", "summary"), default="summary")
     return parser.parse_args(argv)
 
@@ -56,6 +54,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
     application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
     config = _load_config(application_configuration)
+    configured_report_path = Path(
+        str(application_configuration.paths["github_project_v2_query_only"]["report_path"])
+    )
+    output_path = _absolute(args.output or configured_report_path)
     command = GitHubProjectV2QueryCommand(
         execute=args.execute,
         policy_decision_id=args.policy_decision_id,
@@ -110,7 +112,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         errors=errors,
     )
     payload = result.to_json_dict()
-    _write_json_atomic(args.output, payload)
+    _write_json_atomic(output_path, payload)
     if args.format == "json":
         print(json.dumps(payload, indent=2, sort_keys=True))
     else:
@@ -141,7 +143,7 @@ def _load_config(application_configuration: object) -> GitHubProjectV2QueryConfi
         project_url=base.project_url,
         view_number_hint=int(project.get("view_number_hint", 2)),
         source_mode=str(project.get("source_mode", "")).strip(),
-        output_dir=str(path_section.get("output_dir", ".var/github/project_v2/snapshots")).strip(),
+        output_dir=str(path_section["output_dir"]).strip(),
         page_size=int(snapshot.get("page_size", 50)),
         max_items=int(snapshot.get("max_items", 500)),
         max_pages=int(snapshot.get("max_pages", 20)),
@@ -151,6 +153,10 @@ def _load_config(application_configuration: object) -> GitHubProjectV2QueryConfi
         allow_sql_write=_bool_value(safety.get("allow_sql_write", False)),
         allow_qdrant_write=_bool_value(safety.get("allow_qdrant_write", False)),
     )
+
+
+def _absolute(path: Path) -> Path:
+    return path if path.is_absolute() else _REPO_ROOT / path
 
 
 def _bool_value(value: object) -> bool:

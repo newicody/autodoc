@@ -34,6 +34,7 @@ def _snapshot(**overrides):
         "history_mode": "append_only",
         "dataset_root": ".var/server_datasets/github_artifacts",
         "dataset_state_path": ".var/server_datasets/github_artifacts/index/fetch_state.json",
+        "fetch_tool": "tools/run_github_actions_artifact_fetch_once.py",
         "read_only_scan": True,
         "read_only_fetch": True,
         "allow_workflow_dispatch": False,

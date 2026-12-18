@@ -129,12 +129,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     config = application_configuration.config
     paths = application_configuration.paths
     projection_paths = paths.get("github_actions_ready_run_copilot_v2_projection", {})
+    required_paths = (
+        "scan_report",
+        "dataset_root",
+        "projects_scripts_dir",
+        "project_config",
+        "workdir",
+    )
+    missing_paths = [
+        name for name in required_paths
+        if not str(projection_paths.get(name, "")).strip()
+    ]
+    if missing_paths:
+        raise ValueError(
+            "paths.ini [paths.github_actions_ready_run_copilot_v2_projection] "
+            "requires: " + ", ".join(missing_paths)
+        )
     defaults = {
-        "scan_report": Path(str(projection_paths.get("scan_report", ".var/reports/github-actions-artifact-ready-runs.json"))),
-        "dataset_root": Path(str(projection_paths.get("dataset_root", ".var/server_datasets/github_artifacts"))),
-        "projects_scripts_dir": Path(str(projection_paths.get("projects_scripts_dir", "templates/github/projects-repository/scripts"))),
-        "project_config": Path(str(projection_paths.get("project_config", ".var/config/projectv2_views.json"))),
-        "workdir": Path(str(projection_paths.get("workdir", ".var/github/project_v2/copilot_advisory_v2_projection"))),
+        name: Path(str(projection_paths[name])) for name in required_paths
     }
     for name, value in defaults.items():
         if getattr(args, name) is None:

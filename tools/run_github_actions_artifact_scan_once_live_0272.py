@@ -31,9 +31,6 @@ from context.github_project_push_frame_config import (
     load_github_artifact_scan_config,
 )
 
-_DEFAULT_FETCH_TOOL = Path("tools/run_github_actions_artifact_fetch_once.py")
-_DEFAULT_OUTPUT = Path(".var/reports/github_actions_artifact_scan_once_live_0272.json")
-
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -69,8 +66,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     project_payload = project.to_json_dict()
     fetch_payload = fetch.to_json_dict()
+    scan_paths = application_configuration.paths["github_actions_artifact_scan"]
 
-    snapshot = _build_snapshot(project, fetch, project_payload, fetch_payload)
+    snapshot = _build_snapshot(
+        project,
+        fetch,
+        project_payload,
+        fetch_payload,
+        fetch_tool=str(scan_paths["fetch_tool"]),
+    )
     command = GitHubActionsArtifactScanCommand(
         execute=args.execute,
         policy_decision_id=args.policy_decision_id,
@@ -107,8 +111,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         token_present=token_present,
     )
     payload = result.to_json_dict()
-    output_path = args.output or Path(".var/reports/github_actions_artifact_scan_once_live_0272.json")
-    _write_json_atomic(output_path, payload)
+    output_path = args.output or Path(str(scan_paths["report_path"]))
+    _write_json_atomic(_absolute(output_path), payload)
     if args.format == "json":
         print(json.dumps(payload, indent=2, sort_keys=True))
     else:
@@ -121,6 +125,8 @@ def _build_snapshot(
     fetch: object,
     project_payload: Mapping[str, Any],
     fetch_payload: Mapping[str, Any],
+    *,
+    fetch_tool: str,
 ) -> GitHubActionsArtifactScanSnapshot:
     project_safety = _mapping(project_payload.get("safety"))
     fetch_safety = _mapping(fetch_payload.get("safety"))
@@ -150,6 +156,7 @@ def _build_snapshot(
         history_mode=str(project.history_mode),
         dataset_root=str(dataset.root),
         dataset_state_path=str(dataset.state_path),
+        fetch_tool=fetch_tool,
         read_only_scan=bool(project_safety.get("read_only_scan", True)),
         read_only_fetch=bool(fetch_safety.get("read_only_fetch", True)),
         allow_workflow_dispatch=bool(project_safety.get("allow_workflow_dispatch", False)),
@@ -222,6 +229,10 @@ def _run_existing_fetch_tool(
 
 def _mapping(value: object) -> Mapping[str, Any]:
     return value if isinstance(value, Mapping) else {}
+
+
+def _absolute(path: Path) -> Path:
+    return path if path.is_absolute() else _REPO_ROOT / path
 
 
 def _write_json_atomic(path: Path, payload: Mapping[str, Any]) -> None:

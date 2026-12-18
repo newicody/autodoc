@@ -19,7 +19,6 @@ from context.human_readable_artifact_identity_0287 import (
 
 SCAN_SCHEMA = "missipy.github_actions.artifact_scan_once_live.v1"
 _FETCH_REPORT_SCHEMA = "missipy.github_actions.artifact_fetch_once_report.v1"
-_DEFAULT_FETCH_TOOL = "tools/run_github_actions_artifact_fetch_once.py"
 _DEFAULT_LIVE_TOOL = "tools/run_github_actions_artifact_scan_once_live_0272.py"
 _LEGACY_SCAN_TOOL = "tools/run_github_artifact_scan_once.py"
 
@@ -56,6 +55,7 @@ class GitHubActionsArtifactScanSnapshot:
     history_mode: str
     dataset_root: str
     dataset_state_path: str
+    fetch_tool: str
     read_only_scan: bool
     read_only_fetch: bool
     allow_workflow_dispatch: bool
@@ -82,7 +82,6 @@ class GitHubActionsArtifactScanCommand:
 
 @dataclass(frozen=True, slots=True)
 class GitHubActionsArtifactScanPolicy:
-    fetch_tool: str = _DEFAULT_FETCH_TOOL
     accepted_scan_commands: tuple[str, ...] = (
         _DEFAULT_LIVE_TOOL,
         _LEGACY_SCAN_TOOL,
@@ -235,7 +234,7 @@ def build_github_actions_artifact_scan_plan(
         api_url=snapshot.api_url,
         dataset_root=snapshot.dataset_root,
         dataset_state_path=snapshot.dataset_state_path,
-        fetch_tool=policy.fetch_tool,
+        fetch_tool=snapshot.fetch_tool,
         max_runs=command.max_runs,
         max_artifacts=command.max_artifacts,
         fixture_mode=command.fixture_mode,

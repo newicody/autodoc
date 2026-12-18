@@ -32,15 +32,6 @@ from context.github_actions_ready_run_copilot_issue_publication_once_0287 import
     select_ready_run_publication_candidates,
 )
 
-_DEFAULT_DATASET_ROOT = Path(".var/server_datasets/github_artifacts")
-_DEFAULT_STATE_PATH = _DEFAULT_DATASET_ROOT / "index/copilot_issue_publication_state.json"
-_DEFAULT_WORK_ROOT = Path(".var/reports/github_actions_ready_run_copilot_issue_publication")
-_DEFAULT_BUILDER = Path(
-    "templates/github/projects-repository/scripts/"
-    "build_copilot_advisory_v2_publication_preview.py"
-)
-_DEFAULT_PUBLISHER = Path("tools/publish_github_copilot_advisory_v2_issue_comment_0287.py")
-
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -360,16 +351,28 @@ def _apply_configuration_defaults(
     paths = getattr(application_configuration, "paths", {})
     cycle = config.get("github_actions_artifact_copilot_cycle", {}) if isinstance(config, Mapping) else {}
     limits = cycle.get("limits", {}) if isinstance(cycle, Mapping) else {}
-    configured_paths = paths.get("github_actions_ready_run_copilot_issue_publication", {}) if isinstance(paths, Mapping) else {}
-    dataset_root = Path(str(configured_paths.get("dataset_root", _DEFAULT_DATASET_ROOT)))
+    configured_paths = _mapping(paths).get("github_actions_ready_run_copilot_issue_publication", {})
+    configured_paths = _mapping(configured_paths)
+    required_paths = (
+        "dataset_root",
+        "state_path",
+        "work_root",
+        "preview_builder",
+        "publisher_tool",
+    )
+    missing_paths = [
+        name for name in required_paths
+        if not str(configured_paths.get(name, "")).strip()
+    ]
+    if missing_paths:
+        raise ValueError(
+            "paths.ini [paths.github_actions_ready_run_copilot_issue_publication] "
+            "requires: " + ", ".join(missing_paths)
+        )
     defaults = {
-        "dataset_root": dataset_root,
-        "state_path": Path(str(configured_paths.get("state_path", dataset_root / "index/copilot_issue_publication_state.json"))),
-        "work_root": Path(str(configured_paths.get("work_root", _DEFAULT_WORK_ROOT))),
-        "preview_builder": Path(str(configured_paths.get("preview_builder", _DEFAULT_BUILDER))),
-        "publisher_tool": Path(str(configured_paths.get("publisher_tool", _DEFAULT_PUBLISHER))),
-        "max_runs": int(limits.get("max_publications", 10)),
+        name: Path(str(configured_paths[name])) for name in required_paths
     }
+    defaults["max_runs"] = int(limits["max_publications"])
     for name, value in defaults.items():
         current = getattr(args, name)
         if current is None or current == 0:

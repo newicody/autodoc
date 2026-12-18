@@ -3849,7 +3849,11 @@ sont chargés par le main() Python via load_application_configuration(), puis
 transmis aux fabriques et composants dans ApplicationConfiguration. Les anciens
 lecteurs autonomes des configurations runtime Love, GitHub Actions et ProjectV2
 sont remplacés par des constructeurs à partir de ces mappings. Tous les chemins,
-y compris les modèles E5, sont regroupés dans paths.ini. Les paramètres restants,
+y compris les modèles E5, les outils enfants des scans, les rapports de scan et
+ProjectV2, ainsi que les répertoires de travail Copilot, sont lus depuis paths.ini
+sans valeur de repli codée dans ces points d'entrée. Le chargeur du dataset
+GitHub mappe explicitement paths.ini:dataset_root vers server_dataset.root.
+Les paramètres restants,
 connexions, identités, autorisations et références de fabriques sont dans
 config.ini. OpenRC ne lit aucun INI. Le seul fichier de dépendances est
 requirements.txt à la racine. Le mot de passe PostgreSQL est permis en clair,

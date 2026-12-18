@@ -80,6 +80,10 @@ def test_0272_r2_cli_plan_is_offline(tmp_path: Path, monkeypatch, capsys) -> Non
         paths={
             "github_project_push_frame": {},
             "github_artifact_server_fetch": {},
+            "github_actions_artifact_scan": {
+                "fetch_tool": "tools/run_github_actions_artifact_fetch_once.py",
+                "report_path": str(tmp_path / "default-report.json"),
+            },
         },
     )
     monkeypatch.setattr(
@@ -110,8 +114,16 @@ def test_0272_r2_cli_plan_is_offline(tmp_path: Path, monkeypatch, capsys) -> Non
 def test_0272_r2_cli_wraps_existing_fetch_tool(tmp_path: Path, monkeypatch) -> None:
     module = _load_tool()
     project, fetch = _configs(tmp_path)
-    monkeypatch.setattr(module, "load_github_artifact_scan_config", lambda path: project)
-    monkeypatch.setattr(module, "load_github_artifact_server_fetch_config", lambda path: fetch)
+    monkeypatch.setattr(
+        module,
+        "load_github_artifact_scan_config",
+        lambda configuration, paths, **kwargs: project,
+    )
+    monkeypatch.setattr(
+        module,
+        "load_github_artifact_server_fetch_config",
+        lambda configuration, paths, **kwargs: fetch,
+    )
     monkeypatch.setenv("GITHUB_TOKEN", "not-serialized")
     monkeypatch.setattr(
         module,

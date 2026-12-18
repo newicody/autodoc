@@ -73,7 +73,11 @@ def load_github_artifact_server_fetch_config(
 
     payload = dict(configuration)
     dataset = dict(_section(payload, "server_dataset"))
-    dataset.update(dict(paths))
+    path_values = dict(paths)
+    dataset_root = path_values.pop("dataset_root", None)
+    dataset.update(path_values)
+    if dataset_root is not None:
+        dataset["root"] = dataset_root
     payload["server_dataset"] = dataset
     return build_github_artifact_server_fetch_config(config_path, payload)
 
