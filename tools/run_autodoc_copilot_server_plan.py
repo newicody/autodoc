@@ -16,7 +16,6 @@ if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
 from context.application_configuration_0293 import load_application_configuration
-
 from contracts.git_artifact_exchange import validate_git_exchange_artifact
 
 _PLAN_FIELDS = {
