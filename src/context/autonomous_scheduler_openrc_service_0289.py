@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
+from context.application_configuration_0293 import ApplicationConfiguration
 from context.configured_laboratory_component_0289 import (
     build_configured_laboratory_components,
 )
@@ -77,8 +78,7 @@ def build_autonomous_scheduler(
     local_process_cgroup_path: str | None = None,
     local_process_cgroup_mount_point: str = "/sys/fs/cgroup",
     component_resource_budgets: Mapping[str, ComponentResourceBudget] | None = None,
-    laboratory_configuration: Mapping[str, object],
-    laboratory_config_digest: str,
+    application_configuration: ApplicationConfiguration,
 ) -> Scheduler:
     """Build the canonical core and register explicitly enabled backend components."""
     event_bus = EventBus()
@@ -107,8 +107,8 @@ def build_autonomous_scheduler(
         LoveConceptAffectSpecialistComponent(),
         LoveRelationalDynamicsSpecialistComponent(),
         *build_configured_laboratory_components(
-            laboratory_configuration,
-            config_digest=laboratory_config_digest,
+            application_configuration.components,
+            config_digest=application_configuration.components_digest,
         ),
     ]
     if postgresql_component is not None:
