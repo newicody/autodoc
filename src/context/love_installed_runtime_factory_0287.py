@@ -63,6 +63,9 @@ class InstalledRuntimeFactorySettings:
     evidence_refs: tuple[str, ...]
     embedding_dimension: int = 384
     manual_runtime_settings: ManualInstalledRuntimeSettings | None = None
+    qdrant_point_write_allowed: bool = False
+    qdrant_search_allowed: bool = False
+    service_policy_decision_id: str = "policy:openrc-github-research-scheduler"
 
     def __post_init__(self) -> None:
         required = {
@@ -154,6 +157,12 @@ def _split_refs(raw: str) -> tuple[str, ...]:
     return tuple(values)
 
 
+def _boolean(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().casefold() in {"1", "true", "yes", "on"}
+
+
 def _section(payload: Mapping[str, Any], name: str) -> Mapping[str, Any]:
     value = payload.get(name)
     return value if isinstance(value, Mapping) else {}
@@ -177,6 +186,7 @@ def load_installed_runtime_factory_settings(
     *,
     manual_runtime_settings: ManualInstalledRuntimeSettings | None = None,
     config_path: str | Path = "config/config.ini",
+    service_configuration: Mapping[str, Any] | None = None,
 ) -> InstalledRuntimeFactorySettings:
     """Build factory attestation settings from the central ConfigObj mapping."""
 
@@ -203,6 +213,8 @@ def load_installed_runtime_factory_settings(
         if isinstance(refs_value, (list, tuple))
         else _split_refs(str(refs_value))
     )
+    service = _section(service_configuration or {}, "github_research_love_service")
+    backends = _section(service, "backends")
     return InstalledRuntimeFactorySettings(
         schema=str(
             _section(runtime, "runtime").get(
@@ -227,6 +239,9 @@ def load_installed_runtime_factory_settings(
         evidence_refs=tuple(refs),
         embedding_dimension=embedding_dimension,
         manual_runtime_settings=manual_runtime_settings,
+        qdrant_point_write_allowed=_boolean(backends.get("qdrant_point_write_allowed", False)),
+        qdrant_search_allowed=_boolean(backends.get("qdrant_search_allowed", False)),
+        service_policy_decision_id=str(backends.get("service_policy_decision_id", "policy:openrc-github-research-scheduler")).strip(),
     )
 
 

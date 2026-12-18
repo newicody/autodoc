@@ -105,7 +105,6 @@ class PostgreSqlRuntimeSettings:
         for name, value in {
             "database": self.database,
             "user": self.user,
-            "password": self.password,
             "sslmode": self.sslmode,
             "schema": self.schema_name,
         }.items():
@@ -372,7 +371,7 @@ def load_manual_installed_runtime_settings(
         port=_positive_int(runtime, "postgresql", "port", fallback=5432),
         database=_required(runtime, "postgresql", "database"),
         user=_required(runtime, "postgresql", "user"),
-        password=_required(runtime, "postgresql", "password"),
+        password=str(_section(runtime, "postgresql").get("password", "")).strip(),
         sslmode=str(_section(runtime, "postgresql").get("sslmode", "disable")).strip(),
         schema_name=_required(runtime, "postgresql", "schema"),
         connect_timeout_seconds=_positive_int(
@@ -419,8 +418,7 @@ def load_manual_installed_runtime_settings(
         ),
     )
     openvino = OpenVINORuntimeSettings(
-        model_dir=_required(path_settings, "", "openvino_model_dir")
-        if "" in path_settings else str(path_settings.get("openvino_model_dir", "")).strip(),
+        model_dir=str(path_settings.get("openvino_model_dir", "")).strip(),
         model_xml=str(path_settings.get("openvino_model_xml", "")).strip(),
         device=str(_section(runtime, "openvino").get("device", "CPU")).strip(),
         dimension=_positive_int(runtime, "openvino", "dimension", fallback=384),

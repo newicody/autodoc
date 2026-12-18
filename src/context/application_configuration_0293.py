@@ -8,6 +8,14 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
+from context.love_manual_runtime_configuration_0287 import (
+    ManualInstalledRuntimeSettings,
+    load_manual_installed_runtime_settings,
+)
+from context.love_installed_runtime_factory_0287 import (
+    InstalledRuntimeFactorySettings,
+    load_installed_runtime_factory_settings,
+)
 from context.scheduler_runtime_configuration_0287 import (
     SchedulerRuntimeSettings,
     load_scheduler_runtime_settings,
@@ -32,6 +40,8 @@ class ApplicationConfiguration:
     config: Mapping[str, Any]
     components_digest: str
     config_digest: str
+    manual_runtime_settings: ManualInstalledRuntimeSettings
+    runtime_factory_settings: InstalledRuntimeFactorySettings
 
 
 def _load_configobj(path: Path) -> Any:
@@ -90,12 +100,27 @@ def load_application_configuration(
             f"{config_path.name} must contain application configuration sections"
         )
 
+    config_mapping = MappingProxyType(dict(central_config))
+    manual_runtime_settings = load_manual_installed_runtime_settings(
+        config_mapping,
+        paths,
+        config_path=config_path,
+    )
+    runtime_factory_settings = load_installed_runtime_factory_settings(
+        config_mapping,
+        manual_runtime_settings=manual_runtime_settings,
+        config_path=config_path,
+        service_configuration=config_mapping,
+    )
+
     return ApplicationConfiguration(
         components=MappingProxyType(dict(components_config)),
         scheduler=scheduler,
         language_models=language_models,
         paths=paths,
-        config=MappingProxyType(dict(central_config)),
+        config=config_mapping,
+        manual_runtime_settings=manual_runtime_settings,
+        runtime_factory_settings=runtime_factory_settings,
         components_digest=hashlib.sha256(components_raw).hexdigest(),
         config_digest=hashlib.sha256(config_raw).hexdigest(),
     )
