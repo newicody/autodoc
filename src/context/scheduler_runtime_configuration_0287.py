@@ -71,7 +71,7 @@ def load_scheduler_runtime_settings(
         from configobj import ConfigObj
     except ImportError as exc:
         raise SchedulerConfigurationError(
-            "ConfigObj is required; install config/requirements-scheduler.txt"
+            "ConfigObj is required; install the root requirements.txt"
         ) from exc
     config_path = Path(path)
     try:

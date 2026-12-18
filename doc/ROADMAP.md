@@ -3701,9 +3701,10 @@ la composition Scheduler/OpenRC et la rotation complète.
    de tâche et ne décide pas d'admission : il attend ces décisions du Scheduler,
    puis relit la commande et l'admission. Le lecteur concret
    `GitHubResearchLoveReadyTaskAdmissionReader` et la fabrique des quatre
-   providers métier ne sont pas fournis dans le dépôt. La variable
-   `AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_EXECUTION_COMPONENT_FACTORY`
-   reste vide dans l'exemple de configuration. Le paquet Love persisté depuis
+   providers métier ne sont pas fournis dans le dépôt. La clé
+   `[github_research_love_service] [[factories]] execution_components` de
+   `config/config.ini` reste vide ; aucune variable d'environnement ne doit
+   se substituer à cette configuration centrale. Le paquet Love persisté depuis
    l'Issue humaine ne vaut donc pas encore tâche admise et exécutée. Il faut
    fournir les implémentations typées à partir des autorités SQL existantes,
    sans reconstituer un plan à partir de champs incomplets et sans créer de
@@ -4148,3 +4149,45 @@ canonique est `config.scan.fcron_table_path`, tandis que la cible éventuellemen
 remplacée par `--fcrontab-path` est rapportée séparément dans
 `fcron.table_target`. Aucun alias de configuration aplati n'est ajouté au
 rapport.
+
+### État vérifié de la migration ConfigObj — 18 décembre 2026
+
+Le dépôt contient les cinq seuls INI applicatifs canoniques :
+`config/components.ini`, `config/scheduler.ini`,
+`config/language_models.ini`, `config/paths.ini` et
+`config/config.ini`. `pytest.ini` reste la configuration de pytest.
+Les deux INI conservés sous `doc/examples/` sont des exemples historiques,
+pas des entrées chargées par le runtime. Les paramètres E5 de l'exemple 0246
+ont leurs destinations actuelles dans `language_models.ini` (métadonnées du
+modèle), `config.ini` (paramètres runtime) et `paths.ini` (emplacements
+physiques). L'exemple serveur 0241 décrit une ancienne composition et ne doit
+pas être réinjecté comme configuration runtime.
+
+Le point d'entrée `src/main.py` délègue au runner Scheduler B ; son `main()`
+appelle `load_application_configuration()` avant la composition. Ce chargeur
+regroupe les cinq fichiers dans `ApplicationConfiguration`. Le chargeur
+Scheduler spécialisé lit `scheduler.ini` dans ce parcours et valide ses
+politiques ; il n'ouvre aucun service. Les chargeurs Love, GitHub et
+ProjectV2 consomment les mappings transmis, sans relecture de fichiers.
+OpenRC ne lit aucun INI : son fichier `conf.d` ne contient que les paramètres
+de bootstrap du service et du cgroup.
+
+Les valeurs d'environnement restantes dans les points d'entrée examinés sont
+des secrets ou des paramètres de bootstrap : `GITHUB_TOKEN` et l'éventuelle
+clé Qdrant sont des secrets externes ; `HOME`, `GH_CONFIG_DIR`, l'identité,
+l'interpréteur, le checkout et le cgroup servent au lancement OpenRC. Ils ne
+remplacent pas la configuration générale des composants. Le mot de passe
+PostgreSQL reste vide dans le fichier versionné ; aucun mécanisme de secret
+PostgreSQL distinct n'est actuellement configuré.
+
+Le contrôle ciblé sur `bareaux` de la tranche GitHub/configuration a donné
+`23 passed` le 18 décembre 2026 et Ruff `All checks passed!` sur les quatre
+fichiers vérifiés par l'opérateur. Ce résultat valide les tests ciblés de
+configuration 0165/0167/0272 et le dataset ; il ne constitue pas une validation
+complète de tous les points d'entrée ni du test PostgreSQL live.
+
+La procédure de validation du point 5 est alignée sur cette configuration
+centrale : elle ne demande plus l'ancien fichier privé
+`.var/config/love_installed_runtime.ini` et ne prétend plus qu'OpenRC le
+contrôle. Le message d'erreur du chargeur Scheduler désigne maintenant le
+seul `requirements.txt` racine.

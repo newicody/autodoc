@@ -7,8 +7,16 @@ restent non configurées tant qu'une politique explicite n'a pas été décidée
 ## Préconditions
 
 - Le checkout est à jour sur `docs/unification-027x`.
-- `/home/eric/projet/git/autodoc/.var/config/love_installed_runtime.ini`
-  existe, appartient à `eric:eric` et est en mode `0600`.
+- Les cinq fichiers applicatifs canoniques existent sous `config/` et sont
+  lisibles par `eric` : `components.ini`, `scheduler.ini`,
+  `language_models.ini`, `paths.ini` et `config.ini`.
+- Les paramètres PostgreSQL sont dans `config/config.ini`, sous
+  `[love_installed_runtime]` / `[[postgresql]]`. Le champ mot de passe du
+  fichier versionné est vide. Si un mot de passe est renseigné localement,
+  restreindre `config.ini` à `eric` (mode `0600`) et ne pas commiter sa
+  valeur.
+- Aucun fichier séparé `.var/config/love_installed_runtime.ini` n'est attendu
+  ni lu.
 - Le service OpenRC PostgreSQL `postgresql-18` est démarré.
 - `gh auth status` réussit sous l'identité `eric` avec
   `/home/eric/.config/gh`.
@@ -18,13 +26,16 @@ restent non configurées tant qu'une politique explicite n'a pas été décidée
 Contrôle préliminaire :
 
 ```sh
+for name in components.ini scheduler.ini language_models.ini paths.ini config.ini; do
+    sudo -u eric test -r "/home/eric/projet/git/autodoc/config/$name" || exit 1
+done
 sudo rc-service postgresql-18 status
-sudo stat -c '%U:%G %a %n' \
-  /home/eric/projet/git/autodoc/.var/config/love_installed_runtime.ini
+sudo stat -c '%U:%G %a %n' /home/eric/projet/git/autodoc/config/config.ini
 sudo -u eric env GH_CONFIG_DIR=/home/eric/.config/gh gh auth status
 ```
 
-Le fichier de configuration runtime doit afficher `eric:eric 600`.
+Si le mot de passe PostgreSQL local n'est pas vide, `config.ini` doit être
+privé à `eric` ; le fichier versionné conserve le champ vide.
 
 ## Installation du service root-owned
 
@@ -39,9 +50,12 @@ sudo rc-service autodoc start
 sudo rc-service autodoc status
 ```
 
-Le script OpenRC vérifie PostgreSQL, le fichier runtime protégé, le binaire
-Python, `setpriv`, le PID file root-owned, cgroups v2 et ses contrôleurs
-`cpu/io/memory/pids`. Il construit seulement les deux feuilles attendues
+Le script OpenRC vérifie le service PostgreSQL, le binaire Python,
+`setpriv`, le PID file root-owned, cgroups v2 et ses contrôleurs
+`cpu/io/memory/pids`. Il ne lit ni ne valide les fichiers INI applicatifs.
+Le runner Python du Scheduler appelle `load_application_configuration()`
+au démarrage et charge les cinq fichiers canoniques avant de composer le
+runtime. OpenRC construit seulement les deux feuilles attendues
 `/missipy.autodoc/scheduler` et `/missipy.autodoc/local-process`, puis
 place le Scheduler avant de perdre les privilèges root. Il ne configure aucun
 quota absolu implicite.
