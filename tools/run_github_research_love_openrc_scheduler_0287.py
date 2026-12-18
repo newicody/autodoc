@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import inspect
+import hashlib
 import json
 import os
 import signal
@@ -30,6 +31,7 @@ from context.github_research_love_openrc_scheduler_service_0287 import (
 
 DEFAULT_RUNTIME_CONFIG = ROOT / ".var/config/love_installed_runtime.ini"
 DEFAULT_SCHEDULER_CONFIG = ROOT / "config/scheduler.ini"
+DEFAULT_COMPONENTS_CONFIG = ROOT / "config/components.ini"
 FACTORY_ENV = "AUTODOC_GITHUB_RESEARCH_OPENRC_SERVICE_FACTORY"
 CONFIG_ENV = "AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG"
 
@@ -98,6 +100,8 @@ def _supported_keywords(
 def _build_bundle(
     args: argparse.Namespace,
     scheduler_settings: object,
+    laboratory_configuration: Mapping[str, object],
+    laboratory_config_digest: str,
 ) -> GitHubResearchLoveOpenRcServiceBundle:
     reference = str(args.factory).strip()
     if not reference:
@@ -112,7 +116,10 @@ def _build_bundle(
     factory = _load_factory(reference)
     # Build Scheduler B first. The Love foundation may register its owned
     # PostgreSQL component, but it must reuse this exact kernel and bus.
-    scheduler = build_autonomous_scheduler()
+    scheduler = build_autonomous_scheduler(
+        laboratory_configuration=laboratory_configuration,
+        laboratory_config_digest=laboratory_config_digest,
+    )
     available = {
         "scheduler": scheduler,
         "config_path": config_path,
@@ -155,8 +162,18 @@ def _emit(payload: Mapping[str, object], *, output_format: str) -> None:
     )
 
 
-async def _run(args: argparse.Namespace, scheduler_settings: object) -> int:
-    bundle = _build_bundle(args, scheduler_settings)
+async def _run(
+    args: argparse.Namespace,
+    scheduler_settings: object,
+    laboratory_configuration: Mapping[str, object],
+    laboratory_config_digest: str,
+) -> int:
+    bundle = _build_bundle(
+        args,
+        scheduler_settings,
+        laboratory_configuration,
+        laboratory_config_digest,
+    )
     payload: Mapping[str, object]
     if args.check:
         payload = {
@@ -189,8 +206,26 @@ def main() -> int:
             load_scheduler_runtime_settings,
         )
 
+        from configobj import ConfigObj
+
+        components_bytes = DEFAULT_COMPONENTS_CONFIG.read_bytes()
+        components_configuration = ConfigObj(
+            str(DEFAULT_COMPONENTS_CONFIG),
+            encoding="utf-8",
+            interpolation=False,
+            list_values=True,
+            file_error=True,
+        )
+        laboratories = components_configuration.get("laboratories")
+        if not isinstance(laboratories, Mapping):
+            raise ValueError("components.ini requires [laboratories]")
         scheduler_settings = load_scheduler_runtime_settings(DEFAULT_SCHEDULER_CONFIG)
-        return asyncio.run(_run(args, scheduler_settings))
+        return asyncio.run(_run(
+            args,
+            scheduler_settings,
+            components_configuration,
+            hashlib.sha256(components_bytes).hexdigest(),
+        ))
     except (
         GitHubResearchLoveOpenRcSchedulerServiceError,
         OpenRcSchedulerServiceCliError,
