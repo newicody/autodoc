@@ -253,7 +253,7 @@ def main() -> int:
             file_error=True,
         )
         if not isinstance(components_configuration.get("laboratories"), Mapping):
-            raise ValueError("components.ini requires [laboratories]")
+            raise TypeError("components.ini [laboratories] must be a mapping")
         return asyncio.run(_run(
             args,
             settings,
