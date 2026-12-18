@@ -63,9 +63,19 @@ class GitHubArtifactServerFetchConfig:
         }
 
 
-def load_github_artifact_server_fetch_config(path: Path) -> GitHubArtifactServerFetchConfig:
-    payload = _load_ini(path)
-    return build_github_artifact_server_fetch_config(path, payload)
+def load_github_artifact_server_fetch_config(
+    configuration: Mapping[str, Any],
+    paths: Mapping[str, Any],
+    *,
+    config_path: Path = Path("config/config.ini"),
+) -> GitHubArtifactServerFetchConfig:
+    """Build dataset fetch settings from the central config and paths sections."""
+
+    payload = dict(configuration)
+    dataset = dict(_section(payload, "server_dataset"))
+    dataset.update(dict(paths))
+    payload["server_dataset"] = dataset
+    return build_github_artifact_server_fetch_config(config_path, payload)
 
 
 def build_github_artifact_server_fetch_config(path: Path, payload: Mapping[str, Any]) -> GitHubArtifactServerFetchConfig:
@@ -137,22 +147,6 @@ def validate_github_artifact_server_fetch_config(config: GitHubArtifactServerFet
         issues.append(_issue("conversion_gate", "conversion must be queued only after complete sync"))
     return {"allowed": not issues, "issues": issues}
 
-
-def _load_ini(path: Path) -> dict[str, dict[str, str]]:
-    current: str | None = None
-    result: dict[str, dict[str, str]] = {}
-    for raw_line in path.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith(("#", ";")):
-            continue
-        if line.startswith("[") and line.endswith("]"):
-            current = line[1:-1].strip()
-            result.setdefault(current, {})
-            continue
-        if "=" in line and current:
-            key, value = line.split("=", 1)
-            result[current][key.strip()] = value.strip()
-    return result
 
 
 def _section(payload: Mapping[str, Any], key: str) -> Mapping[str, Any]:

@@ -85,9 +85,19 @@ class GithubArtifactScanConfig:
         }
 
 
-def load_github_artifact_scan_config(path: Path) -> GithubArtifactScanConfig:
-    payload = _load_configobj_mapping(path)
-    return build_github_artifact_scan_config(path, payload)
+def load_github_artifact_scan_config(
+    configuration: Mapping[str, Any],
+    paths: Mapping[str, Any],
+    *,
+    config_path: Path = Path("config/config.ini"),
+) -> GithubArtifactScanConfig:
+    """Build the scan settings from already-loaded central config/path sections."""
+
+    payload = dict(configuration)
+    scan = dict(_section(payload, "scan"))
+    scan.update(dict(paths))
+    payload["scan"] = scan
+    return build_github_artifact_scan_config(config_path, payload)
 
 
 def build_github_artifact_scan_config(path: Path, payload: Mapping[str, Any]) -> GithubArtifactScanConfig:
@@ -226,33 +236,6 @@ def render_config_check(config: GithubArtifactScanConfig) -> str:
     lines.append("")
     return "\n".join(lines)
 
-
-def _load_configobj_mapping(path: Path) -> Mapping[str, Any]:
-    """Load a ConfigObj-style INI file without importing external packages.
-
-    The 0165 contract keeps the operator-facing syntax compatible with
-    ConfigObj-style section/key files, but this core context module remains
-    stdlib-only under the project code rules. A future dependency patch may add
-    a dedicated external ConfigObj loader at an approved boundary if needed.
-    """
-    return _load_ini_fallback(path)
-
-
-def _load_ini_fallback(path: Path) -> dict[str, dict[str, str]]:
-    current: str | None = None
-    result: dict[str, dict[str, str]] = {}
-    for raw_line in path.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith(("#", ";")):
-            continue
-        if line.startswith("[") and line.endswith("]"):
-            current = line[1:-1].strip()
-            result.setdefault(current, {})
-            continue
-        if "=" in line and current:
-            key, value = line.split("=", 1)
-            result[current][key.strip()] = value.strip()
-    return result
 
 
 def _section(payload: Mapping[str, Any], key: str) -> Mapping[str, Any]:
