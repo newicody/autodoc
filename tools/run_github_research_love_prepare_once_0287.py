@@ -37,16 +37,12 @@ from tools import build_github_actions_artifact_scan_config_0287 as scan_builder
 from tools import check_love_installed_runtime_0287 as runtime_check
 from tools import run_github_actions_artifact_fetch_once_0287 as fetch_tool
 from tools import run_github_research_love_closed_loop_0287 as closed_loop_tool
+from context.application_configuration_0293 import load_application_configuration
 
 SCHEMA = "missipy.github.research_love_prepare_once.v1"
-_DEFAULT_SCAN_CONFIG = Path(
-    ".var/config/github_actions_artifact_scan.ini"
-)
 _DEFAULT_RUNTIME_FACTORY = (
     "context.love_installed_runtime_factory_0287:build_runtime"
 )
-_QDRANT_WRITE_GATE = "AUTODOC_QDRANT_POINT_WRITE_ALLOWED"
-_QDRANT_SEARCH_GATE = "AUTODOC_QDRANT_SEARCH_ALLOWED"
 
 
 class GitHubResearchLovePrepareOnceError(RuntimeError):
@@ -55,68 +51,35 @@ class GitHubResearchLovePrepareOnceError(RuntimeError):
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--project-config", type=Path, required=True)
-    parser.add_argument("--fetch-config", type=Path, required=True)
-    parser.add_argument(
-        "--scan-config",
-        type=Path,
-        default=_DEFAULT_SCAN_CONFIG,
-    )
-    parser.add_argument("--runtime-config", type=Path, required=True)
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument(
         "--runtime-factory",
-        default=_DEFAULT_RUNTIME_FACTORY,
+        default="",
+        help="Optional override; the default is loaded from config/config.ini.",
     )
     parser.add_argument("--policy-decision-id", required=True)
     parser.add_argument("--run-id", required=True)
     parser.add_argument(
         "--existing-fetch-cycle-report",
         type=Path,
-        help=(
-            "Reuse one explicit previously fetched cycle report and skip "
-            "the incremental GitHub artifact fetch."
-        ),
+        help="Reuse one explicit previously fetched cycle report and skip the incremental GitHub artifact fetch.",
     )
     parser.add_argument("--issue-number", type=int, required=True)
-    parser.add_argument("--project-owner", required=True)
-    parser.add_argument("--project-number", type=int, required=True)
-    parser.add_argument("--project-field-name", default="Résumé")
-    parser.add_argument(
-        "--project-status-value",
-        default="Livrable final prêt",
-    )
+    parser.add_argument("--project-owner", default="")
+    parser.add_argument("--project-number", type=int, default=0)
+    parser.add_argument("--project-field-name", default="")
+    parser.add_argument("--project-status-value", default="")
     parser.add_argument("--gh-command", default="gh")
-    parser.add_argument(
-        "--project-token-env",
-        default="AUTODOC_PROJECT_TOKEN",
-    )
+    parser.add_argument("--project-token-env", default="")
     parser.add_argument("--max-runs", type=int, default=50)
     parser.add_argument("--max-artifacts", type=int, default=150)
-    parser.add_argument(
-        "--max-artifact-bytes",
-        type=int,
-        default=5 * 1024 * 1024,
-    )
-    parser.add_argument(
-        "--working-directory",
-        type=Path,
-        default=_REPO_ROOT,
-    )
-    parser.add_argument(
-        "--python-executable",
-        default=sys.executable,
-    )
+    parser.add_argument("--max-artifact-bytes", type=int, default=5 * 1024 * 1024)
     parser.add_argument("--skip-openvino-compile", action="store_true")
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--prepared-output", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument(
-        "--format",
-        choices=("json", "summary"),
-        default="summary",
-    )
+    parser.add_argument("--format", choices=("json", "summary"), default="summary")
     return parser
-
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(
@@ -146,34 +109,32 @@ def main(argv: Sequence[str] | None = None) -> int:
 def prepare_once_report(
     args: argparse.Namespace,
 ) -> dict[str, Any]:
-    policy_decision_id = _policy_decision_id(
-        args.policy_decision_id
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root
+        else load_application_configuration()
     )
-    project_config = _absolute_input(args.project_config)
-    fetch_config = _absolute_input(args.fetch_config)
-    scan_config = _absolute_output(args.scan_config)
-    runtime_config = _absolute_input(args.runtime_config)
+    configuration = application_configuration.config
+    paths = application_configuration.paths
+    policy_decision_id = _policy_decision_id(args.policy_decision_id)
     prepared_output = _absolute_output(args.prepared_output)
+    report_output = _absolute_output(args.output)
     existing_fetch_cycle_report = (
         _absolute_input(args.existing_fetch_cycle_report)
         if args.existing_fetch_cycle_report is not None
         else None
     )
-    if (
-        existing_fetch_cycle_report is not None
-        and not existing_fetch_cycle_report.is_file()
-    ):
+    if existing_fetch_cycle_report is not None and not existing_fetch_cycle_report.is_file():
         raise GitHubResearchLovePrepareOnceError(
-            "existing fetch cycle report does not exist: "
-            f"{existing_fetch_cycle_report}"
+            "existing fetch cycle report does not exist: " + str(existing_fetch_cycle_report)
         )
 
+    project_path_settings = paths["github_project_push_frame"]
     scan = scan_builder.build_artifact_scan_config_report(
-        project_config=project_config,
-        fetch_config=fetch_config,
-        output=scan_config,
-        working_directory=_absolute_input(args.working_directory),
-        python_executable=str(args.python_executable),
+        application_configuration=application_configuration,
+        output=report_output.with_name("github_actions_artifact_scan_config_validation.json"),
+        working_directory=Path(str(project_path_settings.get("working_directory", _REPO_ROOT))),
+        python_executable=str(project_path_settings.get("python_executable", sys.executable)),
         execute=bool(args.execute),
     )
     if scan.get("valid") is not True:
@@ -187,10 +148,8 @@ def prepare_once_report(
         )
 
     runtime = _runtime_readiness(
-        runtime_config,
-        compile_openvino_model=not bool(
-            args.skip_openvino_compile
-        ),
+        application_configuration,
+        compile_openvino_model=not bool(args.skip_openvino_compile),
     )
     if runtime.get("valid") is not True:
         return _blocked(
@@ -202,6 +161,7 @@ def prepare_once_report(
             fetch=None,
         )
 
+    runtime_settings = application_configuration.runtime_factory_settings
     if not args.execute:
         return {
             "schema": SCHEMA,
@@ -212,22 +172,12 @@ def prepare_once_report(
             "scan_configuration": scan,
             "runtime_readiness": runtime,
             "fetch_cycle": None,
-            "fetch_cycle_report": (
-                str(existing_fetch_cycle_report)
-                if existing_fetch_cycle_report is not None
-                else ""
-            ),
-            "fetch_strategy": (
-                "reuse-existing"
-                if existing_fetch_cycle_report is not None
-                else "incremental-fetch"
-            ),
+            "fetch_cycle_report": str(existing_fetch_cycle_report) if existing_fetch_cycle_report else "",
+            "fetch_strategy": "reuse-existing" if existing_fetch_cycle_report else "incremental-fetch",
             "prepared_cycle": None,
             "publication_plan_digest": "",
             "prepared_output": str(prepared_output),
-            "next_command": (
-                "rerun this command with --execute"
-            ),
+            "next_command": "rerun this command with --execute",
             "boundaries": _boundaries(
                 execute=False,
                 fetch_performed=False,
@@ -235,31 +185,45 @@ def prepare_once_report(
             ),
         }
 
-    _require_effect_gate(_QDRANT_WRITE_GATE)
-    _require_effect_gate(_QDRANT_SEARCH_GATE)
-    if not os.environ.get(
-        str(args.project_token_env),
-        "",
-    ).strip():
+    if not runtime_settings.qdrant_point_write_allowed:
         raise GitHubResearchLovePrepareOnceError(
-            "missing ProjectV2 token environment "
-            f"{args.project_token_env}"
+            "Qdrant point writes are disabled in config/config.ini"
+        )
+    if not runtime_settings.qdrant_search_allowed:
+        raise GitHubResearchLovePrepareOnceError(
+            "Qdrant search is disabled in config/config.ini"
+        )
+
+    closed_loop = configuration["love_actions_closed_loop"]
+    closed_project = closed_loop["project"]
+    project_runtime = closed_loop["runtime"]
+    project_github = closed_loop["github"]
+    query_project = configuration["github_project_v2_query_only"]["project"]
+    query_github = configuration["github_project_v2_query_only"]["github"]
+    runtime_factory_ref = str(args.runtime_factory or project_runtime.get("factory", "")).strip()
+    if not runtime_factory_ref:
+        raise GitHubResearchLovePrepareOnceError(
+            "Love runtime factory is missing from config/config.ini"
+        )
+    project_owner = str(args.project_owner or query_project.get("owner", "")).strip()
+    project_number = int(args.project_number or query_project.get("number", 0))
+    project_field_name = str(args.project_field_name or closed_project.get("field_name", "Résumé")).strip()
+    project_status_value = str(args.project_status_value or closed_project.get("status_value", "Livrable final prêt")).strip()
+    project_token_env = str(args.project_token_env or project_github.get("token_env", query_github.get("token_env", "GITHUB_TOKEN"))).strip()
+    if not project_token_env or not os.environ.get(project_token_env, "").strip():
+        raise GitHubResearchLovePrepareOnceError(
+            "missing ProjectV2 token environment variable: " + project_token_env
         )
 
     fetch_reused = existing_fetch_cycle_report is not None
     if existing_fetch_cycle_report is not None:
         fetch_cycle_report = str(existing_fetch_cycle_report)
         fetch = {
-            "schema": (
-                "missipy.github.research_love."
-                "existing_fetch_cycle_selection.v1"
-            ),
+            "schema": "missipy.github.research_love.existing_fetch_cycle_selection.v1",
             "valid": True,
             "status": "existing-fetch-cycle-selected",
             "issues": [],
-            "reports": {
-                "cycle": fetch_cycle_report,
-            },
+            "reports": {"cycle": fetch_cycle_report},
             "boundaries": {
                 "operator_selected_exact_report": True,
                 "incremental_fetch_skipped": True,
@@ -268,29 +232,28 @@ def prepare_once_report(
             },
         }
     else:
-        token_env = _required_text(scan, "token_env")
-        if not os.environ.get(token_env, "").strip():
+        artifact_config = configuration["github_artifact_server_fetch"]
+        artifact_token_env = str(artifact_config["github"].get("token_env", "GITHUB_TOKEN")).strip()
+        if not os.environ.get(artifact_token_env, "").strip():
             raise GitHubResearchLovePrepareOnceError(
-                "missing GitHub artifact token environment "
-                f"{token_env}"
+                "missing GitHub artifact token environment variable: " + artifact_token_env
             )
+        fetch_arguments = [
+            "--policy-decision-id",
+            policy_decision_id + ":fetch",
+            "--max-runs",
+            str(int(args.max_runs)),
+            "--max-artifacts",
+            str(int(args.max_artifacts)),
+            "--execute",
+            "--format",
+            "json",
+        ]
+        if args.config_root is not None:
+            fetch_arguments.extend(("--config-root", str(args.config_root)))
         fetch = _invoke_json_main(
             fetch_tool.main,
-            (
-                "--project-config",
-                str(scan_config),
-                "--fetch-config",
-                str(fetch_config),
-                "--policy-decision-id",
-                policy_decision_id + ":fetch",
-                "--max-runs",
-                str(int(args.max_runs)),
-                "--max-artifacts",
-                str(int(args.max_artifacts)),
-                "--execute",
-                "--format",
-                "json",
-            ),
+            tuple(fetch_arguments),
             label="artifact fetch",
         )
         if fetch.get("valid") is not True:
@@ -306,52 +269,48 @@ def prepare_once_report(
             return _blocked(
                 mode="execute",
                 status="artifact-fetch-incomplete",
-                issues=[
-                    "artifact fetch status must be artifacts-fetched"
-                ],
+                issues=["artifact fetch status must be artifacts-fetched"],
                 scan=scan,
                 runtime=runtime,
                 fetch=fetch,
             )
-
         reports = _required_mapping(fetch, "reports")
         fetch_cycle_report = _required_text(reports, "cycle")
 
+    prepared_arguments = [
+        "prepare",
+        "--fetch-cycle-report",
+        fetch_cycle_report,
+        "--run-id",
+        str(args.run_id),
+        "--runtime-factory",
+        runtime_factory_ref,
+        "--policy-decision-id",
+        policy_decision_id + ":prepare",
+        "--max-artifact-bytes",
+        str(int(args.max_artifact_bytes)),
+        "--issue-number",
+        str(int(args.issue_number)),
+        "--project-owner",
+        project_owner,
+        "--project-number",
+        str(project_number),
+        "--project-field-name",
+        project_field_name,
+        "--project-status-value",
+        project_status_value,
+        "--gh-command",
+        str(args.gh_command),
+        "--token-env",
+        project_token_env,
+        "--output",
+        str(prepared_output),
+        "--format",
+        "json",
+    ]
     prepared = _invoke_json_main(
         closed_loop_tool.main,
-        (
-            "prepare",
-            "--fetch-cycle-report",
-            fetch_cycle_report,
-            "--run-id",
-            str(args.run_id),
-            "--runtime-factory",
-            str(args.runtime_factory),
-            "--runtime-config",
-            str(runtime_config),
-            "--policy-decision-id",
-            policy_decision_id + ":prepare",
-            "--max-artifact-bytes",
-            str(int(args.max_artifact_bytes)),
-            "--issue-number",
-            str(int(args.issue_number)),
-            "--project-owner",
-            str(args.project_owner),
-            "--project-number",
-            str(int(args.project_number)),
-            "--project-field-name",
-            str(args.project_field_name),
-            "--project-status-value",
-            str(args.project_status_value),
-            "--gh-command",
-            str(args.gh_command),
-            "--token-env",
-            str(args.project_token_env),
-            "--output",
-            str(prepared_output),
-            "--format",
-            "json",
-        ),
+        tuple(prepared_arguments),
         label="closed-loop prepare",
     )
     if prepared.get("valid") is not True:
@@ -365,13 +324,8 @@ def prepare_once_report(
             prepared=prepared,
         )
 
-    digest = _required_text(
-        prepared,
-        "publication_plan_digest",
-    )
-    if prepared.get("status") != (
-        "publication-confirmation-required"
-    ):
+    digest = _required_text(prepared, "publication_plan_digest")
+    if prepared.get("status") != "publication-confirmation-required":
         raise GitHubResearchLovePrepareOnceError(
             "prepared cycle did not stop at publication confirmation"
         )
@@ -386,9 +340,7 @@ def prepare_once_report(
         "runtime_readiness": runtime,
         "fetch_cycle": fetch,
         "fetch_cycle_report": fetch_cycle_report,
-        "fetch_strategy": (
-            "reuse-existing" if fetch_reused else "incremental-fetch"
-        ),
+        "fetch_strategy": "reuse-existing" if fetch_reused else "incremental-fetch",
         "prepared_cycle": prepared,
         "prepared_output": str(prepared_output),
         "publication_plan_digest": digest,
@@ -396,9 +348,8 @@ def prepare_once_report(
             "python tools/run_github_research_love_closed_loop_0287.py "
             "complete --prepared-report "
             f"{prepared_output} --confirm-plan-digest {digest} "
-            "--runtime-factory "
-            f"{args.runtime_factory} --runtime-config {runtime_config} "
-            "--output /tmp/github-love-completed.json"
+            "--runtime-factory " + runtime_factory_ref
+            + " --output /tmp/github-love-completed.json"
         ),
         "boundaries": _boundaries(
             execute=True,
@@ -410,13 +361,11 @@ def prepare_once_report(
 
 
 def _runtime_readiness(
-    config_path: Path,
+    application_configuration: object,
     *,
     compile_openvino_model: bool,
 ) -> dict[str, Any]:
-    settings = runtime_check.load_manual_installed_runtime_settings(
-        str(config_path)
-    )
+    settings = application_configuration.manual_runtime_settings
     report = runtime_check.inspect_manual_runtime_readiness(
         settings,
         compile_openvino_model=compile_openvino_model,
@@ -424,6 +373,7 @@ def _runtime_readiness(
     mapping = dict(report.to_mapping())
     mapping["valid"] = bool(report.valid)
     return mapping
+
 
 
 def _invoke_json_main(
