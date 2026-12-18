@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import hashlib
 import inspect
 import json
 import os
@@ -30,8 +29,6 @@ from context.github_research_love_openrc_scheduler_service_0287 import (
 )
 
 DEFAULT_RUNTIME_CONFIG = ROOT / ".var/config/love_installed_runtime.ini"
-DEFAULT_SCHEDULER_CONFIG = ROOT / "config/scheduler.ini"
-DEFAULT_COMPONENTS_CONFIG = ROOT / "config/components.ini"
 FACTORY_ENV = "AUTODOC_GITHUB_RESEARCH_OPENRC_SERVICE_FACTORY"
 CONFIG_ENV = "AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG"
 
@@ -99,9 +96,7 @@ def _supported_keywords(
 
 def _build_bundle(
     args: argparse.Namespace,
-    scheduler_settings: object,
-    laboratory_configuration: Mapping[str, object],
-    laboratory_config_digest: str,
+    application_configuration: object,
 ) -> GitHubResearchLoveOpenRcServiceBundle:
     reference = str(args.factory).strip()
     if not reference:
@@ -117,14 +112,14 @@ def _build_bundle(
     # Build Scheduler B first. The Love foundation may register its owned
     # PostgreSQL component, but it must reuse this exact kernel and bus.
     scheduler = build_autonomous_scheduler(
-        laboratory_configuration=laboratory_configuration,
-        laboratory_config_digest=laboratory_config_digest,
+        application_configuration=application_configuration,
     )
     available = {
         "scheduler": scheduler,
         "config_path": config_path,
         "environment": os.environ,
-        "scheduler_settings": scheduler_settings,
+        "scheduler_settings": application_configuration.scheduler,
+        "application_configuration": application_configuration,
     }
     supported = _supported_keywords(factory, available)
     if "scheduler_settings" not in supported:
@@ -170,9 +165,7 @@ async def _run(
 ) -> int:
     bundle = _build_bundle(
         args,
-        scheduler_settings,
-        laboratory_configuration,
-        laboratory_config_digest,
+        application_configuration,
     )
     payload: Mapping[str, object]
     if args.check:
@@ -202,30 +195,12 @@ def main() -> int:
     try:
         # The application main owns configuration loading. OpenRC only starts
         # this Python process and supervises its lifetime.
-        from configobj import ConfigObj
-
-        from context.scheduler_runtime_configuration_0287 import (
-            load_scheduler_runtime_settings,
+        from context.application_configuration_0293 import (
+            load_application_configuration,
         )
 
-        components_bytes = DEFAULT_COMPONENTS_CONFIG.read_bytes()
-        components_configuration = ConfigObj(
-            str(DEFAULT_COMPONENTS_CONFIG),
-            encoding="utf-8",
-            interpolation=False,
-            list_values=True,
-            file_error=True,
-        )
-        laboratories = components_configuration.get("laboratories")
-        if not isinstance(laboratories, Mapping):
-            raise TypeError("components.ini [laboratories] must be a mapping")
-        scheduler_settings = load_scheduler_runtime_settings(DEFAULT_SCHEDULER_CONFIG)
-        return asyncio.run(_run(
-            args,
-            scheduler_settings,
-            components_configuration,
-            hashlib.sha256(components_bytes).hexdigest(),
-        ))
+        application_configuration = load_application_configuration()
+        return asyncio.run(_run(args, application_configuration))
     except (
         GitHubResearchLoveOpenRcSchedulerServiceError,
         OpenRcSchedulerServiceCliError,
