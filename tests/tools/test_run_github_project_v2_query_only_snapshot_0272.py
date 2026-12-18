@@ -1,22 +1,33 @@
 import json
 import subprocess
+import shutil
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools/run_github_project_v2_query_only_snapshot_0272.py"
-BASE_CONFIG = ROOT / "config/github_project_v2_query_only.example.ini"
+CONFIG_FILES = (
+    "components.ini",
+    "scheduler.ini",
+    "language_models.ini",
+    "paths.ini",
+    "config.ini",
+)
 
 
-def _config(tmp_path: Path) -> Path:
-    text = BASE_CONFIG.read_text(encoding="utf-8")
+def _config_root(tmp_path: Path) -> Path:
+    config_root = tmp_path / "config"
+    config_root.mkdir()
+    for name in CONFIG_FILES:
+        shutil.copy(ROOT / "config" / name, config_root / name)
+    paths = config_root / "paths.ini"
+    text = paths.read_text(encoding="utf-8")
     text = text.replace(
         "output_dir = .var/github/project_v2/snapshots",
-        f"output_dir = {tmp_path / 'snapshots'}",
+        "output_dir = " + str(tmp_path / "snapshots"),
     )
-    path = tmp_path / "project.ini"
-    path.write_text(text, encoding="utf-8")
-    return path
+    paths.write_text(text, encoding="utf-8")
+    return config_root
 
 
 def _fixture(tmp_path: Path) -> Path:
@@ -51,8 +62,8 @@ def test_0272_r3_cli_plan_only(tmp_path: Path) -> None:
         [
             sys.executable,
             str(TOOL),
-            "--config",
-            str(_config(tmp_path)),
+            "--config-root",
+            str(_config_root(tmp_path)),
             "--output",
             str(report),
             "--format",
