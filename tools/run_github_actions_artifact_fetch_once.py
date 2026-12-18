@@ -133,6 +133,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 staging_dir,
                 run_id,
                 artifact_id,
+                application_configuration.config_root,
             )
             sync_status = str(sync_report.get("status", "unknown"))
             if sync_status == "ok":
@@ -364,7 +365,6 @@ def _load_settings(
     if not validation["allowed"]:
         raise SystemExit(f"config validation blocked: {validation}")
 
-    repositories = (loaded.external_repository,)
     repository = args.repository or loaded.external_repository
     dataset_root = loaded.dataset.root
     state_path = args.state_path or loaded.dataset.state_path
@@ -404,10 +404,18 @@ def _validate_settings(settings: FetchSettings) -> None:
         raise SystemExit("artifact_name_prefix missing")
 
 
-def _run_server_dataset_sync(sync_tool: Path, artifact_dir: Path, run_id: str, artifact_id: str) -> Mapping[str, Any]:
+def _run_server_dataset_sync(
+    sync_tool: Path,
+    artifact_dir: Path,
+    run_id: str,
+    artifact_id: str,
+    config_root: Path,
+) -> Mapping[str, Any]:
     command = [
         sys.executable,
         str(sync_tool),
+        "--config-root",
+        str(config_root),
         "--artifact-dir",
         str(artifact_dir),
         "--run-id",
