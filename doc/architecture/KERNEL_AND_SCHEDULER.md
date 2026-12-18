@@ -350,3 +350,11 @@ pas de `paths.ini`.
 OpenRC reste strictement responsable du lancement, de l'arrêt et de la
 supervision du processus. Il ne charge ni ConfigObj, ni fichiers INI, ni
 paramètres métier.
+
+Le chargement du catalogue `language_models.ini` ne signifie pas encore que
+le registre d'inférence actif consomme ces profils : le branchement vers les
+composants OpenVINO/tokenizer existants reste une étape distincte. À ce stade,
+aucun modèle n'est chargé ni remplacé par le seul fait de lire ce fichier.
+De même, les politiques Scheduler autres que l'intervalle de cycle sont
+disponibles dans le contexte typé et transmises à la fabrique runtime ; leur
+application effective à l'admission reste liée à la fermeture du point 5.
