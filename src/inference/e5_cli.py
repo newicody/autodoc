@@ -53,11 +53,12 @@ class E5EmbedPolicy:
             raise ValueError("--preview must be >= 0")
         if self.output_format not in ("text", "json"):
             raise ValueError("--format must be text or json")
-        if not self.model_dir or not self.model_dir.strip():
-            raise ValueError("--model-dir is required; supply it from paths.ini or an explicit operator path")
-
     def to_pipeline_config(self) -> MultilingualE5SmallPipelineConfig:
         """Construit la configuration déclarative du runtime E5."""
+        if not self.model_dir or not self.model_dir.strip():
+            raise ValueError(
+                "--model-dir is required; supply it from paths.ini or an explicit operator path"
+            )
         return MultilingualE5SmallPipelineConfig(
             local=MultilingualE5SmallLocalConfig(
                 model_dir=self.model_dir,
