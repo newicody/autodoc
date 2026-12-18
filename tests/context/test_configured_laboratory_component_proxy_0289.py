@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 from collections.abc import AsyncGenerator
 from typing import Any
 
 import pytest
+from configobj import ConfigObj
 
 from context.configured_laboratory_component_0289 import (
+    DEFAULT_COMPONENTS_CONFIG,
     ConfiguredLaboratoryComponent,
 )
 from contracts.component import Component
@@ -57,7 +60,18 @@ async def test_configured_laboratory_uses_component_proxy_cellular_memfd_path() 
         registry,
         context_interval=60.0,
     )
-    laboratory = ConfiguredLaboratoryComponent("mathematics")
+    config_bytes = DEFAULT_COMPONENTS_CONFIG.read_bytes()
+    config = ConfigObj(
+        str(DEFAULT_COMPONENTS_CONFIG),
+        encoding="utf-8",
+        interpolation=False,
+        list_values=True,
+    )
+    laboratory = ConfiguredLaboratoryComponent(
+        "mathematics",
+        configuration=config["laboratories"]["mathematics"],
+        config_digest=hashlib.sha256(config_bytes).hexdigest(),
+    )
     requester = _CellRequesterComponent()
     laboratory_proxy = ComponentProxy(laboratory, scheduler)
     requester_proxy = ComponentProxy(requester, scheduler)
