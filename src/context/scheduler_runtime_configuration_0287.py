@@ -1,8 +1,8 @@
 """Chargement ConfigObj des paramètres initiaux du Scheduler B."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
