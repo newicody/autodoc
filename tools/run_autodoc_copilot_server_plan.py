@@ -159,7 +159,11 @@ def main(argv: list[str] | None = None) -> int:
         else load_application_configuration()
     )
     runtime_config = application_configuration.config.get("github_copilot_cli", {})
-    runtime_settings = runtime_config.get("runtime", {}) if isinstance(runtime_config, Mapping) else {}
+    runtime_settings = (
+        runtime_config.get("runtime", {})
+        if isinstance(runtime_config, Mapping)
+        else {}
+    )
     configured_command = str(
         application_configuration.paths.get("copilot_executable", "")
     ).strip()
@@ -174,7 +178,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         timeout_seconds = int(timeout_value)
     except (TypeError, ValueError) as exc:
-        raise ValueError("config.ini [github_copilot_cli][runtime].timeout_seconds must be an integer") from exc
+        raise ValueError(
+            "config.ini [github_copilot_cli][runtime].timeout_seconds "
+            "must be an integer"
+        ) from exc
     if timeout_seconds <= 0:
         raise ValueError("Copilot timeout_seconds must be positive")
     initial = _load(args.initial_envelope)
