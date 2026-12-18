@@ -4038,3 +4038,8 @@ répertoire de rapports par défaut dans le code. Il reprend `sync_tool` et
 `dataset_root` dans `paths.ini`, et utilise le chemin explicite
 `dual_sync_report_root` pour les rapports de groupes ; les chemins relatifs
 sont résolus depuis `repository_root`.
+
+
+Le point d'entrée de synchronisation 0167 résout aussi le `dataset_root`
+relatif depuis `repository_root` avant de construire le contrat de dataset ;
+son résultat ne dépend donc plus du répertoire courant du processus.

@@ -24,8 +24,12 @@ def _config_root(tmp_path: Path, dataset_root: Path) -> Path:
     paths = config_root / "paths.ini"
     paths_text = paths.read_text(encoding="utf-8")
     paths_text = paths_text.replace(
+        "repository_root = .",
+        f"repository_root = {tmp_path}",
+    )
+    paths_text = paths_text.replace(
         "dataset_root = .var/server_datasets/github_artifacts",
-        f"dataset_root = {dataset_root}",
+        f"dataset_root = {dataset_root.relative_to(tmp_path)}",
     )
     paths.write_text(paths_text, encoding="utf-8")
     return config_root
@@ -72,7 +76,7 @@ def test_0167_server_sync_copies_artifact_and_queues_attachments(tmp_path: Path)
             "--format",
             "json",
         ],
-        cwd=ROOT,
+        cwd=tmp_path,
         text=True,
         capture_output=True,
         check=True,

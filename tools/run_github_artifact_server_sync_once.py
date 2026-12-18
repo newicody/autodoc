@@ -58,7 +58,26 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
     application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
     config_section = application_configuration.config["github_artifact_server_fetch"]
-    paths_section = application_configuration.paths["github_artifact_server_fetch"]
+    paths_section = dict(
+        application_configuration.paths["github_artifact_server_fetch"]
+    )
+    repository_root_value = str(
+        application_configuration.paths.get("repository_root", "")
+    ).strip()
+    if not repository_root_value:
+        raise ValueError("paths.ini [paths].repository_root is required")
+    repository_root = Path(repository_root_value).expanduser()
+    if not repository_root.is_absolute():
+        repository_root = _REPO_ROOT / repository_root
+    dataset_root_value = str(paths_section.get("dataset_root", "")).strip()
+    if not dataset_root_value:
+        raise ValueError(
+            "paths.ini [paths.github_artifact_server_fetch].dataset_root is required"
+        )
+    dataset_root = Path(dataset_root_value).expanduser()
+    paths_section["dataset_root"] = str(
+        dataset_root if dataset_root.is_absolute() else repository_root / dataset_root
+    )
     config = load_github_artifact_server_fetch_config(
         config_section,
         paths_section,
