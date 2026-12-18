@@ -23,6 +23,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
+from context.application_configuration_0293 import load_application_configuration
 from context.github_actions_ready_run_copilot_v2_projection_0287 import (
     resolve_local_ready_run_projection_input,
 )
@@ -39,33 +40,30 @@ def _parser() -> argparse.ArgumentParser:
             "the existing Copilot advisory v2 ProjectV2 projection adapters."
         )
     )
-    parser.add_argument(
-        "--scan-report",
-        type=Path,
-        default=Path("/tmp/github-actions-artifact-ready-runs.json"),
-    )
+    parser.add_argument("--config-root", type=Path, default=None)
+    parser.add_argument("--scan-report", type=Path, default=None)
     parser.add_argument("--run-id", required=True)
     parser.add_argument(
         "--dataset-root",
         type=Path,
-        default=Path(".var/server_datasets/github_artifacts"),
+        default=None,
     )
     parser.add_argument(
         "--projects-scripts-dir",
         type=Path,
-        default=ROOT / "templates/github/projects-repository/scripts",
+        default=None,
     )
     parser.add_argument(
         "--project-config",
         type=Path,
-        default=Path("/home/eric/projet/git/projects/projectv2_views.json"),
+        default=None,
     )
     parser.add_argument(
         "--workdir",
         type=Path,
-        default=Path(".var/github/project_v2/copilot_advisory_v2_projection"),
+        default=None,
     )
-    parser.add_argument("--repository", default="newicody/projects")
+    parser.add_argument("--repository", default="")
     parser.add_argument("--policy-decision-id", required=True)
     parser.add_argument("--operator-decision", choices=("approve",), required=True)
     parser.add_argument("--updated-date", default=date.today().isoformat())
@@ -76,8 +74,10 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _enabled(name: str) -> bool:
-    return os.environ.get(name, "").strip().lower() in {"1", "true", "yes", "on"}
+def _config_bool(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().casefold() in {"1", "true", "yes", "on"}
 
 
 def _load_existing_v2_adapters(scripts_dir: Path) -> tuple[Any, Any]:
@@ -121,6 +121,35 @@ def _emit(report: Mapping[str, Any], output_format: str) -> None:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(tuple(sys.argv[1:] if argv is None else argv))
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root
+        else load_application_configuration()
+    )
+    config = application_configuration.config
+    paths = application_configuration.paths
+    projection_paths = paths.get("github_actions_ready_run_copilot_v2_projection", {})
+    defaults = {
+        "scan_report": Path(str(projection_paths.get("scan_report", ".var/reports/github-actions-artifact-ready-runs.json"))),
+        "dataset_root": Path(str(projection_paths.get("dataset_root", ".var/server_datasets/github_artifacts"))),
+        "projects_scripts_dir": Path(str(projection_paths.get("projects_scripts_dir", "templates/github/projects-repository/scripts"))),
+        "project_config": Path(str(projection_paths.get("project_config", ".var/config/projectv2_views.json"))),
+        "workdir": Path(str(projection_paths.get("workdir", ".var/github/project_v2/copilot_advisory_v2_projection"))),
+    }
+    for name, value in defaults.items():
+        if getattr(args, name) is None:
+            setattr(args, name, value)
+    project_config = config["github_project_v2_query_only"]
+    artifact_source = project_config.get("artifact_source", {})
+    repositories = artifact_source.get("repositories", ["newicody/projects"])
+    if isinstance(repositories, str):
+        repositories = [item.strip() for item in repositories.split(",") if item.strip()]
+    if not args.repository:
+        args.repository = str(repositories[0]) if repositories else "newicody/projects"
+    token_env = str(project_config.get("github", {}).get("token_env", "GITHUB_TOKEN")).strip()
+    safety = config["github_actions_artifact_copilot_cycle"].get("safety", {})
+    remote_mutation_allowed = _config_bool(safety.get("allow_remote_mutation", False))
+    project_projection_allowed = _config_bool(safety.get("allow_project_projection", False))
     if not args.policy_decision_id.startswith("policy:"):
         raise ValueError("policy_decision_id must start with policy:")
 
@@ -162,9 +191,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         encoding="utf-8",
     )
 
-    token = os.environ.get("AUTODOC_PROJECT_TOKEN", "").strip()
+    token = os.environ.get(token_env, "").strip()
     if not token:
-        raise ValueError("AUTODOC_PROJECT_TOKEN is required for ProjectV2 inventory/readback")
+        raise ValueError(f"{token_env} is required for ProjectV2 inventory/readback")
 
     command = fields_module.CopilotFieldProjectionCommand(
         configuration_path=args.project_config,
@@ -175,8 +204,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         operator_decision=args.operator_decision,
         updated_date=args.updated_date,
         execute=args.execute,
-        remote_mutation_allowed=_enabled("AUTODOC_REMOTE_MUTATION_ALLOWED"),
-        project_projection_allowed=_enabled("AUTODOC_PROJECT_PROJECTION_ALLOWED"),
+        remote_mutation_allowed=remote_mutation_allowed,
+        project_projection_allowed=project_projection_allowed,
         confirm_plan_digest=args.confirm_plan_digest,
     )
     transport = fields_module.GhGraphQLTransport(
@@ -207,10 +236,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             "existing_v2_projectv2_adapter_reused": True,
             "operator_decision_required": True,
             "confirmed_plan_digest_required_for_execute": True,
-            "remote_mutation_allowed": _enabled("AUTODOC_REMOTE_MUTATION_ALLOWED"),
-            "project_projection_allowed": _enabled(
-                "AUTODOC_PROJECT_PROJECTION_ALLOWED"
-            ),
+            "remote_mutation_allowed": remote_mutation_allowed,
+            "project_projection_allowed": project_projection_allowed,
             "sql_write_performed": False,
             "qdrant_write_performed": False,
             "laboratory_execution_started": False,

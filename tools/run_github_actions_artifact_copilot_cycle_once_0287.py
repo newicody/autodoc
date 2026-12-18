@@ -23,9 +23,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TextIO
 
-from context.application_configuration_0293 import load_application_configuration
-
 _REPO_ROOT = Path(__file__).resolve().parents[1]
+_SRC_ROOT = _REPO_ROOT / "src"
+if str(_SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SRC_ROOT))
+
+from context.application_configuration_0293 import load_application_configuration
 
 SCHEMA = "missipy.github_actions.artifact_copilot_publication_cycle_once.v1"
 _DEFAULT_SCAN_TOOL = Path("tools/run_github_actions_artifact_scan_once_live_0272.py")

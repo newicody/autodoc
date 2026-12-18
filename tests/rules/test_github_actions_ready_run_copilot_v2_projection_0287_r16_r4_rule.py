@@ -11,8 +11,9 @@ def test_ready_run_projection_reuses_existing_v2_adapters() -> None:
         "build_copilot_advisory_v2_publication_preview",
         "project_copilot_advisory_v2_fields",
         "execute_copilot_v2_field_projection",
-        "AUTODOC_REMOTE_MUTATION_ALLOWED",
-        "AUTODOC_PROJECT_PROJECTION_ALLOWED",
+        "load_application_configuration",
+        "allow_remote_mutation",
+        "allow_project_projection",
         "confirm_plan_digest",
         "readback_verified",
     ):

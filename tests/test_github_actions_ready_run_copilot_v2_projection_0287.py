@@ -177,7 +177,7 @@ def execute_copilot_v2_field_projection(command, *, transport):
     _write(project_config, {"schema": "fixture"})
     tool = Path(__file__).resolve().parents[1] / "tools/run_github_actions_ready_run_copilot_v2_projection_0287.py"
     environment = dict(os.environ)
-    environment["AUTODOC_PROJECT_TOKEN"] = "fixture-token"
+    environment["GITHUB_TOKEN"] = "fixture-token"
     environment["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
     completed = subprocess.run(
         [
