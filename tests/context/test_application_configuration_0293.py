@@ -37,6 +37,8 @@ def test_application_configuration_loads_all_five_global_ini_files() -> None:
     )
     assert configuration.paths["cgroup_mount_point"] == "/sys/fs/cgroup"
     assert configuration.paths["python_executable"] == "/home/eric/python/bin/python"
+    assert configuration.paths["copilot_executable"] == "copilot"
+    assert configuration.config["github_copilot_cli"]["runtime"]["timeout_seconds"] == "180"
     assert configuration.paths["scheduler_cgroup_path"] == "/missipy.autodoc"
     assert configuration.paths["love_installed_runtime"]["openvino_model_dir"]
     assert configuration.config["love_installed_runtime"]["postgresql"]["password"] == ""

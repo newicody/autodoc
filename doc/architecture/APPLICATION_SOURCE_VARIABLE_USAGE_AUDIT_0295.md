@@ -273,7 +273,8 @@ options CLI de remplacement explicites pour un run ponctuel.
 - `AUTODOC_VISPY_PROFILE` et `AUTODOC_VISPY_DEBUG_CLICKS` ne pilotent que
   le diagnostic et le profilage visuel.
 
-Le contrôleproxy test-only conserve encore un shim d'environnement de
-compatibilité dans `tests/runtime/test_controlproxy_scheduler_adapter_0287_r16_r43.py`.
-Il n'est pas consommé par l'adaptateur de production ; il pourra être supprimé
-pour rendre les tests strictement identiques au contrat d'injection explicite.
+Le shim d'environnement de compatibilité qui restait dans
+`tests/runtime/test_controlproxy_scheduler_adapter_0287_r16_r43.py` a été
+supprimé dans le commit `02ff4620c42d58a4b884a723d8ab1a7628410a93`.
+Les tests injectent maintenant directement la racine ControlFS temporaire,
+comme le fait la composition réelle du Scheduler B.
