@@ -1469,3 +1469,29 @@ PostgreSQL, Qdrant et OpenVINO/E5 doivent être intégrés à Scheduler B par le
 - Un bundle multi-table est lu dans une seule transaction, puis committé en une fois. Les lectures internes ne déclenchent pas de commit intermédiaire.
 - Les chemins `auto_commit=False` restent sous contrôle transactionnel de leur appelant ; ne pas leur imposer un commit caché.
 - Garder le réglage serveur `idle_in_transaction_session_timeout` comme politique de dernier recours, pas comme mécanisme normal de nettoyage.
+
+
+## Configuration applicative centralisée — règle obligatoire
+
+Les cinq fichiers ConfigObj canoniques sont config/components.ini,
+config/scheduler.ini, config/language_models.ini, config/paths.ini et
+config/config.ini. Le main() Python charge et valide ces fichiers une fois,
+puis transmet le contexte applicatif aux fabriques et composants.
+
+- Tout chemin, quel que soit le domaine (modèles, données, sockets, journaux,
+  rapports, dépôts, runtime), appartient à paths.ini.
+- Tout autre paramètre applicatif appartient à config.ini, sauf les paramètres
+  dédiés aux composants, au Scheduler et au catalogue de modèles, qui restent
+  dans leurs fichiers spécialisés.
+- Les composants et fabriques ne lisent pas directement de fichier INI ou ENV.
+  Ils reçoivent des mappings ou des settings typés depuis le contexte chargé.
+- OpenRC ne lit aucun fichier de configuration et ne compose pas les paramètres.
+- Les variables d'environnement sont réservées aux valeurs secrètes réelles
+  (jetons et clés d'API), ou aux informations de runtime fournies par le système.
+  Les noms des variables de secrets peuvent rester configurés dans config.ini.
+- Le seul fichier de dépendances est requirements.txt à la racine.
+- Une configuration d'exemple n'est supprimée qu'après migration de tous ses
+  lecteurs et adaptation des tests qui la référencent.
+- Une valeur secrète réelle ne doit jamais être inventée. Le mot de passe SQL
+  peut être stocké en clair si le mainteneur le demande, mais un champ vide
+  ne constitue pas une configuration de connexion opérationnelle.

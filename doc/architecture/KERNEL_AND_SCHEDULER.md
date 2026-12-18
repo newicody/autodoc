@@ -2,61 +2,23 @@
 
 ## Configuration runtime — décision verrouillée
 
-La configuration runtime utilise **ConfigObj** et quatre fichiers séparés par
-responsabilité :
+La configuration applicative utilise ConfigObj et cinq fichiers, chargés par le main() Python avant la composition du Scheduler B :
 
-- `components.ini` : paramètres et contraintes des composants ;
-- `scheduler.ini` : paramètres du Scheduler, admission, priorités, ressources
-  et limites d'exécution ;
-- `language_models.ini` : modèles de langage disponibles et paramètres
-  d'inférence ;
-- `paths.ini` : racines et chemins des dépôts, données, configurations,
-  sockets, journaux et répertoires runtime.
+- config/components.ini : profils, paramètres et contraintes des composants ;
+- config/scheduler.ini : cadence, limites d'exécution, backoff, équité, admission et politique initiale de capacité ;
+- config/language_models.ini : catalogue et paramètres d'inférence des modèles ;
+- config/paths.ini : tous les chemins opérationnels, y compris les modèles OpenVINO, données, dépôts, journaux, sockets, runtime, rapports et fichiers d'état ;
+- config/config.ini : tous les autres paramètres de configuration, dont connexions PostgreSQL/Qdrant, identités de runtime, projets et workflows GitHub, autorisations, références de fabriques et paramètres de service.
 
-Le `main()` de l'application Python charge et valide les quatre fichiers au
-démarrage, avant de construire le Scheduler B. Il transmet ensuite le contexte
-de configuration à la composition du Scheduler, qui distribue aux composants
-les paramètres qui les concernent par les interfaces existantes. Cette lecture
-ne crée ni service de configuration, ni registre, ni orchestrateur supplémentaire.
-OpenRC ne lit aucun INI et ne connaît pas ConfigObj.
+Les cinq fichiers sont chargés une seule fois à l'entrée de l'application et rassemblés dans ApplicationConfiguration. Le contexte est transmis aux fabriques et composants concernés ; aucun composant ne relit son propre fichier de configuration. Les chemins des composants sont résolus depuis le contexte paths, pas depuis des variables d'environnement.
 
-La première migration de composants est réalisée : les neuf profils
-déclaratifs de laboratoires sont réunis dans `config/components.ini`.
-Le `main()` Python charge ce fichier avec ConfigObj et transmet les sections
-aux composants pendant la composition de Scheduler B. Les anciens fichiers
-`config/laboratories/*.ini` ne sont plus lus et ont été retirés. Le fichier
-privé `.var/config/love_installed_runtime.ini` reste distinct et inchangé.
+Le dépôt contient un unique requirements.txt racine, qui rassemble les dépendances Python nécessaires aux composants et à ConfigObj. OpenRC ne lit aucun INI, ne charge pas ConfigObj et ne distribue pas les paramètres : il démarre, arrête et supervise seulement le processus Python.
 
-`language_models.ini` et `paths.ini`, ainsi que l'assemblage des quatre
-fichiers dans un contexte applicatif unique, restent à réaliser.
+Les variables d'environnement ne sont pas un mécanisme général de configuration. Elles restent réservées aux valeurs réellement secrètes des services externes (jetons GitHub, clés d'API éventuelles) et aux informations que le système d'exploitation fournit au processus, comme le chemin cgroup délégué. Les noms de variables contenant les secrets peuvent être configurés dans config.ini, mais les valeurs secrètes n'y sont pas copiées.
 
-Aucun secret n'est stocké dans ces fichiers. La configuration SQL actuellement
-utilisée est transitoire ; la cible d'identification des utilisateurs repose
-sur la clé explicitement spécifiée dans l'Issue et transmise dans la requête.
-Les paramètres structurels du schéma SQL restent gérés par le schéma et ses
-migrations PostgreSQL, pas par un cinquième fichier de configuration.
+Le mot de passe PostgreSQL peut être stocké en clair dans config.ini, selon la décision explicite du mainteneur. Le champ livré est actuellement vide : la vraie valeur doit être renseignée localement avant une connexion SQL réelle. Les schémas et migrations SQL restent définis dans PostgreSQL, pas dans un sixième fichier de configuration.
 
-`paths.ini` centralise les chemins afin d'éviter l'export systématique de
-variables d'environnement pour localiser les ressources. Les variables
-d'environnement peuvent rester des surcharges ponctuelles ou servir aux
-mécanismes externes, mais ne constituent pas le catalogue normal des chemins.
-Les fichiers ne contiennent aucune valeur secrète ; les valeurs concrètes et
-leurs valeurs par défaut doivent être validées avant activation.
-
-**Première tranche en place :** `config/scheduler.ini` fournit les paramètres
-initiaux du Scheduler B, du backoff exponentiel et de l'équité. Le `main()` de
-l'application Python charge `scheduler.ini` avec ConfigObj et transmet
-`scheduler_settings` à la fabrique runtime ; il charge également
-`components.ini` et transmet les profils des neuf laboratoires à la composition
-Scheduler B. Le chargement de `language_models.ini` et `paths.ini`, puis le
-regroupement des quatre fichiers dans un contexte applicatif unique, restent
-à réaliser. Le script de supervision OpenRC ne lit aucun fichier INI et ne
-connaît pas ConfigObj.
-Le moteur initial `SchedulerResourceEngine` vérifie les profils déclarés face
-à l'inventaire disponible, sans score de réussite prédictif. Le score pondéré
-par ressources sera une deuxième étape. La limite de tentatives reste portée
-par le budget durable de chaque tâche ; le backoff configuré ne la remplace
-pas. ConfigObj est déclaré dans `config/requirements-scheduler.txt`.
+Les anciens fichiers config/*.example.ini et .example.env sont des sources historiques à supprimer après migration de tous leurs lecteurs. Les configurations de tests, notamment pytest.ini, restent indépendantes de la configuration applicative.
 
 
 Le package `src/kernel/` contient le Scheduler, Dispatcher, EventBus, PriorityQueue et Registry. Le Scheduler coordonne la boucle, la politique d'admission, la file, le dispatch et le ContextEngine. Les contrats d'événement, Scheduler, politique et télémétrie sont dans `src/contracts/`.

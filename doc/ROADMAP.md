@@ -3821,23 +3821,20 @@ readback GitHub est donc **partiellement satisfait**, pas clôturé globalement.
    L'opération cellulaire `scheduler.task.admission.inputs.read` fournit
    maintenant les budgets durables de commande, leur consommation, le claim
    Scheduler et l'inventaire de ressources borné. Elle demeure read-only.
-   **Première tranche de configuration et moteur de ressources réalisée :**
-   `config/scheduler.ini` porte des valeurs initiales explicites pour le
-   Scheduler, l'équité et le backoff. Le `main()` de l'application Python
-   `run_github_research_love_openrc_scheduler_0287.py` charge ce fichier via
-   ConfigObj et transmet `scheduler_settings` à la fabrique runtime, qui doit
-   déclarer ce paramètre. Le même `main()` charge également `components.ini`
-   avec ConfigObj et transmet les profils des neuf laboratoires à la composition
-   Scheduler B. Les anciens fichiers `config/laboratories/*.ini` ont été retirés
-   après migration des lecteurs. `.var/config/love_installed_runtime.ini` reste
-   séparé et inchangé. Les quatre fichiers globaux sont maintenant chargés dans le `main()` Python
-   via `load_application_configuration()` et transmis sous un contexte unique
-   à `build_autonomous_scheduler()`. `language_models.ini` décrit le profil E5
-   sans recopier ses chemins ; ceux-ci restent dans `.var/config/love_installed_runtime.ini`,
-   inchangé. `paths.ini` reprend seulement les chemins opérationnels déjà
-   établis (racines dépôt/config/état, logs et Cell Lens). Les chemins de données,
-   sockets et runtime seront complétés après inventaire de leurs valeurs canoniques ;
-   les chemins de modèles n'appartiennent pas à `paths.ini`. Le script OpenRC ne lit aucun INI et ne dépend pas de ConfigObj. Le moteur `SchedulerResourceEngine` est maintenant
+   **Configuration applicative centralisée :** les cinq fichiers ConfigObj
+(components.ini, scheduler.ini, language_models.ini, paths.ini, config.ini)
+sont chargés par le main() Python via load_application_configuration(), puis
+transmis aux fabriques et composants dans ApplicationConfiguration. Les anciens
+lecteurs autonomes des configurations runtime Love, GitHub Actions et ProjectV2
+sont remplacés par des constructeurs à partir de ces mappings. Tous les chemins,
+y compris les modèles E5, sont regroupés dans paths.ini. Les paramètres restants,
+connexions, identités, autorisations et références de fabriques sont dans
+config.ini. OpenRC ne lit aucun INI. Le seul fichier de dépendances est
+requirements.txt à la racine. Le mot de passe PostgreSQL est permis en clair,
+mais son champ reste vide dans le dépôt et doit être renseigné localement avant
+le démarrage SQL réel.
+
+   Le moteur `SchedulerResourceEngine` est maintenant
    appelé par le planner d'admission : il vérifie les exigences déclarées face
    à l'inventaire réel, sans score prédictif et sans inventer de capacité.
    Le backoff initial suit 2, 4, 8, 16 secondes puis croît jusqu'au plafond
