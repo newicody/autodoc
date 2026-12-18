@@ -5,10 +5,11 @@ configuration and the existing ``DbApiContextRevisionAuthorityStore``.  It
 imports no Scheduler, laboratory, OpenVINO or Qdrant implementation and creates
 no parallel orchestrator.
 
-The PostgreSQL driver is loaded lazily.  Tests inject a DB-API connector, while
+The PostgreSQL driver is loaded lazily. Tests inject a DB-API connector, while
 an installed runtime uses psycopg v3 through the same narrow callable surface.
-Secrets are read from the configured environment variable and are never
-included in serializable receipts or exception messages.
+The password comes from the validated config/config.ini mapping and is never
+included in serializable receipts or exception messages. No PostgreSQL
+environment-variable override is used.
 """
 
 from __future__ import annotations

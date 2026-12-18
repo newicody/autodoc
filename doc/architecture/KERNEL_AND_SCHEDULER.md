@@ -18,7 +18,7 @@ Les variables d'environnement ne sont pas un mécanisme général de configurati
 
 Le mot de passe PostgreSQL peut être stocké en clair dans config.ini, selon la décision explicite du mainteneur. Le champ livré est actuellement vide : la vraie valeur doit être renseignée localement avant une connexion SQL réelle. Les schémas et migrations SQL restent définis dans PostgreSQL, pas dans un sixième fichier de configuration.
 
-Les anciens fichiers config/*.example.ini et .example.env sont des sources historiques à supprimer après migration de tous leurs lecteurs. Les configurations de tests, notamment pytest.ini, restent indépendantes de la configuration applicative.
+Les anciens exemples applicatifs config/*.example.ini et *.example.env ont été retirés après migration de leurs lecteurs vers les mappings centraux. Les fichiers historiques sous doc/examples et les configurations de tests, notamment pytest.ini, ne sont pas des sources de configuration runtime.
 
 
 Le package `src/kernel/` contient le Scheduler, Dispatcher, EventBus, PriorityQueue et Registry. Le Scheduler coordonne la boucle, la politique d'admission, la file, le dispatch et le ContextEngine. Les contrats d'événement, Scheduler, politique et télémétrie sont dans `src/contracts/`.

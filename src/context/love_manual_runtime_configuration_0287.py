@@ -1,8 +1,9 @@
 """Manual installed runtime configuration for the live r15 closed loop.
 
-This module is a pure configuration boundary.  It resolves no network client,
-opens no database and constructs no Scheduler.  Secrets are referenced by
-environment-variable name and are never returned by public mappings.
+This module is a pure configuration boundary. It loads PostgreSQL credentials
+from the central ConfigObj mapping and resolves no network client, opens no
+database and constructs no Scheduler. An optional Qdrant API key is referenced
+by environment-variable name and is never returned by public mappings.
 """
 from __future__ import annotations
 

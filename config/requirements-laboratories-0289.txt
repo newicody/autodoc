@@ -1,7 +1,0 @@
-# Runtime Python dependencies for the ConfigObj-backed laboratory profiles.
-ConfigObj>=5.0.9
-
-# Shared scientific baseline for mathematics, mechanics and physics laboratories.
-numpy>=2.4
-scipy>=1.16
-sympy>=1.14

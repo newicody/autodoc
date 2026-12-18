@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from context.application_configuration_0293 import load_application_configuration
 
 
@@ -29,3 +31,26 @@ def test_application_configuration_loads_all_five_global_ini_files() -> None:
     assert configuration.runtime_factory_settings.qdrant_search_allowed is True
     assert len(configuration.components_digest) == 64
     assert len(configuration.config_digest) == 64
+
+
+
+def test_split_application_config_examples_and_requirements_are_removed() -> None:
+    root = Path(__file__).resolve().parents[2]
+    config_root = root / "config"
+    obsolete_files = (
+        "love_actions_closed_loop.example.ini",
+        "love_installed_runtime.example.ini",
+        "github_actions_artifact_scan.example.ini",
+        "github_artifact_server_fetch.example.ini",
+        "github_project_push_frame.example.ini",
+        "github_project_v2_query_only.example.ini",
+        "github_projects_workflow_dispatch.example.ini",
+        "github_research_love_externally_managed_backends.example.env",
+        "github_research_love_externally_managed_components.example.env",
+        "github_research_love_externally_managed_durable_ports.example.env",
+        "github_research_love_externally_managed_postgresql_adapter_boundary.example.env",
+        "github_research_love_externally_managed_service.example.env",
+    )
+    assert all(not (config_root / name).exists() for name in obsolete_files)
+    assert (root / "requirements.txt").is_file()
+    assert not tuple(config_root.glob("requirements*.txt"))

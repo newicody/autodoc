@@ -8,18 +8,38 @@ Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'
 
 ### Configuration runtime verrouillée
 
-Le runtime utilise ConfigObj et quatre fichiers sans secrets :
-`components.ini`, `scheduler.ini`, `language_models.ini` et
-`paths.ini`. Ce dernier centralise les chemins pour éviter de dépendre
-d'exports de variables d'environnement pour localiser les ressources.
-PostgreSQL conserve la structure durable dans son schéma et ses migrations ;
-la configuration SQL actuelle est transitoire. La cible d'identification
-utilisateur est la clé explicitement spécifiée dans l'Issue et transmise dans
-la requête. Le Scheduler B charge et valide les quatre fichiers et transmet
-les paramètres aux composants par les interfaces existantes. Les valeurs
-concrètes et valeurs par défaut restent à définir/valider avant activation ;
-aucun secret ne doit être ajouté aux fichiers.
+Le runtime utilise ConfigObj et cinq fichiers chargés par le main() Python :
+`components.ini`, `scheduler.ini`, `language_models.ini`, `paths.ini`
+et `config.ini`. Les trois premiers décrivent respectivement les composants,
+le Scheduler et le catalogue des modèles ; `paths.ini` porte tous les chemins
+opérationnels, y compris les emplacements des modèles, les données, dépôts,
+journaux, rapports, états et outils ; `config.ini` contient les autres
+paramètres, connexions, identités, autorisations, projets, workflows et
+références de fabriques.
 
+Les cinq fichiers sont chargés une fois au point d'entrée Python puis regroupés
+dans `ApplicationConfiguration`. Les fabriques et composants reçoivent les
+mappings typés ou leurs paramètres validés : ils ne relisent pas de fichiers
+INI. OpenRC ne charge aucun fichier de configuration et ne distribue aucun
+paramètre ; il démarre, arrête et supervise le processus Python.
+
+Un unique `requirements.txt` à la racine regroupe ConfigObj et les dépendances
+Python actives. Les anciens exemples applicatifs séparés `.example.ini` et
+`.example.env` ont été retirés après migration de leurs lecteurs. `pytest.ini`
+reste une configuration de tests indépendante.
+
+Les variables d'environnement ne sont pas utilisées comme configuration
+générale. Elles restent réservées aux valeurs de secrets externes (jetons
+GitHub et éventuelle clé Qdrant) et aux informations système fournies au
+processus, comme le chemin cgroup délégué. Les noms de variables de secrets
+restent configurables dans `config.ini`, mais leurs valeurs ne sont pas
+copiées dans le dépôt.
+
+Le mot de passe PostgreSQL peut être stocké en clair dans `config.ini`, selon
+la décision explicite du mainteneur. Le champ livré dans le dépôt est vide :
+la vraie valeur doit être renseignée localement avant le démarrage SQL réel ;
+aucune valeur fictive n'est fournie. PostgreSQL conserve la structure durable
+dans ses schémas et migrations, pas dans un sixième fichier de configuration.
 
 - OpenRC charge et démarre uniquement le processus Python principal et son initialisation. Il ne supervise pas les composants ; leur cycle d'exécution relève du Scheduler et du runtime applicatif.
 - Le Scheduler est l'unique autorité d'admission, de sélection, de priorité et d'orchestration des tâches.

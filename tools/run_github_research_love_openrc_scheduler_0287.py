@@ -29,8 +29,6 @@ from context.github_research_love_openrc_scheduler_service_0287 import (
     GitHubResearchLoveOpenRcServiceBundle,
 )
 
-FACTORY_ENV = "AUTODOC_GITHUB_RESEARCH_OPENRC_SERVICE_FACTORY"
-
 
 class OpenRcSchedulerServiceCliError(RuntimeError):
     """Operator-facing service bootstrap error."""
@@ -48,7 +46,7 @@ def _load_factory(reference: str) -> Callable[..., object]:
     module_name, separator, function_name = reference.partition(":")
     if not separator or not module_name.strip() or not function_name.strip():
         raise OpenRcSchedulerServiceCliError(
-            f"{FACTORY_ENV} doit utiliser module:function"
+            "github_research_love_service.factories.service doit utiliser module:function"
         )
     try:
         module = import_module(module_name.strip())
@@ -99,7 +97,8 @@ def _build_bundle(
     reference = str(args.factory or factories.get("service", "")).strip()
     if not reference:
         raise OpenRcSchedulerServiceCliError(
-            f"fabrique absente: définir {FACTORY_ENV} ou --factory"
+            "fabrique absente dans config/config.ini "
+            "[github_research_love_service] [factories] service (ou --factory)"
         )
     factory = _load_factory(reference)
     # Build Scheduler B first. The Love foundation may register its owned
@@ -112,7 +111,6 @@ def _build_bundle(
         "application_configuration": application_configuration,
         "environment": os.environ,
         "scheduler_settings": application_configuration.scheduler,
-        "application_configuration": application_configuration,
     }
     supported = _supported_keywords(factory, available)
     if "scheduler_settings" not in supported:
