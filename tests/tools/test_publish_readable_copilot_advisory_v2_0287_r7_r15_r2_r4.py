@@ -29,6 +29,9 @@ def test_cli_is_preview_first_and_requires_combined_digest_for_execute() -> None
         ]
     )
     assert args.execute is False
+    assert args.allow_remote_mutation is False
+    assert args.allow_issue_publication is False
+    assert args.allow_project_projection is False
     assert args.confirm_plan_digest == ""
 
 

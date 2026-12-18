@@ -23,6 +23,7 @@ for path in (_SRC_ROOT, _PROJECT_SCRIPTS):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
+from context.application_configuration_0293 import load_application_configuration  # noqa: E402
 from context.github_copilot_advisory_v2_issue_publication_0287 import (
     CopilotAdvisoryV2IssuePublicationCommand,
     plan_copilot_advisory_v2_issue_publication,
@@ -45,7 +46,11 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--policy-decision-id", required=True)
     parser.add_argument("--operator-decision", choices=("approve",), required=True)
     parser.add_argument("--updated-date", required=True)
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--allow-remote-mutation", action="store_true")
+    parser.add_argument("--allow-issue-publication", action="store_true")
+    parser.add_argument("--allow-project-projection", action="store_true")
     parser.add_argument("--confirm-plan-digest", default="")
     parser.add_argument("--gh-command", default="gh")
     parser.add_argument("--format", choices=("json", "summary"), default="summary")
@@ -55,7 +60,39 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(tuple(sys.argv[1:] if argv is None else argv))
     try:
-        report, state = _build_preview(args)
+        application_configuration = (
+            load_application_configuration(args.config_root)
+            if args.config_root is not None
+            else load_application_configuration()
+        )
+        config = application_configuration.config
+        project_github = (
+            config.get("github_project_v2_query_only", {})
+            .get("github", {})
+        )
+        token_env = str(project_github.get("token_env", "GITHUB_TOKEN")).strip()
+        token = os.environ.get(token_env, "").strip()
+        if not token:
+            raise ValueError(f"{token_env} is required for ProjectV2 publication")
+        safety = (
+            config.get("github_actions_artifact_copilot_cycle", {})
+            .get("safety", {})
+        )
+        allowed = {
+            "remote_mutation": (
+                _config_bool(safety.get("allow_remote_mutation", False))
+                and args.allow_remote_mutation
+            ),
+            "issue_publication": (
+                _config_bool(safety.get("allow_issue_publication", False))
+                and args.allow_issue_publication
+            ),
+            "project_projection": (
+                _config_bool(safety.get("allow_project_projection", False))
+                and args.allow_project_projection
+            ),
+        }
+        report, state = _build_preview(args, token=token)
     except (OSError, RuntimeError, TypeError, ValueError) as exc:
         _emit({"valid": False, "issues": [str(exc)]}, args.format)
         return 2
@@ -69,15 +106,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         Path(state["project_preview_path"]).unlink(missing_ok=True)
         _emit(report, args.format)
         return 2
-    gates = (
-        "AUTODOC_REMOTE_MUTATION_ALLOWED",
-        "AUTODOC_ISSUE_PUBLICATION_ALLOWED",
-        "AUTODOC_PROJECT_PROJECTION_ALLOWED",
-    )
-    missing = [name for name in gates if not _enabled(name)]
+    missing = [name for name, enabled in allowed.items() if not enabled]
     if missing:
         Path(state["project_preview_path"]).unlink(missing_ok=True)
-        report["execution_error"] = "locked gates: " + ", ".join(missing)
+        report["execution_error"] = (
+            "locked gates (config.ini authorization and explicit CLI flag required): "
+            + ", ".join(missing)
+        )
         _emit(report, args.format)
         return 3
     if args.confirm_plan_digest != combined["plan_digest"]:
@@ -132,7 +167,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
-def _build_preview(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
+def _build_preview(
+    args: argparse.Namespace,
+    *,
+    token: str,
+) -> tuple[dict[str, Any], dict[str, Any]]:
     preview = _read_mapping(args.preview, "publication preview")
     identity_bundle = _read_mapping(args.artifact_identity, "artifact identity")
     identity = resolve_readable_copilot_publication_identity(
@@ -203,7 +242,7 @@ def _build_preview(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, 
             confirm_plan_digest="",
         )
         transport = project_module.GhGraphQLTransport(
-            token=os.environ.get("AUTODOC_PROJECT_TOKEN", ""),
+            token=token,
             command=args.gh_command,
         )
         project_plan = project_module.plan_copilot_v2_field_projection(
@@ -371,8 +410,10 @@ def _read_mapping(path: Path, name: str) -> dict[str, Any]:
     return dict(payload)
 
 
-def _enabled(name: str) -> bool:
-    return os.environ.get(name, "").strip().lower() in {"1", "true", "yes", "on"}
+def _config_bool(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().casefold() in {"1", "true", "yes", "on"}
 
 
 def _emit(report: Mapping[str, Any], output_format: str) -> None:
