@@ -28,7 +28,9 @@ from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
 )
-from context.love_manual_runtime_configuration_0287 import ManualInstalledRuntimeSettings
+from context.love_manual_runtime_configuration_0287 import (
+    ManualInstalledRuntimeSettings,
+)
 from context.love_postgresql_authority_binding_0287 import (
     open_love_postgresql_authority,
 )
