@@ -1,5 +1,37 @@
 # Noyau et Scheduler
 
+## Configuration runtime — décision verrouillée
+
+La configuration runtime utilise **ConfigObj** et quatre fichiers séparés par
+responsabilité :
+
+- `components.ini` : paramètres et contraintes des composants ;
+- `scheduler.ini` : paramètres du Scheduler, admission, priorités, ressources
+  et limites d'exécution ;
+- `language_models.ini` : modèles de langage disponibles et paramètres
+  d'inférence ;
+- `paths.ini` : racines et chemins des dépôts, données, configurations,
+  sockets, journaux et répertoires runtime.
+
+Le Scheduler B charge et valide cette configuration au démarrage, puis transmet
+aux composants les paramètres qui les concernent par leur composition et leurs
+interfaces existantes. Cette lecture ne crée ni service de configuration,
+ni registre, ni orchestrateur supplémentaire.
+
+Aucun secret n'est stocké dans ces fichiers. La configuration SQL actuellement
+utilisée est transitoire ; la cible d'identification des utilisateurs repose
+sur la clé explicitement spécifiée dans l'Issue et transmise dans la requête.
+Les paramètres structurels du schéma SQL restent gérés par le schéma et ses
+migrations PostgreSQL, pas par un cinquième fichier de configuration.
+
+`paths.ini` centralise les chemins afin d'éviter l'export systématique de
+variables d'environnement pour localiser les ressources. Les variables
+d'environnement peuvent rester des surcharges ponctuelles ou servir aux
+mécanismes externes, mais ne constituent pas le catalogue normal des chemins.
+Les fichiers ne contiennent aucune valeur secrète ; les valeurs concrètes et
+leurs valeurs par défaut doivent être validées avant activation.
+
+
 Le package `src/kernel/` contient le Scheduler, Dispatcher, EventBus, PriorityQueue et Registry. Le Scheduler coordonne la boucle, la politique d'admission, la file, le dispatch et le ContextEngine. Les contrats d'événement, Scheduler, politique et télémétrie sont dans `src/contracts/`.
 
 Le Scheduler est l'autorité unique d'admission et d'orchestration. PolicyEngine évalue les autorisations ; Dispatcher distribue ; handlers exécutent des capacités bornées et rendent leurs résultats. Les labs/spécialistes réutilisent cette chaîne.
