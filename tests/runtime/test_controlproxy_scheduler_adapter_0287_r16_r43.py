@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -21,7 +22,6 @@ from runtime.controlproxy_route_lease import (
     route_generation_lease_path,
 )
 from runtime.controlproxy_scheduler_adapter import (
-    CONTROLFS_ROOT_ENV,
     ControlProxySchedulerAdapterError,
     ensure_desired_scheduler_route_manifest,
     handle_scheduler_route_request,
@@ -58,12 +58,26 @@ def _request(
         requested_at=requested_at,
     )
 
+_TEST_CONTROLFS_ROOT_ENV = "AUTODOC_CONTROLFS_ROOT"
+
+
+@pytest.fixture(autouse=True)
+def _test_only_legacy_controlfs_root_binding(monkeypatch: pytest.MonkeyPatch) -> None:
+    original = adapter._explicit_controlfs_root
+
+    def resolve(value: str | Path | None = None) -> Path:
+        if value is None:
+            value = os.environ.get(_TEST_CONTROLFS_ROOT_ENV, "")
+        return original(value or None)
+
+    monkeypatch.setattr(adapter, "_explicit_controlfs_root", resolve)
+
+
 
 def test_handler_requires_explicit_controlfs_root(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv(CONTROLFS_ROOT_ENV, raising=False)
     with pytest.raises(
         ControlProxySchedulerAdapterError,
-        match=CONTROLFS_ROOT_ENV,
+        match="controlfs_root",
     ):
         handle_scheduler_route_request(_request())
 
@@ -74,14 +88,16 @@ def test_handler_binds_controlfs_and_dev_shm_to_generation_runtime(
 ) -> None:
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "routes-runtime"
-    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
     monkeypatch.setattr(
         adapter,
         "prepare_dev_shm_route_runtime_root",
         lambda: SimpleNamespace(runtime_root=str(runtime_root)),
     )
 
-    result = handle_scheduler_route_request(_request())
+    result = handle_scheduler_route_request(
+        _request(),
+        controlfs_root=controlfs_root,
+    )
 
     assert result.status == "ready"
     assert result.route_handle == "github-research-laboratory-abc@g1"
@@ -112,7 +128,7 @@ def test_scheduler_route_replay_fails_closed_when_committed_ring_is_missing(
 ) -> None:
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "routes-runtime"
-    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setenv(_TEST_CONTROLFS_ROOT_ENV, str(controlfs_root))
     monkeypatch.setattr(
         adapter,
         "prepare_dev_shm_route_runtime_root",
@@ -151,7 +167,7 @@ def test_scheduler_route_generation_replay_reuses_its_generation_lease(
 ) -> None:
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "routes-runtime"
-    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setenv(_TEST_CONTROLFS_ROOT_ENV, str(controlfs_root))
     monkeypatch.setattr(
         adapter,
         "prepare_dev_shm_route_runtime_root",
@@ -177,7 +193,7 @@ def test_scheduler_route_switches_generations_and_drains_the_previous_lease(
 ) -> None:
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "routes-runtime"
-    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setenv(_TEST_CONTROLFS_ROOT_ENV, str(controlfs_root))
     monkeypatch.setattr(
         adapter,
         "prepare_dev_shm_route_runtime_root",
@@ -235,7 +251,7 @@ def test_scheduler_route_switch_retires_unreferenced_previous_generation(
 ) -> None:
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "routes-runtime"
-    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setenv(_TEST_CONTROLFS_ROOT_ENV, str(controlfs_root))
     monkeypatch.setattr(
         adapter,
         "prepare_dev_shm_route_runtime_root",
@@ -271,7 +287,7 @@ def test_scheduler_route_replay_repairs_a_lease_left_leased_after_switch(
 ) -> None:
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "routes-runtime"
-    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setenv(_TEST_CONTROLFS_ROOT_ENV, str(controlfs_root))
     monkeypatch.setattr(
         adapter,
         "prepare_dev_shm_route_runtime_root",
@@ -326,7 +342,7 @@ def test_scheduler_route_reconciles_a_closed_generation_with_a_stale_lease_file(
 ) -> None:
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "routes-runtime"
-    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setenv(_TEST_CONTROLFS_ROOT_ENV, str(controlfs_root))
     monkeypatch.setattr(
         adapter,
         "prepare_dev_shm_route_runtime_root",
@@ -494,7 +510,7 @@ def test_different_scheduler_request_fails_closed_while_candidate_is_pending(
 ) -> None:
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "routes-runtime"
-    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setenv(_TEST_CONTROLFS_ROOT_ENV, str(controlfs_root))
     monkeypatch.setattr(
         adapter,
         "prepare_dev_shm_route_runtime_root",
@@ -545,7 +561,7 @@ def test_concurrent_identical_scheduler_replays_converge_on_one_generation(
 ) -> None:
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "routes-runtime"
-    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setenv(_TEST_CONTROLFS_ROOT_ENV, str(controlfs_root))
     monkeypatch.setattr(
         adapter,
         "prepare_dev_shm_route_runtime_root",
@@ -604,7 +620,7 @@ def test_successive_route_rotations_preserve_each_generations_consumers(
 ) -> None:
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "routes-runtime"
-    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setenv(_TEST_CONTROLFS_ROOT_ENV, str(controlfs_root))
     monkeypatch.setattr(
         adapter,
         "prepare_dev_shm_route_runtime_root",
@@ -707,7 +723,7 @@ def test_scheduler_replaces_a_missing_tmpfs_ring_after_proving_all_consumers_gon
 ) -> None:
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "routes-runtime"
-    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setenv(_TEST_CONTROLFS_ROOT_ENV, str(controlfs_root))
     monkeypatch.setattr(
         adapter,
         "prepare_dev_shm_route_runtime_root",
@@ -783,7 +799,7 @@ def test_exact_scheduler_replay_never_recreates_a_missing_committed_generation(
 ) -> None:
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "routes-runtime"
-    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setenv(_TEST_CONTROLFS_ROOT_ENV, str(controlfs_root))
     monkeypatch.setattr(
         adapter,
         "prepare_dev_shm_route_runtime_root",
@@ -843,7 +859,7 @@ def test_scheduler_does_not_replace_missing_tmpfs_ring_with_unverified_consumers
 ) -> None:
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "routes-runtime"
-    monkeypatch.setenv(CONTROLFS_ROOT_ENV, str(controlfs_root))
+    monkeypatch.setenv(_TEST_CONTROLFS_ROOT_ENV, str(controlfs_root))
     monkeypatch.setattr(
         adapter,
         "prepare_dev_shm_route_runtime_root",

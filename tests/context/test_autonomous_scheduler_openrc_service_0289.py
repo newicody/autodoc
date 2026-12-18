@@ -71,6 +71,8 @@ async def test_autonomous_scheduler_starts_without_managed_services_and_stops_cl
     assert not receipt.service_runtime_started
     assert scheduler.dispatcher is not None and scheduler.event_bus is not None
     assert scheduler.context_interval == 1.0
+    route_handler = scheduler._scheduler_route_request_handler._delegate.route_request_handler
+    assert route_handler.keywords["controlfs_root"] == load_application_configuration().paths["controlfs_root"]
     assert isinstance(
         scheduler._scheduler_route_request_handler._delegate,
         ControlProxySchedulerRouteRequestHandler,

@@ -8,6 +8,8 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import partial
+from pathlib import Path
 from types import MappingProxyType
 
 from context.application_configuration_0293 import ApplicationConfiguration
@@ -28,6 +30,7 @@ from observability.kernel_telemetry import KernelTelemetry
 from observability.linux_hardware_collector import LinuxHardwareCollector
 from observability.telemetry import SchedulerTelemetry
 from runtime.component import ComponentProxy
+from runtime.controlproxy_scheduler_adapter import handle_scheduler_route_request
 from runtime.controlproxy_scheduler_handler import (
     ControlProxySchedulerRouteRequestHandler,
 )
@@ -92,8 +95,22 @@ def build_autonomous_scheduler(
         context_interval=application_configuration.scheduler.poll_interval_seconds,
         telemetry=SchedulerTelemetry(),
     )
+    controlfs_root_value = str(
+        application_configuration.paths.get("controlfs_root", "")
+    ).strip()
+    if not controlfs_root_value:
+        raise ValueError("controlfs_root must be configured in paths.ini")
+    controlfs_root = Path(controlfs_root_value).expanduser()
+    if not controlfs_root.is_absolute():
+        controlfs_root = application_configuration.config_root.parent / controlfs_root
+    controlfs_root = controlfs_root.resolve()
     scheduler.bind_route_request_handler(
-        ControlProxySchedulerRouteRequestHandler()
+        ControlProxySchedulerRouteRequestHandler(
+            route_request_handler=partial(
+                handle_scheduler_route_request,
+                controlfs_root=controlfs_root,
+            )
+        )
     )
     from context.love_concept_affect_specialist_component_0289 import (
         LoveConceptAffectSpecialistComponent,

@@ -20,7 +20,6 @@ SQL store, Qdrant client or durable JSON queue is created here.
 from __future__ import annotations
 
 import json
-import os
 from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
@@ -63,7 +62,6 @@ from runtime.scheduler_route_adapter import (
 )
 from runtime.shm_runtime_schema import ROUTE_MESSAGE_SCHEMA
 
-CONTROLFS_ROOT_ENV = "AUTODOC_CONTROLFS_ROOT"
 _CONTROL_ROUTE_ZONE = "scheduler"
 _CONTROL_ROUTE_PRODUCER = "scheduler"
 _CONTROL_ROUTE_CONSUMER = "love_laboratory"
@@ -75,7 +73,11 @@ class ControlProxySchedulerAdapterError(RuntimeError):
     """Raised when the explicit Scheduler-to-ControlProxy binding is invalid."""
 
 
-def handle_scheduler_route_request(request: object) -> SchedulerRouteReply:
+def handle_scheduler_route_request(
+    request: object,
+    *,
+    controlfs_root: str | Path | None = None,
+) -> SchedulerRouteReply:
     """Handle an authorized Scheduler request through the generation runtime.
 
     The canonical Scheduler supplies the authorization decision. This adapter
@@ -84,7 +86,7 @@ def handle_scheduler_route_request(request: object) -> SchedulerRouteReply:
     It does not invoke the legacy pump or create another orchestration path.
     """
     parsed = _parse_authorized_request(request)
-    controlfs_root = _explicit_controlfs_root()
+    controlfs_root = _explicit_controlfs_root(controlfs_root)
     runtime_binding = prepare_dev_shm_route_runtime_root()
     manager = RouteRuntimeManager.from_roots(
         controlfs_root=controlfs_root,
@@ -542,16 +544,15 @@ def _parse_authorized_request(request: object) -> SchedulerRouteRequest:
         raise ControlProxySchedulerAdapterError(str(exc)) from exc
 
 
-def _explicit_controlfs_root() -> Path:
-    raw = os.environ.get(CONTROLFS_ROOT_ENV, "").strip()
-    if not raw:
+def _explicit_controlfs_root(value: str | Path | None) -> Path:
+    if value is None or not str(value).strip():
         raise ControlProxySchedulerAdapterError(
-            f"{CONTROLFS_ROOT_ENV} must name an explicit ControlFS root"
+            "controlfs_root must be provided by the loaded application paths"
         )
-    path = Path(raw)
+    path = Path(value).expanduser()
     if not path.is_absolute():
         raise ControlProxySchedulerAdapterError(
-            f"{CONTROLFS_ROOT_ENV} must be an absolute path"
+            "configured ControlFS root must be an absolute path"
         )
     return _validated_controlfs_root(path)
 
