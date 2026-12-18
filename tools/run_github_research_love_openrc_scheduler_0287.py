@@ -27,8 +27,14 @@ from context.github_research_love_openrc_scheduler_service_0287 import (
     GitHubResearchLoveOpenRcSchedulerServiceError,
     GitHubResearchLoveOpenRcServiceBundle,
 )
+from context.scheduler_runtime_configuration_0287 import (
+    SchedulerRuntimeSettings,
+    load_scheduler_runtime_settings,
+)
 
 DEFAULT_RUNTIME_CONFIG = ROOT / ".var/config/love_installed_runtime.ini"
+DEFAULT_SCHEDULER_CONFIG = ROOT / "config/scheduler.ini"
+SCHEDULER_CONFIG_ENV = "AUTODOC_SCHEDULER_CONFIG"
 FACTORY_ENV = "AUTODOC_GITHUB_RESEARCH_OPENRC_SERVICE_FACTORY"
 CONFIG_ENV = "AUTODOC_LOVE_INSTALLED_RUNTIME_CONFIG"
 
@@ -43,6 +49,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--config",
         default=os.environ.get(CONFIG_ENV, str(DEFAULT_RUNTIME_CONFIG)),
+    )
+    parser.add_argument(
+        "--scheduler-config",
+        default=os.environ.get(SCHEDULER_CONFIG_ENV, str(DEFAULT_SCHEDULER_CONFIG)),
     )
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--format", choices=("json", "summary"), default="summary")
@@ -105,20 +115,24 @@ def _build_bundle(args: argparse.Namespace) -> GitHubResearchLoveOpenRcServiceBu
         raise OpenRcSchedulerServiceCliError(
             f"configuration runtime introuvable: {config_path}"
         )
+    scheduler_config_path = Path(args.scheduler_config).expanduser().resolve()
+    scheduler_settings = load_scheduler_runtime_settings(scheduler_config_path)
     factory = _load_factory(reference)
     # Build Scheduler B first. The Love foundation may register its owned
     # PostgreSQL component, but it must reuse this exact kernel and bus.
     scheduler = build_autonomous_scheduler()
-    bundle = factory(
-        **_supported_keywords(
-            factory,
-            {
-                "scheduler": scheduler,
-                "config_path": config_path,
-                "environment": os.environ,
-            },
+    available = {
+        "scheduler": scheduler,
+        "config_path": config_path,
+        "environment": os.environ,
+        "scheduler_settings": scheduler_settings,
+    }
+    supported = _supported_keywords(factory, available)
+    if "scheduler_settings" not in supported:
+        raise OpenRcSchedulerServiceCliError(
+            "la fabrique doit accepter scheduler_settings pour appliquer scheduler.ini"
         )
-    )
+    bundle = factory(**supported)
     if not isinstance(bundle, GitHubResearchLoveOpenRcServiceBundle):
         raise OpenRcSchedulerServiceCliError(
             "la fabrique doit retourner GitHubResearchLoveOpenRcServiceBundle"
@@ -181,6 +195,7 @@ def main() -> int:
     except (
         GitHubResearchLoveOpenRcSchedulerServiceError,
         OpenRcSchedulerServiceCliError,
+        ValueError,
         ValueError,
         TypeError,
     ) as exc:
