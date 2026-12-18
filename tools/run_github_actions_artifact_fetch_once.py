@@ -11,7 +11,6 @@ after the raw artifact sync is complete by the 0167 sync boundary.
 from __future__ import annotations
 
 import argparse
-import configparser
 import json
 import os
 import subprocess
@@ -31,7 +30,8 @@ if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
 try:  # Reuse the 0167 config loader when available; keep this tool runnable.
-    from context.github_artifact_server_fetch_config import (  # type: ignore
+    from context.application_configuration_0293 import load_application_configuration
+from context.github_artifact_server_fetch_config import (  # type: ignore
         load_github_artifact_server_fetch_config,
         validate_github_artifact_server_fetch_config,
     )
@@ -66,13 +66,13 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Read-only fetch of GitHub Actions artifacts into the configured server dataset."
     )
-    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--repository", default="")
     parser.add_argument("--workflow-name", default="")
     parser.add_argument("--artifact-name-prefix", default="")
     parser.add_argument("--staging-root", type=Path, default=None)
     parser.add_argument("--state-path", type=Path, default=None)
-    parser.add_argument("--sync-tool", type=Path, default=Path(_DEFAULT_SYNC_TOOL))
+    parser.add_argument("--sync-tool", type=Path, default=None)
     parser.add_argument("--max-runs", type=int, default=10)
     parser.add_argument("--max-artifacts", type=int, default=20)
     parser.add_argument("--fixture-root", type=Path, default=None)
@@ -83,7 +83,8 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
-    settings = _load_settings(args)
+    application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
+    settings = _load_settings(args, application_configuration)
     _validate_settings(settings)
 
     token = ""
@@ -134,7 +135,6 @@ def main(argv: Sequence[str] | None = None) -> int:
 
             sync_report = _run_server_dataset_sync(
                 settings.sync_tool,
-                args.config,
                 staging_dir,
                 run_id,
                 artifact_id,
@@ -352,43 +352,44 @@ class FixtureClient:
         return (self.fixture_root / f"artifact_{artifact_id}.zip").read_bytes()
 
 
-def _load_settings(args: argparse.Namespace) -> FetchSettings:
-    if load_github_artifact_server_fetch_config is not None:
-        loaded = load_github_artifact_server_fetch_config(args.config)
-        if validate_github_artifact_server_fetch_config is not None:
-            validation = validate_github_artifact_server_fetch_config(loaded)
-            if isinstance(validation, Mapping) and validation.get("status") == "blocked":
-                raise SystemExit(f"config validation blocked: {validation}")
+def _load_settings(
+    args: argparse.Namespace,
+    application_configuration: object,
+) -> FetchSettings:
+    config = getattr(application_configuration, "config", {})
+    paths = getattr(application_configuration, "paths", {})
+    section = config.get("github_artifact_server_fetch", {}) if isinstance(config, Mapping) else {}
+    path_section = paths.get("github_artifact_server_fetch", {}) if isinstance(paths, Mapping) else {}
+    loaded = load_github_artifact_server_fetch_config(
+        section,
+        path_section,
+    )
+    validation = validate_github_artifact_server_fetch_config(loaded)
+    if not validation["allowed"]:
+        raise SystemExit(f"config validation blocked: {validation}")
 
-    parser = configparser.ConfigParser()
-    parser.read(args.config, encoding="utf-8")
-    github = parser["github"] if parser.has_section("github") else {}
-    source = parser["artifact_source"] if parser.has_section("artifact_source") else {}
-    safety = parser["safety"] if parser.has_section("safety") else {}
-    dataset = parser["server_dataset"] if parser.has_section("server_dataset") else {}
-    if not dataset and parser.has_section("dataset"):
-        dataset = parser["dataset"]
-
-    repositories = _list_value(source.get("repositories", ""))
-    allowed = tuple(_list_value(safety.get("allowed_repositories", "")) or repositories)
-    repository = args.repository or (repositories[0] if repositories else "")
-    workflow_name = args.workflow_name or str(source.get("workflow_name", "autodoc-ticket-artifact.yml"))
-    artifact_name_prefix = args.artifact_name_prefix or str(source.get("artifact_name_prefix", "autodoc-ticket-artifact-"))
-    dataset_root = Path(str(dataset.get("root") or dataset.get("dataset_root") or ".var/server_datasets/github_artifacts")).expanduser()
-    staging_root = args.staging_root or dataset_root / "staging" / "github_actions_artifacts"
-    state_path = args.state_path or dataset_root / "index" / "github_actions_fetch_state.json"
+    repositories = (loaded.external_repository,)
+    repository = args.repository or loaded.external_repository
+    dataset_root = loaded.dataset.root
+    state_path = args.state_path or loaded.dataset.state_path
+    staging_value = str(path_section.get("staging_root", "")).strip()
+    staging_root = args.staging_root or (
+        Path(staging_value).expanduser() if staging_value else dataset_root / "staging" / "github_actions_artifacts"
+    )
+    sync_tool_value = str(path_section.get("sync_tool", _DEFAULT_SYNC_TOOL)).strip()
+    sync_tool = args.sync_tool or Path(sync_tool_value or _DEFAULT_SYNC_TOOL)
 
     return FetchSettings(
         repository=repository,
-        allowed_repositories=allowed,
-        workflow_name=workflow_name,
-        artifact_name_prefix=artifact_name_prefix,
-        api_url=str(github.get("api_url", _DEFAULT_API_URL)),
-        token_env=str(github.get("token_env", "GITHUB_TOKEN")),
+        allowed_repositories=loaded.allowed_repositories,
+        workflow_name=args.workflow_name or loaded.workflow_name,
+        artifact_name_prefix=args.artifact_name_prefix or loaded.artifact_name_prefix,
+        api_url=loaded.api_url,
+        token_env=loaded.token_env,
         dataset_root=dataset_root,
         staging_root=staging_root,
         state_path=state_path,
-        sync_tool=args.sync_tool,
+        sync_tool=sync_tool,
         max_runs=args.max_runs,
         max_artifacts=args.max_artifacts,
     )
@@ -407,12 +408,10 @@ def _validate_settings(settings: FetchSettings) -> None:
         raise SystemExit("artifact_name_prefix missing")
 
 
-def _run_server_dataset_sync(sync_tool: Path, config_path: Path, artifact_dir: Path, run_id: str, artifact_id: str) -> Mapping[str, Any]:
+def _run_server_dataset_sync(sync_tool: Path, artifact_dir: Path, run_id: str, artifact_id: str) -> Mapping[str, Any>:
     command = [
         sys.executable,
         str(sync_tool),
-        "--config",
-        str(config_path),
         "--artifact-dir",
         str(artifact_dir),
         "--run-id",

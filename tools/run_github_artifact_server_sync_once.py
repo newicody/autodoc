@@ -12,7 +12,6 @@ No GitHub API call is performed here.
 from __future__ import annotations
 
 import argparse
-import configparser
 import json
 import shutil
 import sys
@@ -37,6 +36,7 @@ from context.github_artifact_server_dataset import (
     hash_file,
     infer_attachment_kind,
 )
+from context.application_configuration_0293 import load_application_configuration
 from context.github_artifact_server_fetch_config import (
     load_github_artifact_server_fetch_config,
 )
@@ -44,7 +44,7 @@ from context.github_artifact_server_fetch_config import (
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Sync one local GitHub Actions artifact directory into the configured server dataset.")
-    parser.add_argument("--config", type=Path, default=Path("config/github_artifact_server_fetch.example.ini"))
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--artifact-dir", type=Path, required=True)
     parser.add_argument("--repository", default="")
     parser.add_argument("--run-id", default="local-run")
@@ -56,7 +56,10 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
-    config = load_github_artifact_server_fetch_config(args.config)
+    application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
+    config_section = application_configuration.config["github_artifact_server_fetch"]
+    paths_section = application_configuration.paths["github_artifact_server_fetch"]
+    config = load_github_artifact_server_fetch_config(config_section, paths_section)
     repository = args.repository or config.external_repository
     if repository not in config.allowed_repositories:
         raise SystemExit(f"repository not allowed: {repository}")
@@ -67,7 +70,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         run_id=args.run_id,
         artifact_id=args.artifact_id,
         artifact_name=args.artifact_name,
-        config_path=args.config,
+        config=config,
     )
 
     if args.format == "json":
@@ -88,9 +91,8 @@ def sync_artifact_directory(
     run_id: str,
     artifact_id: str,
     artifact_name: str,
-    config_path: Path,
+    config: object,
 ) -> ServerDatasetSyncReport:
-    config = load_github_artifact_server_fetch_config(config_path)
     bundle_path = artifact_dir / "artifact_bundle.json"
     bundle = _read_json(bundle_path) if bundle_path.exists() else {}
     origin_frame_id = str(bundle.get("origin_frame_id", f"github-frame:{repository}/unknown"))
@@ -212,23 +214,6 @@ def _layout_from_config(config: object) -> ServerDatasetLayout:
         vispy_events_dir=value("vispy_events_dir", default="vispy_events"),
     )
 
-
-def _dataset_layout_from_config_path(config_path: Path) -> ServerDatasetLayout:
-    parser = configparser.ConfigParser()
-    parser.read(config_path, encoding="utf-8")
-    dataset = parser["dataset"] if parser.has_section("dataset") else {}
-
-    root = dataset.get("root") or dataset.get("dataset_root") or ".var/server_datasets/github_artifacts"
-
-    return ServerDatasetLayout(
-        root=Path(root),
-        raw_dir=dataset.get("raw_dir", "raw"),
-        index_dir=dataset.get("index_dir", "index"),
-        history_dir=dataset.get("history_dir", "history"),
-        conversion_queue_dir=dataset.get("conversion_queue_dir", "conversion_queue"),
-        converted_dir=dataset.get("converted_dir", "converted"),
-        vispy_events_dir=dataset.get("vispy_events_dir", "vispy_events"),
-    )
 
 
 def _read_json(path: Path) -> Mapping[str, Any]:
