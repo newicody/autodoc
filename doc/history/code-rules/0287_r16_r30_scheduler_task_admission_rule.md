@@ -34,3 +34,18 @@
 13. La lecture se fait via le composant PostgreSQL existant sur
     `CELL_MESSAGE`. Elle ne transmet jamais la connexion DB-API au Scheduler
     et n'ajoute ni table candidate/plan, ni store, ni connexion SQL.
+
+14. Le moteur initial `SchedulerResourceEngine` vérifie uniquement les profils
+    déclarés contre l'inventaire courant (ressource présente, capacité non
+    réservée suffisante). Il ne calcule aucun score prédictif et ne transforme
+    jamais une absence d'inventaire en capacité disponible.
+15. Le planificateur d'admission réutilise ce moteur avant de proposer une
+    réservation. Le commit transactionnel SQL reste l'autorité effective de
+    réservation et de passage à `RUNNING`.
+16. `config/scheduler.ini` est lu via ConfigObj par le lanceur OpenRC. La
+    fabrique runtime installée doit accepter `scheduler_settings` et réutiliser
+    ces politiques dans le cycle existant. Les secrets restent hors du fichier.
+17. Le backoff initial est exponentiel, déterministe (2, 4, 8, 16 secondes,
+    puis croissance jusqu'au plafond configuré). La limite de tentatives reste
+    celle du budget durable de chaque tâche ; le fichier ne remplace pas ce
+    budget.
