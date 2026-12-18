@@ -25,6 +25,35 @@ WORKFLOW = (
 )
 
 
+def _central_config_root(tmp_path: Path, *, allow_publication: bool) -> Path:
+    config_root = tmp_path / "config"
+    config_root.mkdir()
+    for name in (
+        "components.ini",
+        "scheduler.ini",
+        "language_models.ini",
+        "paths.ini",
+        "config.ini",
+    ):
+        import shutil
+
+        shutil.copy(ROOT / "config" / name, config_root / name)
+    if allow_publication:
+        path = config_root / "config.ini"
+        text = path.read_text(encoding="utf-8")
+        start = text.index("[github_actions_artifact_copilot_cycle]")
+        end = text.index("[github_clean_research_cycle]", start)
+        section = text[start:end].replace(
+            "allow_remote_mutation = false",
+            "allow_remote_mutation = true",
+        ).replace(
+            "allow_issue_publication = false",
+            "allow_issue_publication = true",
+        )
+        path.write_text(text[:start] + section + text[end:], encoding="utf-8")
+    return config_root
+
+
 def _scan_report() -> dict[str, object]:
     artifacts = {
         "authoritative_request": {
@@ -96,8 +125,8 @@ def test_r16_r4_r2_keeps_workflow_read_only_and_reuses_local_adapters() -> None:
     for marker in (
         "build_copilot_advisory_v2_publication_preview.py",
         "publish_github_copilot_advisory_v2_issue_comment_0287.py",
-        "AUTODOC_REMOTE_MUTATION_ALLOWED",
-        "AUTODOC_ISSUE_PUBLICATION_ALLOWED",
+        "allow_remote_mutation",
+        "allow_issue_publication",
         "--confirm-plan-digest",
         "readback_verified",
         "state_written_after_readback_only",
@@ -155,7 +184,7 @@ print(a.output)
         """#!/usr/bin/env python3
 import argparse, json
 p=argparse.ArgumentParser()
-p.add_argument('--repository'); p.add_argument('--issue-number')
+p.add_argument('--config-root'); p.add_argument('--repository'); p.add_argument('--issue-number')
 p.add_argument('--preview'); p.add_argument('--policy-decision-id')
 p.add_argument('--operator-decision'); p.add_argument('--gh-command')
 p.add_argument('--format'); p.add_argument('--execute', action='store_true')
@@ -175,16 +204,14 @@ else:
     )
     state_path = tmp_path / "state.json"
     env = dict(os.environ)
-    env.update(
-        {
-            "AUTODOC_REMOTE_MUTATION_ALLOWED": "true",
-            "AUTODOC_ISSUE_PUBLICATION_ALLOWED": "true",
-        }
-    )
+
+    config_root = _central_config_root(tmp_path, allow_publication=True)
     completed = subprocess.run(
         [
             sys.executable,
             str(TOOL),
+            "--config-root",
+            str(config_root),
             "--scan-report",
             str(scan_path),
             "--dataset-root",

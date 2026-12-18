@@ -10,14 +10,43 @@ ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools/run_github_actions_artifact_copilot_cycle_once_0287.py"
 
 
+def _central_config_root(tmp_path: Path, *, allow_publication: bool) -> Path:
+    config_root = tmp_path / "config"
+    config_root.mkdir()
+    for name in (
+        "components.ini",
+        "scheduler.ini",
+        "language_models.ini",
+        "paths.ini",
+        "config.ini",
+    ):
+        import shutil
+
+        shutil.copy(ROOT / "config" / name, config_root / name)
+    if allow_publication:
+        path = config_root / "config.ini"
+        text = path.read_text(encoding="utf-8")
+        start = text.index("[github_actions_artifact_copilot_cycle]")
+        end = text.index("[github_clean_research_cycle]", start)
+        section = text[start:end].replace(
+            "allow_remote_mutation = false",
+            "allow_remote_mutation = true",
+        ).replace(
+            "allow_issue_publication = false",
+            "allow_issue_publication = true",
+        )
+        path.write_text(text[:start] + section + text[end:], encoding="utf-8")
+    return config_root
+
+
 def test_r16_r4_r3_reuses_two_existing_one_shot_tools_without_new_loop() -> None:
     text = TOOL.read_text(encoding="utf-8")
     for marker in (
         "run_github_actions_artifact_scan_once_live_0272.py",
         "run_github_actions_ready_run_copilot_issue_publication_once_0287.py",
         "fcntl.LOCK_EX | fcntl.LOCK_NB",
-        "AUTODOC_REMOTE_MUTATION_ALLOWED",
-        "AUTODOC_ISSUE_PUBLICATION_ALLOWED",
+        "allow_remote_mutation",
+        "allow_issue_publication",
         "fcron_remains_external_process_authority",
         "polling_loop_added",
         "scheduler_modified",
@@ -35,17 +64,14 @@ def test_r16_r4_r3_reuses_two_existing_one_shot_tools_without_new_loop() -> None
 
 
 def test_r16_r4_r3_execute_chains_scan_then_publication(tmp_path: Path) -> None:
-    project_config = tmp_path / "project.ini"
-    fetch_config = tmp_path / "fetch.ini"
-    project_config.write_text("[project]\nurl=x\n", encoding="utf-8")
-    fetch_config.write_text("[server_dataset]\nroot=x\n", encoding="utf-8")
+    config_root = _central_config_root(tmp_path, allow_publication=True)
 
     scan = tmp_path / "scan.py"
     scan.write_text(
         """#!/usr/bin/env python3
 import argparse, json
 p=argparse.ArgumentParser()
-p.add_argument('--project-config'); p.add_argument('--fetch-config')
+p.add_argument('--config-root')
 p.add_argument('--policy-decision-id'); p.add_argument('--max-runs')
 p.add_argument('--max-artifacts'); p.add_argument('--format')
 p.add_argument('--execute', action='store_true')
@@ -67,7 +93,7 @@ print(json.dumps({
 import argparse, json
 from pathlib import Path
 p=argparse.ArgumentParser()
-p.add_argument('--scan-report'); p.add_argument('--dataset-root')
+p.add_argument('--config-root'); p.add_argument('--scan-report'); p.add_argument('--dataset-root')
 p.add_argument('--state-path'); p.add_argument('--policy-decision-id')
 p.add_argument('--operator-decision'); p.add_argument('--max-runs')
 p.add_argument('--run-id', action='append', default=[])
@@ -89,20 +115,12 @@ print(json.dumps({
     )
 
     env = dict(os.environ)
-    env.update(
-        {
-            "AUTODOC_REMOTE_MUTATION_ALLOWED": "true",
-            "AUTODOC_ISSUE_PUBLICATION_ALLOWED": "true",
-        }
-    )
     completed = subprocess.run(
         [
             sys.executable,
             str(TOOL),
-            "--project-config",
-            str(project_config),
-            "--fetch-config",
-            str(fetch_config),
+            "--config-root",
+            str(config_root),
             "--dataset-root",
             str(tmp_path / "dataset"),
             "--publication-state-path",
@@ -151,24 +169,15 @@ print(json.dumps({
 
 
 def test_r16_r4_r3_execute_requires_local_publication_gates(tmp_path: Path) -> None:
-    project_config = tmp_path / "project.ini"
-    fetch_config = tmp_path / "fetch.ini"
     dummy = tmp_path / "dummy.py"
-    project_config.write_text("[x]\ny=z\n", encoding="utf-8")
-    fetch_config.write_text("[x]\ny=z\n", encoding="utf-8")
     dummy.write_text("print('{}')\n", encoding="utf-8")
 
     env = dict(os.environ)
-    env.pop("AUTODOC_REMOTE_MUTATION_ALLOWED", None)
-    env.pop("AUTODOC_ISSUE_PUBLICATION_ALLOWED", None)
     completed = subprocess.run(
         [
             sys.executable,
             str(TOOL),
-            "--project-config",
-            str(project_config),
-            "--fetch-config",
-            str(fetch_config),
+
             "--scan-tool",
             str(dummy),
             "--publication-tool",
@@ -194,5 +203,5 @@ def test_r16_r4_r3_execute_requires_local_publication_gates(tmp_path: Path) -> N
     assert completed.returncode == 2
     report = json.loads(completed.stdout)
     assert report["status"] == "rejected"
-    assert "AUTODOC_REMOTE_MUTATION_ALLOWED is not enabled" in report["issues"]
-    assert "AUTODOC_ISSUE_PUBLICATION_ALLOWED is not enabled" in report["issues"]
+    assert "allow_remote_mutation is disabled in config/config.ini" in report["issues"]
+    assert "allow_issue_publication is disabled in config/config.ini" in report["issues"]
