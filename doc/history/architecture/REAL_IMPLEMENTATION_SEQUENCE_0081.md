@@ -58,3 +58,13 @@ runtime mmap route
 future Scheduler lease
 future notification primitive
 ```
+
+## Mise à jour de propriété — point 5, 18 décembre 2026
+
+The 0084 pump is retained as a read-only observation seam. It no longer calls
+the legacy ActiveRouteMaterializer, writes active manifests/status, issues
+leases or appends file-backed event.bus.jsonl / context.bus.jsonl.
+Create, update, delete, generation switch, drainage and cleanup are owned by
+the already-authorized SCHEDULER_ROUTE_REQUEST path and the single
+RouteRuntimeManager. The old sequence above records the historical rollout;
+this correction is the current ownership rule.

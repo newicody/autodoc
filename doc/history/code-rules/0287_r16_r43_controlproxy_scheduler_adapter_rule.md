@@ -103,3 +103,12 @@ non vérifiable, la substitution est refusée sans mutation de génération.
 Cette preuve concerne la durée de vie des consommateurs de routes. Elle ne
 remplace pas les reçus durables de fermeture des providers de tâches ni la
 récupération transactionnelle des tentatives Scheduler `RUNNING`.
+
+## Propriété du pump historique
+
+Le pump 0084 n'est qu'un observateur du plan RouteProxy. Il ne matérialise
+aucun ring, n'écrit aucun statut actif, n'émet aucun lease et ne publie aucun
+bus fichier. Les mutations create/update/delete passent exclusivement par le
+chemin Scheduler autorisé et l'unique RouteRuntimeManager, sous le verrou de
+génération existant. Cette règle interdit de réintroduire un second
+matérialisateur ou un transport parallèle.

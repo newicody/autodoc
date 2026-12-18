@@ -3807,3 +3807,26 @@ tests Ruff/pytest ciblés, le test PostgreSQL live, les readbacks GitHub et la
 validation OpenRC/cgroups sur la machine. Aucune seconde queue, aucun second
 Scheduler, EventBus, Registry ou manager ne doit être introduit pour atteindre
 ces critères.
+
+## Correction du pump historique — propriété unique des routes (18 décembre 2026)
+
+L'audit initial du pump 0084 est désormais historique. Le parcours de
+production de SCHEDULER_ROUTE_REQUEST passe par
+ControlProxySchedulerRouteRequestHandler, controlproxy_scheduler_adapter
+et l'unique RouteRuntimeManager. Le pump observe le plan RouteProxy et
+diffère create/update/delete ; il ne crée plus de ring, n'écrit plus de
+projection active, n'émet plus de lease et n'ajoute plus de bus fichier.
+Les générations, leases par génération, consommateurs, drainage et
+nettoyage restent dans le cycle du manager existant.
+
+La perte d'un ring tmpfs est également traitée par identité de processus :
+les références enregistrées avec boot ID, PID et starttime ne sont retirées
+qu'après preuve noyau de disparition. Les références historiques ou les
+preuves ambiguës restent conservées. Une nouvelle requête distincte ne peut
+allouer gN+1 qu'après réconciliation complète ; le rejeu exact de l'ancienne
+génération reste fail-closed.
+
+Ce correctif ferme l'incohérence de propriété entre le pump historique et le
+chemin Scheduler. Il ne clôt pas encore le raccord SCM_RIGHTS à un processus
+consommateur réellement installé, ni l'admission READY, la récupération des
+tentatives Scheduler RUNNING, ou les preuves opérationnelles OpenRC/GitHub.
