@@ -48,6 +48,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--report-root", type=Path, default=None)
     parser.add_argument("--lock-path", type=Path, default=None)
     parser.add_argument("--scan-tool", type=Path, default=None)
+    parser.add_argument("--python-executable", type=Path, default=None)
     parser.add_argument("--policy-decision-id", required=True)
     parser.add_argument("--max-runs", type=int, default=10)
     parser.add_argument("--max-artifacts", type=int, default=30)
@@ -66,6 +67,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     scan_paths = application_configuration.paths["github_actions_artifact_scan"]
     cycle_paths = application_configuration.paths["github_actions_artifact_fetch_cycle"]
     args.scan_tool = args.scan_tool or _configured_path(scan_paths, "scan_command")
+    args.python_executable = args.python_executable or _configured_path(
+        scan_paths,
+        "python_executable",
+    )
     args.report_root = args.report_root or _configured_path(cycle_paths, "report_root")
     args.lock_path = args.lock_path or _configured_path(cycle_paths, "lock_path")
     _normalize_paths(args)
@@ -170,7 +175,7 @@ def _run_cycle(
 
 def _scan_command(args: argparse.Namespace) -> tuple[str, ...]:
     command = [
-        sys.executable,
+        str(_absolute(args.python_executable)),
         str(_absolute(args.scan_tool)),
         "--policy-decision-id",
         f"{args.policy_decision_id}:artifact-scan",
@@ -310,7 +315,12 @@ def _configured_path(paths: Mapping[str, Any], key: str) -> Path:
 
 
 def _normalize_paths(args: argparse.Namespace) -> None:
-    for name in ("report_root", "lock_path"):
+    for name in (
+        "report_root",
+        "lock_path",
+        "scan_tool",
+        "python_executable",
+    ):
         setattr(args, name, _absolute(Path(getattr(args, name))))
 
 
@@ -324,6 +334,9 @@ def _validate_args(args: argparse.Namespace) -> list[str]:
     scan_tool = _absolute(args.scan_tool)
     if not scan_tool.is_file():
         issues.append(f"scan tool not found: {scan_tool}")
+    python_executable = _absolute(args.python_executable)
+    if not python_executable.is_file():
+        issues.append(f"python executable not found: {python_executable}")
     return issues
 
 

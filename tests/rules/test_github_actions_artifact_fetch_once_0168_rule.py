@@ -11,6 +11,10 @@ RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0168_github_actions_artifact_f
 def test_0168_fetch_tool_locks_read_only_dataset_boundary() -> None:
     text = TOOL.read_text(encoding="utf-8")
     for token in [
+        "paths.ini",
+        "github_artifact_server_fetch",
+        "staging_root",
+        "sync_tool",
         "read-only GitHub Actions artifact fetch",
         "uses configured server dataset",
         "calls 0167 server dataset sync",
