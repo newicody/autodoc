@@ -3756,14 +3756,45 @@ une candidate et une rotation de génération, jamais par un redimensionnement
 du ring actif. Les suppressions et la fermeture suivent le drainage, les
 références consommateurs et le lease de la génération concernée.
 
-La tranche ControlProxy validée couvre maintenant les rotations successives,
+La tranche ControlProxy couvre maintenant les rotations successives,
 les replays concurrents, les leases par génération, la libération du dernier
 consommateur, la preuve Linux de fin de vie des consommateurs, le remplacement
-contrôlé après perte du tmpfs, la reprise des écritures ControlFS interrompues
-et le refus fermé lorsqu'un ring commis manque. Le commit
-`5c6db837` a été validé localement le 18 décembre : `git diff --check`
-propre, Ruff propre et 164 tests ciblés réussis. Cette validation ne vaut pas
-preuve de déploiement OpenRC ni de réception SCM_RIGHTS dans un worker réel.
+contrôlé après perte du tmpfs, la reprise initiale des écritures ControlFS
+interrompues et le refus fermé lorsqu'un ring commis manque. Le pump historique
+0084 a ensuite été rendu strictement non-mutateur dans `ba1d3a19`, avec
+alignement de sa règle dans `de4864de` : il ne crée plus de ring, ne projette
+plus de statut actif, n'émet plus de lease et ne publie plus de bus fichier.
+Les mutations restent sur le chemin Scheduler autorisé et le
+`RouteRuntimeManager` unique.
+
+**Validation locale rapportée par l'opérateur :** le commit `5c6db837` a
+passé `git diff --check`, Ruff et 164 tests ciblés le 18 décembre. Les
+commits ultérieurs `ba1d3a19` et `de4864de` modifient le pump, ses tests et
+ses règles ; leur validation Ruff/pytest est encore à effectuer après pull.
+Aucune validation par cette suite ciblée ne démontre à elle seule le
+déploiement OpenRC ou la réception SCM_RIGHTS dans un endpoint réel.
+
+### Readbacks GitHub réels — 16 décembre 2026
+
+Les deux publications GitExchange v2 ont maintenant des preuves distantes
+consultables dans `newicody/projects` :
+
+- l'Issue source `#89` est ouverte ;
+- l'Issue de réponse `#94` est ouverte et le endpoint GitHub
+  `/repos/newicody/projects/issues/94/parent` renvoie bien l'Issue `#89` ;
+- l'artefact `server_context` est présent dans
+  `autodoc/exchanges/issues/89/cycles/1/sources/89/server-context.json`,
+  publié par le commit
+  `45f21b807cbf1f0fee8b5fc1e9edbdbcbfefacc8` ;
+- l'artefact `copilot_orientation` est présent dans
+  `autodoc/exchanges/issues/89/cycles/1/sources/89/copilot-orientation.json`,
+  publié par le commit
+  `944846e7385f02c36de32cdcd6e3c60ac74fbfe4`.
+
+Ces lectures confirment les deux objets publiés et la filiation parent/enfant.
+Elles ne démontrent pas encore la relecture exacte du champ ProjectV2 après
+mutation, ni le parcours d'intake/admission/exécution installé. Le critère de
+readback GitHub est donc **partiellement satisfait**, pas clôturé globalement.
 
 **État restant pour le point 5 :**
 
@@ -3771,10 +3802,31 @@ preuve de déploiement OpenRC ni de réception SCM_RIGHTS dans un worker réel.
    le candidat et le plan depuis les entrées SQL et les providers métier
    réellement installés, puis exécuter les handlers admis. La photographie SQL
    seule ne vaut pas admission.
+
+   L'opération cellulaire `scheduler.task.admission.inputs.read` fournit
+   maintenant les budgets durables de commande, leur consommation, le claim
+   Scheduler et l'inventaire de ressources borné. Elle demeure read-only.
+   Les descripteurs `HandlerExecutionPolicy` ne portent actuellement que les
+   références `timeout-policy:`, `retry-policy:` et
+   `resource-profile:`, sans leurs valeurs. Le planner requiert aussi une
+   politique d'équité et la charge budgétaire des tâches. La fabrique
+   `AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_EXECUTION_COMPONENT_FACTORY`
+   demeure vide dans la configuration exemple ; les quatre providers métier
+   ne sont donc pas composés dans le runtime installé. Aucune valeur issue des
+   fixtures de test ne doit être promue en politique de production. Les valeurs
+   doivent venir d'une configuration/descripteur explicite et approuvé, puis
+   être consommées dans le cycle Scheduler B existant.
 2. **Preuve durable de fermeture provider.** Relier l'identité de session
    OpenRC et le groupe LocalProcess aux tentatives SQL, produire un reçu
    vérifiable après crash et définir séparément la preuve du provider
-   `remote_service` réellement utilisé.
+   `remote_service` réellement utilisé. Les dix handlers du pipeline Love
+   déclarent actuellement `in_process` ; les frontières
+   `local_process` et `remote_service` ne doivent pas être activées ni
+   récupérées par hypothèse tant qu'un handler réellement installé ne les
+   utilise pas. Pour `in_process`, le commit de lancement doit conserver
+   l'incarnation du processus Scheduler (boot ID, PID et starttime) afin que
+   le prochain démarrage puisse prouver la disparition du précédent avant
+   toute clôture et libération SQL.
 3. **Récupération transactionnelle RUNNING.** Réconcilier chaque tentative
    avec la preuve de disparition de son provider, puis décider sous l'autorité
    du Scheduler de la clôture, de la reprise ou de l'annulation, sans double
@@ -3788,7 +3840,11 @@ preuve de déploiement OpenRC ni de réception SCM_RIGHTS dans un worker réel.
 5. **Validation installée.** Déployer et vérifier sur `bareaux` le processus
    Scheduler OpenRC, son placement cgroups v2, un enfant LocalProcess, son
    arrêt et la preuve `populated=0`. Exécuter également les readbacks GitHub
-   réels requis par le parcours.
+   réels requis par le parcours. La procédure exacte est consignée dans
+   `doc/history/architecture/POINT5_OPENRC_CGROUP_VERIFICATION_0287.md`.
+   L'audit `tools/audit_local_process_cgroup_v2.py` est strictement
+   read-only et doit être lancé comme `eric`, avec le PID du Scheduler passé
+   par `--pid` ; un lancement en root échoue volontairement.
 
 Aucun de ces reliquats ne justifie un nouveau Scheduler, bus, worker manager,
 registre, queue ou cgroup par tentative. Le travail doit réutiliser les
