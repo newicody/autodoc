@@ -20,6 +20,7 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
+from context.application_configuration_0293 import ApplicationConfiguration
 from context.autonomous_scheduler_openrc_service_0289 import (
     build_autonomous_scheduler,
 )
@@ -96,7 +97,7 @@ def _supported_keywords(
 
 def _build_bundle(
     args: argparse.Namespace,
-    application_configuration: object,
+    application_configuration: ApplicationConfiguration,
 ) -> GitHubResearchLoveOpenRcServiceBundle:
     reference = str(args.factory).strip()
     if not reference:
@@ -159,9 +160,7 @@ def _emit(payload: Mapping[str, object], *, output_format: str) -> None:
 
 async def _run(
     args: argparse.Namespace,
-    scheduler_settings: object,
-    laboratory_configuration: Mapping[str, object],
-    laboratory_config_digest: str,
+    application_configuration: ApplicationConfiguration,
 ) -> int:
     bundle = _build_bundle(
         args,
