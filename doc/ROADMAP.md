@@ -36,6 +36,14 @@ Les variables AUTODOC_* nécessaires au shell OpenRC ne servent qu'à préparer
 et lancer le processus ; le wrapper les retire avant l'exécution de Python.
 Les noms de variables de secrets restent configurables dans `config.ini`,
 mais leurs valeurs ne sont pas copiées dans le dépôt.
+Les outils de récupération d'artefacts, le constructeur de configuration du
+scanner et le vérificateur Project Push Frame prennent leurs chemins par défaut
+dans `paths.ini`. Les chemins de rapports, verrous, outils enfants, états,
+répertoires d'entrée, tables fcron et sorties de vérification ne sont pas
+reconstruits dans le code ; une entrée manquante bloque l'exécution. Une option
+CLI explicite peut toutefois remplacer un chemin configuré pour une exécution
+ponctuelle ou un test.
+
 
 Le mot de passe PostgreSQL peut être stocké en clair dans `config.ini`, selon
 la décision explicite du mainteneur. Le champ livré dans le dépôt est vide :

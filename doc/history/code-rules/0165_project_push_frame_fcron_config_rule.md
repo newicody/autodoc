@@ -16,6 +16,10 @@ allowed.
   tests or minimal environments.
 - Require `github.token_env`; never store the actual token in config.
 - Require one explicit external repository.
+- Store all operational filesystem paths, including generated check outputs, in
+  the corresponding section of `paths.ini`; no Python path default is authoritative.
+- CLI path arguments may override configured values only when explicitly supplied.
+
 - Reject the Autodoc/MissiPy development repository as an artifact source.
 - Lock the initial scan interval to 10 minutes.
 - Keep the command as scan-once and exit.

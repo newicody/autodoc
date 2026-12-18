@@ -5,6 +5,8 @@ artifacts remain the source system and the server dataset configured by 0167 is
 the local storage authority.
 
 Required invariants:
+- Resolve the dataset, staging, state and synchronization-tool paths exclusively
+  from `paths.ini`; missing required path entries must fail closed.
 
 - read-only GitHub Actions artifact fetch
 - GitHub Actions artifacts remain the source system
