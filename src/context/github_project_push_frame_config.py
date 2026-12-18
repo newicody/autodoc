@@ -178,7 +178,7 @@ def validate_github_artifact_scan_config(config: GithubArtifactScanConfig, *, ra
 def build_fcron_entry(config: GithubArtifactScanConfig) -> str:
     marker = build_fcron_marker(config)
     schedule = f"*/{config.interval_minutes} * * * *"
-    command = f"cd {config.working_directory} && {config.python_executable} {config.scan_command} --config {config.config_path}"
+    command = f"cd {config.working_directory} && {config.python_executable} {config.scan_command} --config-root {config.config_path.parent}"
     return "\n".join([f"# BEGIN {marker}", "# managed by Autodoc; edit configobj config, not this block", schedule + " " + command, f"# END {marker}", ""])
 
 

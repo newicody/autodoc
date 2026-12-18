@@ -117,6 +117,7 @@ def test_factory_preserves_provider_owned_lease(monkeypatch) -> None:
     monkeypatch.setattr(factory, "_load_provider", lambda ref: lambda **kw: lease)
 
     result = factory.build_runtime(
+        settings=_settings(),
         repository="newicody/projects",
         run_id="1",
         request_payload={},
@@ -127,42 +128,37 @@ def test_factory_preserves_provider_owned_lease(monkeypatch) -> None:
     assert result is lease
 
 
-def test_factory_loads_physical_collection_when_present(tmp_path) -> None:
-    path = tmp_path / "runtime.ini"
-    path.write_text(
-        """
-[runtime]
-runtime_ref = runtime:love-installed
-
-[scheduler]
-scheduler_ref = scheduler:main
-lifecycle = tool-bounded
-
-[sql]
-authority_ref = sql-authority:context-revisions
-base_revision_ref = context-revision:love-base
-
-[projection]
-backend_ref = projection:qdrant-live
-
-[embedding]
-backend_ref = openvino:multilingual-e5-small
-model_ref = model:multilingual-e5-small
-model_revision = installed
-dimension = 384
-
-[qdrant]
-backend_ref = qdrant:local
-collection = autodoc_context_current
-physical_collection = autodoc_context_e5_384_hybrid_v1
-
-[evidence]
-refs = evidence:runtime
-""".strip()
-        + "\n",
-        encoding="utf-8",
-    )
-
-    settings = factory.load_installed_runtime_factory_settings(path)
+def test_factory_loads_physical_collection_when_present() -> None:
+    configuration = {
+        "love_installed_runtime": {
+            "runtime": {
+                "schema": INSTALLED_RUNTIME_FACTORY_SCHEMA,
+                "runtime_ref": "runtime:love-installed",
+            },
+            "provider": {"factory": "provider:factory"},
+            "scheduler": {
+                "scheduler_ref": "scheduler:main",
+                "lifecycle": "tool-bounded",
+            },
+            "sql": {
+                "authority_ref": "sql-authority:context-revisions",
+                "base_revision_ref": "context-revision:love-base",
+            },
+            "projection": {"backend_ref": "projection:qdrant-live"},
+            "embedding": {
+                "backend_ref": "openvino:multilingual-e5-small",
+                "model_ref": "model:multilingual-e5-small",
+                "model_revision": "installed",
+                "dimension": 384,
+            },
+            "qdrant": {
+                "backend_ref": "qdrant:local",
+                "collection": "autodoc_context_current",
+                "physical_collection": "autodoc_context_e5_384_hybrid_v1",
+            },
+            "evidence": {"refs": ["evidence:runtime"]},
+        }
+    }
+    settings = factory.load_installed_runtime_factory_settings(configuration)
 
     assert settings.qdrant_collection == "autodoc_context_e5_384_hybrid_v1"
