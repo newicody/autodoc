@@ -107,9 +107,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "external_call_performed": False,
             }
         else:
+            fixture_root = args.fixture_root
+            if fixture_root is not None:
+                fixture_root = fixture_root.expanduser()
+                if not fixture_root.is_absolute():
+                    fixture_root = repository_root / fixture_root
             child_returncode, child_report = _run_existing_fetch_tool(
                 args=args,
                 plan=plan,
+                repository_root=repository_root,
+                fixture_root=fixture_root,
             )
 
     result = close_github_actions_artifact_scan_result(
@@ -186,8 +193,12 @@ def _run_existing_fetch_tool(
     *,
     args: argparse.Namespace,
     plan: object,
+    repository_root: Path,
+    fixture_root: Path | None,
 ) -> tuple[int, Mapping[str, Any]]:
-    fetch_tool = _REPO_ROOT / str(plan.fetch_tool)
+    fetch_tool = Path(str(plan.fetch_tool)).expanduser()
+    if not fetch_tool.is_absolute():
+        fetch_tool = repository_root / fetch_tool
     command = [
         sys.executable,
         str(fetch_tool),
@@ -206,13 +217,13 @@ def _run_existing_fetch_tool(
     ]
     if args.config_root is not None:
         command.extend(("--config-root", str(args.config_root)))
-    if args.fixture_root is not None:
-        command.extend(("--fixture-root", str(args.fixture_root)))
+    if fixture_root is not None:
+        command.extend(("--fixture-root", str(fixture_root)))
     if args.force:
         command.append("--force")
     completed = subprocess.run(
         command,
-        cwd=_REPO_ROOT,
+        cwd=repository_root,
         text=True,
         capture_output=True,
         check=False,
