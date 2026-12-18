@@ -15,9 +15,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from context.love_manual_runtime_configuration_0287 import (
-    load_manual_installed_runtime_settings,
-)
+from context.application_configuration_0293 import load_application_configuration
 from context.love_qdrant_named_collection_control_0287 import (
     LoveQdrantNamedCollectionMutationGate,
     build_love_qdrant_named_collection_plan,
@@ -32,8 +30,6 @@ from inference.qdrant_client_projection_executor import (
     QdrantClientEffectGate,
 )
 
-MUTATION_ENV = "AUTODOC_QDRANT_COLLECTION_MUTATION_ALLOWED"
-
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -43,8 +39,10 @@ def build_parser() -> argparse.ArgumentParser:
         )
     )
     parser.add_argument(
-        "--config",
-        default=".var/config/love_installed_runtime.ini",
+        "--config-root",
+        type=Path,
+        default=None,
+        help="directory containing the five central INI files",
     )
     parser.add_argument(
         "--policy-decision-id",
@@ -56,21 +54,27 @@ def build_parser() -> argparse.ArgumentParser:
         default="reject",
     )
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument(
+        "--allow-create",
+        action="store_true",
+        help="explicitly authorize collection creation for this approved plan",
+    )
     parser.add_argument("--confirm-plan-digest", default="")
     parser.add_argument("--format", choices=("json", "summary"), default="json")
     return parser
 
 
-def _truthy(value: str) -> bool:
-    return value.strip().casefold() in {"1", "true", "yes", "on"}
-
-
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    settings = load_manual_installed_runtime_settings(args.config)
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root is not None
+        else load_application_configuration()
+    )
+    settings = application_configuration.manual_runtime_settings
     plan = build_love_qdrant_named_collection_plan(settings)
     qdrant = settings.qdrant
-    mutation_allowed = _truthy(os.environ.get(MUTATION_ENV, ""))
+    mutation_allowed = bool(args.allow_create)
     connection = QdrantClientConnectionConfig(
         url=qdrant.url,
         timeout_seconds=qdrant.timeout_seconds,
@@ -117,7 +121,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             ),
             "boundaries": {
                 "execute_requested": bool(args.execute),
-                "mutation_environment_allowed": mutation_allowed,
+                "mutation_flag_allowed": mutation_allowed,
                 "api_key_serialized": False,
                 "point_write_performed": False,
                 "alias_mutated": False,

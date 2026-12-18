@@ -9,7 +9,6 @@ attachment manifest, resolves each reference, writes raw bytes to the server
 from __future__ import annotations
 
 import argparse
-import configparser
 import json
 import os
 import sys
@@ -24,6 +23,7 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
+from context.application_configuration_0293 import load_application_configuration
 from context.github_attachment_reference_fetch import (
     GitHubAttachmentConversionQueueRecord,
     GitHubAttachmentFetchRecord,
@@ -67,7 +67,12 @@ class DatasetPaths:
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Fetch attachment references from a local GitHub Actions artifact manifest into the server dataset.")
-    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument(
+        "--config-root",
+        type=Path,
+        default=None,
+        help="directory containing the five central INI files",
+    )
     parser.add_argument("--artifact-dir", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, default=None)
     parser.add_argument("--run-id", required=True)
@@ -81,7 +86,23 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
-    dataset = _load_dataset_paths(args.config)
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root is not None
+        else load_application_configuration()
+    )
+    repository_root = application_configuration.config_root.parent
+    dataset = _load_dataset_paths(
+        application_configuration.paths,
+        repository_root=repository_root,
+    )
+    fetch_config = application_configuration.config["github_artifact_server_fetch"]
+    github_config = fetch_config.get("github", {})
+    token_env = str(github_config.get("token_env", "GITHUB_TOKEN")).strip()
+    if not token_env:
+        raise ValueError(
+            "config.ini [github_artifact_server_fetch][github] token_env is required"
+        )
     manifest_path = args.manifest or args.artifact_dir / "attachment_manifest.json"
     manifest = _read_json(manifest_path)
     artifact_bundle = _read_optional_json(args.artifact_dir / "artifact_bundle.json")
@@ -110,7 +131,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         message = ""
         content = b""
         try:
-            content = _resolve_reference_bytes(reference, args.attachment_fixture_root, args.allow_network)
+            content = _resolve_reference_bytes(
+                reference,
+                args.attachment_fixture_root,
+                args.allow_network,
+                token_env=token_env,
+            )
             target_path.write_bytes(content)
             digest = sha256_bytes(content)
             if reference.expected_sha256 and reference.expected_sha256 != digest:
@@ -178,21 +204,40 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0 if status in {"ok", "empty"} else 2
 
 
-def _load_dataset_paths(config_path: Path) -> DatasetPaths:
-    parser = configparser.ConfigParser()
-    parser.read(config_path, encoding="utf-8")
-    section = parser["server_dataset"] if parser.has_section("server_dataset") else parser["dataset"]
+def _load_dataset_paths(
+    paths: Mapping[str, Any],
+    *,
+    repository_root: Path,
+) -> DatasetPaths:
+    section = paths.get("github_artifact_server_fetch")
+    if not isinstance(section, Mapping):
+        raise ValueError(
+            "paths.ini [paths.github_artifact_server_fetch] is required"
+        )
+    root_value = str(section.get("dataset_root", "")).strip()
+    if not root_value:
+        raise ValueError(
+            "paths.ini [paths.github_artifact_server_fetch] dataset_root is required"
+        )
+    root = Path(root_value).expanduser()
+    if not root.is_absolute():
+        root = (repository_root / root).resolve()
     return DatasetPaths(
-        root=Path(section.get("root") or section.get("dataset_root") or ".var/server_datasets/github_artifacts").expanduser(),
-        raw_dir=section.get("raw_dir", "raw"),
-        index_dir=section.get("index_dir", "index"),
-        history_dir=section.get("history_dir", "history"),
-        conversion_queue_dir=section.get("conversion_queue_dir", "conversion_queue"),
-        vispy_events_dir=section.get("vispy_events_dir", "vispy_events"),
+        root=root,
+        raw_dir=str(section.get("raw_dir", "raw")),
+        index_dir=str(section.get("index_dir", "index")),
+        history_dir=str(section.get("history_dir", "history")),
+        conversion_queue_dir=str(section.get("conversion_queue_dir", "conversion_queue")),
+        visvy_events_dir=str(section.get("vispy_events_dir", "vispy_events")),
     )
 
-
-def _resolve_reference_bytes(reference: GitHubAttachmentReference, fixture_root: Path | None, allow_network: bool) -> bytes:
+def _resolve_reference_bytes(
+    reference: GitHubAttachmentReference,
+    fixture_root: Path | None,
+    allow_network: bool,
+    *,
+    token_env: str,
+) -> bytes:
     if fixture_root is not None:
         candidates = [fixture_root / reference.filename]
         if reference.url:
@@ -208,14 +253,17 @@ def _resolve_reference_bytes(reference: GitHubAttachmentReference, fixture_root:
     if not allow_network:
         raise RuntimeError("network fetch disabled; use --attachment-fixture-root or --allow-network")
 
-    request = urllib.request.Request(reference.url, headers=_headers())
+    request = urllib.request.Request(
+        reference.url,
+        headers=_headers(token_env=token_env),
+    )
     with urllib.request.urlopen(request, timeout=30) as response:
         return response.read()
 
 
-def _headers() -> dict[str, str]:
+def _headers(*, token_env: str) -> dict[str, str]:
     headers = {"User-Agent": "autodoc-attachment-fetch/0171"}
-    token = os.environ.get("GITHUB_TOKEN", "")
+    token = os.environ.get(token_env, "")
     if token:
         headers["Authorization"] = f"Bearer {token}"
     return headers

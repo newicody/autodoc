@@ -81,8 +81,11 @@ def _settings(tmp_path: Path):
 def test_combined_readiness_is_read_only_and_secret_free(tmp_path: Path) -> None:
     settings = _settings(tmp_path)
 
+    captured_environment: dict[str, str] = {}
+
     def runner(*args, **kwargs):
-        del args, kwargs
+        del args
+        captured_environment.update(kwargs["env"])
         return subprocess.CompletedProcess((), 0, "autodoc|autodoc|autodoc|180000\n", "")
 
     def loader(request, *, timeout):
@@ -118,10 +121,11 @@ def test_combined_readiness_is_read_only_and_secret_free(tmp_path: Path) -> None
         postgresql_runner=runner,
         qdrant_loader=loader,
         openvino_inspector=openvino,
-        environment={"AUTODOC_POSTGRES_PASSWORD": "not-serialized"},
+        environment={"PGPASSWORD": "ambient-value-must-not-win"},
     )
     assert report.valid is True
     payload = report.to_mapping()
     assert payload["boundaries"]["sql_write_performed"] is False
     assert payload["boundaries"]["qdrant_write_performed"] is False
-    assert "not-serialized" not in json.dumps(payload)
+    assert "test-password" not in json.dumps(payload)
+    assert captured_environment["PGPASSWORD"] == "test-password"

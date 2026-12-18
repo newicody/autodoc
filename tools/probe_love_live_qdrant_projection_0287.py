@@ -23,9 +23,7 @@ from context.love_live_qdrant_projection_probe_0287 import (
     execute_love_live_projection_probe,
     inspect_love_live_projection_probe,
 )
-from context.love_manual_runtime_configuration_0287 import (
-    load_manual_installed_runtime_settings,
-)
+from context.application_configuration_0293 import load_application_configuration
 from context.love_postgresql_authority_binding_0287 import (
     open_love_postgresql_authority,
 )
@@ -44,8 +42,6 @@ from inference.qdrant_client_projection_executor import (
     build_qdrant_client_projection_executor,
 )
 
-POINT_WRITE_ENV = "AUTODOC_QDRANT_POINT_WRITE_ALLOWED"
-
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -55,8 +51,10 @@ def build_parser() -> argparse.ArgumentParser:
         )
     )
     parser.add_argument(
-        "--config",
-        default=".var/config/love_installed_runtime.ini",
+        "--config-root",
+        type=Path,
+        default=None,
+        help="directory containing the five central INI files",
     )
     parser.add_argument("--object-ref", required=True)
     parser.add_argument("--revision-ref", required=True)
@@ -77,18 +75,24 @@ def build_parser() -> argparse.ArgumentParser:
         default="reject",
     )
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument(
+        "--allow-write",
+        action="store_true",
+        help="explicitly authorize the SQL-authoritative Qdrant projection",
+    )
     parser.add_argument("--confirm-plan-digest", default="")
     parser.add_argument("--format", choices=("json", "summary"), default="json")
     return parser
 
 
-def _truthy(value: str) -> bool:
-    return value.strip().casefold() in {"1", "true", "yes", "on"}
-
-
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    settings = load_manual_installed_runtime_settings(args.config)
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root is not None
+        else load_application_configuration()
+    )
+    settings = application_configuration.manual_runtime_settings
     qdrant = settings.qdrant
     request = LoveLiveProjectionProbeRequest(
         object_ref=args.object_ref,
@@ -110,7 +114,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         model_revision=settings.model_revision,
         dimension=settings.openvino.dimension,
     )
-    write_allowed = _truthy(os.environ.get(POINT_WRITE_ENV, ""))
+    write_allowed = bool(args.allow_write)
     authority_binding = open_love_postgresql_authority(settings)
     executor = None
     try:
@@ -195,7 +199,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "execution": execution.to_mapping() if execution else None,
             "boundaries": {
                 "execute_requested": bool(args.execute),
-                "point_write_environment_allowed": write_allowed,
+                "point_write_flag_allowed": write_allowed,
                 "preview_constructed_openvino": False,
                 "preview_constructed_qdrant_client": False,
                 "secret_value_serialized": False,

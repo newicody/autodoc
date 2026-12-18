@@ -7,7 +7,6 @@ by environment-variable name and is never returned by public mappings.
 """
 from __future__ import annotations
 
-import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -217,14 +216,19 @@ class QdrantRuntimeSettings:
                 "qdrant collection must use Cosine distance"
             )
 
-    def to_public_mapping(self) -> Mapping[str, Any]:
+    def to_public_mapping(
+        self,
+        *,
+        environment: Mapping[str, str] | None = None,
+    ) -> Mapping[str, Any]:
+        source = environment if environment is not None else {}
         return MappingProxyType(
             {
                 "url": self.url.rstrip("/"),
                 "grpc_port": self.grpc_port,
                 "api_key_env": self.api_key_env,
                 "api_key_loaded": bool(
-                    self.api_key_env and os.environ.get(self.api_key_env, "")
+                    self.api_key_env and source.get(self.api_key_env, "")
                 ),
                 "secret_value_serialized": False,
                 "collection": self.collection,
@@ -333,7 +337,11 @@ class ManualInstalledRuntimeSettings:
             if not value.strip():
                 raise ManualRuntimeConfigurationError(f"{name} must be non-empty")
 
-    def to_public_mapping(self) -> Mapping[str, Any]:
+    def to_public_mapping(
+        self,
+        *,
+        environment: Mapping[str, str] | None = None,
+    ) -> Mapping[str, Any]:
         return MappingProxyType(
             {
                 "schema": self.schema,
@@ -349,7 +357,9 @@ class ManualInstalledRuntimeSettings:
                 "model_revision": self.model_revision,
                 "base_revision_ref": self.base_revision_ref,
                 "postgresql": dict(self.postgresql.to_public_mapping()),
-                "qdrant": dict(self.qdrant.to_public_mapping()),
+                "qdrant": dict(
+                    self.qdrant.to_public_mapping(environment=environment)
+                ),
                 "openvino": dict(self.openvino.to_public_mapping()),
             }
         )

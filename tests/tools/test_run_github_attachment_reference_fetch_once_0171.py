@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -9,16 +10,18 @@ ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_github_attachment_reference_fetch_once.py"
 
 
-def _config_text(dataset_root: Path) -> str:
-    return f"""[dataset]
-root = {dataset_root}
-raw_dir = raw
-index_dir = index
-history_dir = history
-conversion_queue_dir = conversion_queue
-converted_dir = converted
-vispy_events_dir = vispy_events
-"""
+def _config_root(tmp_path: Path, dataset_root: Path) -> Path:
+    source = ROOT / "config"
+    target = tmp_path / "config"
+    shutil.copytree(source, target)
+    paths_file = target / "paths.ini"
+    paths_text = paths_file.read_text(encoding="utf-8")
+    paths_text = paths_text.replace(
+        "dataset_root = .var/server_datasets/github_artifacts",
+        f"dataset_root = {dataset_root}",
+    )
+    paths_file.write_text(paths_text, encoding="utf-8")
+    return target
 
 
 def test_0171_fetches_referenced_attachments_to_dataset_with_fixture(tmp_path: Path) -> None:
@@ -56,15 +59,14 @@ def test_0171_fetches_referenced_attachments_to_dataset_with_fixture(tmp_path: P
     )
     (fixture / "photo.jpg").write_bytes(b"fake image\n")
     (fixture / "notes.txt").write_bytes(b"notes\n")
-    config = tmp_path / "config.ini"
-    config.write_text(_config_text(dataset), encoding="utf-8")
+    config_root = _config_root(tmp_path, dataset)
 
     completed = subprocess.run(
         [
             sys.executable,
             str(TOOL),
-            "--config",
-            str(config),
+            "--config-root",
+            str(config_root),
             "--artifact-dir",
             str(artifact_dir),
             "--run-id",

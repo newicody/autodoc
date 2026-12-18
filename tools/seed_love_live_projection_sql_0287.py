@@ -21,14 +21,10 @@ from context.love_controlled_sql_projection_seed_0287 import (
     execute_love_controlled_sql_projection_seed,
     inspect_love_controlled_sql_projection_seed,
 )
-from context.love_manual_runtime_configuration_0287 import (
-    load_manual_installed_runtime_settings,
-)
+from context.application_configuration_0293 import load_application_configuration
 from context.love_postgresql_authority_binding_0287 import (
     open_love_postgresql_authority,
 )
-
-SQL_SEED_WRITE_ENV = "AUTODOC_SQL_PROJECTION_SEED_WRITE_ALLOWED"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -39,8 +35,10 @@ def build_parser() -> argparse.ArgumentParser:
         )
     )
     parser.add_argument(
-        "--config",
-        default=".var/config/love_installed_runtime.ini",
+        "--config-root",
+        type=Path,
+        default=None,
+        help="directory containing the five central INI files",
     )
     parser.add_argument(
         "--policy-decision-id",
@@ -52,22 +50,28 @@ def build_parser() -> argparse.ArgumentParser:
         default="reject",
     )
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument(
+        "--allow-write",
+        action="store_true",
+        help="explicitly authorize the controlled SQL seed for this plan",
+    )
     parser.add_argument("--confirm-plan-digest", default="")
     parser.add_argument("--format", choices=("json", "summary"), default="json")
     return parser
 
 
-def _truthy(value: str) -> bool:
-    return value.strip().casefold() in {"1", "true", "yes", "on"}
-
-
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    settings = load_manual_installed_runtime_settings(args.config)
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root is not None
+        else load_application_configuration()
+    )
+    settings = application_configuration.manual_runtime_settings
     plan = build_love_controlled_sql_projection_seed_plan(
         parent_revision_ref=settings.base_revision_ref,
     )
-    write_allowed = _truthy(os.environ.get(SQL_SEED_WRITE_ENV, ""))
+    write_allowed = bool(args.allow_write)
 
     authority_binding = open_love_postgresql_authority(settings)
     try:
@@ -94,7 +98,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "execution": execution.to_mapping() if execution else None,
             "boundaries": {
                 "execute_requested": bool(args.execute),
-                "sql_seed_write_environment_allowed": write_allowed,
+                "sql_seed_write_flag_allowed": write_allowed,
                 "base_revision_mutated": False,
                 "qdrant_client_constructed": False,
                 "qdrant_write_performed": False,

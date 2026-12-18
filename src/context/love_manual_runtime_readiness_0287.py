@@ -106,35 +106,19 @@ def inspect_postgresql_readiness(
 ) -> BackendReadiness:
     cfg = settings.postgresql
     source = environment if environment is not None else os.environ
-    password = str(source.get(cfg.password_env, ""))
-    issues: list[str] = []
-    if not password:
-        issues.append(
-            f"PostgreSQL password environment variable {cfg.password_env} is missing"
-        )
-        return BackendReadiness(
-            backend="postgresql",
-            valid=False,
-            issues=tuple(issues),
-            evidence={
-                "host": cfg.host,
-                "port": cfg.port,
-                "database": cfg.database,
-                "user": cfg.user,
-                "schema": cfg.schema_name,
-                "password_env": cfg.password_env,
-                "password_loaded": False,
-                "secret_value_serialized": False,
-                "query_kind": "read-only",
-            },
-        )
+    password = cfg.password
 
     query = (
         "SELECT current_database(), current_user, current_schema(), "
         "current_setting('server_version_num')"
     )
     env = dict(source)
-    env["PGPASSWORD"] = password
+    # The value selected in config.ini wins; an ambient PGPASSWORD must not
+    # silently override it. An empty configured password leaves libpq's
+    # local peer/trust/.pgpass authentication behavior available.
+    env.pop("PGPASSWORD", None)
+    if password:
+        env["PGPASSWORD"] = password
     command = (
         "psql",
         "-X",
@@ -200,8 +184,7 @@ def inspect_postgresql_readiness(
             "user": user or cfg.user,
             "schema": schema_name or cfg.schema_name,
             "server_version_num": version_num,
-            "password_env": cfg.password_env,
-            "password_loaded": True,
+            "password_configured": bool(password),
             "secret_value_serialized": False,
             "return_code": return_code,
             "query_kind": "read-only",
@@ -212,11 +195,14 @@ def inspect_postgresql_readiness(
 def _qdrant_request(
     settings: ManualInstalledRuntimeSettings,
     path: str,
+    *,
+    environment: Mapping[str, str] | None = None,
 ) -> Request:
     cfg = settings.qdrant
+    source = environment if environment is not None else os.environ
     headers = {"Accept": "application/json"}
     if cfg.api_key_env:
-        api_key = os.environ.get(cfg.api_key_env, "").strip()
+        api_key = source.get(cfg.api_key_env, "").strip()
         if api_key:
             headers["api-key"] = api_key
     return Request(cfg.url.rstrip("/") + path, headers=headers, method="GET")
@@ -225,6 +211,7 @@ def inspect_qdrant_readiness(
     settings: ManualInstalledRuntimeSettings,
     *,
     loader: UrlLoader = _default_url_loader,
+    environment: Mapping[str, str] | None = None,
 ) -> BackendReadiness:
     cfg = settings.qdrant
     issues: list[str] = []
@@ -238,7 +225,7 @@ def inspect_qdrant_readiness(
     )
     try:
         health_status, health_body, _ = loader(
-            _qdrant_request(settings, "/readyz"),
+            _qdrant_request(settings, "/readyz", environment=environment),
             timeout=cfg.timeout_seconds,
         )
         if health_status != 200 or b"ready" not in health_body.lower():
@@ -247,6 +234,7 @@ def inspect_qdrant_readiness(
             _qdrant_request(
                 settings,
                 "/collections/" + quote(collection_name, safe=""),
+                environment=environment,
             ),
             timeout=cfg.timeout_seconds,
         )
@@ -441,7 +429,11 @@ def inspect_manual_runtime_readiness(
         runner=postgresql_runner,
         environment=environment,
     )
-    qdrant = inspect_qdrant_readiness(settings, loader=qdrant_loader)
+    qdrant = inspect_qdrant_readiness(
+        settings,
+        loader=qdrant_loader,
+        environment=environment,
+    )
     openvino = inspect_openvino_readiness(
         settings,
         compile_model=compile_openvino_model,

@@ -24,66 +24,68 @@ from inference.qdrant_client_named_collection_admin_0287 import (
 
 
 def _settings(tmp_path: Path):
-    path = tmp_path / "runtime.ini"
-    path.write_text(
-        """
-[manual-runtime]
-schema = missipy.love.manual_installed_runtime_configuration.v1
-
-[runtime]
-runtime_ref = runtime:love-installed
-
-[scheduler]
-scheduler_ref = scheduler:main
-lifecycle = externally-managed
-
-[sql]
-authority_ref = sql-authority:context-revisions
-base_revision_ref = context-revision:love-base
-
-[projection]
-backend_ref = projection:context-revision-sql-authority
-
-[embedding]
-backend_ref = openvino:multilingual-e5-small
-model_ref = model:multilingual-e5-small
-model_revision = installed
-
-[qdrant]
-backend_ref = qdrant:local
-url = http://127.0.0.1:6333
-grpc_port = 6334
-collection = autodoc_context_current
-physical_collection = autodoc_context_e5_384_hybrid_v1
-collection_alias = autodoc_context_hybrid_current
-vector_name =
-dense_vector_name = dense_e5_v1
-sparse_vector_name = sparse_lexical_v1
-dimension = 384
-distance = Cosine
-
-[postgresql]
-host = 127.0.0.1
-port = 5432
-database = autodoc
-user = autodoc
-password_env = AUTODOC_POSTGRES_PASSWORD
-sslmode = disable
-schema = autodoc
-
-[openvino]
-model_dir = /models/e5
-model_xml = /models/e5/openvino_model.xml
-device = CPU
-dimension = 384
-query_prefix = query:
-passage_prefix = passage:
-""".strip()
-        + "\n",
-        encoding="utf-8",
-    )
-    return load_manual_installed_runtime_settings(path)
-
+    model = tmp_path / "model"
+    model.mkdir()
+    configuration = {
+        "love_installed_runtime": {
+            "manual_runtime": {
+                "schema": "missipy.love.manual_installed_runtime_configuration.v1"
+            },
+            "runtime": {"runtime_ref": "runtime:love-installed"},
+            "scheduler": {
+                "scheduler_ref": "scheduler:main",
+                "lifecycle": "externally-managed",
+            },
+            "sql": {
+                "authority_ref": "sql-authority:context-revisions",
+                "base_revision_ref": "context-revision:love-base",
+            },
+            "projection": {
+                "backend_ref": "projection:context-revision-sql-authority"
+            },
+            "embedding": {
+                "backend_ref": "openvino:multilingual-e5-small",
+                "model_ref": "model:multilingual-e5-small",
+                "model_revision": "installed",
+            },
+            "qdrant": {
+                "backend_ref": "qdrant:local",
+                "url": "http://127.0.0.1:6333",
+                "grpc_port": 6334,
+                "collection": "autodoc_context_current",
+                "physical_collection": "autodoc_context_e5_384_hybrid_v1",
+                "collection_alias": "autodoc_context_hybrid_current",
+                "vector_name": "",
+                "dense_vector_name": "dense_e5_v1",
+                "sparse_vector_name": "sparse_lexical_v1",
+                "dimension": 384,
+                "distance": "Cosine",
+                "named_vectors_enabled": True,
+            },
+            "postgresql": {
+                "host": "127.0.0.1",
+                "port": 5432,
+                "database": "autodoc",
+                "user": "autodoc",
+                "password": "",
+                "sslmode": "disable",
+                "schema": "autodoc",
+            },
+            "openvino": {
+                "device": "CPU",
+                "dimension": 384,
+                "query_prefix": "query:",
+                "passage_prefix": "passage:",
+            },
+        }
+    }
+    paths = {
+        "love_installed_runtime": {
+            "openvino_model_dir": str(model),
+            "openvino_model_xml": str(model / "openvino_model.xml"),
+        }
+    }
+    return load_manual_installed_runtime_settings(configuration, paths)
 
 class _Admin:
     def __init__(self) -> None:
