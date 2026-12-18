@@ -74,7 +74,7 @@ def load_application_configuration(
 
     components_raw = components_path.read_bytes()
     components_config = _load_configobj(components_path)
-    components = _required_section(components_config, "laboratories", components_path)
+    _required_section(components_config, "laboratories", components_path)
     scheduler = load_scheduler_runtime_settings(scheduler_path)
     models_config = _load_configobj(models_path)
     language_models = _required_section(models_config, "models", models_path)
@@ -82,7 +82,7 @@ def load_application_configuration(
     paths = _required_section(paths_config, "paths", paths_path)
 
     return ApplicationConfiguration(
-        components=components,
+        components=MappingProxyType(dict(components_config)),
         scheduler=scheduler,
         language_models=language_models,
         paths=paths,
