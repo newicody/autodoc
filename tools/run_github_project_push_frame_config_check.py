@@ -15,6 +15,7 @@ if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
 
+from context.application_configuration_0293 import load_application_configuration
 from context.github_project_push_frame_config import (
     build_fcron_entry,
     build_fcron_marker,
@@ -27,7 +28,7 @@ from context.github_project_push_frame_config import (
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Validate project push frame ConfigObj config and fcron table block.")
-    parser.add_argument("--config", type=Path, default=Path("config/github_project_push_frame.example.ini"))
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--output-dir", type=Path, default=Path(".var/smoke/artifacts/0165"))
     parser.add_argument("--fcrontab-path", type=Path, default=None)
     parser.add_argument("--write-fcrontab", action="store_true")
@@ -37,7 +38,11 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
-    config = load_github_artifact_scan_config(args.config)
+    application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
+    config = load_github_artifact_scan_config(
+        application_configuration.config["github_project_push_frame"],
+        application_configuration.paths["github_project_push_frame"],
+    )
     validation = validate_github_artifact_scan_config(config)
     marker = build_fcron_marker(config)
     entry = build_fcron_entry(config)
