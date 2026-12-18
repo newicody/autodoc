@@ -226,10 +226,10 @@ def compose_github_research_love_externally_managed_service(
     settings: InstalledRuntimeFactorySettings,
     components: GitHubResearchLoveExternallyManagedInstalledComponents,
     service_settings: OpenRcSchedulerServiceSettings,
+    application_configuration: object,
     clock: Callable[[], str] | None = None,
-    environment: Mapping[str, str] | None = None,
 ) -> GitHubResearchLoveOpenRcServiceBundle:
-    """Compose one durable service from one already-built component set."""
+    """Compose the service from the loaded central configuration and existing ports."""
 
     if not isinstance(settings, InstalledRuntimeFactorySettings):
         raise TypeError("settings doit être InstalledRuntimeFactorySettings")
@@ -237,13 +237,8 @@ def compose_github_research_love_externally_managed_service(
         raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
             "la composition OpenRC exige scheduler lifecycle externally-managed"
         )
-    if not isinstance(
-        components,
-        GitHubResearchLoveExternallyManagedInstalledComponents,
-    ):
-        raise TypeError(
-            "components doit être GitHubResearchLoveExternallyManagedInstalledComponents"
-        )
+    if not isinstance(components, GitHubResearchLoveExternallyManagedInstalledComponents):
+        raise TypeError("components doit être GitHubResearchLoveExternallyManagedInstalledComponents")
     if components.scheduler_ref != settings.scheduler_ref:
         raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
             "scheduler_ref des composants diverge de la configuration installée"
@@ -273,7 +268,6 @@ def compose_github_research_love_externally_managed_service(
         )
     event_bus: EventBus = event_bus_value
 
-    env = os.environ if environment is None else environment
     runtime_clock = clock or _utc_now
     bootstrap = build_github_research_love_full_grouped_scheduler_bootstrap(
         components.first_visit_input_provider,
@@ -299,8 +293,6 @@ def compose_github_research_love_externally_managed_service(
                 "bootstrap": bootstrap,
                 "information_sink": information_sink,
                 "scheduler_ref": settings.scheduler_ref,
-                # The existing canonical bus is offered to providers that
-                # construct direct E5 adapters; no replacement bus is made.
                 "event_bus": event_bus,
                 "postgresql_client": components.command_store,
                 "command_store": components.command_store,
@@ -334,20 +326,22 @@ def compose_github_research_love_externally_managed_service(
         clock=runtime_clock,
         component_state_provider=components.component_state_provider,
     )
+    config = getattr(application_configuration, "config", {})
+    observability = config.get("observability", {}) if isinstance(config, Mapping) else {}
+    cell_lens_settings = observability.get("cell_lens", {}) if isinstance(observability, Mapping) else {}
+    cell_lens_enabled = _config_bool(cell_lens_settings.get("enabled", True)) if isinstance(cell_lens_settings, Mapping) else True
+    paths = getattr(application_configuration, "paths", {})
+    journal_value = str(paths.get("cell_lens_journal", ".var/state/cell-lens/cells.jsonl")).strip() if isinstance(paths, Mapping) else ".var/state/cell-lens/cells.jsonl"
+    root = Path(__file__).resolve().parents[2]
+    journal_path = Path(journal_value).expanduser()
+    if not journal_path.is_absolute():
+        journal_path = root / journal_path
     observers: tuple[RuntimePassiveObserver, ...] = ()
-    journal_value = str(env.get(CELL_LENS_JOURNAL_PATH_ENV, "")).strip()
-    root_value = str(env.get(AUTODOC_ROOT_ENV, "")).strip()
-    if journal_value or root_value:
-        journal_path = (
-            Path(journal_value)
-            if journal_value
-            else Path(root_value) / ".var" / "state" / "cell-lens" / "cells.jsonl"
-        )
+    if cell_lens_enabled:
         observers = (
             EventBusCellLensLiveBridge(event_bus, journal_path),
             CellLensLinuxRuntimeObserver(event_bus),
         )
-
     runtime.passive_observers = observers
 
     dispatcher.register(EventType.TICK, runtime)
@@ -370,10 +364,10 @@ def compose_github_research_love_externally_managed_service(
 def build_github_research_love_openrc_service_bundle(
     *,
     scheduler: Scheduler,
-    config_path: str | os.PathLike[str] | None = None,
+    application_configuration: object,
     environment: Mapping[str, str] | None = None,
 ) -> GitHubResearchLoveOpenRcServiceBundle:
-    """Compose the Love runtime around the Scheduler B supplied by OpenRC."""
+    """Compose Love around Scheduler B using the one application config loaded in main()."""
 
     if not isinstance(scheduler, Scheduler):
         raise TypeError("scheduler doit être le Scheduler B canonique")
@@ -381,17 +375,24 @@ def build_github_research_love_openrc_service_bundle(
         raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
             "la composition installée doit précéder Scheduler.run()"
         )
-    env = os.environ if environment is None else environment
-    settings = load_installed_runtime_factory_settings(config_path)
+    settings = getattr(application_configuration, "runtime_factory_settings", None)
+    if not isinstance(settings, InstalledRuntimeFactorySettings):
+        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+            "runtime_factory_settings absent du contexte applicatif"
+        )
     if settings.scheduler_lifecycle != "externally-managed":
         raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
             "[scheduler] lifecycle doit être externally-managed pour OpenRC"
         )
-    factory_ref = str(env.get(COMPONENT_FACTORY_ENV, "")).strip()
+    config = getattr(application_configuration, "config", {})
+    service_config = config.get("github_research_love_service", {}) if isinstance(config, Mapping) else {}
+    factories = service_config.get("factories", {}) if isinstance(service_config, Mapping) else {}
+    factory_ref = str(factories.get("components", "")).strip() if isinstance(factories, Mapping) else ""
     if not factory_ref:
         raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
-            f"fabrique de composants absente: définir {COMPONENT_FACTORY_ENV}"
+            "fabrique de composants absente dans [github_research_love_service] [factories] components de config/config.ini"
         )
+    env = os.environ if environment is None else environment
     component_factory = _load_factory(factory_ref)
     provided = component_factory(
         **_supported_keywords(
@@ -401,61 +402,46 @@ def build_github_research_love_openrc_service_bundle(
                 "scheduler": scheduler,
                 "config_path": Path(settings.config_path),
                 "environment": env,
+                "application_configuration": application_configuration,
             },
         )
     )
-    if not isinstance(
-        provided,
-        GitHubResearchLoveExternallyManagedInstalledComponents,
-    ):
+    if not isinstance(provided, GitHubResearchLoveExternallyManagedInstalledComponents):
         raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
             "la fabrique de composants doit retourner le bundle typé r16-r58"
         )
     return compose_github_research_love_externally_managed_service(
         settings=settings,
         components=provided,
-        service_settings=_service_settings(settings, env),
-        environment=env,
+        service_settings=_service_settings(settings, application_configuration),
+        application_configuration=application_configuration,
     )
 
 
 def _service_settings(
     settings: InstalledRuntimeFactorySettings,
-    environment: Mapping[str, str],
+    application_configuration: object,
 ) -> OpenRcSchedulerServiceSettings:
+    config = getattr(application_configuration, "config", {})
+    service_config = config.get("github_research_love_service", {}) if isinstance(config, Mapping) else {}
+    service = service_config.get("service", {}) if isinstance(service_config, Mapping) else {}
+    if not isinstance(service, Mapping):
+        service = {}
     return OpenRcSchedulerServiceSettings(
-        service_ref=str(
-            environment.get(
-                SERVICE_REF_ENV,
-                "service:autodoc-github-research-scheduler",
-            )
-        ).strip(),
+        service_ref=str(service.get("service_ref", "service:autodoc-github-research-scheduler")).strip(),
         scheduler_ref=settings.scheduler_ref,
-        actor_ref=str(
-            environment.get(
-                ACTOR_REF_ENV,
-                "actor:openrc-autodoc-scheduler",
-            )
-        ).strip(),
-        cause_ref=str(
-            environment.get(
-                CAUSE_REF_ENV,
-                "cause:openrc-service-tick",
-            )
-        ).strip(),
-        poll_interval_seconds=_float_setting(
-            environment,
-            POLL_INTERVAL_ENV,
-            1.0,
-        ),
-        max_task_steps=_int_setting(environment, MAX_TASK_STEPS_ENV, 16),
-        startup_yield_limit=_int_setting(
-            environment,
-            STARTUP_YIELD_LIMIT_ENV,
-            128,
-        ),
+        actor_ref=str(service.get("actor_ref", "actor:openrc-github-research-scheduler")).strip(),
+        cause_ref=str(service.get("cause_ref", "cause:openrc-service-tick")).strip(),
+        poll_interval_seconds=float(service.get("poll_interval_seconds", 1.0)),
+        max_task_steps=int(service.get("max_task_steps", 16)),
+        startup_yield_limit=int(service.get("startup_yield_limit", 128)),
     )
 
+
+def _config_bool(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().casefold() in {"1", "true", "yes", "on"}
 
 def _load_factory(reference: str) -> Callable[..., object]:
     module_name, separator, function_name = reference.partition(":")
