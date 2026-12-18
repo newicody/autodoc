@@ -1,0 +1,2 @@
+# Configuration INI du Scheduler B.
+ConfigObj>=5.0.9
