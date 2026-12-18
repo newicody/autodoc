@@ -20,6 +20,11 @@ from context.love_postgresql_authority_component_0287 import (
 )
 from contracts.component_hierarchy import ComponentResourceBudget
 from kernel.scheduler import Scheduler
+from runtime.controlproxy_scheduler_handler import (
+    ControlProxySchedulerRouteRequestHandler,
+)
+
+
 def _build_scheduler(**kwargs: object) -> Scheduler:
     raw = DEFAULT_COMPONENTS_CONFIG.read_bytes()
     configuration = ConfigObj(
@@ -34,10 +39,6 @@ def _build_scheduler(**kwargs: object) -> Scheduler:
         **kwargs,
     )
 
-
-from runtime.controlproxy_scheduler_handler import (
-    ControlProxySchedulerRouteRequestHandler,
-)
 
 
 async def _wait_for_components_running(scheduler: Scheduler) -> None:
