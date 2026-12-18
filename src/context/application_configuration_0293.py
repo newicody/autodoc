@@ -38,6 +38,7 @@ class ApplicationConfiguration:
     language_models: Mapping[str, Any]
     paths: Mapping[str, Any]
     config: Mapping[str, Any]
+    config_root: Path
     components_digest: str
     config_digest: str
     manual_runtime_settings: ManualInstalledRuntimeSettings
@@ -119,6 +120,7 @@ def load_application_configuration(
         language_models=language_models,
         paths=paths,
         config=config_mapping,
+        config_root=root.resolve(),
         manual_runtime_settings=manual_runtime_settings,
         runtime_factory_settings=runtime_factory_settings,
         components_digest=hashlib.sha256(components_raw).hexdigest(),
