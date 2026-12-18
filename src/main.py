@@ -1,34 +1,19 @@
 from __future__ import annotations
 
-import asyncio
-import os
+import sys
 from pathlib import Path
 
-from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
-from kernel.launcher import Launcher
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(_REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPOSITORY_ROOT))
+
+from tools.run_autonomous_scheduler_openrc_0289 import main as run_scheduler_main  # noqa: E402
 
 
-def _cell_lens_journal_from_env() -> Path | None:
-    value = os.environ.get("MISSIPY_CELL_LENS_JOURNAL", "").strip()
-    return Path(value).expanduser() if value else None
-
-
-async def main() -> None:
-    launcher = Launcher()
-    journal_path = _cell_lens_journal_from_env()
-    cell_lens_bridge = (
-        EventBusCellLensLiveBridge(launcher.event_bus, journal_path)
-        if journal_path is not None
-        else None
-    )
-    if cell_lens_bridge is not None:
-        await cell_lens_bridge.start()
-    try:
-        await launcher.boot()
-    finally:
-        if cell_lens_bridge is not None:
-            await cell_lens_bridge.stop()
+def main() -> int:
+    """Delegate the application entry point to the canonical Scheduler B runner."""
+    return run_scheduler_main()
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    raise SystemExit(main())

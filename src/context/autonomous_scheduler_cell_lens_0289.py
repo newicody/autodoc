@@ -20,7 +20,7 @@ class AutonomousSchedulerCellLens0289:
         scheduler: _SchedulerObservationPort,
         journal_path: Path,
         *,
-        transport_journal_path: Path | None = None,
+        transport_journal_path: Path,
     ) -> None:
         event_bus = scheduler.event_bus
         if not callable(getattr(event_bus, "subscribe", None)):

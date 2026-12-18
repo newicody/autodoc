@@ -147,16 +147,13 @@ class EventBusCellLensLiveBridge:
         journal_path: Path,
         *,
         clock: Clock = utc_now_text,
-        transport_journal_path: Path | None = None,
+        transport_journal_path: Path,
     ) -> None:
         self._event_bus = event_bus
         self._writer = CellSnapshotJournalWriter(Path(journal_path))
-        transport_path = (
+        self._transport_writer = CellTransportJournalWriter(
             Path(transport_journal_path)
-            if transport_journal_path is not None
-            else Path(journal_path).with_name("cell-transport.jsonl")
         )
-        self._transport_writer = CellTransportJournalWriter(transport_path)
         self._clock = clock
         self._queue: asyncio.Queue[Event] | None = None
         self._task: asyncio.Task[None] | None = None

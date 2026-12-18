@@ -161,13 +161,20 @@ async def _run(
         repository_root = Path(repository_root_value)
         if not repository_root.is_absolute():
             repository_root = ROOT / repository_root
-        journal_value = str(application_configuration.paths["cell_lens_journal"]).strip()
+        journal_value = str(application_configuration.paths.get("cell_lens_journal", "")).strip()
         transport_value = str(application_configuration.paths.get("cell_lens_transport_journal", "")).strip()
+        if not journal_value or not transport_value:
+            raise ValueError(
+                "cell_lens_journal and cell_lens_transport_journal must both be configured in paths.ini"
+            )
         configured_journal = Path(journal_value)
         journal_path = configured_journal if configured_journal.is_absolute() else repository_root / configured_journal
-        transport_path = Path(transport_value) if transport_value else None
-        if transport_path is not None and not transport_path.is_absolute():
-            transport_path = repository_root / transport_path
+        configured_transport = Path(transport_value)
+        transport_path = (
+            configured_transport
+            if configured_transport.is_absolute()
+            else repository_root / configured_transport
+        )
         try:
             cell_lens = AutonomousSchedulerCellLens0289(
                 scheduler,
