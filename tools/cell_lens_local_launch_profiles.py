@@ -4,8 +4,16 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+_SRC_ROOT = _REPOSITORY_ROOT / "src"
+if str(_SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SRC_ROOT))
+
+from context.application_configuration_0293 import load_application_configuration  # noqa: E402
 
 CELL_LENS_LAUNCH_PROFILES_SCHEMA = "missipy.cell_lens_local_launch_profiles.v1"
 
@@ -61,6 +69,7 @@ def build_cell_lens_launch_profiles(
     browser_port: int = 8766,
     sse_port: int = 8765,
     qt_platform: str | None = None,
+    python_executable: str,
 ) -> CellLensLaunchProfileBundle:
     if browser_port <= 0:
         raise ValueError("browser_port must be > 0")
@@ -75,7 +84,7 @@ def build_cell_lens_launch_profiles(
             name="vispy-desktop",
             purpose="Open the desktop Cell Lens viewer from the cell journal.",
             command=(
-                "python",
+                python_executable,
                 "tools/visualize_cell_population_vispy.py",
                 "--journal",
                 journal_text,
@@ -94,7 +103,7 @@ def build_cell_lens_launch_profiles(
             name="browser-canvas",
             purpose="Serve the local read-only browser Canvas view.",
             command=(
-                "python",
+                python_executable,
                 "tools/cell_snapshot_browser_view_server.py",
                 "--journal",
                 journal_text,
@@ -109,7 +118,7 @@ def build_cell_lens_launch_profiles(
             name="sse-stream",
             purpose="Serve the local read-only SSE stream.",
             command=(
-                "python",
+                python_executable,
                 "tools/cell_snapshot_sse_server.py",
                 "--journal",
                 journal_text,
@@ -133,18 +142,46 @@ def shell_command(profile: CellLensLaunchProfile) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Print local read-only Cell Lens launch profiles.")
-    parser.add_argument("--journal", default=".var/cell_lens_demo/cells.jsonl")
+    parser.add_argument("--config-root", type=Path, default=None)
+    parser.add_argument("--journal", type=Path, default=None)
+    parser.add_argument("--python-executable", type=Path, default=None)
     parser.add_argument("--browser-port", type=int, default=8766)
     parser.add_argument("--sse-port", type=int, default=8765)
     parser.add_argument("--qt-platform", default="")
     parser.add_argument("--shell", action="store_true", help="Print shell commands instead of JSON.")
     args = parser.parse_args()
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root is not None
+        else load_application_configuration()
+    )
+    paths = application_configuration.paths
+    repository_root_value = str(paths.get("repository_root", "")).strip()
+    journal_value = str(paths.get("cell_lens_demo_journal", "")).strip()
+    python_value = str(paths.get("python_executable", "")).strip()
+    if not repository_root_value or not journal_value or not python_value:
+        raise ValueError(
+            "paths.ini requires repository_root, cell_lens_demo_journal and "
+            "python_executable"
+        )
+    repository_root = Path(repository_root_value).expanduser()
+    if not repository_root.is_absolute():
+        repository_root = _REPOSITORY_ROOT / repository_root
+    journal_path = args.journal or Path(journal_value)
+    journal_path = journal_path.expanduser()
+    if not journal_path.is_absolute():
+        journal_path = repository_root / journal_path
+    python_path = args.python_executable or Path(python_value)
+    python_path = python_path.expanduser()
+    if not python_path.is_absolute():
+        python_path = repository_root / python_path
 
     bundle = build_cell_lens_launch_profiles(
-        Path(args.journal),
+        journal_path,
         browser_port=args.browser_port,
         sse_port=args.sse_port,
         qt_platform=args.qt_platform or None,
+        python_executable=str(python_path),
     )
 
     if args.shell:

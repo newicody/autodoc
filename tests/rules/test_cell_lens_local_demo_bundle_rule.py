@@ -39,3 +39,13 @@ def test_cell_lens_demo_bundle_manifest_has_no_runtime_server_or_renderer() -> N
     assert "requirements" not in manifest
     assert ".dot" not in manifest
     assert ".svg" not in manifest
+
+
+
+def test_cell_lens_demo_output_path_comes_from_paths_ini() -> None:
+    source = _read("tools/cell_lens_local_demo_bundle.py")
+    paths = _read("config/paths.ini")
+    assert "load_application_configuration" in source
+    assert "cell_lens_demo_root" in source
+    assert '".var/cell_lens_demo"' not in source
+    assert "cell_lens_demo_root = .var/cell_lens_demo" in paths

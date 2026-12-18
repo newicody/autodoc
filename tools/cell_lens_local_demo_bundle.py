@@ -3,9 +3,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+_SRC_ROOT = _REPOSITORY_ROOT / "src"
+if str(_SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SRC_ROOT))
+
+from context.application_configuration_0293 import load_application_configuration  # noqa: E402
 from context.cell_snapshot_journal import write_cell_snapshots_jsonl
 from context.cell_snapshot_journal_reader import read_cell_snapshot_jsonl
 from context.cell_snapshot_sse import cell_journal_to_sse_text
@@ -88,15 +95,35 @@ def build_cell_lens_local_demo_bundle(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build a local read-only Cell Lens demo bundle.")
-    parser.add_argument("--output-dir", default=".var/cell_lens_demo")
+    parser.add_argument("--config-root", type=Path, default=None)
+    parser.add_argument("--output-dir", type=Path, default=None)
     parser.add_argument("--population-size", type=int, default=32)
     parser.add_argument("--tick-count", type=int, default=20)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--sse-limit", type=int, default=20)
     args = parser.parse_args()
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root is not None
+        else load_application_configuration()
+    )
+    paths = application_configuration.paths
+    repository_root_value = str(paths.get("repository_root", "")).strip()
+    output_dir_value = str(paths.get("cell_lens_demo_root", "")).strip()
+    if not repository_root_value or not output_dir_value:
+        raise ValueError(
+            "paths.ini requires repository_root and cell_lens_demo_root"
+        )
+    repository_root = Path(repository_root_value).expanduser()
+    if not repository_root.is_absolute():
+        repository_root = _REPOSITORY_ROOT / repository_root
+    output_dir = args.output_dir or Path(output_dir_value)
+    output_dir = output_dir.expanduser()
+    if not output_dir.is_absolute():
+        output_dir = repository_root / output_dir
 
     result = build_cell_lens_local_demo_bundle(
-        Path(args.output_dir),
+        output_dir,
         population_size=args.population_size,
         tick_count=args.tick_count,
         seed=args.seed,

@@ -14,6 +14,10 @@ def test_cell_lens_launch_profiles_declares_versioned_schema() -> None:
     assert 'CELL_LENS_LAUNCH_PROFILES_SCHEMA = "missipy.cell_lens_local_launch_profiles.v1"' in source
     assert "build_cell_lens_launch_profiles" in source
     assert "detect_qt_platform" in source
+    assert "load_application_configuration" in source
+    assert "cell_lens_demo_journal" in source
+    assert "python_executable" in source
+    assert '".var/cell_lens_demo/cells.jsonl"' not in source
 
 
 def test_cell_lens_launch_profiles_has_no_live_or_mutation_path() -> None:
