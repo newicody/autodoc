@@ -166,3 +166,15 @@ def test_e5_cli_can_apply_passage_role_to_raw_text() -> None:
     assert exit_code == 0
     payload = json.loads(stdout.getvalue())
     assert payload["text"] == "passage: document à indexer"
+
+
+def test_default_e5_command_policy_defers_model_path_validation() -> None:
+    command = E5EmbedCommand(text="query text")
+
+    assert command.policy.model_dir is None
+    try:
+        command.policy.to_pipeline_config()
+    except ValueError as exc:
+        assert "--model-dir is required" in str(exc)
+    else:
+        raise AssertionError("an executable E5 pipeline must require a model directory")
