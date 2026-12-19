@@ -111,3 +111,39 @@ def test_artifact_fetch_rejects_non_read_only_safety_configuration(
             paths,
             config_path=tmp_path / "components.ini",
         )
+
+
+@pytest.mark.parametrize("max_attachment_bytes", (0, -1))
+def test_artifact_fetch_rejects_non_positive_attachment_size_limit(
+    tmp_path: Path,
+    max_attachment_bytes: int,
+) -> None:
+    configuration = {
+        "github": {"token_env": "GITHUB_TOKEN"},
+        "artifact_source": {"repositories": "newicody/projects"},
+        "attachments": {"allowed_kinds": "image", "max_attachment_bytes": max_attachment_bytes},
+        "safety": {
+            "allowed_repositories": "newicody/projects",
+            "read_only_fetch": True,
+            "allow_workflow_dispatch": False,
+            "allow_remote_mutation": False,
+            "allow_sql_write": False,
+            "allow_qdrant_write": False,
+        },
+    }
+    paths = {
+        "dataset_root": str(tmp_path / "dataset"),
+        "raw_dir": "raw",
+        "index_dir": "index",
+        "history_dir": "history",
+        "conversion_queue_dir": "conversion_queue",
+        "converted_dir": "converted",
+        "vispy_events_dir": "vispy_events",
+        "state_file": "index/fetch_state.json",
+    }
+    with pytest.raises(ValueError, match="max_attachment_bytes_invalid"):
+        load_github_artifact_server_fetch_config(
+            configuration,
+            paths,
+            config_path=tmp_path / "components.ini",
+        )
