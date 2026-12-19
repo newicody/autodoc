@@ -121,18 +121,18 @@ def build_artifact_scan_config_report(
     python_executable: str,
     execute: bool,
 ) -> dict[str, Any]:
-    configuration = getattr(application_configuration, "config", {})
+    configuration = getattr(application_configuration, "components", {})
     paths = getattr(application_configuration, "paths", {})
     project = load_github_artifact_scan_config(
         configuration["github_project_v2_query_only"],
         paths["github_project_v2_query_only"],
         python_executable=python_executable,
-        config_path=application_configuration.config_root / "config.ini",
+        config_path=application_configuration.components_root / "components.ini",
     )
     fetch = load_github_artifact_server_fetch_config(
         configuration["github_artifact_server_fetch"],
         paths["github_artifact_server_fetch"],
-        config_path=application_configuration.config_root / "config.ini",
+        config_path=application_configuration.components_root / "components.ini",
     )
     issues = _alignment_issues(project, fetch)
 
