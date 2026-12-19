@@ -9,6 +9,7 @@ import pytest
 
 from context.github_research_scheduler_command_0287 import (
     GitHubResearchSchedulerCommand,
+    ResearchExecutionBudget,
 )
 from context.scheduler_handler_admission_manifest_0287 import (
     load_scheduler_handler_admission_manifest,
@@ -43,6 +44,7 @@ HANDLER_REF = "handler:github-research-love-prepare-first-visit-v1"
 @dataclass(frozen=True, slots=True)
 class _Command:
     command_ref: str
+    execution_budget: ResearchExecutionBudget
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,9 +55,14 @@ class _SqlPolicy:
 
 
 @dataclass(frozen=True, slots=True)
+class _Descriptor:
+    execution_policy: _SqlPolicy
+
+
+@dataclass(frozen=True, slots=True)
 class _Binding:
     handler_ref: str
-    descriptor: SimpleNamespace
+    descriptor: _Descriptor
 
 
 class _Catalog:
@@ -76,7 +83,7 @@ class _Catalog:
             )
             binding = _Binding(
                 handler_ref=refs.handler_ref,
-                descriptor=SimpleNamespace(
+                descriptor=_Descriptor(
                     execution_policy=_SqlPolicy(
                         timeout_policy_ref=refs.timeout_policy_ref,
                         retry_policy_ref=retry_ref,
@@ -119,6 +126,18 @@ class _SqlClient:
     ) -> SchedulerTaskAdmissionSqlSnapshot:
         self.calls.append((command_ref, scheduler_ref))
         return self.snapshot
+
+
+
+def _command(command_ref: str = COMMAND_REF) -> _Command:
+    return _Command(
+        command_ref=command_ref,
+        execution_budget=ResearchExecutionBudget(
+            max_scheduler_steps=16,
+            max_specialist_visits=2,
+            max_wall_time_s=7200.0,
+        ),
+    )
 
 
 def _resolved_policies():
@@ -247,7 +266,7 @@ def test_reader_rehydrates_sql_facts_and_builds_the_existing_typed_admission() -
         reader.load_ready_task_admission(
             snapshot=_graph_snapshot(task),
             task_ref=task.task_ref,
-            command=cast(GitHubResearchSchedulerCommand, _Command(COMMAND_REF)),
+            command=cast(GitHubResearchSchedulerCommand, _command()),
         )
     )
 
@@ -305,12 +324,33 @@ def test_reader_refuses_a_mismatched_command_before_cellular_read() -> None:
                 task_ref=task.task_ref,
                 command=cast(
                     GitHubResearchSchedulerCommand,
-                    _Command("scheduler-command:other"),
+                    _command("scheduler-command:other"),
                 ),
             )
         )
 
     assert client.calls == []
+
+
+
+def test_reader_refuses_sql_budget_drift_from_the_signed_command() -> None:
+    task = _task()
+    client = _SqlClient(_sql_snapshot(max_wall_time_seconds=3600.0))
+    reader = _reader(client)
+
+    with pytest.raises(
+        SchedulerPostgreSqlReadyTaskAdmissionReaderError,
+        match="budget durable SQL diverge",
+    ):
+        asyncio.run(
+            reader.load_ready_task_admission(
+                snapshot=_graph_snapshot(task),
+                task_ref=task.task_ref,
+                command=cast(GitHubResearchSchedulerCommand, _command()),
+            )
+        )
+
+    assert client.calls == [(COMMAND_REF, SCHEDULER_REF)]
 
 
 def test_reader_refuses_handler_policy_drift_before_cellular_read() -> None:
