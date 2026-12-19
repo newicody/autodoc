@@ -6,8 +6,8 @@ from typing import Any, cast
 
 import pytest
 
-from context.application_configuration_0293 import load_application_configuration
 import context.love_installed_runtime_factory_0287 as factory
+from context.application_configuration_0293 import load_application_configuration
 
 
 def _configuration(provider: str = "installed_provider:build") -> dict[str, Any]:
