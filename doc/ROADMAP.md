@@ -4392,7 +4392,12 @@ l'horloge du Scheduler B. `max_task_steps` borne le cycle durable Love via
 `SchedulerCanonicalCycleBound`, mais ce parcours reste bloqué par
 `factories.execution_components` vide et ne borne pas le dispatch EventBus.
 Les politiques `retry`, `fairness`, `max_admissions_per_cycle` et
-`resources` ne sont pas encore appliquées au cycle de tâches actif.
+`resources` ne sont pas encore appliquées au cycle de tâches actif. Point de
+vigilance bloquant pour retry : le graphe promeut actuellement `RETRY_WAIT`
+dès que les dépendances sont satisfaites, sans échéance `retry_not_before`
+persistée dans `SchedulerTask`. Le backoff configuré n'est donc pas garanti ;
+le raccord doit enregistrer l'échéance en SQL et retarder la promotion jusqu'à
+son expiration avant d'activer `factories.execution_components`.
 
 Le module `SchedulerTaskAdmissionPlanner` reste un planificateur pur : il exige
 des candidats enrichis de budgets et profils de ressources, un inventaire
