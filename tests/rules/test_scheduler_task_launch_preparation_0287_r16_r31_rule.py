@@ -32,6 +32,14 @@ def test_r16_r31_documents_lock_transactional_launch_boundary() -> None:
         assert token in rule
 
 
+def test_launch_ticket_carries_the_exact_handler_retry_policy() -> None:
+    source = SOURCE.read_text(encoding="utf-8")
+    assert "retry_policy: SchedulerRetryPolicy" in source
+    assert "self.retry_policy.policy_ref" in source
+    assert "retry_policy=candidate.retry_policy" in source
+    assert '("retry_base_delay_seconds", retry_policy.base_delay_seconds)' in source
+
+
 def test_r16_r31_source_stops_before_handler_construction_and_execution() -> None:
     source = SOURCE.read_text(encoding="utf-8")
     for token in (
