@@ -103,6 +103,18 @@ class InstalledRuntimeFactorySettings:
             raise InstalledRuntimeFactoryError(
                 "installed love runtime must use E5 dimension 384"
             )
+        if not isinstance(self.qdrant_point_write_allowed, bool):
+            raise InstalledRuntimeFactoryError(
+                "qdrant_point_write_allowed must be boolean"
+            )
+        if not isinstance(self.qdrant_search_allowed, bool):
+            raise InstalledRuntimeFactoryError(
+                "qdrant_search_allowed must be boolean"
+            )
+        if not self.service_policy_decision_id.startswith("policy:"):
+            raise InstalledRuntimeFactoryError(
+                "service_policy_decision_id must use policy: prefix"
+            )
         if not self.evidence_refs:
             raise InstalledRuntimeFactoryError(
                 "at least one installed runtime evidence ref is required"
@@ -161,7 +173,12 @@ def _split_refs(raw: str) -> tuple[str, ...]:
 def _boolean(value: object) -> bool:
     if isinstance(value, bool):
         return value
-    return str(value).strip().casefold() in {"1", "true", "yes", "on"}
+    normalized = str(value).strip().casefold()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    raise InstalledRuntimeFactoryError("backend permission values must be boolean")
 
 
 def _section(payload: Mapping[str, Any], name: str) -> Mapping[str, Any]:
