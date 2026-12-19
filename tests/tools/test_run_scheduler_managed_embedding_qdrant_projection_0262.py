@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -71,3 +72,48 @@ def test_0262_tool_dry_run_and_demo_execute(tmp_path: Path) -> None:
     )
     assert "execute=True" in execute.stdout
     assert "acknowledged=True" in execute.stdout
+
+
+
+def test_0262_tool_uses_configured_qdrant_collection_alias(tmp_path: Path) -> None:
+    report = tmp_path / "embedding.json"
+    output = tmp_path / "projection.json"
+    report.write_text(json.dumps(EMBEDDING_REPORT), encoding="utf-8")
+
+    config_root = tmp_path / "config"
+    shutil.copytree(ROOT / "config", config_root)
+    components_file = config_root / "components.ini"
+    components_file.write_text(
+        components_file.read_text(encoding="utf-8").replace(
+            "collection_alias = autodoc_context_hybrid_current",
+            "collection_alias = autodoc_test_hybrid_alias",
+            1,
+        ),
+        encoding="utf-8",
+    )
+
+    subprocess.run(
+        [
+            sys.executable,
+            "tools/run_scheduler_managed_embedding_qdrant_projection_0262.py",
+            "--config-root",
+            str(config_root),
+            "--embedding-report",
+            str(report),
+            "--output",
+            str(output),
+            "--dimension",
+            "3",
+            "--format",
+            "summary",
+        ],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    assert payload["batch"]["target"]["collection_name"] == (
+        "autodoc_test_hybrid_alias"
+    )
