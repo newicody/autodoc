@@ -688,3 +688,23 @@ runners voisins. Cet accès a été remplacé par
 maintenant référence à `components.ini`. Une règle statique vérifie l'usage de
 `.components` et interdit `.config`. La tranche de tests et Ruff doit encore
 être exécutée localement.
+
+
+## Raccordement complémentaire des runners E5/Qdrant 0261–0262 — 19 décembre 2026
+
+Les deux outils de la chaîne de smoke « SQL local → E5 → Qdrant » utilisent
+maintenant le chargeur central au démarrage :
+
+| Runner | Valeurs fonctionnelles | Overrides opérateur | Limite conservée |
+|---|---|---|---|
+| `run_scheduler_managed_sql_ref_openvino_embedding_0261.py` | `paths.love_installed_runtime.openvino_model_dir` et le `device` de l'entrée sélectionnée dans `language_models.ini`. | `--model-dir`, `--device` et `--config-root`. | `--db-path` reste un chemin SQLite local propre à ce smoke, pas la base PostgreSQL d'autorité. |
+| `run_scheduler_managed_embedding_qdrant_projection_0262.py` | URL, délai, port gRPC, nom `api_key_env`, alias de collection et dimension issus de `manual_runtime_settings.qdrant`. | Les options Qdrant existantes restent prioritaires lorsqu'elles sont fournies, et `--config-root` sélectionne les quatre INI. | Ce runner est un adaptateur historique mono-vecteur ; il refuse la collection physique/alias configurée lorsque le profil courant déclare des vecteurs nommés. Une collection mono-vecteur séparée doit être fournie explicitement pour son exécution live. |
+
+La valeur de la clé API n'est jamais chargée depuis un INI : seul le nom de
+variable `api_key_env` provient de `components.ini`, puis le secret est lu
+dans l'environnement au moment d'une exécution live. Cette lecture est une
+frontière de secret, pas une seconde source de configuration.
+
+Ces deux runners restent des outils bornés autour d'un store SQLite local ;
+leur raccordement ConfigObj ne les transforme pas en composition du Scheduler B,
+ni en preuve que le chemin Qdrant hybride dense/sparse est opérationnel.
