@@ -4239,3 +4239,29 @@ ConfigObj pour le seul exemple historique de `doc/examples/`. Ils ne sont
 pas intégrés au démarrage Scheduler B. Le registre 0242 traite les mappings
 ConfigObj ; les modules 0243–0244 réutilisent cette validation sans ouvrir
 de nouveau un fichier runtime.
+
+### Revalidation complémentaire des consommateurs ConfigObj — 19 décembre 2026
+
+Le contrôle de l'arbre Git confirme que les quatre fichiers runtime du
+répertoire `config/` sont `components.ini`, `scheduler.ini`,
+`language_models.ini` et `paths.ini`. Les deux fichiers INI de
+`doc/examples/` restent des exemples historiques et `pytest.ini` reste
+réservé à la configuration de pytest.
+
+Les derniers résidus trouvés dans cette passe concernaient des règles statiques
+et tests qui pointaient encore sur `config/config.ini`, ainsi que des messages
+d'erreur du composeur Love. Les chemins de test et attentes correspondantes
+ont été alignés sur `components.ini`. Cela ne modifie pas le contrat runtime :
+les adaptateurs de configuration spécialisés reçoivent des mappings, et le
+parseur Scheduler reçoit son chemin du chargeur central.
+
+Les validateurs 0241–0244 conservent leur lecture ConfigObj de l'exemple
+historique de serveur sous `doc/examples/`. Ils ne participent pas au
+démarrage applicatif. Les templates OpenRC alternatifs restent explicitement
+retirés et refusent de démarrer ; le seul lanceur maintenu est celui de
+`contrib/openrc/`.
+
+La passe est ciblée sur les lecteurs, chemins INI, règles et tests concernés.
+Elle ne certifie pas le raccordement fonctionnel de chaque clé de configuration :
+les statuts de consommation de la matrice restent la référence pour distinguer
+les valeurs appliquées, validées seulement ou encore sans consommateur.
