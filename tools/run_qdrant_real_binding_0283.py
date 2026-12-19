@@ -26,6 +26,7 @@ for _path in (str(SRC), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
+from context.application_configuration_0293 import load_application_configuration
 from context.scheduler_managed_qdrant_projection_binding_0283 import (
     QdrantControlledSchedulerProjectionCommand,
     run_qdrant_controlled_scheduler_projection_binding,
@@ -97,6 +98,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         action="store_true",
         help="Explicitly authorize recall when --execute is used.",
     )
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--policy-decision-id", default="")
     parser.add_argument("--embedding-report", type=Path, default=None)
     parser.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
@@ -106,24 +108,24 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     )
     parser.add_argument(
         "--qdrant-url",
-        default="http://127.0.0.1:6333",
+        default=None,
     )
     parser.add_argument(
         "--qdrant-grpc-port",
         type=int,
-        default=6334,
+        default=None,
     )
     parser.add_argument(
         "--qdrant-timeout-seconds",
         type=float,
-        default=10.0,
+        default=None,
     )
     parser.add_argument(
         "--collection",
-        default="autodoc_context_embeddings",
+        default=None,
     )
-    parser.add_argument("--vector-dimension", type=int, default=384)
-    parser.add_argument("--distance", default="Cosine")
+    parser.add_argument("--vector-dimension", type=int, default=None)
+    parser.add_argument("--distance", default=None)
     parser.add_argument("--max-points", type=int, default=128)
     parser.add_argument("--max-recall-hits", type=int, default=32)
     parser.add_argument("--recall-limit", type=int, default=8)
@@ -132,7 +134,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         type=int,
         default=4,
     )
-    parser.add_argument("--api-key-env", default="")
+    parser.add_argument("--api-key-env", default=None)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument(
         "--format",
@@ -140,6 +142,33 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         default="summary",
     )
     return parser.parse_args(argv)
+
+
+def _apply_qdrant_runtime_defaults(
+    args: argparse.Namespace,
+    settings: Any,
+) -> None:
+    """Resolve connection and target defaults from the central ConfigObj model."""
+    configured = {
+        "qdrant_url": settings.url,
+        "qdrant_grpc_port": settings.grpc_port,
+        "qdrant_timeout_seconds": settings.timeout_seconds,
+        "collection": settings.collection_alias,
+        "vector_dimension": settings.dimension,
+        "distance": settings.distance.title(),
+        "api_key_env": settings.api_key_env,
+    }
+    for name, value in configured.items():
+        if getattr(args, name) is None:
+            setattr(args, name, value)
+
+
+def _configured_named_collection(settings: Any) -> set[str]:
+    return {
+        settings.collection,
+        settings.physical_collection,
+        settings.collection_alias,
+    }
 
 
 def build_configuration(
@@ -220,11 +249,30 @@ def run_cli(
         Any,
     ] | None = None,
 ) -> dict[str, Any]:
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root is not None
+        else load_application_configuration()
+    )
+    qdrant_settings = application_configuration.manual_runtime_settings.qdrant
+    _apply_qdrant_runtime_defaults(args, qdrant_settings)
     gate_issues = _validate_cli_gate(args)
     if gate_issues:
         return _report(
             args,
             issues=gate_issues,
+        )
+    if (
+        (args.live_readiness or args.execute)
+        and qdrant_settings.named_vectors_enabled
+        and args.collection in _configured_named_collection(qdrant_settings)
+    ):
+        return _report(
+            args,
+            issues=[
+                "configured Qdrant target uses named vectors; this 0283 "
+                "binding supports unnamed vectors only"
+            ],
         )
 
     try:
