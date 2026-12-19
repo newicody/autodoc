@@ -225,6 +225,21 @@ def test_legacy_openvino_runtime_section_is_ignored_when_catalogue_is_selected(
     shutil.copytree(source, config_root)
     runtime_path = config_root / "love_installed_runtime.ini"
     content = runtime_path.read_text(encoding="utf-8")
+    # The checkout may contain the operator's legacy [openvino] section.
+    # Remove it first so this fixture remains valid with both clean and local INIs.
+    filtered_lines = []
+    skipping_legacy_openvino = False
+    for line in content.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section_depth = len(stripped) - len(stripped.lstrip("["))
+            if section_depth == 1:
+                skipping_legacy_openvino = stripped == "[openvino]"
+                if skipping_legacy_openvino:
+                    continue
+        if not skipping_legacy_openvino:
+            filtered_lines.append(line)
+    content = "\n".join(filtered_lines) + "\n"
     content = content.replace(
         "[postgresql]",
         "[openvino]\n"
