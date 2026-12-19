@@ -2,7 +2,7 @@
 #
 # The former unit exported runtime paths, Qdrant permissions and a reference
 # to .var/config/love_installed_runtime.ini. Those settings are now owned by
-# the five central INI files and the canonical Python Scheduler composition.
+# the four central INI files and the canonical Python Scheduler composition.
 # Secrets remain in the operator's secret store and are never configured here.
 #
 # Use contrib/openrc/conf.d/autodoc only for system bootstrap values.
