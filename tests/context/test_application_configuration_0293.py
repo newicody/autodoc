@@ -23,6 +23,23 @@ def test_application_configuration_loads_all_five_global_ini_files() -> None:
     assert configuration.scheduler.retry_policy.multiplier == 2
     assert configuration.language_models["multilingual-e5-small"]["dimension"] == "384"
     assert configuration.language_models["multilingual-e5-small"]["query_prefix"] == "query:"
+    selected_model = configuration.language_models["multilingual-e5-small"]
+    assert configuration.manual_runtime_settings.openvino.device == selected_model["device"]
+    assert configuration.manual_runtime_settings.openvino.dimension == int(
+        selected_model["dimension"]
+    )
+    assert configuration.manual_runtime_settings.openvino.query_prefix == (
+        selected_model["query_prefix"]
+    )
+    assert configuration.manual_runtime_settings.openvino.passage_prefix == (
+        selected_model["passage_prefix"]
+    )
+    assert configuration.manual_runtime_settings.qdrant.dimension == int(
+        selected_model["dimension"]
+    )
+    assert configuration.runtime_factory_settings.embedding_dimension == int(
+        selected_model["dimension"]
+    )
     assert configuration.paths["log_file"] == ".var/state/logs/autodoc.log"
     assert configuration.paths["cell_lens_journal"] == ".var/state/cell-lens/cells.jsonl"
     assert configuration.paths["cell_lens_transport_journal"] == (
