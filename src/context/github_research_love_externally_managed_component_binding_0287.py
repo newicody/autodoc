@@ -171,13 +171,13 @@ def build_github_research_love_externally_managed_installed_components(
     )
     try:
         _validate_foundation(foundation)
-        config = getattr(application_configuration, "config", {})
+        config = getattr(application_configuration, "components", {})
         service = config.get("github_research_love_service", {}) if isinstance(config, Mapping) else {}
         factories = service.get("factories", {}) if isinstance(service, Mapping) else {}
         factory_ref = str(factories.get("durable_ports", "")).strip() if isinstance(factories, Mapping) else ""
         if not factory_ref:
             raise GitHubResearchLoveExternallyManagedComponentBindingError(
-                "fabrique de ports durables absente dans config/config.ini"
+                "fabrique de ports durables absente dans components.ini"
             )
         factory = _load_factory(factory_ref)
         provided = factory(
