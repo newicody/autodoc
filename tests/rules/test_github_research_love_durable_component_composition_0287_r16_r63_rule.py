@@ -39,3 +39,11 @@ def test_r16_r63_source_reuses_boundaries_without_opening_backends() -> None:
     ):
         assert forbidden not in source
     assert '"postgresql_client": foundation.postgresql_client' in source
+
+
+def test_execution_component_factory_reads_components_ini() -> None:
+    source = SOURCE.read_text(encoding="utf-8")
+    assert 'getattr(application_configuration, "components"' in source
+    assert 'getattr(application_configuration, "config"' not in source
+    assert "components.ini" in source
+    assert "config/config.ini" not in source
