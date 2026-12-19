@@ -45,3 +45,9 @@ def test_binding_is_documented_as_one_io_boundary() -> None:
     manifest = MANIFEST.read_text(encoding="utf-8")
     assert "src/context/love_postgresql_authority_binding_0287.py" in manifest
     assert "tests/context/test_love_postgresql_authority_binding_0287_r7_r15_r3_r6.py" in manifest
+
+
+def test_postgresql_password_diagnostic_names_components_ini() -> None:
+    source = SOURCE.read_text(encoding="utf-8")
+    assert "postgresql.password must be configured in components.ini" in source
+    assert "config/config.ini" not in source
