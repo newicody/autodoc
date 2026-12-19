@@ -464,9 +464,11 @@ la fabrique configurée ne l'acceptait pas. La fabrique accepte maintenant
 `OpenRcSchedulerServiceSettings`. Les deux doublons
 `github_research_love_service.service.poll_interval_seconds` et
 `max_task_steps` ont été retirés de `components.ini` :
-l'intervalle réutilise celui du Scheduler B et la limite pilote le cycle
-Love borné depuis `scheduler.ini`. Les paramètres propres au service
-(`service_ref`, `actor_ref`, `cause_ref`, `startup_yield_limit`)
+l'intervalle réutilise celui du Scheduler B et la limite est transmise au
+cycle Love borné depuis `scheduler.ini`. Cette transmission est câblée,
+mais l'exécution du cycle reste bloquée tant que
+`factories.execution_components` est vide. Les paramètres propres au
+service (`service_ref`, `actor_ref`, `cause_ref`, `startup_yield_limit`)
 restent dans `components.ini`.
 
 Cette correction ne raccorde pas encore retry, fairness, plafond d'admissions
