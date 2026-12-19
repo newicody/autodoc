@@ -187,7 +187,7 @@ def test_retry_deadline_round_trips_and_blocks_early_promotion() -> None:
         created_at=NOW,
         tasks=(waiting,),
     )
-    initial = store.put_initial_graph(
+    store.put_initial_graph(
         graph=graph,
         scheduler_ref="scheduler:canonical",
         source_transaction_ref="scheduler-graph-bootstrap:retry-deadline",
