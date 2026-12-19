@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import cast
@@ -65,7 +66,7 @@ class _Catalog:
         declared_retry_ref: str | None = None,
     ) -> None:
         self.selected_handler_ref = selected_handler_ref
-        self.bindings = []
+        self.bindings: list[_Binding] = []
         for refs in load_scheduler_handler_admission_manifest():
             retry_ref = (
                 declared_retry_ref
@@ -242,7 +243,7 @@ def test_reader_rehydrates_sql_facts_and_builds_the_existing_typed_admission() -
     client = _SqlClient(_sql_snapshot())
     reader = _reader(client)
 
-    admission = __import__("asyncio").run(
+    admission = asyncio.run(
         reader.load_ready_task_admission(
             snapshot=_graph_snapshot(task),
             task_ref=task.task_ref,
@@ -278,7 +279,7 @@ def test_reader_refuses_resource_deferral_without_creating_a_reservation() -> No
         SchedulerPostgreSqlReadyTaskAdmissionReaderError,
         match="resource-unavailable",
     ):
-        __import__("asyncio").run(
+        asyncio.run(
             reader.load_ready_task_admission(
                 snapshot=_graph_snapshot(task),
                 task_ref=task.task_ref,
@@ -298,7 +299,7 @@ def test_reader_refuses_a_mismatched_command_before_cellular_read() -> None:
         SchedulerPostgreSqlReadyTaskAdmissionReaderError,
         match="ne correspond pas",
     ):
-        __import__("asyncio").run(
+        asyncio.run(
             reader.load_ready_task_admission(
                 snapshot=_graph_snapshot(task),
                 task_ref=task.task_ref,
@@ -322,7 +323,7 @@ def test_reader_refuses_handler_policy_drift_before_cellular_read() -> None:
         SchedulerPostgreSqlReadyTaskAdmissionReaderError,
         match="diverge du descripteur",
     ):
-        __import__("asyncio").run(
+        asyncio.run(
             reader.load_ready_task_admission(
                 snapshot=_graph_snapshot(task),
                 task_ref=task.task_ref,
