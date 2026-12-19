@@ -4445,3 +4445,15 @@ sérialisé puis validé comme `advisory_only`. Le loader ProjectV2 Query-only
 réutilise ces contrôles communs tout en conservant ses propres barrières
 query-only. Les tests de régression couvrent les inversions de chaque garde
 et le refus d'une politique Copilot autoritative.
+
+### Source unique des paramètres E5 — 19 décembre 2026
+
+`language_models.ini` est maintenant l'unique source des caractéristiques
+d'inférence E5 : périphérique, dimension, préfixes query/passage, tokenizer,
+pooling, normalisation et contrat de distance. Le groupe `[openvino]` et
+`embedding.dimension` ont été retirés de `components.ini` ; ce dernier conserve
+uniquement l'identité du backend et la référence du modèle catalogue.
+Le chargeur central sélectionne cette entrée et la transmet au runtime manuel ;
+un test vérifie l'absence des doublons ainsi que la propagation de la valeur
+du catalogue. Les valeurs par défaut conservées dans le helper manuel ne
+forment pas un second bootstrap.
