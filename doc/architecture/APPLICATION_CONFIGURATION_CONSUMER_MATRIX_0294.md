@@ -280,13 +280,13 @@ fichier runtime.
 |---|---|---|
 | github.token_env, github.api_url | Transmis au client GitHub / fetch. | UTILISÉ |
 | project.url | Inclus dans les paramètres de fetch. | UTILISÉ |
-| project.owner, project.number | Non présents dans l'objet de configuration résultant du loader de fetch. | SANS CONSOMMATEUR |
+| project.owner, project.number | Supprimés de `components.ini` : seul `project.url` est transféré au `GitHubArtifactServerFetchConfig`. | RETIRÉS |
 | artifact_source.repositories, workflow_name, artifact_name_prefix | Filtrage du dépôt, workflow et nom d'artefact. | UTILISÉ |
-| artifact_source.trigger_source | Non repris dans GitHubArtifactServerFetchConfig. | SANS CONSOMMATEUR |
+| artifact_source.trigger_source | Supprimé de cette section : il n'est pas consommé par le fetch d'artefacts ; la source de déclenchement reste configurée là où le pipeline Project Push Frame l'utilise. | RETIRÉ DE CETTE SECTION |
 | attachments.allowed_kinds, attachments.max_attachment_bytes | Validation des types et taille des pièces jointes. | UTILISÉ |
 | conversion.queue_after_complete_sync, conversion.skip_already_processed | Contrôle de mise en file et de déduplication. | UTILISÉ |
 | safety.allowed_repositories | Allowlist de dépôt vérifiée par le loader et le runner. | UTILISÉ |
-| safety.read_only_fetch, allow_workflow_dispatch, allow_remote_mutation, allow_sql_write, allow_qdrant_write | Le résultat expose des garde-fous constants ; ces options INI ne sont pas lues comme valeurs configurables par le loader. | PARTIEL : déclarations sans effet propre |
+| safety.read_only_fetch, allow_workflow_dispatch, allow_remote_mutation, allow_sql_write, allow_qdrant_write | Le loader exige explicitement `true, false, false, false, false` respectivement et rejette toute divergence. Le JSON expose les mêmes barrières constantes. | VALIDÉS / ÉCHEC FERMÉ SI DIVERGENCE |
 
 ### 7.5 github_project_push_frame
 
@@ -294,13 +294,13 @@ fichier runtime.
 |---|---|---|
 | github.token_env, github.api_url | Identifiants de transport non secret et API GitHub. | UTILISÉ |
 | project.url, owner, number | Cible ProjectV2. | UTILISÉ |
-| project.kind | Absent du modèle de configuration généré par le loader. | SANS CONSOMMATEUR |
+| project.kind | Supprimé de `components.ini` : aucun champ correspondant dans le modèle `GithubArtifactScanConfig`. | RETIRÉ |
 | artifact_source.repositories, workflow_name, artifact_name_prefix, trigger_source | Identité de la source d'artefacts et du workflow. | UTILISÉ |
 | scan.mode, scan.interval_minutes | Configuration du scan/fcron. | UTILISÉ |
 | safety.allowed_repositories | Liste des dépôts admis. | UTILISÉ |
-| safety.read_only_scan, allow_workflow_dispatch, allow_remote_mutation, allow_sql_write, allow_qdrant_write | Les sorties de configuration et la politique de scan imposent des constantes read-only ; les clés ne sont pas des bascules runtime libres. | PARTIEL : valeurs INI non appliquées individuellement |
-| pipeline.context_option_names, copilot_preliminary_opinion, history_mode | Propriétés de pipeline conservées par le modèle de configuration. | UTILISÉ |
-| pipeline.copilot_opinion_policy | Non présent dans le modèle de configuration résultant. | SANS CONSOMMATEUR |
+| safety.read_only_scan, allow_workflow_dispatch, allow_remote_mutation, allow_sql_write, allow_qdrant_write | Le loader exige explicitement `true, false, false, false, false` respectivement et rejette toute divergence ; ces valeurs ne sont pas des bascules runtime. | VALIDÉS / ÉCHEC FERMÉ SI DIVERGENCE |
+| pipeline.context_option_names, copilot_preliminary_opinion, copilot_opinion_policy, history_mode | Conservés dans `GithubArtifactScanConfig` et sérialisés ; le loader impose `copilot_opinion_policy = advisory_only` afin de préserver le caractère consultatif de l'avis Copilot. | UTILISÉS / POLITIQUE VALIDÉE |
+| pipeline.copilot_opinion_policy | Champ maintenant conservé et sérialisé par `GithubArtifactScanConfig`; seule la valeur `advisory_only` est acceptée. | UTILISÉ / VALIDÉ |
 
 ### 7.6 github_project_v2_query_only
 
@@ -308,13 +308,13 @@ fichier runtime.
 |---|---|---|
 | github.token_env, github.api_url | Authentification et endpoint API. | UTILISÉ |
 | project.url, owner, number, id, view_number_hint, source_mode | Cible du snapshot ProjectV2 et identification de la vue/source. | UTILISÉ |
-| project.kind | Pas de champ correspondant dans le modèle QueryConfig audité. | SANS CONSOMMATEUR |
-| artifact_source.repositories, workflow_name, artifact_name_prefix, trigger_source | Valeurs de base reprises du loader Project Push Frame ; certaines ne sont pas utiles au snapshot GraphQL seul. | PARTIEL |
-| scan.mode, scan.interval_minutes | Repris par l'objet de base ; la planification récurrente reste opérée par fcron, pas par le snapshot one-shot. | PARTIEL |
+| project.kind | Supprimé de `components.ini` : le QueryConfig utilise `id`, `view_number_hint` et `source_mode`, pas `kind`. | RETIRÉ |
+| artifact_source.repositories, workflow_name, artifact_name_prefix, trigger_source | Le loader commun reprend ces champs ; `trigger_source` est validé comme invariant de déclenchement, sans piloter le snapshot GraphQL one-shot. | VALIDÉS PAR LE LOADER COMMUN / SOURCE NON UTILISÉE PAR LE SNAPSHOT |
+| scan.mode, scan.interval_minutes | Validés par le loader commun ; fcron utilise ces valeurs pour le scan récurrent, mais le snapshot GraphQL exécuté une fois ne programme rien. | UTILISÉS PAR LE SCAN RÉCURRENT / HORS SNAPSHOT ONE-SHOT |
 | project_snapshot.graphql_url, page_size, max_items, max_pages | Endpoint GraphQL et bornes de pagination du snapshot. | UTILISÉ |
 | safety.query_only, graphql_mutation_allowed, allow_remote_mutation, allow_sql_write, allow_qdrant_write | Convertis en booléens et fournis au contrat de commande. | UTILISÉ |
-| safety.allowed_repositories, read_only_scan, allow_workflow_dispatch | Pas tous représentés comme réglages indépendants dans QueryConfig ; la commande reste query-only et les mutations sont interdites par son contrat. | PARTIEL |
-| pipeline.context_option_names, copilot_preliminary_opinion, copilot_opinion_policy, history_mode | Certains champs existent dans la configuration de base, mais le QueryConfig spécifique ne les expose pas comme options du snapshot. | PARTIEL / NON APPLIQUÉ au snapshot |
+| safety.allowed_repositories, read_only_scan, allow_workflow_dispatch | Allowlist utilisée et les deux drapeaux read-only contrôlés par le loader commun ; le QueryConfig applique aussi `query_only`, `graphql_mutation_allowed`, `allow_remote_mutation`, `allow_sql_write` et `allow_qdrant_write`. | VALIDÉS / APPLIQUÉS DANS LE CONTRAT QUERY-ONLY |
+| pipeline.context_option_names, copilot_preliminary_opinion, copilot_opinion_policy, history_mode | Le loader commun les conserve et valide `copilot_opinion_policy = advisory_only`; ils décrivent la pipeline Project Push Frame mais ne modifient pas la requête GraphQL du snapshot. | VALIDÉS / HORS LOGIQUE QUERY-ONLY |
 | deployment_readiness.workflow_repository, workflow_name, require_actions_deployment | Consommés par le vérificateur de déploiement ProjectV2. | UTILISÉ |
 | change_handoff.max_handoffs, include_removed, include_baseline | `tools/build_github_project_v2_change_handoffs_0272.py` lit ces clés via `ApplicationConfiguration.components`; le snapshot GraphQL n'en dépend pas. | UTILISÉ dans le sous-parcours handoff |
 
