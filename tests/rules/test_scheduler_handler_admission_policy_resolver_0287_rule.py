@@ -11,6 +11,7 @@ RULE = (
     / "doc/history/code-rules/0287_r16_r30_scheduler_task_admission_rule.md"
 )
 SCHEDULER_CONFIG = ROOT / "config/scheduler.ini"
+RUNTIME_CONFIG = ROOT / "src/context/scheduler_runtime_configuration_0287.py"
 
 
 def test_handler_policy_resolver_is_manifest_bound_and_fail_closed() -> None:
@@ -18,6 +19,7 @@ def test_handler_policy_resolver_is_manifest_bound_and_fail_closed() -> None:
     manifest = MANIFEST.read_text(encoding="utf-8")
     rule = RULE.read_text(encoding="utf-8")
     scheduler = SCHEDULER_CONFIG.read_text(encoding="utf-8")
+    runtime = RUNTIME_CONFIG.read_text(encoding="utf-8")
 
     assert "load_scheduler_handler_admission_manifest()" in resolver
     assert "expected_count=10" in resolver
@@ -33,6 +35,9 @@ def test_handler_policy_resolver_is_manifest_bound_and_fail_closed() -> None:
     assert "HANDLER_TYPES" in manifest
     assert "Le résolveur d'admission" in rule
     assert "enabled = false" in scheduler
+    assert "resolve_scheduler_handler_admission_policies(" in runtime
+    assert "handler_admission_policies=handler_admission_policies" in runtime
+    assert "not fully resolved and composed" in runtime
 
 
 def test_handler_policy_resolver_has_no_runtime_side_effects() -> None:
