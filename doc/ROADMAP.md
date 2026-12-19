@@ -4888,3 +4888,15 @@ READY cellulaire PostgreSQL ne sont pas tous résolus et composés. Cette
 barrière empêche l'activation prématurée ; elle ne prétend pas raccorder
 l'admission au cycle durable. La résolution exhaustive des contrats puis
 l'intégration de `SchedulerTaskAdmissionPlanner` restent à réaliser.
+
+### Manifeste vérifiable des politiques handler — 19 décembre 2026
+
+Un manifeste d'audit lit maintenant directement les dix descripteurs
+`SchedulerHandler` Love. Il vérifie les dix références handler, timeout et
+retry, ainsi que les neuf profils de ressources attendus ; les deux handlers
+spécialistes partagent uniquement leur profil de ressources. Les tests
+protègent cette cardinalité et empêchent de substituer la politique retry
+globale aux références propres aux handlers. Ce manifeste ne définit aucune
+valeur runtime et ne lève pas la barrière `handler_admission.enabled = false`.
+La résolution des paramètres, les charges de budget, le lecteur PostgreSQL
+READY concret et le raccordement au cycle Scheduler B restent nécessaires.
