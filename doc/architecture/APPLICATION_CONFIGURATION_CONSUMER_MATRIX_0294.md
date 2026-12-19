@@ -287,7 +287,7 @@ fichier runtime.
 | attachments.max_attachment_bytes | Limite par fichier contrôlée avant extraction ZIP 0168, avant copie dataset 0167 et avant lecture/download des références 0171. | UTILISÉ — BORNE AVANT ÉCRITURE |
 | conversion.queue_after_complete_sync | Le loader impose `true` ; le sync 0167 ne produit la file qu'après la copie complète des fichiers bruts. | VALIDÉ / UTILISÉ |
 | conversion.skip_already_processed | Le runner de fetch 0168 saute les clés dépôt/run/artefact déjà synchronisées lorsque la valeur est vraie ; `false` autorise leur resynchronisation, sauf `--force` qui reste prioritaire. | UTILISÉ — POLITIQUE D'IDEMPOTENCE |
-| safety.allowed_repositories | Allowlist de dépôt vérifiée par le loader et le runner. | UTILISÉ |
+| safety.allowed_repositories | Allowlist vérifiée par les runners 0168 (fetch Actions), 0167 (sync dataset) et 0171 (fetch des références manifeste) avant téléchargement ou écriture. | UTILISÉ — CONTRÔLE AVANT I/O |
 | safety.read_only_fetch, allow_workflow_dispatch, allow_remote_mutation, allow_sql_write, allow_qdrant_write | Le loader exige explicitement `true, false, false, false, false` respectivement et rejette toute divergence. Le JSON expose les mêmes barrières constantes. | VALIDÉS / ÉCHEC FERMÉ SI DIVERGENCE |
 
 ### 7.5 github_project_push_frame
