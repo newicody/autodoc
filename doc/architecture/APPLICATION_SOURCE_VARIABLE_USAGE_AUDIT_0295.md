@@ -482,3 +482,36 @@ Le chemin relatif `cell_lens_journal` est ancré à
 résolue depuis le parent du `config_root` déjà chargé ; le composeur ne
 déduit plus la racine applicative de l'emplacement de son propre fichier
 source. Un test couvre ce cas avec une racine d'application temporaire.
+
+## Audit aval des fabriques Love — consommateurs .config résiduels — 19 décembre 2026
+
+La poursuite du suivi dans les fabriques du runtime Love a trouvé quatre
+lecteurs supplémentaires de l'ancien attribut `ApplicationConfiguration.config` :
+
+- `github_research_love_externally_managed_component_binding_0287.py`
+  (`factories.durable_ports`) ;
+- `github_research_love_externally_managed_durable_port_factory_0287.py`
+  (`factories.durable_components`) ;
+- `github_research_love_externally_managed_durable_component_composition_0287.py`
+  (`factories.execution_components`) ;
+- `github_research_love_externally_managed_postgresql_execution_core_0287.py`
+  (`factories.transactional_step_runner`).
+
+Ces consommateurs lisent maintenant `ApplicationConfiguration.components`.
+Leurs diagnostics désignent `components.ini`, et les fixtures de tests
+utilisent la même structure. Les règles statiques interdisent le retour à
+l'ancien attribut. Le chemin `execution_components` reste volontairement
+vide dans le fichier versionné : le composeur conserve son échec fermé ; aucun
+provider ou nom de fabrique hypothétique n'a été ajouté.
+
+Deux diagnostics supplémentaires, dans
+`love_externally_managed_installed_backend_foundation_0287.py` et
+`love_postgresql_authority_binding_0287.py`, mentionnaient encore
+`config/config.ini`. Ils ont été corrigés pour désigner `components.ini`.
+
+La vérification par lecture des sources a couvert les modules Love et Scheduler
+sélectionnés (fabriques, fondation SQL/Qdrant, composants spécialistes,
+runtime et contrats). Elle ne représente pas un scan exhaustif des 317 modules
+de `src/context`, des outils ni de l'ensemble des tests. La recherche doit
+continuer sur les autres surfaces du dépôt avant de déclarer l'absence globale
+de tout lecteur ou diagnostic historique.
