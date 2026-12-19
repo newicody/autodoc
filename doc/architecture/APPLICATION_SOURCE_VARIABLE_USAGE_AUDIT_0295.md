@@ -279,3 +279,18 @@ Le shim d'environnement de compatibilité qui restait dans
 supprimé dans le commit `02ff4620c42d58a4b884a723d8ab1a7628410a93`.
 Les tests injectent maintenant directement la racine ControlFS temporaire,
 comme le fait la composition réelle du Scheduler B.
+
+
+## Revalidation ciblée au commit e3ed70b — 19 décembre 2026
+
+La baseline de cet audit est le commit `128234910fa49f8f7f0c3c83c35a34d9340b1bc3`. Les corrections résumées en section 10 ont été revérifiées sur la branche au commit `e3ed70b68beead47af689254162b140f0a63dc4a` pour les fichiers directement concernés ; elles ne constituent pas une nouvelle analyse exhaustive des 716 fichiers.
+
+Vérifications directes :
+
+- `src/context/application_configuration_0293.py` charge cinq fichiers ConfigObj depuis `config/` au point d'entrée Python. OpenRC ne charge pas les INI.
+- `src/inference/e5_profile.py` ne consulte plus `os.environ` et impose un `model_dir` explicite. Le profil conserve toutefois des valeurs intrinsèques (dimension 384, pooling mean, normalisation et noms d'entrées/sorties) : ce sont des paramètres encore codés dans le contrat Python, pas une preuve que le catalogue `language_models.ini` les pilote.
+- `config/paths.ini` fournit `openvino_model_dir` et `openvino_model_xml` sous `[paths][love_installed_runtime]`. Les outils raccordés doivent transmettre ces valeurs explicitement ; le profil E5 ne doit pas réintroduire un fallback local.
+- `src/context/love_manual_runtime_configuration_0287.py` définit le mot de passe PostgreSQL dans le champ `password`, et non `password_env`. Le diagnostic historique de la section 6.2 est corrigé par le raccordement décrit en section 10.
+- Le catalogue `language_models.ini` est chargé mais n'est pas passé au chargeur manuel du runtime. C'est un écart de consommation de configuration, pas une variable d'environnement.
+
+**Limite de portée :** les autres constats historiques (outils ponctuels, scripts d'administration, héritage de sous-processus, templates OpenRC) restent à revalider individuellement avant de les déclarer tous clos. Pour chaque variable restante, conserver la distinction entre secret, métadonnée de plateforme, bootstrap Unix, override CLI ponctuel et paramètre fonctionnel. Ne jamais déplacer une valeur secrète dans un INI.
