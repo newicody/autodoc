@@ -136,7 +136,17 @@ class GitHubAttachmentReferenceFetchReport:
                 "reference_count": len(self.records),
                 "fetched_count": sum(1 for record in self.records if record.status == "fetched"),
                 "queued_count": len(self.queue_records),
-                "failed_count": sum(1 for record in self.records if record.status != "fetched"),
+                "skipped_count": sum(
+                    1 for record in self.records if record.status == "unsupported_kind"
+                ),
+                "too_large_count": sum(
+                    1 for record in self.records if record.status == "too_large"
+                ),
+                "failed_count": sum(
+                    1
+                    for record in self.records
+                    if record.status in {"failed", "hash_mismatch", "too_large"}
+                ),
             },
             "records": [record.to_json_dict() for record in self.records],
             "queue_records": [record.to_json_dict() for record in self.queue_records],
