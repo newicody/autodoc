@@ -66,7 +66,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         Path(cast(str, project_paths["handoff_report_path"])),
         repository_root,
     )
-    output_path = _absolute(args.output, repository_root) if args.output else configured_output
+    output_path = (
+        _absolute(args.output, repository_root) if args.output else configured_output
+    )
 
     include_removed = _boolean_setting(
         project_configuration.get("include_removed", True),
@@ -147,7 +149,10 @@ def _boolean_setting(value: object, *, key: str) -> bool:
         return True
     if normalized in {"0", "false", "no", "off"}:
         return False
-    raise ValueError(f"components.ini [github_project_v2_query_only][change_handoff].{key} must be boolean")
+    raise ValueError(
+        "components.ini [github_project_v2_query_only]"
+        f"[change_handoff].{key} must be boolean"
+    )
 
 
 def _select_change_set(
@@ -221,7 +226,9 @@ def _repository_root(paths: Mapping[str, Any]) -> Path:
 
 def _absolute(path: Path, repository_root: Path) -> Path:
     expanded = path.expanduser()
-    return expanded if expanded.is_absolute() else (repository_root / expanded).resolve()
+    if expanded.is_absolute():
+        return expanded
+    return (repository_root / expanded).resolve()
 
 
 if __name__ == "__main__":  # pragma: no cover
