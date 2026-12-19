@@ -4323,3 +4323,25 @@ inutile a été retirée et la règle vérifie maintenant les trois clés de
 configuration ainsi que les trois options CLI. Le contrôle de digest combiné
 et la vérification de readback restent exigés. La nouvelle validation locale
 Ruff/pytest est à effectuer après récupération de ces commits.
+
+### Raccord scheduler.ini à la composition Love — 19 décembre 2026
+
+La composition Love secondaire lisait encore l'ancien attribut
+`ApplicationConfiguration.config` pour retrouver ses fabriques et ses
+paramètres d'observabilité. Ces lectures utilisent maintenant
+`ApplicationConfiguration.components`. La fabrique configurée accepte
+`scheduler_settings`, conformément au runner, et les paramètres de
+`scheduler.ini` sont transmis au cycle Love borné et à l'horloge du
+Scheduler B déjà construit.
+
+Les valeurs `poll_interval_seconds` et `max_task_steps` ont été retirées
+du groupe service de `components.ini` pour supprimer leur duplication.
+Les identifiants de service et `startup_yield_limit` restent des paramètres
+propres à ce service. Aucun second Scheduler n'est construit.
+
+La tranche n'active pas encore les politiques retry/fairness, le plafond
+`max_admissions_per_cycle` ni l'inventaire de ressources sur le dispatch
+générique EventBus. Ces paramètres restent identifiés comme chargés/validés,
+non appliqués. La fabrique Love `execution_components` reste vide et le
+parcours complet demeure bloqué tant que les providers réels ne sont pas
+configurés.
