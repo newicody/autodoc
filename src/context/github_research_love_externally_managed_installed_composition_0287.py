@@ -353,7 +353,10 @@ def compose_github_research_love_externally_managed_service(
             )
             if not repository_root_value:
                 raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
-                    "repository_root doit être configuré dans paths.ini pour résoudre cell_lens_journal"
+                    (
+                        "repository_root doit être configuré dans paths.ini "
+                        "pour résoudre cell_lens_journal"
+                    )
                 )
             repository_root = Path(repository_root_value).expanduser()
             if not repository_root.is_absolute():
@@ -426,7 +429,10 @@ def build_github_research_love_openrc_service_bundle(
     )
     if not factory_ref:
         raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
-            "fabrique de composants absente dans [github_research_love_service] [factories] components de components.ini"
+            (
+                "fabrique de composants absente dans "
+                "[github_research_love_service] [factories] components de components.ini"
+            )
         )
     env = os.environ if environment is None else environment
     component_factory = _load_factory(factory_ref)
