@@ -547,3 +547,47 @@ canonique. Leur option `--config` pointe explicitement vers l'exemple historique
 et ne doit pas être redirigée vers `components.ini` : les schémas ne sont pas
 équivalents. Le second exemple E5 sous `doc/examples/` est également
 historique et n'est pas chargé au runtime.
+
+## Contrôle complémentaire des consommateurs et des tests — 19 décembre 2026
+
+Le contrôle complémentaire de l'arbre Git après suppression du fichier
+monolithique confirme que le répertoire `config/` contient exactement les
+quatre INI runtime : `components.ini`, `scheduler.ini`,
+`language_models.ini` et `paths.ini`. Les autres fichiers INI du dépôt
+sont `doc/examples/autodoc_openvino_embedding_e5_small_0246.ini`,
+`doc/examples/autodoc_prod_server_initial_0241.ini` et `pytest.ini` :
+les deux premiers sont des exemples historiques et le dernier appartient à
+pytest. Aucun d'eux n'est ajouté au chargement applicatif.
+
+Le contrôle des lecteurs distingués par leur rôle donne le résultat suivant :
+
+| Source | Consommation après migration |
+|---|---|
+| `application_configuration_0293.py` | Charge les quatre fichiers sous le même `config_root` et assemble `ApplicationConfiguration`. |
+| `scheduler_runtime_configuration_0287.py` | Parse le seul chemin `scheduler.ini` transmis par le chargeur central ; son défaut autonome ne forme pas un second bootstrap. |
+| `prod_server_ini_validation_0241.py` et phases 0242–0244 | Exception historique documentée : ConfigObj lit l'exemple `doc/examples/autodoc_prod_server_initial_0241.ini`. Ce parcours n'est pas le runtime Scheduler B. |
+| `configured_laboratory_component_0289.py`, `github_artifact_server_fetch_config.py`, `github_project_push_frame_config.py` | Reçoivent des mappings déjà chargés ; aucun de ces modules ne rouvre un INI. |
+| Builder de configuration du scan 0287 | Réutilise les mappings centraux, retourne le contenu INI dans son rapport et ne crée pas le fichier nominal indiqué par `config_output_path`. |
+
+Une passe ciblée sur les règles et tests de configuration a révélé plusieurs
+références au chemin supprimé `config/config.ini`. Elles ont été adaptées à
+`components.ini`, ainsi que les attentes de message d'erreur du parcours Love.
+Le composeur Love borné cite désormais `config/components.ini` dans ses
+messages de validation. Ces références étaient des attentes de tests ou des
+diagnostics obsolètes, et non des lecteurs runtime supplémentaires.
+
+Les deux unités sous `templates/openrc/` restent présentes comme archives
+explicitement retirées : leur script `start_pre()` échoue volontairement et
+les fichiers `conf.d` indiquent de ne pas les installer. Leurs commentaires
+ont été remis en cohérence avec les quatre INI et avec
+`components.ini [git_exchange][scan]`. Seuls
+`contrib/openrc/init.d/autodoc` et `contrib/openrc/conf.d/autodoc`
+constituent le lanceur maintenu.
+
+Cette passe est une vérification ciblée des chargeurs, adaptateurs,
+consommateurs signalés dans la matrice, règles statiques et tests associés.
+Elle ne prétend pas remplacer un nouveau scan sémantique exhaustif de tous
+les fichiers Python du dépôt. Les statuts « sans consommateur identifié » et
+« chargé / non appliqué » des clés INI restent donc à traiter séparément ;
+la migration de fichiers ne signifie pas que chaque clé est fonctionnellement
+raccordée.
