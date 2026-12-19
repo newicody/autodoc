@@ -541,9 +541,10 @@ def _readiness_plan_digest(
                 ("task_ref", item.task_ref),
                 ("ready", item.ready),
                 ("dependency_blocked", item.dependency_blocked),
-                ("retry_backoff_active", item.retry_backoff_active),
             )
         )
+        if item.retry_backoff_active:
+            parts.append(("retry_backoff_active", True))
         parts.extend(("barrier_blocking", value) for value in item.barrier_refs_blocking)
         parts.extend(("branch_gate_blocking", value) for value in item.branch_gate_refs_blocking)
     return "sha256:" + _length_prefixed_digest(parts)
