@@ -127,12 +127,12 @@ def build_artifact_scan_config_report(
         configuration["github_project_v2_query_only"],
         paths["github_project_v2_query_only"],
         python_executable=python_executable,
-        config_path=application_configuration.components_root / "components.ini",
+        config_path=application_configuration.config_root / "components.ini",
     )
     fetch = load_github_artifact_server_fetch_config(
         configuration["github_artifact_server_fetch"],
         paths["github_artifact_server_fetch"],
-        config_path=application_configuration.components_root / "components.ini",
+        config_path=application_configuration.config_root / "components.ini",
     )
     issues = _alignment_issues(project, fetch)
 
