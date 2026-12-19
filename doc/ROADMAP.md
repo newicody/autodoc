@@ -4377,3 +4377,33 @@ publication restent désactivées dans la configuration versionnée et doivent
 également les options CLI explicites `--allow-remote-mutation` et
 `--allow-issue-publication`. Le test reproduit ce parcours sur une copie
 temporaire des quatre INI et vérifie le refus sans les options CLI.
+
+### Verrouillage de l'identité et audit des politiques Scheduler — 19 décembre 2026
+
+L'identité configurée du Scheduler est maintenant cohérente avec l'architecture
+réellement livrée. Une constante unique `CANONICAL_SCHEDULER_REF` vaut
+`scheduler:main` ; le parseur de `scheduler.ini` rejette toute autre identité,
+le chargeur central refuse une divergence avec
+`components.ini [love_installed_runtime][scheduler].scheduler_ref`, et le
+noyau réutilise cette constante pour ses états cellulaires/provenances.
+
+Le traçage de `scheduler.ini` confirme que `poll_interval_seconds` pilote
+l'horloge du Scheduler B. `max_task_steps` borne le cycle durable Love via
+`SchedulerCanonicalCycleBound`, mais ce parcours reste bloqué par
+`factories.execution_components` vide et ne borne pas le dispatch EventBus.
+Les politiques `retry`, `fairness`, `max_admissions_per_cycle` et
+`resources` ne sont pas encore appliquées au cycle de tâches actif.
+
+Le module `SchedulerTaskAdmissionPlanner` reste un planificateur pur : il exige
+des candidats enrichis de budgets et profils de ressources, un inventaire
+courant, puis renvoie des décisions sans les persister ni les appliquer. Le
+cycle durable Love utilise une continuation distincte et ne l'appelle pas.
+L'intégration doit donc fournir une lecture SQL cohérente des tâches/budgets,
+un inventaire issu des composants propriétaires, puis appliquer décisions et
+réservations dans les transactions SQL existantes avant le step runner. Ne pas
+confondre ce mécanisme d'admission des tâches métier avec l'admission des
+événements du dispatch EventBus ; ne pas créer de Scheduler, queue ou bus
+supplémentaire.
+
+Les tests de verrouillage de l'identité et le contrôle de régression Ruff/pytest
+restent à exécuter localement après récupération des commits.
