@@ -446,6 +446,16 @@ def load_manual_installed_runtime_settings(
         ),
     )
     qdrant_section = _section(runtime, "qdrant")
+    qdrant_dimension = _positive_int(
+        runtime,
+        "qdrant",
+        "dimension",
+        fallback=model_dimension,
+    )
+    if qdrant_dimension != model_dimension:
+        raise ManualRuntimeConfigurationError(
+            "qdrant collection must use E5 dimension 384"
+        )
     collection = _required(runtime, "qdrant", "collection")
     vector_name = str(qdrant_section.get("vector_name", "")).strip()
     has_dense_name = bool(str(qdrant_section.get("dense_vector_name", "")).strip())
