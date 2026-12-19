@@ -13,11 +13,11 @@ import json
 import os
 import sys
 import urllib.request
-from urllib.parse import SplitResult, urlsplit
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import SplitResult, urlsplit
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_ROOT = _REPO_ROOT / "src"
