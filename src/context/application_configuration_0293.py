@@ -131,7 +131,7 @@ def load_application_configuration(
     runtime_factory_settings = load_installed_runtime_factory_settings(
         components_mapping,
         manual_runtime_settings=manual_runtime_settings,
-        config_path=config_path,
+        config_path=components_path,
         service_configuration=components_mapping,
     )
 
