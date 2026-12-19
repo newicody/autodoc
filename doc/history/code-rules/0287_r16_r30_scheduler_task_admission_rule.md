@@ -78,3 +78,10 @@
     l'existence d'un lecteur cellulaire concret. `execution_components`
     reste vide jusqu'à ce que le lecteur et les dix providers soient réellement
     composés et testés.
+
+
+22. La configuration `[handler_admission][enabled]` doit être explicite.
+    Tant que les politiques timeout/retry des handlers, les profils de
+    ressources, les charges de budget et le lecteur READY PostgreSQL ne sont
+    pas intégralement résolus et composés, la valeur reste `false` et le
+    chargeur runtime refuse `true`. Aucun flag ne peut contourner ce contrôle.
