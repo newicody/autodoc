@@ -469,3 +469,30 @@ Les deux fichiers sous `doc/examples/` et `pytest.ini` ne sont pas des
 fichiers de configuration runtime. Ils ne sont pas ouverts par le chargeur
 applicatif. Le fichier privé `.var/config/love_installed_runtime.ini` n'est
 pas réintroduit.
+
+## Revalidation des lecteurs après migration finale — 19 décembre 2026
+
+La relecture ciblée des points d'entrée et des modules de configuration confirme
+la séparation suivante :
+
+| Source | Mode de lecture | Rôle / constat |
+|---|---|---|
+| `application_configuration_0293.py` | Charge ConfigObj pour `components.ini`, `language_models.ini` et `paths.ini` ; délègue `scheduler.ini` au parseur spécialisé avec son chemin explicite. | Seul point d'assemblage de `ApplicationConfiguration`; les quatre fichiers sont sélectionnés sous le même `config_root`. |
+| `scheduler_runtime_configuration_0287.py` | Parse ConfigObj à partir du chemin reçu. | Parseur spécialisé appelé par le chargeur central ; son chemin par défaut sert uniquement aux appels autonomes/tests, pas à une seconde composition du Scheduler. |
+| `configured_laboratory_component_0289.py` | Reçoit un mapping de laboratoire. | Le composant ne lit pas le fichier : le constructeur de composants reçoit la section déjà chargée par le main Python. |
+| `github_artifact_server_fetch_config.py` | Reçoit deux mappings de configuration et de chemins. | Construit et valide le contrat ; aucun accès disque ni parseur INI dans ce module. |
+| `github_project_push_frame_config.py` | Reçoit deux mappings de configuration et de chemins. | Construit et valide le contrat ; aucun accès disque ni parseur INI dans ce module. |
+| Runners Scheduler, GitHub, ProjectV2, Love et E5 réinspectés | Appellent `load_application_configuration()`, puis lisent les groupes `components`, `scheduler`, `language_models` et `paths`. | Les chemins de fichiers ne sont pas reconstruits par ces consommateurs ; les sous-processus reçoivent le `config_root` explicite lorsqu'ils en ont besoin. |
+
+Le runner OpenRC ne charge aucun INI : le commentaire de son point d'entrée
+a été corrigé pour indiquer les **quatre** fichiers globaux, et non cinq.
+
+Le terme « ConfigObj-style » dans les contrats GitHub désigne la structure
+des mappings imbriqués ; ces modules ne constituent pas des lecteurs
+supplémentaires. Les exemples historiques sous `doc/examples/` et
+`pytest.ini` ne sont pas des configurations runtime. Aucun consommateur du
+fichier privé `.var/config/love_installed_runtime.ini` n'est réintroduit.
+
+Cette revalidation porte sur les chargeurs et runners explicitement listés
+ci-dessus ; elle ne transforme pas les clés déclaratives sans consommateur
+signalées dans les matrices en paramètres runtime actifs.
