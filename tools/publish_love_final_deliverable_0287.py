@@ -22,7 +22,7 @@ _SRC = _ROOT / "src"
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
-from context.github_controlled_advisory_issue_publication_0281 import (
+from context.github_controlled_advisory_issue_publication_0281 import (  # noqa: I001
     GitHubIssueCommentSnapshot,
 )
 from context.love_actions_closed_loop_resolution_0287 import (
