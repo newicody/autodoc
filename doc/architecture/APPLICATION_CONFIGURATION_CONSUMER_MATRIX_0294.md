@@ -300,7 +300,6 @@ fichier runtime.
 | safety.allowed_repositories | Liste des dépôts admis. | UTILISÉ |
 | safety.read_only_scan, allow_workflow_dispatch, allow_remote_mutation, allow_sql_write, allow_qdrant_write | Le loader exige explicitement `true, false, false, false, false` respectivement et rejette toute divergence ; ces valeurs ne sont pas des bascules runtime. | VALIDÉS / ÉCHEC FERMÉ SI DIVERGENCE |
 | pipeline.context_option_names, copilot_preliminary_opinion, copilot_opinion_policy, history_mode | Conservés dans `GithubArtifactScanConfig` et sérialisés ; le loader impose `copilot_opinion_policy = advisory_only` afin de préserver le caractère consultatif de l'avis Copilot. | UTILISÉS / POLITIQUE VALIDÉE |
-| pipeline.copilot_opinion_policy | Champ maintenant conservé et sérialisé par `GithubArtifactScanConfig`; seule la valeur `advisory_only` est acceptée. | UTILISÉ / VALIDÉ |
 
 ### 7.6 github_project_v2_query_only
 
