@@ -22,7 +22,11 @@ from contracts.event import (
     Request,
 )
 from contracts.policy import Decision
-from contracts.scheduler import SCHEDULER_RUNTIME_COMPONENT_SPECS, SchedulerContract
+from contracts.scheduler import (
+    CANONICAL_SCHEDULER_REF,
+    SCHEDULER_RUNTIME_COMPONENT_SPECS,
+    SchedulerContract,
+)
 from contracts.telemetry import NullTelemetry, TelemetryRecorder
 from policy.engine import PolicyEngine
 from runtime.component_proxy_base import JSON_MESSAGE_ENVELOPE, JSON_MESSAGE_SCHEMA
@@ -80,7 +84,7 @@ class Scheduler(SchedulerContract):
         self._dispatch_error_count = 0
         self._observation_errors: list[str] = []
         self.received_route_requests: dict[str, Event] = {}
-        self._cell_identity = "scheduler:main"
+        self._cell_identity = CANONICAL_SCHEDULER_REF
         self._cell_message_queue: asyncio.Queue[Event] | None = None
         self._scheduler_route_request_handler = _SchedulerRouteRequestHandler(self)
         if EventType.SCHEDULER_ROUTE_REQUEST not in self.dispatcher.handlers:
@@ -482,7 +486,7 @@ class Scheduler(SchedulerContract):
         Publication failures are isolated from Scheduler decisions.
         """
         observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
-        source = "scheduler:main"
+        source = CANONICAL_SCHEDULER_REF
         event_type = event.type.name.lower() if event is not None else ""
         event_source = event.source if event is not None else ""
         event_destination = event.dest if event is not None else ""
@@ -595,7 +599,7 @@ class Scheduler(SchedulerContract):
             capabilities=("scheduler.runtime_component.observe",),
             freshness={"status": "fresh", "observed_at": observed_at},
             provenance={
-                "scheduler_ref": "scheduler:main",
+                "scheduler_ref": CANONICAL_SCHEDULER_REF,
                 "runtime_instance": True,
                 "observation_only": True,
             },
