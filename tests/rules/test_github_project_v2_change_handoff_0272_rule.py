@@ -17,7 +17,13 @@ def test_0272_r6_reuses_source_candidate_and_keeps_boundaries_closed() -> None:
     assert "sql_write_allowed" in core
     assert "remote_mutation_allowed" in core
     assert "max_handoffs" in core
-    assert "configparser" in cli
+    assert "load_application_configuration" in cli
+    assert "application_configuration.components" in cli
+    assert "application_configuration.paths" in cli
+    assert "handoff_report_path" in cli
+    assert "--config-root" in cli
+    assert "configparser" not in cli.lower()
+    assert "config.ini" not in cli
     assert "urlopen" not in cli
 
 
