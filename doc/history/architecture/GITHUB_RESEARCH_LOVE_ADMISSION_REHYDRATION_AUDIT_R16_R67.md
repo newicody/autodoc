@@ -79,10 +79,11 @@ ressources ou de budget.
 
 ### Tâche et budget
 
-`SchedulerTask` expose `max_attempts`, mais ne porte ni
-`retry_not_before` ni un timeout de tentative. Le schéma SQL des tâches ne
-contient pas ces champs. `SchedulerTaskExecutionBudget` exige pourtant un
-`timeout_seconds` pour construire une échéance de tentative.
+`SchedulerTask` expose `max_attempts` et, depuis la correction
+du 19 décembre 2026, `retry_not_before` est également persisté dans la tâche
+et la table SQL existante. En revanche, aucun timeout de tentative n'est
+déduit du modèle : `SchedulerTaskExecutionBudget` exige toujours un
+`timeout_seconds` explicite pour construire son échéance.
 
 La charge `SchedulerBudgetCharge` (étapes Scheduler et visites spécialiste)
 doit également être déterminée par une règle explicite. Elle ne doit pas être
@@ -112,10 +113,10 @@ fournit que les capacités disponibles, pas les besoins du profil.
 
 ### Retry et fairness dans le graphe
 
-Le planner pur sait calculer retry et fairness, mais le graphe durable ne
-conserve pas d'échéance `retry_not_before`. Une tâche `RETRY_WAIT` peut donc
-être promue dès que ses dépendances sont satisfaites. Le cycle utilise la
-priorité persistée de la tâche ; il ne recalcule pas l'aging avant sa sélection.
+Le planner pur sait calculer retry et fairness. Depuis le 19 décembre
+2026, le graphe durable conserve `retry_not_before` et bloque la promotion
+jusqu'à l'échéance. Le cycle utilise encore la priorité persistée de la tâche ;
+il ne recalcule pas l'aging avant sa sélection.
 
 Le paramètre `max_admissions_per_cycle` est chargé depuis `scheduler.ini`,
 mais n'est pas transmis au cycle durable courant. `max_task_steps` borne le
@@ -180,3 +181,89 @@ Ce correctif ne résout pas le reste de l'admission : le planner pur n'est pas
 encore raccordé au cycle durable B, les limites d'admission et fairness ne
 sont pas appliquées, et les politiques timeout/profils ressources des handlers
 ne sont pas encore toutes résolues. `execution_components` reste vide.
+
+## Inventaire exhaustif des politiques des dix handlers — 19 décembre 2026
+
+Le tuple `GITHUB_RESEARCH_LOVE_FULL_GROUPED_HANDLER_TYPES` du module
+`github_research_love_grouped_publication_closure_0287.py` catalogue
+exactement les dix handlers ci-dessous. Leurs déclarations
+`HandlerExecutionPolicy` sont réparties entre quatre modules :
+
+| Handler | Référence timeout | Référence retry | Profil de ressources |
+|---|---|---|---|
+| `GitHubResearchLovePrepareFirstVisitHandler` | `timeout-policy:github-research-love-prepare-first-visit-v1` | `retry-policy:github-research-love-prepare-first-visit-v1` | `resource-profile:love-first-visit-preparation-v1` |
+| `GitHubResearchLoveExecuteFirstSpecialistHandler` | `timeout-policy:github-love-first-specialist-v1` | `retry-policy:github-love-first-specialist-v1` | `resource-profile:love-specialist-analysis-v1` |
+| `GitHubResearchLoveExecuteSecondSpecialistHandler` | `timeout-policy:github-love-second-specialist-v1` | `retry-policy:github-love-second-specialist-v1` | `resource-profile:love-specialist-analysis-v1` |
+| `GitHubResearchLovePersistProjectPairHandler` | `timeout-policy:github-love-persist-project-pair-v1` | `retry-policy:github-love-persist-project-pair-v1` | `resource-profile:sql-openvino-qdrant-v1` |
+| `GitHubResearchLoveRecallTwoAnalysesHandler` | `timeout-policy:github-love-recall-pair-v1` | `retry-policy:github-love-recall-pair-v1` | `resource-profile:sql-openvino-qdrant-read-v1` |
+| `GitHubResearchLoveSynthesizeLiaisonHandler` | `timeout-policy:github-love-liaison-synthesis-v1` | `retry-policy:github-love-liaison-synthesis-v1` | `resource-profile:cpu-memory-synthesis-v1` |
+| `GitHubResearchLoveBuildFinalDeliverableHandler` | `timeout-policy:github-love-final-deliverable-v1` | `retry-policy:github-love-final-deliverable-v1` | `resource-profile:sql-final-deliverable-v1` |
+| `GitHubResearchLovePreparePublicationHandler` | `timeout-policy:github-love-publication-plan-v1` | `retry-policy:github-love-publication-plan-v1` | `resource-profile:sql-publication-plan-v1` |
+| `GitHubResearchLovePublishRemoteAndCloseHandler` | `timeout-policy:github-love-publish-and-close-v1` | `retry-policy:github-love-publish-and-close-v1` | `resource-profile:github-sql-publication-v1` |
+| `GitHubResearchLoveVerifyClosedCycleHandler` | `timeout-policy:github-love-verify-closure-v1` | `retry-policy:github-love-verify-closure-v1` | `resource-profile:sql-closure-read-v1` |
+
+Le relevé compte dix références timeout distinctes, dix références retry
+distinctes et neuf profils de ressources distincts. Le profil d'analyse
+spécialiste est partagé par les deux handlers spécialistes.
+
+### Résolution réellement fournie par les cinq INI
+
+`scheduler.ini` déclare actuellement une seule politique retry globale,
+`retry-policy:initial-exponential` (base 2 secondes, multiplicateur 2,
+plafond 300 secondes), ainsi qu'une politique fairness globale. Cette
+référence retry ne correspond à aucune des dix références détenues par les
+handlers. La vérification du ticket de lancement exige une égalité exacte
+entre la référence retry du candidat et celle du handler : la politique
+globale ne peut donc pas servir de substitut implicite.
+
+La même configuration charge `max_admissions_per_cycle`, mais le paramètre
+n'est pas injecté dans `SchedulerCanonicalBoundedCycle` ni transmis à
+`SchedulerTaskAdmissionPlanner`. Le cycle durable demeure borné par
+`max_task_steps`, qui représente une autre limite.
+
+`components.ini` décrit les neuf laboratoires et les composants/services.
+Ces déclarations de laboratoire ne constituent pas des
+`SchedulerResourceProfile` : elles ne définissent pas les exigences
+`resource_ref`, `amount` et `exclusive` requises par le moteur de capacité.
+La section `[resources]` de `scheduler.ini` impose seulement le mode
+`capacity-only` et la présence d'un inventaire ; elle ne décrit aucun des
+neuf profils de handler. Aucune durée `timeout_seconds` par handler ni règle
+de `SchedulerBudgetCharge` par catégorie de tâche n'est fournie.
+
+Pour construire un `SchedulerTaskAdmissionCandidate`, il faut pourtant
+résoudre simultanément le budget de commande, le budget de tâche (incluant
+`timeout_seconds`), la charge Scheduler/spécialiste, le profil de ressources
+avec ses exigences, la fairness et la politique retry dont la référence
+correspond exactement au handler. La photographie
+`load_task_admission_inputs()` fournit seulement le budget de commande et
+l'inventaire réel ; elle ne crée ni ne résout ces autres valeurs.
+
+Le protocole `GitHubResearchLoveReadyTaskAdmissionReader` accepte désormais
+un lecteur sync ou async, mais cette compatibilité de contrat n'est pas une
+implémentation PostgreSQL concrète. `execution_components` reste donc vide.
+
+### Ordre de réalisation sans valeurs inventées
+
+1. Déclarer explicitement les dix délais de tentative, les dix politiques
+   retry associées aux références ci-dessus, les neuf ensembles d'exigences
+   de ressources et les charges de budget par catégorie de tâche dans les
+   configurations canoniques.
+2. Étendre le chargeur ConfigObj pour valider l'exhaustivité, l'absence de
+   doublons et la correspondance stricte des références avec les descripteurs
+   du catalogue. Aucune valeur par défaut ne doit masquer une référence
+   manquante.
+3. Construire les candidats depuis le snapshot PostgreSQL, le catalogue de
+   handlers et ces politiques validées ; exécuter le planner pur une seule
+   fois par fenêtre d'admission.
+4. Appliquer fairness et `max_admissions_per_cycle` dans le cycle Scheduler B,
+   distinguer `DEFERRED` de `REJECTED`, puis appeler le runner uniquement
+   pour les décisions `ADMITTED`. Le cycle doit exclure les tâches différées
+   de sa sélection courante afin d'éviter une boucle sur le même candidat.
+5. Implémenter le lecteur READY cellulaire PostgreSQL et composer les dix
+   providers réels ; seulement après cela renseigner
+   `github_research_love_service.factories.execution_components`.
+
+Aucun délai, montant de ressource ou coût de tâche n'est déduit des noms de
+handlers, de fixtures de tests, des profils de laboratoire ou de la
+configuration GitHub Copilot CLI. Le Scheduler B et l'autorité PostgreSQL
+existants restent seuls responsables des décisions et des effets durables.

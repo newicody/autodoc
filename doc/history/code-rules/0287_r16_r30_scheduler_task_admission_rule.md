@@ -59,3 +59,22 @@
     puis croissance jusqu'au plafond configuré). La limite de tentatives reste
     celle du budget durable de chaque tâche ; le fichier ne remplace pas ce
     budget.
+
+18. Les dix handlers du bootstrap Love ont chacun une référence timeout et
+    retry explicite ; neuf profils de ressources sont distincts, dont un
+    partagé par les deux spécialistes. Une référence globale ne peut pas
+    remplacer une référence de handler sans correspondance explicite qui
+    conserve exactement le `policy_ref` exigé par le ticket de lancement.
+19. Un profil de laboratoire n'est pas un `SchedulerResourceProfile`.
+    L'admission exige des exigences explicites (`resource_ref`, quantité,
+    exclusivité), un timeout par tentative et une charge de budget par
+    catégorie de tâche. Aucune de ces valeurs ne doit être inventée à partir
+    d'un nom de handler ou d'une fixture.
+20. `max_admissions_per_cycle` est distinct de `max_task_steps` et doit
+    atteindre le `SchedulerTaskAdmissionPlanner` du cycle Scheduler B.
+    Une admission `DEFERRED` ne doit pas être relancée sans changement
+    d'inventaire, de budget ou de fenêtre.
+21. La compatibilité sync/async d'un protocole de lecteur ne prouve pas
+    l'existence d'un lecteur cellulaire concret. `execution_components`
+    reste vide jusqu'à ce que le lecteur et les dix providers soient réellement
+    composés et testés.

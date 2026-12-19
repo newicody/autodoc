@@ -4850,3 +4850,29 @@ de readiness sans horloge échoue lorsque le graphe contient une tâche retry
 avec échéance ; le cycle de promotion transmet toujours son instant de décision.
 Les anciens digests de readiness restent compatibles lorsque le backoff est
 inactif.
+
+### Inventaire des politiques d'admission des dix handlers — 19 décembre 2026
+
+L'inventaire direct des dix descripteurs du bootstrap Love confirme dix
+références timeout, dix références retry et neuf profils de ressources. Les
+références retry et timeout sont spécifiques à chaque handler ; seul le
+profil d'analyse spécialiste est partagé entre deux handlers.
+
+La politique globale `retry-policy:initial-exponential` actuellement
+chargée par `scheduler.ini` ne correspond à aucune de ces dix références.
+Les neuf laboratoires de `components.ini` ne sont pas les neuf
+`SchedulerResourceProfile` : leurs exigences de capacité
+(`resource_ref`, quantité, exclusivité) ne sont pas décrites. Il manque
+également les délais par tentative et la règle de charge du budget selon la
+catégorie de tâche. La photographie PostgreSQL ne fournit que le budget de
+commande et l'inventaire.
+
+Le chargeur lit `max_admissions_per_cycle`, mais le cycle durable ne le
+transmet pas au planner. La compatibilité sync/async du protocole READY ne
+constitue pas encore le lecteur cellulaire PostgreSQL concret. La fabrique
+`execution_components` demeure volontairement vide.
+
+La suite commence par un schéma ConfigObj exhaustif des politiques et charges,
+sans valeurs par défaut implicites. L'inventaire exact des dix handlers et
+l'ordre de raccordement sont consignés dans
+[l'audit de politique d'admission](history/architecture/GITHUB_RESEARCH_LOVE_ADMISSION_REHYDRATION_AUDIT_R16_R67.md).
