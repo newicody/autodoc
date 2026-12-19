@@ -175,17 +175,18 @@ Fichier : [config/paths.ini](../../config/paths.ini). Le chargeur central expose
 |---|---|---|
 | repository_root | Base de résolution dans les runners OpenRC et GitHub. | UTILISÉ |
 | proc_mount_point | Runner OpenRC pour former le chemin de lecture de /proc/self/cgroup. | UTILISÉ |
-| config_root | Non utilisé pour choisir le chemin de configuration initial : le défaut du chargeur est ancré au dépôt ; seul l'argument explicite config_root le remplace. | SANS CONSOMMATEUR |
-| state_root | Aucun consommateur direct identifié ; les sous-chemins d'état sont consommés explicitement. | SANS CONSOMMATEUR IDENTIFIÉ |
-| logs_root | Aucun consommateur direct identifié ; log_file est utilisé. | SANS CONSOMMATEUR IDENTIFIÉ |
+| config_root | Retiré de `paths.ini` : le bootstrap doit choisir ce dossier avant de pouvoir charger `paths.ini`. Le chemin effectif est le défaut du chargeur ou son argument explicite `--config-root`. | RETIRÉ — PAS UN PARAMÈTRE DE `paths.ini` |
+| state_root | Retiré : les consommateurs déclarent leurs chemins d'état concrets dans les groupes concernés. | RETIRÉ — REDONDANT |
+| logs_root | Retiré : `log_file` désigne directement le journal utilisé par le runner OpenRC. | RETIRÉ — REDONDANT |
 | log_file | Runner OpenRC, création du répertoire parent et journalisation du processus. | UTILISÉ |
 | cell_lens_journal | Cell Lens passif du Scheduler B. | UTILISÉ |
 | cell_lens_transport_journal | Journal du transport du Cell Lens passif du Scheduler B. | UTILISÉ |
-| cell_lens_demo_root | Aucun consommateur dans le runner canonique ; valeur destinée à une démonstration. | HORS PARCOURS PRINCIPAL |
-| cell_lens_demo_journal | Aucun consommateur dans le runner canonique ; valeur destinée à une démonstration. | HORS PARCOURS PRINCIPAL |
+| cell_lens_demo_root | `tools/cell_lens_local_demo_bundle.py` écrit le bundle de démonstration dans ce dossier. | UTILISÉ PAR OUTIL DE DÉMO — HORS PARCOURS PRINCIPAL |
+| cell_lens_demo_journal | `tools/cell_lens_local_launch_profiles.py` utilise ce journal pour produire les commandes de démonstration. | UTILISÉ PAR OUTIL DE DÉMO — HORS PARCOURS PRINCIPAL |
 | cgroup_mount_point | Runner OpenRC, passé au composant LocalProcess. | UTILISÉ |
 | scheduler_cgroup_path | Runner OpenRC, vérification du cgroup délégué et construction du cgroup LocalProcess enfant. | UTILISÉ |
 | python_executable | Commandes fcron et outils opératoires enfants ; le processus principal est lancé par le wrapper OpenRC. | UTILISÉ |
+| copilot_executable | `run_autodoc_copilot_orientation.py`, `run_autodoc_copilot_refinement.py` et `run_autodoc_copilot_server_plan.py` ; les options CLI peuvent remplacer la commande. | UTILISÉ |
 
 ### 6.2 Groupes opérationnels imbriqués
 
