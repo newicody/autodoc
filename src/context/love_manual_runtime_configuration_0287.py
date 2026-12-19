@@ -430,7 +430,11 @@ def load_manual_installed_runtime_settings(
                 "installed multilingual E5 model backend must be openvino"
             )
         _validate_language_model_contract(model_settings)
-    manual_schema = _required(runtime, "manual_runtime", "schema")
+    manual_schema = str(
+        _section(runtime, "manual_runtime").get(
+            "schema", MANUAL_RUNTIME_CONFIGURATION_SCHEMA
+        )
+    ).strip()
     path_settings = _section(paths, "love_installed_runtime")
 
     postgresql = PostgreSqlRuntimeSettings(

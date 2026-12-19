@@ -79,6 +79,15 @@ def test_manual_configuration_loads_local_backends() -> None:
     assert "password" not in settings.to_public_mapping()["postgresql"]
 
 
+def test_manual_configuration_defaults_schema_for_legacy_runtime_ini() -> None:
+    configuration = _configuration()
+    configuration["love_installed_runtime"].pop("manual_runtime")
+
+    settings = load_manual_installed_runtime_settings(configuration, _paths())
+
+    assert settings.schema == MANUAL_RUNTIME_CONFIGURATION_SCHEMA
+
+
 def test_manual_configuration_rejects_non_e5_collection() -> None:
     with pytest.raises(ManualRuntimeConfigurationError, match="dimension 384"):
         load_manual_installed_runtime_settings(

@@ -4663,3 +4663,15 @@ Le chemin par défaut des laboratoires est désormais
 `config/components.ini`. Les générations de routes restent metadata-only :
 leurs chemins `runtime_route_dir` sont des identifiants de nettoyage hérités,
 mais aucune arborescence mmap n'est créée pour une nouvelle génération.
+
+
+### Compatibilité des configurations runtime Love locales — 19 décembre 2026
+
+Le bloc `[manual_runtime]` ne porte que l'identifiant de schéma déjà défini
+par le code. Il est donc facultatif dans le fichier local historique :
+l'absence de `manual_runtime.schema` sélectionne
+`MANUAL_RUNTIME_CONFIGURATION_SCHEMA`. Une valeur explicite reste contrôlée
+par le contrat de `ManualInstalledRuntimeSettings` et une valeur inconnue est
+rejetée. Cette compatibilité permet de conserver la configuration installée
+existante sans imposer une réécriture locale ni modifier ses paramètres
+PostgreSQL/Qdrant.
