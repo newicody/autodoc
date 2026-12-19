@@ -57,8 +57,6 @@ else:
 
 
 
-
-
 def _configuration_root(path: Path) -> Path:
     source = ROOT / "config"
     target = path / "config"
@@ -76,8 +74,14 @@ def _configuration_root(path: Path) -> Path:
     start = content.index("[github_actions_artifact_copilot_cycle]")
     end = content.index("\n[github_clean_research_cycle]", start)
     policy = content[start:end]
-    policy = policy.replace("allow_remote_mutation = false", "allow_remote_mutation = true")
-    policy = policy.replace("allow_issue_publication = false", "allow_issue_publication = true")
+    policy = policy.replace(
+        "allow_remote_mutation = false",
+        "allow_remote_mutation = true",
+    )
+    policy = policy.replace(
+        "allow_issue_publication = false",
+        "allow_issue_publication = true",
+    )
     components.write_text(
         content[:start] + policy + content[end:],
         encoding="utf-8",
@@ -121,7 +125,9 @@ def _run(
     )
 
 
-def test_issue_adapter_requires_digest_then_reads_back_created_comment(tmp_path: Path) -> None:
+def test_issue_adapter_requires_digest_then_reads_back_created_comment(
+    tmp_path: Path,
+) -> None:
     preview = tmp_path / "preview.json"
     state = tmp_path / "comment.txt"
     gh = tmp_path / "gh"
@@ -145,7 +151,9 @@ def test_issue_adapter_requires_digest_then_reads_back_created_comment(tmp_path:
         digest,
     )
     assert denied.returncode == 3
-    assert "--allow-remote-mutation" in json.loads(denied.stdout)["execution_error"]
+    assert "--allow-remote-mutation" in json.loads(denied.stdout)[
+        "execution_error"
+    ]
     assert not state.exists()
 
     executed = _run(
