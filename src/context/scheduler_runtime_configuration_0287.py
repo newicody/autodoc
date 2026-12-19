@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any
 
 from context.scheduler_handler_admission_policy_resolver_0287 import (
-    SchedulerHandlerAdmissionPolicyResolutionError,
     SchedulerResolvedHandlerAdmissionPolicy,
     resolve_scheduler_handler_admission_policies,
 )
@@ -173,11 +172,7 @@ def load_scheduler_runtime_settings(
                     resource_profile_settings=configured_profiles,
                 )
             )
-        except (
-            SchedulerHandlerAdmissionPolicyResolutionError,
-            TypeError,
-            ValueError,
-        ) as exc:
+        except (TypeError, ValueError) as exc:
             raise SchedulerConfigurationError(
                 f"invalid handler admission policy configuration: {exc}"
             ) from exc
