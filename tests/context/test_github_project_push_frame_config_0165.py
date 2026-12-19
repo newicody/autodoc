@@ -38,6 +38,11 @@ def _configuration():
         "scan": {"mode": "fcron", "interval_minutes": 10},
         "safety": {
             "allowed_repositories": ["newicody/projects"],
+            "read_only_scan": True,
+            "allow_workflow_dispatch": False,
+            "allow_remote_mutation": False,
+            "allow_sql_write": False,
+            "allow_qdrant_write": False,
         },
         "pipeline": {
             "context_option_names": [
@@ -46,6 +51,7 @@ def _configuration():
                 "include_repository_context",
             ],
             "copilot_preliminary_opinion": True,
+            "copilot_opinion_policy": "advisory_only",
             "history_mode": "append_only",
         },
     }
@@ -74,6 +80,7 @@ def test_0165_builds_config_from_central_mappings_without_secret_literal(tmp_pat
     assert config.scan_mode == "fcron"
     assert config.interval_minutes == 10
     assert config.copilot_preliminary_opinion is True
+    assert config.copilot_opinion_policy == "advisory_only"
     assert "include_repository_context" in config.context_option_names
 
 
@@ -178,3 +185,41 @@ def test_0165_context_options_default_to_current_ticket_only() -> None:
     options = ProjectPushContextOptions()
     assert options.to_json_dict()["include_current_ticket"] is True
     assert options.to_json_dict()["include_total_project"] is False
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    (
+        ("read_only_scan", False),
+        ("allow_workflow_dispatch", True),
+        ("allow_remote_mutation", True),
+        ("allow_sql_write", True),
+        ("allow_qdrant_write", True),
+    ),
+)
+def test_0165_rejects_non_read_only_safety_configuration(
+    tmp_path: Path,
+    key: str,
+    value: bool,
+) -> None:
+    payload = _configuration()
+    payload["safety"][key] = value
+    with pytest.raises(ValueError, match="safety_policy"):
+        load_github_artifact_scan_config(
+            payload,
+            _paths(tmp_path),
+            python_executable="/usr/bin/python",
+            config_path=Path("config/components.ini"),
+        )
+
+
+def test_0165_rejects_non_advisory_copilot_policy(tmp_path: Path) -> None:
+    payload = _configuration()
+    payload["pipeline"]["copilot_opinion_policy"] = "authoritative"
+    with pytest.raises(ValueError, match="copilot_opinion_policy"):
+        load_github_artifact_scan_config(
+            payload,
+            _paths(tmp_path),
+            python_executable="/usr/bin/python",
+            config_path=Path("config/components.ini"),
+        )
