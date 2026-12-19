@@ -2,10 +2,16 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from context.scheduler_handler_admission_policy_resolver_0287 import (
+    SchedulerHandlerAdmissionPolicyResolutionError,
+    SchedulerResolvedHandlerAdmissionPolicy,
+    resolve_scheduler_handler_admission_policies,
+)
 from contracts.scheduler import CANONICAL_SCHEDULER_REF
 from kernel.scheduler_task_admission import (
     SchedulerFairnessPolicy,
@@ -62,6 +68,9 @@ class SchedulerRuntimeSettings:
     fairness_policy: SchedulerFairnessPolicy
     resource_mode: str
     require_resource_inventory: bool
+    handler_admission_policies: Mapping[
+        str, SchedulerResolvedHandlerAdmissionPolicy
+    ] | None
     handler_admission_enabled: bool
 
 
@@ -148,11 +157,36 @@ def load_scheduler_runtime_settings(
             "handler_admission.enabled must be explicitly true or false"
         )
     handler_admission_enabled = admission_value == "true"
+    configured_handlers = handler_admission.get("handlers")
+    configured_profiles = handler_admission.get("resource_profiles")
+    if configured_handlers is None and configured_profiles is None:
+        handler_admission_policies = None
+    elif configured_handlers is None or configured_profiles is None:
+        raise SchedulerConfigurationError(
+            "handler admission requires both handlers and resource_profiles"
+        )
+    else:
+        try:
+            handler_admission_policies = (
+                resolve_scheduler_handler_admission_policies(
+                    handler_settings=configured_handlers,
+                    resource_profile_settings=configured_profiles,
+                )
+            )
+        except (
+            SchedulerHandlerAdmissionPolicyResolutionError,
+            TypeError,
+            ValueError,
+        ) as exc:
+            raise SchedulerConfigurationError(
+                f"invalid handler admission policy configuration: {exc}"
+            ) from exc
+
     if handler_admission_enabled:
         raise SchedulerConfigurationError(
-            "handler admission cannot be enabled: handler policies, resource "
-            "profiles, budget charges and the PostgreSQL READY reader are not "
-            "fully resolved and composed"
+            "handler admission cannot be enabled: policy values may now be "
+            "resolved, but the PostgreSQL READY reader and runtime composition "
+            "are not yet complete"
         )
 
     resource_mode = str(resources.get("mode", "")).strip()
@@ -172,5 +206,6 @@ def load_scheduler_runtime_settings(
         fairness_policy=fairness_policy,
         resource_mode=resource_mode,
         require_resource_inventory=True,
+        handler_admission_policies=handler_admission_policies,
         handler_admission_enabled=handler_admission_enabled,
     )
