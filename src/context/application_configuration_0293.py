@@ -113,6 +113,9 @@ def load_application_configuration(
             f"{love_runtime_path.name} must contain installed runtime sections"
         )
     normalized_runtime_values = dict(runtime_values)
+    # Older local files may retain [openvino]; the selected catalogue entry
+    # is the sole source of OpenVINO inference characteristics.
+    normalized_runtime_values.pop("openvino", None)
     embedding_values = normalized_runtime_values.get("embedding")
     if isinstance(embedding_values, Mapping):
         normalized_runtime_values["embedding"] = MappingProxyType(
