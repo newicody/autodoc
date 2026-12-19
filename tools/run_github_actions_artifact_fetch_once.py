@@ -79,7 +79,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
     application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
-    args.config_root = application_configuration.config_root
+    args.config_root = application_configuration.components_root
     settings = _load_settings(args, application_configuration)
     if args.fixture_root is not None:
         args.fixture_root = _repository_path(args.fixture_root, settings.repository_root)
@@ -136,7 +136,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 staging_dir,
                 run_id,
                 artifact_id,
-                application_configuration.config_root,
+                application_configuration.components_root,
                 cwd=settings.repository_root,
             )
             sync_status = str(sync_report.get("status", "unknown"))
@@ -356,7 +356,7 @@ def _load_settings(
     args: argparse.Namespace,
     application_configuration: object,
 ) -> FetchSettings:
-    config = getattr(application_configuration, "config", {})
+    config = getattr(application_configuration, "components", {})
     paths = getattr(application_configuration, "paths", {})
     section = config.get("github_artifact_server_fetch", {}) if isinstance(config, Mapping) else {}
     path_section = paths.get("github_artifact_server_fetch", {}) if isinstance(paths, Mapping) else {}
@@ -370,7 +370,7 @@ def _load_settings(
     loaded = load_github_artifact_server_fetch_config(
         section,
         path_section,
-        config_path=application_configuration.config_root / "config.ini",
+        config_path=application_configuration.components_root / "components.ini",
     )
     validation = validate_github_artifact_server_fetch_config(loaded)
     if not validation["allowed"]:
