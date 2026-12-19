@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Awaitable
 from dataclasses import dataclass
 
 import pytest
@@ -7,7 +9,13 @@ import pytest
 from context.github_research_love_canonical_ready_task_binding_0287 import (
     GitHubResearchLoveCanonicalReadyTaskBindingError,
     GitHubResearchLoveReadyTaskAdmission,
+    GitHubResearchLoveReadyTaskAdmissionReader,
+    _load_ready_task_admission,
 )
+from context.github_research_scheduler_command_0287 import (
+    GitHubResearchSchedulerCommand,
+)
+from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
 from kernel.scheduler_task_admission import (
     SchedulerAdmissionStatus,
     SchedulerTaskAdmissionCandidate,
@@ -107,3 +115,61 @@ def test_admission_refuse_de_planifier_implicitement_une_tache_non_admise() -> N
                 )
             ),
         )
+
+
+
+def test_admission_reader_accepte_les_lectures_sync_et_async() -> None:
+    task = _TaskView(
+        task_ref="scheduler-task:ready-reader",
+        command_ref="scheduler-command:github-research:reader",
+        state=SchedulerTaskState.READY,
+    )
+    admission = GitHubResearchLoveReadyTaskAdmission(
+        candidate=_candidate(task),
+        plan=_plan(
+            _decision(
+                task_ref=task.task_ref,
+                status=SchedulerAdmissionStatus.ADMITTED,
+                reservation=_ReservationView(task_ref=task.task_ref),
+            )
+        ),
+    )
+    snapshot = cast(SchedulerDurableGraphSnapshot, object())
+    command = cast(GitHubResearchSchedulerCommand, object())
+
+    class SyncReader:
+        def load_ready_task_admission(
+            self,
+            *,
+            snapshot: SchedulerDurableGraphSnapshot,
+            task_ref: str,
+            command: GitHubResearchSchedulerCommand,
+        ) -> GitHubResearchLoveReadyTaskAdmission:
+            assert task_ref == task.task_ref
+            return admission
+
+    class AsyncReader:
+        def load_ready_task_admission(
+            self,
+            *,
+            snapshot: SchedulerDurableGraphSnapshot,
+            task_ref: str,
+            command: GitHubResearchSchedulerCommand,
+        ) -> Awaitable[GitHubResearchLoveReadyTaskAdmission]:
+            async def load() -> GitHubResearchLoveReadyTaskAdmission:
+                assert task_ref == task.task_ref
+                return admission
+
+            return load()
+
+    for reader in (SyncReader(), AsyncReader()):
+        assert isinstance(reader, GitHubResearchLoveReadyTaskAdmissionReader)
+        loaded = asyncio.run(
+            _load_ready_task_admission(
+                reader,
+                snapshot=snapshot,
+                task_ref=task.task_ref,
+                command=command,
+            )
+        )
+        assert loaded is admission
