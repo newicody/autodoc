@@ -28,7 +28,7 @@ def test_composer_uses_canonical_runtime_and_owned_leaf_resources() -> None:
         "runtime-close:qdrant-client",
         "settings.qdrant_point_write_allowed",
         "settings.qdrant_search_allowed",
-        "config/config.ini",
+        "config/components.ini",
     ):
         assert required in text
 
