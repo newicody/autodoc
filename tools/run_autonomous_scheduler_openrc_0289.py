@@ -239,7 +239,7 @@ async def _run(
 def main() -> int:
     args = parse_args()
     try:
-        # All four global ConfigObj files are loaded once at the Python entry point.
+        # All five global ConfigObj files are loaded once at the Python entry point.
         application_configuration = load_application_configuration()
         settings = application_configuration.manual_runtime_settings
         repository_root = _repository_root(application_configuration.paths)
