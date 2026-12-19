@@ -1,4 +1,4 @@
-"""Chargement central des cinq configurations applicatives par main()."""
+"""Chargement central des quatre configurations applicatives par main()."""
 from __future__ import annotations
 
 import hashlib
@@ -37,10 +37,9 @@ class ApplicationConfiguration:
     scheduler: SchedulerRuntimeSettings
     language_models: Mapping[str, Any]
     paths: Mapping[str, Any]
-    config: Mapping[str, Any]
     config_root: Path
     components_digest: str
-    config_digest: str
+    configuration_digest: str
     manual_runtime_settings: ManualInstalledRuntimeSettings
     runtime_factory_settings: InstalledRuntimeFactorySettings
 
@@ -78,7 +77,7 @@ def _required_section(config: Any, name: str, path: Path) -> Mapping[str, Any]:
 def load_application_configuration(
     config_root: str | Path = _DEFAULT_CONFIG_ROOT,
 ) -> ApplicationConfiguration:
-    """Charge les cinq INI globaux ; à appeler uniquement depuis main()."""
+    """Charge les quatre INI globaux ; à appeler uniquement depuis main()."""
     root = Path(config_root).expanduser()
     if not root.is_absolute():
         root = _REPOSITORY_ROOT / root
@@ -87,26 +86,25 @@ def load_application_configuration(
     scheduler_path = root / "scheduler.ini"
     models_path = root / "language_models.ini"
     paths_path = root / "paths.ini"
-    config_path = root / "config.ini"
-
     components_raw = components_path.read_bytes()
-    config_raw = config_path.read_bytes()
+    scheduler_raw = scheduler_path.read_bytes()
+    models_raw = models_path.read_bytes()
+    paths_raw = paths_path.read_bytes()
     components_config = _load_configobj(components_path)
-    _required_section(components_config, "laboratories", components_path)
+    if not components_config:
+        raise ApplicationConfigurationError(
+            f"{components_path.name} must contain component configuration sections"
+        )
+    components_mapping = MappingProxyType(dict(components_config))
+    _required_section(components_mapping, "laboratories", components_path)
     scheduler = load_scheduler_runtime_settings(scheduler_path)
     models_config = _load_configobj(models_path)
     language_models = _required_section(models_config, "models", models_path)
     paths_config = _load_configobj(paths_path)
     paths = _required_section(paths_config, "paths", paths_path)
-    central_config = _load_configobj(config_path)
-    if not central_config:
-        raise ApplicationConfigurationError(
-            f"{config_path.name} must contain application configuration sections"
-        )
 
-    config_mapping = MappingProxyType(dict(central_config))
     configured_model_ref = str(
-        central_config.get("love_installed_runtime", {})
+        components_mapping.get("love_installed_runtime", {})
         .get("embedding", {})
         .get("model_ref", "")
     ).strip()
@@ -125,27 +123,36 @@ def load_application_configuration(
             "in language_models.ini [models]"
         )
     manual_runtime_settings = load_manual_installed_runtime_settings(
-        config_mapping,
+        components_mapping,
         paths,
         language_model=selected_language_model,
-        config_path=config_path,
+        config_path=components_path,
     )
     runtime_factory_settings = load_installed_runtime_factory_settings(
-        config_mapping,
+        components_mapping,
         manual_runtime_settings=manual_runtime_settings,
         config_path=config_path,
-        service_configuration=config_mapping,
+        service_configuration=components_mapping,
     )
 
     return ApplicationConfiguration(
-        components=MappingProxyType(dict(components_config)),
+        components=components_mapping,
         scheduler=scheduler,
         language_models=language_models,
         paths=paths,
-        config=config_mapping,
         config_root=root.resolve(),
         manual_runtime_settings=manual_runtime_settings,
         runtime_factory_settings=runtime_factory_settings,
         components_digest=hashlib.sha256(components_raw).hexdigest(),
-        config_digest=hashlib.sha256(config_raw).hexdigest(),
+        configuration_digest=hashlib.sha256(
+            b"".join(
+                path.name.encode("utf-8") + b"\0" + raw
+                for path, raw in (
+                    (components_path, components_raw),
+                    (scheduler_path, scheduler_raw),
+                    (models_path, models_raw),
+                    (paths_path, paths_raw),
+                )
+            )
+        ).hexdigest(),
     )
