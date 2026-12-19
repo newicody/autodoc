@@ -200,6 +200,76 @@ def test_retryable_failure_moves_to_retry_wait_before_budget_exhaustion() -> Non
     assert outcome.attempt.state is SchedulerTaskAttemptState.FAILED
 
 
+def test_retry_deadline_is_durable_and_cleared_on_promotion() -> None:
+    start = _ready(_planned(max_attempts=2)).start_attempt(
+        handler_ref="handler:love-first-analysis",
+        contract_version=1,
+        started_at="2026-07-19T10:03:00Z",
+        deadline_at="2026-07-19T10:13:00Z",
+        actor_ref=ACTOR_REF,
+        cause_ref="scheduler-cause:task-selected",
+    )
+    failure = SchedulerTaskFailure.create(
+        task_ref=start.task.task_ref,
+        attempt_ref=start.attempt.attempt_ref,
+        error_type="TemporaryBackendError",
+        message="backend temporairement indisponible",
+        retryable=True,
+        failed_at="2026-07-19T10:04:00Z",
+    )
+
+    outcome = start.task.fail_attempt(
+        attempt=start.attempt,
+        failure=failure,
+        occurred_at="2026-07-19T10:04:00Z",
+        actor_ref=ACTOR_REF,
+        cause_ref="scheduler-cause:retry-policy-approved",
+        retry_not_before="2026-07-19T10:04:15Z",
+    )
+
+    assert outcome.task.state is SchedulerTaskState.RETRY_WAIT
+    assert outcome.task.retry_not_before == "2026-07-19T10:04:15Z"
+    assert outcome.task.retry_backoff_active(now="2026-07-19T10:04:14Z") is True
+    assert outcome.task.retry_backoff_active(now="2026-07-19T10:04:15Z") is False
+
+    ready = outcome.task.mark_ready(
+        dependency_states={},
+        occurred_at="2026-07-19T10:04:15Z",
+        actor_ref=ACTOR_REF,
+        cause_ref="scheduler-cause:retry-window-expired",
+    ).task
+    assert ready.state is SchedulerTaskState.READY
+    assert ready.retry_not_before == ""
+
+
+def test_retry_deadline_cannot_precede_failure_time() -> None:
+    start = _ready(_planned(max_attempts=2)).start_attempt(
+        handler_ref="handler:love-first-analysis",
+        contract_version=1,
+        started_at="2026-07-19T10:03:00Z",
+        deadline_at="2026-07-19T10:13:00Z",
+        actor_ref=ACTOR_REF,
+        cause_ref="scheduler-cause:task-selected",
+    )
+    failure = SchedulerTaskFailure.create(
+        task_ref=start.task.task_ref,
+        attempt_ref=start.attempt.attempt_ref,
+        error_type="TemporaryBackendError",
+        message="backend temporairement indisponible",
+        retryable=True,
+        failed_at="2026-07-19T10:04:00Z",
+    )
+    with pytest.raises(SchedulerTaskModelError, match="précéder l'échec"):
+        start.task.fail_attempt(
+            attempt=start.attempt,
+            failure=failure,
+            occurred_at="2026-07-19T10:04:00Z",
+            actor_ref=ACTOR_REF,
+            cause_ref="scheduler-cause:retry-policy-approved",
+            retry_not_before="2026-07-19T10:03:59Z",
+        )
+
+
 def test_failure_becomes_terminal_when_attempt_budget_is_exhausted() -> None:
     start = _ready(_planned(max_attempts=1)).start_attempt(
         handler_ref="handler:love-first-analysis",
