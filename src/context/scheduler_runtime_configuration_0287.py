@@ -184,9 +184,9 @@ def load_scheduler_runtime_settings(
 
     if handler_admission_enabled:
         raise SchedulerConfigurationError(
-            "handler admission cannot be enabled: policy values may now be "
-            "resolved, but the PostgreSQL READY reader and runtime composition "
-            "are not yet complete"
+            "handler admission cannot be enabled: handler policies may be "
+            "resolved, but the PostgreSQL READY reader and runtime providers "
+            "are not fully resolved and composed"
         )
 
     resource_mode = str(resources.get("mode", "")).strip()
