@@ -4301,3 +4301,13 @@ le bloc d'import du publisher reste nécessairement placé après l'ajout dynami
 `src/` à `sys.path`. L'exception `I001` est donc explicitement limitée à ce bloc,
 sans désactiver les autres contrôles Ruff. Cette annotation doit être confirmée
 par la relance locale.
+
+### Régression résiduelle détectée dans le publisher Copilot — 19 décembre 2026
+
+La reprise ciblée des consommateurs après migration a retrouvé un accès oublié à
+`ApplicationConfiguration.config` dans
+`tools/publish_readable_copilot_advisory_v2_0287.py`. Le publisher utilisait
+encore ce champ historique pour lire les autorisations ProjectV2 et le cycle de
+publication. Il lit maintenant `.components`, et son diagnostic cite
+`components.ini`. Une règle statique interdit le retour à l'ancien attribut.
+La validation locale Ruff/pytest de ce correctif reste à effectuer après pull.
