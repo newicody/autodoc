@@ -16,6 +16,7 @@ from context.love_manual_runtime_configuration_0287 import (
     ManualInstalledRuntimeSettings,
     load_manual_installed_runtime_settings,
 )
+from contracts.scheduler import CANONICAL_SCHEDULER_REF
 from context.scheduler_runtime_configuration_0287 import (
     SchedulerRuntimeSettings,
     load_scheduler_runtime_settings,
@@ -134,6 +135,15 @@ def load_application_configuration(
         config_path=components_path,
         service_configuration=components_mapping,
     )
+    if runtime_factory_settings.scheduler_ref != scheduler.scheduler_ref:
+        raise ApplicationConfigurationError(
+            "components.ini love_installed_runtime.scheduler.scheduler_ref "
+            "must match scheduler.ini [scheduler] ref"
+        )
+    if scheduler.scheduler_ref != CANONICAL_SCHEDULER_REF:
+        raise ApplicationConfigurationError(
+            f"the active Scheduler B identity is {CANONICAL_SCHEDULER_REF!r}"
+        )
 
     return ApplicationConfiguration(
         components=components_mapping,
