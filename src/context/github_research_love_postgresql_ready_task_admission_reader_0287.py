@@ -30,7 +30,6 @@ from context.scheduler_task_launch_sql_authority_0287 import (
     SchedulerTaskAdmissionSqlSnapshot,
 )
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
-from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_task_admission import (
     SchedulerAdmissionStatus,
     SchedulerCommandExecutionBudget,
@@ -45,6 +44,21 @@ from kernel.scheduler_task_model import SchedulerTaskState
 
 class SchedulerPostgreSqlReadyTaskAdmissionReaderError(RuntimeError):
     """La réhydratation SQL/cellulaire de l'admission READY a échoué."""
+
+
+
+class SchedulerHandlerBindingResolver(Protocol):
+    """Vue lecture seule du catalogue de handlers déjà composé."""
+
+    def snapshot(self) -> tuple[object, ...]: ...
+
+    def resolve_for(
+        self,
+        command: object,
+        *,
+        capability_ref: str,
+        contract_version: int,
+    ) -> object: ...
 
 
 class SchedulerAdmissionInputsClient(Protocol):
@@ -65,7 +79,7 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
         self,
         *,
         postgresql_client: SchedulerAdmissionInputsClient,
-        catalog: SchedulerHandlerCatalog,
+        catalog: SchedulerHandlerBindingResolver,
         handler_admission_policies: Mapping[
             str, SchedulerResolvedHandlerAdmissionPolicy
         ],
@@ -80,8 +94,10 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
             raise TypeError(
                 "postgresql_client doit exposer load_task_admission_inputs"
             )
-        if not isinstance(catalog, SchedulerHandlerCatalog):
-            raise TypeError("catalog doit être SchedulerHandlerCatalog")
+        if not callable(getattr(catalog, "snapshot", None)) or not callable(
+            getattr(catalog, "resolve_for", None)
+        ):
+            raise TypeError("catalog doit exposer snapshot et resolve_for")
         if not isinstance(fairness_policy, SchedulerFairnessPolicy):
             raise TypeError("fairness_policy doit être SchedulerFairnessPolicy")
         _require_typed_ref("scheduler_ref", scheduler_ref, "scheduler:")
@@ -137,13 +153,14 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
 
         if not isinstance(snapshot, SchedulerDurableGraphSnapshot):
             raise TypeError("snapshot doit être SchedulerDurableGraphSnapshot")
-        if not isinstance(command, GitHubResearchSchedulerCommand):
-            raise TypeError("command doit être GitHubResearchSchedulerCommand")
+        command_ref = getattr(command, "command_ref", None)
+        if not isinstance(command_ref, str) or not command_ref.strip():
+            raise TypeError("command doit exposer un command_ref typé")
         if snapshot.scheduler_ref != self._scheduler_ref:
             raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
                 "le snapshot appartient à un autre Scheduler"
             )
-        if command.command_ref != snapshot.command_ref:
+        if command_ref != snapshot.command_ref:
             raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
                 "la commande ne correspond pas au snapshot durable"
             )
@@ -157,7 +174,7 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
             raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
                 "seule une tâche READY peut être admise"
             )
-        if task.command_ref != command.command_ref:
+        if task.command_ref != command_ref:
             raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
                 "la tâche et la commande ne sont pas corrélées"
             )
@@ -188,7 +205,7 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
             )
 
         sql_snapshot = await self._postgresql_client.load_task_admission_inputs(
-            command_ref=command.command_ref,
+            command_ref=command_ref,
             scheduler_ref=self._scheduler_ref,
         )
         if not isinstance(sql_snapshot, SchedulerTaskAdmissionSqlSnapshot):
@@ -196,7 +213,7 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
                 "PostgreSQL doit retourner SchedulerTaskAdmissionSqlSnapshot"
             )
         if (
-            sql_snapshot.command_ref != command.command_ref
+            sql_snapshot.command_ref != command_ref
             or sql_snapshot.scheduler_ref != self._scheduler_ref
         ):
             raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
