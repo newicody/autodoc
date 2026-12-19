@@ -421,6 +421,26 @@ def test_cli_values_override_central_configuration() -> None:
     assert settings.token_env == "TOKEN_ENV"
 
 
+def test_non_positive_project_number_override_is_rejected() -> None:
+    tool = _load_tool(
+        "run_love_actions_closed_loop_invalid_project_number",
+        "run_love_actions_closed_loop_0287.py",
+    )
+    args = SimpleNamespace(
+        project_owner=None,
+        project_number=0,
+        project_field_name=None,
+        project_status_value=None,
+        runtime_factory="",
+        token_env="",
+    )
+    with pytest.raises(
+        tool.LoveActionsClosedLoopPreviewError,
+        match="ProjectV2 number must be a positive integer",
+    ):
+        tool._resolve_local_settings(args, _application_configuration())
+
+
 def test_missing_runtime_factory_has_operator_facing_error() -> None:
     tool = _load_tool(
         "run_love_actions_closed_loop_missing_runtime",
