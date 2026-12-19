@@ -55,6 +55,8 @@ class FetchSettings:
     sync_tool: Path
     max_runs: int
     max_artifacts: int
+    max_attachment_bytes: int
+    skip_already_processed: bool
 
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
@@ -119,14 +121,22 @@ def main(argv: Sequence[str] | None = None) -> int:
                 continue
 
             key = _artifact_key(settings.repository, run_id, artifact_id)
-            if not args.force and key in state["synced_artifact_keys"]:
+            if (
+                settings.skip_already_processed
+                and not args.force
+                and key in state["synced_artifact_keys"]
+            ):
                 skipped.append({"run_id": run_id, "artifact_id": artifact_id, "artifact_name": artifact_name, "reason": "already_synced"})
                 continue
 
             staging_dir = settings.staging_root / settings.repository.replace("/", "__") / run_id / artifact_id
             archive_bytes = client.download_artifact(settings.repository, artifact)
             try:
-                _extract_zip_safe(archive_bytes, staging_dir)
+                _extract_zip_safe(
+                    archive_bytes,
+                    staging_dir,
+                    max_attachment_bytes=settings.max_attachment_bytes,
+                )
             except BadZipFile as exc:
                 errors.append({"run_id": run_id, "artifact_id": artifact_id, "artifact_name": artifact_name, "error": f"bad_zip: {exc}"})
                 continue
@@ -141,7 +151,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             sync_status = str(sync_report.get("status", "unknown"))
             if sync_status == "ok":
-                state["synced_artifact_keys"].append(key)
+                if key not in state["synced_artifact_keys"]:
+                    state["synced_artifact_keys"].append(key)
                 state["artifacts"][key] = {
                     "repository": settings.repository,
                     "run_id": run_id,
@@ -402,6 +413,8 @@ def _load_settings(
         sync_tool=sync_tool,
         max_runs=args.max_runs,
         max_artifacts=args.max_artifacts,
+        max_attachment_bytes=loaded.max_attachment_bytes,
+        skip_already_processed=loaded.skip_already_processed,
     )
 
 
@@ -460,11 +473,33 @@ def _run_server_dataset_sync(
     return payload if isinstance(payload, Mapping) else {}
 
 
-def _extract_zip_safe(archive_bytes: bytes, target_dir: Path) -> None:
-    target_dir.mkdir(parents=True, exist_ok=True)
+def _extract_zip_safe(
+    archive_bytes: bytes,
+    target_dir: Path,
+    *,
+    max_attachment_bytes: int,
+) -> None:
     target_root = target_dir.resolve()
     with ZipFile(BytesIO(archive_bytes)) as archive:
-        for member in archive.infolist():
+        members = tuple(archive.infolist())
+        oversized = tuple(
+            member
+            for member in members
+            if not member.is_dir()
+            and _is_attachment_archive_member(member.filename)
+            and member.file_size > max_attachment_bytes
+        )
+        if oversized:
+            details = ", ".join(
+                f"{member.filename} ({member.file_size} bytes)"
+                for member in oversized
+            )
+            raise ValueError(
+                "artifact attachments exceed configured max_attachment_bytes="
+                f"{max_attachment_bytes}: {details}"
+            )
+        target_dir.mkdir(parents=True, exist_ok=True)
+        for member in members:
             if member.is_dir():
                 continue
             destination = (target_dir / member.filename).resolve()
@@ -472,6 +507,11 @@ def _extract_zip_safe(archive_bytes: bytes, target_dir: Path) -> None:
                 raise ValueError(f"unsafe artifact member path: {member.filename}")
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(archive.read(member))
+
+
+def _is_attachment_archive_member(filename: str) -> bool:
+    parts = Path(filename).parts
+    return len(parts) >= 2 and parts[0] == "attachments"
 
 
 def _read_state(path: Path) -> dict[str, Any]:
