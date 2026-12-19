@@ -492,7 +492,7 @@ class Scheduler(SchedulerContract):
         event_destination = event.dest if event is not None else ""
         correlation = event.correlation_id or event.id if event is not None else ""
         state = CellState(
-            cell_id="cell:scheduler:main",
+            cell_id=f"cell:{CANONICAL_SCHEDULER_REF}",
             component_id=source,
             activity_type="scheduler",
             observed_at=observed_at,
