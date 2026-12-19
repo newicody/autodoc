@@ -9,6 +9,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from context.github_research_love_scheduler_bootstrap_0287 import (
+    GitHubResearchLovePrepareFirstVisitHandler,
+)
 from context.github_research_love_grouped_publication_closure_0287 import (
     GitHubResearchLovePreparePublicationHandler,
     GitHubResearchLovePublishRemoteAndCloseHandler,
@@ -23,9 +26,6 @@ from context.github_research_love_grouped_specialist_pipeline_0287 import (
     GitHubResearchLoveExecuteFirstSpecialistHandler,
     GitHubResearchLoveExecuteSecondSpecialistHandler,
     GitHubResearchLovePersistProjectPairHandler,
-)
-from context.github_research_love_scheduler_bootstrap_0287 import (
-    GitHubResearchLovePrepareFirstVisitHandler,
 )
 from kernel.scheduler_handler_contract import HandlerDescriptor
 
@@ -58,8 +58,9 @@ class SchedulerHandlerAdmissionPolicyRefs:
     resource_profile_ref: str
 
 
-def load_scheduler_handler_admission_manifest(
-) -> tuple[SchedulerHandlerAdmissionPolicyRefs, ...]:
+def load_scheduler_handler_admission_manifest() -> tuple[
+    SchedulerHandlerAdmissionPolicyRefs, ...
+]:
     """Lit les dix descripteurs concrets et vérifie leur couverture structurelle."""
     entries: list[SchedulerHandlerAdmissionPolicyRefs] = []
     for handler_type in HANDLER_TYPES:
