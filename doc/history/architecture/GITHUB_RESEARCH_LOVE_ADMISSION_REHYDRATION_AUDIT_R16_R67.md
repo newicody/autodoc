@@ -162,3 +162,21 @@ Aucun Scheduler, EventBus, Dispatcher, registre, store ou connexion PostgreSQL
 supplémentaire ne doit être introduit. Le Scheduler B garde l'autorité ; le
 client PostgreSQL cellulaire et ses transactions restent l'unique autorité
 durable.
+
+
+## Correction r16-r68 — backoff retry désormais durable
+
+Le constat historique ci-dessus selon lequel `SchedulerTask` ne portait pas
+`retry_not_before` est supersédé par
+[SCHEDULER_DURABLE_RETRY_BACKOFF_R16_R68.md](SCHEDULER_DURABLE_RETRY_BACKOFF_R16_R68.md).
+
+L'échéance est maintenant calculée à partir de la politique retry attestée par
+le ticket de lancement, persistée dans `scheduler_tasks`, transportée par le
+client cellulaire, relue par le snapshot et prise en compte dans
+`SchedulerTaskGraph.promote_ready(occurred_at=...)`. Les tâches en attente
+ne sont promues qu'à l'échéance ou après ; une tâche promue perd son échéance.
+
+Ce correctif ne résout pas le reste de l'admission : le planner pur n'est pas
+encore raccordé au cycle durable B, les limites d'admission et fairness ne
+sont pas appliquées, et les politiques timeout/profils ressources des handlers
+ne sont pas encore toutes résolues. `execution_components` reste vide.
