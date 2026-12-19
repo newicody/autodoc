@@ -4808,7 +4808,7 @@ persistée de retry, puis raccorder l'admission au cycle Scheduler B lui-même :
 `max_admissions_per_cycle`, et ne transmettre au runner qu'une décision
 admise. La transaction PostgreSQL existante reste l'arbitre atomique du
 lancement. Le détail des tables, contrats et étapes est consigné dans
-[ l'audit d'admission READY r16-r67 ](history/architecture/GITHUB_RESEARCH_LOVE_ADMISSION_REHYDRATION_AUDIT_R16_R67.md).
+[audit d'admission READY r16-r67](history/architecture/GITHUB_RESEARCH_LOVE_ADMISSION_REHYDRATION_AUDIT_R16_R67.md).
 
 La fabrique `github_research_love_service.factories.execution_components`
 reste vide volontairement jusqu'à ce que les providers réels des dix handlers
