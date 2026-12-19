@@ -61,6 +61,8 @@ def test_rank_cli_text_output_orders_passages() -> None:
     code = run(
         (
             "je me suis fait baiser",
+            "--model-dir",
+            "/fake/openvino_model.xml",
             "--passage",
             "problème moteur diesel",
             "--passage",
@@ -92,6 +94,8 @@ def test_rank_cli_json_output_and_limit() -> None:
     code = run(
         (
             "query: arnaque",
+            "--model-dir",
+            "/fake/openvino_model.xml",
             "--passage",
             "moteur diesel",
             "--passage",
@@ -121,6 +125,8 @@ def test_rank_cli_reads_passages_file(tmp_path: Path) -> None:
     code = run(
         (
             "arnaque",
+            "--model-dir",
+            "/fake/openvino_model.xml",
             "--passages-file",
             str(passages_file),
         ),
