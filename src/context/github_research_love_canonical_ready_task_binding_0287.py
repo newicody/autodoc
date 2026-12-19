@@ -12,7 +12,7 @@ processus, stockage JSON ou file JSONL n'est créé ici.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from inspect import isawaitable
 from types import MappingProxyType
@@ -235,7 +235,25 @@ class GitHubResearchLoveReadyTaskAdmissionReader(Protocol):
         snapshot: SchedulerDurableGraphSnapshot,
         task_ref: str,
         command: GitHubResearchSchedulerCommand,
-    ) -> GitHubResearchLoveReadyTaskAdmission: ...
+    ) -> GitHubResearchLoveReadyTaskAdmission | Awaitable[
+        GitHubResearchLoveReadyTaskAdmission
+    ]: ...
+
+
+async def _load_ready_task_admission(
+    reader: GitHubResearchLoveReadyTaskAdmissionReader,
+    *,
+    snapshot: SchedulerDurableGraphSnapshot,
+    task_ref: str,
+    command: GitHubResearchSchedulerCommand,
+) -> GitHubResearchLoveReadyTaskAdmission:
+    """Accepte un lecteur mémoire synchrone ou un lecteur SQL cellulaire async."""
+    result = reader.load_ready_task_admission(
+        snapshot=snapshot,
+        task_ref=task_ref,
+        command=command,
+    )
+    return await result if isawaitable(result) else result
 
 
 @dataclass(frozen=True, slots=True)
@@ -354,7 +372,8 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
             raise GitHubResearchLoveCanonicalReadyTaskBindingError(
                 "la commande typée de la tâche est absente de PostgreSQL"
             )
-        admission = self.admission_reader.load_ready_task_admission(
+        admission = await _load_ready_task_admission(
+            self.admission_reader,
             snapshot=snapshot,
             task_ref=task_ref,
             command=command,
