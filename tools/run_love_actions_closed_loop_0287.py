@@ -761,7 +761,7 @@ def _mapping(value: object, name: str) -> Mapping[str, Any]:
 
 def _positive_int(value: object, name: str) -> int:
     try:
-        parsed = int(value)
+        parsed = int(str(value).strip())
     except (TypeError, ValueError) as exc:
         raise LoveActionsClosedLoopPreviewError(
             f"{name} must be a positive integer"
