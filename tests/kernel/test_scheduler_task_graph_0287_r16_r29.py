@@ -206,6 +206,8 @@ def test_retry_wait_promotion_respects_durable_deadline() -> None:
         retry_not_before="2026-07-19T12:05:00Z",
     )
     current = graph(waiting)
+    with pytest.raises(SchedulerTaskGraphError, match="occurred_at"):
+        current.readiness_plan()
 
     before_deadline = current.promote_ready(
         occurred_at="2026-07-19T12:04:59Z",
