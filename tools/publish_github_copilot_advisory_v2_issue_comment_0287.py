@@ -79,13 +79,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not args.execute:
         _emit(report, args.format)
         return 0
-    if not _config_bool(policy.get("allow_remote_mutation", False)) or not args.allow_remote_mutation:
+    if (
+        not _config_bool(policy.get("allow_remote_mutation", False))
+        or not args.allow_remote_mutation
+    ):
         report["execution_error"] = (
             "components.ini authorization and --allow-remote-mutation are required"
         )
         _emit(report, args.format)
         return 3
-    if not _config_bool(policy.get("allow_issue_publication", False)) or not args.allow_issue_publication:
+    if (
+        not _config_bool(policy.get("allow_issue_publication", False))
+        or not args.allow_issue_publication
+    ):
         report["execution_error"] = (
             "components.ini authorization and --allow-issue-publication are required"
         )
