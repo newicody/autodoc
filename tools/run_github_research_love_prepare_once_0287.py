@@ -55,7 +55,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--runtime-factory",
         default="",
-        help="Optional override; the default is loaded from config/config.ini.",
+        help="Optional override; the default is loaded from config/components.ini.",
     )
     parser.add_argument("--policy-decision-id", required=True)
     parser.add_argument("--run-id", required=True)
@@ -114,7 +114,7 @@ def prepare_once_report(
         if args.config_root
         else load_application_configuration()
     )
-    configuration = application_configuration.config
+    configuration = application_configuration.components
     paths = application_configuration.paths
     policy_decision_id = _policy_decision_id(args.policy_decision_id)
     prepared_output = _absolute_output(args.prepared_output)
@@ -187,11 +187,11 @@ def prepare_once_report(
 
     if not runtime_settings.qdrant_point_write_allowed:
         raise GitHubResearchLovePrepareOnceError(
-            "Qdrant point writes are disabled in config/config.ini"
+            "Qdrant point writes are disabled in config/components.ini"
         )
     if not runtime_settings.qdrant_search_allowed:
         raise GitHubResearchLovePrepareOnceError(
-            "Qdrant search is disabled in config/config.ini"
+            "Qdrant search is disabled in config/components.ini"
         )
 
     closed_loop = configuration["love_actions_closed_loop"]
@@ -203,7 +203,7 @@ def prepare_once_report(
     runtime_factory_ref = str(args.runtime_factory or project_runtime.get("factory", "")).strip()
     if not runtime_factory_ref:
         raise GitHubResearchLovePrepareOnceError(
-            "Love runtime factory is missing from config/config.ini"
+            "Love runtime factory is missing from config/components.ini"
         )
     project_owner = str(args.project_owner or query_project.get("owner", "")).strip()
     project_number = int(args.project_number or query_project.get("number", 0))
