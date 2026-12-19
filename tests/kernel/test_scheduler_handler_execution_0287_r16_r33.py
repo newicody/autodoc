@@ -27,6 +27,7 @@ from kernel.scheduler_handler_instance_lifecycle import (
     ExplicitSchedulerHandlerFactory,
     SchedulerHandlerInstanceLifecycleService,
 )
+from kernel.scheduler_task_admission import SchedulerRetryPolicy
 from kernel.scheduler_task_launch_preparation import SchedulerHandlerLaunchTicket
 from kernel.scheduler_task_model import (
     SchedulerExecutionBoundary,
@@ -223,6 +224,12 @@ def _lease(mode: str = "success", handler_type=_Handler):
         cause_ref="scheduler-cause:start",
         effective_priority=70,
     )
+    retry_policy = SchedulerRetryPolicy(
+        policy_ref=handler_type.EXECUTION_POLICY.retry_policy_ref,
+        base_delay_seconds=15,
+        multiplier=2,
+        max_delay_seconds=120,
+    )
     ticket = object.__new__(SchedulerHandlerLaunchTicket)
     values = {
         "schema": "missipy.scheduler.handler_launch_ticket.v1",
@@ -238,6 +245,7 @@ def _lease(mode: str = "success", handler_type=_Handler):
             reservation_ref="scheduler-reservation:test-execution"
         ),
         "budget_mutation": SimpleNamespace(),
+        "retry_policy": retry_policy,
         "launch_commit": SimpleNamespace(
             transaction_ref="scheduler-launch-transaction:test-execution",
             committed_at="2026-07-19T10:01:00Z",
@@ -331,6 +339,7 @@ def test_retryable_failure_returns_retry_wait_and_always_closes() -> None:
     assert outcome.task_state is SchedulerTaskState.RETRY_WAIT
     assert outcome.failure_outcome is not None
     assert outcome.failure_outcome.failure.error_type == "OSError"
+    assert outcome.failure_outcome.task.retry_not_before == "2026-07-19T10:01:19Z"
     assert closer.calls == 1
     assert [notice.phase for notice in sink.notices][-2:] == [
         HandlerLifecyclePhase.FAILED,
