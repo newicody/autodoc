@@ -391,3 +391,19 @@ composition documentés plus haut : politique retry/fairness/admission de
 scheduler.ini encore partiellement non appliquée au Scheduler B, catalogue
 language_models.ini non entièrement consommé par le runtime manuel, et
 `github_research_love_service.factories.execution_components` toujours vide.
+
+
+## Revalidation du 19 décembre 2026 — commit e3ed70b
+
+La branche a été revérifiée à `e3ed70b68beead47af689254162b140f0a63dc4a`. La matrice historique reste une baseline : elle ne doit pas être présentée comme un relevé ligne à ligne déjà actualisé à ce commit.
+
+Constats confirmés dans les sources courantes :
+
+- `src/context/application_configuration_0293.py` charge toujours **cinq** fichiers : `components.ini`, `scheduler.ini`, `language_models.ini`, `paths.ini` et `config.ini`. Le cinquième n'est pas implicite : il fournit les groupes Love, PostgreSQL/Qdrant/OpenVINO, GitHub, les permissions et les fabriques. Le retirer sans déplacer et recâbler ces groupes casserait plusieurs parcours. La frontière effective du dépôt est donc actuellement de cinq fichiers, pas quatre.
+- `language_models.ini` est bien chargé dans `ApplicationConfiguration.language_models`, mais le chargeur manuel `load_manual_installed_runtime_settings()` reçoit `config.ini` et `paths.ini`, pas le catalogue `language_models.ini`. Les valeurs E5 (dimension, device, pooling, normalisation et préfixes) restent donc définies ou contraintes dans d'autres endroits. Le chargement du catalogue ne prouve pas son application.
+- `src/inference/e5_profile.py` exige maintenant un `model_dir` explicite et ne lit plus lui-même de variable d'environnement. En revanche, dimension 384, pooling mean, normalisation et préfixes sont encore fixés dans le profil ou son contrat ; la source unique `language_models.ini` n'est pas encore démontrée.
+- `config/scheduler.ini` est chargé et validé, mais les politiques retry/fairness, `max_task_steps`, `max_admissions_per_cycle` et les options de ressources ne sont pas toutes injectées dans le cycle Scheduler B canonique. Ne pas classer « parseable » comme « opérationnel ».
+- `config/paths.ini` centralise les chemins listés, mais son mapping est exposé sans validation exhaustive de toutes les clés et tous les consommateurs. Les chemins de démo et certaines clés de racine restent à justifier ou retirer.
+- `config.ini [github_research_love_service][factories].execution_components` est vide dans la version examinée. La composition Love correspondante ne doit donc pas être qualifiée de complète.
+
+La prochaine passe de raccordement doit modifier les consommateurs existants et ajouter des tests de comportement qui prouvent qu'une modification de valeur INI change effectivement le composant construit. Aucun nouveau Scheduler, bus, registre ou gestionnaire de modèles ne doit être introduit.
