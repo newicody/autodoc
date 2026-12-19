@@ -341,3 +341,58 @@ des valeurs de production. Aucune valeur n'est donc ajoutée à
 Même avec des politiques correctement résolues, le chargeur refuse encore
 l'activation : le lecteur READY PostgreSQL et la composition des providers
 restent incomplets. La fabrique `execution_components` reste vide.
+
+## Lecteur READY cellulaire PostgreSQL — 20 décembre 2026
+
+Le module
+`context.github_research_love_postgresql_ready_task_admission_reader_0287`
+fournit maintenant une implémentation concrète du protocole READY. Il reçoit le
+client cellulaire PostgreSQL existant, le catalogue des dix handlers, les dix
+politiques et neuf profils déjà résolus, la politique fairness et l'horloge du
+Scheduler. Il n'ouvre aucune connexion et n'ajoute aucune table.
+
+Pour la tâche READY déjà sélectionnée par le Scheduler, le lecteur :
+- vérifie le snapshot, la commande typée et leur corrélation avec la tâche ;
+- résout la capacité et la version exactes dans le catalogue des handlers ;
+- vérifie que les références timeout/retry/profil correspondent au descripteur ;
+- appelle `PostgreSqlCellClient.load_task_admission_inputs()` pour lire le
+  budget de commande durable et l'inventaire réel ;
+- compare les maximums SQL au budget signé dans la commande ;
+- dérive l'échéance globale à partir de `started_at` et
+  `max_wall_time_seconds` ;
+- construit `SchedulerCommandExecutionBudget`,
+  `SchedulerTaskExecutionBudget` et
+  `SchedulerTaskAdmissionCandidate`, puis utilise le
+  `SchedulerTaskAdmissionPlanner` pur pour produire le plan d'une tâche ;
+- retourne le contrat READY existant uniquement si la décision est
+  `ADMITTED`.
+
+Le candidat et le plan ne sont pas lus d'une table SQL préexistante : ils sont
+reconstruits en mémoire depuis les faits SQL et le graphe déjà sélectionné. La
+transaction de lancement PostgreSQL reste l'unique autorité qui applique le
+budget, persiste la réservation et passe la tâche à `RUNNING`. Une décision
+différée ou rejetée est refusée avant le runner et ne produit aucune mutation.
+
+### Limite avant composition runtime
+
+Cette tranche ne raccorde pas encore le lecteur au runtime actif. Le cycle
+`SchedulerCanonicalBoundedCycle` sélectionne aujourd'hui une seule tâche
+READY selon sa priorité persistée, puis appelle le runner. Il ne sait pas
+encore recevoir une décision `DEFERRED`, exclure temporairement cette tâche
+et essayer le candidat READY suivant. Il ne calcule pas non plus un ordre
+fairness sur l'ensemble des candidats et n'applique pas
+`max_admissions_per_cycle` sur la totalité du tick.
+
+Le lecteur reconstruit donc le plan d'une seule tâche sélectionnée avec une
+borne locale d'une admission. Une tâche non admise déclenche une erreur
+explicite au lieu d'être exécutée. Cette conduite est fail-closed, mais ne
+suffit pas au cycle opérationnel. Le lecteur ne doit pas être composé dans
+`execution_components` avant l'évolution du cycle qui saura traiter les
+décisions différées et rejetées, ordonner l'ensemble READY par fairness,
+respecter le plafond d'admissions du tick et transmettre au runner le plan
+retenu sans recalcul incohérent.
+
+Aucune valeur opérationnelle de timeout, retry, ressource ou charge n'a été
+ajoutée à `scheduler.ini`. Les nombres des tests sont synthétiques. Le flag
+`handler_admission.enabled` reste `false`, il n'y a pas de migration SQL
+et `execution_components` reste vide.
