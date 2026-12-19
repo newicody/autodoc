@@ -4338,7 +4338,9 @@ bloquée tant que `factories.execution_components` est vide.
 Les valeurs `poll_interval_seconds` et `max_task_steps` ont été retirées
 du groupe service de `components.ini` pour supprimer leur duplication.
 Les identifiants de service et `startup_yield_limit` restent des paramètres
-propres à ce service. Aucun second Scheduler n'est construit.
+propres à ce service. Aucun second Scheduler n'est construit. Le chemin relatif
+Cell Lens du composeur secondaire est résolu via `paths.repository_root`,
+ancré au parent du `config_root` chargé, avec un test sur une racine temporaire.
 
 La tranche n'active pas encore les politiques retry/fairness, le plafond
 `max_admissions_per_cycle` ni l'inventaire de ressources sur le dispatch
