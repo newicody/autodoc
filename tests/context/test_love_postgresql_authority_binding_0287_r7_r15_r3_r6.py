@@ -184,7 +184,7 @@ def test_missing_password_fails_before_connector_is_called() -> None:
 
     with pytest.raises(
         LovePostgreSqlAuthorityBindingError,
-        match="postgresql.password.*config/config.ini",
+        match="postgresql.password.*components.ini",
     ):
         open_love_postgresql_authority(
             _settings(password=""),
