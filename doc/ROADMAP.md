@@ -4499,6 +4499,20 @@ S3. Un test réel de récupération d'une pièce jointe privée reste à effectu
 sur le compte GitHub autorisé ; la suite locale vérifie le contrat de sécurité
 sans dépendre du réseau GitHub.
 
+### Réduction de la transmission d'environnement GitHub — 19 décembre 2026
+
+L'audit des processus enfants a confirmé que les runners Scheduler, cycle
+GitHub et GitExchange examinés utilisent des whitelists explicites. Une
+exception persistait dans `fetch_git_exchange_artifact.py` : les recherches
+de chemins utilisaient le mapping limité, mais les lectures de blobs
+transmettaient `os.environ` directement. Les deux modes d'artefacts
+(historiques et `server_context` v2) réutilisent maintenant le même
+environnement minimal. Les tests injectent un secret sans rapport avec GitHub
+et vérifient qu'il n'est pas transmis.
+
+Cette passe ne certifie pas encore tous les appels de sous-processus du dépôt ;
+l'audit global des héritages implicites reste une vérification distincte.
+
 ### Garde explicite du preview Love — 19 décembre 2026
 
 Le chemin `run_love_actions_closed_loop_0287.py` valide désormais
