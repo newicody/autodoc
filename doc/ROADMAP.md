@@ -4495,9 +4495,10 @@ d'attachement reconnu. Les en-têtes d'authentification, d'authentification
 proxy et les cookies sont retirés vers toute autre destination, y compris une
 page `github.com` ordinaire ou un CDN. Une redirection vers un hôte non
 autorisé est refusée. Les URL
-`file://` présentes dans les manifestes sont également refusées ; les
-lectures locales ne sont possibles que depuis le répertoire explicite
-`--attachment-fixture-root`.
+les chemins `file://` de manifeste ne sont jamais ouverts directement :
+sans fixture, ce schéma est refusé (ou le réseau reste désactivé) ; avec
+`--attachment-fixture-root`, seul le basename est résolu sous ce répertoire
+explicite.
 
 Les tests couvrent les URL initiales non autorisées, les redirections
 interdites, l'absence de bearer vers le CDN, son retrait avant le stockage
