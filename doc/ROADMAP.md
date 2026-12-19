@@ -4583,3 +4583,23 @@ L'audit complet de toutes les variables du dépôt reste ouvert : les changement
 de cette tranche concernent les chaînes Qdrant/E5 identifiées et ne valent pas
 preuve exhaustive des consommateurs PostgreSQL, Scheduler et composants
 secondaires.
+
+
+### Vérification PostgreSQL et paramètres Scheduler — 19 décembre 2026
+
+L'outil d'installation du schéma PostgreSQL est maintenant raccordé au chargeur
+central ConfigObj : `install_postgresql_schema_0287.py --config-root` obtient
+les paramètres à partir de `ApplicationConfiguration.manual_runtime_settings`.
+Un test d'injection valide le transfert sans ouvrir de connexion réelle.
+Le démarrage du service continue d'utiliser un seul chargement central et
+l'injection explicite du binding PostgreSQL. Les outils de diagnostic/historique
+0245 et `introspect_postgresql_readonly.sh` restent hors du chemin runtime.
+
+Point à ne pas masquer : `scheduler.ini` est entièrement parsé et validé,
+mais seule la valeur `poll_interval_seconds` est actuellement transmise au
+constructeur du Scheduler B vérifié. Les budgets d'étapes/admissions, retry,
+fairness et options ressources restent des paramètres préparatoires jusqu'à
+ce que le véritable chemin d'admission du Scheduler les consomme. La prochaine
+tranche doit examiner ce chemin existant et ses appels avant tout changement ;
+ne pas créer un moteur d'admission parallèle pour consommer artificiellement
+ces options.
