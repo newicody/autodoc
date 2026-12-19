@@ -244,7 +244,7 @@ Le fournisseur manuel vérifie readiness PostgreSQL/Qdrant/OpenVINO puis retourn
 
 | Clés | Lecteurs | Statut / remarque |
 |---|---|---|
-| safety.allow_remote_mutation, allow_issue_publication, allow_project_projection | Runner de closed-loop et préparation Love ; servent de barrières avant les opérations distantes. | UTILISÉ |
+| safety.allow_remote_mutation, allow_issue_publication, allow_project_projection | `_resolve_local_settings()` exige explicitement ces trois valeurs à `false` avec parsing booléen strict ; l'exécution construit aussi la commande de publication avec les trois options à false. Une valeur activée ou mal formée bloque le preview. | VALIDÉS / ÉCHEC FERMÉ — PREVIEW-ONLY |
 | project.field_name, project.status_value | Paramètres de champ/statut pour la projection ProjectV2. | UTILISÉ |
 | runtime.factory | Fabrique de runtime sélectionnée par les runners Love. | UTILISÉ |
 | github.token_env | Nom de variable contenant le jeton GitHub, jamais la valeur du jeton. | UTILISÉ |
