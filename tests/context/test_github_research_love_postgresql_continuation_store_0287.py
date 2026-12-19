@@ -38,7 +38,7 @@ class _TransactionProbe:
 
 def _shared_tables(connection: sqlite3.Connection) -> None:
     statements = (
-        "CREATE TABLE scheduler_tasks (task_ref TEXT PRIMARY KEY, command_ref TEXT NOT NULL, task_kind_ref TEXT NOT NULL, capability_ref TEXT NOT NULL, contract_version INTEGER NOT NULL, state TEXT NOT NULL, state_version INTEGER NOT NULL, initial_priority INTEGER NOT NULL, effective_priority INTEGER NOT NULL, max_attempts INTEGER NOT NULL, attempt_count INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, parent_task_ref TEXT NOT NULL, task_digest TEXT NOT NULL)",
+        "CREATE TABLE scheduler_tasks (task_ref TEXT PRIMARY KEY, command_ref TEXT NOT NULL, task_kind_ref TEXT NOT NULL, capability_ref TEXT NOT NULL, contract_version INTEGER NOT NULL, state TEXT NOT NULL, state_version INTEGER NOT NULL, initial_priority INTEGER NOT NULL, effective_priority INTEGER NOT NULL, max_attempts INTEGER NOT NULL, attempt_count INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, parent_task_ref TEXT NOT NULL, retry_not_before TEXT NOT NULL DEFAULT '', task_digest TEXT NOT NULL)",
         "CREATE TABLE scheduler_task_dependencies (task_ref TEXT NOT NULL, ordinal INTEGER NOT NULL, dependency_task_ref TEXT NOT NULL, dependency_kind TEXT NOT NULL, PRIMARY KEY(task_ref, ordinal))",
         "CREATE TABLE scheduler_task_context_refs (task_ref TEXT NOT NULL, ordinal INTEGER NOT NULL, context_ref TEXT NOT NULL, PRIMARY KEY(task_ref, ordinal))",
         "CREATE TABLE scheduler_task_evidence_refs (task_ref TEXT NOT NULL, ordinal INTEGER NOT NULL, evidence_ref TEXT NOT NULL, PRIMARY KEY(task_ref, ordinal))",
@@ -153,6 +153,77 @@ def test_register_promote_and_reload_graph_on_same_connection() -> None:
     assert replayed == committed
     assert probe.commits == 3
     assert probe.rollbacks == 0
+
+
+def test_retry_deadline_round_trips_and_blocks_early_promotion() -> None:
+    connection = sqlite3.connect(":memory:")
+    _shared_tables(connection)
+    store = DbApiGitHubResearchLovePostgreSqlContinuationStore(
+        cast(Any, connection),
+        scheduler_ref="scheduler:canonical",
+        paramstyle="qmark",
+    )
+    store.initialize_schema()
+    planned = SchedulerTask.plan(
+        task_ref="scheduler-task:retry-deadline",
+        command_ref="scheduler-command:retry-deadline",
+        task_kind_ref="task-kind:retry-deadline",
+        capability_ref="capability:retry-deadline",
+        contract_version=1,
+        priority=50,
+        max_attempts=2,
+        created_at=NOW,
+    )
+    waiting = planned._rebuild(
+        state=SchedulerTaskState.RETRY_WAIT,
+        state_version=2,
+        updated_at="2026-07-20T12:01:00Z",
+        attempt_count=1,
+        retry_not_before="2026-07-20T12:05:00Z",
+    )
+    graph = SchedulerTaskGraph.create(
+        graph_ref="scheduler-task-graph:retry-deadline",
+        command_ref=waiting.command_ref,
+        created_at=NOW,
+        tasks=(waiting,),
+    )
+    initial = store.put_initial_graph(
+        graph=graph,
+        scheduler_ref="scheduler:canonical",
+        source_transaction_ref="scheduler-graph-bootstrap:retry-deadline",
+    )
+    reloaded = store.load_snapshot(
+        command_ref=waiting.command_ref,
+        scheduler_ref="scheduler:canonical",
+        loaded_at="2026-07-20T12:02:00Z",
+    )
+    assert reloaded.graph.task(waiting.task_ref).retry_not_before == (
+        "2026-07-20T12:05:00Z"
+    )
+
+    early = reloaded.graph.promote_ready(
+        occurred_at="2026-07-20T12:04:59Z",
+        actor_ref="scheduler:canonical",
+        cause_ref="scheduler-cause:retry-check",
+    )
+    assert early.changed is False
+    assert early.plan.evaluations[0].retry_backoff_active is True
+
+    due = reloaded.graph.promote_ready(
+        occurred_at="2026-07-20T12:05:00Z",
+        actor_ref="scheduler:canonical",
+        cause_ref="scheduler-cause:retry-window-expired",
+    )
+    committed = store.commit_promotion(
+        snapshot=reloaded,
+        promotion=due,
+        committed_at="2026-07-20T12:05:00Z",
+        actor_ref="scheduler:canonical",
+        cause_ref="scheduler-cause:retry-window-expired",
+    )
+    ready = committed.graph.task(waiting.task_ref)
+    assert ready.state is SchedulerTaskState.READY
+    assert ready.retry_not_before == ""
 
 
 @pytest.mark.parametrize(
