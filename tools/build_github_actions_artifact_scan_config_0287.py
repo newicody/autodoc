@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Build a dedicated GitHub Actions artifact-scan configuration.
+"""Render a GitHub Actions artifact-scan configuration from central settings.
 
-The ProjectV2 query-only snapshot configuration and the GitHub Actions
-artifact-scan configuration are different operational surfaces.  This tool
-reads the existing ProjectV2 and server-fetch INI files, keeps their common
-GitHub/project/artifact identity aligned, replaces only the scan surface with
-the accepted one-shot Actions scanner, validates the resulting configuration
-through the existing 0165/0272 contracts and optionally writes it atomically.
+The ProjectV2 query-only snapshot and GitHub Actions artifact scan are
+different operational surfaces. This tool reuses the already-loaded central
+ConfigObj settings from ApplicationConfiguration, keeps their common
+GitHub/project/artifact identity aligned, and validates the rendered scan
+settings through the existing 0165/0272 contracts.
 
-It never reads a token value and performs no GitHub, SQL, Qdrant, Scheduler or
-laboratory operation.
+The generated INI is returned in the report (or printed with --format ini);
+it is not written to disk. The four central INI files remain the runtime source
+of truth. This tool never reads a token value and performs no GitHub, SQL,
+Qdrant, Scheduler or laboratory operation.
 """
 
 from __future__ import annotations
