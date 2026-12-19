@@ -4,6 +4,9 @@ from pathlib import Path
 
 import pytest
 
+from context.scheduler_handler_admission_manifest_0287 import (
+    load_scheduler_handler_admission_manifest,
+)
 from context.scheduler_runtime_configuration_0287 import (
     SchedulerConfigurationError,
     load_scheduler_runtime_settings,
@@ -20,6 +23,65 @@ def test_scheduler_ini_loads_initial_retry_and_fairness_policies() -> None:
     assert settings.retry_policy.delay_seconds(failed_attempt_number=4) == 16
     assert settings.resource_mode == "capacity-only"
     assert settings.require_resource_inventory
+    assert settings.handler_admission_policies is None
+
+
+
+def test_scheduler_configuration_resolves_explicit_nested_handler_policies(
+    tmp_path: Path,
+) -> None:
+    source = Path(__file__).resolve().parents[2] / "config" / "scheduler.ini"
+    content = source.read_text(encoding="utf-8")
+    manifest = load_scheduler_handler_admission_manifest()
+    lines = ["    [[handlers]]"]
+    for index, refs in enumerate(manifest, start=1):
+        lines.extend(
+            [
+                f"        [[[{refs.handler_ref}]]]",
+                f"            timeout_policy_ref = {refs.timeout_policy_ref}",
+                f"            timeout_seconds = {30 + index}",
+                f"            retry_policy_ref = {refs.retry_policy_ref}",
+                "            retry_base_delay_seconds = 2",
+                "            retry_multiplier = 2",
+                "            retry_max_delay_seconds = 120",
+                f"            resource_profile_ref = {refs.resource_profile_ref}",
+                "            budget_scheduler_steps = 1",
+                "            budget_specialist_visits = "
+                + ("1" if "specialist" in refs.handler_ref else "0"),
+            ]
+        )
+    lines.append("    [[resource_profiles]]")
+    profile_refs = sorted({entry.resource_profile_ref for entry in manifest})
+    for profile_ref in profile_refs:
+        lines.extend(
+            [
+                f"        [[[{profile_ref}]]]",
+                "            [[[[resource:test-slot]]]]",
+                "                amount = 1",
+                "                exclusive = false",
+            ]
+        )
+    content = content.replace(
+        "enabled = false",
+        "enabled = false\\n" + "\\n".join(lines),
+        1,
+    )
+    target = tmp_path / "scheduler.ini"
+    target.write_text(content, encoding="utf-8")
+
+    settings = load_scheduler_runtime_settings(target)
+
+    assert settings.handler_admission_enabled is False
+    assert settings.handler_admission_policies is not None
+    assert len(settings.handler_admission_policies) == 10
+    first = settings.handler_admission_policies[
+        "handler:github-research-love-prepare-first-visit-v1"
+    ]
+    assert first.timeout_seconds == 31
+    assert first.budget_charge.scheduler_steps == 1
+    assert first.retry_policy.policy_ref == (
+        "retry-policy:github-research-love-prepare-first-visit-v1"
+    )
 
 
 def test_scheduler_configuration_rejects_noncanonical_scheduler_ref(
