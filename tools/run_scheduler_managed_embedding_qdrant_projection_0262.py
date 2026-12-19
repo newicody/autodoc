@@ -157,7 +157,6 @@ def main() -> int:
     )
     qdrant_settings = application_configuration.manual_runtime_settings.qdrant
     _apply_qdrant_runtime_defaults(args, qdrant_settings)
-    _validate_live_collection_compatibility(args, qdrant_settings)
     report = load_json(Path(args.embedding_report))
     request = SchedulerManagedEmbeddingQdrantProjectionRequest(
         policy_decision_id=args.policy_decision_id,
@@ -169,6 +168,7 @@ def main() -> int:
     scope = None
     transport = None
     try:
+        _validate_live_collection_compatibility(args, qdrant_settings)
         if args.live_qdrant and not args.execute:
             raise ValueError("live_qdrant requires --execute")
         if args.live_qdrant and not args.qdrant_prefer_grpc:
