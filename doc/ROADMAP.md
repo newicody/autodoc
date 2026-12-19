@@ -4691,3 +4691,33 @@ Le générateur du rapport GitHub Actions recopie explicitement
 query-only dans la configuration générée. La valeur `advisory_only` reste
 validée par le contrat 0165 ; elle ne peut pas être omise entre le chargement
 central et la validation finale.
+
+### Revalidation croisée des consommateurs des cinq INI — 19 décembre 2026
+
+La relecture ciblée des points d'entrée et des modules consommateurs confirme
+la séparation en cinq fichiers : `components.ini`,
+`love_installed_runtime.ini`, `scheduler.ini`, `language_models.ini` et
+`paths.ini`. Un commentaire du runner OpenRC qui parlait encore de quatre
+fichiers a été corrigé.
+
+L'effet des paramètres Scheduler reste différencié :
+`poll_interval_seconds` pilote le tick du Scheduler B ;
+`max_task_steps` est transmis au cycle borné Love secondaire, dont la
+composition reste bloquée tant que `execution_components` est vide ;
+`max_admissions_per_cycle`, retry, fairness et inventaire de ressources
+restent validés ou accessibles à des API pures, sans raccordement au cycle
+durable actif. Aucun planificateur ou bus parallèle n'est ajouté pour
+consommer artificiellement ces options.
+
+Le catalogue `language_models.ini` pilote le modèle sélectionné, le device,
+la dimension et les préfixes transmis au runtime manuel. Les valeurs de
+tokenizer, pooling, normalisation et distance Qdrant sont vérifiées comme
+invariants du profil E5 actuellement implémenté ; elles ne sont pas des
+options dynamiques du pipeline.
+
+Enfin, l'audit des variables est aligné sur l'organisation actuelle des
+chemins : `AUTODOC_STATE_DIR` reste un répertoire de bootstrap OpenRC, sans
+clé générique `state_root` dans `paths.ini`. Les consommateurs Python
+reçoivent les chemins concrets du journal et du Cell Lens. La revalidation
+des sources secondaires reste ciblée et ne vaut pas une certification
+exhaustive de chaque fichier historique du dépôt.
