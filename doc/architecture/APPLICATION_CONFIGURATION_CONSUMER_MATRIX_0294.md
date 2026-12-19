@@ -285,7 +285,6 @@ fichier runtime.
 | artifact_source.trigger_source | Supprimé de cette section : il n'est pas consommé par le fetch d'artefacts ; la source de déclenchement reste configurée là où le pipeline Project Push Frame l'utilise. | RETIRÉ DE CETTE SECTION |
 | attachments.allowed_kinds | Sync 0167 conserve les fichiers bruts mais ne met en file que les types autorisés ; fetch de références 0171 filtre le type avant tout téléchargement. | UTILISÉ — POLITIQUE DE CONVERSION / FETCH RÉFÉRENCE |
 | attachments.max_attachment_bytes | Limite par fichier contrôlée avant extraction ZIP 0168, avant copie dataset 0167 et avant lecture/download des références 0171. | UTILISÉ — BORNE AVANT ÉCRITURE |
-| attachments.max_attachment_bytes | Limite par fichier contrôlée avant extraction ZIP 0168, avant copie dataset 0167 et avant lecture/download des références 0171. | UTILISÉ — BORNE AVANT ÉCRITURE |
 | conversion.queue_after_complete_sync | Le loader impose `true` ; le sync 0167 ne produit la file qu'après la copie complète des fichiers bruts. | VALIDÉ / UTILISÉ |
 | conversion.skip_already_processed | Le runner de fetch 0168 saute les clés dépôt/run/artefact déjà synchronisées lorsque la valeur est vraie ; `false` autorise leur resynchronisation, sauf `--force` qui reste prioritaire. | UTILISÉ — POLITIQUE D'IDEMPOTENCE |
 | safety.allowed_repositories | Allowlist de dépôt vérifiée par le loader et le runner. | UTILISÉ |
