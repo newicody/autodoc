@@ -136,7 +136,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     )
     parser.add_argument(
         "--collection",
-        default=None,
+        default=DEFAULT_COLLECTION,
     )
     parser.add_argument("--vector-dimension", type=int, default=None)
     parser.add_argument("--distance", default=None)
@@ -196,7 +196,6 @@ def run_smoke(
         "qdrant_url": qdrant_settings.url,
         "qdrant_grpc_port": qdrant_settings.grpc_port,
         "qdrant_timeout_seconds": qdrant_settings.timeout_seconds,
-        "collection": qdrant_settings.collection_alias,
         "vector_dimension": qdrant_settings.dimension,
         "distance": qdrant_settings.distance.title(),
         "api_key_env": qdrant_settings.api_key_env,
@@ -1065,6 +1064,7 @@ def _report(
     cleanup: Mapping[str, Any] | None = None,
     valid: bool = False,
 ) -> dict[str, Any]:
+    cleanup_payload = dict(cleanup or {})
     return {
         "schema": SMOKE_REPORT_SCHEMA,
         "valid": bool(valid and not issues),
@@ -1079,7 +1079,11 @@ def _report(
         "projection": dict(projection or {}),
         "recall": dict(recall or {}),
         "verification": dict(verification or {}),
-        "cleanup": dict(cleanup or {}),
+        "cleanup": cleanup_payload,
+        "data_effect_performed": bool(
+            cleanup_payload.get("sql_fixture_written")
+            or cleanup_payload.get("qdrant_point_written")
+        ),
         "boundaries": {
             "preview_first": True,
             "real_sql_authority_used_on_execute": True,
