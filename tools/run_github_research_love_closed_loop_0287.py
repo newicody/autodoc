@@ -183,16 +183,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.config_root
             else load_application_configuration()
         )
-        closed_loop = application_configuration.config["love_actions_closed_loop"]
+        closed_loop = application_configuration.components["love_actions_closed_loop"]
         closed_project = closed_loop.get("project", {})
         closed_runtime = closed_loop.get("runtime", {})
         closed_github = closed_loop.get("github", {})
-        query_group = application_configuration.config["github_project_v2_query_only"]
+        query_group = application_configuration.components["github_project_v2_query_only"]
         query_project = query_group.get("project", {})
         query_github = query_group.get("github", {})
         args.runtime_factory = str(args.runtime_factory or closed_runtime.get("factory", "")).strip()
         if not args.runtime_factory:
-            raise OperationalClosedLoopError("Love runtime factory is missing from config/config.ini")
+            raise OperationalClosedLoopError("Love runtime factory is missing from config/components.ini")
         if args.mode == "prepare":
             args.project_owner = str(args.project_owner or query_project.get("owner", "")).strip()
             args.project_number = int(args.project_number or query_project.get("number", 0))
@@ -411,7 +411,7 @@ def _run_complete(args: argparse.Namespace, application_configuration: object) -
         settings=application_configuration.runtime_factory_settings,
     )
 
-    safety = application_configuration.config["love_actions_closed_loop"].get("safety", {})
+    safety = application_configuration.components["love_actions_closed_loop"].get("safety", {})
     remote = None
     closure = None
     close_payload: Mapping[str, Any] | None = None
