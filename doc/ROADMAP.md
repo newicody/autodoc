@@ -4539,3 +4539,21 @@ mais le provider manuel et le cœur
 versionnés n'appliquent pas ces champs comme barrières d'opération. Ils ne
 doivent pas être présentés comme des permissions actives tant qu'un consommateur
 Qdrant concret et des tests d'autorisation/dénégation ne sont pas raccordés.
+
+
+### Raccordement des runners E5/Qdrant 0261–0262 — 19 décembre 2026
+
+Les runners ponctuels E5 0261 et Qdrant 0262 chargent maintenant la
+configuration applicative centrale. Le modèle et le périphérique E5 viennent
+respectivement de `paths.ini` et de l'entrée choisie dans
+`language_models.ini`. Les valeurs par défaut Qdrant (endpoint, timeout,
+port gRPC, nom de variable secrète, alias et dimension) viennent des paramètres
+validés de `components.ini` ; les options CLI explicites restent des
+overrides opérateur. La clé API elle-même demeure dans l'environnement.
+
+Le runner 0262 utilise encore un contrat d'écriture mono-vecteur. Le profil
+Qdrant installé déclare des vecteurs nommés dense/sparse : le runner refuse
+donc par défaut l'alias/la collection physique de ce profil en mode live et
+exige une collection mono-vecteur distincte explicitement choisie. Ce smoke
+n'est pas la projection hybride canonique. Son store SQLite local reste un
+outil de validation et ne remplace pas PostgreSQL.
