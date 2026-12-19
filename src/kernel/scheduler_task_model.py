@@ -508,10 +508,16 @@ class SchedulerTask:
         _require_utc("created_at", self.created_at)
         _require_utc("updated_at", self.updated_at)
         if self.retry_not_before:
-            _parse_utc_datetime("retry_not_before", self.retry_not_before)
+            retry_deadline = _parse_utc_datetime(
+                "retry_not_before", self.retry_not_before
+            )
             if self.state is not SchedulerTaskState.RETRY_WAIT:
                 raise SchedulerTaskModelError(
                     "retry_not_before n'est permis que pour une tâche retry-wait"
+                )
+            if retry_deadline < _parse_utc_datetime("updated_at", self.updated_at):
+                raise SchedulerTaskModelError(
+                    "retry_not_before ne peut pas précéder updated_at"
                 )
         if self.parent_task_ref:
             _require_typed_ref("parent_task_ref", self.parent_task_ref, "scheduler-task:")
