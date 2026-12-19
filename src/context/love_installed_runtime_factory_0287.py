@@ -26,7 +26,9 @@ from context.love_imported_actions_runtime_contract_0287 import (
     ImportedActionsSchedulerLifecycle,
     validate_imported_actions_runtime_ports,
 )
-from context.love_manual_runtime_configuration_0287 import ManualInstalledRuntimeSettings
+from context.love_manual_runtime_configuration_0287 import (
+    ManualInstalledRuntimeSettings,
+)
 
 INSTALLED_RUNTIME_FACTORY_SCHEMA = (
     "missipy.love.installed_runtime_factory_configuration.v1"
