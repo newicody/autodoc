@@ -129,7 +129,6 @@ doivent rester hors des INI sous forme de valeurs secrètes.
 | `PGPASSWORD` | Variable standard injectée par readiness dans l'environnement du sous-processus `psql`. | Mécanisme local au processus enfant ; le secret source doit rester défini par le contrat PostgreSQL choisi. |
 | `PYTHONPATH` | Injecté par `run_production_prototype_smoke_composition_0269.py` pour lancer les outils du dépôt. | Variable de sous-processus/dev, pas configuration du Scheduler. |
 | `AUTODOC_BUNDLE_INSTALL_TOKEN`, `AUTODOC_PROJECT_TOKEN` | Jetons d'installation ou d'administration ; les outils proposent aussi une saisie interactive. | Secrets de commandes opérateur ; documenter les noms par défaut et accepter des overrides explicites. |
-| `AIDER_BIN`, `CODEX_CMD` | Overrides des exécutables dans les orchestrateurs de développement locaux. | Hors du runtime principal ; la configuration applicative centrale ne doit pas les importer. |
 | `AUTODOC_VISPY_PROFILE`, `AUTODOC_VISPY_DEBUG_CLICKS` | Profilage et diagnostic de clics dans `visualize_cell_population_vispy.py`. | Variables de diagnostic locales ; ne pas les exporter dans le service Scheduler. |
 
 Les chaînes `AUTODOC_EXCHANGE_GIT_TOKEN` et `AUTODOC_ISSUE_COMMENT_TOKEN` rencontrées dans les fichiers d'audit/règles correspondent à des listes de surfaces à interdire ; elles ne sont pas des lectures runtime de ces variables.
