@@ -212,3 +212,38 @@ def test_language_model_catalogue_rejects_unsupported_e5_contract(
 
     with pytest.raises(ValueError, match="pooling must be 'mean'"):
         load_application_configuration(config_root)
+
+def test_legacy_openvino_runtime_section_is_ignored_when_catalogue_is_selected(
+    tmp_path: Path,
+) -> None:
+    source = Path(__file__).resolve().parents[2] / "config"
+    config_root = tmp_path / "config"
+    shutil.copytree(source, config_root)
+    runtime_path = config_root / "love_installed_runtime.ini"
+    content = runtime_path.read_text(encoding="utf-8")
+    content = content.replace(
+        "[postgresql]",
+        "[openvino]\n"
+        "    device = GPU\n"
+        "    dimension = 512\n"
+        "    query_prefix = legacy-query:\n"
+        "    passage_prefix = legacy-passage:\n"
+        "[postgresql]",
+        1,
+    )
+    runtime_path.write_text(content, encoding="utf-8")
+
+    configuration = load_application_configuration(config_root)
+    selected_model = configuration.language_models["multilingual-e5-small"]
+
+    assert "openvino" not in configuration.love_installed_runtime
+    assert configuration.manual_runtime_settings.openvino.device == selected_model["device"]
+    assert configuration.manual_runtime_settings.openvino.dimension == int(
+        selected_model["dimension"]
+    )
+    assert configuration.manual_runtime_settings.openvino.query_prefix == (
+        selected_model["query_prefix"]
+    )
+    assert configuration.manual_runtime_settings.openvino.passage_prefix == (
+        selected_model["passage_prefix"]
+    )
