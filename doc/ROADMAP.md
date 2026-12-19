@@ -4489,9 +4489,12 @@ Le runner 0171 limite désormais les téléchargements réseau à HTTPS et à
 une liste explicite d'hôtes de pièces jointes GitHub. Le bearer issu de
 `token_env` est envoyé uniquement à `github.com` sur un chemin
 d'attachement reconnu ; il n'est pas envoyé aux hôtes CDN ou S3.
-Chaque redirection est revalidée et les en-têtes d'authentification,
-d'authentification proxy et les cookies sont retirés lors d'un changement
-d'origine. Une redirection vers un hôte non autorisé est refusée. Les URL
+Chaque redirection est revalidée ; les credentials ne sont conservés
+que vers une URL du même origin `github.com` dont le chemin reste un chemin
+d'attachement reconnu. Les en-têtes d'authentification, d'authentification
+proxy et les cookies sont retirés vers toute autre destination, y compris une
+page `github.com` ordinaire ou un CDN. Une redirection vers un hôte non
+autorisé est refusée. Les URL
 `file://` présentes dans les manifestes sont également refusées ; les
 lectures locales ne sont possibles que depuis le répertoire explicite
 `--attachment-fixture-root`.
