@@ -49,3 +49,11 @@ def test_r16_r61_bundle_reuses_the_seven_existing_port_contracts() -> None:
         "observation_store",
     ):
         assert f"{field}: object" not in source
+
+
+def test_durable_port_factory_reads_components_ini() -> None:
+    source = SOURCE.read_text(encoding="utf-8")
+    assert 'getattr(application_configuration, "components"' in source
+    assert 'getattr(application_configuration, "config"' not in source
+    assert "components.ini" in source
+    assert "config/config.ini" not in source
