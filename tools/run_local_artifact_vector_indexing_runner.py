@@ -31,7 +31,8 @@ for _path in (str(_SRC_ROOT), str(_REPOSITORY_ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.application_configuration_0293 import load_application_configuration  # noqa: E402
+from context.application_configuration_0293 import load_application_configuration
+
 DEFAULT_COLLECTION = "autodoc_smoke_e5_384"
 DEFAULT_SQL_REF = "sql:artifact/vector-indexing/0147"
 DEFAULT_ARTIFACT_REF = "artifact:local/0147/smoke"
