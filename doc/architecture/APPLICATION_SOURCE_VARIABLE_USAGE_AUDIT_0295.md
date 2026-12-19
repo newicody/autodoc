@@ -301,3 +301,10 @@ Vérifications directes :
 Le chargement central transmet maintenant au chargeur du runtime manuel l'entrée de `language_models.ini` identifiée par `love_installed_runtime.embedding.model_ref`. Le backend, le device, la dimension et les préfixes E5 alimentent les paramètres runtime ; la dimension est également propagée aux paramètres Qdrant et à l'attestation de la factory. Un test de propagation change le device dans une copie temporaire du catalogue et vérifie le changement du paramètre runtime.
 
 Cette correction concerne la consommation de configuration, pas les variables d'environnement. Elle ne clôt pas encore les champs du catalogue `task`, `tokenizer`, `candidate_devices`, `normalized`, `pooling` et `qdrant_distance`, qui doivent être raccordés au profil/pipeline réel ou retirés s'ils sont des constantes contractuelles. Aucune conclusion de validation Ruff/pytest n'est portée par ce commit GitHub : les commandes locales restent à exécuter après le pull.
+
+
+### Revalidation du catalogue E5
+
+Le runtime manuel rejette maintenant explicitement les valeurs du catalogue qui ne correspondent pas au contrat E5 installé : tâche embedding, tokenizer multilingual-e5-small, normalisation activée, pooling mean et distance Qdrant cosine. La liste `candidate_devices` est contrôlée pour garantir que le device sélectionné en fait partie. Cette validation ne détecte pas la disponibilité matérielle effective du device ; le readiness OpenVINO reste responsable de cette vérification.
+
+Le test ajouté modifie le pooling dans une copie temporaire de `language_models.ini` et vérifie que le chargement échoue avec une erreur explicite. Ces champs sont donc validés comme invariants, et non présentés comme des réglages dynamiques du pipeline.
