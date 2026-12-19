@@ -231,6 +231,13 @@ def test_retry_deadline_is_durable_and_cleared_on_promotion() -> None:
     assert outcome.task.retry_not_before == "2026-07-19T10:04:15Z"
     assert outcome.task.retry_backoff_active(now="2026-07-19T10:04:14Z") is True
     assert outcome.task.retry_backoff_active(now="2026-07-19T10:04:15Z") is False
+    with pytest.raises(SchedulerTaskModelError, match="backoff retry"):
+        outcome.task.mark_ready(
+            dependency_states={},
+            occurred_at="2026-07-19T10:04:14Z",
+            actor_ref=ACTOR_REF,
+            cause_ref="scheduler-cause:premature-retry",
+        )
 
     ready = outcome.task.mark_ready(
         dependency_states={},
