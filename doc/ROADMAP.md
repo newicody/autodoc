@@ -4829,7 +4829,10 @@ La promotion de graphe utilise l'horodatage du cycle : une tâche
 l'égalité ou après, si ses dépendances et barrières sont satisfaites. La
 promotion efface alors l'échéance. Le champ n'est ajouté au digest de tâche
 que lorsqu'il est non vide, afin de préserver les digests historiques ; la
-migration SQL ajoute la colonne avec une valeur vide par défaut. Les anciens
+migration SQL ajoute la colonne avec une valeur vide par défaut. Le runtime
+vérifie le schéma sans le migrer : une installation existante doit recevoir
+`python tools/install_postgresql_schema_0287.py` une fois après le pull, avant
+le redémarrage du service. Les anciens
 `RETRY_WAIT` sans échéance historique gardent leur sémantique antérieure :
 aucun délai ne peut être reconstruit rétroactivement.
 
