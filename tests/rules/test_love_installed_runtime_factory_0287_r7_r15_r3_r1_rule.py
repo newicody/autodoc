@@ -27,7 +27,17 @@ def test_factory_has_no_fake_or_dummy_fallback() -> None:
     source = SOURCE.read_text(encoding="utf-8")
     example = CENTRAL_CONFIG.read_text(encoding="utf-8")
     assert "non-real marker" in source
-    assert "factory =\n" in example
+    service = example.split("[github_research_love_service]", 1)[1]
+    factories = service.split("[[factories]]", 1)[1]
+    execution_components = next(
+        (
+            line.strip()
+            for line in factories.splitlines()
+            if line.strip().startswith("execution_components =")
+        ),
+        "",
+    )
+    assert execution_components == "execution_components ="
     assert "No dummy fallback" not in source
     assert "deterministic adapter" not in source
 
