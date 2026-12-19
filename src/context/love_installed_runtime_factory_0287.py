@@ -151,7 +151,7 @@ def _reject_non_real_markers(*values: str) -> None:
 
 def _split_refs(raw: str) -> tuple[str, ...]:
     values: list[str] = []
-    for line in raw.replace(",", "\\n").splitlines():
+    for line in raw.replace(",", "\n").splitlines():
         value = line.strip()
         if value and value not in values:
             values.append(value)
@@ -207,16 +207,28 @@ def load_installed_runtime_factory_settings(
     provider_ref = str(
         _section(runtime, "provider").get("factory", "")
     ).strip() or DEFAULT_INSTALLED_RUNTIME_PROVIDER
+    runtime_ref = _required(runtime, "runtime", "runtime_ref")
     qdrant_collection = (
         str(_section(runtime, "qdrant").get("physical_collection", "")).strip()
         or _required(runtime, "qdrant", "collection")
     )
-    refs_value = _required(runtime, "evidence", "refs")
-    refs = (
-        [str(item).strip() for item in refs_value if str(item).strip()]
-        if isinstance(refs_value, (list, tuple))
-        else _split_refs(str(refs_value))
-    )
+    refs_value = _section(runtime, "evidence").get("refs")
+    if isinstance(refs_value, (list, tuple)):
+        refs = tuple(
+            dict.fromkeys(
+                str(item).strip()
+                for item in refs_value
+                if str(item).strip()
+            )
+        )
+    elif isinstance(refs_value, str):
+        refs = _split_refs(refs_value)
+    else:
+        refs = ()
+    if not refs:
+        raise InstalledRuntimeFactoryError(
+            "missing [evidence] refs in config/components.ini"
+        )
     service = _section(service_configuration or {}, "github_research_love_service")
     backends = _section(service, "backends")
     return InstalledRuntimeFactorySettings(
@@ -227,7 +239,7 @@ def load_installed_runtime_factory_settings(
         ).strip(),
         config_path=str(Path(config_path)),
         provider_ref=provider_ref,
-        runtime_ref=_required(runtime, "runtime", "runtime_ref"),
+        runtime_ref=runtime_ref,
         scheduler_ref=_required(runtime, "scheduler", "scheduler_ref"),
         scheduler_lifecycle=str(
             _section(runtime, "scheduler").get("lifecycle", "externally-managed")
