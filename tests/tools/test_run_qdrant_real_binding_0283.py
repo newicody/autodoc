@@ -151,6 +151,11 @@ def test_default_is_local_readiness_only():
     assert payload["data_effect_performed"] is False
     assert len(calls) == 1
     assert calls[0].live_probe is False
+    settings = tool.load_application_configuration().manual_runtime_settings.qdrant
+    assert calls[0].configuration.connection.url == settings.url
+    assert calls[0].configuration.connection.timeout_seconds == settings.timeout_seconds
+    assert calls[0].configuration.target.collection_name == settings.collection_alias
+    assert calls[0].configuration.api_key_env_var == settings.api_key_env
     assert (
         payload["configuration"]["requested_operations"]
         == []
@@ -236,6 +241,8 @@ def test_authorized_projection_executes_only_after_readiness(
             "--authorize-projection",
             "--policy-decision-id",
             "policy:test:projection",
+            "--collection",
+            "autodoc_smoke_dense",
         )
     )
 
@@ -320,6 +327,8 @@ def test_recall_execute_uses_read_only_store_and_closes_it(
             "--authorize-recall",
             "--policy-decision-id",
             "policy:test:recall",
+            "--collection",
+            "autodoc_smoke_dense",
             "--db-path",
             str(tmp_path / "authority.sqlite3"),
         )
@@ -458,3 +467,19 @@ def test_main_writes_atomic_json_report(tmp_path, monkeypatch):
     payload = json.loads(output.read_text(encoding="utf-8"))
     assert payload["valid"] is True
     assert not output.with_suffix(".json.tmp").exists()
+
+
+
+def test_live_probe_refuses_the_configured_named_vector_collection():
+    tool = _load_tool()
+    calls = []
+    args = tool.parse_args(("--live-readiness",))
+
+    payload = tool.run_cli(
+        args,
+        readiness_runner=lambda command: calls.append(command) or FakeReadiness(),
+    )
+
+    assert payload["valid"] is False
+    assert calls == []
+    assert "configured Qdrant target uses named vectors" in payload["issues"][0]
