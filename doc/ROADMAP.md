@@ -4428,3 +4428,19 @@ et les outils possèdent des chemins d'état concrets. La matrice précise que
 `copilot_executable` est utilisé par les trois runners Copilot et que les
 chemins Cell Lens de démonstration sont consommés par les outils de démo,
 hors du runner OpenRC canonique.
+
+### Nettoyage ciblé de `components.ini` et barrières GitHub — 19 décembre 2026
+
+Les champs non consommés `github_artifact_server_fetch.project.owner`,
+`project.number` et `artifact_source.trigger_source`, ainsi que `project.kind`
+dans Project Push Frame et ProjectV2 Query-only, ont été retirés. Les loaders
+de fetch et Project Push Frame n'ignorent plus les valeurs de sécurité : ils
+exigent les invariants read-only et refusent les autorisations de mutation ou
+d'écriture si elles sont activées. Le fetch expose désormais explicitement
+`allow_workflow_dispatch=false` dans son rapport.
+
+`pipeline.copilot_opinion_policy` est raccordé au modèle Project Push Frame,
+sérialisé puis validé comme `advisory_only`. Le loader ProjectV2 Query-only
+réutilise ces contrôles communs tout en conservant ses propres barrières
+query-only. Les tests de régression couvrent les inversions de chaque garde
+et le refus d'une politique Copilot autoritative.
