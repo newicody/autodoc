@@ -708,3 +708,26 @@ frontière de secret, pas une seconde source de configuration.
 Ces deux runners restent des outils bornés autour d'un store SQLite local ;
 leur raccordement ConfigObj ne les transforme pas en composition du Scheduler B,
 ni en preuve que le chemin Qdrant hybride dense/sparse est opérationnel.
+
+
+## Extension du suivi aux runners Qdrant 0263, 0283 et vectoriels 0140–0161 — 19 décembre 2026
+
+| Consommateur | Paramètres fournis par les INI | Paramètres conservés hors runtime |
+|---|---|---|
+| `run_scheduler_managed_qdrant_recall_sql_rehydrate_0263.py` | URL, timeout, port gRPC, nom de variable API key, alias de collection et dimension depuis `manual_runtime_settings.qdrant`. | SQLite de smoke et namespace local ; le mode live refuse la collection configurée à vecteurs nommés, car cet exécuteur legacy attend un vecteur non nommé. |
+| `run_qdrant_real_binding_0283.py` | URL, timeout, port gRPC, nom API key, alias, dimension et distance depuis le runtime ConfigObj. | Les budgets de requête et les plafonds de batch restent des options CLI de l'opération. Le live-readiness et les effets sont bloqués sur les collections du profil named-vectors tant que le parseur 0283 ne sait pas valider le schéma dense/sparse. |
+| `run_qdrant_real_closed_loop_smoke_0283.py` | Même endpoint/timeout/port/secret-name/alias/dimension/distance Qdrant, plus répertoire modèle et périphérique OpenVINO. | Le fixture et la collection mono-vecteur dédiée restent propres au smoke. Toute exécution vers les collections configurées named-vectors est refusée ; une collection mono-vecteur séparée doit être explicitement sélectionnée. |
+| `run_scheduler_vector_indexing_smoke.py`, `run_local_vector_indexing_live_smoke.py`, `run_local_artifact_vector_indexing_runner.py` | Endpoint Qdrant et dimension ; le modèle E5 reste fourni par le chemin configuré. | Les collections de smoke `autodoc_smoke_e5_384`, le SQL ref, les références de route et les chemins d'artefacts restent des entrées/fixtures de l'opérateur. |
+| `run_qdrant_projection_live_smoke.py` | Endpoint et dimension Qdrant chargés par Python depuis ConfigObj. | La collection dédiée au smoke reste explicite, et ce chemin REST historique n'est pas le consommateur de la collection nommée hybride. |
+| `run_qdrant_live_recall_sql_rehydrate_smoke.py` (0161) | Endpoint, timeout et nom de variable API key depuis le runtime ConfigObj. Le secret réel est lu au moment de la requête via ce nom. | Collection de smoke `autodoc_smoke_e5_384`, vecteur et SQL local restent dédiés à l'exercice historique 0161. |
+
+Le raccordement des valeurs par défaut ne transforme aucun de ces outils opérateur
+en composant du Scheduler B. Les options CLI explicitement passées restent des
+overrides ponctuels ; les collections de test ne sont pas remplacées par
+l'alias de production. Les chemins live mono-vecteur refusent les collections
+du profil named-vectors au lieu de déclarer compatible un schéma qu'ils ne
+savent pas inspecter.
+
+Le secret Qdrant suit une frontière commune : `api_key_env` est une donnée
+de configuration ; la valeur du secret reste dans l'environnement externe,
+n'est ni parsée depuis un INI, ni sérialisée dans les rapports.
