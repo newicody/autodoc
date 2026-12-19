@@ -27,14 +27,6 @@ for _path in (str(SRC), str(ROOT)):
         sys.path.insert(0, _path)
 
 from context.application_configuration_0293 import load_application_configuration
-from context.scheduler_managed_qdrant_projection_binding_0283 import (
-    QdrantControlledSchedulerProjectionCommand,
-    run_qdrant_controlled_scheduler_projection_binding,
-)
-from context.scheduler_managed_qdrant_recall_binding_0283 import (
-    QdrantControlledSchedulerRecallCommand,
-    run_qdrant_controlled_scheduler_recall_binding,
-)
 from inference.qdrant_client_projection_executor import (
     QdrantClientConnectionConfig,
     QdrantClientEffectGate,
@@ -66,6 +58,7 @@ DEFAULT_OUTPUT = (
     / ".var/reports/"
     "qdrant_real_binding_preview_first_0283.json"
 )
+DEFAULT_COLLECTION = "autodoc_context_embeddings"
 CLI_REPORT_SCHEMA = (
     "missipy.qdrant.real_binding_preview_first_cli.v1"
 )
@@ -122,7 +115,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     )
     parser.add_argument(
         "--collection",
-        default=None,
+        default=DEFAULT_COLLECTION,
     )
     parser.add_argument("--vector-dimension", type=int, default=None)
     parser.add_argument("--distance", default=None)
@@ -153,7 +146,6 @@ def _apply_qdrant_runtime_defaults(
         "qdrant_url": settings.url,
         "qdrant_grpc_port": settings.grpc_port,
         "qdrant_timeout_seconds": settings.timeout_seconds,
-        "collection": settings.collection_alias,
         "vector_dimension": settings.dimension,
         "distance": settings.distance.title(),
         "api_key_env": settings.api_key_env,
@@ -236,14 +228,8 @@ def run_cli(
         ...,
         Any,
     ] = inspect_qdrant_real_binding_readiness,
-    projection_runner: Callable[
-        ...,
-        Any,
-    ] = run_qdrant_controlled_scheduler_projection_binding,
-    recall_runner: Callable[
-        ...,
-        Any,
-    ] = run_qdrant_controlled_scheduler_recall_binding,
+    projection_runner: Callable[..., Any] | None = None,
+    recall_runner: Callable[..., Any] | None = None,
     store_builder: Callable[
         [Path],
         Any,
@@ -362,7 +348,16 @@ def run_cli(
     sql_store_closed = False
     try:
         if args.operation == "projection":
-            action = projection_runner(
+            from context.scheduler_managed_qdrant_projection_binding_0283 import (
+                QdrantControlledSchedulerProjectionCommand,
+                run_qdrant_controlled_scheduler_projection_binding,
+            )
+
+            active_projection_runner = (
+                projection_runner
+                or run_qdrant_controlled_scheduler_projection_binding
+            )
+            action = active_projection_runner(
                 QdrantControlledSchedulerProjectionCommand(
                     embedding_report=embedding_report,
                     configuration=configuration,
@@ -370,13 +365,22 @@ def run_cli(
                 )
             )
         else:
+            from context.scheduler_managed_qdrant_recall_binding_0283 import (
+                QdrantControlledSchedulerRecallCommand,
+                run_qdrant_controlled_scheduler_recall_binding,
+            )
+
+            active_recall_runner = (
+                recall_runner
+                or run_qdrant_controlled_scheduler_recall_binding
+            )
             if args.execute:
                 builder = store_builder or _open_read_only_sql_store
                 store = builder(args.db_path)
                 sql_store_opened = True
             else:
                 store = object()
-            action = recall_runner(
+            action = active_recall_runner(
                 QdrantControlledSchedulerRecallCommand(
                     embedding_report=embedding_report,
                     store=store,
