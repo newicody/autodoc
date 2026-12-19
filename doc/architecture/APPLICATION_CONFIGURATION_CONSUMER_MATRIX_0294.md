@@ -336,7 +336,7 @@ La présence des références de fabrique n'assure pas que les providers métier
 | Clés | Consommation | Statut |
 |---|---|---|
 | limits.max_runs, max_artifacts, max_publications | Valeurs par défaut du cycle borné de scan/publication. | UTILISÉ |
-| safety.allow_remote_mutation, allow_issue_publication | Garde-fous contrôlant l'exécution et la publication d'Issue. | UTILISÉ |
+| safety.allow_remote_mutation, allow_issue_publication | Le publisher Issue lit les deux autorisations depuis `ApplicationConfiguration.components` et exige en plus `--allow-remote-mutation` et `--allow-issue-publication`. | UTILISÉ avec double garde config + CLI ; false par défaut |
 
 ### 7.10 github_clean_research_cycle
 
