@@ -342,3 +342,47 @@ Cette revalidation porte sur le contrat de démarrage et les consommateurs
 modifiés pour la migration. Elle ne prétend pas transformer les 716 fichiers
 de la baseline environnementale en une nouvelle analyse exhaustive de toutes
 les variables locales et de tous les sous-processus.
+
+## 12. Revalidation des consommateurs INI historiques — 19 décembre 2026
+
+Le runner `tools/build_github_project_v2_change_handoffs_0272.py` ne lit plus
+son ancien fichier autonome `config/github_project_v2_query_only.example.ini`.
+Il appelle `load_application_configuration()` et consomme les mappings
+`ApplicationConfiguration.components` et `.paths` :
+
+- `components[github_project_v2_query_only][change_handoff]` fournit
+  `max_handoffs`, `include_removed` et `include_baseline` ;
+- `paths[github_project_v2_query_only]` fournit `change_set_dir`,
+  `handoff_dir` et `handoff_report_path` ;
+- `--config-root` permet au test et aux exécutions contrôlées d'injecter une
+  racine de configuration complète, composée des quatre fichiers ConfigObj.
+
+Le test `tests/tools/test_build_github_project_v2_change_handoffs_0272.py`
+copie ces quatre fichiers dans un répertoire temporaire puis modifie les
+chemins avec ConfigObj. La règle statique associée interdit le retour à
+`ConfigParser`, à `config.ini` ou à l'ancien fichier d'exemple.
+`tests/rules/test_github_project_v2_0272_config_compatibility_0275_r8_r1_rule.py`
+lit maintenant `components.ini` et `paths.ini` avec ConfigObj et utilise des
+helpers explicites pour les booléens et les listes ; elle n'appelle plus
+les méthodes propres à ConfigParser.
+
+Le validateur historique `prod_server_ini_validation_0241.load_ini()`
+utilise désormais ConfigObj pour lire uniquement
+`doc/examples/autodoc_prod_server_initial_0241.ini`. Le registre 0242
+consomme les mappings ConfigObj produits par ce lecteur ; les readiness
+0243 et la validation de la surface OpenRC 0244 réutilisent ce registre.
+Cette chaîne reste un outil de validation documentaire de l'ancienne
+maquette serveur, hors chargement runtime et hors point d'entrée Scheduler B.
+
+`github_artifact_server_fetch_config.py` et
+`github_project_push_frame_config.py` ne sont pas des lecteurs de fichiers :
+ils reçoivent des mappings déjà chargés par le main Python. De même,
+`ConfiguredLaboratoryComponent` reçoit sa section `[laboratories]` ; son
+contexte reçoit maintenant le chemin effectif de `components.ini` plutôt
+qu'un chemin de repli codé en dur.
+
+Cette passe complète l'audit ciblé des lecteurs historiques trouvés dans les
+outils et modules de configuration examinés. Elle ne constitue pas un nouveau
+scan exhaustif de chacun des 716 fichiers de la baseline des variables, et
+ne transforme pas les exemples documentaires en configuration runtime.
+
