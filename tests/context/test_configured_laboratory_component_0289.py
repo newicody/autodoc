@@ -40,7 +40,10 @@ async def test_nine_laboratory_configs_load_and_report_software_probes() -> None
         config,
         config_digest=hashlib.sha256(DEFAULT_COMPONENTS_CONFIG.read_bytes()).hexdigest(),
     )
-    assert tuple(item.laboratory_id for item in components) == EXPECTED_LABORATORY_IDS
+    assert (
+        tuple(item.laboratory_id for item in components)
+        == EXPECTED_LABORATORY_IDS
+    )
     for component in components:
         await component.initialize()
         context = await component.context()
