@@ -759,6 +759,20 @@ def _mapping(value: object, name: str) -> Mapping[str, Any]:
     return value
 
 
+def _positive_int(value: object, name: str) -> int:
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError) as exc:
+        raise LoveActionsClosedLoopPreviewError(
+            f"{name} must be a positive integer"
+        ) from exc
+    if parsed <= 0:
+        raise LoveActionsClosedLoopPreviewError(
+            f"{name} must be a positive integer"
+        )
+    return parsed
+
+
 def _resolve_local_settings(
     args: argparse.Namespace,
     application_configuration: object,
@@ -771,6 +785,15 @@ def _resolve_local_settings(
     local_runtime = closed_loop.get("runtime", {}) if isinstance(closed_loop, Mapping) else {}
     local_github = closed_loop.get("github", {}) if isinstance(closed_loop, Mapping) else {}
     project_github = project_group.get("github", {}) if isinstance(project_group, Mapping) else {}
+
+    runtime_factory_ref = (
+        str(args.runtime_factory or "").strip()
+        or str(local_runtime.get("factory", "")).strip()
+    )
+    if not runtime_factory_ref:
+        raise LoveActionsClosedLoopPreviewError(
+            "real runtime factory is not configured in config/components.ini"
+        )
 
     project_owner = str(args.project_owner or "").strip() or str(project.get("owner", "")).strip()
     project_number_text = str(args.project_number or "").strip() or str(project.get("number", "")).strip()
@@ -787,10 +810,6 @@ def _resolve_local_settings(
         str(args.project_status_value or "").strip()
         or str(local_project.get("status_value", "")).strip()
         or "Terminé"
-    )
-    runtime_factory_ref = (
-        str(args.runtime_factory or "").strip()
-        or str(local_runtime.get("factory", "")).strip()
     )
     token_env = (
         str(args.token_env or "").strip()
