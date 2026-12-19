@@ -126,7 +126,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.config_root
         else load_application_configuration()
     )
-    config = application_configuration.config
+    config = application_configuration.components
     paths = application_configuration.paths
     projection_paths = paths.get("github_actions_ready_run_copilot_v2_projection", {})
     repository_root_value = str(paths.get("repository_root", "")).strip()
