@@ -796,7 +796,12 @@ def _resolve_local_settings(
         )
 
     project_owner = str(args.project_owner or "").strip() or str(project.get("owner", "")).strip()
-    project_number_text = str(args.project_number or "").strip() or str(project.get("number", "")).strip()
+    project_number_override = getattr(args, "project_number", None)
+    project_number_text = (
+        str(project_number_override).strip()
+        if project_number_override is not None
+        else str(project.get("number", "")).strip()
+    )
     if not project_number_text:
         raise LoveActionsClosedLoopPreviewError(
             "ProjectV2 number is missing from [github_project_v2_query_only] [project] in config/components.ini"
