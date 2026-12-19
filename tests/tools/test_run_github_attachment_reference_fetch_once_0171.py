@@ -66,6 +66,42 @@ def _load_tool_module():
     return module
 
 
+@pytest.mark.parametrize(
+    ("allow_network", "exception_type"),
+    [
+        (False, RuntimeError),
+        (True, "url_policy"),
+    ],
+)
+def test_0171_never_reads_file_urls_from_attachment_manifests(
+    tmp_path: Path,
+    allow_network: bool,
+    exception_type: type[Exception] | str,
+) -> None:
+    tool = _load_tool_module()
+    local_secret = tmp_path / "outside-dataset-secret.txt"
+    local_secret.write_text("must not be read", encoding="utf-8")
+    reference = tool.GitHubAttachmentReference(
+        url=local_secret.as_uri(),
+        filename="attachment.txt",
+        kind="text",
+    )
+    expected_exception = (
+        tool.AttachmentURLPolicyError
+        if exception_type == "url_policy"
+        else exception_type
+    )
+
+    with pytest.raises(expected_exception):
+        tool._resolve_reference_bytes(
+            reference,
+            None,
+            allow_network,
+            token_env="AUTODOC_ATTACHMENT_TEST_TOKEN",
+            max_bytes=1024,
+        )
+
+
 def test_0171_only_sends_bearer_token_to_canonical_github_attachment_urls(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
