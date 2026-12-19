@@ -140,14 +140,10 @@ def test_scheduler_configuration_requires_explicit_handler_admission_gate(
     tmp_path: Path,
 ) -> None:
     source = Path(__file__).resolve().parents[2] / "config" / "scheduler.ini"
-    content = source.read_text(encoding="utf-8").replace(
-        (
-            "[handler_admission]\n"
-            "# Reste désactivé tant que les dix contrats timeout/retry, "
-            "les neuf profils\\n"
-            "# de ressources, les charges de budget et le lecteur READY "
-            "cellulaire ne sont\\n"
-    )
+    content = source.read_text(encoding="utf-8").split(
+        "\\n[handler_admission]",
+        maxsplit=1,
+    )[0]
     target = tmp_path / "scheduler.ini"
     target.write_text(content, encoding="utf-8")
     with pytest.raises(SchedulerConfigurationError, match="missing"):
