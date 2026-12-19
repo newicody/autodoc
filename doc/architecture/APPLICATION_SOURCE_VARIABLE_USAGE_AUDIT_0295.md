@@ -476,3 +476,9 @@ ou inventaire de ressources au dispatch générique EventBus. Ces clés restent
 chargées et validées, mais leur effet runtime n'est pas démontré. La
 composition secondaire conserve aussi le blocage explicite
 `factories.execution_components` vide ; aucun provider fictif n'a été ajouté.
+
+Le chemin relatif `cell_lens_journal` est ancré à
+`paths.repository_root`. Lorsque cette racine est relative, elle est
+résolue depuis le parent du `config_root` déjà chargé ; le composeur ne
+déduit plus la racine applicative de l'emplacement de son propre fichier
+source. Un test couvre ce cas avec une racine d'application temporaire.
