@@ -4225,3 +4225,17 @@ ce verrou de composition n'a pas été masqué ni rempli avec une fabrique
 hypothétique. Les INI de `doc/examples/` restent des exemples historiques et
 ne sont pas chargés par le Scheduler B. Le fichier privé
 `.var/config/love_installed_runtime.ini` n'est pas réintroduit.
+
+Le runner ProjectV2 `build_github_project_v2_change_handoffs_0272.py` a
+également été migré : son ancien `ConfigParser` et le fichier autonome
+`config/github_project_v2_query_only.example.ini` ont été retirés. Il
+consomme maintenant `components.ini [github_project_v2_query_only][change_handoff]`
+et les chemins `change_set_dir`, `handoff_dir` et `handoff_report_path` de
+`paths.ini`. Son test CLI utilise une copie temporaire des quatre fichiers
+ConfigObj ; les règles statiques interdisent le retour à l'ancien lecteur.
+
+Les validateurs documentaires des phases 0241–0244 utilisent également
+ConfigObj pour le seul exemple historique de `doc/examples/`. Ils ne sont
+pas intégrés au démarrage Scheduler B. Le registre 0242 traite les mappings
+ConfigObj ; les modules 0243–0244 réutilisent cette validation sans ouvrir
+de nouveau un fichier runtime.
