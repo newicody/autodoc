@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable
 from dataclasses import dataclass
+from typing import cast
 
 import pytest
 
@@ -145,6 +146,7 @@ def test_admission_reader_accepte_les_lectures_sync_et_async() -> None:
             task_ref: str,
             command: GitHubResearchSchedulerCommand,
         ) -> GitHubResearchLoveReadyTaskAdmission:
+            _ = snapshot, command
             assert task_ref == task.task_ref
             return admission
 
@@ -157,6 +159,7 @@ def test_admission_reader_accepte_les_lectures_sync_et_async() -> None:
             command: GitHubResearchSchedulerCommand,
         ) -> Awaitable[GitHubResearchLoveReadyTaskAdmission]:
             async def load() -> GitHubResearchLoveReadyTaskAdmission:
+                _ = snapshot, command
                 assert task_ref == task.task_ref
                 return admission
 
