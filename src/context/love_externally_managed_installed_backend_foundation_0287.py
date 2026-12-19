@@ -268,16 +268,16 @@ def build_love_externally_managed_installed_backend_foundation(
     manual = settings.manual_runtime_settings
     if manual is None:
         raise LoveExternallyManagedInstalledBackendFoundationError(
-            "manual runtime settings must be loaded by main() from config/config.ini"
+            "manual runtime settings must be loaded by main() from components.ini"
         )
     validate_love_externally_managed_backend_alignment(settings, manual)
     if not settings.qdrant_point_write_allowed:
         raise LoveExternallyManagedInstalledBackendFoundationError(
-            "Qdrant point writes are disabled in config/config.ini"
+            "Qdrant point writes are disabled in components.ini"
         )
     if not settings.qdrant_search_allowed:
         raise LoveExternallyManagedInstalledBackendFoundationError(
-            "Qdrant search is disabled in config/config.ini"
+            "Qdrant search is disabled in components.ini"
         )
     policy_decision_id = settings.service_policy_decision_id.strip()
     if not policy_decision_id.startswith("policy:"):
