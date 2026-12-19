@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from contracts.scheduler import CANONICAL_SCHEDULER_REF
 from kernel.scheduler_task_admission import (
     SchedulerFairnessPolicy,
     SchedulerRetryPolicy,
@@ -92,8 +93,10 @@ def load_scheduler_runtime_settings(
     fairness = _section(config, "fairness")
     resources = _section(config, "resources")
     scheduler_ref = str(scheduler.get("ref", "")).strip()
-    if not scheduler_ref.startswith("scheduler:"):
-        raise SchedulerConfigurationError("scheduler.ref must use scheduler: prefix")
+    if scheduler_ref != CANONICAL_SCHEDULER_REF:
+        raise SchedulerConfigurationError(
+            f"scheduler.ref must equal the canonical {CANONICAL_SCHEDULER_REF!r}"
+        )
     try:
         poll_interval = _number(
             scheduler, "poll_interval_seconds", minimum=0.05, maximum=60.0
