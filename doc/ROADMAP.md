@@ -4348,3 +4348,21 @@ générique EventBus. Ces paramètres restent identifiés comme chargés/validé
 non appliqués. La fabrique Love `execution_components` reste vide et le
 parcours complet demeure bloqué tant que les providers réels ne sont pas
 configurés.
+
+### Migration des fabriques aval Love vers components.ini — 19 décembre 2026
+
+L'audit des consommateurs a retrouvé quatre fabriques aval qui lisaient encore
+`ApplicationConfiguration.config` : `durable_ports`,
+`durable_components`, `execution_components` et
+`transactional_step_runner`. Elles lisent maintenant
+`ApplicationConfiguration.components`. Les fixtures et règles de test
+correspondantes ont été alignées sur les quatre fichiers ConfigObj.
+
+Les diagnostics de la fondation PostgreSQL/Qdrant et du binding PostgreSQL
+désignent maintenant `components.ini`, et non le fichier monolithique retiré.
+La clé `execution_components` reste vide volontairement ; le composeur
+échoue fermé et le parcours Love complet ne doit pas être déclaré opérationnel.
+
+La passe a couvert les fabriques et modules Love/Scheduler sélectionnés. Elle
+n'est pas un scan exhaustif des 317 modules de `src/context`, des outils et
+des tests ; l'audit de tous les lecteurs résiduels continue.
