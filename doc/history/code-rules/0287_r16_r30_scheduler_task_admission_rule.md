@@ -104,3 +104,16 @@
     Aucune valeur opérationnelle par défaut ni la politique retry globale ne
     peut compléter une entrée manquante. Les valeurs d'essai restent dans les
     tests ; le résolveur ne connecte aucun service et n'active pas le cycle.
+
+25. Le lecteur READY PostgreSQL cellulaire consomme uniquement
+    `PostgreSqlCellClient.load_task_admission_inputs()`. Il corrèle le snapshot,
+    la commande signée, la tâche READY, le binding du catalogue et les références
+    exactes du manifeste. Il construit en mémoire les budgets typés et utilise
+    `SchedulerTaskAdmissionPlanner` sans SQL direct ni mutation. Le budget
+    maximum lu de SQL doit correspondre au budget signé de la commande ; la
+    transaction SQL de lancement reste seule autorisée à charger le budget,
+    réserver les ressources et passer la tâche à `RUNNING`. Une décision
+    `DEFERRED` ou `REJECTED` ne peut jamais atteindre le runner. Tant que le
+    cycle ne sait pas ignorer les tâches différées et appliquer
+    `max_admissions_per_cycle`, le lecteur ne doit pas être composé dans le
+    runtime actif et le verrou reste désactivé.
