@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+from datetime import UTC, datetime
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -489,6 +490,7 @@ class SchedulerTask:
     context_refs: tuple[str, ...]
     evidence_refs: tuple[str, ...]
     task_digest: str
+    retry_not_before: str = ""
 
     def __post_init__(self) -> None:
         _require_typed_ref("task_ref", self.task_ref, "scheduler-task:")
@@ -505,6 +507,12 @@ class SchedulerTask:
             raise SchedulerTaskModelError("attempt_count dépasse max_attempts")
         _require_utc("created_at", self.created_at)
         _require_utc("updated_at", self.updated_at)
+        if self.retry_not_before:
+            _require_utc("retry_not_before", self.retry_not_before)
+            if self.state is not SchedulerTaskState.RETRY_WAIT:
+                raise SchedulerTaskModelError(
+                    "retry_not_before n'est permis que pour une tâche retry-wait"
+                )
         if self.parent_task_ref:
             _require_typed_ref("parent_task_ref", self.parent_task_ref, "scheduler-task:")
             if self.parent_task_ref == self.task_ref:
@@ -548,6 +556,7 @@ class SchedulerTask:
             dependencies=self.dependencies,
             context_refs=self.context_refs,
             evidence_refs=self.evidence_refs,
+            retry_not_before=self.retry_not_before,
         )
         if expected != self.task_digest:
             raise SchedulerTaskModelError("task_digest incohérent")
@@ -590,6 +599,7 @@ class SchedulerTask:
             dependencies=dependency_items,
             context_refs=context_ref_items,
             evidence_refs=evidence_ref_items,
+            retry_not_before="",
         )
         return cls(
             task_ref=task_ref,
@@ -610,6 +620,7 @@ class SchedulerTask:
             context_refs=context_ref_items,
             evidence_refs=evidence_ref_items,
             task_digest=digest,
+            retry_not_before="",
         )
 
     def dependencies_satisfied(
@@ -643,6 +654,7 @@ class SchedulerTask:
             occurred_at=occurred_at,
             actor_ref=actor_ref,
             cause_ref=cause_ref,
+            retry_not_before="",
         )
 
     def start_attempt(
@@ -747,6 +759,7 @@ class SchedulerTask:
         occurred_at: str,
         actor_ref: str,
         cause_ref: str,
+        retry_not_before: str | None = None,
     ) -> SchedulerTaskAttemptFailureOutcome:
         _validate_running_attempt(self, attempt)
         if failure.task_ref != self.task_ref or failure.attempt_ref != attempt.attempt_ref:
@@ -763,11 +776,23 @@ class SchedulerTask:
         target = (
             SchedulerTaskState.RETRY_WAIT if retry_allowed else SchedulerTaskState.FAILED
         )
+        next_retry_not_before = ""
+        if retry_allowed:
+            next_retry_not_before = retry_not_before or occurred_at
+            retry_at = _parse_utc_datetime(
+                "retry_not_before", next_retry_not_before
+            )
+            failed_at = _parse_utc_datetime("occurred_at", occurred_at)
+            if retry_at < failed_at:
+                raise SchedulerTaskModelError(
+                    "retry_not_before ne peut pas précéder l'échec"
+                )
         mutation = self._transition(
             to_state=target,
             occurred_at=occurred_at,
             actor_ref=actor_ref,
             cause_ref=cause_ref,
+            retry_not_before=next_retry_not_before,
         )
         return SchedulerTaskAttemptFailureOutcome(
             task=mutation.task,
@@ -870,6 +895,7 @@ class SchedulerTask:
         occurred_at: str,
         actor_ref: str,
         cause_ref: str,
+        retry_not_before: str | None = None,
     ) -> SchedulerTaskMutation:
         transition = SchedulerTaskTransition.create(
             task_ref=self.task_ref,
@@ -884,6 +910,11 @@ class SchedulerTask:
             state=to_state,
             state_version=self.state_version + 1,
             updated_at=occurred_at,
+            **(
+                {"retry_not_before": retry_not_before}
+                if retry_not_before is not None
+                else {}
+            ),
         )
         return SchedulerTaskMutation(task=task, transition=transition)
 
@@ -906,6 +937,7 @@ class SchedulerTask:
             "dependencies": self.dependencies,
             "context_refs": self.context_refs,
             "evidence_refs": self.evidence_refs,
+            "retry_not_before": self.retry_not_before,
         }
         values.update(changes)
         return SchedulerTask(task_digest=_task_digest(**values), **values)  # type: ignore[arg-type]
@@ -1070,6 +1102,9 @@ def _task_digest(**values: object) -> str:
         ("updated_at", values["updated_at"]),
         ("parent_task_ref", values["parent_task_ref"]),
     ]
+    retry_not_before = values.get("retry_not_before", "")
+    if retry_not_before:
+        parts.append(("retry_not_before", retry_not_before))
     assert isinstance(dependencies, tuple)
     for dependency in dependencies:
         assert isinstance(dependency, SchedulerTaskDependency)
@@ -1214,6 +1249,17 @@ def _require_typed_ref(name: str, value: object, prefix: str = "") -> None:
 def _require_utc(name: str, value: object) -> None:
     if not isinstance(value, str) or "T" not in value or not value.endswith("Z"):
         raise SchedulerTaskModelError(f"{name} doit être un horodatage UTC finissant par Z")
+
+
+def _parse_utc_datetime(name: str, value: str) -> datetime:
+    _require_utc(name, value)
+    try:
+        parsed = datetime.fromisoformat(value[:-1] + "+00:00")
+    except ValueError as exc:
+        raise SchedulerTaskModelError(f"{name} est invalide") from exc
+    if parsed.utcoffset() != UTC.utcoffset(parsed):
+        raise SchedulerTaskModelError(f"{name} doit être UTC")
+    return parsed
 
 
 def _require_sha256(name: str, value: object) -> None:
