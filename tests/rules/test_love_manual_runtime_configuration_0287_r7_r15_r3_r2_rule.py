@@ -2,7 +2,7 @@ from pathlib import Path
 
 
 def test_manual_runtime_binding_preserves_architecture_boundaries() -> None:
-    config = Path("config/config.ini").read_text(encoding="utf-8")
+    config = Path("config/components.ini").read_text(encoding="utf-8")
     paths = Path("config/paths.ini").read_text(encoding="utf-8")
     provider = Path(
         "src/context/love_manual_installed_runtime_provider_0287.py"
