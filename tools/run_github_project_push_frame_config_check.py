@@ -47,10 +47,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         if value:
             path_settings[key] = str(_absolute_path(Path(value), repository_root))
     config = load_github_artifact_scan_config(
-        application_configuration.config["github_project_push_frame"],
+        application_configuration.components["github_project_push_frame"],
         path_settings,
         python_executable=str(application_configuration.paths["python_executable"]),
-        config_path=application_configuration.config_root / "config.ini",
+        config_path=application_configuration.components_root / "components.ini",
     )
     validation = validate_github_artifact_scan_config(config)
     marker = build_fcron_marker(config)
