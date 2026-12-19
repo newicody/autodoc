@@ -1,6 +1,6 @@
 # Matrice exhaustive des configurations applicatives
 
-**État audité :** branche `docs/unification-027x`, code revalidé au commit `8e9287f88bee6fbccd2bb7300c9a27702dc3a94b` ; les compléments de migration et de matrice sont consignés en fin de document.  
+**Baseline initiale :** branche `docs/unification-027x`, code revalidé au commit `8e9287f88bee6fbccd2bb7300c9a27702dc3a94b`. Les sections de revalidation ajoutées en fin de document décrivent les migrations et vérifications postérieures, notamment la migration finale à quatre fichiers du 19 décembre 2026.  
 **Périmètre :** les quatre INI runtime, toutes leurs clés, leurs chargeurs, les consommateurs actuellement identifiés et les tests associés. Cette matrice décrit le code présent à ce commit ; elle ne transforme pas une valeur chargée en fonctionnalité raccordée.
 
 ## 1. Lire les statuts correctement
