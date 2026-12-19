@@ -188,15 +188,38 @@ def test_provider_must_return_every_existing_port(
 
 def test_backend_permission_settings_reject_malformed_boolean() -> None:
     configuration = _configuration()
-    backends = configuration["github_research_love_service"]["backends"]
-    backends["qdrant_point_write_allowed"] = "sometimes"
-    with pytest.raises(InstalledRuntimeFactoryError, match="permission values must be boolean"):
-        load_installed_runtime_factory_settings(configuration)
+    service_configuration = {
+        "github_research_love_service": {
+            "backends": {
+                "qdrant_point_write_allowed": "sometimes",
+                "qdrant_search_allowed": False,
+            }
+        }
+    }
+    with pytest.raises(
+        factory.InstalledRuntimeFactoryError,
+        match="permission values must be boolean",
+    ):
+        factory.load_installed_runtime_factory_settings(
+            configuration,
+            service_configuration=service_configuration,
+        )
 
 
 def test_backend_policy_decision_ref_requires_policy_prefix() -> None:
     configuration = _configuration()
-    backends = configuration["github_research_love_service"]["backends"]
-    backends["service_policy_decision_id"] = "decision:openrc"
-    with pytest.raises(InstalledRuntimeFactoryError, match="policy: prefix"):
-        load_installed_runtime_factory_settings(configuration)
+    service_configuration = {
+        "github_research_love_service": {
+            "backends": {
+                "service_policy_decision_id": "decision:openrc",
+            }
+        }
+    }
+    with pytest.raises(
+        factory.InstalledRuntimeFactoryError,
+        match="policy: prefix",
+    ):
+        factory.load_installed_runtime_factory_settings(
+            configuration,
+            service_configuration=service_configuration,
+        )
