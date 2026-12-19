@@ -75,6 +75,10 @@ async def test_autonomous_scheduler_starts_without_managed_services_and_stops_cl
     assert str(route_handler.keywords["controlfs_root"]) == (
         load_application_configuration().paths["controlfs_root"]
     )
+    laboratory = scheduler.registry.all()["component:laboratory-mathematics"]._real
+    assert laboratory.config_path == (
+        load_application_configuration().config_root / "config.ini"
+    )
     assert isinstance(
         scheduler._scheduler_route_request_handler._delegate,
         ControlProxySchedulerRouteRequestHandler,
