@@ -4491,3 +4491,12 @@ Le chemin `run_love_actions_closed_loop_0287.py` valide désormais
 parsing booléen strict. Une activation ou une valeur mal formée fait échouer
 la préparation avant acquisition des providers. Le chemin reste preview-only ;
 aucune mutation distante n'est rendue configurable par ces clés.
+
+### Clarification des autorisations backend Love — 19 décembre 2026
+
+`qdrant_point_write_allowed`, `qdrant_search_allowed` et
+`service_policy_decision_id` sont chargés dans `InstalledRuntimeFactorySettings`
+et transmis aux fabriques de composition, mais le provider manuel et le cœur
+versionnés n'appliquent pas ces champs comme barrières d'opération. Ils ne
+doivent pas être présentés comme des permissions actives tant qu'un consommateur
+Qdrant concret et des tests d'autorisation/dénégation ne sont pas raccordés.
