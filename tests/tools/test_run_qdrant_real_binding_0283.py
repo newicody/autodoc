@@ -242,7 +242,7 @@ def test_authorized_projection_executes_only_after_readiness(
             "--policy-decision-id",
             "policy:test:projection",
             "--collection",
-            "autodoc_smoke_dense",
+            "autodoc_context_embeddings",
         )
     )
 
@@ -328,7 +328,7 @@ def test_recall_execute_uses_read_only_store_and_closes_it(
             "--policy-decision-id",
             "policy:test:recall",
             "--collection",
-            "autodoc_smoke_dense",
+            "autodoc_context_embeddings",
             "--db-path",
             str(tmp_path / "authority.sqlite3"),
         )
