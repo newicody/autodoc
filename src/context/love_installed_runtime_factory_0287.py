@@ -17,8 +17,6 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, cast
 
-from context.love_manual_runtime_configuration_0287 import ManualInstalledRuntimeSettings
-
 from context.love_imported_actions_runtime_contract_0287 import (
     IMPORTED_ACTIONS_REAL_BACKEND_ATTESTATION_SCHEMA,
     IMPORTED_ACTIONS_RUNTIME_PORTS_SCHEMA,
@@ -28,6 +26,7 @@ from context.love_imported_actions_runtime_contract_0287 import (
     ImportedActionsSchedulerLifecycle,
     validate_imported_actions_runtime_ports,
 )
+from context.love_manual_runtime_configuration_0287 import ManualInstalledRuntimeSettings
 
 INSTALLED_RUNTIME_FACTORY_SCHEMA = (
     "missipy.love.installed_runtime_factory_configuration.v1"
@@ -150,7 +149,7 @@ def _reject_non_real_markers(*values: str) -> None:
 
 def _split_refs(raw: str) -> tuple[str, ...]:
     values: list[str] = []
-    for line in raw.replace(",", "\n").splitlines():
+    for line in raw.replace(",", "\\n").splitlines():
         value = line.strip()
         if value and value not in values:
             values.append(value)
