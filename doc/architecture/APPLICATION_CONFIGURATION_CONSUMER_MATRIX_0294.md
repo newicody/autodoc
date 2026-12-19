@@ -354,7 +354,7 @@ La présence des références de fabrique n'assure pas que les providers métier
 | Clés | Consommation | Statut |
 |---|---|---|
 | limits.max_runs, max_artifacts, max_publications | Valeurs par défaut du cycle borné de scan/publication. | UTILISÉ |
-| safety.allow_remote_mutation, allow_issue_publication | Le publisher Issue lit les deux autorisations depuis `ApplicationConfiguration.components` et exige en plus `--allow-remote-mutation` et `--allow-issue-publication`. | UTILISÉ avec double garde config + CLI ; false par défaut |
+| safety.allow_remote_mutation, allow_issue_publication, allow_project_projection | Le publisher Issue lit les deux premières autorisations et exige les options CLI correspondantes ; `run_github_actions_ready_run_copilot_v2_projection_0287.py` lit `allow_remote_mutation` et `allow_project_projection` et les transmet au contrat `CopilotFieldProjectionCommand`. | UTILISÉ — GARDES CONFIG + CLI POUR ISSUE, CONFIG + DIGEST POUR PROJECTV2 |
 
 ### 7.10 github_clean_research_cycle
 
