@@ -4467,3 +4467,17 @@ La matrice des chemins a également été corrigée : `config_root`,
 `state_root` et `logs_root` ne sont plus présents dans `paths.ini`, tandis
 que les chemins Cell Lens de démonstration sont identifiés comme consommés
 par les outils locaux, hors du cycle OpenRC.
+
+### Application des limites des pièces jointes — 19 décembre 2026
+
+Les paramètres `github_artifact_server_fetch.attachments` pilotent maintenant
+le parcours réel : `allowed_kinds` filtre les références avant téléchargement
+et les éléments de la file de conversion ; `max_attachment_bytes` est vérifié
+avant extraction ZIP, copie du dataset et lecture des références.
+`conversion.skip_already_processed` contrôle le saut des artefacts déjà
+synchronisés dans le runner 0168 ; sa désactivation autorise une resynchronisation
+sans dupliquer la clé d'état. `queue_after_complete_sync` reste imposé à `true`.
+
+Les loaders rejettent les booléens mal formés, les types inconnus et les
+plafonds nuls/négatifs. Les tests 0167/0168 ne copient plus le cinquième
+`config.ini` supprimé ; ils utilisent les quatre fichiers ConfigObj actifs.
