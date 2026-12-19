@@ -6,6 +6,11 @@ from typing import cast
 
 import pytest
 
+from context.github_research_love_postgresql_ready_task_admission_reader_0287 import (
+from context.github_research_love_postgresql_ready_task_admission_reader_0287 import (
+    GitHubResearchLovePostgreSqlReadyTaskAdmissionReader,
+    SchedulerPostgreSqlReadyTaskAdmissionReaderError,
+)
 from context.github_research_scheduler_command_0287 import (
     GitHubResearchSchedulerCommand,
     ResearchExecutionBudget,
@@ -15,10 +20,6 @@ from context.scheduler_handler_admission_manifest_0287 import (
 )
 from context.scheduler_handler_admission_policy_resolver_0287 import (
     resolve_scheduler_handler_admission_policies,
-)
-from context.github_research_love_postgresql_ready_task_admission_reader_0287 import (
-    GitHubResearchLovePostgreSqlReadyTaskAdmissionReader,
-    SchedulerPostgreSqlReadyTaskAdmissionReaderError,
 )
 from context.scheduler_task_launch_sql_authority_0287 import (
     SCHEDULER_TASK_ADMISSION_SQL_SNAPSHOT_SCHEMA,
@@ -125,8 +126,6 @@ class _SqlClient:
     ) -> SchedulerTaskAdmissionSqlSnapshot:
         self.calls.append((command_ref, scheduler_ref))
         return self.snapshot
-
-
 
 def _command(command_ref: str = COMMAND_REF) -> _Command:
     return _Command(
