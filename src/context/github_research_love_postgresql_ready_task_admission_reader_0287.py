@@ -112,7 +112,8 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
                 )
             if resolved.refs != refs:
                 raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
-                    f"les références résolues divergent du manifeste: {refs.handler_ref}"
+                    "les références résolues divergent du manifeste: "
+                    f"{refs.handler_ref}"
                 )
 
         bindings = catalog.snapshot()
@@ -205,7 +206,8 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
             or sql_snapshot.scheduler_ref != self._scheduler_ref
         ):
             raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
-                "les faits SQL appartiennent à une autre commande ou au mauvais Scheduler"
+                "les faits SQL appartiennent à une autre commande "
+                "ou au mauvais Scheduler"
             )
 
         now = self._utc_now()
