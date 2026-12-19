@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import shutil
 
 from context.application_configuration_0293 import load_application_configuration
 
@@ -99,3 +100,20 @@ def test_relative_config_root_is_anchored_to_repository_root(
 
     expected = Path(__file__).resolve().parents[2] / "config"
     assert configuration.config_root == expected
+
+
+def test_language_model_catalogue_controls_runtime_device(tmp_path: Path) -> None:
+    source = Path(__file__).resolve().parents[2] / "config"
+    config_root = tmp_path / "config"
+    shutil.copytree(source, config_root)
+    model_catalogue = config_root / "language_models.ini"
+    content = model_catalogue.read_text(encoding="utf-8")
+    model_catalogue.write_text(
+        content.replace("device = CPU", "device = GPU", 1),
+        encoding="utf-8",
+    )
+
+    configuration = load_application_configuration(config_root)
+
+    assert configuration.language_models["multilingual-e5-small"]["device"] == "GPU"
+    assert configuration.manual_runtime_settings.openvino.device == "GPU"
