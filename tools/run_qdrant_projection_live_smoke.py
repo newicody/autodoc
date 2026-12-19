@@ -25,7 +25,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-DEFAULT_QDRANT_URL = "http://127.0.0.1:6333"
 DEFAULT_COLLECTION = "autodoc_smoke_e5_384"
 DEFAULT_DIMENSION = 384
 DEFAULT_SQL_REF = "sql:smoke/vector-indexing/0139"
@@ -444,20 +443,38 @@ def _prepend_src(root: Path) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Plan or run Qdrant projection smoke through existing repo surfaces.")
     parser.add_argument("root", nargs="?", default=".", help="Repository root")
-    parser.add_argument("--qdrant-url", default=DEFAULT_QDRANT_URL)
+    parser.add_argument("--config-root", type=Path, default=None)
+    parser.add_argument("--qdrant-url", default=None)
     parser.add_argument("--collection", default=DEFAULT_COLLECTION)
-    parser.add_argument("--dimension", type=int, default=DEFAULT_DIMENSION)
+    parser.add_argument("--dimension", type=int, default=None)
     parser.add_argument("--sql-ref", default=DEFAULT_SQL_REF)
     parser.add_argument("--vector-json", type=Path, default=None, help="Optional machine-readable vector JSON from tools/embed_e5.py --format json --full-vector")
     parser.add_argument("--format", choices=("markdown", "jsonish"), default="markdown")
     parser.add_argument("--execute", action="store_true", help="Run a live operator smoke through existing adapter contracts")
     args = parser.parse_args(argv)
+    repository_root = Path(args.root).resolve()
+    _prepend_src(repository_root)
+    from context.application_configuration_0293 import load_application_configuration
+
+    config_root = (
+        args.config_root
+        if args.config_root is not None
+        else repository_root / "config"
+    )
+    application_configuration = load_application_configuration(config_root)
+    qdrant_settings = application_configuration.manual_runtime_settings.qdrant
+    qdrant_url = args.qdrant_url or qdrant_settings.url
+    dimension = (
+        args.dimension
+        if args.dimension is not None
+        else qdrant_settings.dimension
+    )
 
     plan = build_qdrant_projection_smoke_plan(
-        Path(args.root),
-        qdrant_url=args.qdrant_url,
+        repository_root,
+        qdrant_url=qdrant_url,
         collection=args.collection,
-        dimension=args.dimension,
+        dimension=dimension,
         sql_ref=args.sql_ref,
         execute=bool(args.execute),
         vector_json=args.vector_json,
