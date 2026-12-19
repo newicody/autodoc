@@ -4436,7 +4436,8 @@ Les champs non consommés `github_artifact_server_fetch.project.owner`,
 dans Project Push Frame et ProjectV2 Query-only, ont été retirés. Les loaders
 de fetch et Project Push Frame n'ignorent plus les valeurs de sécurité : ils
 exigent les invariants read-only et refusent les autorisations de mutation ou
-d'écriture si elles sont activées. Le fetch expose désormais explicitement
+d'écriture si elles sont activées. Les booléens mal formés sont également
+rejetés et ne sont jamais interprétés comme `false`. Le fetch expose désormais explicitement
 `allow_workflow_dispatch=false` dans son rapport.
 
 `pipeline.copilot_opinion_policy` est raccordé au modèle Project Push Frame,
