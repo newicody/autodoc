@@ -141,7 +141,7 @@ def test_scheduler_configuration_requires_explicit_handler_admission_gate(
 ) -> None:
     source = Path(__file__).resolve().parents[2] / "config" / "scheduler.ini"
     content = source.read_text(encoding="utf-8").split(
-        "\\n[handler_admission]",
+        "\n[handler_admission]",
         maxsplit=1,
     )[0]
     target = tmp_path / "scheduler.ini"
