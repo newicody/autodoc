@@ -285,3 +285,18 @@ Elle rend l'état incomplet explicite et empêche qu'une simple modification INI
 active prématurément un chemin non raccordé. La prochaine tranche devra
 remplacer ce refus fixe par la résolution exhaustive et testée des contrats,
 puis raccorder le planner au cycle B.
+
+## Manifeste dérivé des descripteurs — 19 décembre 2026
+
+Le module `context.scheduler_handler_admission_manifest_0287` expose les
+références d'admission en lisant les dix `HandlerDescriptor` réels. Il vérifie
+structurellement dix handlers, dix références timeout distinctes, dix
+références retry distinctes et neuf profils de ressources distincts. Le profil
+`resource-profile:love-specialist-analysis-v1` est partagé par les deux
+handlers spécialistes ; leurs références timeout et retry restent distinctes.
+
+Ce manifeste n'ajoute pas une seconde source d'autorité : les références
+continuent d'être déclarées dans `HandlerExecutionPolicy` de chaque handler.
+Il ne prétend pas résoudre les valeurs numériques timeout/retry, les exigences
+concrètes des profils, les charges de budget ni le lecteur READY PostgreSQL.
+Le flag reste donc désactivé et la barrière runtime inchangée.
