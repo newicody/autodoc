@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from context.github_artifact_server_fetch_config import (
     load_github_artifact_server_fetch_config,
 )
@@ -19,6 +21,11 @@ def test_dataset_root_from_paths_ini_is_authoritative(tmp_path: Path) -> None:
         "conversion": {"queue_after_complete_sync": "true"},
         "safety": {
             "allowed_repositories": "newicody/projects",
+            "read_only_fetch": True,
+            "allow_workflow_dispatch": False,
+            "allow_remote_mutation": False,
+            "allow_sql_write": False,
+            "allow_qdrant_write": False,
         },
     }
     paths = {
@@ -49,3 +56,49 @@ def test_missing_dataset_paths_are_rejected() -> None:
     else:
         raise AssertionError("missing paths.ini entries must be rejected")
 
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    (
+        ("read_only_fetch", False),
+        ("allow_workflow_dispatch", True),
+        ("allow_remote_mutation", True),
+        ("allow_sql_write", True),
+        ("allow_qdrant_write", True),
+    ),
+)
+def test_artifact_fetch_rejects_non_read_only_safety_configuration(
+    tmp_path: Path,
+    key: str,
+    value: bool,
+) -> None:
+    configuration = {
+        "github": {"token_env": "GITHUB_TOKEN"},
+        "artifact_source": {"repositories": "newicody/projects"},
+        "safety": {
+            "allowed_repositories": "newicody/projects",
+            "read_only_fetch": True,
+            "allow_workflow_dispatch": False,
+            "allow_remote_mutation": False,
+            "allow_sql_write": False,
+            "allow_qdrant_write": False,
+        },
+    }
+    configuration["safety"][key] = value
+    paths = {
+        "dataset_root": str(tmp_path / "dataset"),
+        "raw_dir": "raw",
+        "index_dir": "index",
+        "history_dir": "history",
+        "conversion_queue_dir": "conversion_queue",
+        "converted_dir": "converted",
+        "vispy_events_dir": "vispy_events",
+        "state_file": "index/fetch_state.json",
+    }
+    with pytest.raises(ValueError, match="safety_policy"):
+        load_github_artifact_server_fetch_config(
+            configuration,
+            paths,
+            config_path=tmp_path / "components.ini",
+        )
