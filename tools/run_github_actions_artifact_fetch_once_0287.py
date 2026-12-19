@@ -65,7 +65,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         else load_application_configuration()
     )
     if args.config_root is not None:
-        args.config_root = application_configuration.config_root
+        args.config_root = application_configuration.components_root
     scan_paths = application_configuration.paths["github_actions_artifact_scan"]
     cycle_paths = application_configuration.paths["github_actions_artifact_fetch_cycle"]
     args.scan_tool = args.scan_tool or _configured_path(scan_paths, "scan_command")
@@ -285,7 +285,7 @@ def _base_payload(
         "cycle_id": cycle_id,
         "mode": "execute" if args.execute else "plan",
         "policy_decision_id": args.policy_decision_id,
-        "central_configuration": "config/config.ini",
+        "central_configuration": "config/components.ini",
         "reports": {
             "cycle": str(cycle_report_path),
             "artifact_scan": str(scan_report_path),
