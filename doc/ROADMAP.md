@@ -4289,8 +4289,9 @@ La composition secondaire conserve volontairement
 les providers réels ne sont pas raccordés. Aucun fallback factice n'est ajouté.
 Le mot de passe PostgreSQL versionné reste vide. Ces changements sont poussés
 sur la branche. Après récupération de `f47abcf3`, la suite ciblée a
-réussi avec **76 passed**. Ruff a ensuite détecté deux blocs d'import à
-reformater (`I001`) et deux shebangs associés à des outils encore en mode
-Git `100644` (`EXE001`). Les imports sont maintenant reformatés et les deux
-outils CLI sont enregistrés en mode `100755`. La confirmation Ruff/pytest
-après récupération de ces derniers ajustements reste à effectuer.
+réussi avec **76 passed**. Ruff a ensuite détecté deux imports à réorganiser (`I001`) et deux
+shebangs associés à des outils encore en mode Git `100644` (`EXE001`). Les
+deux outils CLI sont maintenant enregistrés en mode `100755`. Le publisher
+charge `ApplicationConfiguration` depuis `main()`, comme le runner voisin,
+ce qui isole cet import du bloc d'import supérieur signalé par Ruff. Cette
+dernière correction doit encore être validée par Ruff et pytest après pull.
