@@ -43,6 +43,15 @@ def test_r16_r28_files_exist_and_lock_typed_task_structure() -> None:
         assert token in rule
 
 
+def test_retry_deadline_is_part_of_the_typed_durable_task() -> None:
+    source = SOURCE.read_text(encoding="utf-8")
+    assert "retry_not_before: str = \"\"" in source
+    assert "retry_not_before=self.retry_not_before" in source
+    assert 'parts.append(("retry_not_before", retry_not_before))' in source
+    assert "retry_backoff_active" in source
+    assert "retry_not_before=next_retry_not_before" in source
+
+
 def test_r16_r28_model_has_no_external_effect_boundary() -> None:
     source = SOURCE.read_text(encoding="utf-8")
     forbidden = (
