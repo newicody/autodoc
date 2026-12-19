@@ -4679,11 +4679,12 @@ PostgreSQL/Qdrant.
 ### Normalisation des paramètres E5 hérités et génération ProjectV2 — 19 décembre 2026
 
 Le chargeur central normalise désormais les anciennes installations qui
-conservent `embedding.dimension` dans `love_installed_runtime.ini` : cette
-clé est retirée du mapping runtime exposé, tandis que la dimension effective
-continue de provenir exclusivement de l'entrée sélectionnée dans
-`language_models.ini`. La configuration locale historique peut donc être
-conservée sans réintroduire une seconde source de vérité E5.
+conservent `embedding.dimension` et/ou une section `[openvino]` dans
+`love_installed_runtime.ini` : la clé `dimension` est retirée de la section
+`embedding` et le groupe `openvino` est écarté du mapping runtime exposé.
+Les caractéristiques effectives continuent de provenir exclusivement de
+l'entrée sélectionnée dans `language_models.ini`. Le fichier local historique
+peut donc être conservé sans réintroduire une seconde source de vérité E5.
 
 Le générateur du rapport GitHub Actions recopie explicitement
 `pipeline.copilot_opinion_policy` depuis la configuration ProjectV2
