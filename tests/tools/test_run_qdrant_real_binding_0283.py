@@ -154,7 +154,7 @@ def test_default_is_local_readiness_only():
     settings = tool.load_application_configuration().manual_runtime_settings.qdrant
     assert calls[0].configuration.connection.url == settings.url
     assert calls[0].configuration.connection.timeout_seconds == settings.timeout_seconds
-    assert calls[0].configuration.target.collection_name == settings.collection_alias
+    assert calls[0].configuration.target.collection_name == tool.DEFAULT_COLLECTION
     assert calls[0].configuration.api_key_env_var == settings.api_key_env
     assert (
         payload["configuration"]["requested_operations"]
