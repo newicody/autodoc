@@ -124,7 +124,7 @@ def build_installed_runtime_ports(
     manual = getattr(settings, "manual_runtime_settings", None)
     if manual is None:
         raise ManualInstalledRuntimeProviderError(
-            "manual runtime settings must be injected from config/config.ini"
+            "manual runtime settings must be injected from config/components.ini"
         )
     readiness = inspect_manual_runtime_readiness(manual)
     if not readiness.valid:
