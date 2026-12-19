@@ -120,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.config_root is not None
         else load_application_configuration()
     )
-    runtime_config = application_configuration.config.get("github_copilot_cli", {})
+    runtime_config = application_configuration.components.get("github_copilot_cli", {})
     runtime_settings = (
         runtime_config.get("runtime", {})
         if isinstance(runtime_config, Mapping)
@@ -141,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
         timeout_seconds = int(timeout_value)
     except (TypeError, ValueError) as exc:
         raise ValueError(
-            "config.ini [github_copilot_cli][runtime].timeout_seconds "
+            "components.ini [github_copilot_cli][runtime].timeout_seconds "
             "must be an integer"
         ) from exc
     if timeout_seconds <= 0:
