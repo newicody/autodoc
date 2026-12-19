@@ -702,10 +702,11 @@ Corrections :
   le téléchargement ; les fixtures sont lues uniquement sous
   `--attachment-fixture-root`, et les téléchargements réseau sont limités à
   HTTPS sur les hôtes GitHub autorisés.
-  Les URL `file://` de manifeste sont refusées : elles ne peuvent pas servir
-  à lire un chemin local arbitraire, même sans `--allow-network`. Les pièces
-  trop volumineuses ou de type non autorisé ne sont pas écrites et ne sont pas
-  ajoutées à la file de conversion.
+  Aucun accès direct au chemin d'une URL `file://` de manifeste n'est
+  réalisé : sans fixture, le schéma est refusé (ou le réseau reste désactivé) ;
+  avec `--attachment-fixture-root`, seul le basename est résolu sous ce
+  répertoire explicite. Les pièces trop volumineuses ou de type non autorisé
+  ne sont pas écrites et ne sont pas ajoutées à la file de conversion.
 - Le runner 0168 lit `skip_already_processed` : `true` saute un artefact
   déjà synchronisé, `false` autorise une nouvelle synchronisation ;
   `--force` conserve sa priorité explicite. La clé d'état reste unique.
