@@ -162,6 +162,27 @@ def test_0171_preserves_authorization_for_same_origin_redirects() -> None:
     assert redirected.get_header("Authorization") == "Bearer test-secret"
 
 
+def test_0171_strips_authorization_for_same_origin_non_attachment_redirects() -> None:
+    tool = _load_tool_module()
+    request = urllib.request.Request(
+        "https://github.com/user-attachments/assets/asset-id",
+        headers={"Authorization": "Bearer test-secret"},
+    )
+    handler = tool._GitHubAttachmentRedirectHandler()
+
+    redirected = handler.redirect_request(
+        request,
+        None,
+        302,
+        "Found",
+        {},
+        "https://github.com/settings/profile",
+    )
+
+    assert redirected is not None
+    assert redirected.get_header("Authorization") is None
+
+
 def test_0171_rejects_unapproved_hosts_and_non_https_attachment_urls() -> None:
     tool = _load_tool_module()
 
