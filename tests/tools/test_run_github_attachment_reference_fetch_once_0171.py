@@ -66,17 +66,8 @@ def _load_tool_module():
     return module
 
 
-@pytest.mark.parametrize(
-    ("allow_network", "exception_type"),
-    [
-        (False, RuntimeError),
-        (True, "url_policy"),
-    ],
-)
 def test_0171_never_reads_file_urls_from_attachment_manifests(
     tmp_path: Path,
-    allow_network: bool,
-    exception_type: type[Exception] | str,
 ) -> None:
     tool = _load_tool_module()
     local_secret = tmp_path / "outside-dataset-secret.txt"
@@ -86,17 +77,20 @@ def test_0171_never_reads_file_urls_from_attachment_manifests(
         filename="attachment.txt",
         kind="text",
     )
-    expected_exception = (
-        tool.AttachmentURLPolicyError
-        if exception_type == "url_policy"
-        else exception_type
-    )
 
-    with pytest.raises(expected_exception):
+    with pytest.raises(RuntimeError, match="network fetch disabled"):
         tool._resolve_reference_bytes(
             reference,
             None,
-            allow_network,
+            False,
+            token_env="AUTODOC_ATTACHMENT_TEST_TOKEN",
+            max_bytes=1024,
+        )
+    with pytest.raises(tool.AttachmentURLPolicyError):
+        tool._resolve_reference_bytes(
+            reference,
+            None,
+            True,
             token_env="AUTODOC_ATTACHMENT_TEST_TOKEN",
             max_bytes=1024,
         )
