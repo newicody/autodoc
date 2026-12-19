@@ -215,7 +215,7 @@ class LoveClosedLoopLocalSettings:
             )
         if ":" not in self.runtime_factory_ref:
             raise LoveActionsClosedLoopPreviewError(
-                "real runtime factory is not configured in config/config.ini; "
+                "real runtime factory is not configured in config/components.ini; "
                 "set [love_actions_closed_loop] [runtime] factory or pass "
                 "--runtime-factory module:function"
             )
@@ -763,7 +763,7 @@ def _resolve_local_settings(
     args: argparse.Namespace,
     application_configuration: object,
 ) -> LoveClosedLoopLocalSettings:
-    config = getattr(application_configuration, "config", {})
+    config = getattr(application_configuration, "components", {})
     project_group = config.get("github_project_v2_query_only", {}) if isinstance(config, Mapping) else {}
     project = project_group.get("project", {}) if isinstance(project_group, Mapping) else {}
     closed_loop = config.get("love_actions_closed_loop", {}) if isinstance(config, Mapping) else {}
@@ -776,7 +776,7 @@ def _resolve_local_settings(
     project_number_text = str(args.project_number or "").strip() or str(project.get("number", "")).strip()
     if not project_number_text:
         raise LoveActionsClosedLoopPreviewError(
-            "ProjectV2 number is missing from [github_project_v2_query_only] [project] in config/config.ini"
+            "ProjectV2 number is missing from [github_project_v2_query_only] [project] in config/components.ini"
         )
     project_field_name = (
         str(args.project_field_name or "").strip()
