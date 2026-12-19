@@ -36,3 +36,10 @@ def test_remote_execution_requires_all_gates_and_combined_digest() -> None:
         "readback_verified",
     ):
         assert marker in source
+
+
+def test_tool_uses_application_components_after_four_ini_migration() -> None:
+    source = TOOL.read_text(encoding="utf-8")
+    assert "application_configuration.components" in source
+    assert "application_configuration.config" not in source
+    assert "components.ini authorization" in source
