@@ -66,7 +66,7 @@ def test_0165_builds_config_from_central_mappings_without_secret_literal(tmp_pat
         _configuration(),
         _paths(tmp_path),
         python_executable="/usr/bin/python",
-        config_path=Path("config/config.ini"),
+        config_path=Path("config/components.ini"),
     )
     assert config.token_env == "GITHUB_TOKEN"
     assert config.external_repository == "newicody/projects"
@@ -85,7 +85,7 @@ def test_0165_rejects_repository_outside_explicit_allowlist(tmp_path) -> None:
             payload,
             _paths(tmp_path),
             python_executable="/usr/bin/python",
-        config_path=Path("config/config.ini"),
+        config_path=Path("config/components.ini"),
         )
 
 
@@ -97,7 +97,7 @@ def test_0165_rejects_secret_keys_in_config(tmp_path) -> None:
             payload,
             _paths(tmp_path),
             python_executable="/usr/bin/python",
-        config_path=Path("config/config.ini"),
+        config_path=Path("config/components.ini"),
         )
 
 
@@ -106,7 +106,7 @@ def test_0165_fcron_entry_upsert_is_idempotent_and_has_no_duplicate(tmp_path) ->
         _configuration(),
         _paths(tmp_path),
         python_executable="/usr/bin/python",
-        config_path=Path("config/config.ini"),
+        config_path=Path("config/components.ini"),
     )
     entry = build_fcron_entry(config)
     marker = build_fcron_marker(config)
