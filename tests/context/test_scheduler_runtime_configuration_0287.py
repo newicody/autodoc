@@ -48,7 +48,6 @@ def test_scheduler_configuration_rejects_non_capacity_only_mode(
         load_scheduler_runtime_settings(target)
 
 
-
 def test_scheduler_configuration_exposes_disabled_handler_admission_gate() -> None:
     settings = load_scheduler_runtime_settings()
     assert settings.handler_admission_enabled is False
