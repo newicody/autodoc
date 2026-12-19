@@ -31,6 +31,7 @@ def test_retry_backoff_is_checked_before_graph_promotion() -> None:
     assert "retry_backoff_active: bool = False" in source
     assert "task.retry_backoff_active(now=occurred_at)" in source
     assert "plan = self.readiness_plan(occurred_at=occurred_at)" in source
+    assert "occurred_at est requis pour évaluer un backoff retry durable" in source
 
 
 def test_r16_r29_source_has_no_side_effect_boundary() -> None:
