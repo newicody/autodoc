@@ -304,6 +304,13 @@ class SchedulerTaskGraph:
     ) -> SchedulerTaskReadinessPlan:
         states = {task.task_ref: task.state for task in self.tasks}
         candidates = tuple(task for task in self.tasks if task.state in _READY_SOURCE_STATES)
+        if occurred_at is None and any(
+            task.state is SchedulerTaskState.RETRY_WAIT and task.retry_not_before
+            for task in candidates
+        ):
+            raise SchedulerTaskGraphError(
+                "occurred_at est requis pour évaluer un backoff retry durable"
+            )
         ordered = tuple(
             sorted(
                 candidates,
