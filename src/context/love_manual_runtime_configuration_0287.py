@@ -81,6 +81,40 @@ def _positive_float(
     return value
 
 
+def _validate_language_model_contract(model: Mapping[str, Any]) -> None:
+    """Reject catalogue values that this installed E5/Qdrant path cannot honor."""
+    expected = {
+        "task": "embedding",
+        "tokenizer": "transformers.multilingual-e5-small",
+        "normalized": "true",
+        "pooling": "mean",
+        "qdrant_distance": "cosine",
+    }
+    for option, required in expected.items():
+        actual = str(model.get(option, "")).strip().casefold()
+        if actual != required:
+            raise ManualRuntimeConfigurationError(
+                f"language model {option} must be {required!r} for the installed E5 path"
+            )
+
+    raw_devices = model.get("candidate_devices", ())
+    if isinstance(raw_devices, str):
+        devices = tuple(
+            item.strip().upper()
+            for item in raw_devices.replace(";", ",").split(",")
+            if item.strip()
+        )
+    elif isinstance(raw_devices, (list, tuple)):
+        devices = tuple(str(item).strip().upper() for item in raw_devices if str(item).strip())
+    else:
+        devices = ()
+    selected_device = str(model.get("device", "")).strip().upper()
+    if not devices or selected_device not in devices:
+        raise ManualRuntimeConfigurationError(
+            "language model device must be included in candidate_devices"
+        )
+
+
 def _require_loopback_host(name: str, host: str) -> None:
     normalized = host.strip().casefold().strip("[]")
     if normalized not in {"127.0.0.1", "localhost", "::1"}:
@@ -395,6 +429,7 @@ def load_manual_installed_runtime_settings(
             raise ManualRuntimeConfigurationError(
                 "installed multilingual E5 model backend must be openvino"
             )
+        _validate_language_model_contract(model_settings)
     manual_schema = _required(runtime, "manual_runtime", "schema")
     path_settings = _section(paths, "love_installed_runtime")
 
