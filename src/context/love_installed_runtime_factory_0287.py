@@ -191,14 +191,17 @@ def load_installed_runtime_factory_settings(
     """Build factory attestation settings from the central ConfigObj mapping."""
 
     runtime = _section(configuration, "love_installed_runtime")
-    try:
-        embedding_dimension = int(
-            _section(runtime, "embedding").get("dimension", 384)
-        )
-    except (TypeError, ValueError) as exc:
-        raise InstalledRuntimeFactoryError(
-            "[embedding] dimension must be an integer"
-        ) from exc
+    if manual_runtime_settings is not None:
+        embedding_dimension = manual_runtime_settings.openvino.dimension
+    else:
+        try:
+            embedding_dimension = int(
+                _section(runtime, "embedding").get("dimension", 384)
+            )
+        except (TypeError, ValueError) as exc:
+            raise InstalledRuntimeFactoryError(
+                "[embedding] dimension must be an integer"
+            ) from exc
 
     provider_ref = str(
         _section(runtime, "provider").get("factory", "")
