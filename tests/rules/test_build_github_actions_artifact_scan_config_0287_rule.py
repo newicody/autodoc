@@ -94,6 +94,7 @@ def test_builder_validates_central_source_sections_without_writing_an_ini(
     assert output.is_file() is False
     assert result["repository"] == "newicody/projects"
     assert result["workflow_name"] == "autodoc-ticket-artifact.yml"
+    assert "copilot_opinion_policy = advisory_only" in result["content"]
     assert result["scan_command"] == (
         "tools/run_github_actions_artifact_scan_once_live_0272.py"
     )
