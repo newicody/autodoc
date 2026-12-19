@@ -69,6 +69,9 @@ def test_application_configuration_loads_all_four_global_ini_files() -> None:
     assert configuration.components["love_installed_runtime"]["postgresql"]["password"] == ""
     assert configuration.runtime_factory_settings.qdrant_point_write_allowed is True
     assert configuration.runtime_factory_settings.qdrant_search_allowed is True
+    assert configuration.runtime_factory_settings.service_policy_decision_id == (
+        "policy:openrc-github-research-scheduler"
+    )
     assert len(configuration.components_digest) == 64
     assert len(configuration.configuration_digest) == 64
     assert not (configuration.config_root / "config.ini").exists()
