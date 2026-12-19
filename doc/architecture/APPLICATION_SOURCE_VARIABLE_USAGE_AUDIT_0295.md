@@ -725,7 +725,9 @@ les champs sont donc disponibles pour un provider configuré.
 
 En revanche, le provider manuel livré ne lit que l'identité des backends,
 les références SQL/Qdrant/OpenVINO et le profil E5. Aucun appel Qdrant
-du cœur ne consulte ces trois champs comme garde d'opération ;
+du provider manuel par défaut ni du chemin versionné audité ne consulte ces
+champs comme garde d'opération ; un provider personnalisé les reçoit via
+l'objet settings mais son comportement n'est pas présent ni prouvé ici ;
 `to_mapping()` et l'attestation runtime ne les exposent pas non plus.
 Le test de bootstrap vérifie leur parsing, pas leur effet sur les writes
 ou searches. La matrice les classe désormais comme transmis aux fabriques
