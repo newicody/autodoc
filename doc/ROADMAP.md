@@ -4743,3 +4743,14 @@ ne sont pas actifs dans le cycle durable courant. Le composeur Love secondaire
 reste bloqué par `execution_components` vide. Cette étape devra utiliser les
 composants et décisions existants, sans dupliquer Scheduler, EventBus ou
 mécanisme d'admission.
+
+### Sémantique du champ enabled des laboratoires — 19 décembre 2026
+
+Le champ `laboratories.*.enabled` de `components.ini` est une métadonnée
+de déclaration, pas une commande de retrait du Registry : le builder
+construit toujours les neuf composants attendus. Le composant expose
+`enabled=false` et `availability=disabled` dans son contexte, mais aucun
+garde d'admission des visites n'est lié à ce booléen, et les providers
+d'exécution de laboratoire restent `not_configured`. Un test de régression
+verrouille cette sémantique pour éviter de présenter le champ comme une
+barrière opérationnelle qu'il ne constitue pas encore.
