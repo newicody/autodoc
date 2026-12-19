@@ -5,7 +5,7 @@ ARCHITECTURE = ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_LOVE
 RULE = ROOT / 'doc' / 'history' / 'code-rules' / '0287_r16_r60_externally_managed_component_binding_rule.md'
 SOURCE = ROOT / "src/context/github_research_love_externally_managed_component_binding_0287.py"
 FOUNDATION = ROOT / "src/context/love_externally_managed_installed_backend_foundation_0287.py"
-CONFIG = ROOT / "config/config.ini"
+CONFIG = ROOT / "config/components.ini"
 
 
 def test_r16_r60_documents_architecture_boundaries() -> None:
@@ -65,3 +65,11 @@ def test_r16_r60_reuses_existing_typed_ports() -> None:
     assert "command_store: SchedulerCommandClaimStore" in foundation
     assert "primary_error.add_note(" in source
     assert "return tuple(errors)" in source
+
+
+def test_component_binding_uses_components_ini_after_configuration_migration() -> None:
+    source = SOURCE.read_text(encoding="utf-8")
+    assert 'getattr(application_configuration, "components"' in source
+    assert 'getattr(application_configuration, "config"' not in source
+    assert "components.ini" in source
+    assert "config/config.ini" not in source
