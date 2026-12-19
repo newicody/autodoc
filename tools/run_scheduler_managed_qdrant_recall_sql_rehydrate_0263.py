@@ -16,6 +16,7 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
+from context.application_configuration_0293 import load_application_configuration
 from context.scheduler_managed_qdrant_recall_sql_rehydrate_usage_0263 import (
     DemoQdrantRecallExecutor,
     SchedulerManagedQdrantRecallSqlRehydrateRequest,
@@ -43,6 +44,7 @@ DEFAULT_PROJECTION_REPORT = ROOT / ".var/reports/scheduler_managed_embedding_qdr
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config-root", default=None)
     parser.add_argument("--db-path", default=str(DEFAULT_DB_PATH))
     parser.add_argument("--sql-authority-namespace", default="autodoc-local")
     parser.add_argument("--embedding-report", default=str(DEFAULT_EMBEDDING_REPORT))
@@ -53,15 +55,15 @@ def parse_args() -> argparse.Namespace:
     qdrant_mode = parser.add_mutually_exclusive_group()
     qdrant_mode.add_argument("--demo-qdrant", action="store_true")
     qdrant_mode.add_argument("--live-qdrant", action="store_true")
-    parser.add_argument("--qdrant-url", default="http://127.0.0.1:6333")
-    parser.add_argument("--qdrant-timeout-seconds", type=float, default=10.0)
+    parser.add_argument("--qdrant-url", default=None)
+    parser.add_argument("--qdrant-timeout-seconds", type=float, default=None)
     parser.add_argument("--qdrant-prefer-grpc", action="store_true")
-    parser.add_argument("--qdrant-grpc-port", type=int, default=6334)
+    parser.add_argument("--qdrant-grpc-port", type=int, default=None)
     parser.add_argument("--strict-data-grpc", action="store_true")
-    parser.add_argument("--qdrant-api-key-env", default="QDRANT_API_KEY")
+    parser.add_argument("--qdrant-api-key-env", default=None)
     parser.add_argument("--query-ref", default="")
-    parser.add_argument("--collection", default="autodoc_context_embeddings")
-    parser.add_argument("--dimension", type=int, default=384)
+    parser.add_argument("--collection", default=None)
+    parser.add_argument("--dimension", type=int, default=None)
     parser.add_argument("--limit", type=int, default=8)
     parser.add_argument("--format", choices=("json", "summary"), default="json")
     return parser.parse_args()
@@ -142,12 +144,42 @@ def _failure_payload(args: argparse.Namespace, exc: Exception) -> dict[str, Any]
 
 def main() -> int:
     args = parse_args()
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root
+        else load_application_configuration()
+    )
+    qdrant_settings = application_configuration.manual_runtime_settings.qdrant
+    configured = {
+        "qdrant_url": qdrant_settings.url,
+        "qdrant_timeout_seconds": qdrant_settings.timeout_seconds,
+        "qdrant_grpc_port": qdrant_settings.grpc_port,
+        "qdrant_api_key_env": qdrant_settings.api_key_env,
+        "collection": qdrant_settings.collection_alias,
+        "dimension": qdrant_settings.dimension,
+    }
+    for name, value in configured.items():
+        if getattr(args, name) is None:
+            setattr(args, name, value)
     store = None
     executor = None
     config = None
     scope = None
     transport = None
     try:
+        if (
+            args.live_qdrant
+            and qdrant_settings.named_vectors_enabled
+            and args.collection in {
+                qdrant_settings.collection,
+                qdrant_settings.physical_collection,
+                qdrant_settings.collection_alias,
+            }
+        ):
+            raise ValueError(
+                "configured Qdrant target uses named vectors; this legacy "
+                "recall executor supports unnamed vectors only"
+            )
         if args.live_qdrant and not args.execute:
             raise ValueError("live_qdrant requires --execute")
         if args.live_qdrant and not args.qdrant_prefer_grpc:
