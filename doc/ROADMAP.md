@@ -4900,3 +4900,19 @@ globale aux références propres aux handlers. Ce manifeste ne définit aucune
 valeur runtime et ne lève pas la barrière `handler_admission.enabled = false`.
 La résolution des paramètres, les charges de budget, le lecteur PostgreSQL
 READY concret et le raccordement au cycle Scheduler B restent nécessaires.
+
+### Résolution stricte des politiques d'admission handler — 19 décembre 2026
+
+Un résolveur pur est ajouté à partir du manifeste des dix descripteurs handler.
+Il exige la couverture exacte de dix handlers et neuf profils, vérifie les
+références timeout/retry/ressource, valide les paramètres numériques et les
+exigences par ressource, construit les types existants de retry, profil et
+charge budgétaire, puis expose une correspondance immuable. Le profil des
+deux spécialistes est résolu une seule fois et partagé.
+
+Cette tranche ne fournit aucune valeur opérationnelle : les nombres présents
+dans les tests sont synthétiques. Le résolveur n'est pas encore raccordé au
+chargeur ConfigObj ni au cycle Scheduler B. Il ne consulte pas PostgreSQL et
+n'active pas l'admission. La section `[handler_admission]` reste désactivée ;
+les délais, charges, ressources, lecteur READY cellulaire et raccordement du
+planner doivent être résolus et validés avant toute activation.
