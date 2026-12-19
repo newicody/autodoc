@@ -4330,9 +4330,10 @@ La composition Love secondaire lisait encore l'ancien attribut
 `ApplicationConfiguration.config` pour retrouver ses fabriques et ses
 paramètres d'observabilité. Ces lectures utilisent maintenant
 `ApplicationConfiguration.components`. La fabrique configurée accepte
-`scheduler_settings`, conformément au runner, et les paramètres de
-`scheduler.ini` sont transmis au cycle Love borné et à l'horloge du
-Scheduler B déjà construit.
+`scheduler_settings`, conformément au runner. Le contrat transmet les
+paramètres de `scheduler.ini` au cycle Love borné et à l'horloge du
+Scheduler B déjà construit ; l'exécution effective du cycle reste toutefois
+bloquée tant que `factories.execution_components` est vide.
 
 Les valeurs `poll_interval_seconds` et `max_task_steps` ont été retirées
 du groupe service de `components.ini` pour supprimer leur duplication.
