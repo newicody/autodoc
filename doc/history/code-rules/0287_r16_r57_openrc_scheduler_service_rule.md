@@ -18,6 +18,9 @@
 8. Les secrets restent dans un fichier d'environnement local non versionné.
 9. VisPy, PassiveSupervisor et EventBus restent observation-only.
 10. Le PID file de service et son répertoire restent root-owned ; le compte Scheduler ne peut ni remplacer le fichier ni contrôler le PID cible de l'arrêt root. Les répertoires de journaux et d'état utilisés par le Scheduler sont distincts et peuvent lui appartenir.
+11. Tout chemin relatif lu depuis `paths.ini` et utilisé par la composition
+    canonique est ancré sur `paths.repository_root`, jamais sur
+    `config_root.parent` ; les chemins absolus restent inchangés.
 
 code_rule_review: done
 code_rule_update_required: true
