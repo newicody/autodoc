@@ -27,26 +27,6 @@ for _path in (str(SRC), str(ROOT)):
         sys.path.insert(0, _path)
 
 from context.application_configuration_0293 import load_application_configuration
-from inference.qdrant_client_projection_executor import (
-    QdrantClientConnectionConfig,
-    QdrantClientEffectGate,
-)
-from inference.qdrant_projection_adapter import (
-    QdrantProjectionPolicy,
-    QdrantProjectionTarget,
-)
-from inference.qdrant_real_binding_configuration_0283 import (
-    QdrantRealBindingConfigurationCommand,
-    build_qdrant_real_binding_configuration,
-)
-from inference.qdrant_real_binding_readiness_0283 import (
-    QdrantRealBindingReadinessCommand,
-    inspect_qdrant_real_binding_readiness,
-)
-from inference.qdrant_sql_authority_scope import (
-    QdrantStrictGrpcTransportPolicy,
-    derive_sqlite_authority_scope,
-)
 
 DEFAULT_DB_PATH = (
     ROOT
@@ -166,6 +146,23 @@ def _configured_named_collection(settings: Any) -> set[str]:
 def build_configuration(
     args: argparse.Namespace,
 ):
+    from inference.qdrant_client_projection_executor import (
+        QdrantClientConnectionConfig,
+        QdrantClientEffectGate,
+    )
+    from inference.qdrant_projection_adapter import (
+        QdrantProjectionPolicy,
+        QdrantProjectionTarget,
+    )
+    from inference.qdrant_real_binding_configuration_0283 import (
+        QdrantRealBindingConfigurationCommand,
+        build_qdrant_real_binding_configuration,
+    )
+    from inference.qdrant_sql_authority_scope import (
+        QdrantStrictGrpcTransportPolicy,
+        derive_sqlite_authority_scope,
+    )
+
     operations = (
         ()
         if args.operation == "readiness"
@@ -224,10 +221,7 @@ def build_configuration(
 def run_cli(
     args: argparse.Namespace,
     *,
-    readiness_runner: Callable[
-        ...,
-        Any,
-    ] = inspect_qdrant_real_binding_readiness,
+    readiness_runner: Callable[..., Any] | None = None,
     projection_runner: Callable[..., Any] | None = None,
     recall_runner: Callable[..., Any] | None = None,
     store_builder: Callable[
@@ -280,7 +274,15 @@ def run_cli(
             configuration=configuration_payload,
         )
 
-    readiness = readiness_runner(
+    from inference.qdrant_real_binding_readiness_0283 import (
+        QdrantRealBindingReadinessCommand,
+        inspect_qdrant_real_binding_readiness,
+    )
+
+    active_readiness_runner = (
+        readiness_runner or inspect_qdrant_real_binding_readiness
+    )
+    readiness = active_readiness_runner(
         QdrantRealBindingReadinessCommand(
             configuration=configuration,
             live_probe=args.live_readiness,
