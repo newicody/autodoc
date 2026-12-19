@@ -508,7 +508,7 @@ class SchedulerTask:
         _require_utc("created_at", self.created_at)
         _require_utc("updated_at", self.updated_at)
         if self.retry_not_before:
-            _require_utc("retry_not_before", self.retry_not_before)
+            _parse_utc_datetime("retry_not_before", self.retry_not_before)
             if self.state is not SchedulerTaskState.RETRY_WAIT:
                 raise SchedulerTaskModelError(
                     "retry_not_before n'est permis que pour une tâche retry-wait"
@@ -917,7 +917,11 @@ class SchedulerTask:
         next_retry_not_before = (
             retry_not_before
             if retry_not_before is not None
-            else (self.retry_not_before if to_state is SchedulerTaskState.RETRY_WAIT else "")
+            else (
+                self.retry_not_before
+                if to_state is SchedulerTaskState.RETRY_WAIT
+                else ""
+            )
         )
         task = self._rebuild(
             state=to_state,
