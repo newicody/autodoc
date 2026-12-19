@@ -713,3 +713,22 @@ présentes, booléennes et `false`. Une valeur vraie ou mal formée bloque le
 parcours avant d'acquérir les providers. Le preview ne devient pas un mode
 d'exécution distante configurable ; les mutations restent désactivées dans
 le code. Des tests unitaires et une règle statique protègent cette frontière.
+
+## Champs backend Love transmis mais non appliqués par le cœur — 19 décembre 2026
+
+`github_research_love_service.backends.qdrant_point_write_allowed`,
+`qdrant_search_allowed` et `service_policy_decision_id` sont lus par
+`load_installed_runtime_factory_settings()` et placés dans
+`InstalledRuntimeFactorySettings`. Cet objet est transmis aux fabriques
+de composition (`components`, ports durables et composants durables) ;
+les champs sont donc disponibles pour un provider configuré.
+
+En revanche, le provider manuel livré ne lit que l'identité des backends,
+les références SQL/Qdrant/OpenVINO et le profil E5. Aucun appel Qdrant
+du cœur ne consulte ces trois champs comme garde d'opération ;
+`to_mapping()` et l'attestation runtime ne les exposent pas non plus.
+Le test de bootstrap vérifie leur parsing, pas leur effet sur les writes
+ou searches. La matrice les classe désormais comme transmis aux fabriques
+mais non appliqués/probants dans le chemin versionné. Ne pas les présenter
+comme des barrières de permission effectives avant qu'un consommateur
+opérationnel et des tests de refus/réussite ne soient raccordés.
