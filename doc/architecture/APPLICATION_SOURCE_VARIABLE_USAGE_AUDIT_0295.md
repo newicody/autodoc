@@ -624,9 +624,10 @@ constantes sans validation de la valeur INI. Les corrections suivantes ont
   ou divergente bloque la configuration. Le JSON expose aussi explicitement
   `allow_workflow_dispatch=false`.
 - Le loader Project Push Frame exige `read_only_scan=true` et les quatre
-  autorisations de mutation/écriture à `false`. Il conserve et sérialise
-  maintenant `pipeline.copilot_opinion_policy`, qui doit valoir exactement
-  `advisory_only` ; une autre valeur est rejetée.
+  autorisations de mutation/écriture à `false`. Le parsing des booléens
+  est strict : une valeur inconnue n'est pas assimilée à `false`, mais rejetée.
+  Il conserve et sérialise maintenant `pipeline.copilot_opinion_policy`, qui
+  doit valoir exactement `advisory_only` ; une autre valeur est rejetée.
 - Le loader Query-only réutilise le loader Project Push Frame : les gardes
   communes et la politique consultative sont donc également validées sur ce
   parcours, tandis que ses propres clés `query_only`, `graphql_mutation_allowed`,
