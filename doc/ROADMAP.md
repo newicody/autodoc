@@ -4481,3 +4481,4 @@ sans dupliquer la clé d'état. `queue_after_complete_sync` reste imposé à `tr
 Les loaders rejettent les booléens mal formés, les types inconnus et les
 plafonds nuls/négatifs. Les tests 0167/0168 ne copient plus le cinquième
 `config.ini` supprimé ; ils utilisent les quatre fichiers ConfigObj actifs.
+Le runner de références 0171 vérifie également `safety.allowed_repositories` contre le dépôt du manifeste avant d'écrire ou de télécharger des pièces jointes.
