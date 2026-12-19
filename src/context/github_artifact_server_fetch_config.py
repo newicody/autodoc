@@ -1,8 +1,9 @@
-"""Config loader for server-side GitHub artifact dataset sync.
+"""Build server-side GitHub artifact dataset settings from ConfigObj mappings.
 
-The config is ConfigObj-style but loaded with a small stdlib parser to satisfy
-core code rules. The actual token value is never stored here; only token_env is
-kept for the future fetch client boundary.
+The application main() has already loaded components.ini and paths.ini with
+ConfigObj and passes the relevant mappings here. This module never opens an
+INI file. The actual token value is never stored here; only token_env is kept
+for the fetch-client boundary.
 """
 
 from __future__ import annotations
