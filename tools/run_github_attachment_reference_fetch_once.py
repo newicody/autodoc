@@ -122,6 +122,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     artifact_bundle = _read_optional_json(args.artifact_dir / "artifact_bundle.json")
 
     repository = args.repository or _repository_from_manifest(manifest, artifact_bundle)
+    if repository not in fetch_config.allowed_repositories:
+        raise ValueError(
+            f"repository is not allowed by components.ini: {repository}"
+        )
     origin_frame_id = str(manifest.get("origin_frame_id") or artifact_bundle.get("origin_frame_id") or "")
     ticket_revision_id = str(manifest.get("ticket_revision_id") or artifact_bundle.get("ticket_revision_id") or "")
     references = extract_attachment_references(manifest)
