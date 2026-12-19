@@ -380,6 +380,8 @@ def test_execute_runs_sql_e5_projection_recall_and_verifies(
             "--authorize-persistent-smoke-point",
             "--policy-decision-id",
             "policy:0283:r8:smoke",
+            "--collection",
+            "autodoc_smoke_dense",
             "--model-dir",
             str(model),
             "--db-path",
@@ -434,6 +436,8 @@ def test_execute_stops_before_projection_when_readiness_fails(
             "--authorize-persistent-smoke-point",
             "--policy-decision-id",
             "policy:0283:r8:smoke",
+            "--collection",
+            "autodoc_smoke_dense",
             "--model-dir",
             str(model),
             "--db-path",
@@ -491,6 +495,8 @@ def test_demo_embedding_is_rejected_in_execute(tmp_path):
             "--authorize-persistent-smoke-point",
             "--policy-decision-id",
             "policy:0283:r8:smoke",
+            "--collection",
+            "autodoc_smoke_dense",
             "--model-dir",
             str(model),
         )
@@ -570,3 +576,30 @@ def test_main_writes_atomic_report(tmp_path, monkeypatch):
         output.read_text(encoding="utf-8")
     )["valid"] is True
     assert not output.with_suffix(".json.tmp").exists()
+
+
+
+def test_execute_refuses_the_configured_named_vector_collection(tmp_path):
+    tool = _load_tool()
+    model = tmp_path / "model"
+    model.mkdir()
+    args = tool.parse_args(
+        (
+            "--execute",
+            "--authorize-smoke",
+            "--authorize-persistent-smoke-point",
+            "--policy-decision-id",
+            "policy:0283:r8:named-collection-guard",
+            "--model-dir",
+            str(model),
+        )
+    )
+
+    payload = tool.run_smoke(args)
+
+    assert payload["valid"] is False
+    assert any(
+        "configured Qdrant target uses named vectors" in issue
+        for issue in payload["issues"]
+    )
+    assert payload["data_effect_performed"] is False
