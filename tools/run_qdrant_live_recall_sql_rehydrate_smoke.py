@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from collections.abc import Mapping, Sequence
@@ -22,7 +23,6 @@ from urllib import error, request
 DEFAULT_OUTPUT_DIR = ".var/smoke/artifacts/0161"
 DEFAULT_QUERY_VECTOR_JSON = ".var/smoke/artifacts/0161/0161_query_embedding.json"
 DEFAULT_DB_PATH = ".var/local/sql_context_store.sqlite3"
-DEFAULT_QDRANT_URL = "http://127.0.0.1:6333"
 DEFAULT_COLLECTION = "autodoc_smoke_e5_384"
 DEFAULT_LIMIT = 5
 DEFAULT_QUERY_TEXT = "query: P1 closed loop artifact vector indexing SQL persistence"
@@ -89,6 +89,8 @@ class QdrantLiveRecallPlan:
     query_text: str
     execute: bool
     surfaces: tuple[QdrantLiveRecallSurface, ...]
+    qdrant_timeout_seconds: float = 30.0
+    qdrant_api_key_env: str = ""
 
     @property
     def ready(self) -> bool:
@@ -106,6 +108,8 @@ class QdrantLiveRecallPlan:
             "db_path": str(self.db_path),
             "qdrant_url": self.qdrant_url,
             "collection": self.collection,
+            "qdrant_timeout_seconds": self.qdrant_timeout_seconds,
+            "qdrant_api_key_env": self.qdrant_api_key_env,
             "limit": self.limit,
             "score_threshold": self.score_threshold,
             "query_text": self.query_text,
@@ -257,6 +261,8 @@ def build_qdrant_live_recall_sql_rehydrate_plan(
     score_threshold: float | None,
     query_text: str,
     execute: bool,
+    qdrant_timeout_seconds: float = 30.0,
+    qdrant_api_key_env: str = "",
 ) -> QdrantLiveRecallPlan:
     root = root.resolve()
     output_dir = _resolve_repo_path(root, output_dir)
@@ -278,6 +284,8 @@ def build_qdrant_live_recall_sql_rehydrate_plan(
         score_threshold=score_threshold,
         query_text=_normalize_query_text(query_text),
         execute=execute,
+        qdrant_timeout_seconds=qdrant_timeout_seconds,
+        qdrant_api_key_env=qdrant_api_key_env,
         surfaces=(
             QdrantLiveRecallSurface("embed_e5_cli", root / "tools" / "embed_e5.py", "existing E5/OpenVINO query embedding CLI"),
             QdrantLiveRecallSurface("qdrant_projection_live_smoke", root / "tools" / "run_qdrant_projection_live_smoke.py", "existing Qdrant REST smoke surface with /points/search pattern"),
@@ -301,7 +309,18 @@ def execute_qdrant_live_recall_sql_rehydrate_plan(plan: QdrantLiveRecallPlan) ->
 
     query_vector = read_query_vector(plan.query_vector_json)
     search_payload = qdrant_search_payload(query_vector, limit=plan.limit, score_threshold=plan.score_threshold)
-    qdrant_payload = qdrant_search(qdrant_url=plan.qdrant_url, collection=plan.collection, payload=search_payload)
+    api_key = (
+        os.environ.get(plan.qdrant_api_key_env, "").strip()
+        if plan.qdrant_api_key_env
+        else ""
+    )
+    qdrant_payload = qdrant_search(
+        qdrant_url=plan.qdrant_url,
+        collection=plan.collection,
+        payload=search_payload,
+        timeout_seconds=plan.qdrant_timeout_seconds,
+        api_key=api_key or None,
+    )
     normalized_recall = normalize_qdrant_recall_payload(qdrant_payload)
     plan.recall_json.write_text(json.dumps(normalized_recall, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
@@ -373,12 +392,24 @@ def qdrant_search_payload(vector: Sequence[float], *, limit: int, score_threshol
     return payload
 
 
-def qdrant_search(*, qdrant_url: str, collection: str, payload: Mapping[str, Any]) -> Mapping[str, Any]:
+def qdrant_search(
+    *,
+    qdrant_url: str,
+    collection: str,
+    payload: Mapping[str, Any],
+    timeout_seconds: float = 30.0,
+    api_key: str | None = None,
+) -> Mapping[str, Any]:
+    if timeout_seconds <= 0:
+        raise ValueError("timeout_seconds must be > 0")
     url = _qdrant_url(qdrant_url, f"/collections/{collection}/points/search")
     body = json.dumps(payload).encode("utf-8")
-    req = request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["api-key"] = api_key
+    req = request.Request(url, data=body, headers=headers, method="POST")
     try:
-        with request.urlopen(req, timeout=30) as response:
+        with request.urlopen(req, timeout=timeout_seconds) as response:
             loaded = json.loads(response.read().decode("utf-8"))
     except error.HTTPError as exc:
         raise RuntimeError(f"Qdrant search HTTP {exc.code}: {exc.read().decode('utf-8', errors='replace')}") from exc
@@ -410,7 +441,10 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--output-dir", type=Path, default=Path(DEFAULT_OUTPUT_DIR))
     parser.add_argument("--query-vector-json", type=Path, default=Path(DEFAULT_QUERY_VECTOR_JSON))
     parser.add_argument("--db-path", type=Path, default=Path(DEFAULT_DB_PATH))
-    parser.add_argument("--qdrant-url", default=DEFAULT_QDRANT_URL)
+    parser.add_argument("--config-root", type=Path, default=None)
+    parser.add_argument("--qdrant-url", default=None)
+    parser.add_argument("--qdrant-timeout-seconds", type=float, default=None)
+    parser.add_argument("--qdrant-api-key-env", default=None)
     parser.add_argument("--collection", default=DEFAULT_COLLECTION)
     parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT)
     parser.add_argument("--score-threshold", type=float, default=None)
@@ -422,17 +456,40 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
+    _prepend_src(args.repository_root.resolve())
+    from context.application_configuration_0293 import load_application_configuration
+
+    config_root = (
+        args.config_root
+        if args.config_root is not None
+        else args.repository_root / "config"
+    )
+    application_configuration = load_application_configuration(config_root)
+    qdrant_settings = application_configuration.manual_runtime_settings.qdrant
+    qdrant_url = args.qdrant_url or qdrant_settings.url
+    timeout_seconds = (
+        args.qdrant_timeout_seconds
+        if args.qdrant_timeout_seconds is not None
+        else qdrant_settings.timeout_seconds
+    )
+    api_key_env = (
+        args.qdrant_api_key_env
+        if args.qdrant_api_key_env is not None
+        else qdrant_settings.api_key_env
+    )
     plan = build_qdrant_live_recall_sql_rehydrate_plan(
         args.repository_root,
         output_dir=args.output_dir,
         query_vector_json=args.query_vector_json,
         db_path=args.db_path,
-        qdrant_url=args.qdrant_url,
+        qdrant_url=qdrant_url,
         collection=args.collection,
         limit=args.limit,
         score_threshold=args.score_threshold,
         query_text=args.query_text,
         execute=args.execute,
+        qdrant_timeout_seconds=timeout_seconds,
+        qdrant_api_key_env=api_key_env,
     )
 
     if args.format == "json":
