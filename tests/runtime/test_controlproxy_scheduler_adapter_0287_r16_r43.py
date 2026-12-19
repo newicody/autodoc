@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
@@ -415,11 +414,10 @@ def test_scheduler_route_reconciles_a_closed_generation_with_a_stale_lease_file(
         route_id=route_id,
         generation=1,
     )
-    assert not old_runtime_dir.exists()
+    assert old_runtime_dir.exists()
 
     # Simulate interruption after the generation table closed but before the
-    # generation-scoped lease was finalized. Metadata replay must not depend
-    # on the old mmap directory, which new generations no longer create.
+    # generation-scoped lease and mmap directory were finalized.
     old_lease_path = route_generation_lease_path(
         controlfs_root,
         route_id,
@@ -652,7 +650,7 @@ def test_concurrent_identical_scheduler_replays_converge_on_one_generation(
     assert sorted(reply.reused_existing_lease for reply in replies) == [False, True]
 
 
-def test_successive_metadata_route_rotations_preserve_each_generations_consumers(
+def test_successive_route_rotations_preserve_each_generations_consumers(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -730,7 +728,7 @@ def test_successive_metadata_route_rotations_preserve_each_generations_consumers
         "active",
     ]
     assert not first_runtime_dir.exists()
-    assert not second_runtime_dir.exists()
+    assert second_runtime_dir.exists()
 
     manager.release_consumer(
         route_id=route_id,

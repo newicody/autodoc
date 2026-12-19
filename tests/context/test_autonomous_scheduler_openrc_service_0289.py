@@ -77,7 +77,7 @@ async def test_autonomous_scheduler_starts_without_managed_services_and_stops_cl
     )
     laboratory = scheduler.registry.all()["component:laboratory-mathematics"]._real
     assert laboratory.config_path == (
-        load_application_configuration().config_root / "config.ini"
+        load_application_configuration().config_root / "components.ini"
     )
     assert isinstance(
         scheduler._scheduler_route_request_handler._delegate,

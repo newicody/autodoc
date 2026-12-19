@@ -25,7 +25,7 @@ def test_0091_r2_generation_table_locks_operational_intent() -> None:
         "No live mmap resize",
         "ControlProxy does not decide security",
         "Scheduler/policy/zone remain the authority",
-        "Not /dev/shm-only",
+        "No data-plane transport implementation",
     ]
     for phrase in required:
         assert phrase in text

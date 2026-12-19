@@ -58,7 +58,7 @@ def test_dataset_root_from_paths_ini_is_authoritative(tmp_path: Path) -> None:
 
 def test_missing_dataset_paths_are_rejected() -> None:
     try:
-        load_github_artifact_server_fetch_config({}, {}, config_path=Path("config/config.ini"))
+        load_github_artifact_server_fetch_config({}, {}, config_path=Path("config/components.ini"))
     except ValueError as exc:
         assert "dataset_root" in str(exc)
     else:

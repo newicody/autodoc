@@ -114,7 +114,7 @@ def inspect_postgresql_readiness(
         "current_setting('server_version_num')"
     )
     env = dict(source)
-    # The value selected in components.ini wins; an ambient PGPASSWORD must not
+    # The value selected in love_installed_runtime.ini wins; an ambient PGPASSWORD must not
     # silently override it. An empty configured password leaves libpq's
     # local peer/trust/.pgpass authentication behavior available.
     env.pop("PGPASSWORD", None)

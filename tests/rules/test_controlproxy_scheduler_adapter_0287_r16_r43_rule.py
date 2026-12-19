@@ -53,7 +53,8 @@ def test_canonical_scheduler_binds_the_controlproxy_route_handler() -> None:
     source = (
         ROOT / "src/context/autonomous_scheduler_openrc_service_0289.py"
     ).read_text(encoding="utf-8")
-    assert "ControlProxySchedulerRouteRequestHandler()" in source
+    assert "ControlProxySchedulerRouteRequestHandler(" in source
+    assert "route_request_handler=partial(" in source
     assert "scheduler.bind_route_request_handler(" in source
     assert CURRENT_ARCHITECTURE.is_file()
 

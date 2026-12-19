@@ -278,9 +278,9 @@ def build_configured_laboratory_components(
     """Build laboratory components from the configuration loaded by main()."""
     laboratories = configuration.get("laboratories")
     if not isinstance(laboratories, Mapping):
-        raise TypeError("config.ini requires [laboratories]")
+        raise TypeError("components.ini requires [laboratories]")
     if set(laboratories) != set(EXPECTED_LABORATORY_IDS):
-        raise ValueError("config.ini must declare exactly the nine configured laboratories")
+        raise ValueError("components.ini must declare exactly the nine configured laboratories")
     return tuple(
         ConfiguredLaboratoryComponent(
             laboratory_id,

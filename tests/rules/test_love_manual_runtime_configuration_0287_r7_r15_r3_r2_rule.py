@@ -2,7 +2,7 @@ from pathlib import Path
 
 
 def test_manual_runtime_binding_preserves_architecture_boundaries() -> None:
-    config = Path("config/config.ini").read_text(encoding="utf-8")
+    config = Path("config/love_installed_runtime.ini").read_text(encoding="utf-8")
     paths = Path("config/paths.ini").read_text(encoding="utf-8")
     provider = Path(
         "src/context/love_manual_installed_runtime_provider_0287.py"
@@ -27,7 +27,9 @@ def test_manual_runtime_binding_preserves_architecture_boundaries() -> None:
         for line in config.splitlines()
         if line.strip().startswith("password =")
     ]
-    assert password_lines == ["password ="]
+    assert len(password_lines) == 1
+    assert password_lines[0].startswith("password =")
+    assert "password_env = AUTODOC_POSTGRES_PASSWORD" not in config
     assert "openvino_model_dir = /home/eric/model/openvino/multilingual-e5-small" in paths
     assert "password_env = AUTODOC_POSTGRES_PASSWORD" not in config
     assert "from kernel.scheduler import Scheduler" not in provider

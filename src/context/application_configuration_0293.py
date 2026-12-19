@@ -1,4 +1,4 @@
-"""Chargement central des quatre configurations applicatives par main()."""
+"""Chargement central des cinq configurations applicatives par main()."""
 from __future__ import annotations
 
 import hashlib
@@ -35,6 +35,7 @@ class ApplicationConfiguration:
     """Contexte unique chargé au point d'entrée Python puis transmis au Scheduler."""
 
     components: Mapping[str, Any]
+    love_installed_runtime: Mapping[str, Any]
     scheduler: SchedulerRuntimeSettings
     language_models: Mapping[str, Any]
     paths: Mapping[str, Any]
@@ -78,16 +79,18 @@ def _required_section(config: Any, name: str, path: Path) -> Mapping[str, Any]:
 def load_application_configuration(
     config_root: str | Path = _DEFAULT_CONFIG_ROOT,
 ) -> ApplicationConfiguration:
-    """Charge les quatre INI globaux ; à appeler uniquement depuis main()."""
+    """Charge les cinq INI globaux ; à appeler uniquement depuis main()."""
     root = Path(config_root).expanduser()
     if not root.is_absolute():
         root = _REPOSITORY_ROOT / root
     root = root.resolve()
-    components_path = root / "config.ini"
+    components_path = root / "components.ini"
+    love_runtime_path = root / "love_installed_runtime.ini"
     scheduler_path = root / "scheduler.ini"
     models_path = root / "language_models.ini"
     paths_path = root / "paths.ini"
     components_raw = components_path.read_bytes()
+    love_runtime_raw = love_runtime_path.read_bytes()
     scheduler_raw = scheduler_path.read_bytes()
     models_raw = models_path.read_bytes()
     paths_raw = paths_path.read_bytes()
@@ -98,6 +101,15 @@ def load_application_configuration(
         )
     components_mapping = MappingProxyType(dict(components_config))
     _required_section(components_mapping, "laboratories", components_path)
+    love_runtime_config = _load_configobj(love_runtime_path)
+    love_installed_runtime = _required_section(
+        love_runtime_config,
+        "love_installed_runtime",
+        love_runtime_path,
+    )
+    love_runtime_mapping = MappingProxyType(
+        {"love_installed_runtime": love_installed_runtime}
+    )
     scheduler = load_scheduler_runtime_settings(scheduler_path)
     models_config = _load_configobj(models_path)
     language_models = _required_section(models_config, "models", models_path)
@@ -105,8 +117,7 @@ def load_application_configuration(
     paths = _required_section(paths_config, "paths", paths_path)
 
     configured_model_ref = str(
-        components_mapping.get("love_installed_runtime", {})
-        .get("embedding", {})
+        love_installed_runtime.get("embedding", {})
         .get("model_ref", "")
     ).strip()
     selected_language_model = next(
@@ -124,20 +135,20 @@ def load_application_configuration(
             "in language_models.ini [models]"
         )
     manual_runtime_settings = load_manual_installed_runtime_settings(
-        components_mapping,
+        love_runtime_mapping,
         paths,
         language_model=selected_language_model,
-        config_path=components_path,
+        config_path=love_runtime_path,
     )
     runtime_factory_settings = load_installed_runtime_factory_settings(
-        components_mapping,
+        love_runtime_mapping,
         manual_runtime_settings=manual_runtime_settings,
-        config_path=components_path,
+        config_path=love_runtime_path,
         service_configuration=components_mapping,
     )
     if runtime_factory_settings.scheduler_ref != scheduler.scheduler_ref:
         raise ApplicationConfigurationError(
-            "config.ini love_installed_runtime.scheduler.scheduler_ref "
+            "love_installed_runtime.ini [love_installed_runtime][scheduler].scheduler_ref "
             "must match scheduler.ini [scheduler] ref"
         )
     if scheduler.scheduler_ref != CANONICAL_SCHEDULER_REF:
@@ -147,6 +158,7 @@ def load_application_configuration(
 
     return ApplicationConfiguration(
         components=components_mapping,
+        love_installed_runtime=love_installed_runtime,
         scheduler=scheduler,
         language_models=language_models,
         paths=paths,
@@ -159,6 +171,7 @@ def load_application_configuration(
                 path.name.encode("utf-8") + b"\0" + raw
                 for path, raw in (
                     (components_path, components_raw),
+                    (love_runtime_path, love_runtime_raw),
                     (scheduler_path, scheduler_raw),
                     (models_path, models_raw),
                     (paths_path, paths_raw),

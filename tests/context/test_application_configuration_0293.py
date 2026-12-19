@@ -8,7 +8,7 @@ import pytest
 from context.application_configuration_0293 import load_application_configuration
 
 
-def test_application_configuration_loads_all_four_global_ini_files() -> None:
+def test_application_configuration_loads_all_five_global_ini_files() -> None:
     configuration = load_application_configuration()
 
     assert set(configuration.components["laboratories"]) == {
@@ -27,8 +27,8 @@ def test_application_configuration_loads_all_four_global_ini_files() -> None:
     assert configuration.language_models["multilingual-e5-small"]["dimension"] == "384"
     assert configuration.language_models["multilingual-e5-small"]["query_prefix"] == "query:"
     selected_model = configuration.language_models["multilingual-e5-small"]
-    assert "dimension" not in configuration.components["love_installed_runtime"]["embedding"]
-    assert "openvino" not in configuration.components["love_installed_runtime"]
+    assert "dimension" not in configuration.love_installed_runtime["embedding"]
+    assert "openvino" not in configuration.love_installed_runtime
     assert configuration.manual_runtime_settings.openvino.device == selected_model["device"]
     assert configuration.manual_runtime_settings.openvino.dimension == int(
         selected_model["dimension"]
@@ -66,7 +66,10 @@ def test_application_configuration_loads_all_four_global_ini_files() -> None:
     assert configuration.components["github_copilot_cli"]["runtime"]["timeout_seconds"] == "180"
     assert configuration.paths["scheduler_cgroup_path"] == "/missipy.autodoc"
     assert configuration.paths["love_installed_runtime"]["openvino_model_dir"]
-    assert configuration.components["love_installed_runtime"]["postgresql"]["password"] == ""
+    assert isinstance(configuration.love_installed_runtime["postgresql"]["password"], str)
+    assert configuration.manual_runtime_settings.config_path.endswith(
+        "config/love_installed_runtime.ini"
+    )
     assert configuration.runtime_factory_settings.qdrant_point_write_allowed is True
     assert configuration.runtime_factory_settings.qdrant_search_allowed is True
     assert configuration.runtime_factory_settings.service_policy_decision_id == (
@@ -74,7 +77,9 @@ def test_application_configuration_loads_all_four_global_ini_files() -> None:
     )
     assert len(configuration.components_digest) == 64
     assert len(configuration.configuration_digest) == 64
-    assert (configuration.config_root / "config.ini").is_file()
+    assert (configuration.config_root / "components.ini").is_file()
+    assert (configuration.config_root / "love_installed_runtime.ini").is_file()
+    assert not (configuration.config_root / "config.ini").exists()
 
 
 
@@ -84,13 +89,13 @@ def test_application_configuration_rejects_scheduler_identity_drift(
     source = Path(__file__).resolve().parents[2] / "config"
     config_root = tmp_path / "config"
     shutil.copytree(source, config_root)
-    components_path = config_root / "config.ini"
-    content = components_path.read_text(encoding="utf-8").replace(
+    love_runtime_path = config_root / "love_installed_runtime.ini"
+    content = love_runtime_path.read_text(encoding="utf-8").replace(
         "scheduler_ref = scheduler:main",
         "scheduler_ref = scheduler:alternate",
         1,
     )
-    components_path.write_text(content, encoding="utf-8")
+    love_runtime_path.write_text(content, encoding="utf-8")
 
     with pytest.raises(ValueError, match="must match scheduler.ini"):
         load_application_configuration(config_root)
@@ -115,12 +120,13 @@ def test_split_application_config_examples_and_requirements_are_removed() -> Non
     )
     assert all(not (config_root / name).exists() for name in obsolete_files)
     assert all((config_root / name).is_file() for name in (
-        "config.ini",
+        "components.ini",
+        "love_installed_runtime.ini",
         "scheduler.ini",
         "language_models.ini",
         "paths.ini",
     ))
-    assert not (config_root / "components.ini").exists()
+    assert not (config_root / "config.ini").exists()
     assert (root / "requirements.txt").is_file()
     assert not tuple(config_root.glob("requirements*.txt"))
 

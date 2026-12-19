@@ -3,7 +3,7 @@ from pathlib import Path
 from configobj import ConfigObj
 
 ROOT = Path(__file__).resolve().parents[2]
-CONFIG = ROOT / "config/config.ini"
+CONFIG = ROOT / "config/components.ini"
 PATHS = ROOT / "config/paths.ini"
 
 
@@ -90,7 +90,7 @@ def test_0275_r8_r1_keeps_the_new_dispatch_scope_isolated() -> None:
     assert _is_true(safety["allow_remote_mutation"]) is False
 
 
-def test_change_handoff_runner_uses_four_file_application_configuration() -> None:
+def test_change_handoff_runner_uses_five_file_application_configuration() -> None:
     source = (
         ROOT / "tools" / "build_github_project_v2_change_handoffs_0272.py"
     ).read_text(encoding="utf-8")

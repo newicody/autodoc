@@ -1,7 +1,7 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CONFIG = ROOT / "config" / "config.ini"
+CONFIG = ROOT / "config" / "components.ini"
 PATHS = ROOT / "config" / "paths.ini"
 DATASET = ROOT / "src" / "context" / "github_artifact_server_dataset.py"
 CONFIG_MODULE = ROOT / "src" / "context" / "github_artifact_server_fetch_config.py"

@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 from typing import cast
 
@@ -8,6 +9,9 @@ from context.baby_fork_controlfs import (
     write_baby_fork_desired_manifests,
 )
 from context.baby_fork_runtime_projection import build_baby_fork_runtime_projection
+from runtime.controlfs_manifest import load_desired_route_manifest
+from runtime.controlproxy_active_routes import materialize_active_route
+from runtime.controlproxy_pump import route_prepare_decision_from_manifest
 from runtime.fake_route_transport import load_fake_bus_messages
 from runtime.scheduler_route_adapter import (
     SCHEDULER_ROUTE_REPLY_SCHEMA,
@@ -40,13 +44,31 @@ def _report() -> dict:
     }
 
 
-def _write_desired(controlfs_root: Path) -> None:
+def _write_desired(controlfs_root: Path, runtime_root: Path) -> None:
     projection = build_baby_fork_runtime_projection(_report())
     hints = build_route_sizing_hints_from_messages(projection.routes)
     write_baby_fork_desired_manifests(
         controlfs_root,
         context_id="ctx-baby-fork-001",
         sizing_hints=hints,
+    )
+    # The historical handshake now observes only. Establish its legacy active
+    # route explicitly so tests do not depend on the read-only pump mutating it.
+    manifest = load_desired_route_manifest(controlfs_root, "baby_fork.retrieval")
+    decision = route_prepare_decision_from_manifest(
+        manifest,
+        ticked_at="2026-07-04T20:00:00Z",
+    )
+    legacy_decision = replace(
+        decision,
+        notify="eventfd",
+        overflow_policy="reject",
+    )
+    materialize_active_route(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+        decision=legacy_decision,
+        desired_manifest=manifest,
     )
 
 
@@ -77,7 +99,7 @@ def test_scheduler_route_request_from_mapping_requires_authorized_policy() -> No
 def test_handle_scheduler_route_request_returns_ready_reply(tmp_path: Path) -> None:
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "runtime"
-    _write_desired(controlfs_root)
+    _write_desired(controlfs_root, runtime_root)
 
     reply = handle_scheduler_route_request(
         controlfs_root=controlfs_root,
@@ -93,14 +115,14 @@ def test_handle_scheduler_route_request_returns_ready_reply(tmp_path: Path) -> N
     assert reply.policy_decision_id == "policy:allow:route:001"
     assert Path(reply.ring_path).exists()
     assert Path(reply.lease_path).exists()
-    assert reply.bus_event_count == 5
-    assert reply.bus_context_count == 5
+    assert reply.bus_event_count == 2
+    assert reply.bus_context_count == 2
 
 
 def test_handle_scheduler_route_request_is_idempotent_for_same_request(tmp_path: Path) -> None:
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "runtime"
-    _write_desired(controlfs_root)
+    _write_desired(controlfs_root, runtime_root)
 
     first = handle_scheduler_route_request(
         controlfs_root=controlfs_root,
@@ -121,7 +143,7 @@ def test_handle_scheduler_route_request_is_idempotent_for_same_request(tmp_path:
 def test_handle_scheduler_route_request_rejects_conflicting_scope(tmp_path: Path) -> None:
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "runtime"
-    _write_desired(controlfs_root)
+    _write_desired(controlfs_root, runtime_root)
 
     handle_scheduler_route_request(
         controlfs_root=controlfs_root,
@@ -144,7 +166,7 @@ def test_handle_scheduler_route_request_rejects_conflicting_scope(tmp_path: Path
 def test_scheduler_route_adapter_writes_bus_facts(tmp_path: Path) -> None:
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "runtime"
-    _write_desired(controlfs_root)
+    _write_desired(controlfs_root, runtime_root)
 
     handle_scheduler_route_request(
         controlfs_root=controlfs_root,
@@ -161,5 +183,6 @@ def test_scheduler_route_adapter_writes_bus_facts(tmp_path: Path) -> None:
     typed_contexts = cast(list[ContextBusMessage], contexts)
     assert "scheduler.route.adapter.ready" in {event.topic for event in typed_events}
     assert "scheduler.route.adapter.reply" in {context.topic for context in typed_contexts}
-    assert "scheduler.route.handshake.ready" in {event.topic for event in typed_events}
-    assert "controlproxy.pump.route_materialized" in {event.topic for event in typed_events}
+    event_topics = {event.topic for event in typed_events}
+    assert "scheduler.route.handshake.ready" in event_topics
+    assert "controlproxy.pump.route_materialized" not in event_topics

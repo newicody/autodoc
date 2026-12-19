@@ -1,7 +1,7 @@
 # Matrice exhaustive des configurations applicatives
 
-**Baseline initiale :** branche `docs/unification-027x`, code revalidé au commit `8e9287f88bee6fbccd2bb7300c9a27702dc3a94b`. Les sections de revalidation ajoutées en fin de document décrivent les migrations et vérifications postérieures, notamment la migration finale à quatre fichiers du 19 décembre 2026.  
-**Périmètre :** les quatre INI runtime, toutes leurs clés, leurs chargeurs, les consommateurs actuellement identifiés et les tests associés. Cette matrice décrit le code présent à ce commit ; elle ne transforme pas une valeur chargée en fonctionnalité raccordée.
+**Baseline initiale :** branche `docs/unification-027x`, code revalidé au commit `8e9287f88bee6fbccd2bb7300c9a27702dc3a94b`. Les sections de revalidation ajoutées en fin de document décrivent les migrations et vérifications postérieures, notamment la correction du 19 décembre 2026 vers cinq fichiers, avec séparation explicite de components.ini et love_installed_runtime.ini.  
+**Périmètre :** les cinq INI runtime, toutes leurs clés, leurs chargeurs, les consommateurs actuellement identifiés et les tests associés. Cette matrice décrit le code présent à ce commit ; elle ne transforme pas une valeur chargée en fonctionnalité raccordée.
 
 ## 1. Lire les statuts correctement
 
@@ -22,7 +22,7 @@ Le chemin du service principal est :
 
 1. OpenRC prépare l'environnement minimal du processus et lance Python ; il ne lit aucun INI.
 2. `tools/run_autonomous_scheduler_openrc_0289.py:main()` appelle `load_application_configuration()`.
-3. `src/context/application_configuration_0293.py` charge les quatre fichiers et construit `ApplicationConfiguration`.
+3. `src/context/application_configuration_0293.py` charge les cinq fichiers et construit `ApplicationConfiguration`.
 4. Le runner transmet les réglages PostgreSQL et les chemins nécessaires à `build_autonomous_scheduler()`.
 5. `build_autonomous_scheduler()` construit un unique Scheduler B, son Dispatcher, son EventBus et son Registry ; il enregistre les composants explicitement composés.
 6. Les outils GitHub autonomes appellent aussi le chargeur central, puis sélectionnent leurs groupes de configuration.
@@ -33,20 +33,21 @@ Références : [chargeur central](../../src/context/application_configuration_02
 
 | Champ | Source | Objet fourni | Utilisation constatée |
 |---|---|---|---|
-| `components` | config.ini / toutes les sections | Mapping complet des composants et services configurés | Les neuf laboratoires sont construits depuis `[laboratories]`; les groupes Love, GitHub, Git Exchange, Copilot et observabilité sont fournis aux consommateurs spécialisés. |
+| `components` | components.ini / toutes les sections de composants et services | Mapping des composants et services configurés | Les neuf laboratoires sont construits depuis `[laboratories]`; GitHub, Git Exchange, Copilot, observabilité et le service Love secondaire sont fournis aux consommateurs spécialisés. |
 | `scheduler` | scheduler.ini | SchedulerRuntimeSettings validé | Le cœur B utilise actuellement l'intervalle de tick ; les autres politiques ne sont pas raccordées dans son constructeur. |
-| `language_models` | language_models.ini / [models] | Mapping ConfigObj | L'entrée dont `ref` correspond à `config.ini [love_installed_runtime][embedding].model_ref` est transmise au chargeur runtime manuel. |
+| `love_installed_runtime` | love_installed_runtime.ini / [love_installed_runtime] | Mapping du runtime Love installé | PostgreSQL, Qdrant, identités SQL/projection/embedding, provider et références runtime sont transmis aux chargeurs Love manuel et factory. |
+| `language_models` | language_models.ini / [models] | Mapping ConfigObj | L'entrée dont `ref` correspond à `love_installed_runtime.ini [love_installed_runtime][embedding].model_ref` est transmise au chargeur runtime manuel. |
 | `paths` | paths.ini / [paths] | Mapping ConfigObj | De nombreux chemins sont consommés directement par les runners et outils. Plusieurs clés restent sans consommateur identifié. |
 
-| `manual_runtime_settings` | config.ini + paths.ini + language_models.ini | Paramètres PostgreSQL, Qdrant et OpenVINO | Le runner canonique utilise PostgreSQL ; readiness et ports Qdrant/OpenVINO appartiennent au chemin Love installé, pas au cœur minimal Scheduler B. |
-| `runtime_factory_settings` | config.ini + runtime manuel | Attestation/fabrique Love typée | Utilisé par les commandes Love et la composition installée ; ce champ n'est pas consommé par le runner minimal du Scheduler B. |
-| `components_digest`, `configuration_digest` | `config.ini` et les quatre fichiers | SHA-256 | `components_digest` couvre `config.ini` ; `configuration_digest` agrège le contenu et le nom des quatre INI. |
+| `manual_runtime_settings` | love_installed_runtime.ini + paths.ini + language_models.ini | Paramètres PostgreSQL, Qdrant et OpenVINO | Le runner canonique utilise PostgreSQL ; readiness et ports Qdrant/OpenVINO appartiennent au chemin Love installé, pas au cœur minimal Scheduler B. |
+| `runtime_factory_settings` | love_installed_runtime.ini + components.ini + runtime manuel | Attestation/fabrique Love typée | Utilisé par les commandes Love et la composition installée ; ce champ n'est pas consommé par le runner minimal du Scheduler B. |
+| `components_digest`, `configuration_digest` | `components.ini` et les cinq fichiers | SHA-256 | `components_digest` couvre `components.ini` ; `configuration_digest` agrège le contenu et le nom des cinq INI. |
 
 Point important : le fait qu'un fichier soit lu une fois ne garantit pas que toutes ses clés soient transmises à un composant.
 
-## 3. config.ini — déclarations des laboratoires
+## 3. components.ini — déclarations des laboratoires et composants
 
-Fichier : [config/config.ini](../../config/config.ini).  
+Fichier : [config/components.ini](../../config/components.ini).  
 Chargeur : `load_application_configuration()`. La section `[laboratories]` décrit les neuf laboratoires ; les autres sections racines portent les configurations des composants et services opérationnels.  
 Consommateur : `build_configured_laboratory_components()`, puis `ConfiguredLaboratoryComponent.initialize()`, puis Registry du Scheduler B.
 
@@ -71,7 +72,7 @@ Objet : `SchedulerRuntimeSettings`, comprenant deux objets de politique typés.
 
 | Section / clé | Objet ou effet attendu | Consommateur réellement identifié | Statut |
 |---|---|---|---|
-| scheduler.ref | Identité du Scheduler. | Le parseur impose `CANONICAL_SCHEDULER_REF` (`scheduler:main`) ; `load_application_configuration()` vérifie l'égalité avec `config.ini [love_installed_runtime][scheduler].scheduler_ref`. Le noyau réutilise cette constante pour son identité cellulaire et ses provenances. | APPLIQUÉ / COHÉRENCE INTER-FICHIERS VERROUILLÉE |
+| scheduler.ref | Identité du Scheduler. | Le parseur impose `CANONICAL_SCHEDULER_REF` (`scheduler:main`) ; `load_application_configuration()` vérifie l'égalité avec `love_installed_runtime.ini [love_installed_runtime][scheduler].scheduler_ref`. Le noyau réutilise cette constante pour son identité cellulaire et ses provenances. | APPLIQUÉ / COHÉRENCE INTER-FICHIERS VERROUILLÉE |
 | scheduler.poll_interval_seconds | Intervalle d'horloge/context tick. | `build_autonomous_scheduler()` le passe à `Scheduler(context_interval=...)`. Le composeur Love secondaire reprend la même valeur, mais son exécution reste bloquée par `factories.execution_components` vide. | UTILISÉ par le cœur B ; câblage Love secondaire non opérationnel |
 | scheduler.max_task_steps | Nombre maximal d'étapes métier par tick Love. | `scheduler_settings` → `_service_settings()` → `OpenRcSchedulerServiceSettings.max_task_steps` → `SchedulerCanonicalCycleBound` → boucle `SchedulerCanonicalBoundedCycle.run()`. La fabrique `factories.execution_components` reste vide : ce parcours ne peut pas démarrer en production. Ce paramètre ne borne pas le dispatch EventBus générique. | TRANSMISSION ET BORNE IMPLÉMENTÉES / EXÉCUTION LOVE BLOQUÉE |
 | scheduler.max_admissions_per_cycle | Nombre maximal de tâches candidates admises par cycle. | `SchedulerTaskAdmissionPlanner.plan(max_admissions=...)` applique ce plafond lorsqu'il est appelé ; aucune transmission depuis `SchedulerRuntimeSettings` ni invocation de ce planificateur dans le cycle durable Love ou dans le dispatch générique B n'est présente. | VALIDÉ / NON TRANSMIS / NON APPLIQUÉ |
@@ -97,7 +98,7 @@ du service et d'observabilité depuis `ApplicationConfiguration.components`,
 et non depuis l'ancien attribut supprimé `.config`.
 
 Les deux paramètres doublonnés `poll_interval_seconds` et `max_task_steps`
-ont été retirés de `config.ini`. Le service Love réutilise maintenant
+ont été retirés de `components.ini`. Le service Love réutilise maintenant
 `scheduler.poll_interval_seconds` pour l'horloge du Scheduler B existant et
 `scheduler.max_task_steps` pour la limite de son cycle borné. Les identifiants
 du service et `startup_yield_limit` restent dans le groupe spécifique
@@ -134,7 +135,7 @@ d'admission des ressources au dispatch générique.
 
 Fichier : [config/language_models.ini](../../config/language_models.ini).
 Le chargeur central sélectionne dans `[models]` l'entrée dont `ref`
-correspond à `config.ini [love_installed_runtime][embedding].model_ref`,
+correspond à `love_installed_runtime.ini [love_installed_runtime][embedding].model_ref`,
 puis la transmet à `load_manual_installed_runtime_settings()`.
 
 | Clé du modèle multilingual-e5-small | Consommateur constaté | Statut |
@@ -213,11 +214,11 @@ Fichier : [config/paths.ini](../../config/paths.ini). Le chargeur central expose
 
 Tests principaux : `tests/tools/test_run_autonomous_scheduler_openrc_0289.py`, `tests/context/test_application_configuration_0293.py`, `tests/tools/test_run_github_actions_artifact_scan_once_live_0272.py`, `tests/tools/test_github_project_push_frame_config_check_0165.py`, `tests/tools/test_run_github_project_v2_query_only_snapshot_0272.py`, `tests/tools/test_github_project_v2_en_cours_dispatch_tools_0275_r8.py`.
 
-## 7. config.ini — sections applicatives opérationnelles
+## 7. Configuration opérationnelle des composants et du runtime Love
 
-Fichier : [config/config.ini](../../config/config.ini). Le chargeur central le lit intégralement dans un mapping, mais les lecteurs spécialisés consomment les sous-sections de manière sélective. Les clés listées comme « non lues » sont présentes, mais ne doivent pas être considérées comme des commandes effectives.
+Les sections `[love_installed_runtime]` sont dans [love_installed_runtime.ini](../../config/love_installed_runtime.ini) ; les sections des composants et services applicatifs sont dans [components.ini](../../config/components.ini). Le chargeur central lit chaque fichier dans son mapping propre, mais les lecteurs spécialisés consomment les sous-sections de manière sélective. Les clés listées comme « non lues » sont présentes, mais ne doivent pas être considérées comme des commandes effectives.
 
-### 7.1 love_installed_runtime
+### 7.1 love_installed_runtime.ini — runtime Love installé.ini — runtime Love installé
 
 Lecteurs : `load_manual_installed_runtime_settings()`, `load_installed_runtime_factory_settings()`, fournisseur manuel installé et readiness.
 
@@ -233,7 +234,7 @@ Lecteurs : `load_manual_installed_runtime_settings()`, `load_installed_runtime_f
 | embedding.backend_ref, embedding.model_ref, embedding.model_revision | Identité du backend et sélection de l'entrée du catalogue `language_models.ini`. La dimension E5 est fournie par cette entrée, pas dupliquée ici. | UTILISÉ |
 | postgresql.host, port, database, user, password, sslmode, schema, connect_timeout_seconds | Construit PostgreSqlRuntimeSettings ; le composant PostgreSQL utilise réellement cette configuration dans le runner principal. Le password du dépôt est vide. | UTILISÉ sous réserve de l'authentification locale |
 | qdrant.backend_ref, url, grpc_port, api_key_env, collection, physical_collection, collection_alias, vector_name, dense_vector_name, sparse_vector_name, dimension, distance, timeout_seconds, named_vectors_enabled | Construit QdrantRuntimeSettings et alimente la fondation installée/readiness. api_key_env ne contient qu'un nom de variable ; sa valeur éventuelle reste externe. | UTILISÉ dans la composition Love installée, pas dans le cœur minimal Scheduler B |
-| groupe `openvino` | Retiré de `config.ini` : `device`, `dimension`, `query_prefix` et `passage_prefix` proviennent uniquement de l'entrée sélectionnée dans `language_models.ini`. Le chargeur manuel conserve des valeurs par défaut de compatibilité pour les appels directs hors bootstrap central. | RETIRÉ — CATALOGUE E5 AUTORITATIF |
+| groupe `openvino` | Retiré de `love_installed_runtime.ini` : `device`, `dimension`, `query_prefix` et `passage_prefix` proviennent uniquement de l'entrée sélectionnée dans `language_models.ini`. Le chargeur manuel conserve des valeurs par défaut de compatibilité pour les appels directs hors bootstrap central. | RETIRÉ — CATALOGUE E5 AUTORITATIF |
 | evidence.refs | Références de preuve exigées par l'attestation runtime. | UTILISÉ |
 
 **Attention secrets :** password PostgreSQL est actuellement vide dans le fichier versionné. Le démarrage réel dépend donc de la configuration locale d'authentification PostgreSQL ; cette matrice ne prétend pas que l'authentification fonctionnera sans vérifier pg_hba et le secret local. api_key_env Qdrant est vide, ce qui convient à une instance locale sans authentification mais ne fournit pas de secret si l'instance en exige un.
@@ -249,10 +250,10 @@ Le fournisseur manuel vérifie readiness PostgreSQL/Qdrant/OpenVINO puis retourn
 | runtime.factory | Fabrique de runtime sélectionnée par les runners Love. | UTILISÉ |
 | github.token_env | Nom de variable contenant le jeton GitHub, jamais la valeur du jeton. | UTILISÉ |
 
-### 7.3 Ancienne section `github_actions_artifact_scan` — retirée de config.ini
+### 7.3 Ancienne section `github_actions_artifact_scan` — retirée de components.ini
 
 La section historique `[github_actions_artifact_scan]` n'est pas présente
-dans `config.ini`. Elle a été écartée de la migration,
+dans `components.ini`. Elle a été écartée de la migration,
 car ses paramètres GitHub, projet, workflow, sécurité et pipeline étaient
 redondants avec `github_project_push_frame`,
 `github_project_v2_query_only` et `github_artifact_server_fetch`.
@@ -269,7 +270,7 @@ de chemins est lu par :
 | config_output_path | Constructeur de configuration du scanner. | Identité/chemin nominal de la configuration INI rendue dans le rapport ; le générateur retourne le contenu rendu mais ne crée pas de fichier INI (`local_config_write_performed=false`). |
 
 Le générateur et le scanner réutilisent les paramètres fonctionnels des
-sections actives de `config.ini`. Le groupe homonyme de `paths.ini`
+sections actives de `components.ini`. Le groupe homonyme de `paths.ini`
 n'est donc pas une copie dormante : il contient uniquement des chemins et
 reste consommé par les outils concernés. Il ne constitue pas un cinquième
 fichier runtime.
@@ -280,7 +281,7 @@ fichier runtime.
 |---|---|---|
 | github.token_env, github.api_url | `token_env` alimente les appels GitHub ; le runner 0171 n'envoie le bearer que vers `github.com` sur un chemin d'attachement reconnu. Aucun bearer n'est envoyé aux hôtes CDN/S3. | UTILISÉ — SECRET À DESTINATION LIMITÉE |
 | project.url | Inclus dans les paramètres de fetch. | UTILISÉ |
-| project.owner, project.number | Supprimés de `config.ini` : seul `project.url` est transféré au `GitHubArtifactServerFetchConfig`. | RETIRÉS |
+| project.owner, project.number | Supprimés de `components.ini` : seul `project.url` est transféré au `GitHubArtifactServerFetchConfig`. | RETIRÉS |
 | artifact_source.repositories, workflow_name, artifact_name_prefix | Filtrage du dépôt, workflow et nom d'artefact. | UTILISÉ |
 | artifact_source.trigger_source | Supprimé de cette section : il n'est pas consommé par le fetch d'artefacts ; la source de déclenchement reste configurée là où le pipeline Project Push Frame l'utilise. | RETIRÉ DE CETTE SECTION |
 | attachments.allowed_kinds | Sync 0167 conserve les fichiers bruts mais ne met en file que les types autorisés ; fetch de références 0171 filtre le type avant tout téléchargement. | UTILISÉ — POLITIQUE DE CONVERSION / FETCH RÉFÉRENCE |
@@ -297,7 +298,7 @@ fichier runtime.
 |---|---|---|
 | github.token_env, github.api_url | Identifiants de transport non secret et API GitHub. | UTILISÉ |
 | project.url, owner, number | Cible ProjectV2. | UTILISÉ |
-| project.kind | Supprimé de `config.ini` : aucun champ correspondant dans le modèle `GithubArtifactScanConfig`. | RETIRÉ |
+| project.kind | Supprimé de `components.ini` : aucun champ correspondant dans le modèle `GithubArtifactScanConfig`. | RETIRÉ |
 | artifact_source.repositories, workflow_name, artifact_name_prefix, trigger_source | Identité de la source d'artefacts et du workflow. | UTILISÉ |
 | scan.mode, scan.interval_minutes | Configuration du scan/fcron. | UTILISÉ |
 | safety.allowed_repositories | Liste des dépôts admis. | UTILISÉ |
@@ -310,7 +311,7 @@ fichier runtime.
 |---|---|---|
 | github.token_env, github.api_url | Authentification et endpoint API. | UTILISÉ |
 | project.url, owner, number, id, view_number_hint, source_mode | Cible du snapshot ProjectV2 et identification de la vue/source. | UTILISÉ |
-| project.kind | Supprimé de `config.ini` : le QueryConfig utilise `id`, `view_number_hint` et `source_mode`, pas `kind`. | RETIRÉ |
+| project.kind | Supprimé de `components.ini` : le QueryConfig utilise `id`, `view_number_hint` et `source_mode`, pas `kind`. | RETIRÉ |
 | artifact_source.repositories, workflow_name, artifact_name_prefix, trigger_source | Le loader commun reprend ces champs ; `trigger_source` est validé comme invariant de déclenchement, sans piloter le snapshot GraphQL one-shot. | VALIDÉS PAR LE LOADER COMMUN / SOURCE NON UTILISÉE PAR LE SNAPSHOT |
 | scan.mode, scan.interval_minutes | Validés par le loader commun ; fcron utilise ces valeurs pour le scan récurrent, mais le snapshot GraphQL exécuté une fois ne programme rien. | UTILISÉS PAR LE SCAN RÉCURRENT / HORS SNAPSHOT ONE-SHOT |
 | project_snapshot.graphql_url, page_size, max_items, max_pages | Endpoint GraphQL et bornes de pagination du snapshot. | UTILISÉ |
@@ -330,7 +331,7 @@ fichier runtime.
 
 | Clés | Consommation | Statut / remarque |
 |---|---|---|
-| service.service_ref, actor_ref, cause_ref, startup_yield_limit | Identifiants du service et limite de tours de démarrage, lus depuis `config.ini`. | Câblés au service ; exécution effective bloquée par `factories.execution_components` vide |
+| service.service_ref, actor_ref, cause_ref, startup_yield_limit | Identifiants du service et limite de tours de démarrage, lus depuis `components.ini`. | Câblés au service ; exécution effective bloquée par `factories.execution_components` vide |
 | backends.qdrant_point_write_allowed, qdrant_search_allowed | Le loader valide strictement les deux booléens, les place dans `InstalledRuntimeFactorySettings` et transmet cet objet aux fabriques de composition. Le provider manuel par défaut ne les lit pas ; aucun garde d'opération Qdrant dans le chemin versionné audité n'est démontré. Un provider personnalisé reçoit l'objet et pourrait les consommer, mais cela n'est pas vérifié. Les tests prouvent le parsing, pas l'autorisation des opérations. | TRANSMIS AUX FABRIQUES / EFFET OPÉRATIONNEL NON PROUVÉ |
 | backends.service_policy_decision_id | Le loader valide le préfixe `policy:` puis le place dans `InstalledRuntimeFactorySettings`, transmis comme objet aux fabriques ; aucun consommateur opérationnel concret ni sérialisation dans l'attestation n'a été identifié. | TRANSMIS AUX FABRIQUES / NON APPLIQUÉ PAR LE CŒUR |
 | factories.service | Charge le bundle Love autour du Scheduler B et reçoit `scheduler_settings`. | CONTRAT DE SIGNATURE ALIGNÉ ; composition complète encore bloquée par `execution_components` vide |
@@ -345,7 +346,7 @@ Les fabriques `components`, `durable_ports`,
 `durable_components`, `execution_components` et
 `transactional_step_runner` lisent leurs références depuis
 `ApplicationConfiguration.components`. Leurs erreurs d'absence identifient
-maintenant `config.ini`. Les tests statiques couvrent ce contrat ;
+maintenant `components.ini`. Les tests statiques couvrent ce contrat ;
 `execution_components` reste vide et bloque toujours le composeur durable.
 
 La présence des références de fabrique n'assure pas que les providers métier sont disponibles. En particulier, execution_components est vide dans le fichier versionné ; aucun chemin d'exécution complet ne doit être considéré prêt tant que la fabrique attendue n'existe pas, n'est pas configurée et ne fournit pas les ports exigés. Ne pas remplir cette clé avec une référence fictive. Les limites `poll_interval_seconds` et `max_task_steps` ne sont plus dupliquées ici : elles proviennent de `scheduler.ini`.
@@ -382,12 +383,12 @@ Il s'agit du parcours principal actif de veille Git Exchange. Il réutilise Sche
 
 | Surface | Tests présents | Ce qu'ils prouvent | Ce qu'ils ne prouvent pas à eux seuls |
 |---|---|---|---|
-| Chargeur des quatre fichiers | `tests/context/test_application_configuration_0293.py` | Chargement des sections, quelques valeurs, racine relative, absence d'anciens fichiers d'exemple. | Que chaque clé est consommée par son véritable composant. |
+| Chargeur des cinq fichiers | `tests/context/test_application_configuration_0293.py` | Chargement des sections, quelques valeurs, racine relative, absence d'anciens fichiers d'exemple. | Que chaque clé est consommée par son véritable composant. |
 | Laboratoires | `tests/context/test_configured_laboratory_component_0289.py`, `test_configured_laboratory_component_proxy_0289.py` | Parsing des déclarations et exposition du contexte cellulaire. | Exécution d'une visite scientifique via un provider réel. |
 | Scheduler config | `tests/context/test_scheduler_runtime_configuration_0287.py` | Validation des politiques et des contraintes de valeurs. | Application de retry/fairness/max admissions/ressources au Scheduler B en production. |
 | Runtime manuel et provider | `tests/context/test_application_configuration_0293.py`, tests love_manual_runtime_configuration, love_manual_runtime_readiness, love_manual_installed_runtime_provider et love_installed_runtime_factory. | Le chargeur central sélectionne le modèle par `model_ref`; les tests vérifient la propagation device/dimension/préfixes vers OpenVINO et la dimension Qdrant, ainsi que le rejet des invariants E5 divergents. | La disponibilité matérielle effective du device ; les appels directs au chargeur manuel sans catalogue conservent leur chemin de compatibilité. |
 | GitHub artifact scan/fetch | `tests/context/test_github_actions_artifact_scan_once_live_0272.py`, `test_github_artifact_server_fetch_config.py`, tests/tools correspondants. | Cohérence des configurations de scan/fetch et exécution one-shot. | Que les options INI ignorées deviennent des contrôles effectifs. |
-| Project Push Frame / ProjectV2 | `tests/context/test_github_project_push_frame_config_0165.py`, `test_github_project_v2_query_only_snapshot_0272.py`, `test_github_project_v2_en_cours_dispatch_0275_r8.py`, `tests/tools/test_build_github_project_v2_change_handoffs_0272.py` et règles associées. | Contrats de configuration, query-only, dispatch borné, handoff et chemins sur les quatre INI. | La consommation de toutes les clés décoratives ou non représentées dans les objets de configuration. |
+| Project Push Frame / ProjectV2 | `tests/context/test_github_project_push_frame_config_0165.py`, `test_github_project_v2_query_only_snapshot_0272.py`, `test_github_project_v2_en_cours_dispatch_0275_r8.py`, `tests/tools/test_build_github_project_v2_change_handoffs_0272.py` et règles associées. | Contrats de configuration, query-only, dispatch borné, handoff et chemins sur les cinq INI. | La consommation de toutes les clés décoratives ou non représentées dans les objets de configuration. |
 | OpenRC / Scheduler B | `tests/tools/test_run_autonomous_scheduler_openrc_0289.py`, tests de la composition Love OpenRC. | Résolution du repository root, chemins /proc/cgroup, composition et lifecycle ciblés. | L'application de toutes les politiques de scheduler.ini ou le démarrage de la fabrique Love avec son contrat actuel. |
 
 ## 9. Écarts à traiter, dans l'ordre
@@ -407,7 +408,7 @@ Il s'agit du parcours principal actif de veille Git Exchange. Il réutilise Sche
 - Scheduler B reste l'unique autorité d'admission, de sélection et d'orchestration ; EventBus et Registry restent ceux du Scheduler.
 - PostgreSQL reste l'autorité durable ; Qdrant est une projection/rappel reconstructible ; OpenVINO/E5 produit les vecteurs à identité de modèle explicite.
 - Aucune fabrique vide, aucun provider fictif et aucune configuration seulement décorative ne sont présentés comme opérationnels.
-- `.var/config/love_installed_runtime.ini` n'est pas réintroduit : l'état actuel repose sur les quatre fichiers centraux.
+- `config/love_installed_runtime.ini` est le fichier central du runtime Love installé, chargé avec les quatre autres INI.
 
 ## Complément — audit des variables dans les sources
 
@@ -417,11 +418,11 @@ qui inspecte les accès aux variables d'environnement, les chemins codés en dur
 les héritages de sous-processus et les anciens lecteurs de configuration dans
 les sources Python et les lanceurs OpenRC. Cet audit distingue les secrets et
 le bootstrap système des paramètres fonctionnels qui doivent rejoindre les
-quatre INI.
+cinq INI.
 
 ## 11. Sources de code de référence
 
-- [ApplicationConfiguration et chargement des quatre INI](../../src/context/application_configuration_0293.py)
+- [ApplicationConfiguration et chargement des cinq INI](../../src/context/application_configuration_0293.py)
 - [Validation des paramètres Scheduler](../../src/context/scheduler_runtime_configuration_0287.py)
 - [Configuration manuelle PostgreSQL/Qdrant/OpenVINO](../../src/context/love_manual_runtime_configuration_0287.py)
 - [Fabrique runtime installée](../../src/context/love_installed_runtime_factory_0287.py)
@@ -442,9 +443,9 @@ ont changé plusieurs statuts :
 
 | Sujet | État corrigé |
 |---|---|
-| Readiness PostgreSQL | Mot de passe issu de `config.ini` ; le sous-processus `psql` ne reçoit `PGPASSWORD` que si le champ de config est rempli. L'environnement ambiant ne peut plus écraser la valeur centrale. |
+| Readiness PostgreSQL | Mot de passe issu de `love_installed_runtime.ini` ; le sous-processus `psql` ne reçoit `PGPASSWORD` que si le champ de config est rempli. L'environnement ambiant ne peut plus écraser la valeur centrale. |
 | Outils Love/Qdrant/seed | Chargent ApplicationConfiguration et utilisent `manual_runtime_settings`, plus l'ancien fichier INI privé. |
-| Fetch des pièces jointes | Charge paths et token_env depuis les quatre fichiers centraux. |
+| Fetch des pièces jointes | Charge paths et token_env depuis les cinq fichiers centraux. |
 | ControlFS | `paths.controlfs_root` est injecté dans le handler du Scheduler B ; pas de variable d'environnement runtime. |
 | E5 | Le chemin modèle est obligatoire dans les objets de profil/runtime et injecté depuis paths.ini par les outils raccordés. |
 | ProjectV2 installer | Les autorisations de mutation sont des options CLI explicites, le token reste un secret d'environnement. |
@@ -458,18 +459,18 @@ language_models.ini non entièrement consommé par le runtime manuel, et
 `github_research_love_service.factories.execution_components` toujours vide.
 
 
-## Revalidation du 19 décembre 2026 — avant migration finale
+## Revalidation du 19 décembre 2026 — photographie historique supersédée
 
-La revalidation au commit `e3ed70b68beead47af689254162b140f0a63dc4a` décrivait
-une phase antérieure de chargement en cinq fichiers. La migration ultérieure
-a transféré les sections opérationnelles dans le mapping
-`ApplicationConfiguration.components`. Le nom canonique de leur fichier est
-maintenant `config.ini` ; il n'est pas remplacé par un alias
-`components.ini`. Le chargeur lit quatre fichiers sous le même `config_root`.
+Cette revalidation décrivait le mapping intermédiaire `components.ini` absorbé
+dans `config.ini`. Cette bascule a été annulée : les paramètres des composants
+et laboratoires restent dans `components.ini`, le runtime Love installé est
+dans `love_installed_runtime.ini`, et le chargeur central lit cinq fichiers.
+Les références de cette ancienne photographie ne doivent pas guider de
+nouveaux consommateurs ; la section 13 décrit l'organisation actuelle.
 
 ## Raccordement effectif du catalogue E5 — 19 décembre 2026
 
-Le chargeur applicatif sélectionne désormais l'entrée de `language_models.ini [models]` dont le champ `ref` correspond à `config.ini [love_installed_runtime][embedding].model_ref`. L'entrée sélectionnée est transmise à `load_manual_installed_runtime_settings()`.
+Le chargeur applicatif sélectionne désormais l'entrée de `language_models.ini [models]` dont le champ `ref` correspond à `love_installed_runtime.ini [love_installed_runtime][embedding].model_ref`. L'entrée sélectionnée est transmise à `load_manual_installed_runtime_settings()`.
 
 Les champs actifs et les invariants de ce catalogue sont tous explicitement traités :
 
@@ -504,36 +505,14 @@ Ces valeurs ne sont pas des options libres de cette composition E5 : une valeur 
 Le test de configuration remplace `pooling = mean` par `pooling = cls` dans une copie temporaire et vérifie le rejet. Le catalogue ne contient donc plus de paramètres restants qui seraient acceptés sans effet dans ce parcours E5 installé.
 
 
-## Configuration centrale restaurée — 19 décembre 2026
+## Décision de migration publiée avant correction — historique supersédé
 
-`config/config.ini` est le fichier canonique des laboratoires et des
-configurations opérationnelles. Son contenu correspond au mapping auparavant
-porté par `config/components.ini`, y compris les corrections récentes des
-sections Love, PostgreSQL, Qdrant, GitHub, ProjectV2, Git Exchange, Copilot
-et observabilité. Le fichier `components.ini` a été supprimé après reprise
-de son contenu dans `config.ini` ; aucune double source n'est maintenue.
-
-Le chargeur `load_application_configuration()` lit exactement quatre
-fichiers sous le même `config_root` : `config.ini`, `scheduler.ini`,
-`language_models.ini` et `paths.ini`. Il construit toujours
-`ApplicationConfiguration.components` à partir des sections de `config.ini`,
-valide `scheduler.ini`, sélectionne le modèle depuis
-`language_models.ini [models]` et expose les chemins de `paths.ini`.
-Les paramètres transmis aux fabriques spécialisées portent désormais
-`config/config.ini` comme provenance de configuration opérationnelle.
-
-Les consommateurs concernés ont été alignés sur le chemin canonique :
-chargeur central, composant de laboratoire, chargeur runtime Love/factory,
-fetch des artefacts et tests/règles statiques associés. Les runners et
-adaptateurs qui reçoivent déjà `ApplicationConfiguration.components`
-conservent leur interface : ils n'ouvrent pas un fichier INI eux-mêmes.
-
-Les deux exemples sous `doc/examples/` et `pytest.ini` restent hors du
-chargement runtime. La configuration privée
-`.var/config/love_installed_runtime.ini` reste séparée et inchangée.
-La restauration du fichier central ne signifie pas que toutes les clés
-sont effectivement appliquées : les statuts d'utilisation de la matrice
-restent distincts des statuts de simple chargement/validation.
+La révision intermédiaire du 19 décembre 2026 avait renommé
+`components.ini` en `config.ini` et présenté quatre fichiers runtime. Cette
+organisation était incorrecte et n'est plus celle du code courant. Le nom
+`components.ini` reste réservé aux composants et laboratoires ; la configuration
+Love installée est désormais fournie par `config/love_installed_runtime.ini`.
+La disposition et les mappings actuels sont spécifiés en section 13.
 
 ## Revalidation des lecteurs après migration finale — 19 décembre 2026
 
@@ -542,15 +521,14 @@ la séparation suivante :
 
 | Source | Mode de lecture | Rôle / constat |
 |---|---|---|
-| `application_configuration_0293.py` | Charge ConfigObj pour `config.ini`, `language_models.ini` et `paths.ini` ; délègue `scheduler.ini` au parseur spécialisé avec son chemin explicite. | Seul point d'assemblage de `ApplicationConfiguration`; les quatre fichiers sont sélectionnés sous le même `config_root`. |
+| `application_configuration_0293.py` | Charge ConfigObj pour `components.ini`, `love_installed_runtime.ini`, `language_models.ini` et `paths.ini` ; délègue `scheduler.ini` au parseur spécialisé avec son chemin explicite. | Seul point d'assemblage de `ApplicationConfiguration`; les cinq fichiers sont sélectionnés sous le même `config_root`. |
 | `scheduler_runtime_configuration_0287.py` | Parse ConfigObj à partir du chemin reçu. | Parseur spécialisé appelé par le chargeur central ; son chemin par défaut sert uniquement aux appels autonomes/tests, pas à une seconde composition du Scheduler. |
 | `configured_laboratory_component_0289.py` | Reçoit un mapping de laboratoire. | Le composant ne lit pas le fichier : le constructeur de composants reçoit la section déjà chargée par le main Python. |
 | `github_artifact_server_fetch_config.py` | Reçoit deux mappings de configuration et de chemins. | Construit et valide le contrat ; aucun accès disque ni parseur INI dans ce module. |
 | `github_project_push_frame_config.py` | Reçoit deux mappings de configuration et de chemins. | Construit et valide le contrat ; aucun accès disque ni parseur INI dans ce module. |
 | Runners Scheduler, GitHub, ProjectV2, Love et E5 réinspectés | Appellent `load_application_configuration()`, puis lisent les groupes `components`, `scheduler`, `language_models` et `paths`. | Les chemins de fichiers ne sont pas reconstruits par ces consommateurs ; les sous-processus reçoivent le `config_root` explicite lorsqu'ils en ont besoin. |
 
-Le runner OpenRC ne charge aucun INI : le commentaire de son point d'entrée
-a été corrigé pour indiquer les **quatre** fichiers globaux, et non cinq.
+Le runner OpenRC ne charge aucun INI : son point d'entrée Python charge les **cinq** fichiers globaux.
 
 Le builder `build_github_project_v2_change_handoffs_0272.py` est également
 raccordé : il appelle `load_application_configuration()`, lit
@@ -558,7 +536,7 @@ raccordé : il appelle `load_application_configuration()`, lit
 `paths[github_project_v2_query_only]`, puis écrit son rapport au chemin
 `handoff_report_path`. Il ne lit plus le fichier d'exemple
 `config/github_project_v2_query_only.example.ini` et n'utilise plus
-`ConfigParser`. Son test CLI copie les quatre INI dans un répertoire
+`ConfigParser`. Son test CLI copie les cinq INI dans un répertoire
 temporaire et modifie uniquement les chemins nécessaires avec ConfigObj.
 
 Le terme « ConfigObj-style » dans les contrats GitHub désigne la structure
@@ -582,54 +560,24 @@ Les outils `run_prod_server_ini_validation_0241.py`,
 les phases 0242–0244 réutilisent indirectement ce même parseur/registre.
 
 Il s'agit d'une validation documentaire et historique de l'ancien contrat de
-serveur, pas d'un consommateur des quatre INI runtime. Ces commandes ne sont
+serveur, pas d'un consommateur des cinq INI runtime. Ces commandes ne sont
 appelées ni par `load_application_configuration()` ni par le runner OpenRC
 canonique. Leur option `--config` pointe explicitement vers l'exemple historique
-et ne doit pas être redirigée vers `config.ini` : les schémas ne sont pas
+et ne doit pas être redirigée vers `components.ini` : les schémas ne sont pas
 équivalents. Le second exemple E5 sous `doc/examples/` est également
 historique et n'est pas chargé au runtime.
 
-## Contrôle complémentaire des consommateurs et des tests — 19 décembre 2026
+## Contrôle complémentaire des consommateurs — photographie historique supersédée
 
-Le contrôle complémentaire de l'arbre Git après suppression du fichier
-monolithique confirme que le répertoire `config/` contient exactement les
-quatre INI runtime : `config.ini`, `scheduler.ini`,
-`language_models.ini` et `paths.ini`. Les autres fichiers INI du dépôt
-sont `doc/examples/autodoc_openvino_embedding_e5_small_0246.ini`,
-`doc/examples/autodoc_prod_server_initial_0241.ini` et `pytest.ini` :
-les deux premiers sont des exemples historiques et le dernier appartient à
-pytest. Aucun d'eux n'est ajouté au chargement applicatif.
+Le contrôle de l'arbre effectué après la migration intermédiaire à quatre
+fichiers décrivait `config.ini` comme fichier des composants. Cette photographie
+n'est plus valable : le répertoire `config/` contient maintenant exactement
+`components.ini`, `love_installed_runtime.ini`, `scheduler.ini`,
+`language_models.ini` et `paths.ini`. Les composants et laboratoires ont
+`components.ini` pour provenance ; le runtime Love installé a
+`love_installed_runtime.ini`. Les exemples sous `doc/examples/` et
+`pytest.ini` restent hors du chargement applicatif.
 
-Le contrôle des lecteurs distingués par leur rôle donne le résultat suivant :
-
-| Source | Consommation après migration |
-|---|---|
-| `application_configuration_0293.py` | Charge les quatre fichiers sous le même `config_root` et assemble `ApplicationConfiguration`. |
-| `scheduler_runtime_configuration_0287.py` | Parse le seul chemin `scheduler.ini` transmis par le chargeur central ; son défaut autonome ne forme pas un second bootstrap. |
-| `prod_server_ini_validation_0241.py` et phases 0242–0244 | Exception historique documentée : ConfigObj lit l'exemple `doc/examples/autodoc_prod_server_initial_0241.ini`. Ce parcours n'est pas le runtime Scheduler B. |
-| `configured_laboratory_component_0289.py`, `github_artifact_server_fetch_config.py`, `github_project_push_frame_config.py` | Reçoivent des mappings déjà chargés ; aucun de ces modules ne rouvre un INI. |
-| Builder de configuration du scan 0287 | Réutilise les mappings centraux, retourne le contenu INI dans son rapport et ne crée pas le fichier nominal indiqué par `config_output_path`. |
-
-Une passe ciblée a réaligné les tests et diagnostics sur le chemin canonique
-`config/config.ini`. Le composeur Love borné cite désormais ce chemin dans
-ses messages de validation. Les adaptateurs de configuration spécialisés
-continuent de recevoir les mappings déjà chargés et ne rouvrent pas le fichier.
-
-Les deux unités sous `templates/openrc/` restent présentes comme archives
-explicitement retirées : leur script `start_pre()` échoue volontairement et
-les fichiers `conf.d` indiquent de ne pas les installer. Leurs commentaires
-ont été remis en cohérence avec les quatre INI et avec
-`config.ini [git_exchange][scan]`. Seuls
-`contrib/openrc/init.d/autodoc` et `contrib/openrc/conf.d/autodoc`
-constituent le lanceur maintenu.
-
-Cette passe est une vérification ciblée des chargeurs, adaptateurs,
-consommateurs signalés dans la matrice, règles statiques et tests associés.
-Elle ne prétend pas remplacer un nouveau scan sémantique exhaustif de tous
-les fichiers Python du dépôt. Les statuts « sans consommateur identifié » et
-« chargé / non appliqué » des clés INI restent donc à traiter séparément ;
-la migration de fichiers ne signifie pas que chaque clé est fonctionnellement
-raccordée.
 
 ## Correction du binding Love après validation locale — 19 décembre 2026
 
@@ -656,7 +604,7 @@ explicitement que `github_research_love_service.factories.execution_components`
 reste vide : le parcours secondaire reste bloqué plutôt que de présenter un
 provider hypothétique comme opérationnel.
 
-Le test de contrat PostgreSQL vérifie que `config.ini` porte une valeur
+Le test de contrat PostgreSQL vérifie que `love_installed_runtime.ini` porte une valeur
 `password` strictement vide ; aucun secret n'est introduit dans le dépôt.
 Après récupération de `f47abcf3`, la suite ciblée a réussi avec
 **76 passed**. Ruff a ensuite signalé deux imports à réorganiser (`I001`)
@@ -680,7 +628,7 @@ runners voisins. Cet accès a été remplacé par
 `application_configuration.components` pour les groupes
 `github_project_v2_query_only` et
 `github_actions_artifact_copilot_cycle`. Le message de verrouillage fait
-maintenant référence à `config.ini`. Une règle statique vérifie l'usage de
+maintenant référence au fichier concerné : `components.ini` pour les composants. Une règle statique vérifie l'usage de
 `.components` et interdit `.config`. La tranche de tests et Ruff doit encore
 être exécutée localement.
 
@@ -693,10 +641,10 @@ maintenant le chargeur central au démarrage :
 | Runner | Valeurs fonctionnelles | Overrides opérateur | Limite conservée |
 |---|---|---|---|
 | `run_scheduler_managed_sql_ref_openvino_embedding_0261.py` | `paths.love_installed_runtime.openvino_model_dir` et le `device` de l'entrée sélectionnée dans `language_models.ini`. | `--model-dir`, `--device` et `--config-root`. | `--db-path` reste un chemin SQLite local propre à ce smoke, pas la base PostgreSQL d'autorité. |
-| `run_scheduler_managed_embedding_qdrant_projection_0262.py` | URL, délai, port gRPC, nom `api_key_env`, alias de collection et dimension issus de `manual_runtime_settings.qdrant`. | Les options Qdrant existantes restent prioritaires lorsqu'elles sont fournies, et `--config-root` sélectionne les quatre INI. | Ce runner est un adaptateur historique mono-vecteur ; il refuse la collection physique/alias configurée lorsque le profil courant déclare des vecteurs nommés. Une collection mono-vecteur séparée doit être fournie explicitement pour son exécution live. |
+| `run_scheduler_managed_embedding_qdrant_projection_0262.py` | URL, délai, port gRPC, nom `api_key_env`, alias de collection et dimension issus de `manual_runtime_settings.qdrant`. | Les options Qdrant existantes restent prioritaires lorsqu'elles sont fournies, et `--config-root` sélectionne les cinq INI. | Ce runner est un adaptateur historique mono-vecteur ; il refuse la collection physique/alias configurée lorsque le profil courant déclare des vecteurs nommés. Une collection mono-vecteur séparée doit être fournie explicitement pour son exécution live. |
 
 La valeur de la clé API n'est jamais chargée depuis un INI : seul le nom de
-variable `api_key_env` provient de `config.ini`, puis le secret est lu
+variable `api_key_env` provient de `love_installed_runtime.ini`, puis le secret est lu
 dans l'environnement au moment d'une exécution live. Cette lecture est une
 frontière de secret, pas une seconde source de configuration.
 
@@ -732,9 +680,9 @@ n'est ni parsée depuis un INI, ni sérialisée dans les rapports.
 
 ### PostgreSQL
 
-Le point d'entrée `run_autonomous_scheduler_openrc_0289.py` charge les quatre INI une seule fois. `ApplicationConfiguration.manual_runtime_settings.postgresql` construit ensuite le contrat PostgreSQL à partir de `config.ini [love_installed_runtime][[postgresql]]` : hôte, port, base, utilisateur, mot de passe, mode SSL, schéma et délai de connexion. Le binding `open_love_postgresql_authority()` transmet ces champs au connecteur psycopg ; le mot de passe n'est pas inclus dans le reçu public.
+Le point d'entrée `run_autonomous_scheduler_openrc_0289.py` charge les cinq INI une seule fois. `ApplicationConfiguration.manual_runtime_settings.postgresql` construit ensuite le contrat PostgreSQL à partir de `love_installed_runtime.ini [love_installed_runtime][[postgresql]]` : hôte, port, base, utilisateur, mot de passe, mode SSL, schéma et délai de connexion. Le binding `open_love_postgresql_authority()` transmet ces champs au connecteur psycopg ; le mot de passe n'est pas inclus dans le reçu public.
 
-L'outil `install_postgresql_schema_0287.py` appelait encore directement l'ancien constructeur de paramètres avec une seule option `--config`. Ce contrat était incompatible avec la nouvelle signature qui requiert les mappings ConfigObj `config.ini` et `paths.ini`. Il passe maintenant par `load_application_configuration(--config-root)` et transmet `manual_runtime_settings` à l'installateur. Un test unitaire injecte le chargeur et l'installateur ; aucune connexion PostgreSQL réelle n'est ouverte par ce test.
+L'outil `install_postgresql_schema_0287.py` appelait encore directement l'ancien constructeur de paramètres avec une seule option `--config`. Ce contrat était incompatible avec la nouvelle signature qui requiert les mappings ConfigObj `love_installed_runtime.ini` et `paths.ini`. Il passe maintenant par `load_application_configuration(--config-root)` et transmet `manual_runtime_settings` à l'installateur. Un test unitaire injecte le chargeur et l'installateur ; aucune connexion PostgreSQL réelle n'est ouverte par ce test.
 
 `run_prod_server_postgresql_schema_readiness_0245.py` reste un outil historique de qualification d'exemples serveur avec deux fichiers INI dédiés ; il ne participe pas au démarrage du runtime installé. `introspect_postgresql_readonly.sh` est une sonde hôte en lecture seule : elle utilise l'état OpenRC et des variables de diagnostic shell avec valeurs par défaut, sans parser les INI applicatifs. OpenRC ne charge toujours aucun INI.
 
@@ -745,11 +693,46 @@ L'outil `install_postgresql_schema_0287.py` appelait encore directement l'ancien
 La prochaine tranche Scheduler doit d'abord tracer l'appelant réel du moteur d'admission et ses points de décision, puis relier uniquement les champs qu'il consomme déjà. Si aucun chemin d'exécution n'existe, ces champs resteront identifiés comme paramètres préparatoires plutôt que d'ajouter un nouveau moteur ou une couche parallèle.
 
 
-## Règle de lecture après restauration
+## 12. Revalidation à quatre fichiers — état historique supersédé
 
-Dans toute cette matrice, `config.ini` désigne `config/config.ini`, fichier
-central opérationnel. Les anciennes mentions de `components.ini` décrivent
-l'étape de migration historique et ne désignent plus un fichier présent.
-Les quatre fichiers runtime actifs sont `config.ini`, `scheduler.ini`,
-`language_models.ini` et `paths.ini`. La configuration privée
-`.var/config/love_installed_runtime.ini` n'est ni déplacée ni réécrite.
+Cette note décrivait l'organisation intermédiaire publiée avant la correction
+du 19 décembre 2026. Elle n'est plus applicable : `config/config.ini` a été
+supprimé, `components.ini` est conservé comme fichier des composants et
+`love_installed_runtime.ini` est maintenant chargé séparément depuis
+`config/`. La disposition courante et les mappings sont définis dans la
+section 13 ci-dessous.
+
+## 13. Correction de la séparation des cinq fichiers — 19 décembre 2026
+
+La disposition actuelle comporte exactement cinq INI runtime sous `config/` :
+
+| Fichier | Responsabilité | Mapping fourni |
+|---|---|---|
+| `components.ini` | Déclarations des neuf laboratoires et paramètres des composants/services GitHub, Git Exchange, Copilot, observabilité et service Love secondaire. | `ApplicationConfiguration.components` |
+| `love_installed_runtime.ini` | Configuration du runtime Love installé : provider, runtime, scheduler, SQL, projection, embedding, PostgreSQL, Qdrant et références de preuve. | `ApplicationConfiguration.love_installed_runtime` |
+| `scheduler.ini` | Paramètres et politiques du Scheduler B. | `ApplicationConfiguration.scheduler` |
+| `language_models.ini` | Catalogue des modèles et invariants E5. | `ApplicationConfiguration.language_models` |
+| `paths.ini` | Racines et chemins physiques. | `ApplicationConfiguration.paths` |
+
+`config/config.ini` n'existe plus. Le fichier des composants n'a pas été
+renommé : `components.ini` reste son nom stable. Le mapping Love n'est pas
+fusionné dans `components` ; il est transmis séparément à
+`load_manual_installed_runtime_settings()` et
+`load_installed_runtime_factory_settings()`. La factory reçoit toujours le
+mapping des services depuis `components.ini`, notamment
+`[github_research_love_service]`, sans dupliquer cette section dans le fichier
+runtime Love.
+
+Le chargeur lit les cinq fichiers avec le même `config_root`. Le
+`components_digest` est le SHA-256 de `components.ini` uniquement ;
+`configuration_digest` agrège les cinq noms de fichiers et leurs octets.
+Les tests de configuration copient les cinq fichiers dans leurs répertoires
+temporaires. Les chemins de provenance des laboratoires et du service GitHub
+artifact sont `components.ini`, tandis que les settings/factory Love portent
+`love_installed_runtime.ini`.
+
+Le mot de passe PostgreSQL et les valeurs de clé API restent vides dans le
+fichier versionné. Ce fichier ne contient aucun secret actif ; les identifiants
+réels restent fournis par les mécanismes locaux prévus. La configuration Love
+n'est pas conservée sous `.var/config/` : sa place canonique est
+`config/love_installed_runtime.ini`.

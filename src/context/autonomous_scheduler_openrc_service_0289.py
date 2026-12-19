@@ -127,7 +127,7 @@ def build_autonomous_scheduler(
         *build_configured_laboratory_components(
             application_configuration.components,
             config_digest=application_configuration.components_digest,
-            config_path=application_configuration.config_root / "config.ini",
+            config_path=application_configuration.config_root / "components.ini",
         ),
     ]
     if postgresql_component is not None:
