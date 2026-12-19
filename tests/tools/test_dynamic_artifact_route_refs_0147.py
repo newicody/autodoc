@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -161,3 +162,33 @@ def test_0147_artifact_json_cli_reports_route_refs(tmp_path: Path, capsys) -> No
     refs = data["artifact_route_refs"]
     assert refs["request_route_ref"] == "vector-route:artifact/local-0147-json/job/artifact-0147-json/embedding-request"
     assert refs["result_route_ref"] == "vector-route:artifact/local-0147-json/job/artifact-0147-json/indexing-result"
+
+
+
+def test_0147_artifact_runner_uses_configured_qdrant_endpoint(tmp_path, capsys) -> None:
+    root = _make_repo(tmp_path)
+    config_root = tmp_path / "config"
+    shutil.copytree(Path(__file__).resolve().parents[2] / "config", config_root)
+    components_file = config_root / "components.ini"
+    components_file.write_text(
+        components_file.read_text(encoding="utf-8").replace(
+            "url = http://127.0.0.1:6333",
+            "url = http://127.0.0.1:6338",
+            1,
+        ),
+        encoding="utf-8",
+    )
+
+    rc = artifact_main([
+        str(root),
+        "--config-root",
+        str(config_root),
+        "--format",
+        "json",
+    ])
+
+    assert rc == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["qdrant_url"] == "http://127.0.0.1:6338"
+    assert data["dimension"] == 384
+    assert data["collection"] == "autodoc_smoke_e5_384"
