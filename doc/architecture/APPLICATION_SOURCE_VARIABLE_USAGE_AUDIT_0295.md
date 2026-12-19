@@ -75,13 +75,11 @@ Références : [init.d/autodoc](../../contrib/openrc/init.d/autodoc), [conf.d/au
 | `GITHUB_EVENT_PATH`, `GITHUB_RUN_ID`, `GITHUB_RUN_ATTEMPT`, `GITHUB_EVENT_NAME`, `GITHUB_SHA` | `tools/build_github_action_ticket_artifact_from_event.py`. | Métadonnées que GitHub Actions injecte à l'exécution. | Variables système du workflow, pas des paramètres runtime MissiPy. |
 | `GH_CONFIG_DIR`, `GH_HOST`, `GH_TOKEN`, `GITHUB_TOKEN` | `LocalProcessComponent._github_environment()`. | Whitelist limitée des variables nécessaires au processus `gh`. | Bonne pratique : liste blanche au lieu de transmettre tout l'environnement. |
 
-Le token GitHub est bien pris dynamiquement à partir des valeurs `token_env` configurées dans plusieurs outils du parcours ProjectV2 et artifact scan : `run_github_actions_artifact_scan_once_live_0272.py`, `run_github_actions_artifact_fetch_once.py`, `run_github_project_v2_query_only_snapshot_0272.py`, `dispatch_github_project_v2_en_cours_transitions_0275_r8.py`, `run_github_project_system_deployment_readiness_0272.py`, `run_github_actions_ready_run_copilot_v2_projection_0287.py`, `start_clean_github_research_cycle_0287.py` et `run_love_actions_closed_loop_0287.py`.
+Le token GitHub est pris dynamiquement à partir des valeurs `token_env` configurées dans les outils du parcours ProjectV2, artifact scan et récupération des pièces jointes : `run_github_actions_artifact_scan_once_live_0272.py`, `run_github_actions_artifact_fetch_once.py`, `run_github_attachment_reference_fetch_once.py`, `run_github_project_v2_query_only_snapshot_0272.py`, `dispatch_github_project_v2_en_cours_transitions_0275_r8.py`, `run_github_project_system_deployment_readiness_0272.py`, `run_github_actions_ready_run_copilot_v2_projection_0287.py`, `start_clean_github_research_cycle_0287.py`, `run_love_actions_closed_loop_0287.py` et `publish_readable_copilot_advisory_v2_0287.py`. Le runner 0171 limite en plus l'envoi du bearer à `github.com` sur les chemins d'attachement reconnus et le retire sur les redirections inter-origines.
 
-**Exceptions à corriger :**
+**Exceptions restantes :**
 
-- `tools/run_github_attachment_reference_fetch_once.py` lit directement `GITHUB_TOKEN`, au lieu de recevoir le nom `token_env` depuis la configuration centrale.
-- `tools/publish_readable_copilot_advisory_v2_0287.py` lit directement `AUTODOC_PROJECT_TOKEN`, alors que la cible ProjectV2 possède déjà un champ `github.token_env` dans `components.ini`.
-- Les utilitaires d'installation `install_github_projects_bundle.py`, `install_github_projectv2.py` et `resolve_github_research_project_target_0287.py` conservent les noms par défaut `AUTODOC_BUNDLE_INSTALL_TOKEN` ou `AUTODOC_PROJECT_TOKEN`. Ce sont des commandes opérateur distinctes, mais leurs noms de secrets doivent être documentés et leurs valeurs ne doivent jamais être déplacées dans les INI.
+- Les utilitaires d'installation `install_github_projects_bundle.py`, `install_github_projectv2.py` et `resolve_github_research_project_target_0287.py` conservent les noms par défaut `AUTODOC_BUNDLE_INSTALL_TOKEN` ou `AUTODOC_PROJECT_TOKEN`. Ce sont des commandes opérateur distinctes ; leurs noms de secrets doivent être documentés et leurs valeurs ne doivent jamais être déplacées dans les INI.
 
 ### 3.2 Variables qui portent encore des paramètres de fonctionnement
 
