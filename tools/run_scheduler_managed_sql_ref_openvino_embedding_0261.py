@@ -14,6 +14,7 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
+from context.application_configuration_0293 import load_application_configuration
 from context.scheduler_managed_sql_ref_openvino_embedding_usage_0261 import (
     SchedulerManagedSqlRefOpenVinoEmbeddingRequest,
     build_demo_embedding,
@@ -29,6 +30,7 @@ DEFAULT_BINDING_REPORT = ROOT / ".var/reports/scheduler_managed_db_api_sql_conte
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config-root", default=None)
     parser.add_argument("--db-path", default=str(DEFAULT_DB_PATH))
     parser.add_argument("--binding-report", default=str(DEFAULT_BINDING_REPORT))
     parser.add_argument("--sql-ref", default="")
@@ -36,7 +38,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--policy-decision-id", default="")
     parser.add_argument("--model-dir", default=None)
-    parser.add_argument("--device", default="CPU")
+    parser.add_argument("--device", default=None)
     parser.add_argument("--demo-embedding", action="store_true")
     parser.add_argument("--format", choices=("json", "summary"), default="json")
     return parser.parse_args()
@@ -56,13 +58,23 @@ def _sql_ref_from_report(path: Path) -> str:
 
 def main() -> int:
     args = parse_args()
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root
+        else load_application_configuration()
+    )
+    openvino_settings = application_configuration.manual_runtime_settings.openvino
+    model_dir = (
+        args.model_dir if args.model_dir is not None else openvino_settings.model_dir
+    )
+    device = args.device if args.device is not None else openvino_settings.device
     sql_ref = args.sql_ref or _sql_ref_from_report(Path(args.binding_report))
     request = SchedulerManagedSqlRefOpenVinoEmbeddingRequest(
         sql_ref=sql_ref,
         role="passage",
         policy_decision_id=args.policy_decision_id,
-        model_dir=args.model_dir,
-        device=args.device,
+        model_dir=model_dir,
+        device=device,
     )
     store = SQLiteSqlContextStore(args.db_path)
     store.initialize_schema()
