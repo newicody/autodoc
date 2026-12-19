@@ -4568,11 +4568,13 @@ recall historique 0161. Les collections de smoke restent dédiées ; seules les
 valeurs de connexion et les paramètres fonctionnels partagés (endpoint,
 timeout, port gRPC, dimension, profil E5) viennent des INI.
 
-Les runners mono-vecteur 0262/0263/0283 refusent les collections physique ou
-alias du profil central lorsqu'il déclare `named_vectors_enabled`. Ils ne
-doivent pas être pris pour des consommateurs compatibles avec le stockage
-hybride dense/sparse. La projection hybride canonique doit garder son propre
-contrat et sa vérification de schéma.
+Les runners mono-vecteur 0262/0263 refusent la collection alias/physique
+configurée lorsqu'elle déclare `named_vectors_enabled`. Les outils 0283
+conservent la cible legacy allow-listée `autodoc_context_embeddings` comme
+défaut ; ils refusent toute collection physique/alias hybride explicitement
+sélectionnée en mode live. Aucun de ces outils ne constitue une prise en charge
+du stockage hybride dense/sparse. La projection hybride canonique doit garder
+son propre contrat et sa vérification de schéma.
 
 Le nom de la variable API key est configurable ; le secret reste externe,
 lu uniquement au moment de l'appel, sans être stocké ni journalisé dans les
