@@ -44,8 +44,14 @@ def test_0275_r8_r1_preserves_the_locked_0272_scan_contract() -> None:
 
     assert parser["artifact_source"]["repositories"] == "newicody/projects"
     assert parser["artifact_source"]["workflow_name"] == "autodoc-ticket-artifact.yml"
-    assert parser["artifact_source"]["artifact_name_prefix"] == "autodoc-ticket-artifact-"
-    assert parser["artifact_source"]["trigger_source"] == "github_action_on_ticket_event"
+    assert (
+        parser["artifact_source"]["artifact_name_prefix"]
+        == "autodoc-ticket-artifact-"
+    )
+    assert (
+        parser["artifact_source"]["trigger_source"]
+        == "github_action_on_ticket_event"
+    )
     assert int(parser["scan"]["interval_minutes"]) == 10
     assert (
         paths["scan_command"]
