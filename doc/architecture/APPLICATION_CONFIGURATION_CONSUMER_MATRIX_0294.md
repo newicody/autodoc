@@ -343,7 +343,7 @@ Il s'agit du parcours principal actif de veille Git Exchange. Il réutilise Sche
 | Scheduler config | `tests/context/test_scheduler_runtime_configuration_0287.py` | Validation des politiques et des contraintes de valeurs. | Application de retry/fairness/max admissions/ressources au Scheduler B en production. |
 | Runtime manuel et provider | `tests/context/test_application_configuration_0293.py`, tests love_manual_runtime_configuration, love_manual_runtime_readiness, love_manual_installed_runtime_provider et love_installed_runtime_factory. | Le chargeur central sélectionne le modèle par `model_ref`; les tests vérifient la propagation device/dimension/préfixes vers OpenVINO et la dimension Qdrant, ainsi que le rejet des invariants E5 divergents. | La disponibilité matérielle effective du device ; les appels directs au chargeur manuel sans catalogue conservent leur chemin de compatibilité. |
 | GitHub artifact scan/fetch | `tests/context/test_github_actions_artifact_scan_once_live_0272.py`, `test_github_artifact_server_fetch_config.py`, tests/tools correspondants. | Cohérence des configurations de scan/fetch et exécution one-shot. | Que les options INI ignorées deviennent des contrôles effectifs. |
-| Project Push Frame / ProjectV2 | `tests/context/test_github_project_push_frame_config_0165.py`, `test_github_project_v2_query_only_snapshot_0272.py`, `test_github_project_v2_en_cours_dispatch_0275_r8.py` et tests/tools associés. | Contrats de configuration, query-only, dispatch borné et chemins. | La consommation de toutes les clés décoratives ou non représentées dans les objets de configuration. |
+| Project Push Frame / ProjectV2 | `tests/context/test_github_project_push_frame_config_0165.py`, `test_github_project_v2_query_only_snapshot_0272.py`, `test_github_project_v2_en_cours_dispatch_0275_r8.py`, `tests/tools/test_build_github_project_v2_change_handoffs_0272.py` et règles associées. | Contrats de configuration, query-only, dispatch borné, handoff et chemins sur les quatre INI. | La consommation de toutes les clés décoratives ou non représentées dans les objets de configuration. |
 | OpenRC / Scheduler B | `tests/tools/test_run_autonomous_scheduler_openrc_0289.py`, tests de la composition Love OpenRC. | Résolution du repository root, chemins /proc/cgroup, composition et lifecycle ciblés. | L'application de toutes les politiques de scheduler.ini ou le démarrage de la fabrique Love avec son contrat actuel. |
 
 ## 9. Écarts à traiter, dans l'ordre
@@ -507,6 +507,15 @@ la séparation suivante :
 
 Le runner OpenRC ne charge aucun INI : le commentaire de son point d'entrée
 a été corrigé pour indiquer les **quatre** fichiers globaux, et non cinq.
+
+Le builder `build_github_project_v2_change_handoffs_0272.py` est également
+raccordé : il appelle `load_application_configuration()`, lit
+`components[github_project_v2_query_only][change_handoff]` et
+`paths[github_project_v2_query_only]`, puis écrit son rapport au chemin
+`handoff_report_path`. Il ne lit plus le fichier d'exemple
+`config/github_project_v2_query_only.example.ini` et n'utilise plus
+`ConfigParser`. Son test CLI copie les quatre INI dans un répertoire
+temporaire et modifie uniquement les chemins nécessaires avec ConfigObj.
 
 Le terme « ConfigObj-style » dans les contrats GitHub désigne la structure
 des mappings imbriqués ; ces modules ne constituent pas des lecteurs
