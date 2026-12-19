@@ -38,7 +38,6 @@ from context.github_attachment_reference_fetch import (
 )
 
 
-@dataclass(frozen=True)
 class AttachmentTooLargeError(ValueError):
     """An attachment exceeds the configured per-file byte limit."""
 
