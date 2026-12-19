@@ -60,7 +60,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.check_actions_bridge and not config.require_actions_deployment:
         config = replace(config, require_actions_deployment=True)
     local_paths = {
-        "config": Path("config/config.ini"),
+        "config": Path("config/components.ini"),
         "workflow_template": _repo_path(config.workflow_template_path),
         "builder_template": _repo_path(config.builder_template_path),
         "snapshot_tool": _repo_path(config.snapshot_tool_path),
@@ -140,14 +140,14 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _load_config(application_configuration: object) -> GitHubProjectSystemReadinessConfig:
-    configuration = getattr(application_configuration, "config", {})
+    configuration = getattr(application_configuration, "components", {})
     paths = getattr(application_configuration, "paths", {})
     root = configuration["github_project_v2_query_only"]
     path_section = paths["github_project_v2_query_only"]
     base = load_github_artifact_scan_config(
         root,
         path_section,
-        config_path=application_configuration.config_root / "config.ini",
+        config_path=application_configuration.components_root / "components.ini",
     )
     project = root.get("project", {})
     snapshot = root.get("project_snapshot", {})
