@@ -56,6 +56,7 @@ from context.github_research_scheduler_command_claim_0287 import (
 from context.love_installed_runtime_factory_0287 import (
     InstalledRuntimeFactorySettings,
 )
+from context.scheduler_runtime_configuration_0287 import SchedulerRuntimeSettings
 from contracts.event import EventType
 from kernel.event_bus import EventBus
 from kernel.scheduler import Scheduler
@@ -315,18 +316,49 @@ def compose_github_research_love_externally_managed_service(
         clock=runtime_clock,
         component_state_provider=components.component_state_provider,
     )
-    config = getattr(application_configuration, "config", {})
-    observability = config.get("observability", {}) if isinstance(config, Mapping) else {}
-    cell_lens_settings = observability.get("cell_lens", {}) if isinstance(observability, Mapping) else {}
-    cell_lens_enabled = _config_bool(cell_lens_settings.get("enabled", True)) if isinstance(cell_lens_settings, Mapping) else True
+    components_config = getattr(application_configuration, "components", {})
+    observability = (
+        components_config.get("observability", {})
+        if isinstance(components_config, Mapping)
+        else {}
+    )
+    cell_lens_settings = (
+        observability.get("cell_lens", {})
+        if isinstance(observability, Mapping)
+        else {}
+    )
+    cell_lens_enabled = (
+        _config_bool(cell_lens_settings.get("enabled", True))
+        if isinstance(cell_lens_settings, Mapping)
+        else True
+    )
     paths = getattr(application_configuration, "paths", {})
-    journal_value = str(paths.get("cell_lens_journal", ".var/state/cell-lens/cells.jsonl")).strip() if isinstance(paths, Mapping) else ".var/state/cell-lens/cells.jsonl"
-    root = Path(__file__).resolve().parents[2]
-    journal_path = Path(journal_value).expanduser()
-    if not journal_path.is_absolute():
-        journal_path = root / journal_path
     observers: tuple[RuntimePassiveObserver, ...] = ()
     if cell_lens_enabled:
+        journal_value = (
+            str(paths.get("cell_lens_journal", "")).strip()
+            if isinstance(paths, Mapping)
+            else ""
+        )
+        if not journal_value:
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "cell_lens_journal doit être configuré dans paths.ini"
+            )
+        journal_path = Path(journal_value).expanduser()
+        if not journal_path.is_absolute():
+            repository_root_value = (
+                str(paths.get("repository_root", "")).strip()
+                if isinstance(paths, Mapping)
+                else ""
+            )
+            if not repository_root_value:
+                raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                    "repository_root doit être configuré dans paths.ini pour résoudre cell_lens_journal"
+                )
+            repository_root = Path(repository_root_value).expanduser()
+            if not repository_root.is_absolute():
+                repository_root = Path(__file__).resolve().parents[2] / repository_root
+            journal_path = repository_root.resolve() / journal_path
         observers = (
             EventBusCellLensLiveBridge(event_bus, journal_path),
             CellLensLinuxRuntimeObserver(event_bus),
@@ -354,12 +386,15 @@ def build_github_research_love_openrc_service_bundle(
     *,
     scheduler: Scheduler,
     application_configuration: object,
+    scheduler_settings: SchedulerRuntimeSettings,
     environment: Mapping[str, str] | None = None,
 ) -> GitHubResearchLoveOpenRcServiceBundle:
     """Compose Love around Scheduler B using the one application config loaded in main()."""
 
     if not isinstance(scheduler, Scheduler):
         raise TypeError("scheduler doit être le Scheduler B canonique")
+    if not isinstance(scheduler_settings, SchedulerRuntimeSettings):
+        raise TypeError("scheduler_settings doit provenir de scheduler.ini")
     if scheduler.running:
         raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
             "la composition installée doit précéder Scheduler.run()"
@@ -373,13 +408,13 @@ def build_github_research_love_openrc_service_bundle(
         raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
             "[scheduler] lifecycle doit être externally-managed pour OpenRC"
         )
-    config = getattr(application_configuration, "config", {})
+    config = getattr(application_configuration, "components", {})
     service_config = config.get("github_research_love_service", {}) if isinstance(config, Mapping) else {}
     factories = service_config.get("factories", {}) if isinstance(service_config, Mapping) else {}
     factory_ref = str(factories.get("components", "")).strip() if isinstance(factories, Mapping) else ""
     if not factory_ref:
         raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
-            "fabrique de composants absente dans [github_research_love_service] [factories] components de config/config.ini"
+            "fabrique de composants absente dans [github_research_love_service] [factories] components de components.ini"
         )
     env = os.environ if environment is None else environment
     component_factory = _load_factory(factory_ref)
@@ -402,7 +437,11 @@ def build_github_research_love_openrc_service_bundle(
     return compose_github_research_love_externally_managed_service(
         settings=settings,
         components=provided,
-        service_settings=_service_settings(settings, application_configuration),
+        service_settings=_service_settings(
+            settings,
+            application_configuration,
+            scheduler_settings,
+        ),
         application_configuration=application_configuration,
     )
 
@@ -410,8 +449,11 @@ def build_github_research_love_openrc_service_bundle(
 def _service_settings(
     settings: InstalledRuntimeFactorySettings,
     application_configuration: object,
+    scheduler_settings: SchedulerRuntimeSettings,
 ) -> OpenRcSchedulerServiceSettings:
-    config = getattr(application_configuration, "config", {})
+    if not isinstance(scheduler_settings, SchedulerRuntimeSettings):
+        raise TypeError("scheduler_settings doit provenir de scheduler.ini")
+    config = getattr(application_configuration, "components", {})
     service_config = config.get("github_research_love_service", {}) if isinstance(config, Mapping) else {}
     service = service_config.get("service", {}) if isinstance(service_config, Mapping) else {}
     if not isinstance(service, Mapping):
@@ -421,8 +463,8 @@ def _service_settings(
         scheduler_ref=settings.scheduler_ref,
         actor_ref=str(service.get("actor_ref", "actor:openrc-github-research-scheduler")).strip(),
         cause_ref=str(service.get("cause_ref", "cause:openrc-service-tick")).strip(),
-        poll_interval_seconds=float(service.get("poll_interval_seconds", 1.0)),
-        max_task_steps=int(service.get("max_task_steps", 16)),
+        poll_interval_seconds=scheduler_settings.poll_interval_seconds,
+        max_task_steps=scheduler_settings.max_task_steps,
         startup_yield_limit=int(service.get("startup_yield_limit", 128)),
     )
 
