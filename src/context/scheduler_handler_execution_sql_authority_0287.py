@@ -475,12 +475,14 @@ class DbApiSchedulerHandlerExecutionTransaction:
             changed = self._count(
                 "UPDATE scheduler_tasks SET state=" + self._p
                 + ", state_version=" + self._p + ", updated_at=" + self._p
-                + ", task_digest=" + self._p + " WHERE task_ref=" + self._p
+                + ", retry_not_before=" + self._p + ", task_digest=" + self._p
+                + " WHERE task_ref=" + self._p
                 + " AND state=" + self._p + " AND state_version=" + self._p
                 + " AND task_digest=" + self._p,
                 (
                     task_after.state.value, task_after.state_version,
-                    task_after.updated_at, task_after.task_digest, task_ref,
+                    task_after.updated_at, task_after.retry_not_before,
+                    task_after.task_digest, task_ref,
                     task_before.state.value, task_before.state_version,
                     task_before.task_digest,
                 ),
