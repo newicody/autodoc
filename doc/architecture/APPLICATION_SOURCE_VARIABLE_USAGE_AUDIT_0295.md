@@ -718,8 +718,9 @@ le code. Des tests unitaires et une règle statique protègent cette frontière.
 
 `github_research_love_service.backends.qdrant_point_write_allowed`,
 `qdrant_search_allowed` et `service_policy_decision_id` sont lus par
-`load_installed_runtime_factory_settings()` et placés dans
-`InstalledRuntimeFactorySettings`. Cet objet est transmis aux fabriques
+`load_installed_runtime_factory_settings()` ; les autorisations sont
+maintenant parsées en booléens stricts et l'identifiant doit commencer par
+`policy:`. Les trois valeurs sont placées dans `InstalledRuntimeFactorySettings`. Cet objet est transmis aux fabriques
 de composition (`components`, ports durables et composants durables) ;
 les champs sont donc disponibles pour un provider configuré.
 
