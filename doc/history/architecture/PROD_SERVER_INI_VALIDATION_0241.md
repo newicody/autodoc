@@ -5,8 +5,10 @@
 This patch adds production server INI validation for the initial server
 configuration defined in phase 0240.
 
-The INI layout is ConfigObj-compatible, but this patch uses stdlib
-`configparser` so no non-stdlib dependency is introduced.
+The INI fixture retains its ConfigObj-compatible layout and is parsed with
+ConfigObj, matching the configuration parser used by the current application.
+This validator remains a historical, read-only example check; it is not part
+of Scheduler B startup.
 
 No runtime service is started.
 
