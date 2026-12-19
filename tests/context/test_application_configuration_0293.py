@@ -70,6 +70,24 @@ def test_application_configuration_loads_all_four_global_ini_files() -> None:
 
 
 
+def test_application_configuration_rejects_scheduler_identity_drift(
+    tmp_path: Path,
+) -> None:
+    source = Path(__file__).resolve().parents[2] / "config"
+    config_root = tmp_path / "config"
+    shutil.copytree(source, config_root)
+    components_path = config_root / "components.ini"
+    content = components_path.read_text(encoding="utf-8").replace(
+        "scheduler_ref = scheduler:main",
+        "scheduler_ref = scheduler:alternate",
+        1,
+    )
+    components_path.write_text(content, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="must match scheduler.ini"):
+        load_application_configuration(config_root)
+
+
 def test_split_application_config_examples_and_requirements_are_removed() -> None:
     root = Path(__file__).resolve().parents[2]
     config_root = root / "config"
