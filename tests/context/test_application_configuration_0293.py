@@ -85,6 +85,45 @@ def test_application_configuration_loads_all_five_global_ini_files() -> None:
     assert not (configuration.config_root / "config.ini").exists()
 
 
+def test_relative_openvino_model_paths_are_anchored_to_repository_root(
+    tmp_path: Path,
+) -> None:
+    source = Path(__file__).resolve().parents[2] / "config"
+    config_root = tmp_path / "config"
+    shutil.copytree(source, config_root)
+    repository_root = tmp_path / "repository"
+    paths_path = config_root / "paths.ini"
+    paths_content = paths_path.read_text(encoding="utf-8")
+    paths_content = paths_content.replace(
+        "repository_root = .",
+        f"repository_root = {repository_root}",
+        1,
+    )
+    paths_content = paths_content.replace(
+        "openvino_model_dir = /home/eric/model/openvino/multilingual-e5-small",
+        "openvino_model_dir = .var/models/multilingual-e5-small",
+        1,
+    )
+    paths_content = paths_content.replace(
+        "openvino_model_xml = /home/eric/model/openvino/multilingual-e5-small/openvino_model.xml",
+        "openvino_model_xml = .var/models/multilingual-e5-small/openvino_model.xml",
+        1,
+    )
+    paths_path.write_text(paths_content, encoding="utf-8")
+
+    configuration = load_application_configuration(config_root)
+
+    assert configuration.manual_runtime_settings.openvino.model_dir == str(
+        (repository_root / ".var/models/multilingual-e5-small").resolve()
+    )
+    assert configuration.manual_runtime_settings.openvino.model_xml == str(
+        (
+            repository_root
+            / ".var/models/multilingual-e5-small/openvino_model.xml"
+        ).resolve()
+    )
+
+
 def test_application_configuration_accepts_transitional_wrapped_love_runtime(
     tmp_path: Path,
 ) -> None:
