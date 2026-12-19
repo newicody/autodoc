@@ -842,8 +842,11 @@ raccordés aux paramètres validés par `load_application_configuration()` :
   de `language_models.ini`.
 - Qdrant 0262 et 0263 : endpoint, timeout, port gRPC, nom de variable API key,
   alias de collection et dimension depuis `manual_runtime_settings.qdrant`.
-- Binding et smoke fermé 0283 : mêmes paramètres Qdrant ; le smoke fermé prend
-  aussi le modèle et le périphérique E5.
+- Binding et smoke fermé 0283 : endpoint, timeout, port gRPC, nom de variable
+  API key, dimension et distance Qdrant ; le smoke fermé prend aussi le modèle
+  et le périphérique E5. La cible par défaut reste `autodoc_context_embeddings`,
+  autorisée par le contrat mono-vecteur 0283 ; le runtime alias named-vectors
+  n'est pas injecté comme collection et reste refusé s'il est demandé en live.
 - Smokes vectoriels 0140, 0141, 0143 et runner d'artefacts 0147 : endpoint et
   dimension Qdrant depuis le runtime ; modèle E5 depuis le runtime existant.
 - Recall historique 0161 : endpoint, timeout et nom de variable API key depuis
