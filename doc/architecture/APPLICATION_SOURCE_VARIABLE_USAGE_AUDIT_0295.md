@@ -870,3 +870,35 @@ Python du dépôt. Les autres familles de paramètres, en particulier le
 comportement effectif des budgets Scheduler, les chemins PostgreSQL et les
 options des composants secondaires, restent soumises à des vérifications
 source→appelant→constructeur→consommateur→test avant de conclure.
+
+
+## Vérification de l'entrée PostgreSQL et du câblage Scheduler B — 19 décembre 2026
+
+Le script `tools/install_postgresql_schema_0287.py` était un consommateur désynchronisé :
+il passait `args.config` à `load_manual_installed_runtime_settings()`, alors
+que cette fonction attend désormais les mappings centraux `components` et
+`paths`. Il charge maintenant `ApplicationConfiguration` (option
+`--config-root`) et transmet `manual_runtime_settings` à
+`install_love_postgresql_schema()`. Un test injecte chargeur et installateur
+pour prouver la transmission, sans accès PostgreSQL. Le démarrage du Scheduler
+utilise déjà le même `ApplicationConfiguration` et injecte le contrat
+`PostgreSqlRuntimeSettings` dans le binding psycopg. Les reçus publics
+n'exposent pas le mot de passe.
+
+La sonde SQL historique 0245 utilise encore explicitement deux fichiers
+d'exemple `.ini` (configuration serveur et OpenVINO) : elle est distincte du
+bootstrap installé actuel. Le script shell `introspect_postgresql_readonly.sh`
+est une sonde d'hôte et de catalogue SQL en lecture seule, pas un consommateur
+des INI applicatifs. OpenRC continue de contrôler uniquement l'état du service,
+le compte et les prérequis de lancement ; il ne lit pas les INI.
+
+Le traçage du Scheduler B distingue maintenant clairement les paramètres
+chargés des effets réellement câblés. Le seul champ de `SchedulerRuntimeSettings`
+dont la transmission au constructeur est établie est
+`poll_interval_seconds`, passé à `Scheduler.context_interval`. Les valeurs
+`max_task_steps`, `max_admissions_per_cycle`, `retry_policy`,
+`fairness_policy`, `resource_mode` et
+`require_resource_inventory` sont lues/validées, mais elles ne sont pas
+transmises par `build_autonomous_scheduler()` au constructeur actuel du
+Scheduler. Leur effet opérationnel doit être vérifié au niveau du véritable
+chemin d'admission avant de les compter comme variables runtime effectives.
