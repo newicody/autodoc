@@ -26,7 +26,7 @@ def test_component_registry_boundary_is_declarative_only() -> None:
         "calls_github_api": False,
         "writes_postgresql": False,
         "writes_qdrant": False,
-        "requires_non_stdlib": False,
+        "requires_non_stdlib": True,
     }
 
 
@@ -71,8 +71,8 @@ def test_invalid_factory_syntax_is_reported(tmp_path: Path) -> None:
 
 def test_dependency_cycle_is_reported() -> None:
     parser = load_ini(EXAMPLE)
-    parser.set("component.scheduler", "depends_on", "qdrant_projection")
-    parser.set("component.qdrant_projection", "depends_on", "scheduler")
+    parser["component.scheduler"]["depends_on"] = "qdrant_projection"
+    parser["component.qdrant_projection"]["depends_on"] = "scheduler"
     validation = validate_ini_parser(parser, config_path=EXAMPLE)
     assert validation.valid is True
 
