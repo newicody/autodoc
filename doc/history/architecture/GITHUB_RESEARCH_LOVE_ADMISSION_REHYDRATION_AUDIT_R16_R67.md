@@ -164,11 +164,11 @@ client PostgreSQL cellulaire et ses transactions restent l'unique autorité
 durable.
 
 
-## Correction r16-r68 — backoff retry désormais durable
+## Correction du backoff retry durable — 19 décembre 2026
 
 Le constat historique ci-dessus selon lequel `SchedulerTask` ne portait pas
 `retry_not_before` est supersédé par
-[SCHEDULER_DURABLE_RETRY_BACKOFF_R16_R68.md](SCHEDULER_DURABLE_RETRY_BACKOFF_R16_R68.md).
+[SCHEDULER_DURABLE_RETRY_BACKOFF_0287.md](SCHEDULER_DURABLE_RETRY_BACKOFF_0287.md).
 
 L'échéance est maintenant calculée à partir de la politique retry attestée par
 le ticket de lancement, persistée dans `scheduler_tasks`, transportée par le
