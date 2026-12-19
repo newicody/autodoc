@@ -26,6 +26,13 @@ def test_r16_r29_docs_lock_graph_boundary() -> None:
         assert token in rule
 
 
+def test_retry_backoff_is_checked_before_graph_promotion() -> None:
+    source = SOURCE.read_text(encoding="utf-8")
+    assert "retry_backoff_active: bool = False" in source
+    assert "task.retry_backoff_active(now=occurred_at)" in source
+    assert "plan = self.readiness_plan(occurred_at=occurred_at)" in source
+
+
 def test_r16_r29_source_has_no_side_effect_boundary() -> None:
     source = SOURCE.read_text(encoding="utf-8")
     for forbidden in [
