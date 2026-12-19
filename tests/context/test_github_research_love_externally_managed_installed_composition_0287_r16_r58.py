@@ -123,6 +123,7 @@ def _application_configuration(
     journal_path: Path,
     *,
     cell_lens_enabled: bool = True,
+    config_root: Path | None = None,
 ) -> object:
     return SimpleNamespace(
         components={
@@ -130,7 +131,11 @@ def _application_configuration(
                 "cell_lens": {"enabled": cell_lens_enabled}
             }
         },
-        paths={"cell_lens_journal": str(journal_path)},
+        paths={
+            "cell_lens_journal": str(journal_path),
+            "repository_root": ".",
+        },
+        config_root=config_root,
     )
 
 
@@ -230,6 +235,32 @@ def test_composition_builds_one_service_with_ten_handlers() -> None:
         "evidence:installed-runtime",
         "evidence:externally-managed-components",
     )
+
+
+def test_relative_cell_lens_journal_uses_application_repository_root(
+    tmp_path: Path,
+) -> None:
+    application_root = tmp_path / "application"
+    components = _components()
+    bundle = compose_github_research_love_externally_managed_service(
+        settings=_settings(),
+        components=components,
+        service_settings=OpenRcSchedulerServiceSettings(
+            scheduler_ref="scheduler:main"
+        ),
+        application_configuration=_application_configuration(
+            Path(".var/state/cell-lens/cells.jsonl"),
+            config_root=application_root / "config",
+        ),
+    )
+    runtime = cast(
+        GitHubResearchLoveExternallyManagedRuntime,
+        bundle.service.runtime,
+    )
+
+    assert runtime.passive_observers[0].journal_path == (
+        application_root / ".var/state/cell-lens/cells.jsonl"
+    ).resolve()
 
 
 def test_composition_rejects_an_existing_tick_handler() -> None:
