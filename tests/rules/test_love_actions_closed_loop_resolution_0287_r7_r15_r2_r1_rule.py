@@ -65,6 +65,9 @@ def test_short_operator_command_and_configuration_precedence_are_present() -> No
     for required in (
         "LoveClosedLoopLocalSettings",
         "_resolve_local_settings",
+        "_validate_preview_only_safety",
+        "_strict_safety_bool",
+        "must remain false for preview-only execution",
         ".var/config/love_actions_closed_loop.ini",
         ".var/config/github_project_v2_query_only.ini",
         "AUTODOC_LOVE_RUNTIME_FACTORY",
