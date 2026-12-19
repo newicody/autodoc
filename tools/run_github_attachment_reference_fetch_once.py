@@ -91,7 +91,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.config_root is not None
         else load_application_configuration()
     )
-    repository_root = application_configuration.components_root.parent
+    repository_root = application_configuration.config_root.parent
     dataset = _load_dataset_paths(
         application_configuration.paths,
         repository_root=repository_root,
