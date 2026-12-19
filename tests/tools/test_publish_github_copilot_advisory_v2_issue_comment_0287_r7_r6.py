@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-import os
+import shutil
 import stat
 import subprocess
 import sys
@@ -56,10 +56,46 @@ else:
     path.chmod(path.stat().st_mode | stat.S_IEXEC)
 
 
-def _run(preview: Path, gh: Path, *extra: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+
+
+
+def _configuration_root(path: Path) -> Path:
+    source = ROOT / "config"
+    target = path / "config"
+    target.mkdir(parents=True)
+    for name in (
+        "components.ini",
+        "scheduler.ini",
+        "language_models.ini",
+        "paths.ini",
+    ):
+        shutil.copy2(source / name, target / name)
+
+    components = target / "components.ini"
+    content = components.read_text(encoding="utf-8")
+    start = content.index("[github_actions_artifact_copilot_cycle]")
+    end = content.index("\n[github_clean_research_cycle]", start)
+    policy = content[start:end]
+    policy = policy.replace("allow_remote_mutation = false", "allow_remote_mutation = true")
+    policy = policy.replace("allow_issue_publication = false", "allow_issue_publication = true")
+    components.write_text(
+        content[:start] + policy + content[end:],
+        encoding="utf-8",
+    )
+    return target
+
+
+def _run(
+    preview: Path,
+    gh: Path,
+    config_root: Path,
+    *extra: str,
+) -> subprocess.CompletedProcess[str]:
     command = [
         sys.executable,
         str(TOOL),
+        "--config-root",
+        str(config_root),
         "--repository",
         "newicody/projects",
         "--issue-number",
@@ -79,7 +115,6 @@ def _run(preview: Path, gh: Path, *extra: str, env: dict[str, str] | None = None
     return subprocess.run(
         command,
         cwd=ROOT,
-        env=env,
         text=True,
         capture_output=True,
         check=False,
@@ -92,24 +127,36 @@ def test_issue_adapter_requires_digest_then_reads_back_created_comment(tmp_path:
     gh = tmp_path / "gh"
     _preview(preview)
     _fake_gh(gh, state)
+    config_root = _configuration_root(tmp_path)
 
-    first = _run(preview, gh)
+    first = _run(preview, gh, config_root)
     assert first.returncode == 0, first.stderr
     first_payload = json.loads(first.stdout)
     digest = first_payload["plan"]["plan_digest"]
     assert first_payload["plan"]["action"] == "create"
     assert first_payload["github_mutation_performed"] is False
 
-    env = dict(os.environ)
-    env["AUTODOC_REMOTE_MUTATION_ALLOWED"] = "true"
-    env["AUTODOC_ISSUE_PUBLICATION_ALLOWED"] = "true"
-    executed = _run(
+    denied = _run(
         preview,
         gh,
+        config_root,
         "--execute",
         "--confirm-plan-digest",
         digest,
-        env=env,
+    )
+    assert denied.returncode == 3
+    assert "--allow-remote-mutation" in json.loads(denied.stdout)["execution_error"]
+    assert not state.exists()
+
+    executed = _run(
+        preview,
+        gh,
+        config_root,
+        "--execute",
+        "--allow-remote-mutation",
+        "--allow-issue-publication",
+        "--confirm-plan-digest",
+        digest,
     )
     assert executed.returncode == 0, executed.stderr
     payload = json.loads(executed.stdout)
@@ -117,7 +164,7 @@ def test_issue_adapter_requires_digest_then_reads_back_created_comment(tmp_path:
     assert payload["readback_verified"] is True
     assert payload["mutation_action"] == "created"
 
-    replay = _run(preview, gh)
+    replay = _run(preview, gh, config_root)
     replay_payload = json.loads(replay.stdout)
     assert replay_payload["plan"]["action"] == "replay"
     assert replay_payload["plan"]["plan_digest"] == digest
