@@ -749,12 +749,19 @@ class SchedulerHandlerExecutionService:
             failed_at=finished_at,
             evidence_refs=classification.evidence_refs,
         )
+        retry_not_before = ""
+        if classification.retryable and task.attempt_count < task.max_attempts:
+            retry_not_before = lease.created.ticket.retry_policy.retry_not_before(
+                failed_at=finished_at,
+                failed_attempt_number=attempt.number,
+            )
         failure_outcome = task.fail_attempt(
             attempt=attempt,
             failure=failure,
             occurred_at=finished_at,
             actor_ref=lease.context.scheduler_ref,
             cause_ref=lease.execution_ref,
+            retry_not_before=retry_not_before,
         )
         status = (
             SchedulerHandlerExecutionStatus.RETRY_WAIT
