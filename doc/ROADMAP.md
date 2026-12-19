@@ -4766,3 +4766,14 @@ le dossier de configuration se trouvait directement sous la racine du dépôt.
 Un test utilise des racines distinctes pour le dépôt et la configuration afin
 de verrouiller le comportement. Les chemins ControlFS absolus restent
 inchangés ; aucun nouveau paramètre ni fichier INI n'est introduit.
+
+
+### Résolution des chemins du modèle OpenVINO — 19 décembre 2026
+
+Le chargeur runtime manuel résout maintenant `paths.love_installed_runtime.openvino_model_dir`
+et `openvino_model_xml` depuis `paths.repository_root` lorsqu'ils sont
+relatifs. Les chemins absolus restent inchangés. Cette normalisation évite que
+le readiness dépende du répertoire courant du processus OpenRC ou d'un outil
+appelant. Un test charge les cinq INI depuis une copie temporaire, utilise des
+chemins de modèle relatifs et vérifie leur résolution sur une racine de dépôt
+distincte du répertoire de configuration.
