@@ -24,7 +24,7 @@ def test_bootstrap_readiness_boundary_is_readiness_only() -> None:
         "calls_github_api": False,
         "writes_postgresql": False,
         "writes_qdrant": False,
-        "requires_non_stdlib": False,
+        "requires_non_stdlib": True,
     }
 
 
