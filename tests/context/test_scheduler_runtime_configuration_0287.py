@@ -63,7 +63,7 @@ def test_scheduler_configuration_resolves_explicit_nested_handler_policies(
         )
     content = content.replace(
         "enabled = false",
-        "enabled = false\\n" + "\\n".join(lines),
+        "enabled = false\n" + "\n".join(lines),
         1,
     )
     target = tmp_path / "scheduler.ini"
