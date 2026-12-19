@@ -71,13 +71,18 @@ class _GitHubAttachmentRedirectHandler(urllib.request.HTTPRedirectHandler):
         headers: Any,
         new_url: str,
     ) -> urllib.request.Request | None:
-        _parse_attachment_url(new_url)
+        parsed_target = _parse_attachment_url(new_url)
         redirected = super().redirect_request(
             request, fp, code, message, headers, new_url
         )
         if redirected is None:
             return None
-        if _url_origin(request.full_url) != _url_origin(new_url):
+        keep_github_attachment_credentials = (
+            _url_origin(request.full_url) == _url_origin(new_url)
+            and parsed_target.hostname == "github.com"
+            and _is_github_attachment_path(parsed_target.path)
+        )
+        if not keep_github_attachment_credentials:
             for header_name in ("Authorization", "Proxy-Authorization", "Cookie"):
                 redirected.remove_header(header_name)
         return redirected
