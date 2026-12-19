@@ -1,6 +1,6 @@
 # Audit d'utilisation des variables dans les sources
 
-**Référence auditée :** `128234910fa49f8f7f0c3c83c35a34d9340b1bc3`, branche `docs/unification-027x`.  
+**Référence de baseline historique :** `128234910fa49f8f7f0c3c83c35a34d9340b1bc3`, branche `docs/unification-027x`. Les sections 10 à 13 documentent les corrections et revalidations postérieures, dont la migration finale vers les quatre INI ConfigObj.  
 **Périmètre statique :** les 716 fichiers Python sous `src/` et `tools/`, avec recherche des accès à l'environnement (`os.environ`, `os.getenv`, `environ[]`), des variables transmises aux processus enfants et des chemins absolus usuels. Les lanceurs OpenRC suivis dans `contrib/openrc/` et les modèles sous `templates/openrc/` ont également été inspectés.
 
 Cet audit porte sur les variables de configuration, variables d'environnement, chemins et interrupteurs opératoires. Il ne prétend pas faire une analyse de vivacité de toutes les variables locales Python. Les chemins de test, prototypes historiques et outils de développement sont distingués du parcours runtime canonique.
