@@ -16,7 +16,6 @@ def _application_configuration(tmp_path: Path, *, fetch_workflow: str | None = N
         "scheduler.ini",
         "language_models.ini",
         "paths.ini",
-        "config.ini",
     ):
         shutil.copy(
             Path(__file__).resolve().parents[2] / "config" / name,
@@ -57,7 +56,7 @@ def _application_configuration(tmp_path: Path, *, fetch_workflow: str | None = N
     paths_path.write_text(paths_text, encoding="utf-8")
 
     if fetch_workflow is not None:
-        config_path = config_root / "config.ini"
+        config_path = config_root / "components.ini"
         config_text = config_path.read_text(encoding="utf-8")
         marker = "[github_artifact_server_fetch]"
         start = config_text.index(marker)
@@ -165,7 +164,7 @@ def test_central_alignment_mismatch_is_blocked(tmp_path: Path) -> None:
 def test_central_config_and_tool_keep_scan_boundaries() -> None:
     root = Path(__file__).resolve().parents[2]
     source = Path(tool.__file__).read_text(encoding="utf-8")
-    central = (root / "config/config.ini").read_text(encoding="utf-8")
+    central = (root / "config/components.ini").read_text(encoding="utf-8")
     paths = (root / "config/paths.ini").read_text(encoding="utf-8")
 
     assert "workflow_name = autodoc-ticket-artifact.yml" in central
