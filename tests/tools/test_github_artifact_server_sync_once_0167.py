@@ -10,7 +10,12 @@ ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_github_artifact_server_sync_once.py"
 
 
-def _config_root(tmp_path: Path, dataset_root: Path) -> Path:
+def _config_root(
+    tmp_path: Path,
+    dataset_root: Path,
+    *,
+    max_attachment_bytes: int | None = None,
+) -> Path:
     config_root = tmp_path / "config"
     config_root.mkdir()
     for name in (
@@ -18,7 +23,6 @@ def _config_root(tmp_path: Path, dataset_root: Path) -> Path:
         "scheduler.ini",
         "language_models.ini",
         "paths.ini",
-        "config.ini",
     ):
         shutil.copy(ROOT / "config" / name, config_root / name)
     paths = config_root / "paths.ini"
@@ -32,6 +36,15 @@ def _config_root(tmp_path: Path, dataset_root: Path) -> Path:
         f"dataset_root = {dataset_root.relative_to(tmp_path)}",
     )
     paths.write_text(paths_text, encoding="utf-8")
+    if max_attachment_bytes is not None:
+        components = config_root / "components.ini"
+        components_text = components.read_text(encoding="utf-8")
+        components_text = components_text.replace(
+            "max_attachment_bytes = 524288000",
+            f"max_attachment_bytes = {max_attachment_bytes}",
+            1,
+        )
+        components.write_text(components_text, encoding="utf-8")
     return config_root
 
 
@@ -93,3 +106,53 @@ def test_0167_server_sync_copies_artifact_and_queues_attachments(tmp_path: Path)
     assert Path(report["vispy_event_path"]).exists()
     assert (dataset_root / "conversion_queue").exists()
     assert (dataset_root / "raw").exists()
+
+
+def test_0167_server_sync_rejects_attachment_over_size_limit_before_copy(
+    tmp_path: Path,
+) -> None:
+    artifact_dir = tmp_path / "downloaded"
+    attachments = artifact_dir / "attachments"
+    attachments.mkdir(parents=True)
+    (artifact_dir / "ticket_artifact.json").write_text("{}\n", encoding="utf-8")
+    (attachments / "photo.jpg").write_bytes(b"0123456789")
+    dataset_root = tmp_path / "dataset"
+    config_root = _config_root(
+        tmp_path,
+        dataset_root,
+        max_attachment_bytes=4,
+    )
+
+    completed = subprocess.run(
+        [
+            sys.executable,
+            str(TOOL),
+            "--config-root",
+            str(config_root),
+            "--artifact-dir",
+            "downloaded",
+            "--repository",
+            "newicody/projects",
+            "--run-id",
+            "run0167-large",
+            "--artifact-id",
+            "artifact0167-large",
+            "--format",
+            "json",
+        ],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+    assert completed.returncode != 0
+    assert "max_attachment_bytes=4" in completed.stderr
+    raw_root = (
+        dataset_root
+        / "raw"
+        / "newicody__projects"
+        / "run0167-large"
+        / "artifact0167-large"
+    )
+    assert not raw_root.exists()
