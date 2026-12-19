@@ -15,6 +15,10 @@ from typing import Any
 
 from .github_artifact_server_dataset import ServerDatasetLayout
 
+_ALLOWED_ATTACHMENT_KINDS = frozenset(
+    {"image", "audio", "video", "pdf", "archive", "text", "binary"}
+)
+
 
 @dataclass(frozen=True, slots=True)
 class GitHubArtifactServerFetchConfig:
@@ -186,8 +190,29 @@ def validate_github_artifact_server_fetch_config(config: GitHubArtifactServerFet
         issues.append(_issue("dataset_root_missing", "server_dataset.root is required"))
     if not config.allowed_attachment_kinds:
         issues.append(_issue("attachment_kinds_missing", "attachments.allowed_kinds must not be empty"))
+    unknown_kinds = tuple(
+        kind
+        for kind in config.allowed_attachment_kinds
+        if kind not in _ALLOWED_ATTACHMENT_KINDS
+    )
+    if unknown_kinds:
+        issues.append(_issue(
+            "attachment_kinds_unsupported",
+            "attachments.allowed_kinds contains unsupported kinds: "
+            + ", ".join(unknown_kinds),
+        ))
     if config.max_attachment_bytes <= 0:
         issues.append(_issue("max_attachment_bytes_invalid", "attachments.max_attachment_bytes must be positive"))
+    if raw_payload is not None:
+        conversion = _section(raw_payload, "conversion")
+        if (
+            "skip_already_processed" in conversion
+            and _strict_bool_value(conversion["skip_already_processed"]) is None
+        ):
+            issues.append(_issue(
+                "skip_already_processed_invalid",
+                "conversion.skip_already_processed must be a boolean value",
+            ))
     if not config.queue_after_complete_sync:
         issues.append(_issue("conversion_gate", "conversion must be queued only after complete sync"))
     return {"allowed": not issues, "issues": issues}
