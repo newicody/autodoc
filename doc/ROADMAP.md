@@ -26,7 +26,10 @@ d'entrée Python par `load_application_configuration()` :
 Le fichier runtime historique `config/config.ini` a été réparti dans
 `components.ini`, puis supprimé. Il n'existe donc plus de cinquième fichier
 runtime. Les fichiers d'exemple sous `doc/examples/` et `pytest.ini` ne sont
-pas chargés par le runtime.
+pas chargés par le runtime. Les outils de validation historiques des phases
+0241–0244 peuvent lire `doc/examples/autodoc_prod_server_initial_0241.ini`
+avec ConfigObj, mais ils restent isolés du bootstrap et du Scheduler B ; ils
+ne chargent pas cette ancienne configuration comme configuration applicative.
 
 Les quatre fichiers sont chargés une seule fois au point d'entrée Python puis
 regroupés dans `ApplicationConfiguration`. Les composants et fabriques
@@ -520,7 +523,7 @@ La seconde boucle reste active après le départ du SDF et n'est ni remplacée n
 10. Raccorder les révisions de contexte aux tâches/tentatives réelles et intégrer les changements aux frontières sûres des calculs.
 11. Valider le parcours complet sur le Scheduler B installé, y compris disponibilité réelle des modèles, recherche/réhydratation, inférence, multi-laboratoires, provenance, persistance, reprise et évolution probabiliste.
 
-Neuf composants génériques de laboratoire sont maintenant enregistrés dans Scheduler B : mécanique analytique, physique, dessin technique, mathématiques, production de rendu, dessin/illustration, vidéo, schémas et musique. Chaque instance lit son profil ConfigObj dans config/laboratories/, expose ses capacités et sonde les logiciels déclarés. Ces composants restent des composants MissiPy ordinaires, derrière ComponentProxy, et répondent aux messages cellulaires via l'EventBus canonique. Les logiciels détectés ne sont pas automatiquement exécutés ; les providers de domaine devront être raccordés aux handlers et aux tâches admises par le Scheduler.
+Neuf composants génériques de laboratoire sont maintenant enregistrés dans Scheduler B : mécanique analytique, physique, dessin technique, mathématiques, production de rendu, dessin/illustration, vidéo, schémas et musique. Chaque instance reçoit depuis `ApplicationConfiguration.components` son profil déjà chargé dans `components.ini [laboratories]` par le point d'entrée Python ; aucun composant de laboratoire ne relit son propre INI ni un répertoire `config/laboratories/`. Il expose ses capacités et sonde les logiciels déclarés. Ces composants restent des composants MissiPy ordinaires, derrière ComponentProxy, et répondent aux messages cellulaires via l'EventBus canonique. Les logiciels détectés ne sont pas automatiquement exécutés ; les providers de domaine devront être raccordés aux handlers et aux tâches admises par le Scheduler.
 
 Les laboratoires collaborent au moyen de leurs interfaces et contrats. Ils peuvent partager des résultats par PostgreSQL : un laboratoire peut donc lire une version persistée qui n'est pas le tout dernier état en mémoire ou en cours de production chez un autre laboratoire.
 
