@@ -274,6 +274,10 @@ async def run_async(
                 output_format=args.format,
             ),
         )
+        if not command.policy.model_dir or not command.policy.model_dir.strip():
+            raise ValueError(
+                "--model-dir is required; supply it from paths.ini or an explicit operator path"
+            )
     except OSError as exc:
         stderr.write(f"missipy-rank-e5 failed to read passages: {exc}\n")
         return 1
