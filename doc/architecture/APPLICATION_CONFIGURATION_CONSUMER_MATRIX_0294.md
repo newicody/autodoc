@@ -731,3 +731,20 @@ savent pas inspecter.
 Le secret Qdrant suit une frontière commune : `api_key_env` est une donnée
 de configuration ; la valeur du secret reste dans l'environnement externe,
 n'est ni parsée depuis un INI, ni sérialisée dans les rapports.
+
+
+## PostgreSQL et Scheduler B : provenance et effet réel des paramètres — 19 décembre 2026
+
+### PostgreSQL
+
+Le point d'entrée `run_autonomous_scheduler_openrc_0289.py` charge les quatre INI une seule fois. `ApplicationConfiguration.manual_runtime_settings.postgresql` construit ensuite le contrat PostgreSQL à partir de `components.ini [love_installed_runtime][[postgresql]]` : hôte, port, base, utilisateur, mot de passe, mode SSL, schéma et délai de connexion. Le binding `open_love_postgresql_authority()` transmet ces champs au connecteur psycopg ; le mot de passe n'est pas inclus dans le reçu public.
+
+L'outil `install_postgresql_schema_0287.py` appelait encore directement l'ancien constructeur de paramètres avec une seule option `--config`. Ce contrat était incompatible avec la nouvelle signature qui requiert les mappings ConfigObj `components.ini` et `paths.ini`. Il passe maintenant par `load_application_configuration(--config-root)` et transmet `manual_runtime_settings` à l'installateur. Un test unitaire injecte le chargeur et l'installateur ; aucune connexion PostgreSQL réelle n'est ouverte par ce test.
+
+`run_prod_server_postgresql_schema_readiness_0245.py` reste un outil historique de qualification d'exemples serveur avec deux fichiers INI dédiés ; il ne participe pas au démarrage du runtime installé. `introspect_postgresql_readonly.sh` est une sonde hôte en lecture seule : elle utilise l'état OpenRC et des variables de diagnostic shell avec valeurs par défaut, sans parser les INI applicatifs. OpenRC ne charge toujours aucun INI.
+
+### Scheduler B : distinction entre paramètres chargés et paramètres actifs
+
+`scheduler.ini` est chargé et validé par `load_scheduler_runtime_settings()`. Dans la composition actuellement vérifiée, `build_autonomous_scheduler()` transmet effectivement `poll_interval_seconds` à `Scheduler(context_interval=...)`. En revanche, la construction actuelle du Scheduler B ne reçoit pas `max_task_steps`, `max_admissions_per_cycle`, `retry_policy`, `fairness_policy`, `resource_mode` ni `require_resource_inventory` ; ces valeurs sont validées et exposées par `SchedulerRuntimeSettings`, mais leur effet dans la boucle/cycle d'admission n'est pas établi par le constructeur et les appels contrôlés. Elles ne doivent donc pas être présentées comme des contrôles actifs de production.
+
+La prochaine tranche Scheduler doit d'abord tracer l'appelant réel du moteur d'admission et ses points de décision, puis relier uniquement les champs qu'il consomme déjà. Si aucun chemin d'exécution n'existe, ces champs resteront identifiés comme paramètres préparatoires plutôt que d'ajouter un nouveau moteur ou une couche parallèle.
