@@ -4483,6 +4483,22 @@ plafonds nuls/négatifs. Les tests 0167/0168 ne copient plus le cinquième
 `config.ini` supprimé ; ils utilisent les quatre fichiers ConfigObj actifs.
 Le runner de références 0171 vérifie également `safety.allowed_repositories` contre le dépôt du manifeste avant d'écrire ou de télécharger des pièces jointes.
 
+### Sécurisation du transport des pièces jointes — 19 décembre 2026
+
+Le runner 0171 limite désormais les téléchargements réseau à HTTPS et à
+une liste explicite d'hôtes de pièces jointes GitHub. Le bearer issu de
+`token_env` est envoyé uniquement à `github.com` sur un chemin
+d'attachement reconnu ; il n'est pas envoyé aux hôtes CDN ou S3.
+Chaque redirection est revalidée et les en-têtes d'authentification,
+d'authentification proxy et les cookies sont retirés lors d'un changement
+d'origine. Une redirection vers un hôte non autorisé est refusée.
+
+Les tests couvrent les URL initiales non autorisées, les redirections
+interdites, l'absence de bearer vers le CDN et son retrait avant le stockage
+S3. Un test réel de récupération d'une pièce jointe privée reste à effectuer
+sur le compte GitHub autorisé ; la suite locale vérifie le contrat de sécurité
+sans dépendre du réseau GitHub.
+
 ### Garde explicite du preview Love — 19 décembre 2026
 
 Le chemin `run_love_actions_closed_loop_0287.py` valide désormais
