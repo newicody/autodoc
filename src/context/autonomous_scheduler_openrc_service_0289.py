@@ -95,6 +95,16 @@ def build_autonomous_scheduler(
         context_interval=application_configuration.scheduler.poll_interval_seconds,
         telemetry=SchedulerTelemetry(),
     )
+    repository_root_value = str(
+        application_configuration.paths.get("repository_root", "")
+    ).strip()
+    if not repository_root_value:
+        raise ValueError("repository_root must be configured in paths.ini")
+    repository_root = Path(repository_root_value).expanduser()
+    if not repository_root.is_absolute():
+        repository_root = Path(__file__).resolve().parents[2] / repository_root
+    repository_root = repository_root.resolve()
+
     controlfs_root_value = str(
         application_configuration.paths.get("controlfs_root", "")
     ).strip()
@@ -102,7 +112,7 @@ def build_autonomous_scheduler(
         raise ValueError("controlfs_root must be configured in paths.ini")
     controlfs_root = Path(controlfs_root_value).expanduser()
     if not controlfs_root.is_absolute():
-        controlfs_root = application_configuration.config_root.parent / controlfs_root
+        controlfs_root = repository_root / controlfs_root
     controlfs_root = controlfs_root.resolve()
     scheduler.bind_route_request_handler(
         ControlProxySchedulerRouteRequestHandler(
