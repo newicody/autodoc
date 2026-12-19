@@ -26,7 +26,6 @@ def test_scheduler_ini_loads_initial_retry_and_fairness_policies() -> None:
     assert settings.handler_admission_policies is None
 
 
-
 def test_scheduler_configuration_resolves_explicit_nested_handler_policies(
     tmp_path: Path,
 ) -> None:
