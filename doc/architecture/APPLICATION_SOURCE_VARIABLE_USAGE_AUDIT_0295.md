@@ -532,3 +532,46 @@ uniquement dans cette copie, vérifie le refus sans les options CLI, puis
 exerce la publication simulée avec digest et readback. Il n'utilise plus des
 variables d'environnement pour ces autorisations ; les valeurs versionnées
 du dépôt restent désactivées par défaut.
+
+## Identité et politiques de scheduler.ini — traçage du 19 décembre 2026
+
+Le champ `scheduler.ref` est maintenant verrouillé sur l'identité réellement
+implémentée par le noyau : `CANONICAL_SCHEDULER_REF = scheduler:main`. Le parseur
+rejette une autre identité ; le chargeur central vérifie en plus que
+`components.ini [love_installed_runtime][scheduler].scheduler_ref` désigne le
+même Scheduler. Le noyau réutilise la constante pour l'identité cellulaire et
+les provenances. Les tests couvrent un identifiant alternatif et une divergence
+entre les deux fichiers.
+
+Le reste de `scheduler.ini` a été tracé jusqu'aux consommateurs :
+
+- `poll_interval_seconds` pilote l'horloge du Scheduler B par
+  `build_autonomous_scheduler(context_interval=...)` ; le composeur Love
+  secondaire réutilise cette même valeur.
+- `max_task_steps` atteint réellement `SchedulerCanonicalCycleBound` puis la
+  boucle `SchedulerCanonicalBoundedCycle.run()` du chemin Love ; cette
+  composition reste toutefois non exécutable tant que
+  `factories.execution_components` est vide. Ce plafond ne limite pas le
+  dispatch EventBus générique.
+- `max_admissions_per_cycle` n'est pas transmis au planificateur candidat.
+  `SchedulerTaskAdmissionPlanner.plan(max_admissions=...)` respecte un plafond
+  fourni par son appelant, mais aucun appel runtime ne le dérive de
+  `SchedulerRuntimeSettings`.
+- `retry_policy` et `fairness_policy` sont créées et validées. La fairness
+  intervient dans le planificateur candidat pur si une politique lui est
+  injectée ; elle n'est pas raccordée au cycle durable. Le retry reste plus
+  incomplet : le candidat porte une politique mais le planificateur ne calcule
+  pas son `retry_not_before` ; le cycle actif ne consomme pas la politique
+  centrale.
+- `resources.mode` et `require_inventory` sont des invariants de validation.
+  `SchedulerResourceEngine` vérifie la capacité d'un profil dans un inventaire
+  fourni au planificateur pur, mais aucun composant producteur d'inventaire ni
+  application transactionnelle des réservations n'est raccordé au runtime.
+
+Le planificateur d'admission ne doit pas être ajouté directement au dispatch
+EventBus. La prochaine intégration doit passer par les données durables SQL et
+les composants propriétaires de l'inventaire, faire appliquer en transaction
+les décisions/réservations au cycle de tâches existant, puis seulement appeler
+le step runner. Aucun second Scheduler, bus, queue ou gestionnaire parallèle
+n'est requis. Cette analyse reste ciblée sur les consommateurs Scheduler ;
+elle ne constitue pas un scan exhaustif de tous les fichiers Python.
