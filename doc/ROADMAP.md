@@ -4412,3 +4412,19 @@ supplémentaire.
 
 Les tests de verrouillage de l'identité et le contrôle de régression Ruff/pytest
 restent à exécuter localement après récupération des commits.
+
+### Audit complémentaire des chemins `paths.ini` — 19 décembre 2026
+
+Le runner de récupération des pièces jointes résout maintenant les chemins
+relatifs depuis `paths.repository_root` au lieu du parent de `config_root`.
+Le test 0171 configure une racine de dépôt distincte du dossier des INI et
+vérifie l'écriture du dataset sous cette racine. L'aide du runner reflète
+également les quatre INI runtime.
+
+Les clés racines `config_root`, `state_root` et `logs_root` ont été retirées
+de `paths.ini` parce qu'aucun consommateur ne les utilisait : le bootstrap
+choisit lui-même son dossier, `log_file` est le chemin effectif du journal,
+et les outils possèdent des chemins d'état concrets. La matrice précise que
+`copilot_executable` est utilisé par les trois runners Copilot et que les
+chemins Cell Lens de démonstration sont consommés par les outils de démo,
+hors du runner OpenRC canonique.
