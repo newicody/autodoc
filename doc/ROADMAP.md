@@ -4754,3 +4754,15 @@ garde d'admission des visites n'est lié à ce booléen, et les providers
 d'exécution de laboratoire restent `not_configured`. Un test de régression
 verrouille cette sémantique pour éviter de présenter le champ comme une
 barrière opérationnelle qu'il ne constitue pas encore.
+
+
+### Alignement des chemins ControlFS du Scheduler B — 19 décembre 2026
+
+Le constructeur `build_autonomous_scheduler()` résout maintenant un
+`paths.controlfs_root` relatif depuis `paths.repository_root`, comme le
+runner OpenRC résout les chemins relatifs de journaux et de Cell Lens.
+L'ancien ancrage sur `config_root.parent` fonctionnait uniquement lorsque
+le dossier de configuration se trouvait directement sous la racine du dépôt.
+Un test utilise des racines distinctes pour le dépôt et la configuration afin
+de verrouiller le comportement. Les chemins ControlFS absolus restent
+inchangés ; aucun nouveau paramètre ni fichier INI n'est introduit.
