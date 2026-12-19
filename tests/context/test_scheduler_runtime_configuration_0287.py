@@ -46,3 +46,36 @@ def test_scheduler_configuration_rejects_non_capacity_only_mode(
     target.write_text(content, encoding="utf-8")
     with pytest.raises(SchedulerConfigurationError, match="capacity-only"):
         load_scheduler_runtime_settings(target)
+
+
+
+def test_scheduler_configuration_exposes_disabled_handler_admission_gate() -> None:
+    settings = load_scheduler_runtime_settings()
+    assert settings.handler_admission_enabled is False
+
+
+def test_scheduler_configuration_rejects_handler_admission_until_complete(
+    tmp_path: Path,
+) -> None:
+    source = Path(__file__).resolve().parents[2] / "config" / "scheduler.ini"
+    content = source.read_text(encoding="utf-8").replace(
+        "enabled = false", "enabled = true", 1
+    )
+    target = tmp_path / "scheduler.ini"
+    target.write_text(content, encoding="utf-8")
+    with pytest.raises(SchedulerConfigurationError, match="not fully resolved"):
+        load_scheduler_runtime_settings(target)
+
+
+def test_scheduler_configuration_requires_explicit_handler_admission_gate(
+    tmp_path: Path,
+) -> None:
+    source = Path(__file__).resolve().parents[2] / "config" / "scheduler.ini"
+    content = source.read_text(encoding="utf-8").replace(
+        "[handler_admission]\n# Reste désactivé tant que les dix contrats timeout/retry, les neuf profils\n# de ressources, les charges de budget et le lecteur READY cellulaire ne sont\n# pas tous résolus et composés. Le chargeur refuse true en l'état.\nenabled = false\n",
+        "",
+    )
+    target = tmp_path / "scheduler.ini"
+    target.write_text(content, encoding="utf-8")
+    with pytest.raises(SchedulerConfigurationError, match="missing"):
+        load_scheduler_runtime_settings(target)
