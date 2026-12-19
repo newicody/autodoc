@@ -14,6 +14,6 @@ def test_missing_runtime_factory_case_is_hermetic() -> None:
     body = tail if next_test < 0 else tail[:next_test]
 
     assert "runtime_factory=" in body
-    assert "config/components.ini" in body
+    assert "config/config.ini" in body
     assert "AUTODOC_LOVE_RUNTIME_FACTORY" not in body
     assert ".var/config/love_actions_closed_loop.ini" not in body

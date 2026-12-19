@@ -3,7 +3,7 @@ from pathlib import Path
 from configobj import ConfigObj
 
 ROOT = Path(__file__).resolve().parents[2]
-CONFIG = ROOT / "config/components.ini"
+CONFIG = ROOT / "config/config.ini"
 PATHS = ROOT / "config/paths.ini"
 
 

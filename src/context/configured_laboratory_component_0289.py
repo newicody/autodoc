@@ -21,7 +21,7 @@ from contracts.event import Event, EventType
 
 CONFIGURED_LABORATORY_COMPONENT_VERSION = "0289.r1"
 DEFAULT_COMPONENTS_CONFIG = (
-    Path(__file__).resolve().parents[2] / "config" / "components.ini"
+    Path(__file__).resolve().parents[2] / "config" / "config.ini"
 )
 EXPECTED_LABORATORY_IDS = (
     "mechanical-analytical",
@@ -278,9 +278,9 @@ def build_configured_laboratory_components(
     """Build laboratory components from the configuration loaded by main()."""
     laboratories = configuration.get("laboratories")
     if not isinstance(laboratories, Mapping):
-        raise TypeError("components.ini requires [laboratories]")
+        raise TypeError("config.ini requires [laboratories]")
     if set(laboratories) != set(EXPECTED_LABORATORY_IDS):
-        raise ValueError("components.ini must declare exactly the nine configured laboratories")
+        raise ValueError("config.ini must declare exactly the nine configured laboratories")
     return tuple(
         ConfiguredLaboratoryComponent(
             laboratory_id,

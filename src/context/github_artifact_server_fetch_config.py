@@ -1,6 +1,6 @@
 """Build server-side GitHub artifact dataset settings from ConfigObj mappings.
 
-The application main() has already loaded components.ini and paths.ini with
+The application main() has already loaded config.ini and paths.ini with
 ConfigObj and passes the relevant mappings here. This module never opens an
 INI file. The actual token value is never stored here; only token_env is kept
 for the fetch-client boundary.

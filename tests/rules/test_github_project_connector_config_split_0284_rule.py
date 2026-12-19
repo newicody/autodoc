@@ -1,7 +1,7 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CENTRAL_CONFIG = ROOT / "config/components.ini"
+CENTRAL_CONFIG = ROOT / "config/config.ini"
 BUNDLE_README = ROOT / "templates/github/projects-repository/README.md"
 INSTALLATION = ROOT / "templates/github/projects-repository/INSTALLATION.md"
 REPORT = ROOT / "PHASE0284_R1_R3_GITHUB_PROJECT_CONNECTOR_CONFIG_SPLIT_REPORT.md"

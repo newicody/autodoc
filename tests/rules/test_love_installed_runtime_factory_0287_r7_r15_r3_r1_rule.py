@@ -2,7 +2,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/context/love_installed_runtime_factory_0287.py"
-CENTRAL_CONFIG = ROOT / "config/components.ini"
+CENTRAL_CONFIG = ROOT / "config/config.ini"
 REPORT = ROOT / "PHASE0287_R7_R15_R3_R1_INSTALLED_RUNTIME_FACTORY_COMPOSITION_REPORT.md"
 
 

@@ -67,7 +67,7 @@ async def test_laboratory_context_reports_injected_components_config_path(
         interpolation=False,
         list_values=True,
     )
-    config_path = tmp_path / "components.ini"
+    config_path = tmp_path / "config.ini"
     component = build_configured_laboratory_components(
         config,
         config_digest="a" * 64,

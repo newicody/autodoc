@@ -74,7 +74,7 @@ def test_application_configuration_loads_all_four_global_ini_files() -> None:
     )
     assert len(configuration.components_digest) == 64
     assert len(configuration.configuration_digest) == 64
-    assert not (configuration.config_root / "config.ini").exists()
+    assert (configuration.config_root / "config.ini").is_file()
 
 
 
@@ -84,7 +84,7 @@ def test_application_configuration_rejects_scheduler_identity_drift(
     source = Path(__file__).resolve().parents[2] / "config"
     config_root = tmp_path / "config"
     shutil.copytree(source, config_root)
-    components_path = config_root / "components.ini"
+    components_path = config_root / "config.ini"
     content = components_path.read_text(encoding="utf-8").replace(
         "scheduler_ref = scheduler:main",
         "scheduler_ref = scheduler:alternate",
@@ -115,12 +115,12 @@ def test_split_application_config_examples_and_requirements_are_removed() -> Non
     )
     assert all(not (config_root / name).exists() for name in obsolete_files)
     assert all((config_root / name).is_file() for name in (
-        "components.ini",
+        "config.ini",
         "scheduler.ini",
         "language_models.ini",
         "paths.ini",
     ))
-    assert not (config_root / "config.ini").exists()
+    assert not (config_root / "components.ini").exists()
     assert (root / "requirements.txt").is_file()
     assert not tuple(config_root.glob("requirements*.txt"))
 

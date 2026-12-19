@@ -83,7 +83,7 @@ def load_application_configuration(
     if not root.is_absolute():
         root = _REPOSITORY_ROOT / root
     root = root.resolve()
-    components_path = root / "components.ini"
+    components_path = root / "config.ini"
     scheduler_path = root / "scheduler.ini"
     models_path = root / "language_models.ini"
     paths_path = root / "paths.ini"
@@ -137,7 +137,7 @@ def load_application_configuration(
     )
     if runtime_factory_settings.scheduler_ref != scheduler.scheduler_ref:
         raise ApplicationConfigurationError(
-            "components.ini love_installed_runtime.scheduler.scheduler_ref "
+            "config.ini love_installed_runtime.scheduler.scheduler_ref "
             "must match scheduler.ini [scheduler] ref"
         )
     if scheduler.scheduler_ref != CANONICAL_SCHEDULER_REF:
