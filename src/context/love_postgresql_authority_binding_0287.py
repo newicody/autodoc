@@ -7,7 +7,7 @@ no parallel orchestrator.
 
 The PostgreSQL driver is loaded lazily. Tests inject a DB-API connector, while
 an installed runtime uses psycopg v3 through the same narrow callable surface.
-The password comes from the validated config/config.ini mapping and is never
+The password comes from the validated components.ini mapping and is never
 included in serializable receipts or exception messages. No PostgreSQL
 environment-variable override is used.
 """
@@ -279,7 +279,7 @@ def open_love_postgresql_authority(
     """Open PostgreSQL, initialize the authority schema and seed the root.
 
     The password is supplied by the validated PostgreSQL settings loaded
-    from config/config.ini. The caller owns the returned binding and should
+    from components.ini. The caller owns the returned binding and should
     expose ``binding.close`` as one tool-bounded runtime lease hook. This
     function performs no Qdrant write, no OpenVINO inference and no Scheduler
     construction.
@@ -289,7 +289,7 @@ def open_love_postgresql_authority(
     password = postgres.password
     if not password.strip():
         raise LovePostgreSqlAuthorityBindingError(
-            "postgresql.password must be configured in config/config.ini"
+            "postgresql.password must be configured in components.ini"
         )
 
     connection_factory = connector or _load_psycopg_connector()
