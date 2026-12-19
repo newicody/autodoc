@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Build local SourceCandidate handoffs from a ProjectV2 change set."""
+
 from __future__ import annotations
 
 import argparse
-import configparser
 import json
 import sys
 from collections.abc import Mapping, Sequence
@@ -15,6 +15,7 @@ _SRC_ROOT = _REPO_ROOT / "src"
 if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
+from context.application_configuration_0293 import load_application_configuration
 from context.github_project_v2_change_handoff_0272 import (
     GitHubProjectV2ChangeHandoffCommand,
     GitHubProjectV2ChangeHandoffPolicy,
@@ -23,49 +24,80 @@ from context.github_project_v2_change_handoff_0272 import (
     close_change_handoff_result,
 )
 
-_DEFAULT_CONFIG = Path("config/github_project_v2_query_only.example.ini")
-_DEFAULT_OUTPUT = Path(".var/reports/github_project_v2_change_handoff_0272.json")
-
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=_DEFAULT_CONFIG)
+    parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--change-set", type=Path, default=None)
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--policy-decision-id", default="")
     parser.add_argument("--max-handoffs", type=int, default=None)
     parser.add_argument("--include-baseline", action="store_true")
     parser.add_argument("--exclude-removed", action="store_true")
-    parser.add_argument("--output", type=Path, default=_DEFAULT_OUTPUT)
+    parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--format", choices=("summary", "json"), default="summary")
     return parser.parse_args(argv)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
-    config = _load_config(args.config)
-    change_set_path, selection_errors = _select_change_set(
-        explicit=args.change_set,
-        change_set_dir=cast(str | Path, config["change_set_dir"]),
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root is not None
+        else load_application_configuration()
+    )
+    components = application_configuration.components
+    paths = application_configuration.paths
+    project_configuration = _mapping(
+        _mapping(components.get("github_project_v2_query_only")).get("change_handoff")
+    )
+    project_paths = _mapping(paths.get("github_project_v2_query_only"))
+    repository_root = _repository_root(paths)
+
+    change_set_dir = _absolute(
+        Path(cast(str, project_paths["change_set_dir"])),
+        repository_root,
+    )
+    handoff_dir = _absolute(
+        Path(cast(str, project_paths["handoff_dir"])),
+        repository_root,
+    )
+    configured_output = _absolute(
+        Path(cast(str, project_paths["handoff_report_path"])),
+        repository_root,
+    )
+    output_path = _absolute(args.output, repository_root) if args.output else configured_output
+
+    include_removed = _boolean_setting(
+        project_configuration.get("include_removed", True),
+        key="include_removed",
+    )
+    include_baseline = _boolean_setting(
+        project_configuration.get("include_baseline", False),
+        key="include_baseline",
     )
     policy = GitHubProjectV2ChangeHandoffPolicy(
         include_added=True,
         include_changed=True,
-        include_removed=(
-            False if args.exclude_removed else bool(config["include_removed"])
-        ),
-        include_baseline=(
-            True if args.include_baseline else bool(config["include_baseline"])
-        ),
+        include_removed=False if args.exclude_removed else include_removed,
+        include_baseline=True if args.include_baseline else include_baseline,
         max_handoffs=(
             args.max_handoffs
             if args.max_handoffs is not None
-            else int(cast(int | str, config["max_handoffs"]))
+            else int(cast(str | int, project_configuration.get("max_handoffs", 100)))
         ),
     )
     command = GitHubProjectV2ChangeHandoffCommand(
         execute=args.execute,
         policy_decision_id=args.policy_decision_id,
+    )
+    change_set_path, selection_errors = _select_change_set(
+        explicit=(
+            _absolute(args.change_set, repository_root)
+            if args.change_set is not None
+            else None
+        ),
+        change_set_dir=change_set_dir,
     )
     plan = build_change_handoff_plan(
         command,
@@ -83,10 +115,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 policy=policy,
             )
             handoff_batch_path = str(
-                _write_immutable_handoff_batch(
-                    Path(cast(str | Path, config["handoff_dir"])),
-                    handoff_batch,
-                )
+                _write_immutable_handoff_batch(handoff_dir, handoff_batch)
             )
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             errors.append(f"{type(exc).__name__}:{exc}")
@@ -97,7 +126,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         errors=errors,
     )
     payload = result.to_json_dict()
-    _write_json_atomic(args.output, payload)
+    _write_json_atomic(output_path, payload)
     print(
         json.dumps(payload, indent=2, sort_keys=True)
         if args.format == "json"
@@ -106,22 +135,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0 if result.valid else 2
 
 
-def _load_config(path: Path) -> dict[str, object]:
-    parser = configparser.ConfigParser(interpolation=None)
-    if not parser.read(path, encoding="utf-8"):
-        raise ValueError(f"config not found: {path}")
-    section = parser["change_handoff"]
-    return {
-        "change_set_dir": _repo_path(
-            section.get("change_set_dir", ".var/github/project_v2/changes")
-        ),
-        "handoff_dir": _repo_path(
-            section.get("handoff_dir", ".var/github/project_v2/handoffs")
-        ),
-        "max_handoffs": section.getint("max_handoffs", fallback=100),
-        "include_removed": section.getboolean("include_removed", fallback=True),
-        "include_baseline": section.getboolean("include_baseline", fallback=False),
-    }
+def _mapping(value: object) -> Mapping[str, Any]:
+    return value if isinstance(value, Mapping) else {}
+
+
+def _boolean_setting(value: object, *, key: str) -> bool:
+    if isinstance(value, bool):
+        return value
+    normalized = str(value).strip().casefold()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    raise ValueError(f"components.ini [github_project_v2_query_only][change_handoff].{key} must be boolean")
 
 
 def _select_change_set(
@@ -185,9 +211,17 @@ def _write_json_atomic(path: Path, payload: Mapping[str, Any]) -> None:
     temporary.replace(path)
 
 
-def _repo_path(value: str) -> Path:
-    path = Path(value).expanduser()
-    return path if path.is_absolute() else _REPO_ROOT / path
+def _repository_root(paths: Mapping[str, Any]) -> Path:
+    value = str(paths.get("repository_root", "")).strip()
+    if not value:
+        raise ValueError("paths.ini [paths].repository_root is required")
+    root = Path(value).expanduser()
+    return (root if root.is_absolute() else _REPO_ROOT / root).resolve()
+
+
+def _absolute(path: Path, repository_root: Path) -> Path:
+    expanded = path.expanduser()
+    return expanded if expanded.is_absolute() else (repository_root / expanded).resolve()
 
 
 if __name__ == "__main__":  # pragma: no cover
