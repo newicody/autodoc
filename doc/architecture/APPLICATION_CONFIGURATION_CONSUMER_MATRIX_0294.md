@@ -311,10 +311,10 @@ fichier runtime.
 
 | Clés | Consommation | Statut / remarque |
 |---|---|---|
-| service.service_ref, actor_ref, cause_ref, startup_yield_limit | Identifiants du service et limite de tours de démarrage, lus depuis `components.ini`. | UTILISÉ si le parcours secondaire démarre |
+| service.service_ref, actor_ref, cause_ref, startup_yield_limit | Identifiants du service et limite de tours de démarrage, lus depuis `components.ini`. | Câblés au service ; exécution effective bloquée par `factories.execution_components` vide |
 | backends.qdrant_point_write_allowed, qdrant_search_allowed | Exposés dans InstalledRuntimeFactorySettings et testés comme barrières avant les opérations Qdrant. | UTILISÉ |
 | backends.service_policy_decision_id | Identifiant de décision transmis aux opérations du service. | UTILISÉ |
-| factories.service | Charge le bundle Love autour du Scheduler B et reçoit `scheduler_settings`. | UTILISÉ ; le contrat de signature est aligné |
+| factories.service | Charge le bundle Love autour du Scheduler B et reçoit `scheduler_settings`. | CONTRAT DE SIGNATURE ALIGNÉ ; composition complète encore bloquée par `execution_components` vide |
 | factories.components | Fabrique les composants installés autour des ressources existantes. | UTILISÉ si le parcours secondaire est démarré |
 | factories.durable_ports | Fournit les ports métier durables à partir de la fondation existante. | UTILISÉ si configuré et démarré |
 | factories.durable_components | Construit les composants durables. | UTILISÉ si les fabriques précédentes sont alignées |
