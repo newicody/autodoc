@@ -33,7 +33,6 @@ for _path in (str(SRC), str(ROOT)):
         sys.path.insert(0, _path)
 
 from context.application_configuration_0293 import load_application_configuration  # noqa: E402
-DEFAULT_QDRANT_URL = "http://127.0.0.1:6333"
 DEFAULT_COLLECTION = "autodoc_smoke_e5_384"
 DEFAULT_DIMENSION = 384
 DEFAULT_SQL_REF = "sql:smoke/vector-indexing/0142"
@@ -467,9 +466,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("root", nargs="?", default=".", help="Repository root")
     parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--model-dir", type=Path, default=None)
-    parser.add_argument("--qdrant-url", default=DEFAULT_QDRANT_URL)
+    parser.add_argument("--qdrant-url", default=None)
     parser.add_argument("--collection", default=DEFAULT_COLLECTION)
-    parser.add_argument("--dimension", type=int, default=DEFAULT_DIMENSION)
+    parser.add_argument("--dimension", type=int, default=None)
     parser.add_argument("--sql-ref", default=DEFAULT_SQL_REF)
     parser.add_argument("--text", default=DEFAULT_TEXT)
     parser.add_argument("--vector-json", type=Path, default=None, help="Optional machine-readable vector file for strict handoff validation")
@@ -483,15 +482,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.config_root is not None
         else load_application_configuration()
     )
-    configured_model_dir = application_configuration.manual_runtime_settings.openvino.model_dir
-    model_dir = args.model_dir or Path(configured_model_dir)
+    runtime_settings = application_configuration.manual_runtime_settings
+    model_dir = args.model_dir or Path(runtime_settings.openvino.model_dir)
+    qdrant_url = args.qdrant_url or runtime_settings.qdrant.url
+    dimension = (
+        args.dimension
+        if args.dimension is not None
+        else runtime_settings.qdrant.dimension
+    )
 
     plan = build_local_vector_indexing_smoke_plan(
         Path(args.root),
         model_dir=model_dir,
-        qdrant_url=args.qdrant_url,
+        qdrant_url=qdrant_url,
         collection=args.collection,
-        dimension=args.dimension,
+        dimension=dimension,
         sql_ref=args.sql_ref,
         text=args.text,
         execute=bool(args.execute),
