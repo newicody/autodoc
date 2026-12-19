@@ -4839,3 +4839,11 @@ les résolutions des politiques timeout/profils ressources ne sont toujours
 pas raccordés au cycle B. La fabrique `execution_components` reste vide.
 Le détail du contrat et des tests est dans
 [SCHEDULER_DURABLE_RETRY_BACKOFF_R16_R68.md](history/architecture/SCHEDULER_DURABLE_RETRY_BACKOFF_R16_R68.md).
+
+
+La garde est également appliquée à la mutation `SchedulerTask.mark_ready()` :
+une tâche ne peut pas être promue directement avant son échéance. Une lecture
+de readiness sans horloge échoue lorsque le graphe contient une tâche retry
+avec échéance ; le cycle de promotion transmet toujours son instant de décision.
+Les anciens digests de readiness restent compatibles lorsque le backoff est
+inactif.
