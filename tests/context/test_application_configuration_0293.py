@@ -8,7 +8,7 @@ import pytest
 from context.application_configuration_0293 import load_application_configuration
 
 
-def test_application_configuration_loads_all_five_global_ini_files() -> None:
+def test_application_configuration_loads_all_four_global_ini_files() -> None:
     configuration = load_application_configuration()
 
     assert set(configuration.components["laboratories"]) == {
@@ -49,23 +49,24 @@ def test_application_configuration_loads_all_five_global_ini_files() -> None:
         ".var/state/cell-lens/cell-transport.jsonl"
     )
     assert "github_research_love_service" not in configuration.paths
-    assert configuration.config["git_exchange"]["scan"]["project_v2_id"] == (
+    assert configuration.components["git_exchange"]["scan"]["project_v2_id"] == (
         "PVT_kwHOA3ouXM4BdJZr"
     )
-    assert configuration.config["git_exchange"]["scan"]["status_field_id"] == (
+    assert configuration.components["git_exchange"]["scan"]["status_field_id"] == (
         "PVTSSF_lAHOA3ouXM4BdJZrzhXtB6Q"
     )
     assert configuration.paths["cgroup_mount_point"] == "/sys/fs/cgroup"
     assert configuration.paths["python_executable"] == "/home/eric/python/bin/python"
     assert configuration.paths["copilot_executable"] == "copilot"
-    assert configuration.config["github_copilot_cli"]["runtime"]["timeout_seconds"] == "180"
+    assert configuration.components["github_copilot_cli"]["runtime"]["timeout_seconds"] == "180"
     assert configuration.paths["scheduler_cgroup_path"] == "/missipy.autodoc"
     assert configuration.paths["love_installed_runtime"]["openvino_model_dir"]
-    assert configuration.config["love_installed_runtime"]["postgresql"]["password"] == ""
+    assert configuration.components["love_installed_runtime"]["postgresql"]["password"] == ""
     assert configuration.runtime_factory_settings.qdrant_point_write_allowed is True
     assert configuration.runtime_factory_settings.qdrant_search_allowed is True
     assert len(configuration.components_digest) == 64
-    assert len(configuration.config_digest) == 64
+    assert len(configuration.configuration_digest) == 64
+    assert not (configuration.config_root / "config.ini").exists()
 
 
 
@@ -87,6 +88,13 @@ def test_split_application_config_examples_and_requirements_are_removed() -> Non
         "github_research_love_externally_managed_service.example.env",
     )
     assert all(not (config_root / name).exists() for name in obsolete_files)
+    assert all((config_root / name).is_file() for name in (
+        "components.ini",
+        "scheduler.ini",
+        "language_models.ini",
+        "paths.ini",
+    ))
+    assert not (config_root / "config.ini").exists()
     assert (root / "requirements.txt").is_file()
     assert not tuple(config_root.glob("requirements*.txt"))
 
