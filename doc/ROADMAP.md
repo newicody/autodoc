@@ -4311,3 +4311,15 @@ encore ce champ historique pour lire les autorisations ProjectV2 et le cycle de
 publication. Il lit maintenant `.components`, et son diagnostic cite
 `components.ini`. Une règle statique interdit le retour à l'ancien attribut.
 La validation locale Ruff/pytest de ce correctif reste à effectuer après pull.
+
+### Réparation des contrôles du publisher Copilot — 19 décembre 2026
+
+La validation locale du publisher Copilot a révélé deux contrôles obsolètes :
+une annotation Ruff `noqa: E402` désormais inutilisée et une règle statique
+qui recherchait trois anciennes variables d'environnement d'autorisation.
+Le publisher applique en réalité trois autorisations déclarées dans
+`components.ini`, chacune combinée à son option CLI explicite. L'annotation
+inutile a été retirée et la règle vérifie maintenant les trois clés de
+configuration ainsi que les trois options CLI. Le contrôle de digest combiné
+et la vérification de readback restent exigés. La nouvelle validation locale
+Ruff/pytest est à effectuer après récupération de ces commits.
