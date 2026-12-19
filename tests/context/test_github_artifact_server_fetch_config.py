@@ -147,3 +147,70 @@ def test_artifact_fetch_rejects_non_positive_attachment_size_limit(
             paths,
             config_path=tmp_path / "components.ini",
         )
+
+
+def test_artifact_fetch_rejects_unknown_attachment_kind(tmp_path: Path) -> None:
+    configuration = {
+        "github": {"token_env": "GITHUB_TOKEN"},
+        "artifact_source": {"repositories": "newicody/projects"},
+        "attachments": {"allowed_kinds": "image, executable"},
+        "safety": {
+            "allowed_repositories": "newicody/projects",
+            "read_only_fetch": True,
+            "allow_workflow_dispatch": False,
+            "allow_remote_mutation": False,
+            "allow_sql_write": False,
+            "allow_qdrant_write": False,
+        },
+    }
+    paths = {
+        "dataset_root": str(tmp_path / "dataset"),
+        "raw_dir": "raw",
+        "index_dir": "index",
+        "history_dir": "history",
+        "conversion_queue_dir": "conversion_queue",
+        "converted_dir": "converted",
+        "vispy_events_dir": "vispy_events",
+        "state_file": "index/fetch_state.json",
+    }
+    with pytest.raises(ValueError, match="attachment_kinds_unsupported"):
+        load_github_artifact_server_fetch_config(
+            configuration,
+            paths,
+            config_path=tmp_path / "components.ini",
+        )
+
+
+def test_artifact_fetch_rejects_malformed_skip_already_processed(tmp_path: Path) -> None:
+    configuration = {
+        "github": {"token_env": "GITHUB_TOKEN"},
+        "artifact_source": {"repositories": "newicody/projects"},
+        "conversion": {
+            "queue_after_complete_sync": True,
+            "skip_already_processed": "unknown",
+        },
+        "safety": {
+            "allowed_repositories": "newicody/projects",
+            "read_only_fetch": True,
+            "allow_workflow_dispatch": False,
+            "allow_remote_mutation": False,
+            "allow_sql_write": False,
+            "allow_qdrant_write": False,
+        },
+    }
+    paths = {
+        "dataset_root": str(tmp_path / "dataset"),
+        "raw_dir": "raw",
+        "index_dir": "index",
+        "history_dir": "history",
+        "conversion_queue_dir": "conversion_queue",
+        "converted_dir": "converted",
+        "vispy_events_dir": "vispy_events",
+        "state_file": "index/fetch_state.json",
+    }
+    with pytest.raises(ValueError, match="skip_already_processed_invalid"):
+        load_github_artifact_server_fetch_config(
+            configuration,
+            paths,
+            config_path=tmp_path / "components.ini",
+        )
