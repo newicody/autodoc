@@ -4295,3 +4295,9 @@ deux outils CLI sont maintenant enregistrés en mode `100755`. Le publisher
 charge `ApplicationConfiguration` depuis `main()`, comme le runner voisin,
 ce qui isole cet import du bloc d'import supérieur signalé par Ruff. Cette
 dernière correction doit encore être validée par Ruff et pytest après pull.
+
+Le contrôle Ruff suivant a montré que l'import localisé dans `main()` ne suffisait pas :
+le bloc d'import du publisher reste nécessairement placé après l'ajout dynamique de
+`src/` à `sys.path`. L'exception `I001` est donc explicitement limitée à ce bloc,
+sans désactiver les autres contrôles Ruff. Cette annotation doit être confirmée
+par la relance locale.
