@@ -82,6 +82,15 @@ def test_scheduler_configuration_resolves_explicit_nested_handler_policies(
         "retry-policy:github-research-love-prepare-first-visit-v1"
     )
 
+    enabled_content = content.replace("enabled = false", "enabled = true", 1)
+    enabled_target = tmp_path / "scheduler-enabled.ini"
+    enabled_target.write_text(enabled_content, encoding="utf-8")
+    with pytest.raises(
+        SchedulerConfigurationError,
+        match="PostgreSQL READY reader",
+    ):
+        load_scheduler_runtime_settings(enabled_target)
+
 
 def test_scheduler_configuration_rejects_noncanonical_scheduler_ref(
     tmp_path: Path,
