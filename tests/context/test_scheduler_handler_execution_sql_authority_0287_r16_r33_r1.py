@@ -59,6 +59,7 @@ def _execution_fixture(
             state TEXT,
             state_version INTEGER,
             updated_at TEXT,
+            retry_not_before TEXT NOT NULL DEFAULT '',
             task_digest TEXT
         );
         CREATE TABLE scheduler_task_transitions (
@@ -130,12 +131,13 @@ def _execution_fixture(
         ),
     )
     connection.execute(
-        "INSERT INTO scheduler_tasks VALUES (?,?,?,?,?)",
+        "INSERT INTO scheduler_tasks VALUES (?,?,?,?,?,?)",
         (
             "scheduler-task:x",
             "running",
             2,
             "2026-07-19T10:00:00Z",
+            "",
             "sha256:" + "a" * 64,
         ),
     )
@@ -181,6 +183,7 @@ def _execution_fixture(
         state=SchedulerTaskState.COMPLETED,
         state_version=3,
         updated_at="2026-07-19T10:01:00Z",
+        retry_not_before="",
         task_digest="sha256:" + "b" * 64,
     )
     attempt_after = SimpleNamespace(
@@ -273,6 +276,50 @@ def _execution_fixture(
         ),
     )
     return connection, transaction, outcome
+
+
+def test_retry_deadline_is_persisted_with_retry_wait_outcome() -> None:
+    connection, transaction, outcome = _execution_fixture()
+    task_after = outcome.completion.task
+    attempt_after = outcome.completion.attempt
+    transition = outcome.completion.transition
+    task_after.state = SchedulerTaskState.RETRY_WAIT
+    task_after.retry_not_before = "2026-07-19T10:01:15Z"
+    attempt_after.state = SchedulerTaskAttemptState.FAILED
+    attempt_after.result_ref = ""
+    attempt_after.failure_ref = "scheduler-task-failure:sql-retry"
+    transition.to_state = SchedulerTaskState.RETRY_WAIT
+    failure = SimpleNamespace(
+        failure_ref="scheduler-task-failure:sql-retry",
+        task_ref="scheduler-task:x",
+        attempt_ref="scheduler-attempt:x",
+        error_type="TemporaryBackendError",
+        message="backend temporairement indisponible",
+        retryable=True,
+        failed_at="2026-07-19T10:01:00Z",
+        failure_digest="sha256:" + "f" * 64,
+        evidence_refs=(),
+    )
+    outcome.completion = None
+    outcome.failure_outcome = SimpleNamespace(
+        task=task_after,
+        attempt=attempt_after,
+        failure=failure,
+        transition=transition,
+    )
+    outcome.terminal_ref = failure.failure_ref
+    outcome.status = SimpleNamespace(value="retry-wait")
+    outcome.task_state = SchedulerTaskState.RETRY_WAIT
+
+    receipt = transaction.commit_outcome(
+        outcome=cast(Any, outcome),
+        released_at="2026-07-19T10:01:01Z",
+    )
+
+    assert receipt.task_state == "retry-wait"
+    assert connection.execute(
+        "SELECT state, retry_not_before FROM scheduler_tasks"
+    ).fetchone() == ("retry-wait", "2026-07-19T10:01:15Z")
 
 
 def test_success_is_persisted_and_resources_are_released_atomically() -> None:
