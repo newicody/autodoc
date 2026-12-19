@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import importlib.util
 import json
 import shutil
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_github_attachment_reference_fetch_once.py"
@@ -48,6 +52,96 @@ def _config_root(
     )
     components_file.write_text(components_text, encoding="utf-8")
     return target
+
+
+def _load_tool_module():
+    spec = importlib.util.spec_from_file_location(
+        "github_attachment_reference_fetch_tool", TOOL
+    )
+    if spec is None or spec.loader is None:
+        raise RuntimeError("could not load attachment fetch tool")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_0171_only_sends_bearer_token_to_canonical_github_attachment_urls(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("AUTODOC_ATTACHMENT_TEST_TOKEN", "test-secret")
+    tool = _load_tool_module()
+
+    github_headers = tool._headers(
+        token_env="AUTODOC_ATTACHMENT_TEST_TOKEN",
+        url="https://github.com/user-attachments/assets/asset-id",
+    )
+    cdn_headers = tool._headers(
+        token_env="AUTODOC_ATTACHMENT_TEST_TOKEN",
+        url="https://private-user-images.githubusercontent.com/asset?jwt=signed",
+    )
+    unrelated_path_headers = tool._headers(
+        token_env="AUTODOC_ATTACHMENT_TEST_TOKEN",
+        url="https://github.com/some/path",
+    )
+
+    assert github_headers["Authorization"] == "Bearer test-secret"
+    assert "Authorization" not in cdn_headers
+    assert "Authorization" not in unrelated_path_headers
+
+
+def test_0171_strips_authorization_on_cross_origin_github_redirect() -> None:
+    tool = _load_tool_module()
+    request = urllib.request.Request(
+        "https://github.com/user-attachments/assets/asset-id",
+        headers={"Authorization": "Bearer test-secret"},
+    )
+    handler = tool._GitHubAttachmentRedirectHandler()
+
+    redirected = handler.redirect_request(
+        request,
+        None,
+        302,
+        "Found",
+        {},
+        "https://github-production-user-asset-6210df.s3.amazonaws.com/object",
+    )
+
+    assert redirected is not None
+    assert redirected.get_header("Authorization") is None
+
+
+def test_0171_rejects_unapproved_hosts_and_non_https_attachment_urls() -> None:
+    tool = _load_tool_module()
+
+    for url in (
+        "http://github.com/user-attachments/assets/asset-id",
+        "https://github.com.evil.example/user-attachments/assets/asset-id",
+        "https://attacker.example/attachment",
+        "https://user:password@github.com/user-attachments/assets/asset-id",
+        "https://github.com:8443/user-attachments/assets/asset-id",
+    ):
+        with pytest.raises(tool.AttachmentURLPolicyError):
+            tool._parse_attachment_url(url)
+
+
+def test_0171_rejects_unapproved_redirect_targets() -> None:
+    tool = _load_tool_module()
+    request = urllib.request.Request(
+        "https://github.com/user-attachments/assets/asset-id",
+        headers={"Authorization": "Bearer test-secret"},
+    )
+    handler = tool._GitHubAttachmentRedirectHandler()
+
+    with pytest.raises(tool.AttachmentURLPolicyError):
+        handler.redirect_request(
+            request,
+            None,
+            302,
+            "Found",
+            {},
+            "https://attacker.example/steal-token",
+        )
 
 
 def test_0171_fetches_referenced_attachments_to_dataset_with_fixture(tmp_path: Path) -> None:
