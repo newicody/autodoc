@@ -356,3 +356,19 @@ Les outils d'installation/readiness et les diagnostics doivent désigner
 présentaient le fichier Love comme une configuration privée sous `.var/config`
 ou le groupe Love comme un sous-dictionnaire de `ApplicationConfiguration.components`
 sont historiques et ne décrivent plus le contrat courant.
+
+
+## 13. Format racine du runtime Love — 19 décembre 2026
+
+Le mapping lu depuis `config/love_installed_runtime.ini` est constitué des
+sections racines `provider`, `runtime`, `manual_runtime`, `scheduler`,
+`sql`, `projection`, `embedding`, `postgresql`, `qdrant` et `evidence`.
+Le chargeur supporte aussi l'enveloppe transitoire
+`[love_installed_runtime]` et normalise les deux présentations dans
+`ApplicationConfiguration.love_installed_runtime`. Les lecteurs manuels et
+factory consomment le même mapping normalisé ; aucun lecteur n'a besoin d'une
+section INI artificielle supplémentaire.
+
+Le défaut de chemin des laboratoires pointe sur `config/components.ini`.
+Les chemins de générations sont des métadonnées ; les tests ne doivent pas
+supposer qu'une génération récente matérialise un répertoire mmap.

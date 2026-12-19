@@ -4637,3 +4637,25 @@ ControlProxy par `partial()`.
 
 Cette correction ne déclare pas les tests passants : la revalidation Ruff et
 pytest sur `bareaux` reste requise après récupération du commit.
+
+
+## Format racine du fichier runtime Love — 19 décembre 2026
+
+Le fichier `config/love_installed_runtime.ini` conserve le format ConfigObj
+historique à sections racines : `[provider]`, `[runtime]`,
+`[manual_runtime]`, `[scheduler]`, `[sql]`, `[projection]`,
+`[embedding]`, `[postgresql]`, `[qdrant]` et `[evidence]`. Le nom
+`love_installed_runtime` désigne le fichier et le champ du contexte applicatif ;
+il ne constitue pas une section enveloppe obligatoire du fichier INI.
+
+Le chargeur central accepte aussi l'enveloppe
+`[love_installed_runtime]` publiée dans la version transitoire, mais normalise
+les deux formes vers le même mapping transmis au chargeur manuel et à la
+factory. Cette compatibilité évite de casser les installations qui ont
+conservé le fichier local à sections racines. Le mot de passe PostgreSQL et
+les clés API locaux ne sont ni remplacés ni copiés dans Git.
+
+Le chemin par défaut des laboratoires est désormais
+`config/components.ini`. Les générations de routes restent metadata-only :
+leurs chemins `runtime_route_dir` sont des identifiants de nettoyage hérités,
+mais aucune arborescence mmap n'est créée pour une nouvelle génération.

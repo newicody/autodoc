@@ -102,11 +102,17 @@ def load_application_configuration(
     components_mapping = MappingProxyType(dict(components_config))
     _required_section(components_mapping, "laboratories", components_path)
     love_runtime_config = _load_configobj(love_runtime_path)
-    love_installed_runtime = _required_section(
-        love_runtime_config,
-        "love_installed_runtime",
-        love_runtime_path,
+    nested_runtime = love_runtime_config.get("love_installed_runtime")
+    runtime_values = (
+        nested_runtime
+        if isinstance(nested_runtime, Mapping)
+        else love_runtime_config
     )
+    if not runtime_values:
+        raise ApplicationConfigurationError(
+            f"{love_runtime_path.name} must contain installed runtime sections"
+        )
+    love_installed_runtime = MappingProxyType(dict(runtime_values))
     love_runtime_mapping = MappingProxyType(
         {"love_installed_runtime": love_installed_runtime}
     )

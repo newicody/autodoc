@@ -21,7 +21,7 @@ from contracts.event import Event, EventType
 
 CONFIGURED_LABORATORY_COMPONENT_VERSION = "0289.r1"
 DEFAULT_COMPONENTS_CONFIG = (
-    Path(__file__).resolve().parents[2] / "config" / "config.ini"
+    Path(__file__).resolve().parents[2] / "config" / "components.ini"
 )
 EXPECTED_LABORATORY_IDS = (
     "mechanical-analytical",

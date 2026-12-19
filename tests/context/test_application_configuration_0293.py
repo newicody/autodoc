@@ -82,6 +82,39 @@ def test_application_configuration_loads_all_five_global_ini_files() -> None:
     assert not (configuration.config_root / "config.ini").exists()
 
 
+def test_application_configuration_accepts_transitional_wrapped_love_runtime(
+    tmp_path: Path,
+) -> None:
+    source = Path(__file__).resolve().parents[2] / "config"
+    config_root = tmp_path / "config"
+    shutil.copytree(source, config_root)
+    runtime_path = config_root / "love_installed_runtime.ini"
+    lines = runtime_path.read_text(encoding="utf-8").splitlines()
+    first_section = next(
+        index
+        for index, line in enumerate(lines)
+        if line.startswith("[") and line.endswith("]")
+    )
+    wrapped_body = []
+    for line in lines[first_section:]:
+        if line.startswith("[") and line.endswith("]"):
+            wrapped_body.append(f"    [[{line[1:-1]}]]")
+        elif line.startswith("    "):
+            wrapped_body.append("    " + line)
+        else:
+            wrapped_body.append(line)
+    runtime_path.write_text(
+        "\n".join(
+            [*lines[:first_section], "[love_installed_runtime]", *wrapped_body]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    configuration = load_application_configuration(config_root)
+
+    assert configuration.love_installed_runtime["provider"]["factory"]
+
 
 def test_application_configuration_rejects_scheduler_identity_drift(
     tmp_path: Path,

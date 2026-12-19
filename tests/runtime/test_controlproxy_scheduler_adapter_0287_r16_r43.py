@@ -414,10 +414,11 @@ def test_scheduler_route_reconciles_a_closed_generation_with_a_stale_lease_file(
         route_id=route_id,
         generation=1,
     )
-    assert old_runtime_dir.exists()
+    # New generations are metadata-only: no mmap runtime directory is created.
+    assert not old_runtime_dir.exists()
 
     # Simulate interruption after the generation table closed but before the
-    # generation-scoped lease and mmap directory were finalized.
+    # generation-scoped lease projection was finalized.
     old_lease_path = route_generation_lease_path(
         controlfs_root,
         route_id,
@@ -727,8 +728,9 @@ def test_successive_route_rotations_preserve_each_generations_consumers(
         "draining",
         "active",
     ]
+    # Both generations are metadata-only; neither owns a runtime mmap directory.
     assert not first_runtime_dir.exists()
-    assert second_runtime_dir.exists()
+    assert not second_runtime_dir.exists()
 
     manager.release_consumer(
         route_id=route_id,

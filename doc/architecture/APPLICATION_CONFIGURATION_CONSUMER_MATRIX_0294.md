@@ -736,3 +736,20 @@ fichier versionné. Ce fichier ne contient aucun secret actif ; les identifiants
 réels restent fournis par les mécanismes locaux prévus. La configuration Love
 n'est pas conservée sous `.var/config/` : sa place canonique est
 `config/love_installed_runtime.ini`.
+
+
+## 14. Format des sections du runtime Love — 19 décembre 2026
+
+Le fichier `love_installed_runtime.ini` utilise directement ses sections
+ConfigObj racines : `[provider]`, `[runtime]`, `[manual_runtime]`,
+`[scheduler]`, `[sql]`, `[projection]`, `[embedding]`, `[postgresql]`,
+`[qdrant]` et `[evidence]`. La propriété
+`ApplicationConfiguration.love_installed_runtime` expose ce mapping sans
+section enveloppe supplémentaire. Le chargeur continue d'accepter la forme
+transitoire qui plaçait ces sections sous `[love_installed_runtime]`, puis
+normalise les deux formats avant de transmettre le mapping aux consommateurs.
+
+Le chemin par défaut de provenance des laboratoires est
+`config/components.ini`. Les routes nouvellement allouées sont metadata-only ;
+les tests de cycle de vie ne doivent donc plus exiger l'existence de répertoires
+mmap pour les générations courantes.
