@@ -98,29 +98,38 @@ Tests existants : `tests/context/test_scheduler_runtime_configuration_0287.py` v
 
 ## 5. language_models.ini — catalogue des modèles
 
-Fichier : [config/language_models.ini](../../config/language_models.ini).  
-Chargeur : `ApplicationConfiguration.language_models`. Le mapping [models] est lu, mais `load_manual_installed_runtime_settings()` ne reçoit que components.ini et paths.ini.
+Fichier : [config/language_models.ini](../../config/language_models.ini).
+Le chargeur central sélectionne dans `[models]` l'entrée dont `ref`
+correspond à `components.ini [love_installed_runtime][embedding].model_ref`,
+puis la transmet à `load_manual_installed_runtime_settings()`.
 
 | Clé du modèle multilingual-e5-small | Consommateur constaté | Statut |
 |---|---|---|
-| ref | L'identité `model_ref` runtime est actuellement lue séparément dans components.ini / embedding.model_ref. | DUPLIQUÉ |
-| backend | Aucun choix de backend à partir du catalogue dans le chargeur manuel. | CHARGÉ / NON APPLIQUÉ |
-| task | Aucun routage de tâche à partir de cette clé. | CHARGÉ / NON APPLIQUÉ |
-| tokenizer | Non transmis au runtime manuel ni à la fabrique OpenVINO à travers ApplicationConfiguration. | CHARGÉ / NON APPLIQUÉ |
-| device | La valeur active est lue séparément depuis components.ini / openvino.device. | DUPLIQUÉ |
-| candidate_devices | Aucun sélecteur de périphérique alimenté par cette liste dans le chemin audité. | CHARGÉ / NON APPLIQUÉ |
-| dimension | Une dimension 384 est lue séparément depuis components.ini / openvino.dimension, qdrant.dimension et embedding.dimension. | DUPLIQUÉ |
-| normalized | Non transmis par le chargeur manuel. | CHARGÉ / NON APPLIQUÉ |
-| pooling | Non transmis par le chargeur manuel. | CHARGÉ / NON APPLIQUÉ |
-| qdrant_distance | La distance active est lue depuis components.ini / qdrant.distance (Cosine). | DUPLIQUÉ |
-| query_prefix | Valeur identique lue séparément depuis components.ini / openvino.query_prefix. | DUPLIQUÉ |
-| passage_prefix | Valeur identique lue séparément depuis components.ini / openvino.passage_prefix. | DUPLIQUÉ |
+| `ref` | `application_configuration_0293.py` sélectionne et vérifie l'entrée choisie par `model_ref`. | UTILISÉ |
+| `backend` | `love_manual_runtime_configuration_0287.py` rejette toute valeur autre qu'OpenVINO pour cette composition. | VALIDÉ |
+| `task` | L'identité de tâche est contrôlée comme invariant `embedding` du profil E5. | VALIDÉ |
+| `tokenizer` | L'identité `transformers.multilingual-e5-small` est contrôlée contre le profil E5 installé. | VALIDÉ |
+| `device` | Transmis aux `OpenVINORuntimeSettings` ; un test change CPU en GPU dans une copie temporaire. | UTILISÉ |
+| `candidate_devices` | Vérifie que le périphérique choisi figure dans la liste déclarée ; ne prouve pas sa disponibilité matérielle. | VALIDÉ |
+| `dimension` | Propagée aux paramètres OpenVINO, Qdrant et à la factory. | UTILISÉ |
+| `normalized` | Contrôlé comme invariant vrai du profil E5 installé. | VALIDÉ |
+| `pooling` | Contrôlé comme invariant `mean` ; une divergence est rejetée. | VALIDÉ |
+| `qdrant_distance` | Contrôlé comme invariant `cosine` de la projection Qdrant. | VALIDÉ |
+| `query_prefix` | Transmis aux paramètres OpenVINO du runtime manuel. | UTILISÉ |
+| `passage_prefix` | Transmis aux paramètres OpenVINO du runtime manuel. | UTILISÉ |
 
-Le chemin XML et le répertoire du modèle viennent de paths.ini / love_installed_runtime ; le runtime manuel construit OpenVINORuntimeSettings avec ces chemins et les options OpenVINO du bloc components.ini. Le catalogue language_models.ini n'est donc pas encore la source d'autorité effective. Cette duplication permet une divergence silencieuse.
+Le chemin XML et le répertoire du modèle viennent de `paths.ini` /
+`love_installed_runtime`. Les valeurs du catalogue ne sont pas toutes des
+options dynamiques : tâche, tokenizer, normalisation, pooling et distance
+Qdrant sont validés comme invariants de cette composition E5. Le profil Python
+reste responsable de l'implémentation du pooling et de la normalisation ;
+le chargeur refuse une déclaration qui ne correspondrait pas à ces invariants.
 
-**Raccordement requis :** transmettre le modèle sélectionné du catalogue au constructeur des paramètres runtime, valider une seule fois son identité complète (modèle, poids/révision, tokenizer, prétraitement, pooling, dimension, normalisation, device), puis réutiliser cette configuration dans OpenVINO et Qdrant. Le modèle ne doit pas être chargé par un second gestionnaire. Les tests de parsing globaux vérifient seulement la dimension et le préfixe de requête ; les tests readiness et provider vérifient les réglages manuels, pas l'intégralité du catalogue.
-
-Tests : `tests/context/test_application_configuration_0293.py`, `tests/context/test_love_manual_runtime_configuration_0287_r7_r15_r3_r2.py`, `tests/context/test_love_manual_runtime_readiness_0287_r7_r15_r3_r2.py`, `tests/context/test_love_manual_installed_runtime_provider_0287_r7_r15_r3_r2.py`.
+Tests : `tests/context/test_application_configuration_0293.py`,
+`tests/context/test_love_manual_runtime_configuration_0287_r7_r15_r3_r2.py`,
+`tests/context/test_love_manual_runtime_readiness_0287_r7_r15_r3_r2.py`,
+`tests/context/test_love_manual_installed_runtime_provider_0287_r7_r15_r3_r2.py`
+et tests de factory associés.
 
 ## 6. paths.ini — inventaire complet des chemins
 
@@ -148,12 +157,12 @@ Fichier : [config/paths.ini](../../config/paths.ini). Le chargeur central expose
 
 | Groupe / clés | Lecteurs et consommateurs | Statut / remarque |
 |---|---|---|
-| love_installed_runtime: openvino_model_dir, openvino_model_xml | `load_manual_installed_runtime_settings()` forme OpenVINORuntimeSettings ; readiness vérifie les artefacts du modèle installés. | UTILISÉ dans le runtime manuel ; pas de modèle selectionné depuis le catalogue language_models.ini. |
+| love_installed_runtime: openvino_model_dir, openvino_model_xml | `load_manual_installed_runtime_settings()` forme OpenVINORuntimeSettings ; readiness vérifie les artefacts du modèle installés. Le modèle sélectionné vient de `language_models.ini` via `embedding.model_ref`. | UTILISÉ dans le runtime manuel. |
 | github_actions_artifact_scan: working_directory, scan_command, fetch_tool, config_output_path, report_path, state_path, inbox_dir, fcron_table_path | Builder de configuration du scanner et runner de cycle de récupération d'artefacts. | PARTIEL : les chemins réellement utilisés dépendent du sous-outil ; garder les entrées seulement lorsqu'un lecteur les réclame. |
 | github_actions_artifact_fetch_cycle: report_root, lock_path | `run_github_actions_artifact_fetch_once_0287.py`. | UTILISÉ |
 | github_artifact_server_fetch: dataset_root, raw_dir, index_dir, history_dir, conversion_queue_dir, converted_dir, vispy_events_dir, state_file, staging_root, sync_tool, dual_sync_report_root | Chargeur de layout, synchronisation des données, outil de fetch réseau et assemblage dual-artifact. | UTILISÉ ; certains chemins sont consommés par des outils distincts dans la même chaîne. |
 | github_project_push_frame: working_directory, scan_command, state_path, inbox_dir, fcron_table_path, config_check_output_dir | Loader Project Push Frame et vérificateur de table fcron ; runner du scan réutilise la configuration. | UTILISÉ |
-| github_project_v2_query_only: working_directory, scan_command, state_path, inbox_dir, fcron_table_path, output_dir, report_path, change_detection_report_path, workflow_path, workflow_template_path, builder_path, builder_template_path, snapshot_tool_path, change_detection_tool_path, report_dir, change_set_dir, handoff_dir, decision_dir | Snapshot query-only, détection des changements, préparation et transfert des handoffs, readiness de déploiement, wrapper dispatch. | UTILISÉ dans les outils ProjectV2 correspondants ; vérifier séparément chaque commande avant suppression d'une clé. |
+| github_project_v2_query_only: working_directory, scan_command, state_path, inbox_dir, fcron_table_path, output_dir, report_path, change_detection_report_path, workflow_path, workflow_template_path, builder_path, builder_template_path, snapshot_tool_path, change_detection_tool_path, report_dir, change_set_dir, handoff_dir, handoff_report_path, decision_dir | Snapshot query-only, détection des changements, handoffs, readiness de déploiement et wrapper dispatch. | UTILISÉ ; `handoff_report_path` alimente le rapport du builder de handoffs. |
 | github_projects_workflow_dispatch: change_set_dir, state_path, report_path, runner_report_path, dispatch_tool_path | Dispatch ponctuel ProjectV2 et son wrapper d'exécution. | UTILISÉ |
 | github_actions_artifact_copilot_cycle: dataset_root, publication_state_path, report_root, lock_path, scan_tool, publication_tool | `run_github_actions_artifact_copilot_cycle_once_0287.py`. | UTILISÉ |
 | github_actions_ready_run_copilot_issue_publication: dataset_root, state_path, work_root, preview_builder, publisher_tool | Outil de publication consultative d'une Issue depuis un ready-run. | UTILISÉ |
@@ -272,7 +281,7 @@ fichier runtime.
 | safety.allowed_repositories, read_only_scan, allow_workflow_dispatch | Pas tous représentés comme réglages indépendants dans QueryConfig ; la commande reste query-only et les mutations sont interdites par son contrat. | PARTIEL |
 | pipeline.context_option_names, copilot_preliminary_opinion, copilot_opinion_policy, history_mode | Certains champs existent dans la configuration de base, mais le QueryConfig spécifique ne les expose pas comme options du snapshot. | PARTIEL / NON APPLIQUÉ au snapshot |
 | deployment_readiness.workflow_repository, workflow_name, require_actions_deployment | Consommés par le vérificateur de déploiement ProjectV2. | UTILISÉ |
-| change_handoff.max_handoffs, include_removed, include_baseline | Paramètres déclarés pour la génération des handoffs ; leur usage est limité à l'outil de handoff et ne configure pas le lecteur du snapshot lui-même. | UTILISÉ dans le sous-parcours handoff |
+| change_handoff.max_handoffs, include_removed, include_baseline | `tools/build_github_project_v2_change_handoffs_0272.py` lit ces clés via `ApplicationConfiguration.components`; le snapshot GraphQL n'en dépend pas. | UTILISÉ dans le sous-parcours handoff |
 
 ### 7.7 github_projects_workflow_dispatch
 
@@ -340,7 +349,7 @@ Il s'agit du parcours principal actif de veille Git Exchange. Il réutilise Sche
 ## 9. Écarts à traiter, dans l'ordre
 
 1. **Contrat de configuration du Scheduler.** Définir un unique chemin validé pour poll interval, limite de pas, admissions, retry, fairness et inventaire de ressources ; transmettre ces valeurs aux composants/cycles existants. Corriger la signature attendue par le runner Love secondaire. Ne pas garder deux sources max_task_steps.
-2. **Catalogue du modèle E5.** La sélection par `model_ref`, la transmission du modèle choisi au runtime manuel, la propagation device/dimension/préfixes et la validation des invariants E5 sont raccordées dans le parcours central. Reste à décider si les valeurs OpenVINO de `components.ini` sont conservées comme compatibilité des appels directs sans catalogue ou supprimées après migration de ces derniers ; ne pas les présenter comme source active du démarrage central.
+2. **Catalogue du modèle E5.** La sélection par `model_ref`, la transmission du modèle au runtime manuel, la propagation device/dimension/préfixes et le contrôle des invariants tâche/tokenizer/normalisation/pooling/distance sont raccordés dans le parcours central. Les invariants ne sont pas des options dynamiques ; la disponibilité du périphérique reste au readiness OpenVINO.
 3. **Composition des providers Love.** Fournir la véritable fabrique execution_components et les providers attendus, ou maintenir clairement ce parcours bloqué. Ne pas inscrire un nom de module hypothétique.
 4. **Nettoyage des options non consommées.** Pour chaque clé marquée dormant/sans consommateur, décider : raccorder au lecteur existant, la supprimer, ou la garder explicitement comme future configuration documentée. Ne pas conserver une clé qui semble active alors que le code l'ignore.
 5. **Chemins.** Clarifier config_root, state_root, logs_root et les chemins de démo ; soit leur donner un consommateur réel, soit réduire le fichier aux chemins effectivement utilisés.
@@ -471,8 +480,8 @@ Leurs secrets restent externes et sont référencés par `token_env` ou
 
 Les consommateurs Python ont été adaptés pour lire
 `ApplicationConfiguration.components`, notamment le runner Scheduler B,
-les commandes de fetch/synchronisation GitHub, les parcours ProjectV2,
-les cycles de recherche/Love et les commandes Copilot. Les chemins de
+les commandes de fetch/synchronisation GitHub, le builder de handoffs ProjectV2,
+les parcours ProjectV2, les cycles de recherche/Love et les commandes Copilot. Les chemins de
 provenance transmis aux loaders pointent désormais sur `components.ini`.
 `configuration_digest` couvre les quatre INI et `components_digest`
 reste le digest de `components.ini`.
