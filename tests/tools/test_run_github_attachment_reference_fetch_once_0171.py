@@ -62,8 +62,8 @@ def test_0171_fetches_referenced_attachments_to_dataset_with_fixture(tmp_path: P
     (artifact_dir / "artifact_bundle.json").write_text(
         json.dumps(
             {
-                "repository": "newicody/autodoc-ideas",
-                "origin_frame_id": "github-frame:newicody/autodoc-ideas/issues/42",
+                "repository": "newicody/projects",
+                "origin_frame_id": "github-frame:newicody/projects/issues/42",
                 "ticket_revision_id": "github-ticket-revision:0171demo",
             }
         )
@@ -73,8 +73,8 @@ def test_0171_fetches_referenced_attachments_to_dataset_with_fixture(tmp_path: P
     (artifact_dir / "attachment_manifest.json").write_text(
         json.dumps(
             {
-                "repository": "newicody/autodoc-ideas",
-                "origin_frame_id": "github-frame:newicody/autodoc-ideas/issues/42",
+                "repository": "newicody/projects",
+                "origin_frame_id": "github-frame:newicody/projects/issues/42",
                 "ticket_revision_id": "github-ticket-revision:0171demo",
                 "attachments": [
                     {"url": "https://github.com/user-attachments/assets/photo.jpg", "filename": "photo.jpg"},
@@ -123,8 +123,8 @@ def test_0171_fetches_referenced_attachments_to_dataset_with_fixture(tmp_path: P
     assert report["counts"]["fetched_count"] == 2
     assert report["counts"]["queued_count"] == 2
     assert str(report["vispy_event_path"]).startswith(str(dataset))
-    assert (dataset / "raw" / "newicody__autodoc-ideas" / "run0171" / "artifact0171" / "attachments" / "photo.jpg").exists()
-    assert (dataset / "raw" / "newicody__autodoc-ideas" / "run0171" / "artifact0171" / "attachments" / "notes.txt").exists()
+    assert (dataset / "raw" / "newicody__projects" / "run0171" / "artifact0171" / "attachments" / "photo.jpg").exists()
+    assert (dataset / "raw" / "newicody__projects" / "run0171" / "artifact0171" / "attachments" / "notes.txt").exists()
     assert (dataset / "conversion_queue" / "run0171-artifact0171-attachments.jsonl").exists()
     assert (dataset / "vispy_events" / "run0171-artifact0171-attachments.json").exists()
 
@@ -138,16 +138,16 @@ def _reference_fixture(tmp_path: Path, *, attachment_bytes: bytes) -> tuple[Path
     repository_root.mkdir()
     (artifact_dir / "artifact_bundle.json").write_text(
         json.dumps({
-            "repository": "newicody/autodoc-ideas",
-            "origin_frame_id": "github-frame:newicody/autodoc-ideas/issues/42",
+            "repository": "newicody/projects",
+            "origin_frame_id": "github-frame:newicody/projects/issues/42",
             "ticket_revision_id": "github-ticket-revision:0171demo",
         }) + "\n",
         encoding="utf-8",
     )
     (artifact_dir / "attachment_manifest.json").write_text(
         json.dumps({
-            "repository": "newicody/autodoc-ideas",
-            "origin_frame_id": "github-frame:newicody/autodoc-ideas/issues/42",
+            "repository": "newicody/projects",
+            "origin_frame_id": "github-frame:newicody/projects/issues/42",
             "ticket_revision_id": "github-ticket-revision:0171demo",
             "attachments": [
                 {"url": "https://github.com/user-attachments/assets/photo.jpg", "filename": "photo.jpg"},
@@ -217,7 +217,7 @@ def test_0171_skips_attachment_kinds_outside_configured_allowlist(
     assert report["records"][0]["status"] == "unsupported_kind"
     assert not (
         repository_root
-        / ".var/server_datasets/github_artifacts/raw/newicody__autodoc-ideas/run0171-kind/artifact0171/attachments/photo.jpg"
+        / ".var/server_datasets/github_artifacts/raw/newicody__projects/run0171-kind/artifact0171/attachments/photo.jpg"
     ).exists()
 
 
@@ -252,5 +252,37 @@ def test_0171_rejects_referenced_attachment_over_configured_byte_limit(
     assert report["counts"]["queued_count"] == 0
     assert not (
         repository_root
-        / ".var/server_datasets/github_artifacts/raw/newicody__autodoc-ideas/run0171-large/artifact0171/attachments/photo.jpg"
+        / ".var/server_datasets/github_artifacts/raw/newicody__projects/run0171-large/artifact0171/attachments/photo.jpg"
+    ).exists()
+
+
+def test_0171_rejects_repository_outside_configured_allowlist(
+    tmp_path: Path,
+) -> None:
+    artifact_dir, fixture, repository_root = _reference_fixture(
+        tmp_path,
+        attachment_bytes=b"image-bytes",
+    )
+    manifest_path = artifact_dir / "attachment_manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["repository"] = "untrusted/source"
+    manifest_path.write_text(json.dumps(manifest) + "\n", encoding="utf-8")
+    config_root = _config_root(
+        tmp_path,
+        ".var/server_datasets/github_artifacts",
+        repository_root=repository_root,
+    )
+
+    completed = _run_reference_fetch(
+        artifact_dir=artifact_dir,
+        fixture=fixture,
+        config_root=config_root,
+        run_id="run0171-untrusted",
+    )
+
+    assert completed.returncode != 0
+    assert "repository is not allowed" in completed.stderr
+    assert not (
+        repository_root
+        / ".var/server_datasets/github_artifacts/raw/untrusted__source/run0171-untrusted/artifact0171/attachments/photo.jpg"
     ).exists()
