@@ -4557,3 +4557,29 @@ donc par défaut l'alias/la collection physique de ce profil en mode live et
 exige une collection mono-vecteur distincte explicitement choisie. Ce smoke
 n'est pas la projection hybride canonique. Son store SQLite local reste un
 outil de validation et ne remplace pas PostgreSQL.
+
+
+### Extension du raccordement ConfigObj aux runners Qdrant/E5 — 19 décembre 2026
+
+Les runners opérateur Qdrant/E5 identifiés par la chaîne de smoke sont désormais
+alimentés par les réglages du runtime Python : outils 0261–0263, binding et
+smoke fermé 0283, smokes vectoriels 0140/0141/0143, runner d'artefacts 0147 et
+recall historique 0161. Les collections de smoke restent dédiées ; seules les
+valeurs de connexion et les paramètres fonctionnels partagés (endpoint,
+timeout, port gRPC, dimension, profil E5) viennent des INI.
+
+Les runners mono-vecteur 0262/0263/0283 refusent les collections physique ou
+alias du profil central lorsqu'il déclare `named_vectors_enabled`. Ils ne
+doivent pas être pris pour des consommateurs compatibles avec le stockage
+hybride dense/sparse. La projection hybride canonique doit garder son propre
+contrat et sa vérification de schéma.
+
+Le nom de la variable API key est configurable ; le secret reste externe,
+lu uniquement au moment de l'appel, sans être stocké ni journalisé dans les
+INI/rapports. La matrice et l'audit de variables distinguent maintenant les
+paramètres du runtime, les fixtures de smoke et les secrets.
+
+L'audit complet de toutes les variables du dépôt reste ouvert : les changements
+de cette tranche concernent les chaînes Qdrant/E5 identifiées et ne valent pas
+preuve exhaustive des consommateurs PostgreSQL, Scheduler et composants
+secondaires.
