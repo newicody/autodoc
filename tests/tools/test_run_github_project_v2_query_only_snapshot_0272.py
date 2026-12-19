@@ -11,7 +11,6 @@ CONFIG_FILES = (
     "scheduler.ini",
     "language_models.ini",
     "paths.ini",
-    "config.ini",
 )
 
 
