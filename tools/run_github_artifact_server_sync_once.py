@@ -74,7 +74,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         artifact_dir if artifact_dir.is_absolute()
         else (repository_root / artifact_dir).resolve()
     )
-    args.config_root = application_configuration.components_root
+    args.config_root = application_configuration.config_root
     dataset_root_value = str(paths_section.get("dataset_root", "")).strip()
     if not dataset_root_value:
         raise ValueError(
@@ -87,7 +87,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     config = load_github_artifact_server_fetch_config(
         config_section,
         paths_section,
-        config_path=application_configuration.components_root / "components.ini",
+        config_path=application_configuration.config_root / "components.ini",
     )
     repository = args.repository or config.external_repository
     if repository not in config.allowed_repositories:
