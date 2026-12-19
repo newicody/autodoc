@@ -123,23 +123,24 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
     parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--model-dir", type=Path, default=None)
-    parser.add_argument("--device", default="CPU")
+    parser.add_argument("--device", default=None)
     parser.add_argument(
         "--qdrant-url",
-        default="http://127.0.0.1:6333",
+        default=None,
     )
-    parser.add_argument("--qdrant-grpc-port", type=int, default=6334)
+    parser.add_argument("--qdrant-grpc-port", type=int, default=None)
     parser.add_argument(
         "--qdrant-timeout-seconds",
         type=float,
-        default=10.0,
+        default=None,
     )
     parser.add_argument(
         "--collection",
-        default="autodoc_context_embeddings",
+        default=None,
     )
-    parser.add_argument("--vector-dimension", type=int, default=384)
-    parser.add_argument("--distance", default="Cosine")
+    parser.add_argument("--vector-dimension", type=int, default=None)
+    parser.add_argument("--distance", default=None)
+    parser.add_argument("--api-key-env", default=None)
     parser.add_argument("--recall-limit", type=int, default=8)
     parser.add_argument("--fixture-id", default=DEFAULT_FIXTURE_ID)
     parser.add_argument(
@@ -179,16 +180,44 @@ def run_smoke(
         run_qdrant_controlled_scheduler_recall_binding
     ),
 ) -> dict[str, Any]:
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root is not None
+        else load_application_configuration()
+    )
+    runtime_settings = application_configuration.manual_runtime_settings
+    qdrant_settings = runtime_settings.qdrant
+    openvino_settings = runtime_settings.openvino
     if args.model_dir is None:
-        application_configuration = (
-            load_application_configuration(args.config_root)
-            if args.config_root is not None
-            else load_application_configuration()
-        )
-        args.model_dir = Path(
-            application_configuration.manual_runtime_settings.openvino.model_dir
-        )
+        args.model_dir = Path(openvino_settings.model_dir)
+    if args.device is None:
+        args.device = openvino_settings.device
+    qdrant_defaults = {
+        "qdrant_url": qdrant_settings.url,
+        "qdrant_grpc_port": qdrant_settings.grpc_port,
+        "qdrant_timeout_seconds": qdrant_settings.timeout_seconds,
+        "collection": qdrant_settings.collection_alias,
+        "vector_dimension": qdrant_settings.dimension,
+        "distance": qdrant_settings.distance.title(),
+        "api_key_env": qdrant_settings.api_key_env,
+    }
+    for name, value in qdrant_defaults.items():
+        if getattr(args, name) is None:
+            setattr(args, name, value)
     issues = _validate_gate(args)
+    if (
+        args.execute
+        and qdrant_settings.named_vectors_enabled
+        and args.collection in {
+            qdrant_settings.collection,
+            qdrant_settings.physical_collection,
+            qdrant_settings.collection_alias,
+        }
+    ):
+        issues.append(
+            "configured Qdrant target uses named vectors; this 0283 "
+            "single-vector smoke requires a separate --collection"
+        )
     fixture = _fixture_mapping(args)
     if issues:
         return _report(args, fixture, issues=issues)
@@ -774,6 +803,7 @@ def _build_configuration(
             ),
             projection_policy=QdrantProjectionPolicy(),
             requested_operations=(operation,),
+            api_key_env_var=args.api_key_env.strip(),
             recall_oversample_factor=4,
         )
     )
