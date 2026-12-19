@@ -202,8 +202,9 @@ def test_0263_live_runner_rejects_the_configured_named_vector_collection(
         cwd=ROOT,
         text=True,
         capture_output=True,
-        check=True,
+        check=False,
     )
+    assert completed.returncode == 2
     payload = json.loads(completed.stdout)
     assert payload["valid"] is False
     assert "configured Qdrant target uses named vectors" in payload["issues"][0]
