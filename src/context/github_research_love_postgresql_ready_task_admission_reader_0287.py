@@ -19,6 +19,7 @@ from context.github_research_love_canonical_ready_task_binding_0287 import (
 )
 from context.github_research_scheduler_command_0287 import (
     GitHubResearchSchedulerCommand,
+    ResearchExecutionBudget,
 )
 from context.scheduler_handler_admission_manifest_0287 import (
     load_scheduler_handler_admission_manifest,
@@ -30,10 +31,6 @@ from context.scheduler_task_launch_sql_authority_0287 import (
     SchedulerTaskAdmissionSqlSnapshot,
 )
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
-from kernel.scheduler_handler_catalog import (
-    SchedulerHandlerBinding,
-    SchedulerHandlerCatalog,
-)
 from kernel.scheduler_task_admission import (
     SchedulerAdmissionStatus,
     SchedulerCommandExecutionBudget,
@@ -47,6 +44,35 @@ from kernel.scheduler_task_model import SchedulerTaskState
 
 class SchedulerPostgreSqlReadyTaskAdmissionReaderError(RuntimeError):
     """La réhydratation SQL/cellulaire de l'admission READY a échoué."""
+
+
+class SchedulerHandlerExecutionPolicyView(Protocol):
+    timeout_policy_ref: str
+    retry_policy_ref: str
+    resource_profile_ref: str
+
+
+class SchedulerHandlerDescriptorView(Protocol):
+    execution_policy: SchedulerHandlerExecutionPolicyView
+
+
+class SchedulerHandlerBindingView(Protocol):
+    handler_ref: str
+    descriptor: SchedulerHandlerDescriptorView
+
+
+class SchedulerHandlerBindingResolver(Protocol):
+    """Vue lecture seule du catalogue de handlers déjà composé."""
+
+    def snapshot(self) -> tuple[SchedulerHandlerBindingView, ...]: ...
+
+    def resolve_for(
+        self,
+        command: object,
+        *,
+        capability_ref: str,
+        contract_version: int,
+    ) -> SchedulerHandlerBindingView: ...
 
 
 class SchedulerAdmissionInputsClient(Protocol):
@@ -67,7 +93,7 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
         self,
         *,
         postgresql_client: SchedulerAdmissionInputsClient,
-        catalog: SchedulerHandlerCatalog,
+        catalog: SchedulerHandlerBindingResolver,
         handler_admission_policies: Mapping[
             str, SchedulerResolvedHandlerAdmissionPolicy
         ],
@@ -169,7 +195,7 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
             )
 
         try:
-            binding: SchedulerHandlerBinding = self._catalog.resolve_for(
+            binding = self._catalog.resolve_for(
                 command,
                 capability_ref=task.capability_ref,
                 contract_version=task.contract_version,
@@ -208,6 +234,23 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
             raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
                 "les faits SQL appartiennent à une autre commande "
                 "ou au mauvais Scheduler"
+            )
+
+        execution_budget = getattr(command, "execution_budget", None)
+        if not isinstance(execution_budget, ResearchExecutionBudget):
+            raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
+                "la commande ne porte pas de budget d'exécution typé"
+            )
+        if (
+            execution_budget.max_scheduler_steps
+            != sql_snapshot.max_scheduler_steps
+            or execution_budget.max_specialist_visits
+            != sql_snapshot.max_specialist_visits
+            or execution_budget.max_wall_time_s
+            != sql_snapshot.max_wall_time_seconds
+        ):
+            raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
+                "le budget durable SQL diverge du budget signé de la commande"
             )
 
         now = self._utc_now()
