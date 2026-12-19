@@ -877,7 +877,9 @@ def _parse_args(argv: Sequence[str]) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parse_args(sys.argv[1:] if argv is None else argv)
     try:
-        from context.application_configuration_0293 import load_application_configuration
+        from context.application_configuration_0293 import (
+            load_application_configuration,
+        )
 
         application_configuration = load_application_configuration()
         settings = _resolve_local_settings(args, application_configuration)
