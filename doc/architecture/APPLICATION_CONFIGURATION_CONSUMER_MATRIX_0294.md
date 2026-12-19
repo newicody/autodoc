@@ -73,7 +73,7 @@ Objet : `SchedulerRuntimeSettings`, comprenant deux objets de politique typés.
 |---|---|---|---|
 | scheduler.ref | Identité du Scheduler. | Le parseur valide le préfixe ; le cœur B et ses reçus utilisent encore l'identité canonique codée scheduler:main. | CHARGÉ / PARTIEL |
 | scheduler.poll_interval_seconds | Intervalle d'horloge/context tick. | `build_autonomous_scheduler()` le passe à `Scheduler(context_interval=...)`. | UTILISÉ |
-| scheduler.max_task_steps | Limite de pas d'une tâche. | Pas transmis au constructeur du cœur B. Le service Love secondaire possède une limite distincte dans components.ini / service.max_task_steps. | CHARGÉ / NON APPLIQUÉ au cœur B |
+| scheduler.max_task_steps | Limite du cycle borné Love. | `build_github_research_love_openrc_service_bundle()` reçoit `ApplicationConfiguration.scheduler` et transmet cette limite au `SchedulerCanonicalCycleBound`. Elle n'est pas encore une limite globale du dispatch EventBus du cœur B. | UTILISÉ dans le cycle Love ; NON APPLIQUÉ au dispatch générique |
 | scheduler.max_admissions_per_cycle | Fenêtre maximale d'admissions. | Le parseur la valide ; le planificateur d'admission accepte un paramètre max_admissions, mais aucun raccordement au constructeur B actif n'a été trouvé. | CHARGÉ / NON APPLIQUÉ |
 | retry.policy_ref | Identité de politique retry. | Injectée dans SchedulerRetryPolicy ; pas appliquée au cycle canonique actif par build_autonomous_scheduler. | CHARGÉ / NON APPLIQUÉ |
 | retry.base_delay_seconds | Délai initial. | SchedulerRetryPolicy.delay_seconds() ; aucune injection démontrée dans le cycle d'exécution B. | CHARGÉ / NON APPLIQUÉ |
@@ -88,13 +88,31 @@ Objet : `SchedulerRuntimeSettings`, comprenant deux objets de politique typés.
 | resources.mode | Mode d'admission des ressources. | Parseur : seule la valeur capacity-only est acceptée. Aucun branchement vers un moteur d'admission n'est fait par le builder du cœur B. | CHARGÉ / VALIDÉ, NON APPLIQUÉ |
 | resources.require_inventory | Exige une inventaire de ressources. | Parseur : la valeur true est obligatoire ; aucune lecture d'inventaire n'est raccordée dans ce builder. | CHARGÉ / VALIDÉ, NON APPLIQUÉ |
 
-### Incompatibilité de la composition Love secondaire
+### Composition Love secondaire — contrat corrigé
 
-`tools/run_github_research_love_openrc_scheduler_0287.py` exige que la fabrique service accepte le mot-clé `scheduler_settings`. La fabrique actuellement référencée dans components.ini est `build_github_research_love_openrc_service_bundle()`, dont la signature reçoit `scheduler`, `application_configuration` et `environment`, mais pas `scheduler_settings`. Ce parcours échoue donc avant de rendre le bundle Love, avec une erreur explicite exigeant ce paramètre.
+La fabrique `build_github_research_love_openrc_service_bundle()` accepte maintenant
+`scheduler_settings`, comme l'exige le runner
+`tools/run_github_research_love_openrc_scheduler_0287.py`. Elle lit les groupes
+du service et d'observabilité depuis `ApplicationConfiguration.components`,
+et non depuis l'ancien attribut supprimé `.config`.
 
-En outre, le service Love utilise `components.ini [github_research_love_service][service].max_task_steps` pour construire son cycle borné. Cette valeur dupliquée ne remplace pas le champ homonyme de scheduler.ini. Il faut unifier la source puis passer les réglages validés à travers la fabrique existante. Il ne faut pas créer un deuxième Scheduler ni un nouveau service de planification.
+Les deux paramètres doublonnés `poll_interval_seconds` et `max_task_steps`
+ont été retirés de `components.ini`. Le service Love réutilise maintenant
+`scheduler.poll_interval_seconds` pour l'horloge du Scheduler B existant et
+`scheduler.max_task_steps` pour la limite de son cycle borné. Les identifiants
+du service et `startup_yield_limit` restent dans le groupe spécifique
+`github_research_love_service.service`. Aucun deuxième Scheduler n'est créé.
 
-Tests existants : `tests/context/test_scheduler_runtime_configuration_0287.py` valide le parsing, les politiques et le rejet d'un mode non capacity-only ; `tests/context/test_application_configuration_0293.py` vérifie le chargement ; `tests/tools/test_run_autonomous_scheduler_openrc_0289.py` couvre surtout les chemins cgroup. Aucun de ces tests ne démontre actuellement que les politiques de retry/fairness/admission influencent une tâche sur le Scheduler B actif.
+Les paramètres `retry.*`, `fairness.*`, `max_admissions_per_cycle` et
+`resources.*` demeurent chargés/validés mais non appliqués au chemin générique
+du Scheduler B : le module `SchedulerTaskAdmission` n'est pas encore raccordé
+au dispatch EventBus actif. Ils restent explicitement marqués comme tels ;
+leur simple présence dans un objet de configuration ne vaut pas exécution.
+
+Les tests ciblés couvrent maintenant la signature de la fabrique et vérifient
+que la limite de cycle et l'intervalle sont dérivés de `SchedulerRuntimeSettings`.
+Ils ne prouvent pas encore l'application des politiques de retry/fairness ou
+d'admission des ressources au dispatch générique.
 
 ## 5. language_models.ini — catalogue des modèles
 
