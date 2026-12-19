@@ -1,14 +1,22 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+from configobj import ConfigObj
 from context.github_project_v2_snapshot_change_detection_0272 import CHANGE_SET_SCHEMA
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools/build_github_project_v2_change_handoffs_0272.py"
+CONFIG_FILES = (
+    "components.ini",
+    "scheduler.ini",
+    "language_models.ini",
+    "paths.ini",
+)
 
 
 def _write_fixture(path: Path) -> None:
@@ -61,21 +69,29 @@ def _write_fixture(path: Path) -> None:
     )
 
 
-def _write_config(path: Path, change_dir: Path, handoff_dir: Path) -> None:
-    path.write_text(
-        "\n".join(
-            (
-                "[change_handoff]",
-                f"change_set_dir = {change_dir}",
-                f"handoff_dir = {handoff_dir}",
-                "max_handoffs = 10",
-                "include_removed = true",
-                "include_baseline = false",
-                "",
-            )
-        ),
+def _write_config_root(
+    config_root: Path,
+    *,
+    change_dir: Path,
+    handoff_dir: Path,
+    report_path: Path,
+) -> None:
+    config_root.mkdir(parents=True)
+    for filename in CONFIG_FILES:
+        shutil.copy2(ROOT / "config" / filename, config_root / filename)
+
+    paths_file = config_root / "paths.ini"
+    paths = ConfigObj(
+        str(paths_file),
         encoding="utf-8",
+        interpolation=False,
+        list_values=True,
     )
+    project_paths = paths["paths"]["github_project_v2_query_only"]
+    project_paths["change_set_dir"] = str(change_dir)
+    project_paths["handoff_dir"] = str(handoff_dir)
+    project_paths["handoff_report_path"] = str(report_path)
+    paths.write()
 
 
 def test_cli_execute_writes_immutable_local_batch(tmp_path: Path) -> None:
@@ -83,21 +99,24 @@ def test_cli_execute_writes_immutable_local_batch(tmp_path: Path) -> None:
     handoff_dir = tmp_path / "handoffs"
     change_dir.mkdir()
     fixture = change_dir / "project-v2-change-set-test.json"
-    config = tmp_path / "config.ini"
+    config_root = tmp_path / "config"
     report = tmp_path / "report.json"
     _write_fixture(fixture)
-    _write_config(config, change_dir, handoff_dir)
+    _write_config_root(
+        config_root,
+        change_dir=change_dir,
+        handoff_dir=handoff_dir,
+        report_path=report,
+    )
     completed = subprocess.run(
         [
             sys.executable,
             str(TOOL),
-            "--config",
-            str(config),
+            "--config-root",
+            str(config_root),
             "--execute",
             "--policy-decision-id",
             "policy:0272:test-change-handoff",
-            "--output",
-            str(report),
             "--format",
             "summary",
         ],
@@ -118,13 +137,11 @@ def test_cli_execute_writes_immutable_local_batch(tmp_path: Path) -> None:
         [
             sys.executable,
             str(TOOL),
-            "--config",
-            str(config),
+            "--config-root",
+            str(config_root),
             "--execute",
             "--policy-decision-id",
             "policy:0272:test-change-handoff",
-            "--output",
-            str(report),
         ],
         cwd=ROOT,
         check=False,
@@ -140,15 +157,21 @@ def test_cli_plan_only_does_not_write_handoff(tmp_path: Path) -> None:
     handoff_dir = tmp_path / "handoffs"
     change_dir.mkdir()
     _write_fixture(change_dir / "project-v2-change-set-test.json")
-    config = tmp_path / "config.ini"
+    config_root = tmp_path / "config"
     report = tmp_path / "report.json"
-    _write_config(config, change_dir, handoff_dir)
+    _write_config_root(
+        config_root,
+        change_dir=change_dir,
+        handoff_dir=handoff_dir,
+        report_path=report,
+    )
     completed = subprocess.run(
-        [sys.executable, str(TOOL), "--config", str(config), "--output", str(report)],
+        [sys.executable, str(TOOL), "--config-root", str(config_root)],
         cwd=ROOT,
         check=False,
         capture_output=True,
         text=True,
     )
     assert completed.returncode == 0, completed.stderr
+    assert report.exists()
     assert not handoff_dir.exists()
