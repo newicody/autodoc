@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import hashlib
 import math
-from datetime import UTC, datetime
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from enum import Enum
 
 _SHA256_RE = re.compile(r"^(?:sha256:)?[0-9a-f]{64}$")
@@ -1277,7 +1277,7 @@ def _require_utc(name: str, value: object) -> None:
 def _parse_utc_datetime(name: str, value: str) -> datetime:
     _require_utc(name, value)
     try:
-        parsed = datetime.fromisoformat(value[:-1] + "+00:00")
+        parsed = datetime.fromisoformat(value)
     except ValueError as exc:
         raise SchedulerTaskModelError(f"{name} est invalide") from exc
     if parsed.utcoffset() != UTC.utcoffset(parsed):
