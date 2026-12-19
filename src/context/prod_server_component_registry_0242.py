@@ -1,17 +1,14 @@
 """Production server component registry for phase 0242.
 
-The registry is a declarative table built from the validated production server
-INI. It records component ids, factory references, phases, dependency order, and
-command/observation roles.
-
-This module does not import component factory modules, call factories,
-instantiate Scheduler/EventBus, start OpenRC, start threads, publish events,
-call GitHub, or mutate PostgreSQL/Qdrant.
+The registry is a declarative table built from the validated historical
+production-server example. ConfigObj supplies the same mapping shape as the
+application configuration loader. This module is not part of Scheduler B
+startup and never instantiates components.
 """
-
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -19,7 +16,7 @@ from typing import Any
 from context.prod_server_ini_validation_0241 import load_ini, validate_ini_file
 from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
-COMPONENT_REGISTRY_VERSION = "0242.r1"
+COMPONENT_REGISTRY_VERSION = "0242.r2"
 
 
 COMPONENT_REGISTRY_BOUNDARY: dict[str, bool] = {
@@ -35,7 +32,7 @@ COMPONENT_REGISTRY_BOUNDARY: dict[str, bool] = {
     "calls_github_api": False,
     "writes_postgresql": False,
     "writes_qdrant": False,
-    "requires_non_stdlib": False,
+    "requires_non_stdlib": True,
 }
 
 
@@ -93,33 +90,84 @@ class ComponentRegistryReport:
     issues: tuple[ComponentRegistryIssue, ...]
 
 
-def _split_csv(value: str) -> tuple[str, ...]:
-    return tuple(item.strip() for item in value.split(",") if item.strip())
+def _split_csv(value: object) -> tuple[str, ...]:
+    if isinstance(value, str):
+        values: Sequence[object] = value.split(",")
+    elif isinstance(value, Sequence) and not isinstance(value, (bytes, bytearray)):
+        values = value
+    else:
+        values = ()
+    return tuple(str(item).strip() for item in values if str(item).strip())
+
+
+def _boolean(value: object) -> bool | None:
+    if isinstance(value, bool):
+        return value
+    normalized = str(value).strip().casefold()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    return None
 
 
 def _component_id_from_section(section: str) -> str:
     return section.removeprefix("component.")
 
 
-def _component_sections(parser: Any) -> tuple[str, ...]:
-    return tuple(section for section in parser.sections() if section.startswith("component."))
+def _component_sections(configuration: Mapping[str, Any]) -> tuple[str, ...]:
+    return tuple(
+        section
+        for section in configuration
+        if isinstance(section, str) and section.startswith("component.")
+    )
 
 
-def _entry_from_section(parser: Any, section: str) -> tuple[ComponentRegistryEntry | None, tuple[ComponentRegistryIssue, ...]]:
+def _entry_from_section(
+    configuration: Mapping[str, Any],
+    section: str,
+) -> tuple[ComponentRegistryEntry | None, tuple[ComponentRegistryIssue, ...]]:
     component_id = _component_id_from_section(section)
     issues: list[ComponentRegistryIssue] = []
+    section_values = configuration.get(section)
+    if not isinstance(section_values, Mapping):
+        return None, (
+            ComponentRegistryIssue(
+                component_id,
+                "section",
+                "missing component section",
+            ),
+        )
 
-    factory = parser.get(section, "factory", fallback="")
-    phase = parser.get(section, "phase", fallback="")
-    enabled = parser.getboolean(section, "enabled", fallback=False)
-    depends_on = _split_csv(parser.get(section, "depends_on", fallback=""))
+    factory = str(section_values.get("factory", "")).strip()
+    phase = str(section_values.get("phase", "")).strip()
+    enabled = _boolean(section_values.get("enabled", False))
+    if enabled is None:
+        issues.append(
+            ComponentRegistryIssue(
+                component_id,
+                "enabled",
+                "must be a boolean value",
+            )
+        )
+        enabled = False
+
+    depends_on = _split_csv(section_values.get("depends_on", ""))
     if not depends_on:
         depends_on = DEFAULT_DEPENDENCIES.get(component_id, ())
 
     if not factory:
-        issues.append(ComponentRegistryIssue(component_id, "factory", "missing factory reference"))
+        issues.append(
+            ComponentRegistryIssue(component_id, "factory", "missing factory reference")
+        )
     elif not FACTORY_REF_RE.match(factory):
-        issues.append(ComponentRegistryIssue(component_id, "factory", "must use module:function syntax"))
+        issues.append(
+            ComponentRegistryIssue(
+                component_id,
+                "factory",
+                "must use module:function syntax",
+            )
+        )
 
     if not phase:
         issues.append(ComponentRegistryIssue(component_id, "phase", "missing phase"))
@@ -141,9 +189,10 @@ def _entry_from_section(parser: Any, section: str) -> tuple[ComponentRegistryEnt
     )
 
 
-def dependency_order(entries: tuple[ComponentRegistryEntry, ...]) -> tuple[tuple[str, ...], tuple[ComponentRegistryIssue, ...]]:
+def dependency_order(
+    entries: tuple[ComponentRegistryEntry, ...],
+) -> tuple[tuple[str, ...], tuple[ComponentRegistryIssue, ...]]:
     """Return dependency order for enabled entries without instantiating them."""
-
     enabled_entries = {entry.component_id: entry for entry in entries if entry.enabled}
     issues: list[ComponentRegistryIssue] = []
 
@@ -164,11 +213,16 @@ def dependency_order(entries: tuple[ComponentRegistryEntry, ...]) -> tuple[tuple
         ready = sorted(
             component_id
             for component_id in remaining
-            if all(dependency in ordered for dependency in enabled_entries[component_id].depends_on)
+            if all(
+                dependency in ordered
+                for dependency in enabled_entries[component_id].depends_on
+            )
         )
         if not ready:
             cycle = ",".join(sorted(remaining))
-            issues.append(ComponentRegistryIssue("*", "depends_on", f"dependency cycle {cycle}"))
+            issues.append(
+                ComponentRegistryIssue("*", "depends_on", f"dependency cycle {cycle}")
+            )
             break
         ordered.extend(ready)
         remaining.difference_update(ready)
@@ -177,20 +231,21 @@ def dependency_order(entries: tuple[ComponentRegistryEntry, ...]) -> tuple[tuple
 
 
 def build_component_registry(config_path: Path) -> ComponentRegistryReport:
-    """Build the declarative component registry from a validated INI file."""
-
+    """Build the declarative component registry from a validated INI example."""
     ini_validation = validate_ini_file(config_path)
-    parser = load_ini(config_path)
+    configuration = load_ini(config_path)
 
     entries: list[ComponentRegistryEntry] = []
     issues: list[ComponentRegistryIssue] = []
 
     if not ini_validation.valid:
         for issue in ini_validation.issues:
-            issues.append(ComponentRegistryIssue(issue.section, issue.key, issue.message))
+            issues.append(
+                ComponentRegistryIssue(issue.section, issue.key, issue.message)
+            )
 
-    for section in _component_sections(parser):
-        entry, section_issues = _entry_from_section(parser, section)
+    for section in _component_sections(configuration):
+        entry, section_issues = _entry_from_section(configuration, section)
         issues.extend(section_issues)
         if entry is not None:
             entries.append(entry)
@@ -209,14 +264,16 @@ def build_component_registry(config_path: Path) -> ComponentRegistryReport:
 
 
 def registry_to_dict(report: ComponentRegistryReport) -> dict[str, Any]:
-    """Convert a registry report to JSON-compatible data."""
-
+    """Convert a component registry report to JSON-compatible data."""
     return asdict(report)
 
 
-def write_component_registry_report(*, config_path: Path, output_path: Path) -> dict[str, Any]:
+def write_component_registry_report(
+    *,
+    config_path: Path,
+    output_path: Path,
+) -> dict[str, Any]:
     """Build and write the component registry report."""
-
     report = build_component_registry(config_path)
     payload = {
         "production_server_component_registry_written": True,
