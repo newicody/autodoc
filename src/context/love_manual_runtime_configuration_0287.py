@@ -369,11 +369,32 @@ def load_manual_installed_runtime_settings(
     configuration: Mapping[str, Any],
     paths: Mapping[str, Any],
     *,
+    language_model: Mapping[str, Any] | None = None,
     config_path: str | Path = "config/config.ini",
 ) -> ManualInstalledRuntimeSettings:
-    """Build runtime settings from the already-loaded central ConfigObj mappings."""
+    """Build runtime settings from the loaded ConfigObj mappings.
 
+    The selected model catalogue entry is authoritative for inference
+    characteristics; config.ini retains runtime/backend identities only.
+    """
     runtime = _section(configuration, "love_installed_runtime")
+    model_settings = language_model or {}
+    model_dimension = (
+        _positive_int({"model": model_settings}, "model", "dimension", fallback=384)
+        if language_model is not None
+        else _positive_int(runtime, "openvino", "dimension", fallback=384)
+    )
+    model_ref = _required(runtime, "embedding", "model_ref")
+    if language_model is not None:
+        configured_model_ref = str(model_settings.get("ref", "")).strip()
+        if configured_model_ref != model_ref:
+            raise ManualRuntimeConfigurationError(
+                "selected language model ref differs from love runtime model_ref"
+            )
+        if str(model_settings.get("backend", "")).strip().casefold() != "openvino":
+            raise ManualRuntimeConfigurationError(
+                "installed multilingual E5 model backend must be openvino"
+            )
     manual_schema = _required(runtime, "manual_runtime", "schema")
     path_settings = _section(paths, "love_installed_runtime")
 
@@ -422,7 +443,7 @@ def load_manual_installed_runtime_settings(
         dense_vector_name=dense_vector_name,
         sparse_vector_name=sparse_vector_name,
         named_vectors_enabled=named_vectors_enabled,
-        dimension=_positive_int(runtime, "qdrant", "dimension", fallback=384),
+        dimension=model_dimension,
         distance=str(qdrant_section.get("distance", "Cosine")).strip(),
         timeout_seconds=_positive_float(
             runtime, "qdrant", "timeout_seconds", fallback=5.0
@@ -431,13 +452,24 @@ def load_manual_installed_runtime_settings(
     openvino = OpenVINORuntimeSettings(
         model_dir=str(path_settings.get("openvino_model_dir", "")).strip(),
         model_xml=str(path_settings.get("openvino_model_xml", "")).strip(),
-        device=str(_section(runtime, "openvino").get("device", "CPU")).strip(),
-        dimension=_positive_int(runtime, "openvino", "dimension", fallback=384),
+        device=str(
+            model_settings.get(
+                "device",
+                _section(runtime, "openvino").get("device", "CPU"),
+            )
+        ).strip(),
+        dimension=model_dimension,
         query_prefix=str(
-            _section(runtime, "openvino").get("query_prefix", "query:")
+            model_settings.get(
+                "query_prefix",
+                _section(runtime, "openvino").get("query_prefix", "query:"),
+            )
         ).strip(),
         passage_prefix=str(
-            _section(runtime, "openvino").get("passage_prefix", "passage:")
+            model_settings.get(
+                "passage_prefix",
+                _section(runtime, "openvino").get("passage_prefix", "passage:"),
+            )
         ).strip(),
     )
 
