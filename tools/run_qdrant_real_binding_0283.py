@@ -270,8 +270,8 @@ def run_cli(
         return _report(
             args,
             issues=[
-                "configured Qdrant target uses named vectors; this 0283 "
-                "binding supports unnamed vectors only"
+                ("configured Qdrant target uses named vectors; this 0283 "
+                "binding supports unnamed vectors only")
             ],
         )
 
