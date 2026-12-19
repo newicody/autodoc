@@ -4675,3 +4675,18 @@ par le contrat de `ManualInstalledRuntimeSettings` et une valeur inconnue est
 rejetée. Cette compatibilité permet de conserver la configuration installée
 existante sans imposer une réécriture locale ni modifier ses paramètres
 PostgreSQL/Qdrant.
+
+### Normalisation des paramètres E5 hérités et génération ProjectV2 — 19 décembre 2026
+
+Le chargeur central normalise désormais les anciennes installations qui
+conservent `embedding.dimension` dans `love_installed_runtime.ini` : cette
+clé est retirée du mapping runtime exposé, tandis que la dimension effective
+continue de provenir exclusivement de l'entrée sélectionnée dans
+`language_models.ini`. La configuration locale historique peut donc être
+conservée sans réintroduire une seconde source de vérité E5.
+
+Le générateur du rapport GitHub Actions recopie explicitement
+`pipeline.copilot_opinion_policy` depuis la configuration ProjectV2
+query-only dans la configuration générée. La valeur `advisory_only` reste
+validée par le contrat 0165 ; elle ne peut pas être omise entre le chargement
+central et la validation finale.
