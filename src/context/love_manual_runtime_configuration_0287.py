@@ -409,7 +409,7 @@ def load_manual_installed_runtime_settings(
     """Build runtime settings from the loaded ConfigObj mappings.
 
     The selected model catalogue entry is authoritative for inference
-    characteristics; config.ini retains runtime/backend identities only.
+    characteristics; components.ini retains runtime/backend identities only.
     """
     runtime = _section(configuration, "love_installed_runtime")
     model_settings = language_model or {}
