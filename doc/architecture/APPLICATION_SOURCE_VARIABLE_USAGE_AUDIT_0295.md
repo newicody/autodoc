@@ -446,3 +446,31 @@ consommateurs principaux ne suffit pas à démontrer l'absence de tout accès
 résiduel à l'ancien modèle. Le suivi restant doit continuer sur les outils
 secondaires, les adaptateurs, les règles/tests et les appels indirects ; cette
 passe ciblée ne constitue pas un scan exhaustif de tous les fichiers Python.
+
+## Régression secondaire corrigée — composition Love et scheduler.ini — 19 décembre 2026
+
+La poursuite de l'audit a trouvé trois accès résiduels à
+`application_configuration.config` dans
+`github_research_love_externally_managed_installed_composition_0287.py`.
+Ils empêchaient le composeur secondaire de lire correctement les groupes
+`github_research_love_service` et `observability` après suppression de
+`config/config.ini`. Les lectures ont été migrées vers
+`application_configuration.components`. Le chemin Cell Lens utilise
+maintenant `paths.ini`, sans chemin de repli codé dans ce composeur.
+
+Le runner secondaire exigeait déjà le paramètre `scheduler_settings`, mais
+la fabrique configurée ne l'acceptait pas. La fabrique accepte maintenant
+`SchedulerRuntimeSettings` et transmet les paramètres validés à
+`OpenRcSchedulerServiceSettings`. Les deux doublons
+`github_research_love_service.service.poll_interval_seconds` et
+`max_task_steps` ont été retirés de `components.ini` :
+l'intervalle réutilise celui du Scheduler B et la limite pilote le cycle
+Love borné depuis `scheduler.ini`. Les paramètres propres au service
+(`service_ref`, `actor_ref`, `cause_ref`, `startup_yield_limit`)
+restent dans `components.ini`.
+
+Cette correction ne raccorde pas encore retry, fairness, plafond d'admissions
+ou inventaire de ressources au dispatch générique EventBus. Ces clés restent
+chargées et validées, mais leur effet runtime n'est pas démontré. La
+composition secondaire conserve aussi le blocage explicite
+`factories.execution_components` vide ; aucun provider fictif n'a été ajouté.
