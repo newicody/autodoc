@@ -322,6 +322,13 @@ fichier runtime.
 | factories.execution_components | La valeur est vide ; le composeur durable l'exige et lève une erreur si elle manque. | BLOQUANT |
 | factories.postgresql_adapter_boundary | Construit la frontière adaptateur PostgreSQL existante. | UTILISÉ |
 
+Les fabriques `components`, `durable_ports`,
+`durable_components`, `execution_components` et
+`transactional_step_runner` lisent leurs références depuis
+`ApplicationConfiguration.components`. Leurs erreurs d'absence identifient
+maintenant `components.ini`. Les tests statiques couvrent ce contrat ;
+`execution_components` reste vide et bloque toujours le composeur durable.
+
 La présence des références de fabrique n'assure pas que les providers métier sont disponibles. En particulier, execution_components est vide dans le fichier versionné ; aucun chemin d'exécution complet ne doit être considéré prêt tant que la fabrique attendue n'existe pas, n'est pas configurée et ne fournit pas les ports exigés. Ne pas remplir cette clé avec une référence fictive. Les limites `poll_interval_seconds` et `max_task_steps` ne sont plus dupliquées ici : elles proviennent de `scheduler.ini`.
 
 ### 7.9 github_actions_artifact_copilot_cycle
