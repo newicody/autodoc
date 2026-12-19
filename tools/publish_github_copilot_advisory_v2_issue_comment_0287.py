@@ -47,7 +47,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.config_root
         else load_application_configuration()
     )
-    policy = application_configuration.config["github_actions_artifact_copilot_cycle"].get("safety", {})
+    policy = application_configuration.components[
+        "github_actions_artifact_copilot_cycle"
+    ].get("safety", {})
     preview = _read_mapping(args.preview)
     comments = _fetch_comments(args.gh_command, args.repository, args.issue_number)
     plan = plan_copilot_advisory_v2_issue_publication(
@@ -77,11 +79,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         _emit(report, args.format)
         return 0
     if not _config_bool(policy.get("allow_remote_mutation", False)):
-        report["execution_error"] = "allow_remote_mutation is disabled in config/config.ini"
+        report["execution_error"] = "allow_remote_mutation is disabled in components.ini"
         _emit(report, args.format)
         return 3
     if not _config_bool(policy.get("allow_issue_publication", False)):
-        report["execution_error"] = "allow_issue_publication is disabled in config/config.ini"
+        report["execution_error"] = "allow_issue_publication is disabled in components.ini"
         _emit(report, args.format)
         return 3
     if args.confirm_plan_digest != plan.plan_digest:
