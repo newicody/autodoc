@@ -267,3 +267,21 @@ Aucun délai, montant de ressource ou coût de tâche n'est déduit des noms de
 handlers, de fixtures de tests, des profils de laboratoire ou de la
 configuration GitHub Copilot CLI. Le Scheduler B et l'autorité PostgreSQL
 existants restent seuls responsables des décisions et des effets durables.
+
+
+## Barrière de configuration fail-closed — 19 décembre 2026
+
+`config/scheduler.ini` déclare maintenant explicitement
+`[handler_admission] enabled = false`. Le chargeur ConfigObj exige cette
+section et cette valeur booléenne explicite. Il expose l'état dans
+`SchedulerRuntimeSettings.handler_admission_enabled` et refuse le démarrage
+de configuration si la valeur est `true`, tant que le contrat complet n'est
+pas résolu : dix politiques timeout/retry, neuf profils de ressources avec
+exigences concrètes, charges de budget par catégorie et lecteur READY
+cellulaire PostgreSQL composé.
+
+Cette barrière ne simule pas une admission et ne modifie pas le cycle durable.
+Elle rend l'état incomplet explicite et empêche qu'une simple modification INI
+active prématurément un chemin non raccordé. La prochaine tranche devra
+remplacer ce refus fixe par la résolution exhaustive et testée des contrats,
+puis raccorder le planner au cycle B.
