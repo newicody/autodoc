@@ -27,9 +27,12 @@ def test_tool_reuses_existing_issue_and_projectv2_adapters() -> None:
 def test_remote_execution_requires_all_gates_and_combined_digest() -> None:
     source = TOOL.read_text(encoding="utf-8")
     for marker in (
-        "AUTODOC_REMOTE_MUTATION_ALLOWED",
-        "AUTODOC_ISSUE_PUBLICATION_ALLOWED",
-        "AUTODOC_PROJECT_PROJECTION_ALLOWED",
+        "--allow-remote-mutation",
+        "--allow-issue-publication",
+        "--allow-project-projection",
+        "allow_remote_mutation",
+        "allow_issue_publication",
+        "allow_project_projection",
         "confirm-plan-digest mismatch",
         "issue_action",
         "project_action",
