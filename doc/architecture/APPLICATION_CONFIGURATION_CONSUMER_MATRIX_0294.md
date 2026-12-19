@@ -632,3 +632,15 @@ Le bloc d'import supérieur du publisher est situé après l'ajout dynamique de
 `src/` à `sys.path` pour rendre les modules `context` importables depuis le script.
 Ruff `I001` est supprimé uniquement sur ce bloc, par annotation locale ; aucun
 contrôle global d'import n'est désactivé. La relance locale doit confirmer ce choix.
+
+## Régression résiduelle Copilot découverte lors du suivi des consommateurs — 19 décembre 2026
+
+Le publisher `tools/publish_readable_copilot_advisory_v2_0287.py` conservait
+un accès isolé à `application_configuration.config`, malgré la migration des
+runners voisins. Cet accès a été remplacé par
+`application_configuration.components` pour les groupes
+`github_project_v2_query_only` et
+`github_actions_artifact_copilot_cycle`. Le message de verrouillage fait
+maintenant référence à `components.ini`. Une règle statique vérifie l'usage de
+`.components` et interdit `.config`. La tranche de tests et Ruff doit encore
+être exécutée localement.
