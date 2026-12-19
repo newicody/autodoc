@@ -67,10 +67,10 @@ class SchedulerRuntimeSettings:
     fairness_policy: SchedulerFairnessPolicy
     resource_mode: str
     require_resource_inventory: bool
+    handler_admission_enabled: bool
     handler_admission_policies: Mapping[
         str, SchedulerResolvedHandlerAdmissionPolicy
-    ] | None
-    handler_admission_enabled: bool
+    ] | None = None
 
 
 def load_scheduler_runtime_settings(
