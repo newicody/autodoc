@@ -117,3 +117,32 @@ def test_0262_tool_uses_configured_qdrant_collection_alias(tmp_path: Path) -> No
     assert payload["batch"]["target"]["collection_name"] == (
         "autodoc_test_hybrid_alias"
     )
+
+
+
+def test_0262_live_runner_rejects_the_configured_named_vector_collection(
+    tmp_path: Path,
+) -> None:
+    report = tmp_path / "embedding.json"
+    report.write_text(json.dumps(EMBEDDING_REPORT), encoding="utf-8")
+
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "tools/run_scheduler_managed_embedding_qdrant_projection_0262.py",
+            "--embedding-report",
+            str(report),
+            "--live-qdrant",
+            "--execute",
+            "--qdrant-prefer-grpc",
+            "--strict-data-grpc",
+        ],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    payload = json.loads(completed.stdout)
+    assert payload["valid"] is False
+    assert "configured Qdrant target uses named vectors" in payload["issues"][0]
+    assert payload["qdrant_projection_live"] is False
