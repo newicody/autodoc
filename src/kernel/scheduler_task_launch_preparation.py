@@ -29,6 +29,7 @@ from .scheduler_task_admission import (
     SchedulerBudgetCharge,
     SchedulerCommandExecutionBudget,
     SchedulerResourceReservation,
+    SchedulerRetryPolicy,
     SchedulerTaskAdmissionCandidate,
     SchedulerTaskAdmissionDecision,
     SchedulerTaskAdmissionPlan,
@@ -281,6 +282,7 @@ class SchedulerHandlerLaunchTicket(Generic[CommandT]):
     transition: SchedulerTaskTransition
     reservation: SchedulerResourceReservation
     budget_mutation: SchedulerCommandBudgetMutation
+    retry_policy: SchedulerRetryPolicy
     launch_commit: SchedulerTaskLaunchCommit
     ticket_digest: str
 
@@ -324,6 +326,15 @@ class SchedulerHandlerLaunchTicket(Generic[CommandT]):
             raise SchedulerTaskLaunchPreparationError(
                 "le ticket exige un commit transactionnel durable"
             )
+        if not isinstance(self.retry_policy, SchedulerRetryPolicy):
+            raise TypeError("retry_policy doit être SchedulerRetryPolicy")
+        if (
+            self.retry_policy.policy_ref
+            != self.handler_binding.descriptor.execution_policy.retry_policy_ref
+        ):
+            raise SchedulerTaskLaunchPreparationError(
+                "la politique retry du ticket diverge du handler"
+            )
         _require_sha256("ticket_digest", self.ticket_digest)
         expected = _ticket_digest(
             scheduler_ref=self.scheduler_ref,
@@ -332,6 +343,7 @@ class SchedulerHandlerLaunchTicket(Generic[CommandT]):
             attempt_ref=self.attempt.attempt_ref,
             reservation_digest=self.reservation.reservation_digest,
             budget_mutation_digest=self.budget_mutation.mutation_digest,
+            retry_policy=self.retry_policy,
             commit_digest=self.launch_commit.commit_digest,
             handler_ref=self.handler_binding.handler_ref,
         )
@@ -352,6 +364,7 @@ class SchedulerHandlerLaunchTicket(Generic[CommandT]):
         attempt_start: SchedulerTaskAttemptStart,
         reservation: SchedulerResourceReservation,
         budget_mutation: SchedulerCommandBudgetMutation,
+        retry_policy: SchedulerRetryPolicy,
         launch_commit: SchedulerTaskLaunchCommit,
     ) -> SchedulerHandlerLaunchTicket[CommandT]:
         digest = _ticket_digest(
@@ -361,6 +374,7 @@ class SchedulerHandlerLaunchTicket(Generic[CommandT]):
             attempt_ref=attempt_start.attempt.attempt_ref,
             reservation_digest=reservation.reservation_digest,
             budget_mutation_digest=budget_mutation.mutation_digest,
+            retry_policy=retry_policy,
             commit_digest=launch_commit.commit_digest,
             handler_ref=handler_binding.handler_ref,
         )
@@ -376,6 +390,7 @@ class SchedulerHandlerLaunchTicket(Generic[CommandT]):
             transition=attempt_start.transition,
             reservation=reservation,
             budget_mutation=budget_mutation,
+            retry_policy=retry_policy,
             launch_commit=launch_commit,
             ticket_digest=digest,
         )
@@ -582,6 +597,7 @@ class SchedulerTaskLaunchPreparationService:
             attempt_start=attempt_start,
             reservation=reservation,
             budget_mutation=budget_mutation,
+            retry_policy=candidate.retry_policy,
             launch_commit=commit,
         )
 
@@ -733,6 +749,7 @@ def _ticket_digest(
     attempt_ref: str,
     reservation_digest: str,
     budget_mutation_digest: str,
+    retry_policy: SchedulerRetryPolicy,
     commit_digest: str,
     handler_ref: str,
 ) -> str:
@@ -744,6 +761,10 @@ def _ticket_digest(
             ("attempt_ref", attempt_ref),
             ("reservation_digest", reservation_digest),
             ("budget_mutation_digest", budget_mutation_digest),
+            ("retry_policy_ref", retry_policy.policy_ref),
+            ("retry_base_delay_seconds", retry_policy.base_delay_seconds),
+            ("retry_multiplier", retry_policy.multiplier),
+            ("retry_max_delay_seconds", retry_policy.max_delay_seconds),
             ("commit_digest", commit_digest),
             ("handler_ref", handler_ref),
         )
