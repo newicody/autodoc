@@ -7,7 +7,6 @@ from typing import cast
 import pytest
 
 from context.github_research_love_postgresql_ready_task_admission_reader_0287 import (
-from context.github_research_love_postgresql_ready_task_admission_reader_0287 import (
     GitHubResearchLovePostgreSqlReadyTaskAdmissionReader,
     SchedulerPostgreSqlReadyTaskAdmissionReaderError,
 )
