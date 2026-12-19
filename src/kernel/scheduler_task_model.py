@@ -657,6 +657,10 @@ class SchedulerTask:
             raise SchedulerTaskModelError("seule une tâche planned/paused/retry-wait devient ready")
         if not self.dependencies_satisfied(dependency_states):
             raise SchedulerTaskModelError("les dépendances ne sont pas satisfaites")
+        if self.retry_backoff_active(now=occurred_at):
+            raise SchedulerTaskModelError(
+                "le backoff retry n'est pas encore expiré"
+            )
         return self._transition(
             to_state=SchedulerTaskState.READY,
             occurred_at=occurred_at,
