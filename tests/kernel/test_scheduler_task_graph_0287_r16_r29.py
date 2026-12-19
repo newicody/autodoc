@@ -197,6 +197,39 @@ def test_promotion_returns_new_graph_and_typed_mutations() -> None:
     assert second.graph is promotion.graph
 
 
+def test_retry_wait_promotion_respects_durable_deadline() -> None:
+    waiting = task("retry")._rebuild(
+        state=SchedulerTaskState.RETRY_WAIT,
+        state_version=2,
+        updated_at="2026-07-19T12:01:00Z",
+        attempt_count=1,
+        retry_not_before="2026-07-19T12:05:00Z",
+    )
+    current = graph(waiting)
+
+    before_deadline = current.promote_ready(
+        occurred_at="2026-07-19T12:04:59Z",
+        actor_ref="scheduler:canonical",
+        cause_ref="scheduler-cause:retry-check",
+    )
+    assert before_deadline.changed is False
+    assert before_deadline.plan.ready_task_refs == ()
+    assert before_deadline.plan.evaluations[0].retry_backoff_active is True
+    assert before_deadline.graph is current
+
+    at_deadline = current.promote_ready(
+        occurred_at="2026-07-19T12:05:00Z",
+        actor_ref="scheduler:canonical",
+        cause_ref="scheduler-cause:retry-window-expired",
+    )
+    promoted = at_deadline.graph.task(waiting.task_ref)
+    assert at_deadline.changed is True
+    assert at_deadline.plan.ready_task_refs == (waiting.task_ref,)
+    assert at_deadline.plan.evaluations[0].retry_backoff_active is False
+    assert promoted.state is SchedulerTaskState.READY
+    assert promoted.retry_not_before == ""
+
+
 def test_cycle_through_dependencies_is_rejected() -> None:
     a = task(
         "a",
