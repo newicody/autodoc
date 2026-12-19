@@ -78,6 +78,22 @@ def _apply_qdrant_runtime_defaults(args: argparse.Namespace, settings: Any) -> N
             setattr(args, name, value)
 
 
+def _validate_live_collection_compatibility(args: argparse.Namespace, settings: Any) -> None:
+    """Keep the legacy single-vector executor away from the configured hybrid collection."""
+    if not args.live_qdrant or not settings.named_vectors_enabled:
+        return
+    configured_collections = {
+        settings.collection,
+        settings.physical_collection,
+        settings.collection_alias,
+    }
+    if args.collection in configured_collections:
+        raise ValueError(
+            "the configured Qdrant target uses named vectors; this legacy "
+            "single-vector projection requires a separate --collection"
+        )
+
+
 def _mode(args: argparse.Namespace) -> str:
     if args.live_qdrant:
         return "live"
@@ -139,10 +155,9 @@ def main() -> int:
         if args.config_root
         else load_application_configuration()
     )
-    _apply_qdrant_runtime_defaults(
-        args,
-        application_configuration.manual_runtime_settings.qdrant,
-    )
+    qdrant_settings = application_configuration.manual_runtime_settings.qdrant
+    _apply_qdrant_runtime_defaults(args, qdrant_settings)
+    _validate_live_collection_compatibility(args, qdrant_settings)
     report = load_json(Path(args.embedding_report))
     request = SchedulerManagedEmbeddingQdrantProjectionRequest(
         policy_decision_id=args.policy_decision_id,
