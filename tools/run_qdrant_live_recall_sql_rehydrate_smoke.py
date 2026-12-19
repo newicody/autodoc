@@ -544,6 +544,12 @@ def _normalize_query_text(text: str) -> str:
     return f"query: {text}"
 
 
+def _prepend_src(root: Path) -> None:
+    src = str((root / "src").resolve())
+    if src not in sys.path:
+        sys.path.insert(0, src)
+
+
 def _qdrant_url(qdrant_url: str, path: str) -> str:
     return qdrant_url.rstrip("/") + path
 
