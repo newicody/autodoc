@@ -13,6 +13,7 @@ import json
 import os
 import sys
 import urllib.request
+from urllib.parse import SplitResult, urlsplit
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -40,6 +41,46 @@ from context.github_attachment_reference_fetch import (
 
 class AttachmentTooLargeError(ValueError):
     """An attachment exceeds the configured per-file byte limit."""
+
+
+class AttachmentURLPolicyError(ValueError):
+    """An attachment URL violates the GitHub download transport policy."""
+
+
+_ALLOWED_ATTACHMENT_HOSTS = frozenset(
+    {
+        "github.com",
+        "objects.githubusercontent.com",
+        "user-images.githubusercontent.com",
+        "secured-user-images.githubusercontent.com",
+        "private-user-images.githubusercontent.com",
+        "github-production-user-asset-6210df.s3.amazonaws.com",
+    }
+)
+
+
+class _GitHubAttachmentRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Follow GitHub attachment redirects without forwarding credentials cross-origin."""
+
+    def redirect_request(
+        self,
+        request: urllib.request.Request,
+        fp: Any,
+        code: int,
+        message: str,
+        headers: Any,
+        new_url: str,
+    ) -> urllib.request.Request | None:
+        _parse_attachment_url(new_url)
+        redirected = super().redirect_request(
+            request, fp, code, message, headers, new_url
+        )
+        if redirected is None:
+            return None
+        if _url_origin(request.full_url) != _url_origin(new_url):
+            for header_name in ("Authorization", "Proxy-Authorization", "Cookie"):
+                redirected.remove_header(header_name)
+        return redirected
 
 
 @dataclass(frozen=True)
@@ -289,11 +330,13 @@ def _resolve_reference_bytes(
     if not allow_network:
         raise RuntimeError("network fetch disabled; use --attachment-fixture-root or --allow-network")
 
+    _parse_attachment_url(reference.url)
     request = urllib.request.Request(
         reference.url,
-        headers=_headers(token_env=token_env),
+        headers=_headers(token_env=token_env, url=reference.url),
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
+    opener = urllib.request.build_opener(_GitHubAttachmentRedirectHandler())
+    with opener.open(request, timeout=30) as response:
         return _read_limited_stream(
             response,
             max_bytes=max_bytes,
@@ -327,12 +370,54 @@ def _read_limited_stream(handle: Any, *, max_bytes: int, source: str) -> bytes:
     return b"".join(chunks)
 
 
-def _headers(*, token_env: str) -> dict[str, str]:
+def _headers(*, token_env: str, url: str) -> dict[str, str]:
     headers = {"User-Agent": "autodoc-attachment-fetch/0171"}
-    token = os.environ.get(token_env, "")
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
+    parsed_url = _parse_attachment_url(url)
+    if parsed_url.hostname == "github.com" and _is_github_attachment_path(
+        parsed_url.path
+    ):
+        token = os.environ.get(token_env, "")
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
     return headers
+
+
+def _parse_attachment_url(url: str) -> SplitResult:
+    try:
+        parsed = urlsplit(url)
+        hostname = (parsed.hostname or "").casefold().rstrip(".")
+        port = parsed.port
+    except ValueError as exc:
+        raise AttachmentURLPolicyError("invalid attachment URL") from exc
+    if (
+        parsed.scheme.casefold() != "https"
+        or not hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or port not in (None, 443)
+        or hostname not in _ALLOWED_ATTACHMENT_HOSTS
+    ):
+        raise AttachmentURLPolicyError(
+            "attachment URL must use HTTPS on an approved GitHub attachment host"
+        )
+    return parsed
+
+
+def _is_github_attachment_path(path: str) -> bool:
+    parts = tuple(part for part in path.split("/") if part)
+    return (
+        len(parts) >= 3
+        and parts[0] == "user-attachments"
+        and parts[1] in {"assets", "files"}
+    ) or (
+        len(parts) >= 4
+        and parts[2] in {"assets", "files"}
+    )
+
+
+def _url_origin(url: str) -> tuple[str, str, int]:
+    parsed = _parse_attachment_url(url)
+    return parsed.scheme.casefold(), (parsed.hostname or "").casefold(), parsed.port or 443
 
 
 def _repository_from_manifest(manifest: Mapping[str, Any], artifact_bundle: Mapping[str, Any]) -> str:
