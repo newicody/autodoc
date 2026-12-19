@@ -148,7 +148,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _load_config(application_configuration: object) -> dict[str, Any]:
-    configuration = getattr(application_configuration, "config", {})
+    configuration = getattr(application_configuration, "components", {})
     paths = getattr(application_configuration, "paths", {})
     root = configuration["github_projects_workflow_dispatch"]
     section = root["workflow_dispatch"]
