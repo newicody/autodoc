@@ -11,10 +11,10 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 from context.prod_server_initial_config_requirements_0240 import (
     production_server_initial_configuration,
 )
+from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 
 INI_VALIDATION_VERSION = "0241.r2"
 
