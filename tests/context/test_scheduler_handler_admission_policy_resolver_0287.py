@@ -13,7 +13,10 @@ from context.scheduler_handler_admission_policy_resolver_0287 import (
 )
 
 
-def _settings() -> tuple[dict[str, dict[str, object]], dict[str, dict[str, dict[str, object]]]]:
+def _settings() -> tuple[
+    dict[str, dict[str, object]],
+    dict[str, dict[str, dict[str, object]]],
+]:
     manifest = load_scheduler_handler_admission_manifest()
     handlers: dict[str, dict[str, object]] = {}
     profiles: dict[str, dict[str, dict[str, object]]] = {}
@@ -82,7 +85,10 @@ def test_resolver_rejects_missing_or_unexpected_handlers_and_profiles() -> None:
     handlers, profiles = _settings()
     missing_handler = deepcopy(handlers)
     missing_handler.pop(next(iter(missing_handler)))
-    with pytest.raises(SchedulerHandlerAdmissionPolicyResolutionError, match="handlers"):
+    with pytest.raises(
+        SchedulerHandlerAdmissionPolicyResolutionError,
+        match="handlers",
+    ):
         _resolve(missing_handler, profiles)
 
     unexpected_profile = deepcopy(profiles)
@@ -119,12 +125,18 @@ def test_resolver_rejects_omitted_and_unknown_policy_fields() -> None:
     handlers, profiles = _settings()
     handler_ref = "handler:github-research-love-prepare-first-visit-v1"
     handlers[handler_ref].pop("timeout_seconds")
-    with pytest.raises(SchedulerHandlerAdmissionPolicyResolutionError, match="timeout_seconds"):
+    with pytest.raises(
+        SchedulerHandlerAdmissionPolicyResolutionError,
+        match="timeout_seconds",
+    ):
         _resolve(handlers, profiles)
 
     handlers, profiles = _settings()
     handlers[handler_ref]["implicit_timeout"] = 60
-    with pytest.raises(SchedulerHandlerAdmissionPolicyResolutionError, match="inconnus"):
+    with pytest.raises(
+        SchedulerHandlerAdmissionPolicyResolutionError,
+        match="inconnus",
+    ):
         _resolve(handlers, profiles)
 
 
@@ -182,5 +194,8 @@ def test_resolver_accepts_explicitly_empty_profile_and_configobj_scalars() -> No
     resolved = _resolve(handlers, profiles)
 
     assert resolved[handler_ref].timeout_seconds == 45
-    assert resolved[handler_ref].retry_policy.delay_seconds(failed_attempt_number=3) == 0
+    assert (
+        resolved[handler_ref].retry_policy.delay_seconds(failed_attempt_number=3)
+        == 0
+    )
     assert resolved[handler_ref].resource_profile.requirements == ()
