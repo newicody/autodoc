@@ -72,6 +72,7 @@ class ConfiguredLaboratoryComponent(Component):
         *,
         configuration: Mapping[str, object] | None = None,
         config_digest: str = "",
+        config_path: str | Path = DEFAULT_COMPONENTS_CONFIG,
     ) -> None:
         if not isinstance(laboratory_id, str) or not laboratory_id.strip():
             raise ValueError("laboratory_id must be non-empty")
@@ -80,7 +81,7 @@ class ConfiguredLaboratoryComponent(Component):
             raise ValueError("laboratory_id may contain only letters, digits and hyphens")
         self.laboratory_id = normalized
         self.name = f"component:laboratory-{normalized}"
-        self.config_path = DEFAULT_COMPONENTS_CONFIG
+        self.config_path = Path(config_path)
         self._configuration = configuration
         self._config_digest = config_digest
         self._laboratory_ref = f"laboratory:{normalized}"
@@ -272,6 +273,7 @@ def build_configured_laboratory_components(
     configuration: Mapping[str, object],
     *,
     config_digest: str,
+    config_path: str | Path = DEFAULT_COMPONENTS_CONFIG,
 ) -> tuple[ConfiguredLaboratoryComponent, ...]:
     """Build laboratory components from the configuration loaded by main()."""
     laboratories = configuration.get("laboratories")
@@ -284,6 +286,7 @@ def build_configured_laboratory_components(
             laboratory_id,
             configuration=laboratories[laboratory_id],
             config_digest=config_digest,
+            config_path=config_path,
         )
         for laboratory_id in EXPECTED_LABORATORY_IDS
     )
