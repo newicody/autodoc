@@ -36,7 +36,7 @@ def _required(
     value = str(_section(payload, section).get(option, "")).strip()
     if not value:
         raise ManualRuntimeConfigurationError(
-            f"missing [{section}] {option} in config/config.ini"
+            f"missing [{section}] {option} in config/components.ini"
         )
     return value
 
@@ -404,7 +404,7 @@ def load_manual_installed_runtime_settings(
     paths: Mapping[str, Any],
     *,
     language_model: Mapping[str, Any] | None = None,
-    config_path: str | Path = "config/config.ini",
+    config_path: str | Path = "config/components.ini",
 ) -> ManualInstalledRuntimeSettings:
     """Build runtime settings from the loaded ConfigObj mappings.
 
