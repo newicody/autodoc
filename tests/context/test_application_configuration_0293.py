@@ -241,7 +241,10 @@ def test_legacy_openvino_runtime_section_is_ignored_when_catalogue_is_selected(
     selected_model = configuration.language_models["multilingual-e5-small"]
 
     assert "openvino" not in configuration.love_installed_runtime
-    assert configuration.manual_runtime_settings.openvino.device == selected_model["device"]
+    assert (
+        configuration.manual_runtime_settings.openvino.device
+        == selected_model["device"]
+    )
     assert configuration.manual_runtime_settings.openvino.dimension == int(
         selected_model["dimension"]
     )
