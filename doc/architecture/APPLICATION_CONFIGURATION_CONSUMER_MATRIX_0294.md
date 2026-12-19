@@ -76,7 +76,7 @@ Objet : `SchedulerRuntimeSettings`, comprenant deux objets de politique typés.
 | scheduler.max_task_steps | Nombre maximal d'étapes métier par tick Love. | `scheduler_settings` → `_service_settings()` → `OpenRcSchedulerServiceSettings.max_task_steps` → `SchedulerCanonicalCycleBound` → boucle `SchedulerCanonicalBoundedCycle.run()`. La fabrique `factories.execution_components` reste vide : ce parcours ne peut pas démarrer en production. Ce paramètre ne borne pas le dispatch EventBus générique. | TRANSMISSION ET BORNE IMPLÉMENTÉES / EXÉCUTION LOVE BLOQUÉE |
 | scheduler.max_admissions_per_cycle | Nombre maximal de tâches candidates admises par cycle. | `SchedulerTaskAdmissionPlanner.plan(max_admissions=...)` applique ce plafond lorsqu'il est appelé ; aucune transmission depuis `SchedulerRuntimeSettings` ni invocation de ce planificateur dans le cycle durable Love ou dans le dispatch générique B n'est présente. | VALIDÉ / NON TRANSMIS / NON APPLIQUÉ |
 | retry.policy_ref | Identité de politique retry. | Construite dans `SchedulerRetryPolicy`, mais aucun consommateur runtime actif ne reçoit cette politique depuis `ApplicationConfiguration.scheduler`. | VALIDÉ / NON TRANSMIS / NON APPLIQUÉ |
-| retry.base_delay_seconds | Délai initial du backoff. | Méthode pure `SchedulerRetryPolicy.delay_seconds()` ; le planificateur candidat ne calcule pas lui-même `retry_not_before` et le cycle durable actif n'appelle pas cette méthode. | VALIDÉ / API PURE SEULEMENT |
+| retry.base_delay_seconds | Délai initial du backoff. | Méthode pure `SchedulerRetryPolicy.delay_seconds()` ; le planificateur candidat ne calcule pas lui-même `retry_not_before` et le cycle durable actif n'appelle pas cette méthode. Le graphe promeut aujourd'hui `RETRY_WAIT` dès que les dépendances sont satisfaites, sans échéance persistée. | VALIDÉ / BACKOFF NON APPLIQUÉ — RISQUE DE REPRISE IMMÉDIATE |
 | retry.multiplier | Facteur d'augmentation. | Paramètre de `SchedulerRetryPolicy`, sans appel depuis le cycle durable actif. | VALIDÉ / NON APPLIQUÉ |
 | retry.max_delay_seconds | Plafond du backoff. | Paramètre de `SchedulerRetryPolicy`, sans appel depuis le cycle durable actif. | VALIDÉ / NON APPLIQUÉ |
 | fairness.policy_ref | Identité de politique d'équité. | L'objet est consommé par `SchedulerTaskAdmissionCandidate.effective_priority()` dans le planificateur pur ; aucune injection depuis la configuration centrale dans le cycle actif. | VALIDÉ / PLANIFICATEUR PUR SEULEMENT |
@@ -110,6 +110,11 @@ budgets de commande/tâche, politiques, échéances et inventaire fournis par so
 appelant ; il ne persiste ni réservations ni transitions. Le cycle durable
 Love utilise actuellement `SchedulerDurableContinuationPlanner` et
 `SchedulerCanonicalBoundedCycle`, sans appeler ce planificateur de candidats.
+En outre, `SchedulerTaskGraph` inclut `RETRY_WAIT` dans ses états promouvables :
+aucune date `retry_not_before` n'est portée par `SchedulerTask` ou contrôlée par
+`promote_ready()`. Avant d'activer `execution_components`, il faut persister
+l'échéance calculée pour chaque échec réessayable et ne promouvoir la tâche
+qu'après cette échéance, sous l'autorité SQL.
 Le dispatch EventBus du cœur B traite les événements de la queue et ne constitue
 pas le pipeline d'admission des tâches métier.
 
