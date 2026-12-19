@@ -158,6 +158,27 @@ def validate_github_artifact_server_fetch_config(config: GitHubArtifactServerFet
         issues.append(_issue("token_env_secret_value", "token_env must name an environment variable, not contain a token value"))
     if raw_payload is not None and _contains_forbidden_secret_key(raw_payload):
         issues.append(_issue("secret_literal_forbidden", "config must not contain token, secret, authorization or credential keys"))
+    if raw_payload is not None:
+        safety = _section(raw_payload, "safety")
+        expected_safety = {
+            "read_only_fetch": True,
+            "allow_workflow_dispatch": False,
+            "allow_remote_mutation": False,
+            "allow_sql_write": False,
+            "allow_qdrant_write": False,
+        }
+        for name, expected in expected_safety.items():
+            if name not in safety:
+                issues.append(_issue(
+                    f"safety_policy:{name}:missing",
+                    f"safety.{name} must be explicitly configured",
+                ))
+            elif _bool_value(safety[name]) is not expected:
+                required = "true" if expected else "false"
+                issues.append(_issue(
+                    f"safety_policy:{name}:must_be_{required}",
+                    f"safety.{name} must remain {required} for read-only fetch",
+                ))
     if config.external_repository not in config.allowed_repositories:
         issues.append(_issue("repository_allowlist", "external repository must appear in safety.allowed_repositories"))
     if not str(config.dataset.root):
