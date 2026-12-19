@@ -604,3 +604,36 @@ trois runners d'orientation Copilot et a été ajouté à la matrice. Les
 chemins `cell_lens_demo_root` et `cell_lens_demo_journal` sont utilisés
 par les outils locaux de démonstration, même s'ils ne sont pas utilisés
 par le runner OpenRC canonique.
+
+## Nettoyage des clés `components.ini` et application des barrières read-only — 19 décembre 2026
+
+La comparaison des mappings déclarés aux modèles de configuration a révélé
+des clés résiduelles et des barrières de sécurité qui étaient sérialisées comme
+constantes sans validation de la valeur INI. Les corrections suivantes ont
+été appliquées :
+
+- `[github_artifact_server_fetch] project.owner`, `project.number` et
+  `artifact_source.trigger_source` ont été retirés : le loader ne consomme
+  que `project.url` et les identifiants de dépôt/workflow/nom d'artefact.
+- `project.kind` a été retiré de `github_project_push_frame` et
+  `github_project_v2_query_only` : aucun des modèles correspondants ne le
+  représentait.
+- Le loader du fetch exige maintenant `read_only_fetch=true` et les quatre
+  autorisations `allow_workflow_dispatch`, `allow_remote_mutation`,
+  `allow_sql_write`, `allow_qdrant_write` à `false`. Toute valeur manquante
+  ou divergente bloque la configuration. Le JSON expose aussi explicitement
+  `allow_workflow_dispatch=false`.
+- Le loader Project Push Frame exige `read_only_scan=true` et les quatre
+  autorisations de mutation/écriture à `false`. Il conserve et sérialise
+  maintenant `pipeline.copilot_opinion_policy`, qui doit valoir exactement
+  `advisory_only` ; une autre valeur est rejetée.
+- Le loader Query-only réutilise le loader Project Push Frame : les gardes
+  communes et la politique consultative sont donc également validées sur ce
+  parcours, tandis que ses propres clés `query_only`, `graphql_mutation_allowed`,
+  `allow_remote_mutation`, `allow_sql_write` et `allow_qdrant_write` restent
+  transmises à son contrat dédié.
+
+Les tests unitaires couvrent les divergences de chacune des cinq barrières
+read-only dans chaque loader, ainsi que le rejet d'une politique Copilot
+non consultative et la sérialisation des valeurs effectives. La règle
+statique Project Push Frame protège la présence des validations.
