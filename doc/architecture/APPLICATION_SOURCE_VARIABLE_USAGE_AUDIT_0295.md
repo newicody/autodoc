@@ -664,3 +664,36 @@ injectait encore un `SimpleNamespace.config` alors que le runner lit
 `components`. Les accès de production du runner étaient déjà migrés ;
 ce défaut concernait le contrat du test et pouvait masquer une régression
 sur la surface de configuration.
+
+## Application réelle des limites du fetch d'artefacts et des références — 19 décembre 2026
+
+La comparaison des objets `GitHubArtifactServerFetchConfig` avec leurs
+consommateurs a montré que `max_attachment_bytes` était chargé mais non
+appliqué, et que `skip_already_processed` n'influençait pas le runner 0168.
+Le filtrage de `allowed_attachment_kinds` était jusque-là limité à la mise
+en file par le sync 0167, alors que le fetch de références 0171 téléchargeait
+et mettait en file tous les types.
+
+Corrections :
+
+- Le loader valide une limite strictement positive, une liste de types
+  connue et une valeur booléenne valide pour `skip_already_processed`.
+- Le fetcher 0168 vérifie les tailles `ZipInfo.file_size` des membres
+  `attachments/` avant extraction ; un dépassement bloque l'extraction.
+- Le sync 0167 pré-vérifie tous les fichiers d'attachement avant toute copie
+  et refuse le lot si l'un dépasse le plafond. `allowed_kinds` continue de
+  filtrer uniquement la file de conversion ; les octets bruts restent
+  conservés pour les autres types conformément au contrat de synchronisation.
+- Le fetch 0171 utilise maintenant le même loader ConfigObj, vérifie les
+  barrières read-only communes, filtre les types avant le téléchargement,
+  et borne les lectures de fichiers fixtures, file:// et HTTP au plafond.
+  Les pièces trop volumineuses ou de type non autorisé ne sont pas écrites
+  et ne sont pas ajoutées à la file de conversion.
+- Le runner 0168 lit `skip_already_processed` : `true` saute un artefact
+  déjà synchronisé, `false` autorise une nouvelle synchronisation ;
+  `--force` conserve sa priorité explicite. La clé d'état reste unique.
+
+Les tests 0167, 0168 et 0171 couvrent les limites avant écriture, le filtrage
+des types et les deux valeurs de la politique de saut. Les fixtures de tests
+0167/0168 ont aussi cessé de copier `config/config.ini`, cinquième fichier
+runtime supprimé ; elles ne copient plus que les quatre ConfigObj officiels.
