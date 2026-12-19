@@ -56,6 +56,29 @@ async def test_nine_laboratory_configs_load_and_report_software_probes() -> None
         assert context["execution_backend"] == "not_configured"
 
 
+
+@pytest.mark.asyncio
+async def test_laboratory_context_reports_injected_components_config_path(
+    tmp_path,
+) -> None:
+    config = ConfigObj(
+        str(DEFAULT_COMPONENTS_CONFIG),
+        encoding="utf-8",
+        interpolation=False,
+        list_values=True,
+    )
+    config_path = tmp_path / "components.ini"
+    component = build_configured_laboratory_components(
+        config,
+        config_digest="a" * 64,
+        config_path=config_path,
+    )[0]
+
+    context = await component.context()
+
+    assert context["config_path"] == str(config_path)
+
+
 @pytest.mark.asyncio
 async def test_laboratory_answers_context_and_software_requests() -> None:
     configuration, digest = _laboratory_configuration("mathematics")
