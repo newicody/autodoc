@@ -193,7 +193,7 @@ Fichier : [config/paths.ini](../../config/paths.ini). Le chargeur central expose
 
 | Groupe / clés | Lecteurs et consommateurs | Statut / remarque |
 |---|---|---|
-| love_installed_runtime: openvino_model_dir, openvino_model_xml | `load_manual_installed_runtime_settings()` forme OpenVINORuntimeSettings ; readiness vérifie les artefacts du modèle installés. Le modèle sélectionné vient de `language_models.ini` via `embedding.model_ref`. | UTILISÉ dans le runtime manuel. |
+| love_installed_runtime: openvino_model_dir, openvino_model_xml | `load_manual_installed_runtime_settings()` forme OpenVINORuntimeSettings ; les chemins relatifs sont ancrés sur `paths.repository_root`, les absolus restent inchangés ; readiness vérifie les artefacts du modèle installés. Le modèle sélectionné vient de `language_models.ini` via `embedding.model_ref`. | UTILISÉ dans le runtime manuel. |
 | github_actions_artifact_scan: working_directory, scan_command, fetch_tool, config_output_path, report_path, state_path, inbox_dir, fcron_table_path | Builder de configuration du scanner et runner de cycle de récupération d'artefacts. | PARTIEL : les chemins réellement utilisés dépendent du sous-outil ; garder les entrées seulement lorsqu'un lecteur les réclame. |
 | github_actions_artifact_fetch_cycle: report_root, lock_path | `run_github_actions_artifact_fetch_once_0287.py`. | UTILISÉ |
 | github_artifact_server_fetch: dataset_root, raw_dir, index_dir, history_dir, conversion_queue_dir, converted_dir, vispy_events_dir, state_file, staging_root, sync_tool, dual_sync_report_root | Chargeur de layout, synchronisation des données, outil de fetch réseau et assemblage dual-artifact. | UTILISÉ ; certains chemins sont consommés par des outils distincts dans la même chaîne. |
