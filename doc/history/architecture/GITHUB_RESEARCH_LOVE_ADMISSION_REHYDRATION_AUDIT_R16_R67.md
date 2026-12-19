@@ -301,36 +301,43 @@ Il ne prétend pas résoudre les valeurs numériques timeout/retry, les exigence
 concrètes des profils, les charges de budget ni le lecteur READY PostgreSQL.
 Le flag reste donc désactivé et la barrière runtime inchangée.
 
+
 ## Résolution typée des politiques handler — 19 décembre 2026
 
 Le module `context.scheduler_handler_admission_policy_resolver_0287` ajoute
 une résolution pure à partir du manifeste des dix descripteurs réels. Son
 entrée sépare les paramètres par `handler_ref` et les exigences par
-`resource_profile_ref`. Elle exige exactement les dix handlers et les neuf
+`resource_profile_ref`. Il exige exactement les dix handlers et les neuf
 profils attendus, vérifie que chaque référence timeout/retry/profil est
 strictement identique au descripteur, refuse les clés inconnues ou absentes,
 et retourne une correspondance immuable de politiques résolues.
 
 Chaque entrée handler doit fournir explicitement `timeout_seconds`, les trois
 paramètres de sa `SchedulerRetryPolicy`, sa référence de profil et les deux
-composantes de `SchedulerBudgetCharge`. Chaque profil doit déclarer ses
-exigences par référence de ressource avec quantité et exclusivité explicites.
-Le profil partagé par les deux handlers spécialistes est résolu une seule fois
-et réutilisé par les deux entrées.
+composantes de `SchedulerBudgetCharge`. Chaque profil déclare ses exigences
+par référence de ressource avec quantité et exclusivité explicites. Le profil
+partagé par les deux handlers spécialistes est résolu une seule fois et
+réutilisé par les deux entrées.
 
 Le délai est transmis au contrat existant `SchedulerTaskExecutionBudget` ;
 aucune nouvelle classe de timeout ni nouvelle autorité n'est introduite. Le
 résolveur construit uniquement les types purs existants
 `SchedulerRetryPolicy`, `SchedulerResourceProfile` et
-`SchedulerBudgetCharge`. Il ne lit pas lui-même les INI, ne consulte pas
-PostgreSQL, n'appelle pas le planner et ne modifie pas le cycle Scheduler B.
+`SchedulerBudgetCharge`. Il ne consulte pas PostgreSQL, n'appelle pas le
+planner et ne modifie pas le cycle Scheduler B.
+
+Le chargeur ConfigObj central accepte désormais les sous-sections imbriquées
+`[handler_admission][[handlers]]` et
+`[handler_admission][[resource_profiles]]`. Quand les deux sont présentes,
+il appelle le résolveur et expose le mapping typé dans
+`SchedulerRuntimeSettings.handler_admission_policies`. Quand aucune n'est
+présente et que le verrou est désactivé, ce champ reste `None`. Une seule
+sous-section ou une configuration incomplète est refusée.
 
 Les tests utilisent des nombres synthétiques uniquement pour vérifier le
 parsing strict et les invariants. Ils ne constituent pas une calibration ni
 des valeurs de production. Aucune valeur n'est donc ajoutée à
 `config/scheduler.ini` et `handler_admission.enabled` reste `false`.
-Le résolveur fournit l'étape typée nécessaire au futur consommateur ConfigObj ;
-il ne rend pas encore le chemin exécutable. Restent à déterminer sur données
-réelles les délais et charges, les neuf ensembles d'exigences, puis à
-implémenter le lecteur READY PostgreSQL et à raccorder le planner au cycle
-Scheduler B. La fabrique `execution_components` reste vide.
+Même avec des politiques correctement résolues, le chargeur refuse encore
+l'activation : le lecteur READY PostgreSQL et la composition des providers
+restent incomplets. La fabrique `execution_components` reste vide.
