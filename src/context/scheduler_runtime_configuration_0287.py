@@ -62,6 +62,7 @@ class SchedulerRuntimeSettings:
     fairness_policy: SchedulerFairnessPolicy
     resource_mode: str
     require_resource_inventory: bool
+    handler_admission_enabled: bool
 
 
 def load_scheduler_runtime_settings(
@@ -92,6 +93,7 @@ def load_scheduler_runtime_settings(
     retry = _section(config, "retry")
     fairness = _section(config, "fairness")
     resources = _section(config, "resources")
+    handler_admission = _section(config, "handler_admission")
     scheduler_ref = str(scheduler.get("ref", "")).strip()
     if scheduler_ref != CANONICAL_SCHEDULER_REF:
         raise SchedulerConfigurationError(
@@ -140,6 +142,19 @@ def load_scheduler_runtime_settings(
             raise
         raise SchedulerConfigurationError(str(exc)) from exc
 
+    admission_value = str(handler_admission.get("enabled", "")).strip().casefold()
+    if admission_value not in {"true", "false"}:
+        raise SchedulerConfigurationError(
+            "handler_admission.enabled must be explicitly true or false"
+        )
+    handler_admission_enabled = admission_value == "true"
+    if handler_admission_enabled:
+        raise SchedulerConfigurationError(
+            "handler admission cannot be enabled: handler policies, resource "
+            "profiles, budget charges and the PostgreSQL READY reader are not "
+            "fully resolved and composed"
+        )
+
     resource_mode = str(resources.get("mode", "")).strip()
     if resource_mode != "capacity-only":
         raise SchedulerConfigurationError("resources.mode must be capacity-only")
@@ -157,4 +172,5 @@ def load_scheduler_runtime_settings(
         fairness_policy=fairness_policy,
         resource_mode=resource_mode,
         require_resource_inventory=True,
+        handler_admission_enabled=handler_admission_enabled,
     )
