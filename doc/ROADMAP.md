@@ -4919,3 +4919,22 @@ l'activation est toujours refusée, même si les politiques sont fournies, car
 le lecteur READY PostgreSQL et la composition des providers ne sont pas
 terminés. Le résolveur ne connecte pas le planner au cycle Scheduler B et ne
 déclenche aucune admission.
+
+### Lecteur READY cellulaire PostgreSQL — 20 décembre 2026
+
+Le lecteur concret d'admission READY relit le budget de commande et
+l'inventaire via `PostgreSqlCellClient`, résout le binding exact dans le
+catalogue de dix handlers, vérifie les références des politiques résolues et
+construit les budgets/candidat typés avant d'appeler le
+`SchedulerTaskAdmissionPlanner` existant. Il compare le budget SQL au budget
+signé dans la commande. Il ne possède aucune connexion, n'écrit aucune donnée
+et ne retourne une admission au runner que pour un résultat `ADMITTED`.
+La transaction PostgreSQL existante reste l'unique autorité de réservation.
+
+Le lecteur n'est pas encore composé dans `execution_components`. Le cycle
+durable doit d'abord savoir traiter les décisions `DEFERRED` et `REJECTED`
+sans bloquer sur le premier READY, ordonner l'ensemble des candidats par
+fairness, appliquer `max_admissions_per_cycle` au tick et transmettre au
+runner le plan choisi. La configuration reste verrouillée à
+`handler_admission.enabled = false` ; aucune valeur opérationnelle n'a été
+inventée et aucune migration SQL n'est nécessaire.
