@@ -473,7 +473,13 @@ def test_main_writes_atomic_json_report(tmp_path, monkeypatch):
 def test_live_probe_refuses_the_configured_named_vector_collection():
     tool = _load_tool()
     calls = []
-    args = tool.parse_args(("--live-readiness", "--collection", "autodoc_context_hybrid_current"))
+    args = tool.parse_args(
+        (
+            "--live-readiness",
+            "--collection",
+            "autodoc_context_hybrid_current",
+        )
+    )
 
     payload = tool.run_cli(
         args,
