@@ -86,3 +86,20 @@ les exigences de ressources et les charges de budget doivent toujours être
 résolues explicitement. `max_admissions_per_cycle` et le calcul fairness ne
 sont pas encore appliqués au chemin de continuation. La fabrique
 `execution_components` reste donc volontairement vide.
+
+
+## Garde contre le contournement direct
+
+Le contrôle n'est pas limité à `SchedulerTaskGraph` :
+`SchedulerTask.mark_ready()` refuse aussi la transition si
+`occurred_at < retry_not_before`. Un appelant ne peut donc pas contourner le
+readiness du graphe en invoquant directement la mutation du modèle.
+
+Un appel à `SchedulerTaskGraph.readiness_plan()` doit fournir
+`occurred_at` lorsqu'une tâche `RETRY_WAIT` porte une échéance durable ;
+sans horloge, la méthode échoue fermé au lieu de déclarer la tâche prête.
+`promote_ready()` fournit toujours cet horodatage.
+
+Le digest de readiness n'ajoute le marqueur `retry_backoff_active` que
+lorsqu'il est vrai. Les anciens digests dont toutes les évaluations portaient
+ce marqueur à false restent donc compatibles avec les enveloppes antérieures.
