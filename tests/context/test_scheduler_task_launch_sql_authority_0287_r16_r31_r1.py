@@ -464,6 +464,17 @@ def test_legacy_attempt_rows_are_migrated_as_unknown_not_guessed() -> None:
         "UNIQUE(task_ref, attempt_number))"
     )
     connection.execute(
+        "CREATE TABLE scheduler_tasks ("
+        "task_ref TEXT PRIMARY KEY, command_ref TEXT NOT NULL, "
+        "task_kind_ref TEXT NOT NULL, capability_ref TEXT NOT NULL, "
+        "contract_version INTEGER NOT NULL, state TEXT NOT NULL, "
+        "state_version INTEGER NOT NULL, initial_priority INTEGER NOT NULL, "
+        "effective_priority INTEGER NOT NULL, max_attempts INTEGER NOT NULL, "
+        "attempt_count INTEGER NOT NULL, created_at TEXT NOT NULL, "
+        "updated_at TEXT NOT NULL, parent_task_ref TEXT NOT NULL, "
+        "task_digest TEXT NOT NULL)"
+    )
+    connection.execute(
         "INSERT INTO scheduler_task_attempts VALUES "
         "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
@@ -495,6 +506,14 @@ def test_legacy_attempt_rows_are_migrated_as_unknown_not_guessed() -> None:
         ("scheduler-attempt:legacy",),
     ).fetchone()
     assert row == ("", "unknown")
+    task_columns = {
+        str(item[1])
+        for item in connection.execute("PRAGMA table_info(scheduler_tasks)")
+    }
+    assert "retry_not_before" in task_columns
+    assert connection.execute(
+        "SELECT retry_not_before FROM scheduler_tasks"
+    ).fetchall() == []
 
 
 def test_handler_policy_requires_provider_for_non_in_process_boundary() -> None:
