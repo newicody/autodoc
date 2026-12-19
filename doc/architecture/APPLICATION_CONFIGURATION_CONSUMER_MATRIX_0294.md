@@ -1,6 +1,6 @@
 # Matrice exhaustive des configurations applicatives
 
-**État audité :** branche `docs/unification-027x`, commit de référence `08c15070580169213284c3d0830f85edb966f6a5`.  
+**État audité :** branche `docs/unification-027x`, code revalidé au commit `8e9287f88bee6fbccd2bb7300c9a27702dc3a94b` ; les compléments de migration et de matrice sont consignés en fin de document.  
 **Périmètre :** les quatre INI runtime, toutes leurs clés, leurs chargeurs, les consommateurs actuellement identifiés et les tests associés. Cette matrice décrit le code présent à ce commit ; elle ne transforme pas une valeur chargée en fonctionnalité raccordée.
 
 ## 1. Lire les statuts correctement
@@ -40,7 +40,7 @@ Références : [chargeur central](../../src/context/application_configuration_02
 
 | `manual_runtime_settings` | components.ini + paths.ini + language_models.ini | Paramètres PostgreSQL, Qdrant et OpenVINO | Le runner canonique utilise PostgreSQL ; readiness et ports Qdrant/OpenVINO appartiennent au chemin Love installé, pas au cœur minimal Scheduler B. |
 | `runtime_factory_settings` | components.ini + runtime manuel | Attestation/fabrique Love typée | Utilisé par les commandes Love et la composition installée ; ce champ n'est pas consommé par le runner minimal du Scheduler B. |
-| `components_digest`, `configuration_digest` | composants et config uniquement | SHA-256 | Le digest des laboratoires est exposé dans leurs contextes. Les quatre INI ne possèdent pas tous un digest dédié. |
+| `components_digest`, `configuration_digest` | `components.ini` et les quatre fichiers | SHA-256 | `components_digest` couvre `components.ini` ; `configuration_digest` agrège le contenu et le nom des quatre INI. |
 
 Point important : le fait qu'un fichier soit lu une fois ne garantit pas que toutes ses clés soient transmises à un composant.
 
