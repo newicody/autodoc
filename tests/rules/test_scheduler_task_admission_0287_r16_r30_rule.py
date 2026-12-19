@@ -76,12 +76,13 @@ def test_admission_sql_snapshot_is_read_only_and_uses_the_existing_cell_path() -
     assert "scheduler_resource_inventory" in read_method
     assert "load_task_admission_inputs" in client
     assert "scheduler.task.admission.inputs.read" in component
+    normalized_rule = " ".join(rule.split())
     for token in (
-        "lecture descriptive",
+        "lecture descriptive des budgets",
         "ne crée ni budget",
-        "aucune fixture de",
+        "aucune fixture de test",
     ):
-        assert token in rule
+        assert token in normalized_rule
     assert "ne constitue pas encore une admission" in architecture
 
 
