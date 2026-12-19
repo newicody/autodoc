@@ -402,13 +402,13 @@ Il s'agit du parcours principal actif de veille Git Exchange. Il réutilise Sche
 
 ## 10. Règles à préserver pendant le raccordement
 
-- Quatre fichiers INI runtime restent la frontière de configuration ; pas de sixième fichier et pas de relecture d'INI par les composants.
+- Les cinq fichiers INI runtime restent la frontière de configuration ; pas de sixième fichier et pas de relecture d'INI par les composants.
 - Python charge la configuration au point d'entrée ; OpenRC ne charge aucun INI.
 - Les variables d'environnement restent réservées aux secrets externes et au bootstrap minimal du processus.
 - Scheduler B reste l'unique autorité d'admission, de sélection et d'orchestration ; EventBus et Registry restent ceux du Scheduler.
 - PostgreSQL reste l'autorité durable ; Qdrant est une projection/rappel reconstructible ; OpenVINO/E5 produit les vecteurs à identité de modèle explicite.
 - Aucune fabrique vide, aucun provider fictif et aucune configuration seulement décorative ne sont présentés comme opérationnels.
-- `config/love_installed_runtime.ini` est le fichier central du runtime Love installé, chargé avec les quatre autres INI.
+- `config/love_installed_runtime.ini` est le fichier central du runtime Love installé, chargé avec les quatre autres fichiers INI.
 
 ## Complément — audit des variables dans les sources
 
