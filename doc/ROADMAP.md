@@ -4838,7 +4838,7 @@ d'admission, le plafond `max_admissions_per_cycle`, le calcul fairness et
 les résolutions des politiques timeout/profils ressources ne sont toujours
 pas raccordés au cycle B. La fabrique `execution_components` reste vide.
 Le détail du contrat et des tests est dans
-[SCHEDULER_DURABLE_RETRY_BACKOFF_R16_R68.md](history/architecture/SCHEDULER_DURABLE_RETRY_BACKOFF_R16_R68.md).
+[SCHEDULER_DURABLE_RETRY_BACKOFF_0287.md](history/architecture/SCHEDULER_DURABLE_RETRY_BACKOFF_0287.md).
 
 
 La garde est également appliquée à la mutation `SchedulerTask.mark_ready()` :
