@@ -6,6 +6,7 @@ from typing import Any, cast
 
 import pytest
 
+from context.application_configuration_0293 import load_application_configuration
 import context.love_installed_runtime_factory_0287 as factory
 
 
@@ -77,6 +78,19 @@ def test_evidence_refs_accept_configobj_lists_and_delimited_strings() -> None:
     assert settings.evidence_refs == (
         "evidence:openvino-model",
         "evidence:qdrant-collection",
+    )
+
+
+def test_evidence_refs_load_from_real_components_ini() -> None:
+    application_configuration = load_application_configuration()
+    settings = factory.load_installed_runtime_factory_settings(
+        application_configuration.components
+    )
+    assert settings.evidence_refs == (
+        "config:love-installed-runtime",
+        "service:postgresql-18",
+        "service:qdrant",
+        "model:multilingual-e5-small",
     )
 
 
