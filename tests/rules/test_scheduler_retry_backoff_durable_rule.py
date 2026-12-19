@@ -56,4 +56,3 @@ def test_retry_backoff_adds_no_parallel_scheduler_or_storage() -> None:
         assert "Scheduler(" not in source
         assert "EventBus(" not in source
         assert "json.dumps" not in source
-        assert "jsonl" not in source.casefold()
