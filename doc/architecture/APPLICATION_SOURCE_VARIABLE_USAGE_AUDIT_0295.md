@@ -294,3 +294,10 @@ Vérifications directes :
 - Le catalogue `language_models.ini` est chargé mais n'est pas passé au chargeur manuel du runtime. C'est un écart de consommation de configuration, pas une variable d'environnement.
 
 **Limite de portée :** les autres constats historiques (outils ponctuels, scripts d'administration, héritage de sous-processus, templates OpenRC) restent à revalider individuellement avant de les déclarer tous clos. Pour chaque variable restante, conserver la distinction entre secret, métadonnée de plateforme, bootstrap Unix, override CLI ponctuel et paramètre fonctionnel. Ne jamais déplacer une valeur secrète dans un INI.
+
+
+### Raccordement du catalogue de modèle après la baseline
+
+Le chargement central transmet maintenant au chargeur du runtime manuel l'entrée de `language_models.ini` identifiée par `love_installed_runtime.embedding.model_ref`. Le backend, le device, la dimension et les préfixes E5 alimentent les paramètres runtime ; la dimension est également propagée aux paramètres Qdrant et à l'attestation de la factory. Un test de propagation change le device dans une copie temporaire du catalogue et vérifie le changement du paramètre runtime.
+
+Cette correction concerne la consommation de configuration, pas les variables d'environnement. Elle ne clôt pas encore les champs du catalogue `task`, `tokenizer`, `candidate_devices`, `normalized`, `pooling` et `qdrant_distance`, qui doivent être raccordés au profil/pipeline réel ou retirés s'ils sont des constantes contractuelles. Aucune conclusion de validation Ruff/pytest n'est portée par ce commit GitHub : les commandes locales restent à exécuter après le pull.
