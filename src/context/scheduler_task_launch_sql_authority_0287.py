@@ -493,7 +493,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             ) from None
 
     def _ensure_execution_binding_columns(self) -> None:
-        """Upgrade legacy attempt tables without rewriting their history."""
+        """Upgrade legacy attempt and task tables without rewriting history."""
         cursor = self._connection.cursor()
         try:
             if self._paramstyle == "qmark":
@@ -528,7 +528,9 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                 task_cursor.execute("PRAGMA table_info(scheduler_tasks)")
                 task_rows = task_cursor.fetchall()
                 task_columns = {
-                    str(row[1]) for row in task_rows if len(row) > 1
+                    str(row[1])
+                    for row in task_rows
+                    if len(row) > 1
                 }
             else:
                 task_cursor.execute(
