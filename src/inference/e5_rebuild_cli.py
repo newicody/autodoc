@@ -34,7 +34,6 @@ from .e5_pipeline import (
     MultilingualE5SmallPipelineConfig,
     build_multilingual_e5_small_pipeline,
 )
-from .e5_profile import MULTILINGUAL_E5_SMALL_ENV
 from .e5_search_validation import (
     E5SearchValidationQueryResult,
     validate_e5_search_queries,
@@ -551,7 +550,7 @@ def _add_common_model_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--model-dir",
         default=None,
-        help=f"Dossier du modèle OpenVINO. Par défaut: {MULTILINGUAL_E5_SMALL_ENV} ou config locale.",
+        help="Dossier du modèle OpenVINO, fourni par paths.ini ou explicitement.",
     )
     parser.add_argument("--device", default="CPU", help="Device OpenVINO, par exemple CPU ou GPU.")
     parser.add_argument("--max-length", type=int, default=128, help="Longueur maximale de tokenization.")
