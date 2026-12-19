@@ -112,7 +112,17 @@ def load_application_configuration(
         raise ApplicationConfigurationError(
             f"{love_runtime_path.name} must contain installed runtime sections"
         )
-    love_installed_runtime = MappingProxyType(dict(runtime_values))
+    normalized_runtime_values = dict(runtime_values)
+    embedding_values = normalized_runtime_values.get("embedding")
+    if isinstance(embedding_values, Mapping):
+        normalized_runtime_values["embedding"] = MappingProxyType(
+            {
+                key: value
+                for key, value in embedding_values.items()
+                if key != "dimension"
+            }
+        )
+    love_installed_runtime = MappingProxyType(normalized_runtime_values)
     love_runtime_mapping = MappingProxyType(
         {"love_installed_runtime": love_installed_runtime}
     )
