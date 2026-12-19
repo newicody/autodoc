@@ -147,7 +147,7 @@ def _load_config(application_configuration: object) -> GitHubProjectSystemReadin
     base = load_github_artifact_scan_config(
         root,
         path_section,
-        config_path=application_configuration.components_root / "components.ini",
+        config_path=application_configuration.config_root / "components.ini",
     )
     project = root.get("project", {})
     snapshot = root.get("project_snapshot", {})
