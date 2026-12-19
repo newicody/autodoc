@@ -40,7 +40,7 @@ def _as_list(value: object) -> list[str]:
 
 def test_0275_r8_r1_preserves_the_locked_0272_scan_contract() -> None:
     parser = _config()["github_project_v2_query_only"]
-    paths = _paths()["github_project_v2_query_only"]
+    paths = _paths()["paths"]["github_project_v2_query_only"]
 
     assert parser["artifact_source"]["repositories"] == "newicody/projects"
     assert parser["artifact_source"]["workflow_name"] == "autodoc-ticket-artifact.yml"
