@@ -4491,13 +4491,17 @@ une liste explicite d'hôtes de pièces jointes GitHub. Le bearer issu de
 d'attachement reconnu ; il n'est pas envoyé aux hôtes CDN ou S3.
 Chaque redirection est revalidée et les en-têtes d'authentification,
 d'authentification proxy et les cookies sont retirés lors d'un changement
-d'origine. Une redirection vers un hôte non autorisé est refusée.
+d'origine. Une redirection vers un hôte non autorisé est refusée. Les URL
+`file://` présentes dans les manifestes sont également refusées ; les
+lectures locales ne sont possibles que depuis le répertoire explicite
+`--attachment-fixture-root`.
 
 Les tests couvrent les URL initiales non autorisées, les redirections
-interdites, l'absence de bearer vers le CDN et son retrait avant le stockage
-S3. Un test réel de récupération d'une pièce jointe privée reste à effectuer
-sur le compte GitHub autorisé ; la suite locale vérifie le contrat de sécurité
-sans dépendre du réseau GitHub.
+interdites, l'absence de bearer vers le CDN, son retrait avant le stockage
+S3 et le refus des chemins de fichier locaux fournis par un manifeste. Un test
+réel de récupération d'une pièce jointe privée reste à effectuer sur le compte
+GitHub autorisé ; la suite locale vérifie le contrat de sécurité sans dépendre
+du réseau GitHub.
 
 ### Réduction de la transmission d'environnement GitHub — 19 décembre 2026
 
