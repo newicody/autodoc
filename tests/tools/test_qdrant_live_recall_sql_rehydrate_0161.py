@@ -135,17 +135,6 @@ def test_0161_cli_uses_qdrant_runtime_settings(tmp_path: Path) -> None:
 """,
             1,
         ).replace(
-            "[[qdrant]]\n        backend_ref = qdrant:local\n"
-            "        url = http://127.0.0.1:6338\n"
-            "        grpc_port = 6334\n"
-            "        api_key_env = TEST_QDRANT_TOKEN\n",
-            "[[qdrant]]\n        backend_ref = qdrant:local\n"
-            "        url = http://127.0.0.1:6338\n"
-            "        grpc_port = 6334\n"
-            "        api_key_env = TEST_QDRANT_TOKEN\n"
-            "        collection = autodoc_context_current\n",
-            1,
-        ).replace(
             "        timeout_seconds = 5\n        named_vectors_enabled = true",
             "        timeout_seconds = 7\n        named_vectors_enabled = true",
             1,
