@@ -125,7 +125,7 @@ def _application_configuration(
     cell_lens_enabled: bool = True,
 ) -> object:
     return SimpleNamespace(
-        config={
+        components={
             "observability": {
                 "cell_lens": {"enabled": cell_lens_enabled}
             }
