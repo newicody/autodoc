@@ -360,7 +360,17 @@ def compose_github_research_love_externally_managed_service(
                 )
             repository_root = Path(repository_root_value).expanduser()
             if not repository_root.is_absolute():
-                repository_root = Path(__file__).resolve().parents[2] / repository_root
+                config_root_value = getattr(
+                    application_configuration, "config_root", None
+                )
+                if not isinstance(config_root_value, (str, Path)):
+                    raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                        "config_root absent du contexte applicatif pour résoudre repository_root"
+                    )
+                repository_root = (
+                    Path(config_root_value).expanduser().resolve().parent
+                    / repository_root
+                )
             journal_path = repository_root.resolve() / journal_path
         observers = (
             EventBusCellLensLiveBridge(event_bus, journal_path),
