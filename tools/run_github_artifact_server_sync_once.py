@@ -129,12 +129,6 @@ def sync_artifact_directory(
 
     dataset = config.dataset
     raw_root = dataset.raw_path / repository.replace("/", "__") / run_id / artifact_id
-    raw_root.mkdir(parents=True, exist_ok=True)
-    dataset.index_path.mkdir(parents=True, exist_ok=True)
-    dataset.history_path.mkdir(parents=True, exist_ok=True)
-    dataset.conversion_queue_path.mkdir(parents=True, exist_ok=True)
-    dataset.vispy_events_path.mkdir(parents=True, exist_ok=True)
-
     sources = tuple(
         sorted(path for path in artifact_dir.rglob("*") if path.is_file())
     )
@@ -156,6 +150,12 @@ def sync_artifact_directory(
             "attachments exceed configured max_attachment_bytes="
             f"{config.max_attachment_bytes}: {details}"
         )
+
+    raw_root.mkdir(parents=True, exist_ok=True)
+    dataset.index_path.mkdir(parents=True, exist_ok=True)
+    dataset.history_path.mkdir(parents=True, exist_ok=True)
+    dataset.conversion_queue_path.mkdir(parents=True, exist_ok=True)
+    dataset.vispy_events_path.mkdir(parents=True, exist_ok=True)
 
     copied_files: list[str] = []
     attachment_records: list[AttachmentRecord] = []
