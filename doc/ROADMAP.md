@@ -4655,6 +4655,10 @@ factory. Cette compatibilité évite de casser les installations qui ont
 conservé le fichier local à sections racines. Le mot de passe PostgreSQL et
 les clés API locaux ne sont ni remplacés ni copiés dans Git.
 
+La valeur locale `provider.factory` peut rester vide : la constante
+`DEFAULT_INSTALLED_RUNTIME_PROVIDER` fournit alors le provider installé
+canonique. Une valeur explicite éventuelle doit désigner ce même provider.
+
 Le chemin par défaut des laboratoires est désormais
 `config/components.ini`. Les générations de routes restent metadata-only :
 leurs chemins `runtime_route_dir` sont des identifiants de nettoyage hérités,

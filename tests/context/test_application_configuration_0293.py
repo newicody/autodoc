@@ -113,7 +113,9 @@ def test_application_configuration_accepts_transitional_wrapped_love_runtime(
 
     configuration = load_application_configuration(config_root)
 
-    assert configuration.love_installed_runtime["provider"]["factory"]
+    assert configuration.love_installed_runtime["runtime"]["runtime_ref"] == (
+        "runtime:love-installed"
+    )
 
 
 def test_application_configuration_rejects_scheduler_identity_drift(
