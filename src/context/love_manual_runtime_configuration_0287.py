@@ -28,6 +28,21 @@ def _section(payload: Mapping[str, Any], name: str) -> Mapping[str, Any]:
     return value if isinstance(value, Mapping) else {}
 
 
+def _resolve_configured_model_path(
+    value: object,
+    paths: Mapping[str, Any],
+) -> str:
+    """Resolve relative model paths from the configured repository root."""
+    configured = Path(str(value).strip()).expanduser()
+    if configured.is_absolute():
+        return str(configured)
+    repository_root_value = str(paths.get("repository_root", ".")).strip() or "."
+    repository_root = Path(repository_root_value).expanduser()
+    if not repository_root.is_absolute():
+        repository_root = Path(__file__).resolve().parents[2] / repository_root
+    return str((repository_root / configured).resolve())
+
+
 def _required(
     payload: Mapping[str, Any],
     section: str,
@@ -499,8 +514,14 @@ def load_manual_installed_runtime_settings(
         ),
     )
     openvino = OpenVINORuntimeSettings(
-        model_dir=str(path_settings.get("openvino_model_dir", "")).strip(),
-        model_xml=str(path_settings.get("openvino_model_xml", "")).strip(),
+        model_dir=_resolve_configured_model_path(
+            path_settings.get("openvino_model_dir", ""),
+            paths,
+        ),
+        model_xml=_resolve_configured_model_path(
+            path_settings.get("openvino_model_xml", ""),
+            paths,
+        ),
         device=str(
             model_settings.get(
                 "device",
