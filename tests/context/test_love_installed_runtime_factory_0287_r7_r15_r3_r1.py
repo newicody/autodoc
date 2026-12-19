@@ -62,6 +62,24 @@ def test_settings_are_loaded_from_central_configuration() -> None:
     )
 
 
+def test_evidence_refs_accept_configobj_lists_and_delimited_strings() -> None:
+    configuration = _configuration()
+    settings = factory.load_installed_runtime_factory_settings(configuration)
+    assert settings.evidence_refs == (
+        "evidence:openvino-model",
+        "evidence:qdrant-collection",
+    )
+
+    configuration["love_installed_runtime"]["evidence"]["refs"] = (
+        "evidence:openvino-model, evidence:qdrant-collection"
+    )
+    settings = factory.load_installed_runtime_factory_settings(configuration)
+    assert settings.evidence_refs == (
+        "evidence:openvino-model",
+        "evidence:qdrant-collection",
+    )
+
+
 def test_missing_central_settings_have_operator_facing_error() -> None:
     with pytest.raises(factory.InstalledRuntimeFactoryError, match="runtime_ref"):
         factory.load_installed_runtime_factory_settings({"love_installed_runtime": {}})
