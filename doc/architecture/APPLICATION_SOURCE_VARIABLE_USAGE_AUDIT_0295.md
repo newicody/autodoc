@@ -697,10 +697,13 @@ Corrections :
 - Le fetch 0171 utilise maintenant le même loader ConfigObj, vérifie les
   barrières read-only communes et l'allowlist `safety.allowed_repositories`
   contre le dépôt du manifeste avant toute écriture. Il filtre les types avant
-  le téléchargement et borne les lectures de fichiers fixtures, file:// et
-  HTTP au plafond.
-  Les pièces trop volumineuses ou de type non autorisé ne sont pas écrites
-  et ne sont pas ajoutées à la file de conversion.
+  le téléchargement ; les fixtures sont lues uniquement sous
+  `--attachment-fixture-root`, et les téléchargements réseau sont limités à
+  HTTPS sur les hôtes GitHub autorisés.
+  Les URL `file://` de manifeste sont refusées : elles ne peuvent pas servir
+  à lire un chemin local arbitraire, même sans `--allow-network`. Les pièces
+  trop volumineuses ou de type non autorisé ne sont pas écrites et ne sont pas
+  ajoutées à la file de conversion.
 - Le runner 0168 lit `skip_already_processed` : `true` saute un artefact
   déjà synchronisé, `false` autorise une nouvelle synchronisation ;
   `--force` conserve sa priorité explicite. La clé d'état reste unique.
@@ -727,6 +730,8 @@ Le runner applique maintenant une politique de transport dédiée :
 - le bearer n'est ajouté qu'à une URL canonique `github.com` correspondant
   à un chemin d'attachement GitHub reconnu ; les URL CDN et S3 n'en reçoivent
   jamais ;
+- les URL `file://` d'un manifeste sont refusées, et l'accès local est réservé
+  au répertoire explicite `--attachment-fixture-root` ;
 - chaque destination de redirection est validée avant d'être suivie ;
 - lors d'un changement d'origine, les en-têtes `Authorization`,
   `Proxy-Authorization` et `Cookie` sont supprimés de la requête redirigée ;
