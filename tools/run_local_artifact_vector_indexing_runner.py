@@ -32,9 +32,7 @@ for _path in (str(_SRC_ROOT), str(_REPOSITORY_ROOT)):
         sys.path.insert(0, _path)
 
 from context.application_configuration_0293 import load_application_configuration  # noqa: E402
-DEFAULT_QDRANT_URL = "http://127.0.0.1:6333"
 DEFAULT_COLLECTION = "autodoc_smoke_e5_384"
-DEFAULT_DIMENSION = 384
 DEFAULT_SQL_REF = "sql:artifact/vector-indexing/0147"
 DEFAULT_ARTIFACT_REF = "artifact:local/0147/smoke"
 DEFAULT_ARTIFACT_KIND = "local_markdown"
@@ -460,9 +458,9 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--vector-indexing-job-ref", default=DEFAULT_VECTOR_INDEXING_JOB_REF)
     parser.add_argument("--config-root", type=Path, default=None)
     parser.add_argument("--model-dir", type=Path, default=None)
-    parser.add_argument("--qdrant-url", default=DEFAULT_QDRANT_URL)
+    parser.add_argument("--qdrant-url", default=None)
     parser.add_argument("--collection", default=DEFAULT_COLLECTION)
-    parser.add_argument("--dimension", type=int, default=DEFAULT_DIMENSION)
+    parser.add_argument("--dimension", type=int, default=None)
     parser.add_argument("--sql-ref", default=DEFAULT_SQL_REF)
     parser.add_argument("--route-root", type=Path, default=Path(DEFAULT_ROUTE_ROOT))
     parser.add_argument("--text", default=DEFAULT_ARTIFACT_TEXT)
@@ -478,8 +476,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.config_root is not None
         else load_application_configuration()
     )
-    model_dir = args.model_dir or Path(
-        application_configuration.manual_runtime_settings.openvino.model_dir
+    runtime_settings = application_configuration.manual_runtime_settings
+    model_dir = args.model_dir or Path(runtime_settings.openvino.model_dir)
+    qdrant_url = args.qdrant_url or runtime_settings.qdrant.url
+    dimension = (
+        args.dimension
+        if args.dimension is not None
+        else runtime_settings.qdrant.dimension
     )
     plan = build_local_artifact_vector_indexing_plan(
         args.repository_root,
@@ -489,9 +492,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         text_kind=args.text_kind,
         vector_indexing_job_ref=args.vector_indexing_job_ref,
         model_dir=model_dir,
-        qdrant_url=args.qdrant_url,
+        qdrant_url=qdrant_url,
         collection=args.collection,
-        dimension=args.dimension,
+        dimension=dimension,
         sql_ref=args.sql_ref,
         route_root=args.route_root,
         text=args.text,
