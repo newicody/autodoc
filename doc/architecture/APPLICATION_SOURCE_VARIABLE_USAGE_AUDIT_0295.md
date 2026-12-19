@@ -685,8 +685,10 @@ Corrections :
   filtrer uniquement la file de conversion ; les octets bruts restent
   conservés pour les autres types conformément au contrat de synchronisation.
 - Le fetch 0171 utilise maintenant le même loader ConfigObj, vérifie les
-  barrières read-only communes, filtre les types avant le téléchargement,
-  et borne les lectures de fichiers fixtures, file:// et HTTP au plafond.
+  barrières read-only communes et l'allowlist `safety.allowed_repositories`
+  contre le dépôt du manifeste avant toute écriture. Il filtre les types avant
+  le téléchargement et borne les lectures de fichiers fixtures, file:// et
+  HTTP au plafond.
   Les pièces trop volumineuses ou de type non autorisé ne sont pas écrites
   et ne sont pas ajoutées à la file de conversion.
 - Le runner 0168 lit `skip_already_processed` : `true` saute un artefact
@@ -694,6 +696,7 @@ Corrections :
   `--force` conserve sa priorité explicite. La clé d'état reste unique.
 
 Les tests 0167, 0168 et 0171 couvrent les limites avant écriture, le filtrage
-des types et les deux valeurs de la politique de saut. Les fixtures de tests
+des types, l'allowlist des dépôts, les compteurs skipped/too-large/failed et
+les deux valeurs de la politique de saut. Les fixtures de tests
 0167/0168 ont aussi cessé de copier `config/config.ini`, cinquième fichier
 runtime supprimé ; elles ne copient plus que les quatre ConfigObj officiels.
