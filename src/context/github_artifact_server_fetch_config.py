@@ -55,6 +55,7 @@ class GitHubArtifactServerFetchConfig:
             "safety": {
                 "allowed_repositories": list(self.allowed_repositories),
                 "read_only_fetch": True,
+                "allow_workflow_dispatch": False,
                 "allow_remote_mutation": False,
                 "allow_sql_write": False,
                 "allow_qdrant_write": False,
