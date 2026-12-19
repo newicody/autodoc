@@ -4777,3 +4777,40 @@ le readiness dépende du répertoire courant du processus OpenRC ou d'un outil
 appelant. Un test charge les cinq INI depuis une copie temporaire, utilise des
 chemins de modèle relatifs et vérifie leur résolution sur une racine de dépôt
 distincte du répertoire de configuration.
+
+
+### Audit du véritable raccordement d'admission READY — 19 décembre 2026
+
+Le contrat READY accepte maintenant un lecteur d'admission synchrone ou
+asynchrone. Cette évolution est nécessaire car
+`PostgreSqlCellClient.load_task_admission_inputs()` passe par l'accès
+cellulaire PostgreSQL et retourne un résultat asynchrone. Elle ne fournit pas
+encore le lecteur concret ni ne rend le cycle opérationnel.
+
+L'audit a corrigé une hypothèse du document historique r16-r66 : le plan
+d'admission complet n'est pas déjà stocké en SQL avant le lancement. La
+photographie SQL expose le budget de commande et l'inventaire ; la transaction
+de lancement conserve le digest du plan, le budget consommé, la réservation et
+la tentative. L'état `READY` correspond à la satisfaction des dépendances et
+barrières, pas à une admission de ressources déjà acquise.
+
+Le cycle durable courant promeut les tâches prêtes, sélectionne la première
+selon sa priorité persistée, puis appelle le runner. Il n'appelle pas
+`SchedulerTaskAdmissionPlanner`. Les dix handlers portent des références
+timeout/retry propres et neuf profils de ressources distincts, mais
+`scheduler.ini` ne résout aujourd'hui qu'une politique retry globale et ne
+décrit ni les valeurs timeout par handler ni les exigences de ces profils. Le
+modèle durable ne porte pas non plus `retry_not_before`.
+
+La suite doit donc d'abord définir les politiques manquantes et l'échéance
+persistée de retry, puis raccorder l'admission au cycle Scheduler B lui-même :
+évaluer les tâches READY candidates, appliquer fairness et
+`max_admissions_per_cycle`, et ne transmettre au runner qu'une décision
+admise. La transaction PostgreSQL existante reste l'arbitre atomique du
+lancement. Le détail des tables, contrats et étapes est consigné dans
+[ l'audit d'admission READY r16-r67 ](history/architecture/GITHUB_RESEARCH_LOVE_ADMISSION_REHYDRATION_AUDIT_R16_R67.md).
+
+La fabrique `github_research_love_service.factories.execution_components`
+reste vide volontairement jusqu'à ce que les providers réels des dix handlers
+et le lecteur READY soient composés et testés. Aucun fallback factice ni
+Scheduler/EventBus parallèle n'est introduit.
