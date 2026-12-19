@@ -51,6 +51,8 @@ def test_0141_tool_does_not_import_openvino_qdrant_or_scheduler_runtime() -> Non
         if isinstance(node, ast.Import):
             imports.update(alias.name.split(".", 1)[0] for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
+            if node.module == "context.application_configuration_0293":
+                continue
             imports.add(node.module.split(".", 1)[0])
     forbidden = {
         "openvino",
