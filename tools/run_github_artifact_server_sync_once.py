@@ -56,7 +56,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(tuple(sys.argv[1:] if argv is None else argv))
     application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
-    config_section = application_configuration.config["github_artifact_server_fetch"]
+    config_section = application_configuration.components["github_artifact_server_fetch"]
     paths_section = dict(
         application_configuration.paths["github_artifact_server_fetch"]
     )
@@ -74,7 +74,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         artifact_dir if artifact_dir.is_absolute()
         else (repository_root / artifact_dir).resolve()
     )
-    args.config_root = application_configuration.config_root
+    args.config_root = application_configuration.components_root
     dataset_root_value = str(paths_section.get("dataset_root", "")).strip()
     if not dataset_root_value:
         raise ValueError(
@@ -87,7 +87,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     config = load_github_artifact_server_fetch_config(
         config_section,
         paths_section,
-        config_path=application_configuration.config_root / "config.ini",
+        config_path=application_configuration.components_root / "components.ini",
     )
     repository = args.repository or config.external_repository
     if repository not in config.allowed_repositories:
