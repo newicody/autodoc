@@ -65,7 +65,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         else load_application_configuration()
     )
     if args.config_root is not None:
-        args.config_root = application_configuration.components_root
+        args.config_root = application_configuration.config_root
     scan_paths = application_configuration.paths["github_actions_artifact_scan"]
     cycle_paths = application_configuration.paths["github_actions_artifact_fetch_cycle"]
     args.scan_tool = args.scan_tool or _configured_path(scan_paths, "scan_command")
