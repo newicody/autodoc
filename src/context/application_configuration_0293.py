@@ -16,11 +16,11 @@ from context.love_manual_runtime_configuration_0287 import (
     ManualInstalledRuntimeSettings,
     load_manual_installed_runtime_settings,
 )
-from contracts.scheduler import CANONICAL_SCHEDULER_REF
 from context.scheduler_runtime_configuration_0287 import (
     SchedulerRuntimeSettings,
     load_scheduler_runtime_settings,
 )
+from contracts.scheduler import CANONICAL_SCHEDULER_REF
 
 _REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 _DEFAULT_CONFIG_ROOT = _REPOSITORY_ROOT / "config"
