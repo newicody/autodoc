@@ -53,3 +53,13 @@ def test_r16_r58_uses_typed_existing_runtime_ports() -> None:
     assert "setattr(scheduler" not in source
     assert "def handler_refs(self) -> tuple[str, ...]" in runtime
     assert "def capability_refs(self) -> tuple[str, ...]" in runtime
+
+
+def test_installed_composition_uses_components_ini_and_scheduler_ini() -> None:
+    source = MODULE.read_text(encoding="utf-8")
+    assert 'getattr(application_configuration, "components"' in source
+    assert 'getattr(application_configuration, "config"' not in source
+    assert "scheduler_settings: SchedulerRuntimeSettings" in source
+    assert "poll_interval_seconds=scheduler_settings.poll_interval_seconds" in source
+    assert "max_task_steps=scheduler_settings.max_task_steps" in source
+    assert "config/config.ini" not in source
