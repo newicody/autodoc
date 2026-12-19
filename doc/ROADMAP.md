@@ -4876,3 +4876,15 @@ La suite commence par un schéma ConfigObj exhaustif des politiques et charges,
 sans valeurs par défaut implicites. L'inventaire exact des dix handlers et
 l'ordre de raccordement sont consignés dans
 [l'audit de politique d'admission](history/architecture/GITHUB_RESEARCH_LOVE_ADMISSION_REHYDRATION_AUDIT_R16_R67.md).
+
+
+### Admission Scheduler B — barrière de sécurité
+
+La configuration `scheduler.ini` porte désormais
+`[handler_admission][enabled] = false`. Le chargeur exige ce flag explicite
+et refuse son activation tant que les politiques timeout/retry des handlers,
+les exigences des profils de ressources, les charges de budget et le lecteur
+READY cellulaire PostgreSQL ne sont pas tous résolus et composés. Cette
+barrière empêche l'activation prématurée ; elle ne prétend pas raccorder
+l'admission au cycle durable. La résolution exhaustive des contrats puis
+l'intégration de `SchedulerTaskAdmissionPlanner` restent à réaliser.
