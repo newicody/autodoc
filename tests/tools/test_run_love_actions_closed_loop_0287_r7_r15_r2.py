@@ -360,7 +360,7 @@ def _application_configuration(
     token_env: str = "GITHUB_TOKEN",
 ):
     return SimpleNamespace(
-        config={
+        components={
             "love_actions_closed_loop": {
                 "project": {
                     "field_name": field_name,
