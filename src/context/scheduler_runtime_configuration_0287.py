@@ -7,16 +7,16 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-if TYPE_CHECKING:
-    from context.scheduler_handler_admission_policy_resolver_0287 import (
-        SchedulerResolvedHandlerAdmissionPolicy,
-    )
-
 from contracts.scheduler import CANONICAL_SCHEDULER_REF
 from kernel.scheduler_task_admission import (
     SchedulerFairnessPolicy,
     SchedulerRetryPolicy,
 )
+
+if TYPE_CHECKING:
+    from context.scheduler_handler_admission_policy_resolver_0287 import (
+        SchedulerResolvedHandlerAdmissionPolicy,
+    )
 
 DEFAULT_SCHEDULER_CONFIG = (
     Path(__file__).resolve().parents[2] / "config" / "scheduler.ini"
