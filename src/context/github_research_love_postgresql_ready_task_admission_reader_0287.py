@@ -30,11 +30,14 @@ from context.scheduler_task_launch_sql_authority_0287 import (
     SchedulerTaskAdmissionSqlSnapshot,
 )
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
+from kernel.scheduler_handler_catalog import (
+    SchedulerHandlerBinding,
+    SchedulerHandlerCatalog,
+)
 from kernel.scheduler_task_admission import (
     SchedulerAdmissionStatus,
     SchedulerCommandExecutionBudget,
     SchedulerFairnessPolicy,
-    SchedulerRetryPolicy,
     SchedulerTaskAdmissionCandidate,
     SchedulerTaskAdmissionPlanner,
     SchedulerTaskExecutionBudget,
@@ -44,21 +47,6 @@ from kernel.scheduler_task_model import SchedulerTaskState
 
 class SchedulerPostgreSqlReadyTaskAdmissionReaderError(RuntimeError):
     """La réhydratation SQL/cellulaire de l'admission READY a échoué."""
-
-
-
-class SchedulerHandlerBindingResolver(Protocol):
-    """Vue lecture seule du catalogue de handlers déjà composé."""
-
-    def snapshot(self) -> tuple[object, ...]: ...
-
-    def resolve_for(
-        self,
-        command: object,
-        *,
-        capability_ref: str,
-        contract_version: int,
-    ) -> object: ...
 
 
 class SchedulerAdmissionInputsClient(Protocol):
@@ -79,7 +67,7 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
         self,
         *,
         postgresql_client: SchedulerAdmissionInputsClient,
-        catalog: SchedulerHandlerBindingResolver,
+        catalog: SchedulerHandlerCatalog,
         handler_admission_policies: Mapping[
             str, SchedulerResolvedHandlerAdmissionPolicy
         ],
@@ -180,7 +168,7 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
             )
 
         try:
-            binding = self._catalog.resolve_for(
+            binding: SchedulerHandlerBinding = self._catalog.resolve_for(
                 command,
                 capability_ref=task.capability_ref,
                 contract_version=task.contract_version,
