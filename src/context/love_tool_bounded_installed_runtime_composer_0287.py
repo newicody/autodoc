@@ -250,7 +250,7 @@ def build_tool_bounded_installed_runtime(
     manual = settings.manual_runtime_settings
     if manual is None:
         raise ToolBoundedInstalledRuntimeComposerError(
-            "manual runtime settings must be loaded by main() from config/config.ini"
+            "manual runtime settings must be loaded by main() from config/components.ini"
         )
     _validate_alignment(settings, manual)
     policy_decision_id = _required_policy_decision_id(runtime_context)
@@ -259,11 +259,11 @@ def build_tool_bounded_installed_runtime(
     allow_search = settings.qdrant_search_allowed
     if not allow_write:
         raise ToolBoundedInstalledRuntimeComposerError(
-            "Qdrant point writes are disabled in config/config.ini"
+            "Qdrant point writes are disabled in config/components.ini"
         )
     if not allow_search:
         raise ToolBoundedInstalledRuntimeComposerError(
-            "Qdrant search is disabled in config/config.ini"
+            "Qdrant search is disabled in config/components.ini"
         )
 
     scheduler, dispatcher = _build_scheduler_stack()
