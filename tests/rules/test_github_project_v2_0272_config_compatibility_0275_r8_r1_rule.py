@@ -1,5 +1,6 @@
-from configobj import ConfigObj
 from pathlib import Path
+
+from configobj import ConfigObj
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "config/components.ini"
