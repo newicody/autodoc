@@ -134,14 +134,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
 
+    environment = _github_cli_environment()
     if args.v2_role == "server_context":
         if args.root_issue_number is None or args.root_issue_number <= 0:
             parser.error("--root-issue-number is required and must be positive for server_context v2")
         path = _find_server_context_path(
             args.repository, args.branch, args.issue_number, args.cycle_ordinal,
-            root_issue_number=args.root_issue_number, env=_github_cli_environment(),
+            root_issue_number=args.root_issue_number, env=environment,
         )
-        raw = _read_blob(args.repository, args.branch, path, env=os.environ)
+        raw = _read_blob(args.repository, args.branch, path, env=environment)
         try:
             envelope = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -168,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
         digest = envelope["payload_digest"]
     else:
         path = artifact_path(args.issue_number, args.cycle_ordinal, args.role)
-        raw = _read_blob(args.repository, args.branch, path, env=os.environ)
+        raw = _read_blob(args.repository, args.branch, path, env=environment)
         try:
             envelope = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
