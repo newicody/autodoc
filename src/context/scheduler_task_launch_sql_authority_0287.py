@@ -1622,7 +1622,7 @@ __all__ = (
     "DEFAULT_SCHEDULER_TASK_LAUNCH_AUTHORITY_REF",
     "SCHEDULER_TASK_ADMISSION_SQL_SNAPSHOT_SCHEMA",
     "SCHEDULER_TASK_LAUNCH_SQL_AUTHORITY_VERSION",
-    "SchedulerTaskAdmissionSqlSnapshot",
     "DbApiSchedulerTaskLaunchTransaction",
+    "SchedulerTaskAdmissionSqlSnapshot",
     "SchedulerTaskLaunchSqlAuthorityError",
 )
