@@ -57,6 +57,34 @@ async def test_nine_laboratory_configs_load_and_report_software_probes() -> None
 
 
 
+
+@pytest.mark.asyncio
+async def test_disabled_laboratory_is_retained_and_reports_disabled() -> None:
+    config = ConfigObj(
+        str(DEFAULT_COMPONENTS_CONFIG),
+        encoding="utf-8",
+        interpolation=False,
+        list_values=True,
+    )
+    laboratory_id = EXPECTED_LABORATORY_IDS[0]
+    config["laboratories"][laboratory_id]["enabled"] = "false"
+
+    components = build_configured_laboratory_components(
+        config,
+        config_digest="b" * 64,
+    )
+
+    assert tuple(item.laboratory_id for item in components) == EXPECTED_LABORATORY_IDS
+    disabled_component = next(
+        item for item in components if item.laboratory_id == laboratory_id
+    )
+    await disabled_component.initialize()
+    context = await disabled_component.context()
+
+    assert context["enabled"] is False
+    assert context["availability"] == "disabled"
+
+
 @pytest.mark.asyncio
 async def test_laboratory_context_reports_injected_components_config_path(
     tmp_path,
