@@ -151,7 +151,7 @@ async def _run(
     postgresql_component = LovePostgreSqlAuthorityComponent(
         lambda: open_love_postgresql_authority(settings)
     )
-    exchange = application_configuration.config.get("git_exchange", {})
+    exchange = application_configuration.components.get("git_exchange", {})
     exchange_scan = exchange.get("scan", {}) if isinstance(exchange, Mapping) else {}
     repository = str(exchange_scan.get("repository", "newicody/projects")).strip()
     branch = str(exchange_scan.get("branch", "master")).strip()
@@ -180,7 +180,7 @@ async def _run(
     _install_signal_handlers(stop_event)
 
     cell_lens = None
-    observability = application_configuration.config.get("observability", {})
+    observability = application_configuration.components.get("observability", {})
     cell_lens_settings = observability.get("cell_lens", {}) if isinstance(observability, Mapping) else {}
     cell_lens_enabled = str(cell_lens_settings.get("enabled", True)).strip().casefold() not in {"0", "false", "no", "off"}
     if cell_lens_enabled:
