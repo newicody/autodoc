@@ -16,7 +16,7 @@ def test_ini_validation_boundary_is_read_only() -> None:
     assert INI_VALIDATION_BOUNDARY == {
         "validation_only": True,
         "configobj_compatible_layout": True,
-        "imports_configobj": False,
+        "imports_configobj": True,
         "starts_openrc": False,
         "creates_scheduler": False,
         "creates_eventbus": False,
@@ -25,7 +25,7 @@ def test_ini_validation_boundary_is_read_only() -> None:
         "calls_github_api": False,
         "publishes_github": False,
         "publishes_events": False,
-        "requires_non_stdlib": False,
+        "requires_non_stdlib": True,
     }
 
 
@@ -49,8 +49,8 @@ def test_missing_required_section_is_reported(tmp_path: Path) -> None:
 
 def test_github_publication_must_be_reviewed_and_disabled() -> None:
     parser = load_ini(EXAMPLE)
-    parser.set("github.publication", "publish_enabled_by_default", "true")
-    parser.set("github.publication", "publication_review_required", "false")
+    parser["github.publication"]["publish_enabled_by_default"] = "true"
+    parser["github.publication"]["publication_review_required"] = "false"
 
     result = validate_ini_parser(parser, config_path=EXAMPLE)
 
@@ -61,10 +61,8 @@ def test_github_publication_must_be_reviewed_and_disabled() -> None:
 
 def test_qdrant_payload_must_include_sql_ref() -> None:
     parser = load_ini(EXAMPLE)
-    parser.set(
-        "qdrant.collection.autodoc_context_e5_small",
-        "required_payload",
-        "model_id, embedding_version, content_hash",
+    parser["qdrant.collection.autodoc_context_e5_small"]["required_payload"] = (
+        "model_id, embedding_version, content_hash"
     )
 
     result = validate_ini_parser(parser, config_path=EXAMPLE)
