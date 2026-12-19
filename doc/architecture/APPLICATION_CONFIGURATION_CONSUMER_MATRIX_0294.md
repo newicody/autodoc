@@ -426,3 +426,18 @@ Les champs suivants ont maintenant un consommateur effectif dans le runtime manu
 Un test modifie temporairement `device = CPU` en `device = GPU` dans une copie de la configuration et vérifie que le paramètre effectif du runtime devient GPU. Cela vérifie la propagation, pas la disponibilité matérielle du périphérique.
 
 Les champs `task`, `tokenizer`, `candidate_devices`, `normalized`, `pooling` et `qdrant_distance` ne sont pas encore tous consommés par le chemin runtime. Ils restent à raccorder ou à retirer du catalogue s'ils sont des constantes du profil. Le profil E5 générique fixe encore pooling, normalisation et entrées/sorties. Ce raccordement est donc partiel et ne clôt pas l'audit du modèle.
+
+
+### Validation des invariants du catalogue E5
+
+Le runtime manuel valide maintenant explicitement les champs du catalogue qui décrivent le contrat fixe de cette installation :
+
+- `task = embedding` ;
+- `tokenizer = transformers.multilingual-e5-small` ;
+- `normalized = true` ;
+- `pooling = mean` ;
+- `qdrant_distance = cosine`.
+
+Ces valeurs ne sont pas des options libres de cette composition E5 : une valeur divergente est rejetée au chargement au lieu d'être silencieusement ignorée. `candidate_devices` est également contrôlé : le périphérique sélectionné doit appartenir à la liste déclarée. Cette vérification ne prouve pas que le périphérique est présent ou utilisable sur la machine ; cette disponibilité relève du readiness OpenVINO.
+
+Le test de configuration remplace `pooling = mean` par `pooling = cls` dans une copie temporaire et vérifie le rejet. Le catalogue ne contient donc plus de paramètres restants qui seraient acceptés sans effet dans ce parcours E5 installé.
