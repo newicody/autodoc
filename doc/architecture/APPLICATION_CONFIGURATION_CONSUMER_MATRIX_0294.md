@@ -445,7 +445,7 @@ ont changé plusieurs statuts :
 | Readiness PostgreSQL | Mot de passe issu de `love_installed_runtime.ini` ; le sous-processus `psql` ne reçoit `PGPASSWORD` que si le champ de config est rempli. L'environnement ambiant ne peut plus écraser la valeur centrale. |
 | Outils Love/Qdrant/seed | Chargent ApplicationConfiguration et utilisent `manual_runtime_settings`, plus l'ancien fichier INI privé. |
 | Fetch des pièces jointes | Charge paths et token_env depuis les cinq fichiers centraux. |
-| ControlFS | `paths.controlfs_root` est injecté dans le handler du Scheduler B ; pas de variable d'environnement runtime. |
+| ControlFS | `paths.controlfs_root` est injecté dans le handler du Scheduler B ; un chemin relatif est ancré sur `paths.repository_root`, comme les autres chemins du runner OpenRC ; pas de variable d'environnement runtime. |
 | E5 | Le chemin modèle est obligatoire dans les objets de profil/runtime et injecté depuis paths.ini par les outils raccordés. |
 | ProjectV2 installer | Les autorisations de mutation sont des options CLI explicites, le token reste un secret d'environnement. |
 | Exécution Copilot orientation/refinement/plan | `paths.copilot_executable` configure l'exécutable et `github_copilot_cli.runtime.timeout_seconds` le délai ; options CLI explicites disponibles pour override. |
