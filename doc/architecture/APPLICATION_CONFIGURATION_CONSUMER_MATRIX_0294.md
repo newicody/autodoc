@@ -620,8 +620,10 @@ provider hypothétique comme opérationnel.
 Le test de contrat PostgreSQL vérifie que `components.ini` porte une valeur
 `password` strictement vide ; aucun secret n'est introduit dans le dépôt.
 Après récupération de `f47abcf3`, la suite ciblée a réussi avec
-**76 passed**. Ruff a ensuite signalé deux imports à reformater (`I001`)
+**76 passed**. Ruff a ensuite signalé deux imports à réorganiser (`I001`)
 et deux shebangs sur des outils dont le mode Git était `100644` (`EXE001`).
-Les imports ont été reformatés et les deux commandes CLI sont maintenant
-versionnées en mode `100755`. La confirmation de Ruff et de pytest après
-récupération de ces ajustements reste nécessaire.
+Les deux commandes CLI sont maintenant versionnées en mode `100755`. Pour
+éviter que l'import central du publisher ne perturbe l'ordre du bloc supérieur,
+`load_application_configuration` est maintenant importé dans `main()`, comme
+dans le runner voisin. La validation Ruff/pytest de cette dernière correction
+reste à effectuer après récupération.
