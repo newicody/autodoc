@@ -47,6 +47,14 @@ def test_dataset_root_from_paths_ini_is_authoritative(tmp_path: Path) -> None:
 
     assert result.dataset.root == configured_root
     assert result.dataset.state_path == configured_root / "index/fetch_state.json"
+    assert result.to_json_dict()["safety"] == {
+        "allowed_repositories": ["newicody/projects"],
+        "read_only_fetch": True,
+        "allow_workflow_dispatch": False,
+        "allow_remote_mutation": False,
+        "allow_sql_write": False,
+        "allow_qdrant_write": False,
+    }
 
 def test_missing_dataset_paths_are_rejected() -> None:
     try:
