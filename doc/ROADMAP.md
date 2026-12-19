@@ -4457,3 +4457,13 @@ Le chargeur central sélectionne cette entrée et la transmet au runtime manuel 
 un test vérifie l'absence des doublons ainsi que la propagation de la valeur
 du catalogue. Les valeurs par défaut conservées dans le helper manuel ne
 forment pas un second bootstrap.
+
+### Derniers alignements de l'audit des consommateurs — 19 décembre 2026
+
+La fixture de `test_run_github_actions_artifact_scan_once_live_0272.py`
+utilisait encore `SimpleNamespace.config` ; elle expose maintenant
+`components`, conformément au runner et à ApplicationConfiguration.
+La matrice des chemins a également été corrigée : `config_root`,
+`state_root` et `logs_root` ne sont plus présents dans `paths.ini`, tandis
+que les chemins Cell Lens de démonstration sont identifiés comme consommés
+par les outils locaux, hors du cycle OpenRC.
