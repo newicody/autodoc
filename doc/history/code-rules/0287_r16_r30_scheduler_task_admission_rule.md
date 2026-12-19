@@ -85,3 +85,12 @@
     ressources, les charges de budget et le lecteur READY PostgreSQL ne sont
     pas intégralement résolus et composés, la valeur reste `false` et le
     chargeur runtime refuse `true`. Aucun flag ne peut contourner ce contrôle.
+
+23. Le manifeste d'admission Love est dérivé des dix descripteurs
+    `SchedulerHandler` concrets ; il ne recopie aucune politique runtime et
+    ne fournit aucune valeur timeout, retry, ressource ou budget. Il vérifie
+    dix références handler distinctes, dix références timeout distinctes,
+    dix références retry distinctes et neuf profils distincts. Le seul profil
+    partagé est celui des deux spécialistes. Toute modification du catalogue
+    doit faire évoluer ce contrôle avant qu'une configuration puisse être
+    considérée complète.
