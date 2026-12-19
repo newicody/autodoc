@@ -27,6 +27,8 @@ def test_application_configuration_loads_all_four_global_ini_files() -> None:
     assert configuration.language_models["multilingual-e5-small"]["dimension"] == "384"
     assert configuration.language_models["multilingual-e5-small"]["query_prefix"] == "query:"
     selected_model = configuration.language_models["multilingual-e5-small"]
+    assert "dimension" not in configuration.components["love_installed_runtime"]["embedding"]
+    assert "openvino" not in configuration.components["love_installed_runtime"]
     assert configuration.manual_runtime_settings.openvino.device == selected_model["device"]
     assert configuration.manual_runtime_settings.openvino.dimension == int(
         selected_model["dimension"]
