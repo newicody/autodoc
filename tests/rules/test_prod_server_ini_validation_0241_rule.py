@@ -3,7 +3,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_0241_validation_is_read_only_and_stdlib_only() -> None:
+def test_0241_validation_is_read_only_and_uses_configobj() -> None:
     source = (ROOT / "src/context/prod_server_ini_validation_0241.py").read_text(
         encoding="utf-8"
     )
@@ -16,8 +16,8 @@ def test_0241_validation_is_read_only_and_stdlib_only() -> None:
     assert "publishes_github" in source
     assert "writes_postgresql" in source
     assert "writes_qdrant" in source
-    assert "import configparser" in source
-    assert "import configobj" not in lowered
+    assert "from configobj import ConfigObj" in source
+    assert "configparser" not in lowered
     assert "subprocess.run" not in source
     assert "requests." not in lowered
     assert "qdrant.upsert" not in lowered
