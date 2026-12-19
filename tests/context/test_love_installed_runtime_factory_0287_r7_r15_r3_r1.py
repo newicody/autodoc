@@ -184,3 +184,19 @@ def test_provider_must_return_every_existing_port(
             runtime_context={},
             created_at="2026-07-17T00:00:00Z",
         )
+
+
+def test_backend_permission_settings_reject_malformed_boolean() -> None:
+    configuration = _configuration()
+    backends = configuration["github_research_love_service"]["backends"]
+    backends["qdrant_point_write_allowed"] = "sometimes"
+    with pytest.raises(InstalledRuntimeFactoryError, match="permission values must be boolean"):
+        load_installed_runtime_factory_settings(configuration)
+
+
+def test_backend_policy_decision_ref_requires_policy_prefix() -> None:
+    configuration = _configuration()
+    backends = configuration["github_research_love_service"]["backends"]
+    backends["service_policy_decision_id"] = "decision:openrc"
+    with pytest.raises(InstalledRuntimeFactoryError, match="policy: prefix"):
+        load_installed_runtime_factory_settings(configuration)
