@@ -5,12 +5,13 @@ import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from context.scheduler_handler_admission_policy_resolver_0287 import (
-    SchedulerResolvedHandlerAdmissionPolicy,
-    resolve_scheduler_handler_admission_policies,
-)
+if TYPE_CHECKING:
+    from context.scheduler_handler_admission_policy_resolver_0287 import (
+        SchedulerResolvedHandlerAdmissionPolicy,
+    )
+
 from contracts.scheduler import CANONICAL_SCHEDULER_REF
 from kernel.scheduler_task_admission import (
     SchedulerFairnessPolicy,
@@ -165,6 +166,10 @@ def load_scheduler_runtime_settings(
             "handler admission requires both handlers and resource_profiles"
         )
     else:
+        from context.scheduler_handler_admission_policy_resolver_0287 import (
+            resolve_scheduler_handler_admission_policies,
+        )
+
         try:
             handler_admission_policies = (
                 resolve_scheduler_handler_admission_policies(
