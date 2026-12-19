@@ -734,3 +734,13 @@ ou searches. La matrice les classe désormais comme transmis aux fabriques
 mais non appliqués/probants dans le chemin versionné. Ne pas les présenter
 comme des barrières de permission effectives avant qu'un consommateur
 opérationnel et des tests de refus/réussite ne soient raccordés.
+
+## Règle statique Love alignée sur les quatre INI — 19 décembre 2026
+
+La règle `test_love_actions_closed_loop_resolution_0287_r7_r15_r2_r1_rule.py`
+référençait encore `config/love_actions_closed_loop.example.ini`, les chemins
+privés `.var/config/*.ini` et l'ancien override `AUTODOC_LOVE_RUNTIME_FACTORY`.
+Elle vérifie maintenant `config/components.ini` et la référence déclarée
+dans `[love_actions_closed_loop][runtime][factory]`. Le contrat conserve
+l'option CLI explicite `--runtime-factory` comme override ponctuel, sans
+réintroduire une variable d'environnement runtime.
