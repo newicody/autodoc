@@ -118,7 +118,6 @@ def test_admission_refuse_de_planifier_implicitement_une_tache_non_admise() -> N
         )
 
 
-
 def test_admission_reader_accepte_les_lectures_sync_et_async() -> None:
     task = _TaskView(
         task_ref="scheduler-task:ready-reader",
