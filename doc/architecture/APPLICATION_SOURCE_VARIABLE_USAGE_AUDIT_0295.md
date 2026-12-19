@@ -638,3 +638,20 @@ Les tests unitaires couvrent les divergences de chacune des cinq barrières
 read-only dans chaque loader, ainsi que le rejet d'une politique Copilot
 non consultative et la sérialisation des valeurs effectives. La règle
 statique Project Push Frame protège la présence des validations.
+
+## Suppression des doublons E5 dans `components.ini` — 19 décembre 2026
+
+Le chargeur central sélectionne obligatoirement l'entrée E5 de
+`language_models.ini` par `components.ini [love_installed_runtime][embedding].model_ref`
+et la transmet à `load_manual_installed_runtime_settings()`. Dans ce chemin,
+`device`, `dimension`, `query_prefix` et `passage_prefix` proviennent tous du
+catalogue ; le groupe `[openvino]` de `components.ini` et
+`embedding.dimension` ne sont pas lus. Ils ont été retirés afin de ne pas
+exposer deux sources de vérité. `components.ini` garde l'identité du backend,
+le `model_ref` et la révision déclarative ; `language_models.ini` porte les
+caractéristiques du modèle. Le test du chargeur central vérifie l'absence
+des paramètres doublonnés et la propagation de l'entrée catalogue.
+
+Les valeurs de repli du chargeur manuel restent disponibles pour ses appels
+directs isolés/tests, mais elles ne sont pas une deuxième configuration
+runtime : le bootstrap applicatif passe toujours l'entrée sélectionnée.
