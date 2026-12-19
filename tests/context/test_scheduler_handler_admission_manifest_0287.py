@@ -51,12 +51,12 @@ def test_love_handler_admission_manifest_matches_all_ten_declared_policies() -> 
             "retry-policy:github-love-publication-plan-v1",
             "resource-profile:sql-publication-plan-v1",
         ),
-        "handler:github-research-love-publish-remote-and-close-v1": (
+        "handler:github-research-love-publish-remote-v1": (
             "timeout-policy:github-love-publish-and-close-v1",
             "retry-policy:github-love-publish-and-close-v1",
             "resource-profile:github-sql-publication-v1",
         ),
-        "handler:github-research-love-verify-closed-cycle-v1": (
+        "handler:github-research-love-close-cycle-v1": (
             "timeout-policy:github-love-verify-closure-v1",
             "retry-policy:github-love-verify-closure-v1",
             "resource-profile:sql-closure-read-v1",
