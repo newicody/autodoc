@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from typing import Any, cast
 
 import pytest
@@ -84,6 +85,28 @@ async def test_autonomous_scheduler_starts_without_managed_services_and_stops_cl
         ControlProxySchedulerRouteRequestHandler,
     )
     assert receipt.boundaries["git_exchange_artifact_watcher_owned"] is False
+
+
+def test_controlfs_relative_path_is_anchored_to_repository_root(
+    tmp_path,
+) -> None:
+    application_configuration = load_application_configuration()
+    repository_root = tmp_path / "repository"
+    paths = dict(application_configuration.paths)
+    paths["repository_root"] = str(repository_root)
+    paths["controlfs_root"] = ".var/state/controlfs"
+    relocated_configuration = replace(application_configuration, paths=paths)
+
+    scheduler = build_autonomous_scheduler(
+        application_configuration=relocated_configuration,
+    )
+
+    route_handler = (
+        scheduler._scheduler_route_request_handler._delegate.route_request_handler
+    )
+    assert route_handler.keywords["controlfs_root"] == (
+        repository_root / ".var/state/controlfs"
+    ).resolve()
 
 
 @pytest.mark.asyncio
