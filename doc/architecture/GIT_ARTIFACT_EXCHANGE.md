@@ -324,12 +324,15 @@ leur taille. Le snapshot de projet référence ce descripteur sous
 proposition consultative distincte ; ni le contenu initial ni l'orientation
 ne créent une admission ou une autorisation d'exécution.
 
-Ce raccord ne construit pas encore `LoveStudyRequest` ou
-`SpecialistTaskRequest`, ne déclenche pas les spécialistes et n'accorde
-aucune autorisation. La transformation métier, l'approbation explicite,
-l'admission Scheduler et le parcours de readback GitHub en production restent
-des étapes suivantes. Les anciennes publications `server_context` sans
-`request_artifact_ref` ne satisfont pas ce nouveau contrat d'intake.
+Le snapshot est ensuite complété par le paquet Love décrit dans la section
+suivante : l'intake construit et persiste, à partir de la demande humaine, un
+`LoveStudyRequest`, un `SpecialistTaskRequest` et une
+`LaboratoryVisitRequest`. Ces objets restent propositionnels : la tâche
+demande une soumission ultérieure au Scheduler sans intégrer sa décision, et
+la visite est marquée `proposal_only=true`. Cette étape ne vaut ni admission,
+ni réservation, ni visite exécutée, ni travail spécialiste. Les anciennes
+publications `server_context` sans `request_artifact_ref` ne satisfont pas ce
+contrat d'intake.
 
 
 ## Création du paquet Love depuis la demande GitHub humaine
