@@ -18,7 +18,6 @@ def _config_root(tmp_path: Path) -> Path:
         "scheduler.ini",
         "language_models.ini",
         "paths.ini",
-        "config.ini",
     ):
         shutil.copy(ROOT / "config" / name, config_root / name)
     paths = config_root / "paths.ini"
