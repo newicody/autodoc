@@ -105,9 +105,29 @@ def load_application_configuration(
         )
 
     config_mapping = MappingProxyType(dict(central_config))
+    configured_model_ref = str(
+        central_config.get("love_installed_runtime", {})
+        .get("embedding", {})
+        .get("model_ref", "")
+    ).strip()
+    selected_language_model = next(
+        (
+            model
+            for model in language_models.values()
+            if isinstance(model, Mapping)
+            and str(model.get("ref", "")).strip() == configured_model_ref
+        ),
+        None,
+    )
+    if selected_language_model is None:
+        raise ApplicationConfigurationError(
+            "love_installed_runtime embedding.model_ref must identify an entry "
+            "in language_models.ini [models]"
+        )
     manual_runtime_settings = load_manual_installed_runtime_settings(
         config_mapping,
         paths,
+        language_model=selected_language_model,
         config_path=config_path,
     )
     runtime_factory_settings = load_installed_runtime_factory_settings(
