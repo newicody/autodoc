@@ -154,7 +154,7 @@ def _load_settings(
     args: argparse.Namespace,
     application_configuration: object,
 ) -> IntegrationSettings:
-    configuration = getattr(application_configuration, "config", {})
+    configuration = getattr(application_configuration, "components", {})
     paths = getattr(application_configuration, "paths", {})
     source = configuration["github_artifact_server_fetch"]["artifact_source"]
     path_section = paths["github_artifact_server_fetch"]
