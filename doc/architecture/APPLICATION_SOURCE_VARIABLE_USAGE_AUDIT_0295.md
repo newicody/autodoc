@@ -386,3 +386,47 @@ outils et modules de configuration examinés. Elle ne constitue pas un nouveau
 scan exhaustif de chacun des 716 fichiers de la baseline des variables, et
 ne transforme pas les exemples documentaires en configuration runtime.
 
+## Révalidation des lecteurs et résidus de tests après migration — 19 décembre 2026
+
+La migration finale du fichier monolithique est maintenant reflétée dans les
+sources contrôlées : le répertoire applicatif `config/` ne contient que
+`components.ini`, `scheduler.ini`, `language_models.ini` et
+`paths.ini`. Le chargeur Python les ouvre au point d'entrée ; OpenRC ne
+charge aucun INI. Les exemples de `doc/examples/` et `pytest.ini` restent
+hors de ce chargement.
+
+Les seuls lecteurs historiques encore conservés dans le périmètre de cette
+vérification sont les validateurs des phases 0241–0244. Leur lecteur
+`prod_server_ini_validation_0241.load_ini()` ouvre avec ConfigObj
+`doc/examples/autodoc_prod_server_initial_0241.ini`, puis les phases 0242–0244
+réutilisent ses mappings/son registre. Ce chemin vérifie un ancien contrat
+documentaire et n'est appelé ni par le main Python ni par le Scheduler B.
+L'exemple E5 n'est pas ouvert par le runtime.
+
+Les modules de configuration spécialisés
+`configured_laboratory_component_0289.py`,
+`github_artifact_server_fetch_config.py` et
+`github_project_push_frame_config.py` sont des adaptateurs de mappings :
+ils ne lisent pas les fichiers. Le parseur Scheduler reçoit son chemin depuis
+le chargeur central. Le builder de configuration du scan réutilise
+`ApplicationConfiguration` et ne persiste pas le contenu INI qu'il rend.
+
+Le contrôle complémentaire des règles et tests a trouvé des références
+résiduelles à `config/config.ini` dans des fixtures statiques, des chemins
+de test, des messages d'erreur et une assertion sur le composeur Love. Ces
+références ont été basculées vers `config/components.ini`. Le composeur
+Love borné ne mentionne plus le fichier supprimé dans ses diagnostics.
+Les deux templates OpenRC alternatifs restent uniquement comme fichiers
+`RETIRED TEMPLATE` : leurs unités refusent le démarrage et leurs fichiers
+`conf.d` ne doivent pas être installés. Les commentaires indiquent
+maintenant le nombre exact de quatre fichiers et la section Git Exchange
+dans `components.ini`.
+
+**Limite de portée :** cette révalidation porte sur l'inventaire des INI de
+l'arbre Git, les points d'entrée et modules de configuration, les consommateurs
+spécialisés répertoriés dans la matrice, ainsi que les règles et tests de
+configuration ciblés. Elle ne constitue pas un nouveau scan de toutes les
+variables locales ou de tous les accès indirects dans l'ensemble du dépôt.
+Les constats de la baseline des sections précédentes restent historiques
+lorsqu'une correction ultérieure est explicitement décrite ici ; ils ne doivent
+pas être lus comme l'état actuel sans consulter cette révalidation.
