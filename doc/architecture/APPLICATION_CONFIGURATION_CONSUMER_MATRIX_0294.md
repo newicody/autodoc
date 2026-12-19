@@ -205,18 +205,30 @@ Le fournisseur manuel vérifie readiness PostgreSQL/Qdrant/OpenVINO puis retourn
 | runtime.factory | Fabrique de runtime sélectionnée par les runners Love. | UTILISÉ |
 | github.token_env | Nom de variable contenant le jeton GitHub, jamais la valeur du jeton. | UTILISÉ |
 
-### 7.3 github_actions_artifact_scan
+### 7.3 Ancienne section `github_actions_artifact_scan` — retirée de components.ini
 
-| Clés | Consommateur retrouvé | Statut |
+La section fonctionnelle racine `[github_actions_artifact_scan]` de l'ancien
+`config.ini` n'existe plus dans `components.ini`. Elle n'a pas été migrée,
+car ses paramètres GitHub, projet, workflow, sécurité et pipeline étaient
+redondants avec `github_project_push_frame`,
+`github_project_v2_query_only` et `github_artifact_server_fetch`.
+
+**Ne pas confondre cette section retirée avec**
+`paths.ini [paths.github_actions_artifact_scan]`, qui reste active. Ce groupe
+de chemins est lu par :
+
+| Clés du groupe paths | Consommateur | Effet |
 |---|---|---|
-| github.token_env, github.api_url | Aucun lecteur du parcours de scan actif ne sélectionne cette section. | DUPLIQUÉ / DORMANT |
-| project.url, owner, number | Le scan actif utilise github_project_push_frame ou github_project_v2_query_only. | DUPLIQUÉ / DORMANT |
-| artifact_source.repositories, workflow_name, artifact_name_prefix, trigger_source | Le scan actif utilise github_project_push_frame et github_artifact_server_fetch. | DUPLIQUÉ / DORMANT |
-| scan.mode, interval_minutes | Les valeurs de scan actives sont reprises d'autres sections ; aucun consommateur de ce groupe n'est identifié. | DUPLIQUÉ / DORMANT |
-| safety.allowed_repositories, read_only_scan, query_only, graphql_mutation_allowed, allow_workflow_dispatch, allow_remote_mutation, allow_sql_write, allow_qdrant_write | Pas de lecteur identifié dans les runners audités. | DUPLIQUÉ / DORMANT |
-| pipeline.context_option_names, copilot_preliminary_opinion, history_mode | Pas de lecteur identifié dans les runners audités. | DUPLIQUÉ / DORMANT |
+| working_directory, scan_command, fetch_tool | `build_github_actions_artifact_scan_config_0287.py`, `run_github_actions_artifact_scan_once_live_0272.py`, `run_github_actions_artifact_fetch_once_0287.py`. | Désigne le scanner, son outil de fetch et son répertoire de travail. |
+| state_path, inbox_dir, fcron_table_path | Constructeur de configuration du scanner et contrat Project Push Frame. | Chemins du scan et de son entrée opératoire. |
+| report_path | Runner du scan live. | Destination du rapport JSON du scan. |
+| config_output_path | Constructeur de configuration du scanner. | Identité/chemin nominal de la configuration INI rendue dans le rapport ; le générateur retourne le contenu rendu mais ne crée pas de fichier INI (`local_config_write_performed=false`). |
 
-Le scan live observé compose sa configuration à partir de github_project_push_frame et github_artifact_server_fetch et de paths.github_actions_artifact_scan. Cette section racine github_actions_artifact_scan est donc une copie non raccordée dans l'état audité. Il faut décider explicitement de sa suppression ou de son réemploi ; ne pas supposer qu'elle pilote le scan.
+Le générateur et le scanner réutilisent les paramètres fonctionnels des
+sections actives de `components.ini`. Le groupe homonyme de `paths.ini`
+n'est donc pas une copie dormante : il contient uniquement des chemins et
+reste consommé par les outils concernés. Il ne constitue pas un cinquième
+fichier runtime.
 
 ### 7.4 github_artifact_server_fetch
 
@@ -320,7 +332,7 @@ Il s'agit du parcours principal actif de veille Git Exchange. Il réutilise Sche
 | Chargeur des quatre fichiers | `tests/context/test_application_configuration_0293.py` | Chargement des sections, quelques valeurs, racine relative, absence d'anciens fichiers d'exemple. | Que chaque clé est consommée par son véritable composant. |
 | Laboratoires | `tests/context/test_configured_laboratory_component_0289.py`, `test_configured_laboratory_component_proxy_0289.py` | Parsing des déclarations et exposition du contexte cellulaire. | Exécution d'une visite scientifique via un provider réel. |
 | Scheduler config | `tests/context/test_scheduler_runtime_configuration_0287.py` | Validation des politiques et des contraintes de valeurs. | Application de retry/fairness/max admissions/ressources au Scheduler B en production. |
-| Runtime manuel et provider | Tests love_manual_runtime_configuration, love_manual_runtime_readiness, love_manual_installed_runtime_provider et love_installed_runtime_factory. | Construction/validation des réglages manuels et identité des ports déjà enregistrés. | Que le catalogue language_models.ini soit utilisé comme source de configuration du modèle. |
+| Runtime manuel et provider | `tests/context/test_application_configuration_0293.py`, tests love_manual_runtime_configuration, love_manual_runtime_readiness, love_manual_installed_runtime_provider et love_installed_runtime_factory. | Le chargeur central sélectionne le modèle par `model_ref`; les tests vérifient la propagation device/dimension/préfixes vers OpenVINO et la dimension Qdrant, ainsi que le rejet des invariants E5 divergents. | La disponibilité matérielle effective du device ; les appels directs au chargeur manuel sans catalogue conservent leur chemin de compatibilité. |
 | GitHub artifact scan/fetch | `tests/context/test_github_actions_artifact_scan_once_live_0272.py`, `test_github_artifact_server_fetch_config.py`, tests/tools correspondants. | Cohérence des configurations de scan/fetch et exécution one-shot. | Que les options INI ignorées deviennent des contrôles effectifs. |
 | Project Push Frame / ProjectV2 | `tests/context/test_github_project_push_frame_config_0165.py`, `test_github_project_v2_query_only_snapshot_0272.py`, `test_github_project_v2_en_cours_dispatch_0275_r8.py` et tests/tools associés. | Contrats de configuration, query-only, dispatch borné et chemins. | La consommation de toutes les clés décoratives ou non représentées dans les objets de configuration. |
 | OpenRC / Scheduler B | `tests/tools/test_run_autonomous_scheduler_openrc_0289.py`, tests de la composition Love OpenRC. | Résolution du repository root, chemins /proc/cgroup, composition et lifecycle ciblés. | L'application de toutes les politiques de scheduler.ini ou le démarrage de la fabrique Love avec son contrat actuel. |
@@ -328,7 +340,7 @@ Il s'agit du parcours principal actif de veille Git Exchange. Il réutilise Sche
 ## 9. Écarts à traiter, dans l'ordre
 
 1. **Contrat de configuration du Scheduler.** Définir un unique chemin validé pour poll interval, limite de pas, admissions, retry, fairness et inventaire de ressources ; transmettre ces valeurs aux composants/cycles existants. Corriger la signature attendue par le runner Love secondaire. Ne pas garder deux sources max_task_steps.
-2. **Catalogue du modèle.** Faire de language_models.ini la source unique des propriétés E5 et injecter le modèle choisi dans le runtime manuel existant. Retirer les duplications seulement après raccordement et tests de non-régression.
+2. **Catalogue du modèle E5.** La sélection par `model_ref`, la transmission du modèle choisi au runtime manuel, la propagation device/dimension/préfixes et la validation des invariants E5 sont raccordées dans le parcours central. Reste à décider si les valeurs OpenVINO de `components.ini` sont conservées comme compatibilité des appels directs sans catalogue ou supprimées après migration de ces derniers ; ne pas les présenter comme source active du démarrage central.
 3. **Composition des providers Love.** Fournir la véritable fabrique execution_components et les providers attendus, ou maintenir clairement ce parcours bloqué. Ne pas inscrire un nom de module hypothétique.
 4. **Nettoyage des options non consommées.** Pour chaque clé marquée dormant/sans consommateur, décider : raccorder au lecteur existant, la supprimer, ou la garder explicitement comme future configuration documentée. Ne pas conserver une clé qui semble active alors que le code l'ignore.
 5. **Chemins.** Clarifier config_root, state_root, logs_root et les chemins de démo ; soit leur donner un consommateur réel, soit réduire le fichier aux chemins effectivement utilisés.
@@ -496,3 +508,21 @@ fichier privé `.var/config/love_installed_runtime.ini` n'est réintroduit.
 Cette revalidation porte sur les chargeurs et runners explicitement listés
 ci-dessus ; elle ne transforme pas les clés déclaratives sans consommateur
 signalées dans les matrices en paramètres runtime actifs.
+
+### Consommateurs INI historiques des phases 0241–0244
+
+Les outils `run_prod_server_ini_validation_0241.py`,
+`run_prod_server_component_registry_0242.py`,
+`run_prod_server_scheduler_eventbus_bootstrap_readiness_0243.py` et
+`run_prod_server_openrc_launcher_surface_0244.py` opèrent encore sur
+`doc/examples/autodoc_prod_server_initial_0241.ini`. Le lecteur centralisé
+`prod_server_ini_validation_0241.load_ini()` ouvre cet exemple avec ConfigObj ;
+les phases 0242–0244 réutilisent indirectement ce même parseur/registre.
+
+Il s'agit d'une validation documentaire et historique de l'ancien contrat de
+serveur, pas d'un consommateur des quatre INI runtime. Ces commandes ne sont
+appelées ni par `load_application_configuration()` ni par le runner OpenRC
+canonique. Leur option `--config` pointe explicitement vers l'exemple historique
+et ne doit pas être redirigée vers `components.ini` : les schémas ne sont pas
+équivalents. Le second exemple E5 sous `doc/examples/` est également
+historique et n'est pas chargé au runtime.
