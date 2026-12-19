@@ -73,6 +73,7 @@ DEFAULT_OUTPUT = (
     / ".var/reports/"
     "qdrant_real_closed_loop_smoke_0283.json"
 )
+DEFAULT_COLLECTION = "autodoc_context_embeddings"
 DEFAULT_FIXTURE_ID = "0283-real-closed-loop-smoke-v1"
 DEFAULT_FIXTURE_TITLE = "Autodoc Qdrant real closed-loop smoke"
 DEFAULT_FIXTURE_BODY = (
