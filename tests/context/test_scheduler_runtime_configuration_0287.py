@@ -135,12 +135,10 @@ def test_scheduler_configuration_requires_explicit_handler_admission_gate(
     content = source.read_text(encoding="utf-8").replace(
         (
             "[handler_admission]\n"
-            "# Reste désactivé tant que les dix contrats timeout/retry, les neuf profils\n"
-            "# de ressources, les charges de budget et le lecteur READY cellulaire ne sont\n"
-            "# pas tous résolus et composés. Le chargeur refuse true en l'état.\n"
-            "enabled = false\n"
-        )
-        "",
+            "# Reste désactivé tant que les dix contrats timeout/retry, "
+            "les neuf profils\\n"
+            "# de ressources, les charges de budget et le lecteur READY "
+            "cellulaire ne sont\\n"
     )
     target = tmp_path / "scheduler.ini"
     target.write_text(content, encoding="utf-8")
