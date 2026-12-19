@@ -4,6 +4,8 @@ from abc import ABC, abstractmethod
 
 from .event import Event
 
+CANONICAL_SCHEDULER_REF = "scheduler:main"
+
 # One canonical description feeds both the live runtime publication and the
 # Cell Lens declaration layer. Presence in this tuple is declaration only;
 # instantiation is still evidenced exclusively by a real published CellState.
