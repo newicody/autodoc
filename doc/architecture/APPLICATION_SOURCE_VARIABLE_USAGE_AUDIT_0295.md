@@ -655,3 +655,12 @@ des paramètres doublonnés et la propagation de l'entrée catalogue.
 Les valeurs de repli du chargeur manuel restent disponibles pour ses appels
 directs isolés/tests, mais elles ne sont pas une deuxième configuration
 runtime : le bootstrap applicatif passe toujours l'entrée sélectionnée.
+
+## Fixture de test de scan live encore sur l'ancien attribut — 19 décembre 2026
+
+`tests/tools/test_run_github_actions_artifact_scan_once_live_0272.py`
+injectait encore un `SimpleNamespace.config` alors que le runner lit
+`ApplicationConfiguration.components`. La fixture a été alignée sur
+`components`. Les accès de production du runner étaient déjà migrés ;
+ce défaut concernait le contrat du test et pouvait masquer une régression
+sur la surface de configuration.
