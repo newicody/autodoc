@@ -1,13 +1,13 @@
 # Audit d'utilisation des variables dans les sources
 
 **Référence de baseline historique :** `128234910fa49f8f7f0c3c83c35a34d9340b1bc3`, branche `docs/unification-027x`. Les sections 10 à 13 documentent les corrections et revalidations postérieures, dont la migration finale vers les cinq INI ConfigObj.  
-**Périmètre statique :** les 716 fichiers Python sous `src/` et `tools/`, avec recherche des accès à l'environnement (`os.environ`, `os.getenv`, `environ[]`), des variables transmises aux processus enfants et des chemins absolus usuels. Les lanceurs OpenRC suivis dans `contrib/openrc/` et les modèles sous `templates/openrc/` ont également été inspectés.
+**Périmètre statique initial :** 716 fichiers Python sous `src/` et `tools/` au commit de baseline `128234910fa49f8f7f0c3c83c35a34d9340b1bc3`. **Inventaire Git au commit `a056eda79302c6e765272825827fa35b14794f64` :** 717 fichiers Python sous ces deux répertoires. Les sections de revalidation postérieures documentent des contrôles ciblés des lecteurs concernés ; elles ne prétendent pas constituer une nouvelle relecture manuelle exhaustive des 717 fichiers. Les lanceurs OpenRC suivis dans `contrib/openrc/` et les modèles sous `templates/openrc/` font partie du périmètre historique.
 
 Cet audit porte sur les variables de configuration, variables d'environnement, chemins et interrupteurs opératoires. Il ne prétend pas faire une analyse de vivacité de toutes les variables locales Python. Les chemins de test, prototypes historiques et outils de développement sont distingués du parcours runtime canonique.
 
 ## 1. Conclusion
 
-L'usage des variables n'est pas encore conforme à la règle « les INI portent la configuration ; l'environnement ne transporte que les secrets et le bootstrap nécessaire ».
+À la baseline historique, l'usage des variables n'était pas conforme à la règle « les INI portent la configuration ; l'environnement ne transporte que les secrets et le bootstrap nécessaire ». Les corrections et leur statut revalidé sont décrits à partir de la section 10.
 
 Le service canonique OpenRC est plutôt bien isolé : le script prépare le compte, le cgroup et le lancement, puis retire plusieurs variables `AUTODOC_*` avant d'exécuter Python. Le code Python lit alors les cinq INI. En revanche, des chemins, choix de modèle, autorisations et paramètres d'outils restent lus directement depuis l'environnement dans des sources secondaires.
 
@@ -56,9 +56,9 @@ Les valeurs de bootstrap doivent rester cohérentes avec celles que Python relit
 | `AUTODOC_PYTHON` | `python_executable` | Interpréteur du service et des outils enfants. |
 | `AUTODOC_CGROUP_MOUNT_POINT` | `cgroup_mount_point` | Contrôle du cgroup avant et après le lancement. |
 | `AUTODOC_CGROUP_PATH` | `scheduler_cgroup_path` | Emplacement du Scheduler dans l'arbre cgroup v2. |
-| `AUTODOC_STATE_DIR` | `state_root` | Création des répertoires avant que Python les utilise. |
+| `AUTODOC_STATE_DIR` | Aucun équivalent générique : `state_root` a été retiré de `paths.ini`. | Chemin bootstrap shell uniquement ; OpenRC crée `cell-lens/` et `logs/` avant le démarrage. Python utilise les chemins concrets `cell_lens_journal`, `cell_lens_transport_journal` et `log_file`. |
 
-Ces doublons sont acceptables uniquement parce qu'OpenRC ne doit pas lire les INI et doit préparer le cgroup avant le lancement de Python. Ils doivent être traités comme un contrat de bootstrap strict, non comme une seconde configuration fonctionnelle.
+Ces recouvrements sont acceptables uniquement parce qu'OpenRC ne doit pas lire les INI et doit préparer le cgroup ainsi que les répertoires d'état avant le lancement de Python. `AUTODOC_STATE_DIR` reste un chemin de bootstrap shell : il n'existe volontairement plus de clé générique `state_root` dans `paths.ini`, où les chemins Python sont déclarés individuellement (`log_file`, `cell_lens_journal`, `cell_lens_transport_journal`). Les autres correspondances de la table forment le contrat de bootstrap strict, non une seconde configuration fonctionnelle.
 
 **Point résiduel :** `GH_CONFIG_DIR` est transmis par OpenRC et conservé dans la whitelist de `LocalProcessComponent`. Il n'existe pas dans `paths.ini`. Il faut soit s'appuyer sur le chemin standard `$HOME/.config/gh`, soit déclarer ce chemin dans `paths.ini` et le transmettre explicitement au processus enfant. Ne pas ajouter un nouveau système de configuration.
 
