@@ -4495,8 +4495,9 @@ aucune mutation distante n'est rendue configurable par ces clés.
 ### Clarification des autorisations backend Love — 19 décembre 2026
 
 `qdrant_point_write_allowed`, `qdrant_search_allowed` et
-`service_policy_decision_id` sont chargés dans `InstalledRuntimeFactorySettings`
-et transmis aux fabriques de composition, mais le provider manuel et le cœur
+`service_policy_decision_id` sont chargés avec validation stricte (booléens réels et référence `policy:`)
+dans `InstalledRuntimeFactorySettings` et transmis aux fabriques de composition,
+mais le provider manuel et le cœur
 versionnés n'appliquent pas ces champs comme barrières d'opération. Ils ne
 doivent pas être présentés comme des permissions actives tant qu'un consommateur
 Qdrant concret et des tests d'autorisation/dénégation ne sont pas raccordés.
