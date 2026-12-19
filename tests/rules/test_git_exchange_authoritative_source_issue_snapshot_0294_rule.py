@@ -26,10 +26,15 @@ def test_authoritative_source_issue_is_linked_and_read_back_before_admission() -
         "context.artifact.put",
         "context.artifact.get",
         "iter_artifact_chunks",
-        "proposal.authoritative_source_issue",
+        '"authoritative_source_issue": {',
         "live source Issue no longer matches the original authoritative request",
     ):
         assert token in intake
+    assert intake.index("source_issue = await self._read_authoritative_source_issue(") < (
+        intake.index("source_issue_artifact = await self._persist_authoritative_source_issue(")
+    ) < intake.index('"authoritative_source_issue": {') < intake.index(
+        "proposal=project_proposal"
+    )
     assert "issue_reader=self._github_api_json" in component
     assert '"request_artifact_ref": advisory.get("request_artifact_ref")' in publisher
     assert "test_source_issue_must_match_the_initial_authoritative_request" in intake_tests
