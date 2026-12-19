@@ -44,6 +44,9 @@ def test_application_configuration_loads_all_four_global_ini_files() -> None:
         selected_model["dimension"]
     )
     assert configuration.paths["log_file"] == ".var/state/logs/autodoc.log"
+    assert "config_root" not in configuration.paths
+    assert "state_root" not in configuration.paths
+    assert "logs_root" not in configuration.paths
     assert configuration.paths["cell_lens_journal"] == ".var/state/cell-lens/cells.jsonl"
     assert configuration.paths["cell_lens_transport_journal"] == (
         ".var/state/cell-lens/cell-transport.jsonl"
