@@ -69,8 +69,12 @@ def test_installed_composition_uses_components_ini_and_scheduler_ini() -> None:
 def test_love_component_settings_do_not_duplicate_scheduler_limits() -> None:
     source = COMPONENTS.read_text(encoding="utf-8")
     service_section = source.split("[github_research_love_service]", 1)[1]
-    service_section = service_section.split("[github_actions_artifact_copilot_cycle]", 1)[0]
-    service = service_section.split("[[service]]", 1)[1].split("[[backends]]", 1)[0]
+    service_section = service_section.split(
+        "[github_actions_artifact_copilot_cycle]", 1
+    )[0]
+    service = service_section.split("[[service]]", 1)[1].split(
+        "[[backends]]", 1
+    )[0]
 
     assert "poll_interval_seconds" not in service
     assert "max_task_steps" not in service
