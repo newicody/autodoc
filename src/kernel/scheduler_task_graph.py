@@ -143,6 +143,7 @@ class SchedulerTaskReadiness:
     dependency_blocked: bool
     barrier_refs_blocking: tuple[str, ...]
     branch_gate_refs_blocking: tuple[str, ...]
+    retry_backoff_active: bool = False
 
     def __post_init__(self) -> None:
         _require_typed_ref("task_ref", self.task_ref, "scheduler-task:")
@@ -150,10 +151,13 @@ class SchedulerTaskReadiness:
             raise SchedulerTaskGraphError("les indicateurs de readiness doivent être booléens")
         _validated_refs("barrier_refs_blocking", self.barrier_refs_blocking)
         _validated_refs("branch_gate_refs_blocking", self.branch_gate_refs_blocking)
+        if not isinstance(self.retry_backoff_active, bool):
+            raise SchedulerTaskGraphError("retry_backoff_active doit être booléen")
         expected_ready = not (
             self.dependency_blocked
             or self.barrier_refs_blocking
             or self.branch_gate_refs_blocking
+            or self.retry_backoff_active
         )
         if self.ready is not expected_ready:
             raise SchedulerTaskGraphError("l'indicateur ready est incohérent")
@@ -293,7 +297,11 @@ class SchedulerTaskGraph:
                 return task
         raise SchedulerTaskGraphError(f"tâche absente: {task_ref}")
 
-    def readiness_plan(self) -> SchedulerTaskReadinessPlan:
+    def readiness_plan(
+        self,
+        *,
+        occurred_at: str | None = None,
+    ) -> SchedulerTaskReadinessPlan:
         states = {task.task_ref: task.state for task in self.tasks}
         candidates = tuple(task for task in self.tasks if task.state in _READY_SOURCE_STATES)
         ordered = tuple(
@@ -321,6 +329,11 @@ class SchedulerTaskGraph:
                 if gate.target_task_ref == task.task_ref
                 and not gate.satisfied_by(states)
             )
+            retry_backoff_active = (
+                occurred_at is not None
+                and task.state is SchedulerTaskState.RETRY_WAIT
+                and task.retry_backoff_active(now=occurred_at)
+            )
             evaluations.append(
                 SchedulerTaskReadiness(
                     task_ref=task.task_ref,
@@ -328,10 +341,12 @@ class SchedulerTaskGraph:
                         dependency_blocked
                         or barrier_refs_blocking
                         or branch_gate_refs_blocking
+                        or retry_backoff_active
                     ),
                     dependency_blocked=dependency_blocked,
                     barrier_refs_blocking=barrier_refs_blocking,
                     branch_gate_refs_blocking=branch_gate_refs_blocking,
+                    retry_backoff_active=retry_backoff_active,
                 )
             )
         values = tuple(evaluations)
@@ -354,7 +369,7 @@ class SchedulerTaskGraph:
         actor_ref: str,
         cause_ref: str,
     ) -> SchedulerTaskGraphPromotion:
-        plan = self.readiness_plan()
+        plan = self.readiness_plan(occurred_at=occurred_at)
         if not plan.ready_task_refs:
             return SchedulerTaskGraphPromotion(
                 graph=self,
@@ -526,6 +541,7 @@ def _readiness_plan_digest(
                 ("task_ref", item.task_ref),
                 ("ready", item.ready),
                 ("dependency_blocked", item.dependency_blocked),
+                ("retry_backoff_active", item.retry_backoff_active),
             )
         )
         parts.extend(("barrier_blocking", value) for value in item.barrier_refs_blocking)
