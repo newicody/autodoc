@@ -180,7 +180,7 @@ class GitHubResearchLoveCanonicalReadyTaskBindingError(RuntimeError):
 
 @dataclass(frozen=True, slots=True)
 class GitHubResearchLoveReadyTaskAdmission:
-    """Candidat et plan déjà décidés pour la tâche reçue du Scheduler."""
+    """Candidat et plan pur calculés pour la tâche READY sélectionnée."""
 
     candidate: SchedulerTaskAdmissionCandidate = field(repr=False)
     plan: SchedulerTaskAdmissionPlan = field(repr=False)
@@ -227,7 +227,13 @@ class GitHubResearchLoveReadyTaskAdmission:
 
 @runtime_checkable
 class GitHubResearchLoveReadyTaskAdmissionReader(Protocol):
-    """Relit une admission existante; il ne planifie et ne réserve rien."""
+    """Construit l'admission depuis les faits SQL ; ne réserve aucune ressource.
+
+    Le lecteur peut calculer un candidat et un plan pur en mémoire à partir du
+    graphe Scheduler, du budget de commande et de l'inventaire PostgreSQL.
+    Seule la transaction atomique de lancement applique le budget et la
+    réservation. Une décision différée ou rejetée doit rester hors du runner.
+    """
 
     def load_ready_task_admission(
         self,
@@ -247,7 +253,7 @@ async def _load_ready_task_admission(
     task_ref: str,
     command: GitHubResearchSchedulerCommand,
 ) -> GitHubResearchLoveReadyTaskAdmission:
-    """Accepte un lecteur mémoire synchrone ou un lecteur SQL cellulaire async."""
+    """Accepte un résolveur mémoire synchrone ou SQL cellulaire asynchrone."""
     result = reader.load_ready_task_admission(
         snapshot=snapshot,
         task_ref=task_ref,
