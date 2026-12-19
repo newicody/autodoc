@@ -212,6 +212,8 @@ def test_0171_skips_attachment_kinds_outside_configured_allowlist(
     assert report["status"] == "partial"
     assert report["counts"]["fetched_count"] == 0
     assert report["counts"]["queued_count"] == 0
+    assert report["counts"]["skipped_count"] == 1
+    assert report["counts"]["failed_count"] == 0
     assert report["records"][0]["status"] == "unsupported_kind"
     assert not (
         repository_root
@@ -244,6 +246,8 @@ def test_0171_rejects_referenced_attachment_over_configured_byte_limit(
     assert completed.returncode == 2
     assert report["status"] == "partial"
     assert report["records"][0]["status"] == "too_large"
+    assert report["counts"]["too_large_count"] == 1
+    assert report["counts"]["failed_count"] == 1
     assert "max_attachment_bytes=4" in report["records"][0]["message"]
     assert report["counts"]["queued_count"] == 0
     assert not (
