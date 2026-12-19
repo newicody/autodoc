@@ -97,7 +97,7 @@ def test_core_reuses_cellular_client_over_shared_postgresql_authority(
     core = module.build_github_research_love_postgresql_execution_core(
         foundation=foundation,
         application_configuration=SimpleNamespace(
-            config={
+            components={
                 "github_research_love_service": {
                     "factories": {
                         "transactional_step_runner": "installed:build"
@@ -137,6 +137,6 @@ def test_core_reuses_cellular_client_over_shared_postgresql_authority(
 def test_missing_step_runner_factory_fails_closed() -> None:
     with pytest.raises(
         module.GitHubResearchLovePostgreSqlExecutionCoreError,
-        match="fabrique transactional_step_runner absente dans config/config.ini",
+        match="fabrique transactional_step_runner absente dans components.ini",
     ):
         module._load_required_factory("")
