@@ -436,7 +436,7 @@ def test_missing_runtime_factory_has_operator_facing_error() -> None:
     )
     with pytest.raises(
         tool.LoveActionsClosedLoopPreviewError,
-        match="real runtime factory is not configured in config/config.ini",
+        match="real runtime factory is not configured in config/components.ini",
     ):
         tool._resolve_local_settings(
             args,
