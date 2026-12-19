@@ -22,6 +22,19 @@ def test_scheduler_ini_loads_initial_retry_and_fairness_policies() -> None:
     assert settings.require_resource_inventory
 
 
+def test_scheduler_configuration_rejects_noncanonical_scheduler_ref(
+    tmp_path: Path,
+) -> None:
+    source = Path(__file__).resolve().parents[2] / "config" / "scheduler.ini"
+    content = source.read_text(encoding="utf-8").replace(
+        "ref = scheduler:main", "ref = scheduler:alternate", 1
+    )
+    target = tmp_path / "scheduler.ini"
+    target.write_text(content, encoding="utf-8")
+    with pytest.raises(SchedulerConfigurationError, match="canonical"):
+        load_scheduler_runtime_settings(target)
+
+
 def test_scheduler_configuration_rejects_non_capacity_only_mode(
     tmp_path: Path,
 ) -> None:
