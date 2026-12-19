@@ -81,34 +81,46 @@ Le token GitHub est pris dynamiquement à partir des valeurs `token_env` configu
 
 - Les utilitaires d'installation `install_github_projects_bundle.py`, `install_github_projectv2.py` et `resolve_github_research_project_target_0287.py` conservent les noms par défaut `AUTODOC_BUNDLE_INSTALL_TOKEN` ou `AUTODOC_PROJECT_TOKEN`. Ce sont des commandes opérateur distinctes ; leurs noms de secrets doivent être documentés et leurs valeurs ne doivent jamais être déplacées dans les INI.
 
-### 3.2 Variables qui portent encore des paramètres de fonctionnement
+### 3.2 Variables qui portent encore des paramètres hors runtime principal
 
-| Variable | Source | Paramètre réellement porté | Destination attendue |
+| Variable | Source | Paramètre réellement porté | Traitement |
 |---|---|---|---|
-| `AUTODOC_CONTROLFS_ROOT` | `src/runtime/controlproxy_scheduler_adapter.py` | Racine du ControlFS nécessaire à l'adaptateur Scheduler → ControlProxy. | `paths.ini`, puis injection explicite dans l'adaptateur existant. |
-| `MISSIPY_E5_SMALL_DIR` | `src/inference/e5_profile.py` | Répertoire du modèle E5. | `paths.ini [paths.love_installed_runtime].openvino_model_dir`. |
-| `AUTODOC_E5_MODEL_DIR` | `tools/run_openvino_e5_live_smoke.py` | Répertoire du modèle pour un smoke opérateur. | Argument CLI explicite ou chemin issu de `paths.ini`. |
-| `AUTODOC_COPILOT_COMMAND` | Trois commandes `run_autodoc_copilot_*.py`. | Exécutable Copilot à lancer. | Argument CLI ou paramètre de l'outil ; chemin éventuel dans `paths.ini`. |
-| `AUTODOC_COPILOT_TIMEOUT` | Mêmes commandes. | Timeout du processus Copilot. | Paramètre CLI/config de l'outil, pas variable d'environnement générale. |
-| `AIDER_BIN` | `tools/roadmap_b_aider_orchestrator.py`. | Exécutable Aider. | Paramètre de l'orchestrateur de développement. |
-| `CODEX_CMD` | `tools/roadmap_b_orchestrator.py`. | Commande Codex. | Paramètre de l'orchestrateur de développement. |
-| `AUTODOC_SQL_CONTEXT_DB` | Outils de smoke SQLite legacy. | Chemin d'une base SQLite de test. | Argument CLI ou configuration strictement locale de test ; ce n'est pas l'autorité PostgreSQL du runtime. |
-| `AUTODOC_VISPY_PROFILE`, `AUTODOC_VISPY_DEBUG_CLICKS` | `tools/visualize_cell_population_vispy.py`. | Profilage et diagnostic visuel. | Variables de diagnostic acceptables hors runtime, à ne pas exporter dans le service. |
+| `AIDER_BIN` | `tools/roadmap_b_aider_orchestrator.py`. | Exécutable de l'orchestrateur de développement. | Override local de l'outil de développement ; pas une configuration du Scheduler ou d'un composant applicatif. |
+| `CODEX_CMD` | `tools/roadmap_b_orchestrator.py`. | Commande Codex de l'orchestrateur de développement. | Override local de l'outil de développement ; pas une configuration du Scheduler ou d'un composant applicatif. |
+| `AUTODOC_SQL_CONTEXT_DB` | `tools/run_sql_context_store_controlled_write_smoke.py`. | Chemin de base SQLite du smoke de contrôle d'écriture. | Usage test/smoke uniquement ; `--db-path` est prioritaire et cette base ne remplace jamais PostgreSQL. |
 
-Ces variables ne sont pas des secrets. Elles contredisent donc l'objectif de réduire la configuration fonctionnelle dans l'environnement.
+Les anciens lecteurs de `AUTODOC_CONTROLFS_ROOT`, `MISSIPY_E5_SMALL_DIR`,
+`AUTODOC_E5_MODEL_DIR`, `AUTODOC_COPILOT_COMMAND` et
+`AUTODOC_COPILOT_TIMEOUT` ne sont plus présents dans les sources examinées.
+ControlFS est injecté depuis `paths.ini`, les paramètres du modèle E5 viennent
+de `paths.ini` et `language_models.ini`, et les runners Copilot utilisent
+`paths.copilot_executable` ainsi que le timeout de
+`components.ini [github_copilot_cli][runtime]`. Ces réglages ne doivent pas
+être réintroduits dans l'environnement.
 
-### 3.3 Interrupteurs d'autorisation transmis par l'environnement
+### 3.3 Autorisations d'opération — pas de bascules d'environnement résiduelles
 
-| Variable | Lecteur | Autorisation concernée | Observation |
-|---|---|---|---|
-| `AUTODOC_QDRANT_COLLECTION_MUTATION_ALLOWED` | `tools/control_love_qdrant_named_collection_0287.py`. | Création contrôlée de collection Qdrant. | Le programme utilise aussi `--execute` et un digest de plan ; l'autorisation reste cependant un env flag. |
-| `AUTODOC_QDRANT_POINT_WRITE_ALLOWED` | `tools/probe_love_live_qdrant_projection_0287.py`. | Écriture dans la projection Qdrant. | Doublon de nature avec les permissions backend déjà déclarées dans `components.ini`. |
-| `AUTODOC_SQL_PROJECTION_SEED_WRITE_ALLOWED` | `tools/seed_love_live_projection_sql_0287.py`. | Écriture de données de seed SQL. | Garde séparée, actuellement hors de la configuration centrale. |
-| `AUTODOC_REMOTE_MUTATION_ALLOWED` | `templates/github/projects-repository/scripts/reconcile_projectv2_configuration.py`, alimenté par l'outil d'installation. | Autorisation de mutation distante ProjectV2. | Contrat d'installation ancien à rapprocher des barrières de `components.ini`. |
-| `AUTODOC_PROJECT_CONFIGURATION_ALLOWED` | Même script de réconciliation. | Autorisation de mutation de configuration ProjectV2. | Env injecté par `install_github_projectv2.py`. |
-| `AUTODOC_ISSUE_PUBLICATION_ALLOWED`, `AUTODOC_PROJECT_PROJECTION_ALLOWED` | `tools/publish_readable_copilot_advisory_v2_0287.py`. | Publication Issue et projection ProjectV2. | Correspond à des permissions également représentées dans `components.ini`. |
+Les anciens noms d'autorisation ci-dessous ne sont plus lus par les parcours
+opérationnels vérifiés : `AUTODOC_QDRANT_COLLECTION_MUTATION_ALLOWED`,
+`AUTODOC_QDRANT_POINT_WRITE_ALLOWED`,
+`AUTODOC_SQL_PROJECTION_SEED_WRITE_ALLOWED`,
+`AUTODOC_REMOTE_MUTATION_ALLOWED`,
+`AUTODOC_PROJECT_CONFIGURATION_ALLOWED`,
+`AUTODOC_ISSUE_PUBLICATION_ALLOWED` et
+`AUTODOC_PROJECT_PROJECTION_ALLOWED`. Les gardes effectives sont désormais
+explicites et traçables :
 
-Ces permissions doivent avoir une source d'autorité identifiable. Pour les parcours applicatifs permanents, cette source doit être `components.ini`. Pour les opérations administratives one-shot, une option de commande explicite accompagnée d'un digest de plan est préférable à une variable d'environnement implicite. Ne pas supprimer les garde-fous : unifier leur source et leur traçabilité.
+| Opération | Barrières effectives constatées |
+|---|---|
+| Création de collection Qdrant | `--execute`, `--allow-create`, décision opérateur `approve` et digest de plan attendu. |
+| Projection E5 vers Qdrant | `--execute`, `--allow-write`, décision opérateur `approve` et digest de plan attendu. |
+| Seed SQL contrôlé | `--execute`, `--allow-write`, décision opérateur `approve` et digest de plan attendu. |
+| Configuration ProjectV2 | Le wrapper de l'outil d'installation n'ajoute `--execute`, `--allow-remote-mutation`, `--allow-project-configuration` et le digest qu'après le plan de prévisualisation et la décision opérateur. |
+| Publication Copilot Issue / ProjectV2 | Les trois autorisations `components.ini [github_actions_artifact_copilot_cycle][safety]` doivent être actives et chacune est combinée à son option CLI `--allow-*` ; le digest du plan reste exigé. |
+
+Les clés `qdrant.api_key_env` et les différents `token_env` restent des
+mécanismes de lecture de secrets, pas des autorisations d'opération. Ils
+doivent rester hors des INI sous forme de valeurs secrètes.
 
 ### 3.4 Variables internes, de développement ou de test
 
@@ -117,8 +129,8 @@ Ces permissions doivent avoir une source d'autorité identifiable. Pour les parc
 | `PGPASSWORD` | Variable standard injectée par readiness dans l'environnement du sous-processus `psql`. | Mécanisme local au processus enfant ; le secret source doit rester défini par le contrat PostgreSQL choisi. |
 | `PYTHONPATH` | Injecté par `run_production_prototype_smoke_composition_0269.py` pour lancer les outils du dépôt. | Variable de sous-processus/dev, pas configuration du Scheduler. |
 | `AUTODOC_BUNDLE_INSTALL_TOKEN`, `AUTODOC_PROJECT_TOKEN` | Jetons d'installation ou d'administration ; les outils proposent aussi une saisie interactive. | Secrets de commandes opérateur ; documenter les noms par défaut et accepter des overrides explicites. |
-| `AUTODOC_COPILOT_COMMAND`, `AUTODOC_COPILOT_TIMEOUT`, `AIDER_BIN`, `CODEX_CMD` | Choix des exécutables et délais des outils de développement. | Hors du runtime principal ; préférer des options CLI/config propres à ces outils. |
-| `AUTODOC_SQL_CONTEXT_DB` | Base SQLite locale pour des tests et smokes historiques. | Ne pas confondre avec PostgreSQL, autorité durable du runtime. |
+| `AIDER_BIN`, `CODEX_CMD` | Overrides des exécutables dans les orchestrateurs de développement locaux. | Hors du runtime principal ; la configuration applicative centrale ne doit pas les importer. |
+| `AUTODOC_VISPY_PROFILE`, `AUTODOC_VISPY_DEBUG_CLICKS` | Profilage et diagnostic de clics dans `visualize_cell_population_vispy.py`. | Variables de diagnostic locales ; ne pas les exporter dans le service Scheduler. |
 
 Les chaînes `AUTODOC_EXCHANGE_GIT_TOKEN` et `AUTODOC_ISSUE_COMMENT_TOKEN` rencontrées dans les fichiers d'audit/règles correspondent à des listes de surfaces à interdire ; elles ne sont pas des lectures runtime de ces variables.
 
