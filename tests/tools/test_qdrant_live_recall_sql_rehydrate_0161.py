@@ -124,10 +124,32 @@ def test_0161_cli_uses_qdrant_runtime_settings(tmp_path: Path) -> None:
     shutil.copytree(ROOT / "config", config_root)
     components_file = config_root / "components.ini"
     components_file.write_text(
-        components_file.read_text(encoding="utf-8")
-        .replace("url = http://127.0.0.1:6333", "url = http://127.0.0.1:6338", 1)
-        .replace("timeout_seconds = 5", "timeout_seconds = 7", 1)
-        .replace("api_key_env =", "api_key_env = TEST_QDRANT_TOKEN", 1),
+        components_file.read_text(encoding="utf-8").replace(
+            """        url = http://127.0.0.1:6333
+        grpc_port = 6334
+        api_key_env =
+""",
+            """        url = http://127.0.0.1:6338
+        grpc_port = 6334
+        api_key_env = TEST_QDRANT_TOKEN
+""",
+            1,
+        ).replace(
+            "[[qdrant]]\n        backend_ref = qdrant:local\n"
+            "        url = http://127.0.0.1:6338\n"
+            "        grpc_port = 6334\n"
+            "        api_key_env = TEST_QDRANT_TOKEN\n",
+            "[[qdrant]]\n        backend_ref = qdrant:local\n"
+            "        url = http://127.0.0.1:6338\n"
+            "        grpc_port = 6334\n"
+            "        api_key_env = TEST_QDRANT_TOKEN\n"
+            "        collection = autodoc_context_current\n",
+            1,
+        ).replace(
+            "        timeout_seconds = 5\n        named_vectors_enabled = true",
+            "        timeout_seconds = 7\n        named_vectors_enabled = true",
+            1,
+        ),
         encoding="utf-8",
     )
 
