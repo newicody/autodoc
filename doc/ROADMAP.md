@@ -4288,5 +4288,9 @@ La composition secondaire conserve volontairement
 `github_research_love_service.factories.execution_components` vide tant que
 les providers réels ne sont pas raccordés. Aucun fallback factice n'est ajouté.
 Le mot de passe PostgreSQL versionné reste vide. Ces changements sont poussés
-sur la branche ; les nouveaux contrôles Ruff/pytest doivent encore être
-exécutés sur l'hôte opérateur avant de déclarer cette tranche validée.
+sur la branche. Après récupération de `f47abcf3`, la suite ciblée a
+réussi avec **76 passed**. Ruff a ensuite détecté deux blocs d'import à
+reformater (`I001`) et deux shebangs associés à des outils encore en mode
+Git `100644` (`EXE001`). Les imports sont maintenant reformatés et les deux
+outils CLI sont enregistrés en mode `100755`. La confirmation Ruff/pytest
+après récupération de ces derniers ajustements reste à effectuer.
