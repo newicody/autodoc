@@ -29,7 +29,10 @@ def test_application_configuration_loads_all_five_global_ini_files() -> None:
     selected_model = configuration.language_models["multilingual-e5-small"]
     assert "dimension" not in configuration.love_installed_runtime["embedding"]
     assert "openvino" not in configuration.love_installed_runtime
-    assert configuration.manual_runtime_settings.openvino.device == selected_model["device"]
+    assert (
+        configuration.manual_runtime_settings.openvino.device
+        == selected_model["device"]
+    )
     assert configuration.manual_runtime_settings.openvino.dimension == int(
         selected_model["dimension"]
     )
@@ -212,6 +215,7 @@ def test_language_model_catalogue_rejects_unsupported_e5_contract(
 
     with pytest.raises(ValueError, match="pooling must be 'mean'"):
         load_application_configuration(config_root)
+
 
 def test_legacy_openvino_runtime_section_is_ignored_when_catalogue_is_selected(
     tmp_path: Path,
