@@ -174,7 +174,7 @@ def validate_github_artifact_server_fetch_config(config: GitHubArtifactServerFet
                     f"safety_policy:{name}:missing",
                     f"safety.{name} must be explicitly configured",
                 ))
-            elif _bool_value(safety[name]) is not expected:
+            elif _strict_bool_value(safety[name]) is not expected:
                 required = "true" if expected else "false"
                 issues.append(_issue(
                     f"safety_policy:{name}:must_be_{required}",
@@ -205,6 +205,17 @@ def _list_value(value: object) -> list[str]:
 
 def _bool_value(value: Any) -> bool:
     return str(value).strip().lower() in {"1", "yes", "true", "on"}
+
+
+def _strict_bool_value(value: object) -> bool | None:
+    if isinstance(value, bool):
+        return value
+    normalized = str(value).strip().casefold()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    return None
 
 
 def _looks_like_secret_value(value: str) -> bool:
