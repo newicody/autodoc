@@ -191,6 +191,7 @@ def test_0165_context_options_default_to_current_ticket_only() -> None:
     ("key", "value"),
     (
         ("read_only_scan", False),
+        ("allow_remote_mutation", "unknown"),
         ("allow_workflow_dispatch", True),
         ("allow_remote_mutation", True),
         ("allow_sql_write", True),
@@ -200,7 +201,7 @@ def test_0165_context_options_default_to_current_ticket_only() -> None:
 def test_0165_rejects_non_read_only_safety_configuration(
     tmp_path: Path,
     key: str,
-    value: bool,
+    value: object,
 ) -> None:
     payload = _configuration()
     payload["safety"][key] = value
