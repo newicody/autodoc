@@ -50,7 +50,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         application_configuration.components["github_project_push_frame"],
         path_settings,
         python_executable=str(application_configuration.paths["python_executable"]),
-        config_path=application_configuration.components_root / "components.ini",
+        config_path=application_configuration.config_root / "components.ini",
     )
     validation = validate_github_artifact_scan_config(config)
     marker = build_fcron_marker(config)
