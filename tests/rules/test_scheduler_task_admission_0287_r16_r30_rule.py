@@ -12,12 +12,14 @@ PG_COMPONENT = ROOT / "src/context/love_postgresql_authority_component_0287.py"
 POLICY_SOURCES = (
     ROOT / "src/context/github_research_love_scheduler_bootstrap_0287.py",
     ROOT / "src/context/github_research_love_grouped_specialist_pipeline_0287.py",
-    ROOT / "src/context/github_research_love_grouped_recall_synthesis_deliverable_0287.py",
+    ROOT
+    / "src/context/github_research_love_grouped_recall_synthesis_deliverable_0287.py",
     ROOT / "src/context/github_research_love_grouped_publication_closure_0287.py",
 )
 POLICY_AUDIT = (
     ROOT
-    / "doc/history/architecture/GITHUB_RESEARCH_LOVE_ADMISSION_REHYDRATION_AUDIT_R16_R67.md"
+    / "doc/history/architecture/"
+    "GITHUB_RESEARCH_LOVE_ADMISSION_REHYDRATION_AUDIT_R16_R67.md"
 )
 SCHEDULER_CONFIG = ROOT / "config/scheduler.ini"
 COMPONENTS_CONFIG = ROOT / "config/components.ini"
