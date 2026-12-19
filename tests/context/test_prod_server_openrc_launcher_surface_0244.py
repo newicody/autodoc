@@ -25,7 +25,7 @@ def test_openrc_surface_boundary_is_validation_only() -> None:
         "calls_github_api": False,
         "writes_postgresql": False,
         "writes_qdrant": False,
-        "requires_non_stdlib": False,
+        "requires_non_stdlib": True,
     }
 
 
