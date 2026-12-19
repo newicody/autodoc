@@ -4366,3 +4366,14 @@ La clé `execution_components` reste vide volontairement ; le composeur
 La passe a couvert les fabriques et modules Love/Scheduler sélectionnés. Elle
 n'est pas un scan exhaustif des 317 modules de `src/context`, des outils et
 des tests ; l'audit de tous les lecteurs résiduels continue.
+
+### Publisher Issue Copilot — migration finale de la garde de publication — 19 décembre 2026
+
+Le publisher direct de commentaire Issue lisait encore
+`ApplicationConfiguration.config`. Il utilise maintenant
+`ApplicationConfiguration.components`. Les deux autorisations de
+publication restent désactivées dans la configuration versionnée et doivent
+être activées dans une configuration locale dédiée ; leur utilisation exige
+également les options CLI explicites `--allow-remote-mutation` et
+`--allow-issue-publication`. Le test reproduit ce parcours sur une copie
+temporaire des quatre INI et vérifie le refus sans les options CLI.
