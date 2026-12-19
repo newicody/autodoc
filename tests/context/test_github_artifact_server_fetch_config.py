@@ -70,6 +70,7 @@ def test_missing_dataset_paths_are_rejected() -> None:
     ("key", "value"),
     (
         ("read_only_fetch", False),
+        ("allow_remote_mutation", "unknown"),
         ("allow_workflow_dispatch", True),
         ("allow_remote_mutation", True),
         ("allow_sql_write", True),
@@ -79,7 +80,7 @@ def test_missing_dataset_paths_are_rejected() -> None:
 def test_artifact_fetch_rejects_non_read_only_safety_configuration(
     tmp_path: Path,
     key: str,
-    value: bool,
+    value: object,
 ) -> None:
     configuration = {
         "github": {"token_env": "GITHUB_TOKEN"},
