@@ -38,3 +38,9 @@ def test_r16_r59_reuses_scheduler_b_instead_of_building_a_parallel_stack() -> No
     assert "Registry(" not in source
     assert "scheduler.registry.register(" in source
     assert "ComponentProxy(postgresql_component, scheduler)" in source
+
+
+def test_configuration_diagnostics_name_components_ini() -> None:
+    source = SOURCE.read_text(encoding="utf-8")
+    assert "components.ini" in source
+    assert "config/config.ini" not in source
