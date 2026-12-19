@@ -407,3 +407,22 @@ Constats confirmés dans les sources courantes :
 - `config.ini [github_research_love_service][factories].execution_components` est vide dans la version examinée. La composition Love correspondante ne doit donc pas être qualifiée de complète.
 
 La prochaine passe de raccordement doit modifier les consommateurs existants et ajouter des tests de comportement qui prouvent qu'une modification de valeur INI change effectivement le composant construit. Aucun nouveau Scheduler, bus, registre ou gestionnaire de modèles ne doit être introduit.
+
+
+## Raccordement effectif du catalogue E5 — 19 décembre 2026
+
+Le chargeur applicatif sélectionne désormais l'entrée de `language_models.ini [models]` dont le champ `ref` correspond à `config.ini [love_installed_runtime][embedding].model_ref`. L'entrée sélectionnée est transmise à `load_manual_installed_runtime_settings()`.
+
+Les champs suivants ont maintenant un consommateur effectif dans le runtime manuel :
+
+| Clé de `language_models.ini` | Consommateur | Effet |
+|---|---|---|
+| `ref` | `application_configuration_0293.py` | Sélection et validation de l'entrée correspondant au modèle configuré. |
+| `backend` | `love_manual_runtime_configuration_0287.py` | Refus d'un backend autre qu'OpenVINO pour cette composition installée. |
+| `device` | `OpenVINORuntimeSettings` | Valeur transmise aux paramètres du runtime OpenVINO. |
+| `dimension` | `OpenVINORuntimeSettings`, `QdrantRuntimeSettings`, factory | Dimension commune vérifiée et propagée à l'attestation. |
+| `query_prefix`, `passage_prefix` | `OpenVINORuntimeSettings` | Préfixes E5 transmis aux paramètres du runtime. |
+
+Un test modifie temporairement `device = CPU` en `device = GPU` dans une copie de la configuration et vérifie que le paramètre effectif du runtime devient GPU. Cela vérifie la propagation, pas la disponibilité matérielle du périphérique.
+
+Les champs `task`, `tokenizer`, `candidate_devices`, `normalized`, `pooling` et `qdrant_distance` ne sont pas encore tous consommés par le chemin runtime. Ils restent à raccorder ou à retirer du catalogue s'ils sont des constantes du profil. Le profil E5 générique fixe encore pooling, normalisation et entrées/sorties. Ce raccordement est donc partiel et ne clôt pas l'audit du modèle.
