@@ -562,7 +562,11 @@ Le reste de `scheduler.ini` a été tracé jusqu'aux consommateurs :
   injectée ; elle n'est pas raccordée au cycle durable. Le retry reste plus
   incomplet : le candidat porte une politique mais le planificateur ne calcule
   pas son `retry_not_before` ; le cycle actif ne consomme pas la politique
-  centrale.
+  centrale. Le graphe durable inclut `RETRY_WAIT` dans ses états promouvables et
+  `promote_ready()` le rend `READY` dès que ses dépendances sont satisfaites.
+  `SchedulerTask` ne stocke aucune échéance de reprise. Une reprise peut donc
+  survenir avant le backoff attendu si ce chemin est activé ; c'est un blocage
+  fonctionnel à lever avant de configurer `execution_components`.
 - `resources.mode` et `require_inventory` sont des invariants de validation.
   `SchedulerResourceEngine` vérifie la capacité d'un profil dans un inventaire
   fourni au planificateur pur, mais aucun composant producteur d'inventaire ni
