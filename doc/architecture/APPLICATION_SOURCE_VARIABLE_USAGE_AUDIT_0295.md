@@ -430,3 +430,19 @@ variables locales ou de tous les accès indirects dans l'ensemble du dépôt.
 Les constats de la baseline des sections précédentes restent historiques
 lorsqu'une correction ultérieure est explicitement décrite ici ; ils ne doivent
 pas être lus comme l'état actuel sans consulter cette révalidation.
+
+## Nouvelle vérification ciblée après migration finale — 19 décembre 2026
+
+La relecture du publisher Copilot consultatif a révélé un accès oublié à
+`application_configuration.config` dans
+`tools/publish_readable_copilot_advisory_v2_0287.py`. Ce consommateur utilise
+maintenant `application_configuration.components` pour les groupes de
+publication ProjectV2 et Copilot. Son message d'erreur cite `components.ini`.
+La règle `test_readable_copilot_publication_wiring_0287_r7_r15_r2_r4_rule.py`
+empêche la réintroduction de l'ancien attribut.
+
+Cette découverte confirme qu'une migration réussie des points d'entrée et des
+consommateurs principaux ne suffit pas à démontrer l'absence de tout accès
+résiduel à l'ancien modèle. Le suivi restant doit continuer sur les outils
+secondaires, les adaptateurs, les règles/tests et les appels indirects ; cette
+passe ciblée ne constitue pas un scan exhaustif de tous les fichiers Python.
