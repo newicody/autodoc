@@ -4265,3 +4265,28 @@ La passe est ciblée sur les lecteurs, chemins INI, règles et tests concernés.
 Elle ne certifie pas le raccordement fonctionnel de chaque clé de configuration :
 les statuts de consommation de la matrice restent la référence pour distinguer
 les valeurs appliquées, validées seulement ou encore sans consommateur.
+
+### Corrections de régression des consommateurs Love — 19 décembre 2026
+
+La passe locale de régression qui suit la migration à quatre INI a mis en
+évidence un mauvais traitement de `evidence.refs` : le chargeur de la fabrique
+Love le faisait passer par un helper scalaire et convertissait la liste
+ConfigObj en une chaîne unique. Le parseur conserve maintenant les listes
+ConfigObj, accepte aussi la forme textuelle délimitée, élimine les doublons
+sans changer l'ordre et refuse l'absence de références. Un test supplémentaire
+passe par `load_application_configuration()` et vérifie les références du
+fichier réel.
+
+Le publisher du livrable Love a été corrigé pour lire
+`ApplicationConfiguration.components`, et non l'attribut historique
+`.config`. Le runner closed-loop échoue explicitement si la fabrique runtime
+n'est pas configurée et valide les overrides ProjectV2 comme entiers positifs,
+y compris le cas où l'opérateur fournit explicitement zéro. Les fixtures
+associées utilisent désormais la structure `.components`.
+
+La composition secondaire conserve volontairement
+`github_research_love_service.factories.execution_components` vide tant que
+les providers réels ne sont pas raccordés. Aucun fallback factice n'est ajouté.
+Le mot de passe PostgreSQL versionné reste vide. Ces changements sont poussés
+sur la branche ; les nouveaux contrôles Ruff/pytest doivent encore être
+exécutés sur l'hôte opérateur avant de déclarer cette tranche validée.
