@@ -91,17 +91,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.config_root is not None
         else load_application_configuration()
     )
-    repository_root = application_configuration.config_root.parent
+    repository_root = application_configuration.components_root.parent
     dataset = _load_dataset_paths(
         application_configuration.paths,
         repository_root=repository_root,
     )
-    fetch_config = application_configuration.config["github_artifact_server_fetch"]
+    fetch_config = application_configuration.components["github_artifact_server_fetch"]
     github_config = fetch_config.get("github", {})
     token_env = str(github_config.get("token_env", "GITHUB_TOKEN")).strip()
     if not token_env:
         raise ValueError(
-            "config.ini [github_artifact_server_fetch][github] token_env is required"
+            "components.ini [github_artifact_server_fetch][github] token_env is required"
         )
     manifest_path = args.manifest or args.artifact_dir / "attachment_manifest.json"
     manifest = _read_json(manifest_path)
