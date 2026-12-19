@@ -72,7 +72,7 @@ def test_0272_r2_cli_plan_is_offline(tmp_path: Path, monkeypatch, capsys) -> Non
     project, fetch = _configs(tmp_path)
     application_configuration = SimpleNamespace(
         config_root=tmp_path / "config",
-        config={
+        components={
             "github_project_push_frame": {},
             "github_artifact_server_fetch": {},
         },
