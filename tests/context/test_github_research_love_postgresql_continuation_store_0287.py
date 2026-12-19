@@ -184,9 +184,10 @@ def test_retry_deadline_round_trips_and_blocks_early_promotion() -> None:
     graph = SchedulerTaskGraph.create(
         graph_ref="scheduler-task-graph:retry-deadline",
         command_ref=waiting.command_ref,
-        created_at=NOW,
+        created_at=waiting.updated_at,
         tasks=(waiting,),
     )
+    assert graph.updated_at == waiting.updated_at
     store.put_initial_graph(
         graph=graph,
         scheduler_ref="scheduler:canonical",
