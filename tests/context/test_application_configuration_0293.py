@@ -3,6 +3,8 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+import pytest
+
 from context.application_configuration_0293 import load_application_configuration
 
 
@@ -117,3 +119,21 @@ def test_language_model_catalogue_controls_runtime_device(tmp_path: Path) -> Non
 
     assert configuration.language_models["multilingual-e5-small"]["device"] == "GPU"
     assert configuration.manual_runtime_settings.openvino.device == "GPU"
+
+
+
+def test_language_model_catalogue_rejects_unsupported_e5_contract(
+    tmp_path: Path,
+) -> None:
+    source = Path(__file__).resolve().parents[2] / "config"
+    config_root = tmp_path / "config"
+    shutil.copytree(source, config_root)
+    model_catalogue = config_root / "language_models.ini"
+    content = model_catalogue.read_text(encoding="utf-8")
+    model_catalogue.write_text(
+        content.replace("pooling = mean", "pooling = cls", 1),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="pooling must be 'mean'"):
+        load_application_configuration(config_root)
