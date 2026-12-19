@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
-from types import SimpleNamespace
 from typing import cast
 
 import pytest
@@ -302,7 +301,7 @@ def test_reader_refuses_resource_deferral_without_creating_a_reservation() -> No
             reader.load_ready_task_admission(
                 snapshot=_graph_snapshot(task),
                 task_ref=task.task_ref,
-                command=cast(GitHubResearchSchedulerCommand, _Command(COMMAND_REF)),
+                command=cast(GitHubResearchSchedulerCommand, _command()),
             )
         )
 
@@ -330,7 +329,6 @@ def test_reader_refuses_a_mismatched_command_before_cellular_read() -> None:
         )
 
     assert client.calls == []
-
 
 
 def test_reader_refuses_sql_budget_drift_from_the_signed_command() -> None:
@@ -367,7 +365,7 @@ def test_reader_refuses_handler_policy_drift_before_cellular_read() -> None:
             reader.load_ready_task_admission(
                 snapshot=_graph_snapshot(task),
                 task_ref=task.task_ref,
-                command=cast(GitHubResearchSchedulerCommand, _Command(COMMAND_REF)),
+                command=cast(GitHubResearchSchedulerCommand, _command()),
             )
         )
 
