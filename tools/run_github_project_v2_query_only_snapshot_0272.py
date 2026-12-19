@@ -124,7 +124,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _load_config(application_configuration: object) -> GitHubProjectV2QueryConfig:
-    configuration = getattr(application_configuration, "config", {})
+    configuration = getattr(application_configuration, "components", {})
     paths = getattr(application_configuration, "paths", {})
     section = configuration["github_project_v2_query_only"]
     path_section = paths["github_project_v2_query_only"]
@@ -132,7 +132,7 @@ def _load_config(application_configuration: object) -> GitHubProjectV2QueryConfi
         section,
         path_section,
         python_executable=str(paths["python_executable"]),
-        config_path=Path(application_configuration.config_root) / "config.ini",
+        config_path=Path(application_configuration.components_root) / "components.ini",
     )
     project = section.get("project", {})
     snapshot = section.get("project_snapshot", {})
