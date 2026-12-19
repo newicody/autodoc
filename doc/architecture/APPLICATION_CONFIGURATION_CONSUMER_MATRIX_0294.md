@@ -71,22 +71,22 @@ Objet : `SchedulerRuntimeSettings`, comprenant deux objets de politique typés.
 
 | Section / clé | Objet ou effet attendu | Consommateur réellement identifié | Statut |
 |---|---|---|---|
-| scheduler.ref | Identité du Scheduler. | Le parseur valide le préfixe ; le cœur B et ses reçus utilisent encore l'identité canonique codée scheduler:main. | CHARGÉ / PARTIEL |
+| scheduler.ref | Identité du Scheduler. | Le parseur impose `CANONICAL_SCHEDULER_REF` (`scheduler:main`) ; `load_application_configuration()` vérifie l'égalité avec `components.ini [love_installed_runtime][scheduler].scheduler_ref`. Le noyau réutilise cette constante pour son identité cellulaire et ses provenances. | APPLIQUÉ / COHÉRENCE INTER-FICHIERS VERROUILLÉE |
 | scheduler.poll_interval_seconds | Intervalle d'horloge/context tick. | `build_autonomous_scheduler()` le passe à `Scheduler(context_interval=...)`. Le composeur Love secondaire reprend la même valeur, mais son exécution reste bloquée par `factories.execution_components` vide. | UTILISÉ par le cœur B ; câblage Love secondaire non opérationnel |
-| scheduler.max_task_steps | Limite du cycle borné Love. | La fabrique le transmet à `SchedulerCanonicalCycleBound` depuis `scheduler.ini` ; l'exécution reste toutefois bloquée tant que `factories.execution_components` est vide. Ce n'est pas une limite globale du dispatch EventBus du cœur B. | RACCORDÉ À LA CONFIGURATION / PARCOURS LOVE BLOQUÉ ; NON APPLIQUÉ au dispatch générique |
-| scheduler.max_admissions_per_cycle | Fenêtre maximale d'admissions. | Le parseur la valide ; le planificateur d'admission accepte un paramètre max_admissions, mais aucun raccordement au constructeur B actif n'a été trouvé. | CHARGÉ / NON APPLIQUÉ |
-| retry.policy_ref | Identité de politique retry. | Injectée dans SchedulerRetryPolicy ; pas appliquée au cycle canonique actif par build_autonomous_scheduler. | CHARGÉ / NON APPLIQUÉ |
-| retry.base_delay_seconds | Délai initial. | SchedulerRetryPolicy.delay_seconds() ; aucune injection démontrée dans le cycle d'exécution B. | CHARGÉ / NON APPLIQUÉ |
-| retry.multiplier | Facteur d'augmentation. | Même objet de politique retry. | CHARGÉ / NON APPLIQUÉ |
-| retry.max_delay_seconds | Plafond du backoff. | Même objet de politique retry. | CHARGÉ / NON APPLIQUÉ |
-| fairness.policy_ref | Identité de politique d'équité. | Injectée dans SchedulerFairnessPolicy ; pas raccordée au Dispatcher/Scheduler B actif. | CHARGÉ / NON APPLIQUÉ |
-| fairness.aging_interval_seconds | Période de vieillissement. | Objet SchedulerFairnessPolicy seulement dans le chemin audité. | CHARGÉ / NON APPLIQUÉ |
-| fairness.aging_priority_points | Points d'ancienneté. | Objet SchedulerFairnessPolicy seulement dans le chemin audité. | CHARGÉ / NON APPLIQUÉ |
-| fairness.maximum_priority | Plafond de priorité. | Objet SchedulerFairnessPolicy seulement dans le chemin audité. | CHARGÉ / NON APPLIQUÉ |
-| fairness.deadline_boost_window_seconds | Fenêtre d'anticipation d'échéance. | Objet SchedulerFairnessPolicy seulement dans le chemin audité. | CHARGÉ / NON APPLIQUÉ |
-| fairness.deadline_boost_points | Bonus d'échéance. | Objet SchedulerFairnessPolicy seulement dans le chemin audité. | CHARGÉ / NON APPLIQUÉ |
-| resources.mode | Mode d'admission des ressources. | Parseur : seule la valeur capacity-only est acceptée. Aucun branchement vers un moteur d'admission n'est fait par le builder du cœur B. | CHARGÉ / VALIDÉ, NON APPLIQUÉ |
-| resources.require_inventory | Exige une inventaire de ressources. | Parseur : la valeur true est obligatoire ; aucune lecture d'inventaire n'est raccordée dans ce builder. | CHARGÉ / VALIDÉ, NON APPLIQUÉ |
+| scheduler.max_task_steps | Nombre maximal d'étapes métier par tick Love. | `scheduler_settings` → `_service_settings()` → `OpenRcSchedulerServiceSettings.max_task_steps` → `SchedulerCanonicalCycleBound` → boucle `SchedulerCanonicalBoundedCycle.run()`. La fabrique `factories.execution_components` reste vide : ce parcours ne peut pas démarrer en production. Ce paramètre ne borne pas le dispatch EventBus générique. | TRANSMISSION ET BORNE IMPLÉMENTÉES / EXÉCUTION LOVE BLOQUÉE |
+| scheduler.max_admissions_per_cycle | Nombre maximal de tâches candidates admises par cycle. | `SchedulerTaskAdmissionPlanner.plan(max_admissions=...)` applique ce plafond lorsqu'il est appelé ; aucune transmission depuis `SchedulerRuntimeSettings` ni invocation de ce planificateur dans le cycle durable Love ou dans le dispatch générique B n'est présente. | VALIDÉ / NON TRANSMIS / NON APPLIQUÉ |
+| retry.policy_ref | Identité de politique retry. | Construite dans `SchedulerRetryPolicy`, mais aucun consommateur runtime actif ne reçoit cette politique depuis `ApplicationConfiguration.scheduler`. | VALIDÉ / NON TRANSMIS / NON APPLIQUÉ |
+| retry.base_delay_seconds | Délai initial du backoff. | Méthode pure `SchedulerRetryPolicy.delay_seconds()` ; le planificateur candidat ne calcule pas lui-même `retry_not_before` et le cycle durable actif n'appelle pas cette méthode. | VALIDÉ / API PURE SEULEMENT |
+| retry.multiplier | Facteur d'augmentation. | Paramètre de `SchedulerRetryPolicy`, sans appel depuis le cycle durable actif. | VALIDÉ / NON APPLIQUÉ |
+| retry.max_delay_seconds | Plafond du backoff. | Paramètre de `SchedulerRetryPolicy`, sans appel depuis le cycle durable actif. | VALIDÉ / NON APPLIQUÉ |
+| fairness.policy_ref | Identité de politique d'équité. | L'objet est consommé par `SchedulerTaskAdmissionCandidate.effective_priority()` dans le planificateur pur ; aucune injection depuis la configuration centrale dans le cycle actif. | VALIDÉ / PLANIFICATEUR PUR SEULEMENT |
+| fairness.aging_interval_seconds | Période de vieillissement. | Calculée par `SchedulerFairnessPolicy.effective_priority()` uniquement si `SchedulerTaskAdmissionPlanner` est appelé ; le cycle durable actuel trie les tâches sur leur `effective_priority` persistée. | VALIDÉ / NON APPLIQUÉ AU CYCLE ACTIF |
+| fairness.aging_priority_points | Points d'ancienneté. | Même chemin du planificateur pur ; pas de recalcul périodique dans le cycle durable actif. | VALIDÉ / NON APPLIQUÉ AU CYCLE ACTIF |
+| fairness.maximum_priority | Plafond de priorité. | Appliqué par `SchedulerFairnessPolicy` lors du calcul pur ; le dispatch EventBus conserve la priorité portée par l'événement. | VALIDÉ / NON APPLIQUÉ AU DISPATCH ACTIF |
+| fairness.deadline_boost_window_seconds | Fenêtre d'anticipation d'échéance. | Utilisée seulement par le calcul pur de priorité ; le graphe durable ne transmet pas de deadline à ce calcul. | VALIDÉ / NON APPLIQUÉ AU CYCLE ACTIF |
+| fairness.deadline_boost_points | Bonus d'échéance. | Utilisé seulement par `SchedulerFairnessPolicy.effective_priority()` ; aucun raccord avec le planificateur durable actif. | VALIDÉ / NON APPLIQUÉ AU CYCLE ACTIF |
+| resources.mode | Mode d'admission des ressources. | Le parseur n'accepte que `capacity-only` ; `SchedulerResourceEngine` fournit l'évaluation pure de capacité appelée par le planificateur candidat, mais aucun branchement au cycle actif n'est fait par le builder B. | VALIDÉ / MOTEUR PUR NON RACCORDÉ |
+| resources.require_inventory | Exige un inventaire de ressources. | Le parseur impose `true`, mais le builder ne fournit aucun producteur d'inventaire au planificateur. Les budgets hiérarchiques des composants ne sont pas un inventaire de capacité de tâches. | VALIDÉ / INVENTAIRE NON RACCORDÉ |
 
 ### Composition Love secondaire — contrat corrigé
 
@@ -103,11 +103,22 @@ ont été retirés de `components.ini`. Le service Love réutilise maintenant
 du service et `startup_yield_limit` restent dans le groupe spécifique
 `github_research_love_service.service`. Aucun deuxième Scheduler n'est créé.
 
-Les paramètres `retry.*`, `fairness.*`, `max_admissions_per_cycle` et
-`resources.*` demeurent chargés/validés mais non appliqués au chemin générique
-du Scheduler B : le module `SchedulerTaskAdmission` n'est pas encore raccordé
-au dispatch EventBus actif. Ils restent explicitement marqués comme tels ;
-leur simple présence dans un objet de configuration ne vaut pas exécution.
+Les politiques retry/fairness et les ressources sont implémentées à deux
+niveaux distincts mais encore non intégrées au parcours actif. Le planificateur
+`SchedulerTaskAdmissionPlanner` construit un plan pur à partir de candidats,
+budgets de commande/tâche, politiques, échéances et inventaire fournis par son
+appelant ; il ne persiste ni réservations ni transitions. Le cycle durable
+Love utilise actuellement `SchedulerDurableContinuationPlanner` et
+`SchedulerCanonicalBoundedCycle`, sans appeler ce planificateur de candidats.
+Le dispatch EventBus du cœur B traite les événements de la queue et ne constitue
+pas le pipeline d'admission des tâches métier.
+
+Le raccordement nécessite donc une photographie durable SQL des candidats,
+budgets, tentatives et profils de ressources, un inventaire produit par les
+composants propriétaires, puis l'application transactionnelle des décisions
+et réservations avant l'exécution du handler. Jusqu'à cette tranche, ces clés
+restent validées ou utilisables par des API pures seulement ; elles ne pilotent
+pas le runtime actif.
 
 Les tests ciblés couvrent maintenant la signature de la fabrique et vérifient
 que la limite de cycle et l'intervalle sont dérivés de `SchedulerRuntimeSettings`.
