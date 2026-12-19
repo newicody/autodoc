@@ -16,6 +16,7 @@ for _path in (str(SRC_ROOT), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
+from context.application_configuration_0293 import load_application_configuration
 from context.scheduler_managed_embedding_qdrant_projection_usage_0262 import (
     DemoQdrantProjectionExecutor,
     SchedulerManagedEmbeddingQdrantProjectionRequest,
@@ -40,6 +41,7 @@ DEFAULT_EMBEDDING_REPORT = ROOT / ".var/reports/scheduler_managed_sql_ref_openvi
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config-root", default=None)
     parser.add_argument("--db-path", default=str(DEFAULT_DB_PATH))
     parser.add_argument("--sql-authority-namespace", default="autodoc-local")
     parser.add_argument("--embedding-report", default=str(DEFAULT_EMBEDDING_REPORT))
@@ -49,16 +51,31 @@ def parse_args() -> argparse.Namespace:
     qdrant_mode = parser.add_mutually_exclusive_group()
     qdrant_mode.add_argument("--demo-qdrant", action="store_true")
     qdrant_mode.add_argument("--live-qdrant", action="store_true")
-    parser.add_argument("--qdrant-url", default="http://127.0.0.1:6333")
-    parser.add_argument("--qdrant-timeout-seconds", type=float, default=10.0)
+    parser.add_argument("--qdrant-url", default=None)
+    parser.add_argument("--qdrant-timeout-seconds", type=float, default=None)
     parser.add_argument("--qdrant-prefer-grpc", action="store_true")
-    parser.add_argument("--qdrant-grpc-port", type=int, default=6334)
+    parser.add_argument("--qdrant-grpc-port", type=int, default=None)
     parser.add_argument("--strict-data-grpc", action="store_true")
-    parser.add_argument("--qdrant-api-key-env", default="QDRANT_API_KEY")
-    parser.add_argument("--collection", default="autodoc_context_embeddings")
-    parser.add_argument("--dimension", type=int, default=384)
+    parser.add_argument("--qdrant-api-key-env", default=None)
+    parser.add_argument("--collection", default=None)
+    parser.add_argument("--dimension", type=int, default=None)
     parser.add_argument("--format", choices=("json", "summary"), default="json")
     return parser.parse_args()
+
+
+def _apply_qdrant_runtime_defaults(args: argparse.Namespace, settings: Any) -> None:
+    """Use the central Qdrant contract unless an explicit CLI override is supplied."""
+    configured = {
+        "qdrant_url": settings.url,
+        "qdrant_timeout_seconds": settings.timeout_seconds,
+        "qdrant_grpc_port": settings.grpc_port,
+        "qdrant_api_key_env": settings.api_key_env,
+        "collection": settings.collection_alias,
+        "dimension": settings.dimension,
+    }
+    for name, value in configured.items():
+        if getattr(args, name) is None:
+            setattr(args, name, value)
 
 
 def _mode(args: argparse.Namespace) -> str:
@@ -117,6 +134,15 @@ def _failure_payload(args: argparse.Namespace, exc: Exception) -> dict[str, Any]
 
 def main() -> int:
     args = parse_args()
+    application_configuration = (
+        load_application_configuration(args.config_root)
+        if args.config_root
+        else load_application_configuration()
+    )
+    _apply_qdrant_runtime_defaults(
+        args,
+        application_configuration.manual_runtime_settings.qdrant,
+    )
     report = load_json(Path(args.embedding_report))
     request = SchedulerManagedEmbeddingQdrantProjectionRequest(
         policy_decision_id=args.policy_decision_id,
