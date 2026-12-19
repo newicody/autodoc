@@ -578,7 +578,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _parse_args(sys.argv[1:] if argv is None else argv)
     try:
         application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
-        love_config = application_configuration.config["love_actions_closed_loop"]
+        love_config = application_configuration.components["love_actions_closed_loop"]
         safety = love_config.get("safety", {})
         github = love_config.get("github", {})
         args.token_env = str(args.token_env or github.get("token_env", "GITHUB_TOKEN")).strip()
