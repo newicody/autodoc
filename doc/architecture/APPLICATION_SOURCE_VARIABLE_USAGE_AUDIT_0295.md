@@ -794,3 +794,39 @@ Elle vérifie maintenant `config/components.ini` et la référence déclarée
 dans `[love_actions_closed_loop][runtime][factory]`. Le contrat conserve
 l'option CLI explicite `--runtime-factory` comme override ponctuel, sans
 réintroduire une variable d'environnement runtime.
+
+
+## Revalidation ciblée des runners E5/Qdrant 0261–0262 — 19 décembre 2026
+
+La poursuite du traçage a trouvé deux runners ponctuels qui n'utilisaient pas
+encore le bootstrap ConfigObj, bien que leurs paramètres recoupent les quatre
+fichiers centraux :
+
+- `run_scheduler_managed_sql_ref_openvino_embedding_0261.py` fixait le
+  périphérique à CPU par défaut et laissait `model_dir` dépendre uniquement
+  de la CLI. Il appelle maintenant `load_application_configuration()` ;
+  le modèle est pris dans `paths.ini`, le périphérique dans l'entrée E5
+  sélectionnée de `language_models.ini`, et les options CLI explicites
+  restent prioritaires.
+- `run_scheduler_managed_embedding_qdrant_projection_0262.py` fixait
+  l'URL, le timeout, le port gRPC, le nom de variable de clé API, la collection
+  et la dimension dans argparse. Ces valeurs par défaut viennent maintenant
+  de `manual_runtime_settings.qdrant`; les options CLI explicites restent
+  prioritaires. Le secret n'est lu que par le nom `api_key_env` fourni par
+  la configuration.
+
+Le runner 0262 passe par l'adaptateur générique mono-vecteur
+`QdrantProjectionTarget`, alors que la configuration du runtime déclare
+`named_vectors_enabled` et les vecteurs dense/sparse. Il refuse donc
+maintenant d'utiliser par défaut la collection physique ou son alias configuré
+en mode live. Une collection mono-vecteur distincte doit être explicitement
+choisie ; ce garde-fou évite de confondre ce smoke legacy avec la projection
+hybride active. Le chemin de smoke SQLite local reste explicite et ne remplace
+pas PostgreSQL comme autorité SQL.
+
+Cette revalidation est ciblée sur ces deux consommateurs et leurs tests. Elle
+ne constitue toujours pas une nouvelle preuve exhaustive de vivacité de toutes
+les variables locales et de tous les sous-processus parmi les 716 fichiers
+Python du dépôt. Les exceptions documentées (secrets, métadonnées GitHub,
+bootstrap Unix, outils de développement et options CLI ponctuelles) restent
+à distinguer des paramètres runtime fonctionnels.
