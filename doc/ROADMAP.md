@@ -25,10 +25,10 @@ chargés une seule fois au point d'entrée Python par
   journaux, rapports, états, cgroups, exécutables et outils enfants.
 
 `config/config.ini` est le nom canonique de la configuration centrale des
-composants et services. Il reprend le contenu opérationnel précédemment porté
-par `config.ini`. Ce dernier nom n'est plus un fichier de configuration
-actif et ne doit pas être recréé : il n'existe qu'une seule copie des sections
-opérationnelles. Les trois autres fichiers restent complémentaires, chacun
+composants et services. Il reprend les sections opérationnelles et les laboratoires qui avaient été
+temporairement déplacés vers `config/components.ini`. Le nom intermédiaire
+`components.ini` n'est plus un fichier actif et ne doit pas être recréé :
+il n'existe qu'une seule copie des sections opérationnelles. Les trois autres fichiers restent complémentaires, chacun
 avec son domaine propre. Les exemples historiques sous `doc/examples/` et
 `pytest.ini` restent hors du chargement applicatif ; les validateurs
 documentaires des phases 0241–0244 peuvent lire l'exemple de serveur sans

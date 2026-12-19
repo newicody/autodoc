@@ -419,14 +419,14 @@ ils ne lisent pas les fichiers. Le parseur Scheduler reçoit son chemin depuis
 le chargeur central. Le builder de configuration du scan réutilise
 `ApplicationConfiguration` et ne persiste pas le contenu INI qu'il rend.
 
-Le contrôle complémentaire des règles et tests a trouvé des références
-résiduelles à `config/config.ini` dans des fixtures statiques, des chemins
-de test, des messages d'erreur et une assertion sur le composeur Love. Ces
-références ont été basculées vers `config/config.ini`. Le composeur
-Love borné ne mentionne plus le fichier supprimé dans ses diagnostics.
-Les deux templates OpenRC alternatifs restent uniquement comme fichiers
-`RETIRED TEMPLATE` : leurs unités refusent le démarrage et leurs fichiers
-`conf.d` ne doivent pas être installés. Les commentaires indiquent
+La migration initiale avait déplacé les références de configuration de
+`config/config.ini` vers `config/components.ini`, y compris dans les tests
+et diagnostics. La restauration du nom canonique inverse ces références :
+les chemins et messages opérationnels désignent maintenant
+`config/config.ini`. Le composeur Love borné cite ce chemin dans ses
+diagnostics. Les deux templates OpenRC alternatifs restent uniquement comme
+fichiers `RETIRED TEMPLATE` : leurs unités refusent le démarrage et leurs
+fichiers `conf.d` ne doivent pas être installés. Les commentaires indiquent
 maintenant le nombre exact de quatre fichiers et la section Git Exchange
 dans `config.ini`.
 

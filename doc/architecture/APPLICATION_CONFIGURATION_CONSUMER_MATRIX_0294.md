@@ -251,9 +251,8 @@ Le fournisseur manuel vérifie readiness PostgreSQL/Qdrant/OpenVINO puis retourn
 
 ### 7.3 Ancienne section `github_actions_artifact_scan` — retirée de config.ini
 
-La section fonctionnelle racine `[github_actions_artifact_scan]` de l'ancien
 La section historique `[github_actions_artifact_scan]` n'est pas présente
-dans `config.ini`. Elle n'a pas été migrée,
+dans `config.ini`. Elle a été écartée de la migration,
 car ses paramètres GitHub, projet, workflow, sécurité et pipeline étaient
 redondants avec `github_project_push_frame`,
 `github_project_v2_query_only` et `github_artifact_server_fetch`.
