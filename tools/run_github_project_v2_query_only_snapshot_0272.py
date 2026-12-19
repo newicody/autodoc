@@ -132,7 +132,7 @@ def _load_config(application_configuration: object) -> GitHubProjectV2QueryConfi
         section,
         path_section,
         python_executable=str(paths["python_executable"]),
-        config_path=Path(application_configuration.components_root) / "components.ini",
+        config_path=Path(application_configuration.config_root) / "components.ini",
     )
     project = section.get("project", {})
     snapshot = section.get("project_snapshot", {})
