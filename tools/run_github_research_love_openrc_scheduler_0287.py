@@ -104,7 +104,7 @@ def _configured_runtime_environment(
         "GH_TOKEN",
         "GITHUB_TOKEN",
     }
-    pending: list[object] = [application_configuration.config]
+    pending: list[object] = [application_configuration.components]
     while pending:
         current = pending.pop()
         if not isinstance(current, Mapping):
@@ -127,13 +127,13 @@ def _build_bundle(
     args: argparse.Namespace,
     application_configuration: ApplicationConfiguration,
 ) -> GitHubResearchLoveOpenRcServiceBundle:
-    config = application_configuration.config
+    config = application_configuration.components
     service = config.get("github_research_love_service", {})
     factories = service.get("factories", {}) if isinstance(service, Mapping) else {}
     reference = str(args.factory or factories.get("service", "")).strip()
     if not reference:
         raise OpenRcSchedulerServiceCliError(
-            "fabrique absente dans config/config.ini "
+            "fabrique absente dans config/components.ini "
             "[github_research_love_service] [factories] service (ou --factory)"
         )
     factory = _load_factory(reference)
