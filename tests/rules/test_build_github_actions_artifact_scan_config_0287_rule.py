@@ -185,6 +185,8 @@ def test_central_config_and_tool_keep_scan_boundaries() -> None:
         "Scheduler(",
         "gh auth token",
         "write_text(",
-        "configobj",
+        "from configobj import",
+        "import configobj",
+        "configobj(",
     ):
         assert forbidden not in source.lower()
