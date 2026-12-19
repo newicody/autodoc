@@ -71,7 +71,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         "--config-root",
         type=Path,
         default=None,
-        help="directory containing the five central INI files",
+        help="directory containing the four central INI files",
     )
     parser.add_argument("--artifact-dir", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, default=None)
@@ -91,7 +91,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.config_root is not None
         else load_application_configuration()
     )
-    repository_root = application_configuration.config_root.parent
+    repository_root_value = str(
+        application_configuration.paths.get("repository_root", "")
+    ).strip()
+    if not repository_root_value:
+        raise ValueError("paths.ini [paths].repository_root is required")
+    repository_root = Path(repository_root_value).expanduser()
+    if not repository_root.is_absolute():
+        repository_root = _REPO_ROOT / repository_root
+    repository_root = repository_root.resolve()
     dataset = _load_dataset_paths(
         application_configuration.paths,
         repository_root=repository_root,
