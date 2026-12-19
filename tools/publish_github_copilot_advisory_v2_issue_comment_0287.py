@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import subprocess
 import sys
 from collections.abc import Mapping, Sequence
@@ -34,6 +33,8 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--policy-decision-id", required=True)
     parser.add_argument("--operator-decision", choices=("approve",), required=True)
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--allow-remote-mutation", action="store_true")
+    parser.add_argument("--allow-issue-publication", action="store_true")
     parser.add_argument("--confirm-plan-digest", default="")
     parser.add_argument("--gh-command", default="gh")
     parser.add_argument("--format", choices=("json", "summary"), default="summary")
@@ -78,12 +79,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not args.execute:
         _emit(report, args.format)
         return 0
-    if not _config_bool(policy.get("allow_remote_mutation", False)):
-        report["execution_error"] = "allow_remote_mutation is disabled in components.ini"
+    if not _config_bool(policy.get("allow_remote_mutation", False)) or not args.allow_remote_mutation:
+        report["execution_error"] = (
+            "components.ini authorization and --allow-remote-mutation are required"
+        )
         _emit(report, args.format)
         return 3
-    if not _config_bool(policy.get("allow_issue_publication", False)):
-        report["execution_error"] = "allow_issue_publication is disabled in components.ini"
+    if not _config_bool(policy.get("allow_issue_publication", False)) or not args.allow_issue_publication:
+        report["execution_error"] = (
+            "components.ini authorization and --allow-issue-publication are required"
+        )
         _emit(report, args.format)
         return 3
     if args.confirm_plan_digest != plan.plan_digest:
