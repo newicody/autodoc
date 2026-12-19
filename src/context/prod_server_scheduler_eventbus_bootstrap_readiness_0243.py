@@ -33,7 +33,7 @@ BOOTSTRAP_READINESS_BOUNDARY: dict[str, bool] = {
     "calls_github_api": False,
     "writes_postgresql": False,
     "writes_qdrant": False,
-    "requires_non_stdlib": False,
+    "requires_non_stdlib": True,
 }
 
 
