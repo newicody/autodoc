@@ -561,6 +561,14 @@ class SchedulerTask:
         if expected != self.task_digest:
             raise SchedulerTaskModelError("task_digest incohérent")
 
+    def retry_backoff_active(self, *, now: str) -> bool:
+        """Retourne vrai tant que l'échéance durable de reprise n'est pas atteinte."""
+        if not self.retry_not_before:
+            return False
+        return _parse_utc_datetime("now", now) < _parse_utc_datetime(
+            "retry_not_before", self.retry_not_before
+        )
+
     @classmethod
     def plan(
         cls,
