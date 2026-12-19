@@ -72,7 +72,7 @@ Objet : `SchedulerRuntimeSettings`, comprenant deux objets de politique typés.
 | Section / clé | Objet ou effet attendu | Consommateur réellement identifié | Statut |
 |---|---|---|---|
 | scheduler.ref | Identité du Scheduler. | Le parseur valide le préfixe ; le cœur B et ses reçus utilisent encore l'identité canonique codée scheduler:main. | CHARGÉ / PARTIEL |
-| scheduler.poll_interval_seconds | Intervalle d'horloge/context tick. | `build_autonomous_scheduler()` le passe à `Scheduler(context_interval=...)`. | UTILISÉ |
+| scheduler.poll_interval_seconds | Intervalle d'horloge/context tick. | `build_autonomous_scheduler()` le passe à `Scheduler(context_interval=...)` ; la composition Love réutilise la même valeur pour configurer l'horloge du même Scheduler B. | UTILISÉ |
 | scheduler.max_task_steps | Limite du cycle borné Love. | `build_github_research_love_openrc_service_bundle()` reçoit `ApplicationConfiguration.scheduler` et transmet cette limite au `SchedulerCanonicalCycleBound`. Elle n'est pas encore une limite globale du dispatch EventBus du cœur B. | UTILISÉ dans le cycle Love ; NON APPLIQUÉ au dispatch générique |
 | scheduler.max_admissions_per_cycle | Fenêtre maximale d'admissions. | Le parseur la valide ; le planificateur d'admission accepte un paramètre max_admissions, mais aucun raccordement au constructeur B actif n'a été trouvé. | CHARGÉ / NON APPLIQUÉ |
 | retry.policy_ref | Identité de politique retry. | Injectée dans SchedulerRetryPolicy ; pas appliquée au cycle canonique actif par build_autonomous_scheduler. | CHARGÉ / NON APPLIQUÉ |
@@ -311,10 +311,10 @@ fichier runtime.
 
 | Clés | Consommation | Statut / remarque |
 |---|---|---|
-| service.service_ref, actor_ref, cause_ref, poll_interval_seconds, max_task_steps, startup_yield_limit | Paramètres de GitHubResearchLoveOpenRcSchedulerService et de son cycle borné. | UTILISÉ dans la composition Love si elle démarre |
+| service.service_ref, actor_ref, cause_ref, startup_yield_limit | Identifiants du service et limite de tours de démarrage, lus depuis `components.ini`. | UTILISÉ si le parcours secondaire démarre |
 | backends.qdrant_point_write_allowed, qdrant_search_allowed | Exposés dans InstalledRuntimeFactorySettings et testés comme barrières avant les opérations Qdrant. | UTILISÉ |
 | backends.service_policy_decision_id | Identifiant de décision transmis aux opérations du service. | UTILISÉ |
-| factories.service | Charge le bundle Love autour du Scheduler B. | BLOQUANT à cause du contrat scheduler_settings décrit en section 4 |
+| factories.service | Charge le bundle Love autour du Scheduler B et reçoit `scheduler_settings`. | UTILISÉ ; le contrat de signature est aligné |
 | factories.components | Fabrique les composants installés autour des ressources existantes. | UTILISÉ si le parcours secondaire est démarré |
 | factories.durable_ports | Fournit les ports métier durables à partir de la fondation existante. | UTILISÉ si configuré et démarré |
 | factories.durable_components | Construit les composants durables. | UTILISÉ si les fabriques précédentes sont alignées |
@@ -322,7 +322,7 @@ fichier runtime.
 | factories.execution_components | La valeur est vide ; le composeur durable l'exige et lève une erreur si elle manque. | BLOQUANT |
 | factories.postgresql_adapter_boundary | Construit la frontière adaptateur PostgreSQL existante. | UTILISÉ |
 
-La présence des références de fabrique n'assure pas que les providers métier sont disponibles. En particulier, execution_components est vide dans le fichier versionné ; aucun chemin d'exécution ne doit être considéré prêt tant que la fabrique attendue n'existe pas, n'est pas configurée et ne fournit pas les ports exigés. Ne pas remplir cette clé avec une référence fictive.
+La présence des références de fabrique n'assure pas que les providers métier sont disponibles. En particulier, execution_components est vide dans le fichier versionné ; aucun chemin d'exécution complet ne doit être considéré prêt tant que la fabrique attendue n'existe pas, n'est pas configurée et ne fournit pas les ports exigés. Ne pas remplir cette clé avec une référence fictive. Les limites `poll_interval_seconds` et `max_task_steps` ne sont plus dupliquées ici : elles proviennent de `scheduler.ini`.
 
 ### 7.9 github_actions_artifact_copilot_cycle
 
