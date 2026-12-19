@@ -24,6 +24,9 @@ if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
 from context.application_configuration_0293 import load_application_configuration
+from context.github_artifact_server_fetch_config import (
+    load_github_artifact_server_fetch_config,
+)
 from context.github_attachment_reference_fetch import (
     GitHubAttachmentConversionQueueRecord,
     GitHubAttachmentFetchRecord,
@@ -33,6 +36,11 @@ from context.github_attachment_reference_fetch import (
     extract_attachment_references,
     sha256_bytes,
 )
+
+
+@dataclass(frozen=True)
+class AttachmentTooLargeError(ValueError):
+    """An attachment exceeds the configured per-file byte limit."""
 
 
 @dataclass(frozen=True)
@@ -100,17 +108,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not repository_root.is_absolute():
         repository_root = _REPO_ROOT / repository_root
     repository_root = repository_root.resolve()
+    fetch_config = load_github_artifact_server_fetch_config(
+        application_configuration.components["github_artifact_server_fetch"],
+        application_configuration.paths["github_artifact_server_fetch"],
+        config_path=application_configuration.config_root / "components.ini",
+    )
     dataset = _load_dataset_paths(
         application_configuration.paths,
         repository_root=repository_root,
     )
-    fetch_config = application_configuration.components["github_artifact_server_fetch"]
-    github_config = fetch_config.get("github", {})
-    token_env = str(github_config.get("token_env", "GITHUB_TOKEN")).strip()
-    if not token_env:
-        raise ValueError(
-            "components.ini [github_artifact_server_fetch][github] token_env is required"
-        )
+    token_env = fetch_config.token_env
     manifest_path = args.manifest or args.artifact_dir / "attachment_manifest.json"
     manifest = _read_json(manifest_path)
     artifact_bundle = _read_optional_json(args.artifact_dir / "artifact_bundle.json")
@@ -135,25 +142,39 @@ def main(argv: Sequence[str] | None = None) -> int:
         target_name = _unique_name(reference.filename, used_names)
         target_path = raw_attachment_root / target_name
         raw_ref = build_attachment_raw_dataset_ref(repository, args.run_id, args.artifact_id, target_name)
-        status = "fetched"
-        message = ""
         content = b""
-        try:
-            content = _resolve_reference_bytes(
-                reference,
-                args.attachment_fixture_root,
-                args.allow_network,
-                token_env=token_env,
+        digest = ""
+        message = ""
+        normalized_kind = reference.kind.strip().casefold()
+        if normalized_kind not in fetch_config.allowed_attachment_kinds:
+            status = "unsupported_kind"
+            message = (
+                f"attachment kind {normalized_kind!r} is not in "
+                "components.ini attachments.allowed_kinds"
             )
-            target_path.write_bytes(content)
-            digest = sha256_bytes(content)
-            if reference.expected_sha256 and reference.expected_sha256 != digest:
-                status = "hash_mismatch"
-                message = "expected sha256 does not match fetched bytes"
-        except Exception as exc:  # noqa: BLE001 - report the fetch failure in dataset index.
-            status = "failed"
-            message = str(exc)
-            digest = ""
+        else:
+            status = "fetched"
+            try:
+                content = _resolve_reference_bytes(
+                    reference,
+                    args.attachment_fixture_root,
+                    args.allow_network,
+                    token_env=token_env,
+                    max_bytes=fetch_config.max_attachment_bytes,
+                )
+                digest = sha256_bytes(content)
+                if reference.expected_sha256 and reference.expected_sha256 != digest:
+                    status = "hash_mismatch"
+                    message = "expected sha256 does not match fetched bytes"
+                else:
+                    target_path.write_bytes(content)
+            except AttachmentTooLargeError as exc:
+                status = "too_large"
+                message = str(exc)
+            except Exception as exc:  # noqa: BLE001 - report the fetch failure in dataset index.
+                status = "failed"
+                message = str(exc)
+                digest = ""
 
         record = GitHubAttachmentFetchRecord(
             reference=reference,
@@ -245,6 +266,7 @@ def _resolve_reference_bytes(
     allow_network: bool,
     *,
     token_env: str,
+    max_bytes: int,
 ) -> bytes:
     if fixture_root is not None:
         candidates = [fixture_root / reference.filename]
@@ -252,11 +274,14 @@ def _resolve_reference_bytes(
             candidates.append(fixture_root / Path(reference.url.split("?", 1)[0].rstrip("/")).name)
         for candidate in candidates:
             if candidate.exists() and candidate.is_file():
-                return candidate.read_bytes()
+                return _read_limited_file(candidate, max_bytes=max_bytes)
         raise FileNotFoundError(f"fixture attachment not found for {reference.filename}")
 
     if reference.url.startswith("file://"):
-        return Path(reference.url.removeprefix("file://")).read_bytes()
+        return _read_limited_file(
+            Path(reference.url.removeprefix("file://")),
+            max_bytes=max_bytes,
+        )
 
     if not allow_network:
         raise RuntimeError("network fetch disabled; use --attachment-fixture-root or --allow-network")
@@ -266,7 +291,37 @@ def _resolve_reference_bytes(
         headers=_headers(token_env=token_env),
     )
     with urllib.request.urlopen(request, timeout=30) as response:
-        return response.read()
+        return _read_limited_stream(
+            response,
+            max_bytes=max_bytes,
+            source=reference.url,
+        )
+
+
+def _read_limited_file(path: Path, *, max_bytes: int) -> bytes:
+    size = path.stat().st_size
+    if size > max_bytes:
+        raise AttachmentTooLargeError(
+            f"attachment exceeds max_attachment_bytes={max_bytes}: {path.name} ({size} bytes)"
+        )
+    with path.open("rb") as handle:
+        return _read_limited_stream(handle, max_bytes=max_bytes, source=str(path))
+
+
+def _read_limited_stream(handle: Any, *, max_bytes: int, source: str) -> bytes:
+    chunks: list[bytes] = []
+    total = 0
+    while total <= max_bytes:
+        chunk = handle.read(min(1024 * 1024, max_bytes + 1 - total))
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise AttachmentTooLargeError(
+                f"attachment exceeds max_attachment_bytes={max_bytes}: {source}"
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 def _headers(*, token_env: str) -> dict[str, str]:
