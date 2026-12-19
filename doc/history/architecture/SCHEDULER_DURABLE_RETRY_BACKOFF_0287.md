@@ -64,6 +64,11 @@ table et la même transaction :
 - lecture lors du chargement du snapshot durable.
 
 Aucune table, connexion, queue ou autorité supplémentaire n'est créée.
+L'ouverture runtime de PostgreSQL vérifie le schéma mais n'exécute pas de
+migration. Pour appliquer la colonne sur une installation existante, lancer
+explicitement `python tools/install_postgresql_schema_0287.py` après le pull
+et avant le redémarrage du service. Cet installateur réutilise la même
+initialisation idempotente de l'autorité SQL de lancement.
 
 Les anciens enregistrements `RETRY_WAIT` dont l'historique ne contient aucune
 échéance gardent `retry_not_before=''` et conservent leur ancienne
