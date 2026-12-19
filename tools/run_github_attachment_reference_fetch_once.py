@@ -321,12 +321,6 @@ def _resolve_reference_bytes(
                 return _read_limited_file(candidate, max_bytes=max_bytes)
         raise FileNotFoundError(f"fixture attachment not found for {reference.filename}")
 
-    if reference.url.startswith("file://"):
-        return _read_limited_file(
-            Path(reference.url.removeprefix("file://")),
-            max_bytes=max_bytes,
-        )
-
     if not allow_network:
         raise RuntimeError("network fetch disabled; use --attachment-fixture-root or --allow-network")
 
