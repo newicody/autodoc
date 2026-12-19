@@ -58,7 +58,7 @@ Consommateur : `build_configured_laboratory_components()`, puis `ConfiguredLabor
 | `display_name` | Nom publié dans le contexte cellulaire. | UTILISÉ | idem |
 | `domain` | Domaine publié dans le contexte. | UTILISÉ | idem |
 | `role` | Rôle déclaré du laboratoire. | UTILISÉ | idem |
-| `enabled` | État déclaré/disabled du laboratoire. | UTILISÉ | idem |
+| `enabled` | Copié dans le contexte cellulaire et transforme `availability` en `declared` ou `disabled`. `build_configured_laboratory_components()` construit néanmoins toujours les neuf composants ; ce booléen ne filtre pas leur enregistrement dans le Registry et ne constitue pas encore une barrière d'admission des visites. | MÉTADONNÉE D'ÉTAT — PAS UN INTERRUPTEUR D'ENREGISTREMENT/EXÉCUTION | idem |
 | `capabilities` | Capacités normalisées puis publiées. | UTILISÉ | idem |
 | `software.probes` | Détection de commandes et modules Python ; chaque entrée suit le format ref, type, cible, motif. | UTILISÉ | idem |
 
