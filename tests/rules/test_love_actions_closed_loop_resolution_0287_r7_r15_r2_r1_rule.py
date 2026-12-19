@@ -4,7 +4,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RESOLUTION = ROOT / "src/context/love_actions_closed_loop_resolution_0287.py"
 TOOL = ROOT / "tools/run_love_actions_closed_loop_0287.py"
 PUBLISH_TOOL = ROOT / "tools/publish_love_final_deliverable_0287.py"
-CONFIG = ROOT / "config/love_actions_closed_loop.example.ini"
+CONFIG = ROOT / "config/components.ini"
 CONTEXT_TEST = ROOT / "tests/context/test_love_actions_closed_loop_resolution_0287_r7_r15_r2_r1.py"
 TOOL_TEST = ROOT / "tests/tools/test_run_love_actions_closed_loop_0287_r7_r15_r2.py"
 REPORT = ROOT / "PHASE0287_R7_R15_R2_R1_AUTOMATIC_PROJECTV2_RUNTIME_RESOLUTION_REPORT.md"
@@ -68,8 +68,9 @@ def test_short_operator_command_and_configuration_precedence_are_present() -> No
         "_validate_preview_only_safety",
         "_strict_safety_bool",
         "must remain false for preview-only execution",
-        ".var/config/love_actions_closed_loop.ini",
-        ".var/config/github_project_v2_query_only.ini",
+        "config/components.ini",
+        "love_actions_closed_loop",
+        "github_project_v2_query_only",
         "AUTODOC_LOVE_RUNTIME_FACTORY",
         "resolve_project_target",
         'output["_r15_resolution"]',
