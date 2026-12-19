@@ -124,7 +124,11 @@ def test_0171_strips_authorization_on_cross_origin_github_redirect() -> None:
     tool = _load_tool_module()
     request = urllib.request.Request(
         "https://github.com/user-attachments/assets/asset-id",
-        headers={"Authorization": "Bearer test-secret"},
+        headers={
+            "Authorization": "Bearer test-secret",
+            "Proxy-Authorization": "Basic proxy-secret",
+            "Cookie": "session=private",
+        },
     )
     handler = tool._GitHubAttachmentRedirectHandler()
 
@@ -138,7 +142,8 @@ def test_0171_strips_authorization_on_cross_origin_github_redirect() -> None:
     )
 
     assert redirected is not None
-    assert redirected.get_header("Authorization") is None
+    for header_name in ("Authorization", "Proxy-Authorization", "Cookie"):
+        assert redirected.get_header(header_name) is None
 
 
 def test_0171_preserves_authorization_for_same_origin_redirects() -> None:
