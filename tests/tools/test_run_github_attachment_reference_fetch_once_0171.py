@@ -10,15 +10,26 @@ ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_github_attachment_reference_fetch_once.py"
 
 
-def _config_root(tmp_path: Path, dataset_root: Path) -> Path:
+def _config_root(
+    tmp_path: Path,
+    dataset_root: str,
+    *,
+    repository_root: Path,
+) -> Path:
     source = ROOT / "config"
     target = tmp_path / "config"
     shutil.copytree(source, target)
     paths_file = target / "paths.ini"
     paths_text = paths_file.read_text(encoding="utf-8")
     paths_text = paths_text.replace(
+        "repository_root = .",
+        f"repository_root = {repository_root}",
+        1,
+    )
+    paths_text = paths_text.replace(
         "dataset_root = .var/server_datasets/github_artifacts",
         f"dataset_root = {dataset_root}",
+        1,
     )
     paths_file.write_text(paths_text, encoding="utf-8")
     return target
@@ -29,7 +40,9 @@ def test_0171_fetches_referenced_attachments_to_dataset_with_fixture(tmp_path: P
     artifact_dir.mkdir()
     fixture = tmp_path / "fixture"
     fixture.mkdir()
-    dataset = tmp_path / "dataset"
+    repository_root = tmp_path / "configured-repository"
+    repository_root.mkdir()
+    dataset = repository_root / ".var" / "server_datasets" / "github_artifacts"
 
     (artifact_dir / "artifact_bundle.json").write_text(
         json.dumps(
@@ -59,7 +72,11 @@ def test_0171_fetches_referenced_attachments_to_dataset_with_fixture(tmp_path: P
     )
     (fixture / "photo.jpg").write_bytes(b"fake image\n")
     (fixture / "notes.txt").write_bytes(b"notes\n")
-    config_root = _config_root(tmp_path, dataset)
+    config_root = _config_root(
+        tmp_path,
+        ".var/server_datasets/github_artifacts",
+        repository_root=repository_root,
+    )
 
     completed = subprocess.run(
         [
