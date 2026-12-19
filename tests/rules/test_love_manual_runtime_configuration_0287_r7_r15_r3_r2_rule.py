@@ -20,10 +20,14 @@ def test_manual_runtime_binding_preserves_architecture_boundaries() -> None:
         "collection = autodoc_context_current",
         "dimension = 384",
         "distance = Cosine",
-        "password = ",
-
     ):
         assert marker in config
+    password_lines = [
+        line.strip()
+        for line in config.splitlines()
+        if line.strip().startswith("password =")
+    ]
+    assert password_lines == ["password ="]
     assert "openvino_model_dir = /home/eric/model/openvino/multilingual-e5-small" in paths
     assert "password_env = AUTODOC_POSTGRES_PASSWORD" not in config
     assert "from kernel.scheduler import Scheduler" not in provider
