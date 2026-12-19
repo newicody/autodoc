@@ -515,3 +515,20 @@ runtime et contrats). Elle ne représente pas un scan exhaustif des 317 modules
 de `src/context`, des outils ni de l'ensemble des tests. La recherche doit
 continuer sur les autres surfaces du dépôt avant de déclarer l'absence globale
 de tout lecteur ou diagnostic historique.
+
+## Publisher Issue Copilot — dernier accès monolithique détecté dans tools — 19 décembre 2026
+
+Le scan ciblé des outils a trouvé un autre accès runtime à
+`ApplicationConfiguration.config` dans
+`tools/publish_github_copilot_advisory_v2_issue_comment_0287.py`.
+Le publisher lit maintenant `ApplicationConfiguration.components` et ses
+diagnostics désignent `components.ini`.
+
+Le publisher direct dispose désormais de deux options CLI explicites
+(`--allow-remote-mutation`, `--allow-issue-publication`) en plus des
+autorisations correspondantes de `components.ini). Le test de publication
+copie les quatre INI dans un répertoire temporaire, ouvre les deux barrières
+uniquement dans cette copie, vérifie le refus sans les options CLI, puis
+exerce la publication simulée avec digest et readback. Il n'utilise plus des
+variables d'environnement pour ces autorisations ; les valeurs versionnées
+du dépôt restent désactivées par défaut.
