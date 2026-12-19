@@ -205,11 +205,11 @@ Fichier : [config/paths.ini](../../config/paths.ini). Le chargeur central expose
 
 ### 6.3 Précautions sur les chemins
 
-- Les chemins relatifs sont résolus depuis repository_root par chaque outil ; ils ne sont pas tous normalisés par le chargeur central.
+- Le chargeur central conserve les valeurs de chemins sans les normaliser. Les runners doivent ancrer chaque chemin relatif depuis `paths.repository_root` ; les consommateurs identifiés ont été vérifiés individuellement.
 - Les options CLI explicites peuvent remplacer certains chemins pour un test ou une exécution ponctuelle.
-- config_root dans paths.ini ne pilote pas le bootstrap du chargeur central : la valeur effective est son argument ou son défaut codé.
-- state_root et logs_root sont actuellement redondants avec les chemins concrets log_file et les sous-répertoires déclarés. Ne pas les conserver comme s'ils étaient déjà la base de résolution universelle.
-- Les chemins cell_lens_demo_* ne font pas partie du parcours OpenRC de production audité.
+- `config_root` a été retiré de `paths.ini` : le dossier de configuration est choisi avant la lecture de ce fichier, via l'argument `--config-root` ou le défaut du chargeur.
+- `state_root` et `logs_root` ont été retirés : aucun consommateur ne les utilisait ; `log_file` et les groupes de chemins concrets portent les emplacements effectifs.
+- `cell_lens_demo_root` et `cell_lens_demo_journal` sont utilisés par les outils de démonstration locale, mais restent hors du parcours OpenRC de production.
 
 Tests principaux : `tests/tools/test_run_autonomous_scheduler_openrc_0289.py`, `tests/context/test_application_configuration_0293.py`, `tests/tools/test_run_github_actions_artifact_scan_once_live_0272.py`, `tests/tools/test_github_project_push_frame_config_check_0165.py`, `tests/tools/test_run_github_project_v2_query_only_snapshot_0272.py`, `tests/tools/test_github_project_v2_en_cours_dispatch_tools_0275_r8.py`.
 
