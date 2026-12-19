@@ -206,7 +206,7 @@ def build_github_research_love_externally_managed_durable_components(
     )
     _validate_execution_core(foundation, postgresql, execution_core)
 
-    config = getattr(application_configuration, "config", {})
+    config = getattr(application_configuration, "components", {})
     service = config.get("github_research_love_service", {}) if isinstance(config, Mapping) else {}
     factories = service.get("factories", {}) if isinstance(service, Mapping) else {}
     factory_ref = str(factories.get("execution_components", "")).strip() if isinstance(factories, Mapping) else ""
@@ -214,7 +214,7 @@ def build_github_research_love_externally_managed_durable_components(
         raise (
             GitHubResearchLoveExternallyManagedDurableComponentCompositionError(
                 "fabrique de composants d'exécution absente: définir "
-                + "la clé [github_research_love_service] [factories] execution_components dans config/config.ini"
+                + "la clé [github_research_love_service] [factories] execution_components dans components.ini"
             )
         )
     factory = _load_factory(factory_ref)
