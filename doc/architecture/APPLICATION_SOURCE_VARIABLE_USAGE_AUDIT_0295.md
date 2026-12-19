@@ -119,8 +119,10 @@ explicites et traçables :
 | Publication Copilot Issue / ProjectV2 | Les trois autorisations `components.ini [github_actions_artifact_copilot_cycle][safety]` doivent être actives et chacune est combinée à son option CLI `--allow-*` ; le digest du plan reste exigé. |
 
 Les clés `qdrant.api_key_env` et les différents `token_env` restent des
-mécanismes de lecture de secrets, pas des autorisations d'opération. Ils
-doivent rester hors des INI sous forme de valeurs secrètes.
+mécanismes de lecture de secrets, pas des autorisations d'opération. Les noms
+de variables peuvent être déclarés dans les INI ; les valeurs secrètes
+elles-mêmes restent hors des INI, dans l'environnement ou le mécanisme de
+secrets du système.
 
 ### 3.4 Variables internes, de développement ou de test
 
@@ -733,8 +735,11 @@ Le runner applique maintenant une politique de transport dédiée :
 - les URL `file://` d'un manifeste sont refusées, et l'accès local est réservé
   au répertoire explicite `--attachment-fixture-root` ;
 - chaque destination de redirection est validée avant d'être suivie ;
-- lors d'un changement d'origine, les en-têtes `Authorization`,
-  `Proxy-Authorization` et `Cookie` sont supprimés de la requête redirigée ;
+- les credentials ne sont conservés que si la redirection reste sur la
+  même origine `github.com` et sur un chemin d'attachement reconnu ;
+  les en-têtes `Authorization`, `Proxy-Authorization` et `Cookie` sont
+  retirés dans tous les autres cas, y compris les redirections cross-origin
+  et les redirections same-origin vers une page GitHub ordinaire ;
 - une redirection vers un hôte extérieur à la liste autorisée échoue fermée.
 
 Les tests 0171 vérifient l'absence de bearer sur les URL CDN et les chemins
