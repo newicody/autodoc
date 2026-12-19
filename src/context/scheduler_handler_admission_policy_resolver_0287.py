@@ -111,10 +111,19 @@ def resolve_scheduler_handler_admission_policies(
         expected_count=9,
     )
 
-    profiles = {
-        profile_ref: _resolve_resource_profile(profile_ref, settings)
-        for profile_ref, settings in resource_profile_settings.items()
-    }
+    profiles: dict[str, SchedulerResourceProfile] = {}
+    for profile_ref, settings in resource_profile_settings.items():
+        try:
+            profiles[profile_ref] = _resolve_resource_profile(
+                profile_ref,
+                settings,
+            )
+        except (TypeError, ValueError, OverflowError) as exc:
+            if isinstance(exc, SchedulerHandlerAdmissionPolicyResolutionError):
+                raise
+            raise SchedulerHandlerAdmissionPolicyResolutionError(
+                f"profil invalide {profile_ref}: {exc}"
+            ) from exc
     resolved: dict[str, SchedulerResolvedHandlerAdmissionPolicy] = {}
     for refs in manifest:
         settings = handler_settings[refs.handler_ref]
@@ -232,6 +241,10 @@ def _require_exact_fields(
     if not isinstance(value, Mapping):
         raise SchedulerHandlerAdmissionPolicyResolutionError(
             f"{name} doit être un mapping"
+        )
+    if any(not isinstance(key, str) for key in value):
+        raise SchedulerHandlerAdmissionPolicyResolutionError(
+            f"{name} contient un champ non textuel"
         )
     actual = set(value)
     if actual != expected:
