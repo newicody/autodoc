@@ -773,6 +773,34 @@ def _positive_int(value: object, name: str) -> int:
     return parsed
 
 
+def _strict_safety_bool(value: object) -> bool | None:
+    if isinstance(value, bool):
+        return value
+    normalized = str(value).strip().casefold()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    return None
+
+
+def _validate_preview_only_safety(safety: object) -> None:
+    if not isinstance(safety, Mapping):
+        raise LoveActionsClosedLoopPreviewError(
+            "components.ini [love_actions_closed_loop][safety] is required"
+        )
+    for name in (
+        "allow_remote_mutation",
+        "allow_issue_publication",
+        "allow_project_projection",
+    ):
+        if name not in safety or _strict_safety_bool(safety[name]) is not False:
+            raise LoveActionsClosedLoopPreviewError(
+                "love_actions_closed_loop.safety."
+                f"{name} must remain false for preview-only execution"
+            )
+
+
 def _resolve_local_settings(
     args: argparse.Namespace,
     application_configuration: object,
@@ -785,6 +813,8 @@ def _resolve_local_settings(
     local_runtime = closed_loop.get("runtime", {}) if isinstance(closed_loop, Mapping) else {}
     local_github = closed_loop.get("github", {}) if isinstance(closed_loop, Mapping) else {}
     project_github = project_group.get("github", {}) if isinstance(project_group, Mapping) else {}
+    safety = closed_loop.get("safety", {}) if isinstance(closed_loop, Mapping) else {}
+    _validate_preview_only_safety(safety)
 
     runtime_factory_ref = (
         str(args.runtime_factory or "").strip()
