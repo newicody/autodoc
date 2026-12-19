@@ -4814,3 +4814,28 @@ La fabrique `github_research_love_service.factories.execution_components`
 reste vide volontairement jusqu'à ce que les providers réels des dix handlers
 et le lecteur READY soient composés et testés. Aucun fallback factice ni
 Scheduler/EventBus parallèle n'est introduit.
+
+
+### Backoff retry durable du Scheduler — 19 décembre 2026
+
+Le runtime de tâche conserve maintenant `retry_not_before` dans le modèle
+`SchedulerTask` et dans la table PostgreSQL `scheduler_tasks`. L'exécuteur
+calcule l'échéance avec la `SchedulerRetryPolicy` portée par le ticket de
+lancement, seulement lorsqu'un échec est retryable et que le budget de
+tentatives n'est pas épuisé.
+
+La promotion de graphe utilise l'horodatage du cycle : une tâche
+`RETRY_WAIT` reste bloquée avant son échéance et peut devenir `READY` à
+l'égalité ou après, si ses dépendances et barrières sont satisfaites. La
+promotion efface alors l'échéance. Le champ n'est ajouté au digest de tâche
+que lorsqu'il est non vide, afin de préserver les digests historiques ; la
+migration SQL ajoute la colonne avec une valeur vide par défaut. Les anciens
+`RETRY_WAIT` sans échéance historique gardent leur sémantique antérieure :
+aucun délai ne peut être reconstruit rétroactivement.
+
+Cette correction ferme le backoff, pas l'admission complète. Le planner
+d'admission, le plafond `max_admissions_per_cycle`, le calcul fairness et
+les résolutions des politiques timeout/profils ressources ne sont toujours
+pas raccordés au cycle B. La fabrique `execution_components` reste vide.
+Le détail du contrat et des tests est dans
+[SCHEDULER_DURABLE_RETRY_BACKOFF_R16_R68.md](history/architecture/SCHEDULER_DURABLE_RETRY_BACKOFF_R16_R68.md).
