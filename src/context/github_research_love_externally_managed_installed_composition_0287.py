@@ -409,9 +409,21 @@ def build_github_research_love_openrc_service_bundle(
             "[scheduler] lifecycle doit être externally-managed pour OpenRC"
         )
     config = getattr(application_configuration, "components", {})
-    service_config = config.get("github_research_love_service", {}) if isinstance(config, Mapping) else {}
-    factories = service_config.get("factories", {}) if isinstance(service_config, Mapping) else {}
-    factory_ref = str(factories.get("components", "")).strip() if isinstance(factories, Mapping) else ""
+    service_config = (
+        config.get("github_research_love_service", {})
+        if isinstance(config, Mapping)
+        else {}
+    )
+    factories = (
+        service_config.get("factories", {})
+        if isinstance(service_config, Mapping)
+        else {}
+    )
+    factory_ref = (
+        str(factories.get("components", "")).strip()
+        if isinstance(factories, Mapping)
+        else ""
+    )
     if not factory_ref:
         raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
             "fabrique de composants absente dans [github_research_love_service] [factories] components de components.ini"
@@ -454,15 +466,31 @@ def _service_settings(
     if not isinstance(scheduler_settings, SchedulerRuntimeSettings):
         raise TypeError("scheduler_settings doit provenir de scheduler.ini")
     config = getattr(application_configuration, "components", {})
-    service_config = config.get("github_research_love_service", {}) if isinstance(config, Mapping) else {}
-    service = service_config.get("service", {}) if isinstance(service_config, Mapping) else {}
+    service_config = (
+        config.get("github_research_love_service", {})
+        if isinstance(config, Mapping)
+        else {}
+    )
+    service = (
+        service_config.get("service", {})
+        if isinstance(service_config, Mapping)
+        else {}
+    )
     if not isinstance(service, Mapping):
         service = {}
     return OpenRcSchedulerServiceSettings(
-        service_ref=str(service.get("service_ref", "service:autodoc-github-research-scheduler")).strip(),
+        service_ref=str(
+            service.get(
+                "service_ref", "service:autodoc-github-research-scheduler"
+            )
+        ).strip(),
         scheduler_ref=settings.scheduler_ref,
-        actor_ref=str(service.get("actor_ref", "actor:openrc-github-research-scheduler")).strip(),
-        cause_ref=str(service.get("cause_ref", "cause:openrc-service-tick")).strip(),
+        actor_ref=str(
+            service.get("actor_ref", "actor:openrc-github-research-scheduler")
+        ).strip(),
+        cause_ref=str(
+            service.get("cause_ref", "cause:openrc-service-tick")
+        ).strip(),
         poll_interval_seconds=scheduler_settings.poll_interval_seconds,
         max_task_steps=scheduler_settings.max_task_steps,
         startup_yield_limit=int(service.get("startup_yield_limit", 128)),
@@ -473,6 +501,7 @@ def _config_bool(value: object) -> bool:
     if isinstance(value, bool):
         return value
     return str(value).strip().casefold() in {"1", "true", "yes", "on"}
+
 
 def _load_factory(reference: str) -> Callable[..., object]:
     module_name, separator, function_name = reference.partition(":")
