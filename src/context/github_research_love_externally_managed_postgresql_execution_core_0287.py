@@ -151,7 +151,7 @@ def build_github_research_love_postgresql_execution_core(
             "commit_outcome",
         ),
     )
-    config = getattr(application_configuration, "config", {})
+    config = getattr(application_configuration, "components", {})
     service = config.get("github_research_love_service", {}) if isinstance(config, Mapping) else {}
     factories = service.get("factories", {}) if isinstance(service, Mapping) else {}
     factory_ref = str(factories.get("transactional_step_runner", "")).strip() if isinstance(factories, Mapping) else ""
@@ -224,7 +224,7 @@ def _load_required_factory(reference: str) -> Callable[..., object]:
     reference = str(reference).strip()
     if not reference:
         raise GitHubResearchLovePostgreSqlExecutionCoreError(
-            "fabrique transactional_step_runner absente dans config/config.ini"
+            "fabrique transactional_step_runner absente dans components.ini"
         )
     module_name, separator, function_name = reference.partition(":")
     if not separator or not module_name.strip() or not function_name.strip():
@@ -240,7 +240,7 @@ def _load_required_factory(reference: str) -> Callable[..., object]:
     factory = getattr(module, function_name.strip(), None)
     if not callable(factory):
         raise GitHubResearchLovePostgreSqlExecutionCoreError(
-            "la fabrique transactional_step_runner configurée dans config.ini n'est pas callable"
+            "la fabrique transactional_step_runner configurée dans components.ini n'est pas callable"
         )
     return factory
 
