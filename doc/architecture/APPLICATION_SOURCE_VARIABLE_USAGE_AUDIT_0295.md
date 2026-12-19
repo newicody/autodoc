@@ -701,6 +701,34 @@ les deux valeurs de la politique de saut. Les fixtures de tests
 0167/0168 ont aussi cessé de copier `config/config.ini`, cinquième fichier
 runtime supprimé ; elles ne copient plus que les quatre ConfigObj officiels.
 
+## Sécurisation du transport des pièces jointes GitHub — 19 décembre 2026
+
+L'audit du runner 0171 a révélé que le bearer défini par `token_env` était
+ajouté à toute URL HTTP(S) du manifeste. Le suivi automatique des redirections
+pouvait ainsi transmettre le même en-tête à un hôte tiers. Ce comportement
+n'est pas acceptable pour des manifests dont les URL sont des données externes,
+même lorsque le dépôt source figure dans l'allowlist.
+
+Le runner applique maintenant une politique de transport dédiée :
+
+- seules les URL HTTPS sur les hôtes d'attachement GitHub connus sont admises ;
+  les URL HTTP, les identifiants intégrés, les ports non standards et les hôtes
+  non autorisés sont rejetés ;
+- le bearer n'est ajouté qu'à une URL canonique `github.com` correspondant
+  à un chemin d'attachement GitHub reconnu ; les URL CDN et S3 n'en reçoivent
+  jamais ;
+- chaque destination de redirection est validée avant d'être suivie ;
+- lors d'un changement d'origine, les en-têtes `Authorization`,
+  `Proxy-Authorization` et `Cookie` sont supprimés de la requête redirigée ;
+- une redirection vers un hôte extérieur à la liste autorisée échoue fermée.
+
+Les tests 0171 vérifient l'absence de bearer sur les URL CDN et les chemins
+GitHub non dédiés aux pièces jointes, le retrait du bearer sur une redirection
+vers le stockage S3, ainsi que le rejet des URL initiales et redirections
+non autorisées. Cette validation porte sur la politique de requête et de
+redirection ; elle ne remplace pas un test de téléchargement d'une pièce
+privée réelle sur GitHub.
+
 ## Garde preview-only du closed loop Love — 19 décembre 2026
 
 Le groupe `[love_actions_closed_loop][safety]` n'était pas lu par
