@@ -579,3 +579,28 @@ les décisions/réservations au cycle de tâches existant, puis seulement appele
 le step runner. Aucun second Scheduler, bus, queue ou gestionnaire parallèle
 n'est requis. Cette analyse reste ciblée sur les consommateurs Scheduler ;
 elle ne constitue pas un scan exhaustif de tous les fichiers Python.
+
+## Correction du résolveur de chemins du fetch de pièces jointes — 19 décembre 2026
+
+`tools/run_github_attachment_reference_fetch_once.py` résolvait le dataset
+relatif depuis `ApplicationConfiguration.config_root.parent` au lieu du
+paramètre central `paths.repository_root`. Il utilise maintenant
+`ApplicationConfiguration.paths[repository_root]`, avec la même convention
+d'ancrage au dépôt que les autres runners, puis résout les chemins du
+dataset depuis cette racine. Son aide CLI indiquait également cinq INI ;
+elle décrit maintenant les quatre fichiers runtime.
+
+Le test 0171 configure un `repository_root` absolu distinct du dossier
+temporaire `config/`, conserve un `dataset_root` relatif et vérifie que
+les pièces jointes et les fichiers de queue sont écrits sous la racine
+configurée. Il couvre ainsi le consommateur réel et non le seul parseur.
+
+La passe sur `paths.ini` a aussi identifié trois clés racines sans
+consommateur : `config_root`, `state_root` et `logs_root`. Elles ont été
+retirées. Le bootstrap de configuration choisit son dossier avant de lire
+`paths.ini` ; le journal réel reste désigné par `log_file`, et les états
+par leurs chemins concrets. `copilot_executable` est bien consommé par les
+trois runners d'orientation Copilot et a été ajouté à la matrice. Les
+chemins `cell_lens_demo_root` et `cell_lens_demo_journal` sont utilisés
+par les outils locaux de démonstration, même s'ils ne sont pas utilisés
+par le runner OpenRC canonique.
