@@ -88,11 +88,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             issues.append(str(exc))
 
     if args.execute:
-        policy = application_configuration.config["github_actions_artifact_copilot_cycle"].get("safety", {})
+        policy = application_configuration.components["github_actions_artifact_copilot_cycle"].get("safety", {})
         if not _config_bool(policy.get("allow_remote_mutation", False)):
-            issues.append("allow_remote_mutation is disabled in config/config.ini")
+            issues.append("allow_remote_mutation is disabled in config/components.ini")
         if not _config_bool(policy.get("allow_issue_publication", False)):
-            issues.append("allow_issue_publication is disabled in config/config.ini")
+            issues.append("allow_issue_publication is disabled in config/components.ini")
 
     results: list[dict[str, Any]] = []
     completed = dict(state.get("completed", {})) if state else {}
@@ -351,7 +351,7 @@ def _apply_configuration_defaults(
     args: argparse.Namespace,
     application_configuration: object,
 ) -> None:
-    config = getattr(application_configuration, "config", {})
+    config = getattr(application_configuration, "components", {})
     paths = getattr(application_configuration, "paths", {})
     cycle = config.get("github_actions_artifact_copilot_cycle", {}) if isinstance(config, Mapping) else {}
     limits = cycle.get("limits", {}) if isinstance(cycle, Mapping) else {}
