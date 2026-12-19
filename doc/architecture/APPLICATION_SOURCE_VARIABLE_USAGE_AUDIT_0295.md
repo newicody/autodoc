@@ -830,3 +830,43 @@ les variables locales et de tous les sous-processus parmi les 716 fichiers
 Python du dépôt. Les exceptions documentées (secrets, métadonnées GitHub,
 bootstrap Unix, outils de développement et options CLI ponctuelles) restent
 à distinguer des paramètres runtime fonctionnels.
+
+
+## Suivi complémentaire des consommateurs Qdrant et E5 — 19 décembre 2026
+
+Le traçage par chaîne opérateur a identifié des valeurs locales répétées dans
+les outils 0261–0263, 0283 et 0140–0161. Les runners suivants sont maintenant
+raccordés aux paramètres validés par `load_application_configuration()` :
+
+- E5 0261 : modèle via `paths.ini`, périphérique via l'entrée E5 sélectionnée
+  de `language_models.ini`.
+- Qdrant 0262 et 0263 : endpoint, timeout, port gRPC, nom de variable API key,
+  alias de collection et dimension depuis `manual_runtime_settings.qdrant`.
+- Binding et smoke fermé 0283 : mêmes paramètres Qdrant ; le smoke fermé prend
+  aussi le modèle et le périphérique E5.
+- Smokes vectoriels 0140, 0141, 0143 et runner d'artefacts 0147 : endpoint et
+  dimension Qdrant depuis le runtime ; modèle E5 depuis le runtime existant.
+- Recall historique 0161 : endpoint, timeout et nom de variable API key depuis
+  le runtime.
+
+Les collections propres aux smokes restent séparées de l'alias de la
+collection courante. Les runners legacy 0262, 0263 et 0283 utilisent des
+contrats de vecteurs non nommés ; les chemins live concernés refusent désormais
+les collections physique/alias du profil central lorsque
+`named_vectors_enabled` est vrai. Il s'agit d'une barrière volontaire, pas
+d'une prise en charge du schéma hybride dense/sparse. Le chemin hybride
+canonique reste à traiter via son propre consommateur de vecteurs nommés.
+
+Le secret n'est jamais transféré dans les INI : le runtime fournit seulement le
+nom `api_key_env`, puis le runner lit la valeur depuis l'environnement au
+moment de l'appel Qdrant. Le 0161 applique aussi le timeout issu de la
+configuration. Les valeurs d'URL/dimension dans les rapports sont descriptives ;
+les valeurs de secret elles-mêmes ne sont jamais sérialisées.
+
+Cette tranche élargit l'audit par parcours des chaînes d'utilisation et
+consommateurs identifiés. Elle ne constitue toujours pas une preuve
+d'exécution exhaustive ni une inspection ligne par ligne des 716 fichiers
+Python du dépôt. Les autres familles de paramètres, en particulier le
+comportement effectif des budgets Scheduler, les chemins PostgreSQL et les
+options des composants secondaires, restent soumises à des vérifications
+source→appelant→constructeur→consommateur→test avant de conclure.
