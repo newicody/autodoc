@@ -184,6 +184,10 @@ def validate_github_artifact_server_fetch_config(config: GitHubArtifactServerFet
         issues.append(_issue("repository_allowlist", "external repository must appear in safety.allowed_repositories"))
     if not str(config.dataset.root):
         issues.append(_issue("dataset_root_missing", "server_dataset.root is required"))
+    if not config.allowed_attachment_kinds:
+        issues.append(_issue("attachment_kinds_missing", "attachments.allowed_kinds must not be empty"))
+    if config.max_attachment_bytes <= 0:
+        issues.append(_issue("max_attachment_bytes_invalid", "attachments.max_attachment_bytes must be positive"))
     if not config.queue_after_complete_sync:
         issues.append(_issue("conversion_gate", "conversion must be queued only after complete sync"))
     return {"allowed": not issues, "issues": issues}
