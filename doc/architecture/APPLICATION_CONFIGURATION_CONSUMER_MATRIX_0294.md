@@ -283,8 +283,11 @@ fichier runtime.
 | project.owner, project.number | Supprimés de `components.ini` : seul `project.url` est transféré au `GitHubArtifactServerFetchConfig`. | RETIRÉS |
 | artifact_source.repositories, workflow_name, artifact_name_prefix | Filtrage du dépôt, workflow et nom d'artefact. | UTILISÉ |
 | artifact_source.trigger_source | Supprimé de cette section : il n'est pas consommé par le fetch d'artefacts ; la source de déclenchement reste configurée là où le pipeline Project Push Frame l'utilise. | RETIRÉ DE CETTE SECTION |
-| attachments.allowed_kinds, attachments.max_attachment_bytes | Validation des types et taille des pièces jointes. | UTILISÉ |
-| conversion.queue_after_complete_sync, conversion.skip_already_processed | Contrôle de mise en file et de déduplication. | UTILISÉ |
+| attachments.allowed_kinds | Sync 0167 conserve les fichiers bruts mais ne met en file que les types autorisés ; fetch de références 0171 filtre le type avant tout téléchargement. | UTILISÉ — POLITIQUE DE CONVERSION / FETCH RÉFÉRENCE |
+| attachments.max_attachment_bytes | Limite par fichier contrôlée avant extraction ZIP 0168, avant copie dataset 0167 et avant lecture/download des références 0171. | UTILISÉ — BORNE AVANT ÉCRITURE |
+| attachments.max_attachment_bytes | Limite par fichier contrôlée avant extraction ZIP 0168, avant copie dataset 0167 et avant lecture/download des références 0171. | UTILISÉ — BORNE AVANT ÉCRITURE |
+| conversion.queue_after_complete_sync | Le loader impose `true` ; le sync 0167 ne produit la file qu'après la copie complète des fichiers bruts. | VALIDÉ / UTILISÉ |
+| conversion.skip_already_processed | Le runner de fetch 0168 saute les clés dépôt/run/artefact déjà synchronisées lorsque la valeur est vraie ; `false` autorise leur resynchronisation, sauf `--force` qui reste prioritaire. | UTILISÉ — POLITIQUE D'IDEMPOTENCE |
 | safety.allowed_repositories | Allowlist de dépôt vérifiée par le loader et le runner. | UTILISÉ |
 | safety.read_only_fetch, allow_workflow_dispatch, allow_remote_mutation, allow_sql_write, allow_qdrant_write | Le loader exige explicitement `true, false, false, false, false` respectivement et rejette toute divergence. Le JSON expose les mêmes barrières constantes. | VALIDÉS / ÉCHEC FERMÉ SI DIVERGENCE |
 
