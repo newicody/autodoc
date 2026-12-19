@@ -94,3 +94,13 @@
     partagé est celui des deux spécialistes. Toute modification du catalogue
     doit faire évoluer ce contrôle avant qu'une configuration puisse être
     considérée complète.
+
+24. Le résolveur d'admission est dérivé du manifeste des descripteurs concrets.
+    Il exige exactement les dix handlers et les neuf profils de ressources,
+    vérifie l'égalité des références timeout/retry/profil, refuse les champs
+    absents ou inconnus et retourne une vue immuable. Chaque entrée handler
+    porte un timeout explicite, une politique retry typée, son profil et sa
+    charge de budget explicite. Un profil partagé est déclaré une seule fois.
+    Aucune valeur opérationnelle par défaut ni la politique retry globale ne
+    peut compléter une entrée manquante. Les valeurs d'essai restent dans les
+    tests ; le résolveur ne connecte aucun service et n'active pas le cycle.
