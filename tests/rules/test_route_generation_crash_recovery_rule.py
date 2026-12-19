@@ -46,10 +46,13 @@ def test_controlfs_lease_and_route_projections_request_durable_writes() -> None:
     assert "durable=True" in _read(ACTIVE_ROUTES)
 
 
-def test_recovery_fails_closed_when_tmpfs_generation_artifacts_are_missing() -> None:
+def test_generation_replay_validates_metadata_without_requiring_mmap_artifacts() -> None:
     adapter = _read(ADAPTER)
-    assert "_ensure_generation_runtime_available" in adapter
-    assert "committed route generation runtime artifact is missing or unsafe" in adapter
+    table = _read(TABLE)
+    assert "_validate_generation_runtime_binding" in adapter
+    assert "_generation_runtime_available" not in adapter
+    assert "_ensure_missing_generation_can_be_replaced" not in adapter
+    assert "ring_path=None" in table
     assert "/dev/shm" in _read(CODE_RULE)
 
 
@@ -72,7 +75,7 @@ def test_crash_recovery_code_rule_preserves_runtime_and_postgresql_boundaries() 
     assert "ni Scheduler, ni EventBus" in normalized_rule
 
 
-def test_tmpfs_replacement_requires_kernel_proof_for_every_consumer() -> None:
+def test_consumer_reconciliation_requires_kernel_proof_before_releasing_references() -> None:
     process_identity = _read(PROCESS_IDENTITY)
     memfd_consumer = _read(MEMFD_CONSUMER)
     lifecycle = _read(LIFECYCLE)
@@ -90,7 +93,7 @@ def test_tmpfs_replacement_requires_kernel_proof_for_every_consumer() -> None:
     assert "route_generation_process_identity_is_alive" in lifecycle
     assert "unverified_consumer_refs" in lifecycle
     assert "reconcile_abandoned_consumers" in manager
-    assert "_ensure_missing_generation_can_be_replaced" in adapter
-    assert "missing committed route ring cannot be replaced while consumer references remain" in adapter
+    assert "_ensure_missing_generation_can_be_replaced" not in adapter
+    assert "reconcile_abandoned_consumers" in adapter
     assert "nouvelle requête Scheduler distincte" in rule
     assert "référence historique sans identité" in rule

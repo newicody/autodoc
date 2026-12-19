@@ -9,8 +9,8 @@ from runtime.controlproxy_prepare import (
     ROUTE_PREPARE_STATUS_SCHEMA,
     RoutePrepareDecision,
 )
-from runtime.mmap_fixed_slot_route import route_dir_for_handle, route_file_size
 from runtime.route_generation_table import (
+    RouteGenerationRecord,
     RouteGenerationTableError,
     load_route_generation_table,
     materialize_route_generation_candidate,
@@ -19,6 +19,7 @@ from runtime.route_generation_table import (
     route_generation_status_path,
     route_handle_for_generation,
 )
+from runtime.route_paths import route_dir_for_handle
 
 
 def _decision(
@@ -57,7 +58,9 @@ def _decision(
     )
 
 
-def test_generation_table_materializes_g1_then_g2_without_live_resize(tmp_path: Path) -> None:
+def test_generation_table_allocates_metadata_g1_then_g2_without_mmap_artifacts(
+    tmp_path: Path,
+) -> None:
     controlfs_root = tmp_path / "controlfs"
     runtime_root = tmp_path / "runtime"
 
@@ -67,12 +70,15 @@ def test_generation_table_materializes_g1_then_g2_without_live_resize(tmp_path: 
         decision=_decision(generation=1, slot_size=512, slot_count=2),
     )
 
-    g1_ring = Path(first.record.ring_path)
+    g1_runtime_dir = Path(first.record.runtime_route_dir)
     assert first.record.generation == 1
     assert first.record.state == "candidate"
     assert first.record.route_handle == "route-a@g1"
-    assert g1_ring.exists()
-    assert g1_ring.stat().st_size == route_file_size(512, 2)
+    assert first.record.slot_size == 512
+    assert first.record.slot_count == 2
+    assert first.record.ring_path is None
+    assert first.record.mmap_status_path is None
+    assert not g1_runtime_dir.exists()
     assert first.table.active_generation is None
     assert first.table.next_generation == 2
     assert route_generation_state_path(controlfs_root, "route-a").exists()
@@ -89,12 +95,45 @@ def test_generation_table_materializes_g1_then_g2_without_live_resize(tmp_path: 
         ),
     )
 
-    assert g1_ring.stat().st_size == route_file_size(512, 2)
-    assert Path(second.record.ring_path).stat().st_size == route_file_size(1024, 3)
+    assert not g1_runtime_dir.exists()
     assert second.record.route_handle == "route-a@g2"
+    assert second.record.slot_size == 1024
+    assert second.record.slot_count == 3
+    assert second.record.ring_path is None
+    assert second.record.mmap_status_path is None
+    assert not Path(second.record.runtime_route_dir).exists()
     assert second.table.next_generation == 3
     assert [record.generation for record in second.table.generations] == [1, 2]
     assert next_generation_for_route(controlfs_root, "route-a") == 3
+
+
+def test_generation_table_reads_legacy_mmap_paths_without_requiring_files(
+    tmp_path: Path,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    runtime_root = tmp_path / "runtime"
+    materialized = materialize_route_generation_candidate(
+        controlfs_root=controlfs_root,
+        runtime_root=runtime_root,
+        decision=_decision(),
+    )
+    raw = materialized.record.to_mapping()
+    raw["ring_path"] = str(Path(materialized.record.runtime_route_dir) / "ring.bin")
+    raw["mmap_status_path"] = str(
+        Path(materialized.record.runtime_route_dir) / "status.json"
+    )
+
+    legacy = RouteGenerationRecord.from_mapping(raw)
+
+    assert legacy.ring_path == raw["ring_path"]
+    assert legacy.mmap_status_path == raw["mmap_status_path"]
+    assert legacy.to_mapping()["ring_path"] == raw["ring_path"]
+    assert legacy.to_mapping()["mmap_status_path"] == raw["mmap_status_path"]
+
+    partial = dict(raw)
+    partial.pop("mmap_status_path")
+    with pytest.raises(RouteGenerationTableError, match="must be supplied together"):
+        RouteGenerationRecord.from_mapping(partial)
 
 
 @pytest.mark.parametrize(
@@ -204,7 +243,7 @@ def test_generation_table_recovers_interrupted_uncommitted_candidate(
         )
 
     orphan_dir = route_dir_for_handle(runtime_root, "route-a@g1")
-    assert (orphan_dir / "ring.bin").is_file()
+    assert not orphan_dir.exists()
     assert route_generation_status_path(controlfs_root, "route-a", 1).is_file()
     assert load_route_generation_table(controlfs_root, "route-a").generations == ()
 
@@ -223,7 +262,9 @@ def test_generation_table_recovers_interrupted_uncommitted_candidate(
     assert recovered.record.state == "candidate"
     assert recovered.table.next_generation == 2
     assert len(recovered.table.generations) == 1
-    assert Path(recovered.record.ring_path).is_file()
+    assert recovered.record.ring_path is None
+    assert recovered.record.mmap_status_path is None
+    assert not Path(recovered.record.runtime_route_dir).exists()
 
 
 def test_generation_table_fails_closed_on_orphan_without_authoritative_state(
@@ -289,11 +330,10 @@ def test_generation_table_refuses_partial_cleanup_when_unexpected_artifacts_exis
     generation_dir = status_path.parent
     runtime_route_dir = route_dir_for_handle(runtime_root, "route-a@g1")
     temporary_status = generation_dir / ".status.json.interrupted.tmp"
+    runtime_route_dir.mkdir(parents=True)
     unexpected_runtime_file = runtime_route_dir / "worker.sock"
     temporary_status.write_text("partial", encoding="utf-8")
     unexpected_runtime_file.write_text("unexpected", encoding="utf-8")
-    ring_path = runtime_route_dir / "ring.bin"
-    ring_before = ring_path.read_bytes()
 
     with pytest.raises(
         RouteGenerationTableError,
@@ -307,5 +347,4 @@ def test_generation_table_refuses_partial_cleanup_when_unexpected_artifacts_exis
 
     assert temporary_status.read_text(encoding="utf-8") == "partial"
     assert unexpected_runtime_file.read_text(encoding="utf-8") == "unexpected"
-    assert ring_path.read_bytes() == ring_before
     assert status_path.is_file()

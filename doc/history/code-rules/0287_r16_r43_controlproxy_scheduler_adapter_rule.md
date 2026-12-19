@@ -5,8 +5,9 @@ ControlProxy uniquement par un adaptateur typé qui reçoit la commande du
 Scheduler canonique unique. Cet adaptateur ne décide ni l'admission, ni la
 sécurité, ni la priorité.
 
-La racine ControlFS doit être explicite et absolue. Le plan de données de route
-doit utiliser l'adaptateur `/dev/shm` existant sans fallback implicite. Un
+La racine ControlFS doit être explicite et absolue. La racine runtime historique `/dev/shm` reste fournie par l'adaptateur existant
+pour les générations héritées et leur nettoyage ; une nouvelle génération ne
+matérialise aucun anneau mmap. Un
 manifeste déjà présent n'est réutilisé que si son identité de route, sa portée,
 son TTL, son transport et son dimensionnement correspondent à la commande
 autorisée. Le champ `created_at` conserve l'horodatage de la première
@@ -37,10 +38,10 @@ existant ; ils ne peuvent pas rendre active une génération dont le commit
 canonique est resté à l'état `candidate`.
 
 Les écritures critiques synchronisent le fichier temporaire, effectuent le
-remplacement atomique puis synchronisent le répertoire parent. Le ring mmap
-est flushé et synchronisé avant la publication de sa génération dans la table.
-La première allocation publie d'abord une table vide durable afin de
-distinguer une tentative interrompue d'un état canonique perdu.
+remplacement atomique puis synchronisent le répertoire parent. Une nouvelle génération ne crée plus de ring mmap. La première allocation
+publie d'abord une table vide durable, puis le statut de génération et enfin
+la table contenant la candidate, afin de distinguer une tentative interrompue
+d'un état canonique perdu.
 
 La reprise ne nettoie que les artefacts connus du numéro
 `next_generation`, absent de la table. Les chemins symboliques, leases,
@@ -59,16 +60,16 @@ existant et le verrou de génération existant. Elle n'ajoute ni Scheduler,
 ni EventBus, ni daemon, ni worker de réconciliation concurrent.
 
 
-Le runtime mmap est placé sous `/dev/shm` (tmpfs), qui est volatil lors d'un
-redémarrage de l'hôte. Si ControlFS persiste et que la table contient toujours
-une génération dont le ring ou le statut mmap a disparu, le handler doit
-échouer fermé avant de répondre `ready`. Il ne recrée pas silencieusement un
-ring sous une génération déjà commise et ne purge pas les références de
-consommateurs. Le remplacement de génération après redémarrage exige un
-protocole explicite qui prouve la fin de vie des anciens détenteurs.
+Les tables ControlFS peuvent survivre à un redémarrage alors que les anciennes
+routes mmap sous `/dev/shm` ont disparu. Depuis le découplage génération/transport,
+l'absence de ces fichiers ne bloque plus le rejeu des métadonnées : les champs
+historiques `ring_path` et `mmap_status_path` restent facultatifs et lisibles,
+mais leur présence n'est jamais exigée. Une nouvelle génération ne crée pas
+d'anneau. Les API mmap historiques restent séparées et ne sont pas supprimées
+avant l'audit de leurs autres consommateurs.
 
 
-## Preuve de vie des consommateurs et remplacement après perte tmpfs
+## Preuve de vie des consommateurs et réconciliation des générations
 
 Une référence de consommateur créée par
 `RouteGenerationMemfdConsumer` est associée à une identité de processus Linux
@@ -91,14 +92,15 @@ suivantes sous le verrou de génération existant :
 - une référence historique sans identité de processus reste non vérifiée et
   n'est jamais purgée sur la seule base d'un redémarrage Scheduler.
 
-Quand le ring d'une génération commise a disparu de `/dev/shm`, le rejeu exact
-de sa requête échoue fermé. Une nouvelle requête Scheduler distincte, déjà
-autorisée, ne peut allouer une génération successeur que si la réconciliation
-prouve la disparition de tous les détenteurs identifiés et ne trouve plus
-aucune référence non vérifiée. Le manager matérialise alors un nouveau ring
-sous `gN+1` et fait passer l'ancienne génération par le cycle normal
-`draining → closed → cleanup`. Si une référence reste vivante, inconnue ou
-non vérifiable, la substitution est refusée sans mutation de génération.
+L'absence d'un ancien ring mmap n'affecte plus le rejeu de la génération :
+le contrôle porte sur l'identité, le lease, l'état et les références. Une
+nouvelle requête Scheduler distincte, déjà autorisée, peut allouer une
+successeure même si une référence historique reste non vérifiée ; cette
+référence demeure attachée à l'ancienne génération en drainage et interdit son
+nettoyage. Seules les références dont la disparition est démontrée par le
+noyau peuvent être retirées. Lorsque toutes les références ont été libérées ou
+réconciliées, le manager ferme puis nettoie l'ancienne génération. Aucune
+référence vivante, inconnue ou non vérifiable n'est effacée.
 
 Cette preuve concerne la durée de vie des consommateurs de routes. Elle ne
 remplace pas les reçus durables de fermeture des providers de tâches ni la
@@ -150,4 +152,4 @@ daemon ou worker service pour cette migration.
 
 Le module `MmapFixedSlotRoute` expose encore un transport historique `RouteMessage` via `write_message()/write_frame()/drain()`. Le helper `route_write_notify_drain` couple ces opérations à `RouteNotifier`. Ces API ne sont pas l'EventBus et ne doivent pas être présentées comme le transport cellulaire canonique.
 
-Le chemin Scheduler courant matérialise encore le ring depuis `RouteGenerationTable`, mais l'adaptateur ne publie pas d'événements bus pour ce ring (`bus_event_count=0`). Le binding memfd de génération transporte des blocs de données et ne consomme pas le ring. Toute migration doit d'abord retirer la dépendance de matérialisation du cycle de génération, garder la lecture des tables historiques, puis supprimer les API mmap après audit de leurs consommateurs hors Scheduler. Ne pas supprimer les leases, générations, références consommateurs ou verrou.
+Le chemin Scheduler génération-aware ne matérialise plus de ring depuis `RouteGenerationTable`. Les nouvelles entrées sont metadata-only et les anciennes tables restent lisibles même quand leurs fichiers mmap ont disparu. Le binding memfd de génération transporte des blocs de données et ne consomme pas le ring. Les API mmap restent disponibles pour leurs consommateurs historiques identifiés ; leur suppression globale attend l'audit des usages hors Scheduler. Ne pas supprimer les leases, générations, références consommateurs ou verrou.

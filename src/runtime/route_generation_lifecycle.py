@@ -2,12 +2,13 @@
 
 This module implements phase 0092. It consumes the route_id ->
 current_generation table introduced in 0091-r2 and adds explicit lifecycle
-transitions for materialized mmap/shm-like route generations:
+transitions for durable route-generation metadata:
 
     candidate -> active -> draining -> closed -> cleanup closed generation
 
-The cleanup path only removes runtime files for closed generations. It never
-resizes a live mmap route, never closes an active route implicitly, and never
+The cleanup path removes a legacy runtime directory only for closed
+generations, when one exists. New generations do not create a mmap ring. It
+never closes an active generation implicitly, and never
 starts a resident loop. The caller is responsible for invoking these functions
 after Scheduler/policy/zone have authorized the lifecycle action.
 
@@ -35,7 +36,6 @@ from typing import Any, Literal
 
 from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 from runtime.controlfs_manifest import normalize_route_id
-from runtime.mmap_fixed_slot_route import route_dir_for_handle
 from runtime.route_generation_lock import acquire_route_generation_lock
 from runtime.route_generation_process_identity import (
     RouteGenerationConsumerProcessIdentity,
@@ -50,6 +50,7 @@ from runtime.route_generation_table import (
     route_generation_status_path,
     write_route_generation_table,
 )
+from runtime.route_paths import route_dir_for_handle
 
 ROUTE_GENERATION_CLEANUP_SCHEMA = "missipy.controlproxy.route_generation_cleanup.v1"
 

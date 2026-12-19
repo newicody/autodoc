@@ -63,9 +63,9 @@ La table
 `active/routes/<route_id>/generation_state.json` est le point de commit
 canonique d'une génération. Les écritures d'état ControlFS utilisées par ce
 parcours demandent une écriture durable : synchronisation du fichier temporaire,
-remplacement atomique, puis synchronisation du répertoire parent. Le ring
-nouvellement créé est également flushé/fsyncé, avec son entrée de répertoire,
-avant que sa génération puisse être publiée dans la table.
+remplacement atomique, puis synchronisation du répertoire parent. La génération ne matérialise plus de ring mmap. Seuls le statut de génération
+ControlFS et la nouvelle table sont écrits durablement avant que le Scheduler
+puisse publier la génération.
 
 Les `generations/gN/status.json` sont des projections, pas une seconde
 autorité. Une interruption après leur écriture mais avant le commit de la table
@@ -74,26 +74,28 @@ le manager les compare à la table sous le verrou existant et les réécrit depu
 celle-ci si nécessaire.
 
 La matérialisation crée d'abord une table vide durable lorsqu'il s'agit de la
-première génération, puis le ring, le statut de génération et enfin le nouvel
-état de table. Si le processus s'interrompt avant ce dernier commit, la
-prochaine tentative reprend sous le même verrou : seuls les artefacts du
-`next_generation` non présent dans la table peuvent être supprimés puis
-recréés. En l'absence de table canonique, en présence d'un lien symbolique,
-d'un lease/cleanup inattendu ou d'un fichier inconnu, la récupération échoue
+première génération, puis le statut de génération et enfin le nouvel état de
+table. La table est le point de commit : un statut orphelin du
+`next_generation` peut être supprimé puis reconstruit sous le même verrou,
+mais uniquement après validation complète des artefacts attendus. En
+l'absence de table canonique, en présence d'un lien symbolique, d'un
+lease/cleanup inattendu ou d'un fichier inconnu, la récupération échoue
 fermée et ne supprime rien.
 
-Cette tranche répare les projections et les allocations candidates non
-commitées ; elle ne transforme pas plusieurs fichiers ControlFS/lease en une
-transaction multi-fichiers. Le ring reste placé sous `/dev/shm` (tmpfs) :
-après un redémarrage hôte, une table ControlFS persistante peut donc référencer
-un ring disparu. Le rejeu vérifie désormais les chemins et les fichiers du ring
-et de son statut mmap avant de répondre ; une génération commise incomplète
-échoue fermée, sans recréation silencieuse ni effacement des références.
+Depuis la tranche du 19 décembre 2026, une nouvelle génération est
+métadonnée uniquement : aucun dossier runtime ni `ring.bin` n'est créé.
+Les anciennes tables contenant `ring_path` et `mmap_status_path` restent
+lisibles ; ces champs sont facultatifs pour les nouvelles entrées et, lorsqu'ils
+existent dans une ancienne entrée, doivent rester appariés et canoniques.
+Le rejeu valide l'identité et les chemins déclarés, mais ne requiert plus la
+présence des fichiers mmap historiques. Le nettoyage d'une génération fermée
+continue de retirer un ancien répertoire runtime s'il existe.
 
-La stratégie explicite de remplacement d'une génération après redémarrage,
-la preuve de vie des consommateurs après un crash du Scheduler ou d'un worker,
-les tests d'interruption à chaque frontière lease/table et le worker SCM_RIGHTS
-installé restent à couvrir.
+Cette écriture ControlFS demeure composée de plusieurs fichiers et n'est pas
+une transaction multi-fichiers PostgreSQL. La preuve de vie des consommateurs
+et leurs leases restent nécessaires pour le drainage ; leur absence de preuve
+ne doit jamais effacer une référence. Le worker SCM_RIGHTS installé et les
+tests d'interruption à chaque frontière lease/table restent à couvrir.
 
 ## Leases par génération
 
@@ -116,7 +118,7 @@ Les fonctions singleton `acquire_route_lease()` et
 `transition_route_lease()` restent disponibles pour compatibilité, mais
 elles ne sont plus utilisées par le handler de route du Scheduler B.
 
-## Preuve de vie et remplacement contrôlé après perte tmpfs
+## Preuve de vie des consommateurs et réconciliation des générations
 
 `RouteGenerationMemfdConsumer.acquire()` enregistre désormais, avec sa
 référence, l'identité de son processus propriétaire : boot ID Linux, PID et
@@ -131,17 +133,20 @@ si `kill(pid, 0)` retourne `ESRCH` ; `EPERM`, `hidepid`, une erreur procfs
 ou une preuve indisponible conservent la référence et sont rapportés comme
 non vérifiés. Une référence historique sans identité reste également conservée.
 
-Si un ring commis sous `/dev/shm` a disparu, son rejeu exact continue d'échouer
-fermé. Une requête Scheduler distincte et autorisée peut matérialiser
-`gN+1` uniquement après disparition prouvée de tous les consommateurs de
-l'ancienne génération. La rotation et le nettoyage utilisent toujours le
-verrou et le manager existants ; aucune référence non vérifiée n'est effacée.
+La présence ou l'absence d'un ancien ring mmap n'est plus un critère de
+rejeu : les nouvelles générations n'en créent aucun et les anciennes entrées
+restent lisibles sans exiger que leurs fichiers aient survécu à un redémarrage.
+Une requête Scheduler distincte et autorisée peut créer une génération
+suivante selon les règles de sizing, même si des consommateurs de la génération
+précédente restent non vérifiés ; ces références sont conservées et l'ancienne
+génération reste en drainage jusqu'à leur libération ou une preuve noyau de
+leur disparition. La rotation et le nettoyage utilisent toujours le verrou
+et le manager existants ; aucune référence non vérifiée n'est effacée.
 
-Cette tranche ferme la preuve de liveness des consommateurs locaux identifiés
-et le premier protocole de remplacement du ring après redémarrage hôte. Elle
-ne prouve pas encore la réception SCM_RIGHTS dans un worker interprocessus
-installé : chaque processus distant devra acquérir et libérer sa propre
-référence via le même contrat.
+Cette tranche sépare la preuve de liveness des consommateurs de la présence
+d'un artefact mmap. Elle ne prouve pas encore la réception SCM_RIGHTS dans un
+worker interprocessus installé : chaque processus distant devra acquérir et
+libérer sa propre référence via le même contrat.
 
 ## Limites encore ouvertes
 
@@ -197,34 +202,38 @@ worker intégré à la composition Scheduler ne prouve encore ce parcours de bou
 en bout. L'EventBus actuel reste local au processus ; il ne faut pas prétendre
 qu'un processus Linux séparé peut s'y abonner directement.
 
-Le code actuel couple encore la génération ControlProxy à un artefact mmap :
-`RouteGenerationTable` persiste `ring_path` et `mmap_status_path`, le
-matérialisateur crée `ring.bin`, et l'adaptateur refuse le replay si cet artefact
-volatile manque. La décision cible est de conserver dans le plan de contrôle
-l'identité des routes, les générations, les leases, les références consommateurs,
-le verrou, l'activation, le drainage et la fermeture, sans utiliser le ring mmap
-comme transport de messages ou de données applicatives.
+La tranche du 19 décembre 2026 a réalisé le premier découplage du transport
+et du cycle de vie :
 
-La migration doit être progressive et prouvée :
+- `RouteGenerationTable` ne dépend plus de `MmapFixedSlotRoute` et n'appelle
+  plus `create_mmap_route_from_decision()`. Elle persiste l'identité, l'état,
+  les dimensions de capacité, les références consommateurs et les chemins de
+  nettoyage, mais aucun chemin de ring pour une nouvelle génération.
+- Les anciens champs `ring_path` et `mmap_status_path` sont facultatifs en
+  lecture, doivent être présents ensemble lorsqu'ils existent, et sont conservés
+  lors de la réécriture d'une ancienne table.
+- Le replay Scheduler valide l'identité et le chemin runtime canonique, pas
+  l'existence d'un fichier mmap. La réponse laisse les chemins mmap à `null`
+  pour les nouvelles générations.
+- Les nouveaux manifestes déclarent `eventbus.memfd`. Un manifeste historique
+  `mmap.fixed_slot` équivalent est migré vers cette déclaration sans modifier
+  l'identité ni la capacité déjà désirée.
+- La table de générations, le verrou, les leases, les références consommateurs,
+  l'activation, le drainage, la fermeture et le nettoyage sont conservés.
+  L'API mmap historique reste disponible pour ses consommateurs éventuels et
+  n'est pas supprimée par cette tranche.
 
-1. inventorier tous les producteurs/consommateurs réels des API mmap et de
-   `RouteMessage`, y compris les imports indirects et les tests d'intégration ;
-2. séparer le contrat de génération (identité, état, sizing/politique si encore
-   requis, consommateurs et leases) du contrat de matérialisation des octets ;
-3. faire transiter les échanges locaux par EventBus + `DataHandle`/
-   `MemfdDataBlock`, et ne raccorder `SCM_RIGHTS` qu'à un pair réellement lancé
-   et autorisé ;
-4. supprimer les chemins mmap et leurs champs persistés seulement après
-   migration des consommateurs, reprise et nettoyage, et tests de compatibilité
-   des états ControlFS déjà écrits ;
-5. synchroniser sources, tests, code rules, architecture et roadmap dans chaque
-   tranche. Aucun second bus, Scheduler, daemon, worker manager ou service ne
-   doit être ajouté.
+Le transport local des messages reste EventBus + `CELL_MESSAGE` et les blocs
+`DataHandle`/`MemfdDataBlock`. Le binding `route_memfd_binding` et les
+primitives `SCM_RIGHTS` existent, mais aucun endpoint worker intégré à la
+composition Scheduler ne prouve encore la réception interprocessus de bout en
+bout. L'étape suivante doit raccorder un vrai processus consommateur déjà
+justifié par la composition, sans transformer `LocalProcessComponent` en
+lanceur générique et sans créer de worker manager, bus ou Scheduler parallèle.
 
-En attendant cette migration, le ring mmap reste un artefact technique de
-l'implémentation actuelle, pas le transport applicatif canonique. Sa présence
-ne constitue pas une preuve que les applications l'utilisent ; son retrait
-n'est pas autorisé avant l'inventaire d'usage et la séparation du cycle de vie.
+Le retrait global des API mmap attend toujours un inventaire exhaustif des
+consommateurs hors du chemin Scheduler ainsi que des tests de compatibilité
+ControlFS installés.
 
 
 ## Inventaire des producteurs et consommateurs mmap — 18 décembre 2026
@@ -235,9 +244,33 @@ L'inspection des modules runtime confirme les surfaces techniques suivantes :
 - `route_write_notify_drain.write_route_message_and_notify()` appelle `write_message()`, puis notifie via `RouteNotifier` (eventfd ou fallback). `drain_notified_route_messages()` effectue le parcours inverse.
 - `InProcessFrameRouteRuntime` et `InProcessRouteRuntime` sont des registres mémoire locaux séparés ; ils stockent des `RouteMessage`, pas les inbox EventBus.
 - `FakeLocalRouteTransport` et le journal JSONL sont des outils de simulation/observation, pas des transports de production.
-- `RouteGenerationTable` est le seul raccord de production identifié dans ce relevé : il crée l'anneau via `create_mmap_route_from_decision()` et persiste ses chemins. L'adaptateur Scheduler renvoie encore ces chemins, mais indique `bus_event_count=0` et `bus_context_count=0`.
+- Dans l'implémentation auditée le 18 décembre, `RouteGenerationTable` était le seul raccord de production qui créait l'anneau et persistait ses chemins. Depuis la tranche du 19 décembre, le matérialisateur ne crée plus de ring et les nouvelles réponses Scheduler renvoient des chemins mmap nuls. Les champs historiques restent lisibles pour les générations déjà commitées.
 - `route_memfd_binding` valide un lease et un pair Unix, puis transmet des blocs memfd ; il ne lit ni n'écrit de `RouteMessage` dans le ring.
 
 Cet inventaire distingue donc les API de ring et leurs tests de leur raccordement au chemin cellulaire Scheduler. Il ne prouve pas qu'aucune intégration externe ou outil historique n'utilise ces API ; une suppression globale reste conditionnée à la vérification des scripts et usages installés.
 
-**Conséquence de migration :** la première tranche de code doit supprimer la matérialisation obligatoire du ring du commit d'une génération, tout en conservant provisoirement la table, les leases, les références consommateurs et les transitions. Les champs mmap persistés nécessitent une lecture rétrocompatible : les anciennes tables doivent rester lisibles, mais les nouvelles générations ne doivent plus dépendre de l'existence de `ring.bin`. La réponse Scheduler ne doit plus présenter `ring_path` comme une capacité de transport. Les API mmap historiques ne seront supprimées qu'après cette migration et une recherche exhaustive de leurs consommateurs.
+**Résultat de la première tranche — 19 décembre 2026 :** les nouvelles générations
+sont désormais métadonnées uniquement ; les anciens champs mmap sont optionnels
+en lecture et leur présence n'est plus une condition du replay Scheduler.
+La réponse ne fournit plus de chemin mmap pour une nouvelle génération.
+Les API mmap historiques restent présentes jusqu'à l'inventaire exhaustif de
+leurs consommateurs.
+
+
+## État de la tranche de découplage — 19 décembre 2026
+
+Le changement de code retire la matérialisation mmap obligatoire du commit
+d'une génération, conserve la lecture des anciennes tables et fait migrer les
+manifestes `mmap.fixed_slot` équivalents vers `eventbus.memfd`. Les tests
+associés couvrent la création de générations sans fichier ring, le rejeu sans
+artefact mmap, la lecture rétrocompatible des deux champs historiques, la
+récupération d'un statut candidat interrompu, la conservation de références
+consommateurs non vérifiées et le nettoyage d'un ancien répertoire runtime.
+
+La génération et le lease restent un plan de contrôle. EventBus est le
+transport cellulaire local ; les références `DataHandle` et les blocs memfd
+portent les données. Le transport interprocessus réel n'est pas encore livré :
+il faut encore identifier et intégrer un endpoint/worker approprié à la
+composition existante, valider son identité Unix avant réception SCM_RIGHTS,
+puis acquérir/libérer le lease de génération depuis ce pair. L'étape 05 reste
+donc ouverte.

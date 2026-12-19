@@ -1,29 +1,22 @@
-"""ControlProxy route generation table for mmap route updates.
+"""Transport-independent, durable ControlProxy route-generation metadata.
 
-This module implements phase 0091-r2. It adds the small table the
-ControlProxy side needs before g2/g3 route updates can be safe:
+The generation table owns route identity, sizing metadata, state transitions
+and consumer references. It does not materialize a data-plane ring. Legacy
+mmap path fields remain readable so existing ControlFS tables can be retired
+safely, but newly allocated generations omit those fields.
 
-    route_id -> current_generation
-
-The generation table is incremented only when a new route generation is materialized.
-Normal Scheduler handshakes, route writes, route reads and
-notifier wakeups do not allocate a generation. The active mmap/shm-like data
-surface is never resized in place: g1 remains its own ring.bin, g2 receives a
-new ring.bin, and a later phase can drain and close older generations.
+The generation table is incremented only when a new route generation is
+materialized. Normal Scheduler handshakes and message delivery do not allocate
+a generation.
 
 Boundaries deliberately kept out of this module:
-- No CLI.
-- No OpenRC service and no resident daemon.
-- No watcher or inotify loop.
-- No Scheduler.run() modification.
-- No PriorityQueue, Dispatcher or Component tick contract modification.
+- No CLI, daemon, watcher or inotify loop.
+- No Scheduler.run(), PriorityQueue, Dispatcher or Component tick changes.
 - No policy/zone/scope decision in ControlProxy.
 - ControlProxy does not decide security.
 - Scheduler/policy/zone remain the authority.
-- No live mmap resize.
-- No inter-process lock yet.
-- Not /dev/shm-only; the current implementation is file-backed mmap and can
-  later point to a /dev/shm runtime root.
+- No data-plane transport implementation.
+- No process or service is started here.
 """
 
 from __future__ import annotations
@@ -38,15 +31,11 @@ from typing import Any, Literal
 from contracts.report_io import JsonReportWritePolicy, write_json_report_atomic
 from runtime.controlfs_manifest import normalize_route_id
 from runtime.controlproxy_prepare import RoutePrepareDecision
-from runtime.mmap_fixed_slot_route import (
-    MmapFixedSlotRoute,
-    create_mmap_route_from_decision,
-    route_dir_for_handle,
-)
 from runtime.route_generation_process_identity import (
     RouteGenerationConsumerProcessIdentity,
     RouteGenerationProcessIdentityError,
 )
+from runtime.route_paths import route_dir_for_handle
 
 ROUTE_GENERATION_TABLE_SCHEMA = "missipy.controlproxy.route_generation_table.v1"
 ROUTE_GENERATION_RECORD_SCHEMA = "missipy.controlproxy.route_generation_record.v1"
@@ -62,7 +51,7 @@ class RouteGenerationTableError(RuntimeError):
 
 @dataclass(frozen=True, slots=True)
 class RouteGenerationRecord:
-    """One concrete materialized route generation."""
+    """One durable route-generation identity and its consumer references."""
 
     schema: str
     route_id: str
@@ -75,8 +64,8 @@ class RouteGenerationRecord:
     slot_count: int
     max_frame_bytes: int
     runtime_route_dir: str
-    ring_path: str
-    mmap_status_path: str
+    ring_path: str | None
+    mmap_status_path: str | None
     controlfs_generation_status_path: str
     source_request_id: str
     created_at: str
@@ -118,6 +107,12 @@ class RouteGenerationRecord:
             raise RouteGenerationTableError(
                 "consumer process identities must reference active consumers"
             )
+        ring_path = _optional_non_empty_str(raw, "ring_path")
+        mmap_status_path = _optional_non_empty_str(raw, "mmap_status_path")
+        if (ring_path is None) != (mmap_status_path is None):
+            raise RouteGenerationTableError(
+                "legacy mmap ring_path and mmap_status_path must be supplied together"
+            )
         return cls(
             schema=schema,
             route_id=normalize_route_id(_require_str(raw, "route_id")),
@@ -130,8 +125,8 @@ class RouteGenerationRecord:
             slot_count=_require_positive_int(raw, "slot_count"),
             max_frame_bytes=_require_positive_int(raw, "max_frame_bytes"),
             runtime_route_dir=_require_str(raw, "runtime_route_dir"),
-            ring_path=_require_str(raw, "ring_path"),
-            mmap_status_path=_require_str(raw, "mmap_status_path"),
+            ring_path=ring_path,
+            mmap_status_path=mmap_status_path,
             controlfs_generation_status_path=_require_str(
                 raw,
                 "controlfs_generation_status_path",
@@ -143,7 +138,7 @@ class RouteGenerationRecord:
         )
 
     def to_mapping(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "schema": self.schema,
             "route_id": self.route_id,
             "generation": self.generation,
@@ -155,8 +150,6 @@ class RouteGenerationRecord:
             "slot_count": self.slot_count,
             "max_frame_bytes": self.max_frame_bytes,
             "runtime_route_dir": self.runtime_route_dir,
-            "ring_path": self.ring_path,
-            "mmap_status_path": self.mmap_status_path,
             "controlfs_generation_status_path": self.controlfs_generation_status_path,
             "source_request_id": self.source_request_id,
             "created_at": self.created_at,
@@ -165,6 +158,10 @@ class RouteGenerationRecord:
                 item.to_mapping() for item in self.consumer_process_identities
             ],
         }
+        if self.ring_path is not None and self.mmap_status_path is not None:
+            payload["ring_path"] = self.ring_path
+            payload["mmap_status_path"] = self.mmap_status_path
+        return payload
 
 
 @dataclass(frozen=True, slots=True)
@@ -325,12 +322,12 @@ def materialize_route_generation_candidate(
     runtime_root: Path | str,
     decision: RoutePrepareDecision,
 ) -> RouteGenerationCandidateResult:
-    """Create the next mmap route generation and persist the ControlProxy table.
+    """Persist a metadata-only route generation candidate.
 
-    The function consumes a Scheduler-authorized ControlProxy prepare decision.
-    It does not resize an existing ring. It requires the decision generation to
-    match the persisted table next_generation, creates route@gN/ring.bin, records
-    gN as candidate, then increments the table to N+1.
+    The generation table commits identity, sizing and lifecycle metadata only.
+    It deliberately does not create an mmap ring or any data-plane artifact.
+    Existing ring/status paths in older tables remain readable and are cleaned
+    only when their owning generation has drained and closed.
     """
 
     _validate_decision_for_new_generation(decision)
@@ -356,8 +353,8 @@ def materialize_route_generation_candidate(
             raise RouteGenerationTableError(
                 "uncommitted route artifacts exist without an authoritative generation table"
             )
-        # Persist an empty canonical table before creating runtime artifacts. This
-        # makes every later interrupted allocation distinguishable from lost state.
+        # Persist an empty canonical table before the status projection. This
+        # makes every interrupted allocation distinguishable from lost state.
         write_route_generation_table(controlfs_root, table)
     _discard_uncommitted_generation_artifacts(
         controlfs_root=controlfs_root,
@@ -366,40 +363,28 @@ def materialize_route_generation_candidate(
         generation=generation,
         route_handle=expected_handle,
     )
-    ring_path = runtime_route_dir / "ring.bin"
-    if ring_path.exists():
-        raise RouteGenerationTableError("route generation ring already exists")
-    route: MmapFixedSlotRoute | None = None
-    try:
-        route = create_mmap_route_from_decision(runtime_root, decision, replace=False)
-        stats = route.stats()
-        route.sync()
-        status_path = route_generation_status_path(controlfs_root, decision.route_id, generation)
-        record = RouteGenerationRecord(
-            schema=ROUTE_GENERATION_RECORD_SCHEMA,
-            route_id=decision.route_id,
-            generation=generation,
-            route_handle=expected_handle,
-            state="candidate",
-            task_id=decision.task_id,
-            zone=decision.zone,
-            slot_size=stats.slot_size,
-            slot_count=stats.slot_count,
-            max_frame_bytes=_validate_generation(decision.max_frame_bytes, field="max_frame_bytes"),
-            runtime_route_dir=str(route_dir_for_handle(runtime_root, expected_handle)),
-            ring_path=stats.ring_path,
-            mmap_status_path=stats.status_path,
-            controlfs_generation_status_path=str(status_path),
-            source_request_id=decision.request_id,
-            created_at=decision.decided_at,
-        )
-        next_table = table.record_candidate(record)
-        _write_generation_record(record)
-        write_route_generation_table(controlfs_root, next_table)
-        return RouteGenerationCandidateResult(table=next_table, record=record)
-    finally:
-        if route is not None:
-            route.close()
+    record = RouteGenerationRecord(
+        schema=ROUTE_GENERATION_RECORD_SCHEMA,
+        route_id=decision.route_id,
+        generation=generation,
+        route_handle=expected_handle,
+        state="candidate",
+        task_id=decision.task_id,
+        zone=decision.zone,
+        slot_size=_validate_generation(decision.slot_size, field="slot_size"),
+        slot_count=_validate_generation(decision.slot_count, field="slot_count"),
+        max_frame_bytes=_validate_generation(decision.max_frame_bytes, field="max_frame_bytes"),
+        runtime_route_dir=str(runtime_route_dir),
+        ring_path=None,
+        mmap_status_path=None,
+        controlfs_generation_status_path=str(status_path),
+        source_request_id=decision.request_id,
+        created_at=decision.decided_at,
+    )
+    next_table = table.record_candidate(record)
+    _write_generation_record(record)
+    write_route_generation_table(controlfs_root, next_table)
+    return RouteGenerationCandidateResult(table=next_table, record=record)
 
 
 def next_generation_for_route(controlfs_root: Path | str, route_id: str) -> int:
@@ -519,6 +504,15 @@ def _require_str(raw: Mapping[str, Any], field: str) -> str:
     value = raw.get(field)
     if not isinstance(value, str) or not value:
         raise RouteGenerationTableError(f"{field} must be a non-empty string")
+    return value
+
+
+def _optional_non_empty_str(raw: Mapping[str, Any], field: str) -> str | None:
+    value = raw.get(field)
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value:
+        raise RouteGenerationTableError(f"{field} must be a non-empty string when supplied")
     return value
 
 

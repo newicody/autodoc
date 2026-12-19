@@ -8,7 +8,6 @@ from runtime.controlproxy_prepare import (
     ROUTE_PREPARE_STATUS_SCHEMA,
     RoutePrepareDecision,
 )
-from runtime.mmap_fixed_slot_route import route_dir_for_handle, route_file_size
 from runtime.route_generation_lock import (
     RouteGenerationFileLock,
     RouteGenerationLockUnavailable,
@@ -21,6 +20,7 @@ from runtime.route_generation_table import (
     load_route_generation_table,
     next_generation_for_route,
 )
+from runtime.route_paths import route_dir_for_handle
 
 
 def _decision(
@@ -69,9 +69,10 @@ def test_locked_materializer_materializes_g1_then_g2_under_route_lock(tmp_path: 
         decision=_decision(generation=1, slot_size=512, slot_count=2),
     )
 
-    g1_ring = Path(first.record.ring_path)
-    assert g1_ring.exists()
-    assert g1_ring.stat().st_size == route_file_size(512, 2)
+    g1_runtime_dir = Path(first.record.runtime_route_dir)
+    assert first.record.ring_path is None
+    assert first.record.mmap_status_path is None
+    assert not g1_runtime_dir.exists()
     assert route_generation_lock_path(controlfs_root, "route-a").exists()
     assert first.table.next_generation == 2
 
@@ -86,8 +87,10 @@ def test_locked_materializer_materializes_g1_then_g2_under_route_lock(tmp_path: 
         ),
     )
 
-    assert g1_ring.stat().st_size == route_file_size(512, 2)
-    assert Path(second.record.ring_path).stat().st_size == route_file_size(1024, 3)
+    assert not g1_runtime_dir.exists()
+    assert second.record.ring_path is None
+    assert second.record.mmap_status_path is None
+    assert not Path(second.record.runtime_route_dir).exists()
     assert second.record.route_handle == "route-a@g2"
     assert second.table.next_generation == 3
     assert [record.generation for record in second.table.generations] == [1, 2]

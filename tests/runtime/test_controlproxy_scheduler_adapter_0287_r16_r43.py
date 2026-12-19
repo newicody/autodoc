@@ -32,7 +32,10 @@ from runtime.route_generation_lifecycle import (
 from runtime.route_generation_process_identity import (
     RouteGenerationConsumerProcessIdentity,
 )
-from runtime.route_generation_table import load_route_generation_table
+from runtime.route_generation_table import (
+    load_route_generation_table,
+    route_generation_state_path,
+)
 from runtime.route_runtime_manager import (
     RouteRuntimeManager,
     RouteRuntimeManagerResult,
@@ -98,8 +101,9 @@ def test_handler_binds_controlfs_and_dev_shm_to_generation_runtime(
     assert result.lease_state == "active"
     assert result.bus_event_count == 0
     assert result.bus_context_count == 0
-    assert Path(result.ring_path).exists()
-    assert Path(result.mmap_status_path).exists()
+    assert result.ring_path is None
+    assert result.mmap_status_path is None
+    assert not (runtime_root / "routes" / result.route_handle).exists()
     assert Path(result.active_status_path).exists()
     assert Path(result.lease_path).exists()
     assert "/generations/g1/" in result.lease_path
@@ -109,14 +113,16 @@ def test_handler_binds_controlfs_and_dev_shm_to_generation_runtime(
     )
     assert manifest.task_id == "task:github-research:abc"
     assert manifest.zone == "scheduler"
-    assert manifest.transport == "mmap.fixed_slot"
+    assert manifest.transport == "eventbus.memfd"
+    assert manifest.notify is None
+    assert manifest.overflow_policy is None
     assert manifest.sizing_source == "scheduler.route_request.refs_only"
 
 
 
 
 
-def test_scheduler_route_replay_fails_closed_when_committed_ring_is_missing(
+def test_scheduler_route_replay_does_not_depend_on_mmap_artifacts(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -131,28 +137,65 @@ def test_scheduler_route_replay_fails_closed_when_committed_ring_is_missing(
 
     request = _request()
     first = handle_scheduler_route_request(request)
-    ring_path = Path(first.ring_path)
-    assert ring_path.is_file()
-    ring_path.unlink()
-
     table_before = load_route_generation_table(
         controlfs_root,
         str(request["route_id"]),
     )
-    with pytest.raises(
-        ControlProxySchedulerAdapterError,
-        match="committed route generation runtime artifact is missing or unsafe",
-    ):
-        handle_scheduler_route_request(request)
+    assert first.ring_path is None
+    assert first.mmap_status_path is None
+    assert not (runtime_root / "routes" / first.route_handle).exists()
+
+    replay = handle_scheduler_route_request(request)
 
     table_after = load_route_generation_table(
         controlfs_root,
         str(request["route_id"]),
     )
+    assert replay.route_handle == first.route_handle
+    assert replay.lease_id == first.lease_id
+    assert replay.reused_existing_lease is True
     assert table_after == table_before
     assert table_after.active_generation == 1
     assert table_after.next_generation == 2
-    assert not ring_path.exists()
+
+
+def test_existing_mmap_manifest_is_upgraded_to_eventbus_memfd(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    controlfs_root = tmp_path / "controlfs"
+    request = _request()
+    _bind_test_controlfs_root(monkeypatch, controlfs_root)
+
+    original = ensure_desired_scheduler_route_manifest(
+        controlfs_root=controlfs_root,
+        request=request,
+    )
+    mapping = original.to_mapping()
+    mapping["transport"] = "mmap.fixed_slot"
+    mapping["notify"] = "eventfd"
+    mapping["overflow_policy"] = "reject"
+    manifest_path = route_manifest_path(
+        controlfs_root,
+        str(request["route_id"]),
+    )
+    manifest_path.write_text(
+        json.dumps(mapping, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
+    upgraded = ensure_desired_scheduler_route_manifest(
+        controlfs_root=controlfs_root,
+        request=request,
+    )
+
+    assert upgraded.transport == "eventbus.memfd"
+    assert upgraded.notify is None
+    assert upgraded.overflow_policy is None
+    stored = RouteManifest.from_path(manifest_path).to_mapping()
+    assert stored["transport"] == "eventbus.memfd"
+    assert "notify" not in stored
+    assert "overflow_policy" not in stored
 
 
 def test_scheduler_route_generation_replay_reuses_its_generation_lease(
@@ -372,10 +415,11 @@ def test_scheduler_route_reconciles_a_closed_generation_with_a_stale_lease_file(
         route_id=route_id,
         generation=1,
     )
-    assert old_runtime_dir.exists()
+    assert not old_runtime_dir.exists()
 
     # Simulate interruption after the generation table closed but before the
-    # generation-scoped lease and mmap directory were finalized.
+    # generation-scoped lease was finalized. Metadata replay must not depend
+    # on the old mmap directory, which new generations no longer create.
     old_lease_path = route_generation_lease_path(
         controlfs_root,
         route_id,
@@ -608,7 +652,7 @@ def test_concurrent_identical_scheduler_replays_converge_on_one_generation(
     assert sorted(reply.reused_existing_lease for reply in replies) == [False, True]
 
 
-def test_successive_route_rotations_preserve_each_generations_consumers(
+def test_successive_metadata_route_rotations_preserve_each_generations_consumers(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -686,7 +730,7 @@ def test_successive_route_rotations_preserve_each_generations_consumers(
         "active",
     ]
     assert not first_runtime_dir.exists()
-    assert second_runtime_dir.exists()
+    assert not second_runtime_dir.exists()
 
     manager.release_consumer(
         route_id=route_id,
@@ -711,7 +755,7 @@ def test_successive_route_rotations_preserve_each_generations_consumers(
 
 
 
-def test_scheduler_replaces_a_missing_tmpfs_ring_after_proving_all_consumers_gone(
+def test_scheduler_rotates_after_proving_legacy_generation_consumer_gone(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -742,11 +786,6 @@ def test_scheduler_replaces_a_missing_tmpfs_ring_after_proving_all_consumers_gon
         consumer_id=identity.consumer_id,
         process_identity=identity,
     )
-    first_record = load_route_generation_table(
-        controlfs_root,
-        str(first_request["route_id"]),
-    ).generations[0]
-    shutil.rmtree(first_record.runtime_route_dir)
     monkeypatch.setattr(
         route_generation_lifecycle,
         "route_generation_process_identity_is_alive",
@@ -754,13 +793,8 @@ def test_scheduler_replaces_a_missing_tmpfs_ring_after_proving_all_consumers_gon
     )
 
     replacement_request = dict(first_request)
-    replacement_request["request_id"] = (
-        "request:scheduler-candidate-github-research-def"
-    )
+    replacement_request["request_id"] = "request:" + ("x" * 9000)
     replacement_request["requested_at"] = "2026-12-17T00:10:00Z"
-    assert len(str(replacement_request["request_id"])) == len(
-        str(first_request["request_id"])
-    )
 
     replacement_reply = handle_scheduler_route_request(replacement_request)
 
@@ -774,7 +808,9 @@ def test_scheduler_replaces_a_missing_tmpfs_ring_after_proving_all_consumers_gon
     assert [record.state for record in table.generations] == ["closed", "active"]
     assert table.generations[0].active_consumers == ()
     assert replacement_reply.lease_state == "active"
-    assert Path(table.generations[1].ring_path).is_file()
+    assert table.generations[1].ring_path is None
+    assert table.generations[1].mmap_status_path is None
+    assert not Path(table.generations[1].runtime_route_dir).exists()
     assert load_route_generation_lease(
         controlfs_root,
         str(first_request["route_id"]),
@@ -787,7 +823,7 @@ def test_scheduler_replaces_a_missing_tmpfs_ring_after_proving_all_consumers_gon
     ).state == "active"
 
 
-def test_exact_scheduler_replay_never_recreates_a_missing_committed_generation(
+def test_exact_scheduler_replay_accepts_legacy_generation_without_mmap_files(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -802,6 +838,20 @@ def test_exact_scheduler_replay_never_recreates_a_missing_committed_generation(
 
     request = _request()
     first = handle_scheduler_route_request(request)
+    generation_table_path = route_generation_state_path(
+        controlfs_root,
+        str(request["route_id"]),
+    )
+    raw_table = json.loads(generation_table_path.read_text(encoding="utf-8"))
+    legacy_record = raw_table["generations"][0]
+    legacy_runtime_dir = Path(legacy_record["runtime_route_dir"])
+    legacy_record["ring_path"] = str(legacy_runtime_dir / "ring.bin")
+    legacy_record["mmap_status_path"] = str(legacy_runtime_dir / "status.json")
+    generation_table_path.write_text(
+        json.dumps(raw_table, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
     manager = RouteRuntimeManager.from_roots(
         controlfs_root=controlfs_root,
         runtime_root=runtime_root,
@@ -818,36 +868,32 @@ def test_exact_scheduler_replay_never_recreates_a_missing_committed_generation(
         consumer_id=identity.consumer_id,
         process_identity=identity,
     )
-    first_record = load_route_generation_table(
-        controlfs_root,
-        str(request["route_id"]),
-    ).generations[0]
-    shutil.rmtree(first_record.runtime_route_dir)
     monkeypatch.setattr(
         route_generation_lifecycle,
         "route_generation_process_identity_is_alive",
         lambda _identity: False,
     )
 
-    with pytest.raises(
-        ControlProxySchedulerAdapterError,
-        match="committed route generation runtime artifact is missing or unsafe",
-    ):
-        handle_scheduler_route_request(request)
+    replay = handle_scheduler_route_request(request)
 
     table = load_route_generation_table(
         controlfs_root,
         str(request["route_id"]),
     )
+    record = table.generations[0]
     assert first.route_handle.endswith("@g1")
+    assert replay.route_handle == first.route_handle
+    assert replay.lease_id == first.lease_id
+    assert replay.reused_existing_lease is True
     assert table.active_generation == 1
     assert table.next_generation == 2
-    assert table.generations[0].active_consumers == ()
-    assert not Path(first.ring_path).exists()
-    assert not (runtime_root / "routes" / f"{request['route_id']}@g2").exists()
+    assert record.active_consumers == ()
+    assert record.ring_path == str(legacy_runtime_dir / "ring.bin")
+    assert record.mmap_status_path == str(legacy_runtime_dir / "status.json")
+    assert not legacy_runtime_dir.exists()
 
 
-def test_scheduler_does_not_replace_missing_tmpfs_ring_with_unverified_consumers(
+def test_scheduler_rotates_metadata_while_retaining_unverified_old_consumers(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -861,7 +907,7 @@ def test_scheduler_does_not_replace_missing_tmpfs_ring_with_unverified_consumers
     )
 
     first_request = _request()
-    handle_scheduler_route_request(first_request)
+    first_reply = handle_scheduler_route_request(first_request)
     manager = RouteRuntimeManager.from_roots(
         controlfs_root=controlfs_root,
         runtime_root=runtime_root,
@@ -871,42 +917,35 @@ def test_scheduler_does_not_replace_missing_tmpfs_ring_with_unverified_consumers
         generation=1,
         consumer_id="component:legacy-reader-without-proof",
     )
-    first_record = load_route_generation_table(
-        controlfs_root,
-        str(first_request["route_id"]),
-    ).generations[0]
-    shutil.rmtree(first_record.runtime_route_dir)
-
-    desired_before = RouteManifest.from_path(
-        route_manifest_path(
-            controlfs_root,
-            str(first_request["route_id"]),
-        )
-    ).to_mapping()
     replacement_request = dict(first_request)
     replacement_request["request_id"] = "request:" + ("x" * 9000)
     replacement_request["requested_at"] = "2026-12-17T00:11:00Z"
 
-    with pytest.raises(
-        adapter.ControlProxySchedulerAdapterError,
-        match="missing committed route ring cannot be replaced while consumer references remain",
-    ):
-        handle_scheduler_route_request(replacement_request)
+    replacement_reply = handle_scheduler_route_request(replacement_request)
 
     table = load_route_generation_table(
         controlfs_root,
         str(first_request["route_id"]),
     )
-    assert table.active_generation == 1
-    assert table.next_generation == 2
+    assert first_reply.route_handle.endswith("@g1")
+    assert replacement_reply.route_handle.endswith("@g2")
+    assert table.active_generation == 2
+    assert table.next_generation == 3
+    assert [record.state for record in table.generations] == ["draining", "active"]
     assert table.generations[0].active_consumers == (
         "component:legacy-reader-without-proof",
     )
-    desired_after = RouteManifest.from_path(
-        route_manifest_path(
-            controlfs_root,
-            str(first_request["route_id"]),
-        )
-    ).to_mapping()
-    assert desired_after == desired_before
-    assert not (runtime_root / "routes" / f"{first_request['route_id']}@g2").exists()
+    assert replacement_reply.lease_state == "active"
+    assert load_route_generation_lease(
+        controlfs_root,
+        str(first_request["route_id"]),
+        1,
+    ).state == "draining"
+    assert load_route_generation_lease(
+        controlfs_root,
+        str(first_request["route_id"]),
+        2,
+    ).state == "active"
+    assert table.generations[1].ring_path is None
+    assert table.generations[1].mmap_status_path is None
+    assert not Path(table.generations[1].runtime_route_dir).exists()

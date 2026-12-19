@@ -10,7 +10,6 @@ from runtime.controlproxy_prepare import (
     ROUTE_PREPARE_STATUS_SCHEMA,
     RoutePrepareDecision,
 )
-from runtime.mmap_fixed_slot_route import route_file_size
 from runtime.route_generation_lock import route_generation_lock_path
 from runtime.route_generation_process_identity import (
     RouteGenerationConsumerProcessIdentity,
@@ -59,7 +58,7 @@ def _decision(
     )
 
 
-def test_route_runtime_manager_materializes_generation_under_lock(tmp_path: Path) -> None:
+def test_route_runtime_manager_allocates_generation_metadata_under_lock(tmp_path: Path) -> None:
     manager = RouteRuntimeManager.from_roots(
         controlfs_root=tmp_path / "controlfs",
         runtime_root=tmp_path / "runtime",
@@ -71,9 +70,9 @@ def test_route_runtime_manager_materializes_generation_under_lock(tmp_path: Path
     assert result.status == "candidate"
     assert result.generation == 1
     record = result.payload["record"]
-    ring_path = Path(record["ring_path"])
-    assert ring_path.exists()
-    assert ring_path.stat().st_size == route_file_size(512, 2)
+    assert "ring_path" not in record
+    assert "mmap_status_path" not in record
+    assert not Path(record["runtime_route_dir"]).exists()
     assert route_generation_lock_path(tmp_path / "controlfs", "route-a").exists()
 
     table = load_route_generation_table(tmp_path / "controlfs", "route-a")
@@ -88,7 +87,7 @@ def test_route_runtime_manager_runs_lifecycle_and_closed_cleanup(tmp_path: Path)
     )
     candidate = manager.materialize_generation(_decision(generation=1))
     runtime_route_dir = Path(candidate.payload["record"]["runtime_route_dir"])
-    assert runtime_route_dir.exists()
+    assert not runtime_route_dir.exists()
 
     active = manager.activate_generation(route_id="route-a", generation=1)
     assert active.action == "activate_generation"
@@ -108,7 +107,7 @@ def test_route_runtime_manager_runs_lifecycle_and_closed_cleanup(tmp_path: Path)
         cleaned_at="2026-07-05T01:00:00Z",
     )
     assert cleanup.action == "cleanup_closed"
-    assert cleanup.status == "removed"
+    assert cleanup.status == "already_absent"
     assert not runtime_route_dir.exists()
 
 
@@ -175,7 +174,7 @@ def test_route_runtime_manager_retires_draining_generation_after_last_consumer(
     assert released.action == "release_consumer"
     assert released.status == "closed"
     assert released.payload["record"]["active_consumers"] == []
-    assert released.payload["retirement"]["cleanup"]["removed_runtime_route_dir"] is True
+    assert released.payload["retirement"]["cleanup"]["removed_runtime_route_dir"] is False
     assert not runtime_route_dir.exists()
 
 
@@ -330,7 +329,7 @@ def test_manager_retains_consumer_references_without_process_identity(
     ]
     assert record["active_consumers"] == ["component:legacy-reader"]
     assert record["state"] == "draining"
-    assert runtime_route_dir.exists()
+    assert not runtime_route_dir.exists()
 
 
 def test_manager_retains_consumer_when_process_liveness_is_unknown(

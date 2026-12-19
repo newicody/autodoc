@@ -144,8 +144,8 @@ class SchedulerRouteReply:
     lease_id: str
     lease_state: str
     policy_decision_id: str
-    ring_path: str
-    mmap_status_path: str
+    ring_path: str | None
+    mmap_status_path: str | None
     active_status_path: str
     lease_path: str
     reused_existing_lease: bool

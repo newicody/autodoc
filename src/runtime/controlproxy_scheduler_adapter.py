@@ -55,6 +55,7 @@ from runtime.route_generation_table import (
     load_route_generation_table,
     route_handle_for_generation,
 )
+from runtime.route_paths import route_dir_for_handle
 from runtime.route_runtime_manager import RouteRuntimeManager
 from runtime.scheduler_route_adapter import (
     SCHEDULER_ROUTE_REPLY_SCHEMA,
@@ -98,10 +99,6 @@ def handle_scheduler_route_request(
         route_id=parsed.route_id,
         transitioned_at=parsed.requested_at,
     )
-    _ensure_missing_generation_can_be_replaced(
-        manager=manager,
-        route_id=parsed.route_id,
-    )
     manifest = ensure_desired_scheduler_route_manifest(
         controlfs_root=controlfs_root,
         request=parsed,
@@ -114,7 +111,7 @@ def handle_scheduler_route_request(
         manifest=manifest,
         base_decision=base_decision,
     )
-    _ensure_generation_runtime_available(manager, record)
+    _validate_generation_runtime_binding(manager, record)
 
     if record.state == "candidate" and parsed.activate:
         if previous_active is None:
@@ -196,26 +193,6 @@ def handle_scheduler_route_request(
     )
 
 
-def _ensure_missing_generation_can_be_replaced(
-    *,
-    manager: RouteRuntimeManager,
-    route_id: str,
-) -> None:
-    """Reject an unsafe tmpfs replacement before changing desired ControlFS state."""
-
-    table = load_route_generation_table(manager.controlfs_root, route_id)
-    if table.active_generation is None:
-        return
-    active = _generation_record(table, table.active_generation)
-    if (
-        not _generation_runtime_available(manager, active)
-        and active.active_consumers
-    ):
-        raise ControlProxySchedulerAdapterError(
-            "missing committed route ring cannot be replaced while consumer references remain"
-        )
-
-
 def _resolve_scheduler_route_generation(
     *,
     manager: RouteRuntimeManager,
@@ -269,15 +246,8 @@ def _resolve_scheduler_route_generation(
             raise ControlProxySchedulerAdapterError(
                 "active route generation belongs to another task"
             )
-        runtime_available = _generation_runtime_available(manager, active)
-        if not runtime_available and active.active_consumers:
-            raise ControlProxySchedulerAdapterError(
-                "missing committed route ring cannot be replaced while consumer references remain"
-            )
-        if (
-            runtime_available
-            and active.max_frame_bytes >= base_decision.required_frame_bytes
-        ):
+        _validate_generation_runtime_binding(manager, active)
+        if active.max_frame_bytes >= base_decision.required_frame_bytes:
             reuse_decision = replace(
                 base_decision,
                 route_handle=active.route_handle,
@@ -345,39 +315,26 @@ def _resolve_scheduler_route_generation(
     return record, active
 
 
-def _ensure_generation_runtime_available(
+def _validate_generation_runtime_binding(
     manager: RouteRuntimeManager,
     record: RouteGenerationRecord,
 ) -> None:
-    """Fail closed when a committed generation's volatile mmap files are gone."""
+    """Validate metadata paths without requiring a data-plane ring to exist.
 
-    if not _generation_runtime_available(manager, record):
-        raise ControlProxySchedulerAdapterError(
-            "committed route generation runtime artifact is missing or unsafe"
-        )
-
-
-def _generation_runtime_available(
-    manager: RouteRuntimeManager,
-    record: RouteGenerationRecord,
-) -> bool:
-    """Validate runtime paths; return False only for safely missing artifacts."""
-
+    New generation records have no mmap paths. Older committed records may
+    retain both legacy paths; those paths must remain canonical and non-symlink,
+    but their file presence is not a replay precondition.
+    """
     expected_handle = route_handle_for_generation(record.route_id, record.generation)
     if record.route_handle != expected_handle:
         raise ControlProxySchedulerAdapterError(
             "route generation handle does not match its committed identity"
         )
 
-    expected_dir = manager.runtime_root / "routes" / expected_handle
-    expected_paths = (
-        (Path(record.runtime_route_dir), expected_dir),
-        (Path(record.ring_path), expected_dir / "ring.bin"),
-        (Path(record.mmap_status_path), expected_dir / "status.json"),
-    )
-    if any(actual != expected for actual, expected in expected_paths):
+    expected_dir = route_dir_for_handle(manager.runtime_root, expected_handle)
+    if Path(record.runtime_route_dir) != expected_dir:
         raise ControlProxySchedulerAdapterError(
-            "committed route generation runtime paths do not match the configured root"
+            "committed route generation runtime path does not match the configured root"
         )
     if (
         manager.runtime_root.is_symlink()
@@ -385,22 +342,32 @@ def _generation_runtime_available(
         or expected_dir.is_symlink()
     ):
         raise ControlProxySchedulerAdapterError(
-            "committed route generation runtime directory is missing or unsafe"
+            "committed route generation runtime directory is unsafe"
         )
-    if not expected_dir.is_dir():
-        return False
-    for _actual, path in expected_paths[1:]:
-        if path.is_symlink():
+    if expected_dir.exists() and not expected_dir.is_dir():
+        raise ControlProxySchedulerAdapterError(
+            "committed route generation runtime path is not a directory"
+        )
+
+    legacy_paths = (
+        (record.ring_path, expected_dir / "ring.bin"),
+        (record.mmap_status_path, expected_dir / "status.json"),
+    )
+    for configured, expected in legacy_paths:
+        if configured is None:
+            continue
+        if Path(configured) != expected:
             raise ControlProxySchedulerAdapterError(
-                "committed route generation runtime artifact is missing or unsafe"
+                "legacy mmap path does not match the committed generation identity"
             )
-        if not path.exists():
-            return False
-        if not path.is_file():
+        if expected.is_symlink():
             raise ControlProxySchedulerAdapterError(
-                "committed route generation runtime artifact is missing or unsafe"
+                "legacy mmap path must not be a symlink"
             )
-    return True
+        if expected.exists() and not expected.is_file():
+            raise ControlProxySchedulerAdapterError(
+                "legacy mmap artifact path is not a regular file"
+            )
 
 
 def _generation_record(
@@ -466,10 +433,46 @@ def ensure_desired_scheduler_route_manifest(
         _ensure_same_manifest(stored, expected)
         return stored
 
+    legacy_transport_upgrade = _is_legacy_mmap_manifest_for_eventbus(
+        existing,
+        expected,
+    )
+    if legacy_transport_upgrade:
+        existing = replace(
+            existing,
+            transport=expected.transport,
+            notify=None,
+            overflow_policy=None,
+        )
+
     actual_replay = _manifest_replay_mapping(existing)
     expected_replay = _manifest_replay_mapping(expected)
     if actual_replay == expected_replay:
-        return existing
+        if not legacy_transport_upgrade:
+            return existing
+        with acquire_route_generation_lock(
+            controlfs_root=root,
+            route_id=parsed.route_id,
+        ):
+            current = _load_existing_manifest(path, root=root, route_id=parsed.route_id)
+            if current is None:
+                raise ControlProxySchedulerAdapterError(
+                    "ControlFS desired manifest disappeared during transport migration"
+                )
+            if _is_legacy_mmap_manifest_for_eventbus(current, expected):
+                current = replace(
+                    current,
+                    transport=expected.transport,
+                    notify=None,
+                    overflow_policy=None,
+                )
+            elif _manifest_replay_mapping(current) != expected_replay:
+                _ensure_same_manifest(current, expected)
+                return current
+            _write_manifest_replace(path, current)
+        stored = load_desired_route_manifest(root, parsed.route_id)
+        _ensure_same_manifest(stored, expected)
+        return stored
 
     differing_fields = {
         key
@@ -520,10 +523,12 @@ def ensure_desired_scheduler_route_manifest(
             raise ControlProxySchedulerAdapterError(
                 "an allocated route request cannot change its generation sizing"
             )
-        # Keep the existing desired manifest when its active ring already
-        # satisfies the actual frame size; sizing headroom alone is not a
-        # reason to publish a larger desired generation.
+        # Keep the existing desired manifest when its active generation
+        # metadata already satisfies the actual frame size; sizing headroom
+        # alone is not a reason to publish a larger desired generation.
         if active.max_frame_bytes >= int(expected.observed_frame_bytes or 0):
+            if legacy_transport_upgrade:
+                _write_manifest_replace(path, existing)
             return existing
         _write_manifest_replace(path, expected)
 
@@ -619,8 +624,6 @@ def _prepare_request_and_decision_from_request(
         "slot_size": decision.slot_size,
         "slot_count": decision.slot_count,
         "max_frame_bytes": decision.max_frame_bytes,
-        "notify": decision.notify,
-        "overflow_policy": decision.overflow_policy,
     }
     missing = sorted(name for name, value in required_values.items() if value is None)
     if missing:
@@ -646,16 +649,44 @@ def _desired_manifest_from_request(request: SchedulerRouteRequest) -> RouteManif
             "message_schema": ROUTE_MESSAGE_SCHEMA,
             "created_by": "scheduler",
             "created_at": request.requested_at,
-            "transport": "mmap.fixed_slot",
+            "transport": "eventbus.memfd",
             "slot_size": decision.slot_size,
             "slot_count": decision.slot_count,
             "max_frame_bytes": decision.max_frame_bytes,
-            "overflow_policy": decision.overflow_policy,
-            "notify": decision.notify,
             "sizing_source": "scheduler.route_request.refs_only",
             "observed_frame_bytes": prepare_request.required_frame_bytes,
         }
     )
+
+
+def _is_legacy_mmap_manifest_for_eventbus(
+    actual: RouteManifest,
+    expected: RouteManifest,
+) -> bool:
+    """Recognize only the metadata-only upgrade from the former mmap manifest."""
+    if (
+        actual.transport != "mmap.fixed_slot"
+        or expected.transport != "eventbus.memfd"
+        or actual.notify is None
+        or actual.overflow_policy is None
+        or expected.notify is not None
+        or expected.overflow_policy is not None
+    ):
+        return False
+    actual_mapping = _manifest_replay_mapping(actual)
+    expected_mapping = _manifest_replay_mapping(expected)
+    for field_name in (
+        "transport",
+        "notify",
+        "overflow_policy",
+        "slot_size",
+        "slot_count",
+        "max_frame_bytes",
+        "observed_frame_bytes",
+    ):
+        actual_mapping.pop(field_name, None)
+        expected_mapping.pop(field_name, None)
+    return actual_mapping == expected_mapping
 
 
 def _load_existing_manifest(

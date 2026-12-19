@@ -71,3 +71,12 @@ def test_0091_r2_report_contains_code_rule_alignment_block() -> None:
     ]
     for phrase in required:
         assert phrase in report
+
+
+def test_generation_table_commits_metadata_without_materializing_mmap() -> None:
+    source = _read(MODULE)
+    assert "create_mmap_route_from_decision" not in source
+    assert "MmapFixedSlotRoute" not in source
+    assert "ring_path=None" in source
+    assert "mmap_status_path=None" in source
+    assert "legacy mmap ring_path and mmap_status_path must be supplied together" in source

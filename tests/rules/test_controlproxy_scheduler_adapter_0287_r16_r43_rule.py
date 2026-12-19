@@ -17,7 +17,7 @@ def test_r16_r43_adapter_uses_the_canonical_generation_runtime() -> None:
     text = SOURCE.read_text(encoding="utf-8")
 
     required = (
-        "AUTODOC_CONTROLFS_ROOT",
+        "controlfs_root must be provided by the loaded application paths",
         "prepare_dev_shm_route_runtime_root",
         "ensure_desired_scheduler_route_manifest",
         "RouteRuntimeManager.from_roots",

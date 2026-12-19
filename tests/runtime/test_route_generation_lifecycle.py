@@ -73,9 +73,9 @@ def test_route_generation_lifecycle_drains_closes_and_cleans_runtime_dir(tmp_pat
         decision=_decision(generation=1),
     )
     runtime_route_dir = Path(candidate.record.runtime_route_dir)
-    ring_path = Path(candidate.record.ring_path)
-    assert runtime_route_dir.exists()
-    assert ring_path.exists()
+    assert candidate.record.ring_path is None
+    assert candidate.record.mmap_status_path is None
+    assert not runtime_route_dir.exists()
 
     active = activate_route_generation(
         controlfs_root=controlfs_root,
@@ -103,6 +103,11 @@ def test_route_generation_lifecycle_drains_closes_and_cleans_runtime_dir(tmp_pat
     assert closed.previous_state == "draining"
     assert closed.record.state == "closed"
 
+    # A legacy runtime directory may still exist for a generation created by
+    # an older release. Cleanup must continue to remove it after closure.
+    runtime_route_dir.mkdir(parents=True)
+    (runtime_route_dir / "ring.bin").write_bytes(b"legacy mmap artifact")
+
     status = json.loads(route_generation_status_path(controlfs_root, "route-a", 1).read_text(encoding="utf-8"))
     assert status["state"] == "closed"
 
@@ -116,7 +121,6 @@ def test_route_generation_lifecycle_drains_closes_and_cleans_runtime_dir(tmp_pat
     assert cleanup.schema == ROUTE_GENERATION_CLEANUP_SCHEMA
     assert cleanup.removed_runtime_route_dir is True
     assert not runtime_route_dir.exists()
-    assert not ring_path.exists()
 
     cleanup_payload = json.loads(route_generation_cleanup_path(controlfs_root, "route-a", 1).read_text(encoding="utf-8"))
     assert cleanup_payload["schema"] == ROUTE_GENERATION_CLEANUP_SCHEMA
@@ -204,7 +208,7 @@ def test_generation_consumer_references_block_close_until_released(tmp_path: Pat
     cleanup = cleanup_closed_route_generation(
         controlfs_root=controlfs_root, runtime_root=runtime_root, route_id="route-a", generation=1
     )
-    assert cleanup.removed_runtime_route_dir is True
+    assert cleanup.removed_runtime_route_dir is False
 
 
 def test_generation_consumer_release_rejects_unknown_reference(tmp_path: Path) -> None:

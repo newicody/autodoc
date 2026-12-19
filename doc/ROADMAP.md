@@ -244,7 +244,7 @@ Le serveur peut agréger les informations reçues pour ses rapports opérationne
 
 Les échanges internes ne nécessitent pas un nouveau canal de contrôle par défaut. Le noyau possède déjà un chemin de requête/réponse corrélée ; les échanges de travail s'appuient sur les contrats de commandes et de routes, les trames en zones `/dev/shm`, ainsi que les notifications et mécanismes de drainage existants. Pour les gros volumes, la cible est `memfd`, à raccorder au cycle de vie des routes et aux modules qui contrôlent les accès. `AF_UNIX / SOCK_SEQPACKET` et `SCM_RIGHTS` ne seront ajoutés que si un transfert de descripteur entre processus l'exige explicitement. Voir [Communication locale et espaces mémoire partagés](architecture/LOCAL_COMMUNICATION_AND_SHARED_MEMORY.md).
 
-Le dépôt contient déjà des briques historiques de routes (ControlFS, ControlProxy, SHM Runtime, leases et cycle de génération). Elles constituent une base à auditer et à raccorder, mais le mécanisme historique est principalement fondé sur des fichiers mmap et des manifestes ; il ne réalise pas encore le transport `memfd / SCM_RIGHTS` retenu ici. Le démarrage OpenRC ne constitue pas une supervision des composants : il charge uniquement l'initialisation du processus Python principal. Le raccordement opérationnel des routes au Dispatcher et au Scheduler reste à démontrer.
+Le dépôt possède déjà le raccord ControlProxy génération-aware au Scheduler B : `SCHEDULER_ROUTE_REQUEST` passe par le handler dédié et l'unique `RouteRuntimeManager`, avec leases et références par génération. Le transport local des composants reste EventBus + `DataHandle`/`MemfdDataBlock`. Le transport interprocessus `SCM_RIGHTS` n'est pas encore raccordé à un endpoint/worker installé. Le démarrage OpenRC lance le processus Python principal ; il ne supervise pas les composants.
 
 **Résultat attendu :** chaque composant expose une interface de réponse exploitable ; le Scheduler peut demander les informations nécessaires au moment où il en a besoin, et les données volumineuses disposent de points d'entrée/sortie partagés sous contrôle.
 
@@ -3979,24 +3979,37 @@ Le plan de contrôle reste constitué du handler Scheduler, de
 table de générations, des leases, des références consommateurs, du verrou et
 du cycle activation/drainage/fermeture. Il doit rester distinct du transport.
 
-Le code courant matérialise encore `ring.bin` et persiste les chemins mmap dans
-les générations. Ce couplage n'a pas été retiré : une suppression isolée
-casserait le commit/replay des générations et la récupération après incident.
-La prochaine tranche doit inventorier tous les usages réels mmap/RouteMessage,
-séparer l'état de génération de la matérialisation des octets, puis migrer et
-supprimer les artefacts mmap avec tests de reprise et compatibilité ControlFS.
-Aucun second bus, Scheduler, daemon, manager ou worker service ne sera ajouté.
-Le point 5 reste ouvert ; cette décision ne vaut ni migration exécutée ni preuve
-IPC installée.
+Le relevé du 18 décembre décrivait encore un couplage entre la table de
+générations et `ring.bin`. La tranche publiée le 19 décembre l'a supprimé pour
+les nouvelles générations : le commit de table ne crée plus de ring, les
+champs mmap sont lus de façon rétrocompatible, le replay ne requiert plus leur
+présence et les nouveaux manifestes utilisent `eventbus.memfd`. Les API mmap
+historiques restent disponibles, sans être considérées comme le transport
+cellulaire canonique. Le point 5 reste ouvert, car aucun endpoint/worker
+interprocessus raccordé n'a encore démontré la réception SCM_RIGHTS de bout
+en bout. Aucun second bus, Scheduler, daemon, manager ou worker service ne
+sera ajouté.
 
 
 ### Audit d'usage du ring mmap — 18 décembre 2026
 
 L'audit des modules runtime a identifié deux familles indépendantes : (1) les API historiques `MmapFixedSlotRoute` et `route_write_notify_drain` qui écrivent/lisent des `RouteMessage` dans un anneau mmap avec notification eventfd ; (2) le transport cellulaire Scheduler fondé sur EventBus/`CELL_MESSAGE` et `DataHandle`/`MemfdDataBlock`. Le binding memfd de génération valide une lease et un pair Unix, puis transfère les blocs ; il n'utilise pas le ring.
 
-Le raccord de production encore présent est dans `RouteGenerationTable` : création de `ring.bin`, persistance de `ring_path` et `mmap_status_path`, puis vérification de ces fichiers par le replay Scheduler. L'adaptateur renvoie encore les chemins, avec `bus_event_count=0`. La génération est donc inutilement dépendante d'un artefact de transport qui n'est pas le transport cellulaire canonique.
+Le relevé du 18 décembre avait identifié le dernier couplage de production :
+`RouteGenerationTable` créait `ring.bin`, persistait `ring_path` et
+`mmap_status_path`, puis le replay Scheduler exigeait les fichiers. Cette
+situation a été corrigée dans la tranche du 19 décembre. Les nouvelles
+générations ne créent aucun ring ; les anciennes tables restent lisibles ; les
+nouvelles réponses laissent les chemins mmap à `null`. Les manifestes
+historiques `mmap.fixed_slot` équivalents sont mis à niveau vers
+`eventbus.memfd`. Les APIs ring/eventfd historiques restent en place tant
+que leurs consommateurs hors Scheduler ne sont pas exhaustivement vérifiés.
 
-**Prochaine tranche :** rendre la génération indépendante de la matérialisation mmap tout en préservant les anciennes tables ControlFS en lecture, puis retirer les chemins mmap de la réponse Scheduler. Les API ring et eventfd restent en place provisoirement tant que les usages hors Scheduler et les scripts historiques ne sont pas exhaustivement vérifiés. Aucune suppression de leases, références, générations, verrou ou drainage n'est autorisée. Cette étape n'est pas encore implémentée ; le point 5 reste ouvert.
+**Reste pour l'étape 05 :** intégrer un véritable endpoint/worker à une frontière
+de processus déjà justifiée, raccorder la réception SCM_RIGHTS au binding de
+génération et prouver l'acquisition/libération des références dans ce processus.
+Le drainage, le lease, la table et l'autorité du Scheduler B restent inchangés.
+Aucun deuxième bus, Scheduler, daemon, manager ou service n'est autorisé.
 
 
 ## Point d'entrée et journaux Cell Lens — 18 décembre 2026
@@ -4630,3 +4643,30 @@ La configuration privée `.var/config/love_installed_runtime.ini` reste
 séparée, à son emplacement et inchangée. Aucun secret n'est ajouté au dépôt.
 Cette correction de nommage ne clôt pas l'audit d'utilisation de toutes les clés :
 chaque paramètre doit toujours être suivi jusqu'à son consommateur effectif.
+
+
+### Incrément du 19 décembre 2026 — générations indépendantes du ring mmap
+
+La table ControlProxy n'appelle plus le matérialisateur mmap. Une nouvelle
+génération persiste son identité, son état, ses tailles de capacité, sa
+provenance et le chemin canonique réservé au nettoyage des répertoires
+historiques ; elle n'écrit ni `ring_path` ni `mmap_status_path`. Les anciennes
+tables portant les deux chemins restent lisibles et leur nettoyage reste
+possible après fermeture. Le replay valide les chemins déclarés sans exiger
+que les fichiers mmap historiques existent.
+
+Les manifestes des nouvelles routes déclarent `eventbus.memfd`. Les anciens
+manifestes `mmap.fixed_slot` sont migrés seulement quand toutes les autres
+déclarations correspondent exactement ; une divergence de tâche, scope,
+identité ou capacité suit les contrôles existants. Les références de
+consommateurs non vérifiées ne sont jamais supprimées : elles maintiennent
+l'ancienne génération en drainage même si une génération suivante peut être
+préparée et activée.
+
+Ce changement clôt uniquement le découplage du ring dans le cycle de vie des
+générations. Il ne livre pas encore le transport interprocessus. Le prochain
+travail de l'étape 05 reste l'intégration d'un endpoint/worker réellement
+utilisé et autorisé, la validation `SO_PEERCRED`, le transfert des descripteurs
+par `SCM_RIGHTS` et la libération de la référence de génération par le
+consommateur. Les APIs mmap historiques ne sont pas supprimées avant leur
+inventaire complet.

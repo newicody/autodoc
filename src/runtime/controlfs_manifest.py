@@ -38,7 +38,7 @@ STATUS_MANIFEST_SCHEMA = "missipy.controlfs.status_manifest.v1"
 _ROUTE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,127}$")
 _NAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$")
 _MODE_VALUES = {"rw", "ro", "wo", "control"}
-_TRANSPORT_VALUES = {"fake.jsonl", "inprocess.frame_ring", "mmap.fixed_slot"}
+_TRANSPORT_VALUES = {"fake.jsonl", "inprocess.frame_ring", "mmap.fixed_slot", "eventbus.memfd"}
 _OVERFLOW_POLICY_VALUES = {"reject", "drop_oldest"}
 _NOTIFY_VALUES = {"none", "semaphore", "eventfd", "futex"}
 _TTL_MIN_SECONDS = 1
@@ -74,18 +74,9 @@ class RouteManifest:
       "created_at": "2026-07-04T20:00:00Z"
     }
 
-    Optional ControlProxy sizing fields:
-
-    {
-      "transport": "mmap.fixed_slot",
-      "slot_size": 2048,
-      "slot_count": 16,
-      "max_frame_bytes": 2048,
-      "overflow_policy": "reject",
-      "notify": "semaphore",
-      "sizing_source": "controlproxy.prepare",
-      "observed_frame_bytes": 890
-    }
+    Optional ControlProxy sizing fields, independent of the selected
+    transport. New Scheduler B route declarations use eventbus.memfd; the
+    former mmap.fixed_slot value remains readable for old manifests.
     """
 
     schema: str
