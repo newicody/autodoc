@@ -914,15 +914,16 @@ class SchedulerTask:
             actor_ref=actor_ref,
             cause_ref=cause_ref,
         )
+        next_retry_not_before = (
+            retry_not_before
+            if retry_not_before is not None
+            else (self.retry_not_before if to_state is SchedulerTaskState.RETRY_WAIT else "")
+        )
         task = self._rebuild(
             state=to_state,
             state_version=self.state_version + 1,
             updated_at=occurred_at,
-            **(
-                {"retry_not_before": retry_not_before}
-                if retry_not_before is not None
-                else {}
-            ),
+            retry_not_before=next_retry_not_before,
         )
         return SchedulerTaskMutation(task=task, transition=transition)
 
