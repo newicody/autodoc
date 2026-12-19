@@ -177,7 +177,7 @@ def _required(
     value = str(_section(payload, section).get(option, "")).strip()
     if not value:
         raise InstalledRuntimeFactoryError(
-            f"missing [{section}] {option} in config/config.ini"
+            f"missing [{section}] {option} in config/components.ini"
         )
     return value
 
@@ -186,7 +186,7 @@ def load_installed_runtime_factory_settings(
     configuration: Mapping[str, Any],
     *,
     manual_runtime_settings: ManualInstalledRuntimeSettings | None = None,
-    config_path: str | Path = "config/config.ini",
+    config_path: str | Path = "config/components.ini",
     service_configuration: Mapping[str, Any] | None = None,
 ) -> InstalledRuntimeFactorySettings:
     """Build factory attestation settings from the central ConfigObj mapping."""
@@ -370,7 +370,7 @@ def build_runtime(
             settings = candidate
         else:
             raise InstalledRuntimeFactoryError(
-                "installed runtime settings must be injected from config/config.ini"
+                "installed runtime settings must be injected from config/components.ini"
             )
     provider = _load_provider(settings.provider_ref)
     available = MappingProxyType(
