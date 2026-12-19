@@ -362,6 +362,11 @@ def _application_configuration(
     return SimpleNamespace(
         components={
             "love_actions_closed_loop": {
+                "safety": {
+                    "allow_remote_mutation": False,
+                    "allow_issue_publication": False,
+                    "allow_project_projection": False,
+                },
                 "project": {
                     "field_name": field_name,
                     "status_value": status_value,
@@ -462,3 +467,37 @@ def test_missing_runtime_factory_has_operator_facing_error() -> None:
             args,
             _application_configuration(runtime_factory=""),
         )
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    (
+        ("allow_remote_mutation", True),
+        ("allow_issue_publication", True),
+        ("allow_project_projection", True),
+        ("allow_remote_mutation", "unknown"),
+    ),
+)
+def test_local_settings_rejects_mutation_enabled_or_malformed_safety(
+    key: str,
+    value: object,
+) -> None:
+    tool = _load_tool(
+        "run_love_actions_closed_loop_safety_" + key,
+        "run_love_actions_closed_loop_0287.py",
+    )
+    application_configuration = _application_configuration()
+    application_configuration.components["love_actions_closed_loop"]["safety"][key] = value
+    args = SimpleNamespace(
+        project_owner=None,
+        project_number=None,
+        project_field_name=None,
+        project_status_value=None,
+        runtime_factory="",
+        token_env="",
+    )
+    with pytest.raises(
+        tool.LoveActionsClosedLoopPreviewError,
+        match="must remain false for preview-only execution",
+    ):
+        tool._resolve_local_settings(args, application_configuration)
