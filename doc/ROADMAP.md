@@ -4482,3 +4482,12 @@ Les loaders rejettent les booléens mal formés, les types inconnus et les
 plafonds nuls/négatifs. Les tests 0167/0168 ne copient plus le cinquième
 `config.ini` supprimé ; ils utilisent les quatre fichiers ConfigObj actifs.
 Le runner de références 0171 vérifie également `safety.allowed_repositories` contre le dépôt du manifeste avant d'écrire ou de télécharger des pièces jointes.
+
+### Garde explicite du preview Love — 19 décembre 2026
+
+Le chemin `run_love_actions_closed_loop_0287.py` valide désormais
+`allow_remote_mutation`, `allow_issue_publication` et
+`allow_project_projection` comme trois invariants explicites `false`, avec
+parsing booléen strict. Une activation ou une valeur mal formée fait échouer
+la préparation avant acquisition des providers. Le chemin reste preview-only ;
+aucune mutation distante n'est rendue configurable par ces clés.
