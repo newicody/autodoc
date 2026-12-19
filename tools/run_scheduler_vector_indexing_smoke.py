@@ -33,7 +33,8 @@ for _path in (str(SRC), str(ROOT)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from context.application_configuration_0293 import load_application_configuration  # noqa: E402
+from context.application_configuration_0293 import load_application_configuration
+
 DEFAULT_COLLECTION = "autodoc_smoke_e5_384"
 DEFAULT_DIMENSION = 384
 DEFAULT_SQL_REF = "sql:smoke/vector-indexing/0143"
