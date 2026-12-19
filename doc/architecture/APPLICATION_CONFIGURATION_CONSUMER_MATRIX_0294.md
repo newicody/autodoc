@@ -591,3 +591,33 @@ les fichiers Python du dépôt. Les statuts « sans consommateur identifié » e
 « chargé / non appliqué » des clés INI restent donc à traiter séparément ;
 la migration de fichiers ne signifie pas que chaque clé est fonctionnellement
 raccordée.
+
+## Correction du binding Love après validation locale — 19 décembre 2026
+
+La première exécution de la tranche de tests après migration a révélé deux
+écarts complémentaires dans les consommateurs Love :
+
+- `InstalledRuntimeFactorySettings` passait `evidence.refs` par le helper
+  scalaire `_required()`, qui convertissait une liste ConfigObj en sa
+  représentation textuelle. Le chargeur traite maintenant séparément les
+  listes/tuples ConfigObj et les chaînes délimitées, déduplique en conservant
+  l'ordre, et refuse une liste vide. Un test charge également les quatre
+  fichiers réels et vérifie les quatre références de preuve.
+- `publish_love_final_deliverable_0287.py` accédait encore à l'ancien champ
+  `ApplicationConfiguration.config`. Le publisher lit maintenant
+  `ApplicationConfiguration.components`, comme les autres outils de cette
+  chaîne.
+
+Le runner de closed-loop vérifie désormais la présence d'une fabrique runtime
+avant les autres paramètres opératoires et convertit le numéro ProjectV2 en
+entier strictement positif. Un override CLI nul ou négatif est rejeté ; il ne
+retombe pas sur la valeur centrale. Les fixtures utilisent le champ
+`components` réel de l'objet applicatif. La règle de composition vérifie
+explicitement que `github_research_love_service.factories.execution_components`
+reste vide : le parcours secondaire reste bloqué plutôt que de présenter un
+provider hypothétique comme opérationnel.
+
+Le test de contrat PostgreSQL vérifie que `components.ini` porte une valeur
+`password` strictement vide ; aucun secret n'est introduit dans le dépôt.
+Ces corrections sont commitées mais leur nouvelle passe Ruff/pytest sur
+l'hôte opérateur reste à confirmer.
