@@ -627,3 +627,8 @@ Les deux commandes CLI sont maintenant versionnées en mode `100755`. Pour
 `load_application_configuration` est maintenant importé dans `main()`, comme
 dans le runner voisin. La validation Ruff/pytest de cette dernière correction
 reste à effectuer après récupération.
+
+Le bloc d'import supérieur du publisher est situé après l'ajout dynamique de
+`src/` à `sys.path` pour rendre les modules `context` importables depuis le script.
+Ruff `I001` est supprimé uniquement sur ce bloc, par annotation locale ; aucun
+contrôle global d'import n'est désactivé. La relance locale doit confirmer ce choix.
