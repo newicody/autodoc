@@ -65,7 +65,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.config_root is not None
             else load_application_configuration()
         )
-        config = application_configuration.config
+        config = application_configuration.components
         project_github = (
             config.get("github_project_v2_query_only", {})
             .get("github", {})
@@ -110,7 +110,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if missing:
         Path(state["project_preview_path"]).unlink(missing_ok=True)
         report["execution_error"] = (
-            "locked gates (config.ini authorization and explicit CLI flag required): "
+            "locked gates (components.ini authorization and explicit CLI flag required): "
             + ", ".join(missing)
         )
         _emit(report, args.format)
