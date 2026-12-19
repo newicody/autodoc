@@ -71,7 +71,7 @@ def test_short_operator_command_and_configuration_precedence_are_present() -> No
         "config/components.ini",
         "love_actions_closed_loop",
         "github_project_v2_query_only",
-        "AUTODOC_LOVE_RUNTIME_FACTORY",
+        'local_runtime.get("factory", "")',
         "resolve_project_target",
         'output["_r15_resolution"]',
         'parser.add_argument("--project-item-id", default="")',
