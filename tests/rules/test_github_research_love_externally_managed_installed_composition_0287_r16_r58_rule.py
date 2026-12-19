@@ -5,6 +5,7 @@ MODULE = ROOT / "src/context/github_research_love_externally_managed_installed_c
 ARCHITECTURE = ROOT / "doc/history/architecture/GITHUB_RESEARCH_LOVE_EXTERNALLY_MANAGED_INSTALLED_COMPOSITION_0287_R16_R58.md"
 RULE = ROOT / "doc/history/code-rules/0287_r16_r58_externally_managed_installed_composition_rule.md"
 RUNTIME = ROOT / "src/context/github_research_love_externally_managed_runtime_0287.py"
+COMPONENTS = ROOT / "config/components.ini"
 
 
 def test_r16_r58_keeps_architecture_boundaries_explicit() -> None:
@@ -63,3 +64,13 @@ def test_installed_composition_uses_components_ini_and_scheduler_ini() -> None:
     assert "poll_interval_seconds=scheduler_settings.poll_interval_seconds" in source
     assert "max_task_steps=scheduler_settings.max_task_steps" in source
     assert "config/config.ini" not in source
+
+
+def test_love_component_settings_do_not_duplicate_scheduler_limits() -> None:
+    source = COMPONENTS.read_text(encoding="utf-8")
+    service_section = source.split("[github_research_love_service]", 1)[1]
+    service_section = service_section.split("[github_actions_artifact_copilot_cycle]", 1)[0]
+    service = service_section.split("[[service]]", 1)[1].split("[[backends]]", 1)[0]
+
+    assert "poll_interval_seconds" not in service
+    assert "max_task_steps" not in service
