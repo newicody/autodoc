@@ -700,3 +700,16 @@ des types, l'allowlist des dépôts, les compteurs skipped/too-large/failed et
 les deux valeurs de la politique de saut. Les fixtures de tests
 0167/0168 ont aussi cessé de copier `config/config.ini`, cinquième fichier
 runtime supprimé ; elles ne copient plus que les quatre ConfigObj officiels.
+
+## Garde preview-only du closed loop Love — 19 décembre 2026
+
+Le groupe `[love_actions_closed_loop][safety]` n'était pas lu par
+`_resolve_local_settings()` ; le flux construisait néanmoins la commande de
+publication avec `remote_mutation_allowed`, `issue_publication_allowed` et
+`project_projection_allowed` tous à `false`. Le loader opérationnel valide
+maintenant explicitement les trois clés `allow_remote_mutation`,
+`allow_issue_publication` et `allow_project_projection` : elles doivent être
+présentes, booléennes et `false`. Une valeur vraie ou mal formée bloque le
+parcours avant d'acquérir les providers. Le preview ne devient pas un mode
+d'exécution distante configurable ; les mutations restent désactivées dans
+le code. Des tests unitaires et une règle statique protègent cette frontière.
