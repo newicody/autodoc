@@ -596,6 +596,7 @@ def encode_scheduler_task(task: SchedulerTask) -> dict[str, object]:
         "created_at": task.created_at,
         "updated_at": task.updated_at,
         "parent_task_ref": task.parent_task_ref,
+        "retry_not_before": task.retry_not_before,
         "dependencies": [
             {"task_ref": item.task_ref, "kind": item.kind.value}
             for item in task.dependencies
@@ -716,6 +717,7 @@ def encode_scheduler_promotion(
                     "task_ref": item.task_ref,
                     "ready": item.ready,
                     "dependency_blocked": item.dependency_blocked,
+                    "retry_backoff_active": item.retry_backoff_active,
                     "barrier_refs_blocking": list(item.barrier_refs_blocking),
                     "branch_gate_refs_blocking": list(
                         item.branch_gate_refs_blocking
@@ -1004,6 +1006,7 @@ def decode_scheduler_task(value: object) -> SchedulerTask:
         for item in dependencies
     )
     raw["state"] = SchedulerTaskState(raw["state"])
+    raw["retry_not_before"] = raw.get("retry_not_before", "")
     raw["context_refs"] = tuple(raw.get("context_refs", ()))
     raw["evidence_refs"] = tuple(raw.get("evidence_refs", ()))
     return SchedulerTask(**raw)
@@ -1083,6 +1086,7 @@ def decode_scheduler_promotion(value: object) -> SchedulerTaskGraphPromotion:
             dependency_blocked=item["dependency_blocked"],
             barrier_refs_blocking=tuple(item["barrier_refs_blocking"]),
             branch_gate_refs_blocking=tuple(item["branch_gate_refs_blocking"]),
+            retry_backoff_active=item.get("retry_backoff_active", False),
         )
         for item in (
             _wire_mapping(entry, "SchedulerTaskReadiness")
