@@ -4721,3 +4721,25 @@ clé générique `state_root` dans `paths.ini`. Les consommateurs Python
 reçoivent les chemins concrets du journal et du Cell Lens. La revalidation
 des sources secondaires reste ciblée et ne vaut pas une certification
 exhaustive de chaque fichier historique du dépôt.
+
+### Détail des chemins consommés après la revalidation croisée — 19 décembre 2026
+
+Le contrôle des chemins confirme que les groupes `github_actions_artifact_scan`,
+`github_actions_artifact_fetch_cycle`, `github_artifact_server_fetch`,
+`github_project_push_frame`, `github_project_v2_query_only`,
+`github_projects_workflow_dispatch`, `github_actions_artifact_copilot_cycle`
+et les deux groupes de publication ready-run sont lus par les runners/outils
+correspondants. Les chemins `cell_lens_demo_root` et `cell_lens_demo_journal`
+sont consommés par les outils de démonstration locale, hors du runner OpenRC.
+`repository_root`, `proc_mount_point`, `log_file`, les deux journaux Cell Lens,
+les chemins cgroup et `controlfs_root` sont consommés dans la composition
+canonique ; `python_executable` et `copilot_executable` servent aux sous-outils.
+Aucun besoin démontré ne justifie de réintroduire `config_root`, `state_root`
+ou `logs_root` dans `paths.ini`.
+
+La priorité Scheduler reste le raccordement des politiques d'admission au
+cycle de tâches SQL existant : admissions, retry/backoff, fairness et inventaire
+ne sont pas actifs dans le cycle durable courant. Le composeur Love secondaire
+reste bloqué par `execution_components` vide. Cette étape devra utiliser les
+composants et décisions existants, sans dupliquer Scheduler, EventBus ou
+mécanisme d'admission.
