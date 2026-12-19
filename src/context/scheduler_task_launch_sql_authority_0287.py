@@ -356,6 +356,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
                 parent_task_ref TEXT NOT NULL,
+                retry_not_before TEXT NOT NULL DEFAULT '',
                 task_digest TEXT NOT NULL
             )
             """,
@@ -519,6 +520,31 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             self._execute(
                 "ALTER TABLE scheduler_task_attempts "
                 "ADD COLUMN execution_boundary TEXT NOT NULL DEFAULT 'unknown'"
+            )
+
+        task_cursor = self._connection.cursor()
+        try:
+            if self._paramstyle == "qmark":
+                task_cursor.execute("PRAGMA table_info(scheduler_tasks)")
+                task_rows = task_cursor.fetchall()
+                task_columns = {
+                    str(row[1]) for row in task_rows if len(row) > 1
+                }
+            else:
+                task_cursor.execute(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_schema = current_schema() "
+                    "AND table_name = %s",
+                    ("scheduler_tasks",),
+                )
+                task_rows = task_cursor.fetchall()
+                task_columns = {str(row[0]) for row in task_rows if row}
+        finally:
+            task_cursor.close()
+        if "retry_not_before" not in task_columns:
+            self._execute(
+                "ALTER TABLE scheduler_tasks "
+                "ADD COLUMN retry_not_before TEXT NOT NULL DEFAULT ''"
             )
 
     def load_task_admission_inputs(
@@ -1304,6 +1330,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                 "created_at",
                 "updated_at",
                 "parent_task_ref",
+                "retry_not_before",
                 "task_digest",
             ),
             (
@@ -1321,6 +1348,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                 task.created_at,
                 task.updated_at,
                 task.parent_task_ref,
+                task.retry_not_before,
                 task.task_digest,
             ),
         )
@@ -1336,6 +1364,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             f"{self._placeholder}, state_version = {self._placeholder}, "
             f"effective_priority = {self._placeholder}, "
             f"attempt_count = {self._placeholder}, updated_at = {self._placeholder}, "
+            f"retry_not_before = {self._placeholder}, "
             f"task_digest = {self._placeholder} WHERE task_ref = {self._placeholder} "
             f"AND state = {self._placeholder} AND state_version = {self._placeholder} "
             f"AND task_digest = {self._placeholder}",
@@ -1345,6 +1374,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                 task_running.effective_priority,
                 task_running.attempt_count,
                 task_running.updated_at,
+                task_running.retry_not_before,
                 task_running.task_digest,
                 task_before.task_ref,
                 task_before.state.value,
