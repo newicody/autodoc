@@ -428,20 +428,23 @@ précédentes. Voir le relevé de migration en fin de document.
 
 Le chargeur applicatif sélectionne désormais l'entrée de `language_models.ini [models]` dont le champ `ref` correspond à `components.ini [love_installed_runtime][embedding].model_ref`. L'entrée sélectionnée est transmise à `load_manual_installed_runtime_settings()`.
 
-Les champs suivants ont maintenant un consommateur effectif dans le runtime manuel :
+Les champs actifs et les invariants de ce catalogue sont tous explicitement traités :
 
-| Clé de `language_models.ini` | Consommateur | Effet |
-|---|---|---|
-| `ref` | `application_configuration_0293.py` | Sélection et validation de l'entrée correspondant au modèle configuré. |
-| `backend` | `love_manual_runtime_configuration_0287.py` | Refus d'un backend autre qu'OpenVINO pour cette composition installée. |
-| `device` | `OpenVINORuntimeSettings` | Valeur transmise aux paramètres du runtime OpenVINO. |
-| `dimension` | `OpenVINORuntimeSettings`, `QdrantRuntimeSettings`, factory | Dimension commune vérifiée et propagée à l'attestation. |
-| `query_prefix`, `passage_prefix` | `OpenVINORuntimeSettings` | Préfixes E5 transmis aux paramètres du runtime. |
+| Clé de `language_models.ini` | Traitement effectif |
+|---|---|
+| `ref` | Sélection de l'entrée par `application_configuration_0293.py` à partir de `model_ref`. |
+| `backend` | Transmission/validation : OpenVINO est exigé pour cette composition installée. |
+| `task`, `tokenizer` | Vérification des identités `embedding` et `transformers.multilingual-e5-small`. |
+| `device` | Transmis aux `OpenVINORuntimeSettings`. |
+| `candidate_devices` | Le device sélectionné doit appartenir à la liste déclarée ; disponibilité vérifiée ensuite par readiness. |
+| `dimension` | Propagée aux paramètres OpenVINO, Qdrant et à la factory. |
+| `normalized`, `pooling`, `qdrant_distance` | Validés comme invariants `true`, `mean` et `cosine` de cette composition E5 ; toute divergence est rejetée. |
+| `query_prefix`, `passage_prefix` | Transmis aux paramètres OpenVINO du runtime manuel. |
 
-Un test modifie temporairement `device = CPU` en `device = GPU` dans une copie de la configuration et vérifie que le paramètre effectif du runtime devient GPU. Cela vérifie la propagation, pas la disponibilité matérielle du périphérique.
-
-Les champs `task`, `tokenizer`, `candidate_devices`, `normalized`, `pooling` et `qdrant_distance` ne sont pas encore tous consommés par le chemin runtime. Ils restent à raccorder ou à retirer du catalogue s'ils sont des constantes du profil. Le profil E5 générique fixe encore pooling, normalisation et entrées/sorties. Ce raccordement est donc partiel et ne clôt pas l'audit du modèle.
-
+Les tests vérifient la propagation du device et de la dimension, ainsi que le
+rejet d'une valeur de pooling divergente. Les invariants ne sont pas présentés
+comme des paramètres dynamiques du pipeline : le profil Python reste
+responsable de leur implémentation effective.
 
 ### Validation des invariants du catalogue E5
 
