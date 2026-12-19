@@ -288,6 +288,7 @@ def _generated_mapping(
                 if project.copilot_preliminary_opinion
                 else "false"
             ),
+            "copilot_opinion_policy": project.copilot_opinion_policy,
             "history_mode": "append_only",
         },
     }
