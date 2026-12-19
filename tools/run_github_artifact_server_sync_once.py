@@ -135,12 +135,34 @@ def sync_artifact_directory(
     dataset.conversion_queue_path.mkdir(parents=True, exist_ok=True)
     dataset.vispy_events_path.mkdir(parents=True, exist_ok=True)
 
+    sources = tuple(
+        sorted(path for path in artifact_dir.rglob("*") if path.is_file())
+    )
+    oversized_attachments = tuple(
+        (
+            source.relative_to(artifact_dir),
+            source.stat().st_size,
+        )
+        for source in sources
+        if _is_attachment_relative(source.relative_to(artifact_dir))
+        and source.stat().st_size > config.max_attachment_bytes
+    )
+    if oversized_attachments:
+        details = ", ".join(
+            f"{relative} ({size} bytes)"
+            for relative, size in oversized_attachments
+        )
+        raise ValueError(
+            "attachments exceed configured max_attachment_bytes="
+            f"{config.max_attachment_bytes}: {details}"
+        )
+
     copied_files: list[str] = []
     attachment_records: list[AttachmentRecord] = []
     queue_records: list[ConversionQueueRecord] = []
     total_bytes = 0
 
-    for source in sorted(path for path in artifact_dir.rglob("*") if path.is_file()):
+    for source in sources:
         relative = source.relative_to(artifact_dir)
         target = raw_root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
