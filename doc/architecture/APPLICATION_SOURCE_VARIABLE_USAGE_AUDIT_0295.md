@@ -135,16 +135,17 @@ Les chaînes `AUTODOC_EXCHANGE_GIT_TOKEN` et `AUTODOC_ISSUE_COMMENT_TOKEN` renco
 
 ## 4. Transmission d'environnement aux processus enfants
 
-Les comportements ne sont pas uniformes :
+La vérification ciblée des runners GitHub et Scheduler examinés montre plusieurs listes blanches explicites, et non une copie générale systématique de `os.environ` :
 
-- `LocalProcessComponent._github_environment()` applique une liste blanche explicite. C'est la référence à préserver.
-- `tools/start_clean_github_research_cycle_0287.py` copie tout `os.environ`, puis ajoute `GH_TOKEN`.
-- `tools/run_love_actions_closed_loop_0287.py` copie tout l'environnement pour GitHub CLI et ajoute le token sous `GH_TOKEN`.
-- `tools/publish_git_exchange_artifact.py`, certains outils de publication Git Exchange et `tools/fetch_git_exchange_artifact.py` utilisent ou transmettent l'environnement complet.
-- `run_github_research_love_openrc_scheduler_0287.py` transmet `os.environ` à la fabrique de service.
-- Plusieurs `subprocess.run()` ne fournissent pas de paramètre `env` et héritent donc implicitement de tout l'environnement parent.
+- `LocalProcessComponent._github_environment()` applique une liste blanche pour le processus `gh`.
+- `tools/start_clean_github_research_cycle_0287.py` construit un environnement limité à PATH, HOME, répertoires/configuration GitHub CLI, locale, TMPDIR et variables d'authentification ; il injecte le secret sélectionné par `token_env` sous `GH_TOKEN`.
+- `tools/run_love_actions_closed_loop_0287.py` utilise également une liste blanche pour ses appels GitHub CLI et injecte le secret configuré sous `GH_TOKEN`.
+- Les runners `publish_git_exchange_artifact.py`, `publish_git_exchange_server_issue.py` et `publish_git_exchange_server_response.py`, ainsi que `fetch_git_exchange_artifact.py`, possèdent une fonction locale `_github_cli_environment()` limitée aux variables nécessaires à GitHub CLI.
+- `run_github_research_love_openrc_scheduler_0287.py` construit un environnement de fabrique à partir des variables de bootstrap autorisées et des seuls noms `token_env` / `api_key_env` présents dans `components.ini`.
 
-Ce n'est pas nécessairement une fuite de secret démontrée, mais cela rend les dépendances implicites et propage des variables sans rapport avec le sous-processus. Pour les processus applicatifs et cellulaires, préférer une liste blanche minimale et ajouter explicitement les secrets requis. Garder les héritages larges uniquement pour les outils d'administration qui ont un besoin justifié.
+Un contournement réel a toutefois été détecté dans `fetch_git_exchange_artifact.py` : la recherche de chemin utilisait la liste blanche, mais les deux lectures de blob passaient directement `os.environ` à `_read_blob`. Les branches historiques et v2 transmettent maintenant le même mapping limité, calculé une seule fois. Un test paramétré vérifie les deux modes et démontre qu'une variable secrète étrangère à la whitelist n'est pas transmise au lecteur de blob.
+
+Cette revalidation concerne les chemins nommés ci-dessus ; elle ne prétend pas certifier chaque appel `subprocess.run()` du dépôt. Les prochains audits devront poursuivre le recensement global des héritages implicites, sans remplacer les whitelists existantes par une nouvelle couche d'environnement.
 
 ## 5. Chemins codés en dur ou repliés hors de paths.ini
 
