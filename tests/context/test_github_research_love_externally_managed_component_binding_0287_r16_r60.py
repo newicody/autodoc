@@ -166,7 +166,7 @@ def test_binding_returns_r16_r58_components_without_new_backend(monkeypatch) -> 
         scheduler=scheduler,
         environment={},
         application_configuration=SimpleNamespace(
-            config={
+            components={
                 "github_research_love_service": {
                     "factories": {"durable_ports": "installed:build"}
                 }
@@ -211,7 +211,7 @@ def test_alignment_error_closes_foundation_in_reverse_order(monkeypatch) -> None
             scheduler=scheduler,
             environment={},
             application_configuration=SimpleNamespace(
-                config={
+                components={
                     "github_research_love_service": {
                         "factories": {"durable_ports": "installed:build"}
                     }
@@ -240,7 +240,7 @@ def test_missing_durable_factory_fails_closed(monkeypatch) -> None:
             settings=_settings(),
             scheduler=scheduler,
             environment={},
-            application_configuration=SimpleNamespace(config={}),
+            application_configuration=SimpleNamespace(components={}),
         )
 
     assert closed == ["qdrant", "postgresql"]
@@ -279,7 +279,7 @@ def test_cleanup_failure_is_recorded_without_masking_alignment_error(monkeypatch
             scheduler=scheduler,
             environment={},
             application_configuration=SimpleNamespace(
-                config={
+                components={
                     "github_research_love_service": {
                         "factories": {"durable_ports": "installed:build"}
                     }
