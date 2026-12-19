@@ -278,13 +278,14 @@ fichier runtime.
 
 | Clés | Consommation | Statut / remarque |
 |---|---|---|
-| github.token_env, github.api_url | Transmis au client GitHub / fetch. | UTILISÉ |
+| github.token_env, github.api_url | `token_env` alimente les appels GitHub ; le runner 0171 n'envoie le bearer que vers `github.com` sur un chemin d'attachement reconnu. Aucun bearer n'est envoyé aux hôtes CDN/S3. | UTILISÉ — SECRET À DESTINATION LIMITÉE |
 | project.url | Inclus dans les paramètres de fetch. | UTILISÉ |
 | project.owner, project.number | Supprimés de `components.ini` : seul `project.url` est transféré au `GitHubArtifactServerFetchConfig`. | RETIRÉS |
 | artifact_source.repositories, workflow_name, artifact_name_prefix | Filtrage du dépôt, workflow et nom d'artefact. | UTILISÉ |
 | artifact_source.trigger_source | Supprimé de cette section : il n'est pas consommé par le fetch d'artefacts ; la source de déclenchement reste configurée là où le pipeline Project Push Frame l'utilise. | RETIRÉ DE CETTE SECTION |
 | attachments.allowed_kinds | Sync 0167 conserve les fichiers bruts mais ne met en file que les types autorisés ; fetch de références 0171 filtre le type avant tout téléchargement. | UTILISÉ — POLITIQUE DE CONVERSION / FETCH RÉFÉRENCE |
 | attachments.max_attachment_bytes | Limite par fichier contrôlée avant extraction ZIP 0168, avant copie dataset 0167 et avant lecture/download des références 0171. | UTILISÉ — BORNE AVANT ÉCRITURE |
+| Transport HTTP 0171 | HTTPS uniquement ; hôtes GitHub d'attachement explicitement autorisés ; destinations de redirection revalidées ; `Authorization`, `Proxy-Authorization` et `Cookie` retirés sur tout changement d'origine. | UTILISÉ — POLITIQUE DE TRANSPORT / ANTI-FUITE DE JETON |
 | conversion.queue_after_complete_sync | Le loader impose `true` ; le sync 0167 ne produit la file qu'après la copie complète des fichiers bruts. | VALIDÉ / UTILISÉ |
 | conversion.skip_already_processed | Le runner de fetch 0168 saute les clés dépôt/run/artefact déjà synchronisées lorsque la valeur est vraie ; `false` autorise leur resynchronisation, sauf `--force` qui reste prioritaire. | UTILISÉ — POLITIQUE D'IDEMPOTENCE |
 | safety.allowed_repositories | Allowlist vérifiée par les runners 0168 (fetch Actions), 0167 (sync dataset) et 0171 (fetch des références manifeste) avant téléchargement ou écriture. | UTILISÉ — CONTRÔLE AVANT I/O |
