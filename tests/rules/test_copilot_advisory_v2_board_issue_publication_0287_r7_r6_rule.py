@@ -40,12 +40,15 @@ def test_remote_mutations_keep_explicit_gates_and_readback() -> None:
     issue_tool = ISSUE_TOOL.read_text(encoding="utf-8")
     fields = FIELDS.read_text(encoding="utf-8")
     for marker in (
-        "AUTODOC_REMOTE_MUTATION_ALLOWED",
-        "AUTODOC_ISSUE_PUBLICATION_ALLOWED",
+        "--allow-remote-mutation",
+        "--allow-issue-publication",
+        "components.ini authorization",
         "confirm-plan-digest mismatch",
         "readback_verified",
     ):
         assert marker in issue_tool
+    assert "application_configuration.components" in issue_tool
+    assert "application_configuration.config" not in issue_tool
     for marker in (
         "AUTODOC_REMOTE_MUTATION_ALLOWED",
         "AUTODOC_PROJECT_PROJECTION_ALLOWED",
