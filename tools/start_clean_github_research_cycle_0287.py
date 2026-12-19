@@ -182,10 +182,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     output = _absolute_output(args.output)
     try:
         application_configuration = load_application_configuration(args.config_root) if args.config_root else load_application_configuration()
-        query = application_configuration.config["github_project_v2_query_only"]
+        query = application_configuration.components["github_project_v2_query_only"]
         project = query.get("project", {})
-        dispatch = application_configuration.config["github_projects_workflow_dispatch"].get("workflow_dispatch", {})
-        cycle = application_configuration.config.get("github_clean_research_cycle", {})
+        dispatch = application_configuration.components["github_projects_workflow_dispatch"].get("workflow_dispatch", {})
+        cycle = application_configuration.components.get("github_clean_research_cycle", {})
         cycle_settings = cycle.get("settings", {}) if isinstance(cycle, Mapping) else {}
         args.repository = str(args.repository or dispatch.get("repository", "newicody/projects")).strip()
         args.project_owner = str(args.project_owner or project.get("owner", "")).strip()
@@ -304,7 +304,7 @@ def execute_clean_cycle(
     missing_gates = tuple(name for name in required_gates if gates.get(name) is not True)
     if missing_gates:
         raise CleanResearchCycleError(
-            "mutation authorization disabled in config/config.ini: "
+            "mutation authorization disabled in config/components.ini: "
             + ", ".join(missing_gates)
         )
 
