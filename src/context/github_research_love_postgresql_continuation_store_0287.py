@@ -537,6 +537,7 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
                     "UPDATE scheduler_tasks SET state = "
                     f"{self._p}, state_version = {self._p}, "
                     f"effective_priority = {self._p}, updated_at = {self._p}, "
+                    f"retry_not_before = {self._p}, "
                     f"task_digest = {self._p} WHERE task_ref = {self._p} "
                     f"AND command_ref = {self._p} AND state = {self._p} "
                     f"AND state_version = {self._p} AND task_digest = {self._p}",
@@ -545,6 +546,7 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
                         after.state_version,
                         after.effective_priority,
                         after.updated_at,
+                        after.retry_not_before,
                         after.task_digest,
                         before.task_ref,
                         before.command_ref,
@@ -673,7 +675,7 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
             "SELECT t.task_ref, t.command_ref, t.task_kind_ref, t.capability_ref, "
             "t.contract_version, t.state, t.state_version, t.initial_priority, "
             "t.effective_priority, t.max_attempts, t.attempt_count, t.created_at, "
-            "t.updated_at, t.parent_task_ref, t.task_digest "
+            "t.updated_at, t.parent_task_ref, t.retry_not_before, t.task_digest "
             "FROM scheduler_task_graph_members m JOIN scheduler_tasks t "
             "ON t.task_ref = m.task_ref WHERE m.command_ref = "
             f"{self._p} ORDER BY m.ordinal",
@@ -733,7 +735,8 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
                     dependencies=dependencies,
                     context_refs=context_refs,
                     evidence_refs=evidence_refs,
-                    task_digest=str(row[14]),
+                    task_digest=str(row[15]),
+                    retry_not_before=str(row[14]),
                 )
             )
         return tuple(tasks)
@@ -856,6 +859,7 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
                 "created_at",
                 "updated_at",
                 "parent_task_ref",
+                "retry_not_before",
                 "task_digest",
             ),
             (
@@ -873,6 +877,7 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
                 task.created_at,
                 task.updated_at,
                 task.parent_task_ref,
+                task.retry_not_before,
                 task.task_digest,
             ),
         )
