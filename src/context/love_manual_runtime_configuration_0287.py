@@ -33,7 +33,10 @@ def _resolve_configured_model_path(
     paths: Mapping[str, Any],
 ) -> str:
     """Resolve relative model paths from the configured repository root."""
-    configured = Path(str(value).strip()).expanduser()
+    raw_value = str(value).strip()
+    if not raw_value:
+        return ""
+    configured = Path(raw_value).expanduser()
     if configured.is_absolute():
         return str(configured)
     repository_root_value = str(paths.get("repository_root", ".")).strip() or "."
