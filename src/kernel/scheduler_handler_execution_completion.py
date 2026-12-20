@@ -9,10 +9,7 @@ from typing import Protocol, runtime_checkable
 from .scheduler_handler_execution import (
     SchedulerHandlerCloseReceipt,
     SchedulerHandlerExecutionOutcome,
-    SchedulerHandlerRecoveryCandidate,
-    SchedulerHandlerRecoveryReconciliation,
 )
-from .scheduler_task_model import SchedulerTask
 
 SCHEMA = "missipy.scheduler.handler_execution_commit.v2"
 
@@ -111,26 +108,6 @@ class SchedulerHandlerExecutionCommit:
 
 @runtime_checkable
 class SchedulerHandlerExecutionTransaction(Protocol):
-    def scan_running_attempts(
-        self,
-        *,
-        scheduler_ref: str,
-        command_ref: str | None = None,
-        limit: int = 100,
-    ) -> tuple[SchedulerHandlerRecoveryCandidate, ...] | Awaitable[
-        tuple[SchedulerHandlerRecoveryCandidate, ...]
-    ]: ...
-
-    def commit_reconciled_interruption(
-        self,
-        *,
-        candidate: SchedulerHandlerRecoveryCandidate,
-        reconciliation: SchedulerHandlerRecoveryReconciliation,
-        task_before: SchedulerTask,
-        occurred_at: str,
-        actor_ref: str,
-    ) -> SchedulerHandlerExecutionCommit | Awaitable[SchedulerHandlerExecutionCommit]: ...
-
     def commit_outcome(
         self,
         *,
