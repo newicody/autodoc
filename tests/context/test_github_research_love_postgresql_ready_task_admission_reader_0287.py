@@ -6,6 +6,9 @@ from typing import cast
 
 import pytest
 
+from context.github_research_love_canonical_ready_task_binding_0287 import (
+    GitHubResearchLoveReadyTaskAdmission,
+)
 from context.github_research_love_postgresql_ready_task_admission_reader_0287 import (
     GitHubResearchLovePostgreSqlReadyTaskAdmissionReader,
     SchedulerPostgreSqlReadyTaskAdmissionReaderError,
@@ -13,9 +16,6 @@ from context.github_research_love_postgresql_ready_task_admission_reader_0287 im
 from context.github_research_scheduler_command_0287 import (
     GitHubResearchSchedulerCommand,
     ResearchExecutionBudget,
-)
-from context.github_research_love_canonical_ready_task_binding_0287 import (
-    GitHubResearchLoveReadyTaskAdmission,
 )
 from context.scheduler_handler_admission_manifest_0287 import (
     load_scheduler_handler_admission_manifest,
