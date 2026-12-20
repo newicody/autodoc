@@ -483,6 +483,16 @@ class SDFSearchCheckpoint:
             raise SDFRecoveryContractError(
                 "consultation references an unknown candidate"
             )
+        processed_candidate_refs = set(completed)
+        if self.active_candidate_ref is not None:
+            processed_candidate_refs.add(self.active_candidate_ref)
+        if any(
+            item.candidate_ref not in processed_candidate_refs
+            for item in consultations
+        ):
+            raise SDFRecoveryContractError(
+                "consultations cannot belong to candidates still waiting in the frontier"
+            )
         object.__setattr__(self, "consultations", consultations)
 
         assessments = tuple(self.assessments)
@@ -505,6 +515,14 @@ class SDFSearchCheckpoint:
             raise SDFRecoveryContractError(
                 "completed candidates must have an assessment"
             )
+        expected_assessed_refs = set(completed)
+        if self.stage == "propose_variants" and self.active_candidate_ref is not None:
+            expected_assessed_refs.add(self.active_candidate_ref)
+        if set(assessment_by_candidate) != expected_assessed_refs:
+            raise SDFRecoveryContractError(
+                "assessments must match completed candidates and the active "
+                "variant-generation candidate"
+            )
         object.__setattr__(self, "assessments", assessments)
 
         if self.stage == "ready":
@@ -514,14 +532,9 @@ class SDFSearchCheckpoint:
                     "no active candidate"
                 )
         elif self.stage == "finished":
-            if (
-                self.active_candidate_ref is not None
-                or frontier
-                or set(completed) != candidate_refs
-            ):
+            if self.active_candidate_ref is not None:
                 raise SDFRecoveryContractError(
-                    "finished checkpoints require every candidate completed "
-                    "and no frontier"
+                    "finished checkpoints cannot retain an active candidate"
                 )
             _validate_ref(
                 "final_report_ref", self.final_report_ref, "sdf-search-report:"
@@ -529,6 +542,14 @@ class SDFSearchCheckpoint:
             if self.stop_reason not in SDF_STOP_REASONS:
                 raise SDFRecoveryContractError(
                     "finished checkpoint requires a valid stop reason"
+                )
+            if (
+                self.stop_reason in {"frontier_exhausted", "depth_budget"}
+                and frontier
+            ):
+                raise SDFRecoveryContractError(
+                    "an exhausted or depth-limited final checkpoint cannot "
+                    "retain a frontier"
                 )
         else:
             if self.active_candidate_ref is None:
