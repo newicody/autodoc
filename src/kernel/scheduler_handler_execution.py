@@ -56,6 +56,9 @@ SCHEDULER_HANDLER_EXECUTION_OUTCOME_SCHEMA = (
 SCHEDULER_HANDLER_RECOVERY_CANDIDATE_SCHEMA = (
     "missipy.scheduler.handler_execution_recovery_candidate.v1"
 )
+SCHEDULER_HANDLER_RECOVERY_RECONCILIATION_SCHEMA = (
+    "missipy.scheduler.handler_execution_recovery_reconciliation.v1"
+)
 
 
 class SchedulerHandlerExecutionError(RuntimeError):
@@ -377,6 +380,17 @@ class SchedulerHandlerRecoveryReconciliation:
                 raise TypeError("une fermeture externe exige provider_ref")
         elif self.provider_proof_ref or self.provider_proof_digest:
             raise TypeError("seul un état CLOSED peut porter une preuve provider")
+
+    def to_mapping(self) -> dict[str, object]:
+        return {
+            "schema": SCHEDULER_HANDLER_RECOVERY_RECONCILIATION_SCHEMA,
+            "attempt_ref": self.attempt_ref,
+            "provider_ref": self.provider_ref,
+            "execution_boundary": self.execution_boundary,
+            "status": self.status.value,
+            "provider_proof_ref": self.provider_proof_ref,
+            "provider_proof_digest": self.provider_proof_digest,
+        }
 
 
 @runtime_checkable
@@ -1070,6 +1084,7 @@ def _bare_digest(value: str) -> str:
 __all__ = (
     "SCHEDULER_HANDLER_EXECUTION_OUTCOME_SCHEMA",
     "SCHEDULER_HANDLER_RECOVERY_CANDIDATE_SCHEMA",
+    "SCHEDULER_HANDLER_RECOVERY_RECONCILIATION_SCHEMA",
     "SchedulerCancellationSignal",
     "SchedulerHandlerCloseReceipt",
     "SchedulerHandlerCloser",
