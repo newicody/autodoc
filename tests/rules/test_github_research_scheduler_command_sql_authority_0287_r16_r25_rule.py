@@ -73,4 +73,7 @@ def test_runtime_claim_returns_only_reference_without_command_hydration() -> Non
     ).read_text(encoding="utf-8")
     assert "assert probe.select_count == 2" in tests
     assert "assert probe.select_count == 1" in tests
+    assert "assert probe.select_count == 3" in tests
+    assert "assert probe.select_count == 5" in tests
+    assert "LEFT JOIN scheduler_command_authorizations" in source
 

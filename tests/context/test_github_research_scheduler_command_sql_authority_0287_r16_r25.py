@@ -175,6 +175,55 @@ def test_round_trip_reconstructs_same_typed_command() -> None:
     assert store.list_pending_command_refs() == (command.command_ref,)
 
 
+def test_command_hydration_uses_three_bounded_selects() -> None:
+    raw_connection, store = _store()
+    command = _command()
+    store.put_command(command)
+    probe = _CountingConnection(raw_connection)
+    store._connection = cast(Any, probe)
+
+    assert store.get_command(command.command_ref) == command
+    assert probe.select_count == 3
+
+    raw_connection.close()
+
+
+def test_typed_claim_hydrates_command_with_five_bounded_selects() -> None:
+    raw_connection, store = _store()
+    command = _command()
+    store.put_command(command)
+    probe = _CountingConnection(raw_connection)
+    store._connection = cast(Any, probe)
+
+    claim = store.claim_next_pending(
+        scheduler_ref="scheduler:canonical",
+        claimed_at="2026-07-19T07:00:00Z",
+    )
+
+    assert claim is not None
+    assert claim.command == command
+    assert claim.state.command_ref == command.command_ref
+    assert probe.select_count == 5
+
+    raw_connection.close()
+
+
+def test_command_hydration_fails_closed_when_required_relation_is_missing() -> None:
+    connection, store = _store()
+    command = _command()
+    store.put_command(command)
+    connection.execute(
+        "DELETE FROM scheduler_command_authorizations WHERE command_ref = ?",
+        (command.command_ref,),
+    )
+
+    with pytest.raises(
+        GitHubResearchSchedulerCommandSqlAuthorityError,
+        match="missing authorization",
+    ):
+        store.get_command(command.command_ref)
+
+
 def test_typed_command_codec_revalidates_the_complete_digest() -> None:
     command = _command()
 

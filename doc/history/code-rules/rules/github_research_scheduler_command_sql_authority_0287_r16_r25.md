@@ -26,3 +26,12 @@
     vers une mémoire/cache partagé. Le claim garde son UPDATE conditionnel,
     `FOR UPDATE SKIP LOCKED` PostgreSQL et `RETURNING`.
 
+11. Réhydrater une commande typée en trois lectures SQL bornées : une jointure
+    des relations obligatoires à cardinalité un, puis les références de contexte
+    et les preuves ordonnées. Toute relation obligatoire absente doit faire
+    échouer la reconstruction ; le claim runtime par référence ne doit pas
+    déclencher cette hydratation.
+12. Le claim typé conserve une lecture distincte de l'état durable et la
+    transition atomique de claim. Protéger par comptage les coûts de trois
+    SELECT pour `get_command()` et cinq pour `claim_next_pending()`.
+

@@ -5036,24 +5036,18 @@ les changements significatifs et les décisions qui consomment un budget ou
 réservent une ressource doivent toujours être validés transactionnellement.
 La mémoire est un état opérationnel réhydratable, pas une seconde autorité.
 
-La prochaine tranche doit mesurer et réduire les relectures redondantes du
-chemin actuel, en priorité la relecture complète du snapshot après une
-exécution et les relectures de vérification effectuées pendant une promotion.
-Elle doit également examiner la photographie budget/inventaire utilisée par
-l'admission. Les données relativement stables peuvent être mises en cache
-dans le processus et rafraîchies à une frontière explicite ; les budgets,
-réservations et mutations concurrentes doivent être revalidés dans la
-transaction PostgreSQL qui engage le lancement ou clôture l'exécution.
+Les cinq premières réductions sont livrées. Le chantier se poursuit dans l'ordre
+des points restants : réhydratation de la commande typée, préparation et
+transaction de lancement, clôture/résultats, reprise/réconciliation, puis
+mesure de bout en bout par tick et transition.
 
-Le travail commence par un comptage précis des requêtes SQL par tick et par
-transition, puis par une proposition de cache mémoire borné à la commande
-active, avec invalidation/versionnement après chaque commit et
-réhydratation au démarrage ou après perte de cohérence. Il ne crée ni second
-client SQL, ni worker SQL, ni connexion injectée dans les handlers, ni
-nouvelle table ou migration par défaut. Les sept opérations durables
-existantes restent le périmètre de référence jusqu'à ce qu'un audit démontre
-qu'une opération peut être supprimée ou regroupée sans affaiblir l'atomicité,
-la reprise ou la concurrence.
+Chaque point commence par tracer les appels cellulaires et les SELECT
+effectivement exécutés. Une lecture ne sera regroupée ou supprimée que si son
+besoin de cohérence est couvert par la même photographie ou par une transaction
+existante. Les budgets, réservations, mutations concurrentes et changements
+d'état durables restent revalidés dans PostgreSQL. Aucun second client SQL,
+worker, connexion injectée dans les handlers, cache parallèle, nouvelle table
+ou migration par défaut n'est introduit.
 
 ### Première réduction livrée — lectures groupées du graphe
 
@@ -5164,4 +5158,24 @@ Le CTE conserve le tri par priorité/date/référence, le verrou PostgreSQL
 `RETURNING`. La reprise après perte de réponse ou redémarrage ne consomme
 donc pas une seconde commande. La reconstruction du payload n'est faite que
 lorsqu'un consommateur appelle réellement `get_command()`.
+
+### Sixième réduction livrée — réhydratation bornée de la commande typée
+
+L'audit du chemin runtime confirme que `claim_or_resume_active()` ne
+réhydrate pas la commande après le claim : il ne retourne que sa référence.
+La reconstruction complète demeure disponible uniquement pour les appels
+explicites à `get_command()` et pour le contrat de retour typé de
+`claim_next_pending()`.
+
+Le chargement de la commande passe de huit SELECT successifs à trois lectures
+bornées : une jointure de la racine avec les cinq relations obligatoires à
+cardinalité un, puis les références de contexte et les preuves en deux lectures
+ordonnées. Le coût ne dépend pas du nombre de références. Les jointures
+externes conservent le refus explicite d'une relation obligatoire manquante.
+
+Le claim typé conserve le CTE atomique et la lecture d'état indépendante ; son
+coût total passe de dix à cinq SELECT (un claim, trois lectures de commande,
+une lecture d'état). Les tests protègent les coûts de `get_command()` et
+`claim_next_pending()`, ainsi que le refus d'une relation manquante. Aucun
+payload ni état n'est mis en cache et aucun contrat de reprise n'est modifié.
 

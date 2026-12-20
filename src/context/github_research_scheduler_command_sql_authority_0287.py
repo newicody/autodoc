@@ -336,66 +336,70 @@ class DbApiGitHubResearchSchedulerCommandStore(
         self,
         command_ref: str,
     ) -> GitHubResearchSchedulerCommand | None:
-        """Reconstruct a command without committing a caller-owned transaction."""
+        """Reconstruct one command with three bounded relational reads."""
         p = self._placeholder
-        root = self._fetchone(
-            "SELECT command_schema, command_ref, command_digest, issued_at, "
-            "priority FROM scheduler_commands "
-            f"WHERE command_ref = {p}",
+        row = self._fetchone(
+            "SELECT "
+            "c.command_schema, c.command_ref, c.command_digest, c.issued_at, "
+            "c.priority, "
+            "a.command_ref, a.authorization_schema, a.policy_decision_id, "
+            "a.policy_ref, a.decision_digest, a.decision, a.automatic, "
+            "g.command_ref, g.repository, g.issue_number, g.run_id, "
+            "g.conversation_ref, g.return_route_ref, "
+            "r.command_ref, r.work_package_ref, r.route_candidate_ref, "
+            "r.requested_status, r.request_mode, r.parent_event_ref, "
+            "r.context_generation, r.admissibility_digest, "
+            "b.command_ref, b.max_scheduler_steps, b.max_specialist_visits, "
+            "b.max_wall_time_s, "
+            "q.command_ref, q.route_request_schema, q.request_id, q.route_id, "
+            "q.task_id, q.holder, q.scope, q.authorized, "
+            "q.policy_decision_id, q.ttl_seconds, q.activate, q.requested_at "
+            "FROM scheduler_commands c "
+            "LEFT JOIN scheduler_command_authorizations a "
+            "ON a.command_ref = c.command_ref "
+            "LEFT JOIN scheduler_command_github_correlations g "
+            "ON g.command_ref = c.command_ref "
+            "LEFT JOIN scheduler_command_research_payloads r "
+            "ON r.command_ref = c.command_ref "
+            "LEFT JOIN scheduler_command_execution_budgets b "
+            "ON b.command_ref = c.command_ref "
+            "LEFT JOIN scheduler_command_route_requests q "
+            "ON q.command_ref = c.command_ref "
+            f"WHERE c.command_ref = {p}",
             (command_ref,),
         )
-        if root is None:
+        if row is None:
             return None
 
-        authorization = self._required_row(
-            "SELECT authorization_schema, policy_decision_id, policy_ref, "
-            "decision_digest, decision, automatic "
-            "FROM scheduler_command_authorizations "
-            f"WHERE command_ref = {p}",
-            (command_ref,),
-            "authorization",
-        )
-        correlation = self._required_row(
-            "SELECT repository, issue_number, run_id, conversation_ref, "
-            "return_route_ref FROM scheduler_command_github_correlations "
-            f"WHERE command_ref = {p}",
-            (command_ref,),
-            "GitHub correlation",
-        )
-        research = self._required_row(
-            "SELECT work_package_ref, route_candidate_ref, requested_status, "
-            "request_mode, parent_event_ref, context_generation, "
-            "admissibility_digest FROM scheduler_command_research_payloads "
-            f"WHERE command_ref = {p}",
-            (command_ref,),
-            "research payload",
-        )
-        budget = self._required_row(
-            "SELECT max_scheduler_steps, max_specialist_visits, "
-            "max_wall_time_s FROM scheduler_command_execution_budgets "
-            f"WHERE command_ref = {p}",
-            (command_ref,),
-            "execution budget",
-        )
-        route = self._required_row(
-            "SELECT route_request_schema, request_id, route_id, task_id, "
-            "holder, scope, authorized, policy_decision_id, ttl_seconds, "
-            "activate, requested_at FROM scheduler_command_route_requests "
-            f"WHERE command_ref = {p}",
-            (command_ref,),
-            "route request",
-        )
+        for index, label in (
+            (5, "authorization"),
+            (12, "GitHub correlation"),
+            (18, "research payload"),
+            (26, "execution budget"),
+            (30, "route request"),
+        ):
+            if row[index] is None:
+                raise GitHubResearchSchedulerCommandSqlAuthorityError(
+                    "incomplete Scheduler command authority: missing " + label
+                )
+
+        root = row[0:5]
+        authorization = row[6:12]
+        correlation = row[13:18]
+        research = row[19:26]
+        budget = row[27:30]
+        route = row[31:42]
         context_refs = tuple(
-            str(row[0])
-            for row in self._fetchall(
+            str(item[0])
+            for item in self._fetchall(
                 "SELECT context_ref FROM scheduler_command_context_refs "
                 f"WHERE command_ref = {p} ORDER BY ordinal",
                 (command_ref,),
             )
         )
         evidence_refs = tuple(
-            str(row[0])
-            for row in self._fetchall(
+            str(item[0])
+            for item in self._fetchall(
                 "SELECT evidence_ref FROM scheduler_command_evidence_refs "
                 f"WHERE command_ref = {p} ORDER BY ordinal",
                 (command_ref,),

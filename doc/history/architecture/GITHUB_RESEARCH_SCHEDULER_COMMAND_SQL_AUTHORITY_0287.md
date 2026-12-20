@@ -109,3 +109,24 @@ qui ont réellement besoin de l'objet typé. La reprise reste prioritaire sur
 tout nouveau claim et l'UPDATE conditionnel/RETURNING demeure l'unique
 transition atomique de `pending` vers `claimed`.
 
+## Réhydratation bornée de la commande typée
+
+Le chemin `claim_or_resume_active()` ne demande pas le payload typé : il
+retourne uniquement la référence et n'appelle donc jamais `get_command()`.
+La reconstruction reste réservée aux consommateurs qui demandent réellement
+l'objet `GitHubResearchSchedulerCommand`.
+
+Cette reconstruction effectue trois SELECT bornés, indépendamment du nombre
+de références associées : une lecture de la racine jointe aux cinq relations
+obligatoires à cardinalité un, puis une lecture ordonnée des références de
+contexte et une lecture ordonnée des preuves. Les jointures externes rendent
+détectable toute relation obligatoire manquante ; elles ne transforment pas
+une commande relationnellement incomplète en commande inexistante.
+
+Le claim typé `claim_next_pending()` conserve son CTE atomique et sa lecture
+d'état distincte. Son coût de reconstruction complet est de cinq SELECT :
+un pour le claim, trois pour la commande et un pour l'état. Les tests de
+comptage protègent ces deux coûts et le refus d'une relation obligatoire
+absente. Les contrats de retour, l'ordre des références, la validation des
+valeurs numériques et les transactions restent inchangés.
+
