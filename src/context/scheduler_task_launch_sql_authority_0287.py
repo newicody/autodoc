@@ -1646,6 +1646,27 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             row, expected_length=13, source="reçu de lancement Scheduler"
         )
         source = "reçu de lancement Scheduler"
+        process_boot_id = _sql_text(
+            row, 10, source=source, column="scheduler_process_boot_id"
+        )
+        process_pid = _sql_integer(
+            row, 11, source=source, column="scheduler_process_pid"
+        )
+        process_start_time_ticks = _sql_integer(
+            row, 12, source=source, column="scheduler_process_start_time_ticks"
+        )
+        if process_boot_id:
+            process_identity = LinuxProcessIdentity(
+                boot_id=process_boot_id,
+                pid=process_pid,
+                start_time_ticks=process_start_time_ticks,
+            )
+        elif process_pid == 0 and process_start_time_ticks == 0:
+            process_identity = None
+        else:
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "identité de processus Scheduler partielle dans le reçu de lancement"
+            )
         return SchedulerTaskLaunchCommit.create(
             scheduler_ref=_sql_text(
                 row, 0, source=source, column="scheduler_ref"
@@ -1673,26 +1694,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             committed_at=_sql_text(
                 row, 9, source=source, column="committed_at"
             ),
-            scheduler_process_identity=(
-                LinuxProcessIdentity(
-                    boot_id=_sql_text(
-                        row, 10, source=source, column="scheduler_process_boot_id"
-                    ),
-                    pid=_sql_integer(
-                        row, 11, source=source, column="scheduler_process_pid"
-                    ),
-                    start_time_ticks=_sql_integer(
-                        row,
-                        12,
-                        source=source,
-                        column="scheduler_process_start_time_ticks",
-                    ),
-                )
-                if _sql_text(
-                    row, 10, source=source, column="scheduler_process_boot_id"
-                )
-                else None
-            ),
+            scheduler_process_identity=process_identity,
         )
 
     @property
