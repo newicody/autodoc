@@ -223,3 +223,34 @@ Le dépôt contient trois niveaux qu'il faut garder distincts :
 - `OpenVINOModelProfile` : catalogue déclaratif qui accepte `embedding`, `generation` et `raw`, mais `language_models.ini` ne configure actuellement que `multilingual-e5-small` en tâche `embedding`.
 
 Les tests de `LLMSpecialistAdapter` injectent `FakeLLMExecutor`. Aucune implémentation réelle de `LLMSpecialistExecutor` n'a été identifiée dans les sources parcourues. L'échange Copilot externe reste opérationnel et consultatif, avec ses contrats non fiables/non autoritaires ; il n'est pas assimilé à un exécuteur SDF local ni à une autorisation Scheduler.
+
+## 9. Précisions A1–A2 après suivi du claim et du premier graphe — 20 décembre 2026
+
+### 9.1 Entrée autorisée effectivement consommée
+
+Le chemin confirmé est :
+
+`ready_run` + artefacts request/advisory/manifest → assemblage du work package corrélé → admissibilité de recherche → `GitHubResearchSchedulerCommand` typée → persistance SQL en état `pending` → claim/resume par `PostgreSqlCellClient` dans le tick OpenRC.
+
+La commande porte `work_package_ref`, `route_candidate_ref`, la corrélation Issue/run, les références de contexte et d'évidence ainsi que le digest d'admissibilité. Elle ne porte pas de `source_proposal_ref` SDF ni de référence explicite dédiée à l'avis Copilot. La source SDF exacte doit donc être extraite du work package durable et de sa provenance relue, sans déduire qu'un identifiant de route ou qu'une preuve unique joue ce rôle.
+
+### 9.2 Hook pré-admission à créer
+
+`GitHubResearchLoveExternallyManagedRuntime.run_tick()` revendique/reprend la commande, puis appelle `SchedulerCanonicalBoundedCycle.run()`. Le cycle commence par `load_snapshot()` et suppose donc que le graphe initial existe déjà.
+
+Le point d'insertion SDF est localisé **après le claim et avant l'entrée dans `SchedulerCanonicalBoundedCycle.run()` / le premier snapshot**. Le hook n'existe pas encore. Le choix final de son propriétaire (tick externe ou entrée pré-snapshot du cycle) doit préserver l'autorité du Scheduler B et le chemin cellulaire existant.
+
+### 9.3 Transformer les plans SDF en graphe
+
+`SDFPlanCandidate.plans` contient déjà des `SpecialistTaskPlan`. Le projecteur `project_specialist_plans_to_scheduler_graph()` sait les transformer en DAG, et `register_research_specialist_scheduler_graph()` sait inscrire le graphe via `put_initial_graph()` avec readback exact.
+
+Le raccord nécessite néanmoins, pour chaque plan, un `ResearchSpecialistPlanBinding` portant le `laboratory_ref`, une table explicite des capabilities et versions, et un `SchedulerHandlerCatalog` actif dont les contrats I/O correspondent exactement. Ces liaisons ne sont pas présentes sur le chemin SDF actuel. Le constructeur de 14 étapes `build_github_research_love_task_graph()` est propre au flux Love et ne doit pas servir de raccourci.
+
+Le résultat SDF peut comporter plusieurs candidats de Pareto. Scheduler B doit sélectionner explicitement le candidat/ensemble de plans autorisé à devenir le graphe ; le SDF ne choisit ni n'inscrit le graphe lui-même.
+
+### 9.4 Exposer l'inscription initiale sur le même client cellulaire
+
+La fondation OpenRC construit `DbApiGitHubResearchLovePostgreSqlContinuationStore` par `LovePostgreSqlSharedAdapterPort.build_adapter()` sur la connexion PostgreSQL déjà détenue et l'attache au binding du composant. Cependant, le runtime n'utilise que le `PostgreSqlCellClient` comme interface de continuation ; ce client expose snapshot load et promotion, pas `put_initial_graph()`. Le composant PostgreSQL n'a pas d'opération CELL_MESSAGE correspondante.
+
+Il faut ajouter cette opération au composant et à son client typé, en déléguant au store de continuation déjà attaché au binding et en conservant la même connexion. Aucun nouveau store DB-API, worker ou Scheduler n'est requis. L'inscription doit retourner un readback exact du graphe initial avant de laisser le cycle canonique démarrer.
+
