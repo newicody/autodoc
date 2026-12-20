@@ -5389,3 +5389,12 @@ serveur réelle, les dix handlers et leurs factories/providers, puis établir
 la matrice des ports d'entrée/sortie et preuves. Aucun développement runtime
 ne doit reprendre avant cette revue et la validation des valeurs métier
 manquantes.
+
+
+### Correction de périmètre et échange Copilot — 20 décembre 2026
+
+La lecture du plan 0296 a révélé deux corrections nécessaires. Premièrement, les dix handlers du catalogue décrivent le pipeline cible ; ils ne constituent pas dix composants à créer maintenant. **La réalisation courante porte uniquement sur l'achèvement du spécialiste SDF.** Les autres composants restent hors périmètre et aucune implémentation factice ne doit être ajoutée. Le spécialiste SDF doit être audité et raccordé avec ses seules dépendances réelles, de l'entrée à la sortie durable et à la clôture.
+
+Deuxièmement, le plan 0296 avait omis le circuit Copilot qui transmet à Copilot l'état réel de la plateforme pour préparer une refactorisation. Le cycle attendu est `copilot_initial → server-response.json → copilot-refined.json → plan serveur → Scheduler B`. Il est distinct de l'intake d'une Issue de recherche humaine et reste consultatif jusqu'à décision du Scheduler. Le cycle observé dans `newicody/projects` (Issue #84) a produit `server-context.json` puis `copilot-orientation.json`, mais cela ne prouve ni le raffinement attendu, ni un plan serveur, ni son ingestion par Scheduler. Le workflow de raffinement attend `server-response.json` ; le décalage avec `server-context.json`, l'absence constatée du workflow `autodoc-copilot-server-plan.yml` et le raccordement de `on_server_plan_context` à la composition OpenRC doivent être audités avant toute reprise runtime.
+
+La prochaine tranche est donc un audit ciblé de ce cycle Copilot et du spécialiste SDF, pas la composition des dix handlers. Scheduler B reste l'unique autorité ; aucune publication Git ne déclenche seule une admission ou une exécution.
