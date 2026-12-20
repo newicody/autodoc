@@ -355,3 +355,7 @@ La dernière validation utilisateur de la tranche d'identité Linux Scheduler
 a exécuté 123 tests ciblés avec succès le 20 décembre 2026. Elle ne constitue
 pas une preuve de cycle Love complet ni de validation OpenRC/cgroups en
 exploitation.
+
+### Backend IA du spécialiste SDF — statut vérifié
+
+`LLMSpecialistAdapter` construit un prompt borné, mais délègue à un `LLMSpecialistExecutor` injecté absent des implémentations de production auditées ; les tests utilisent `FakeLLMExecutor`. `RealOpenVINORuntime` est réel pour l'inférence brute, pas un pipeline génératif textuel SDF. Le seul modèle catalogué dans `language_models.ini` est E5/embedding. Aucun évaluateur/générateur SDF n'est donc disponible sur la seule base de ces composants. Voir l'audit 0297 avant de choisir un backend.
