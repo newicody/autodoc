@@ -76,6 +76,7 @@ async def test_service_owns_scheduler_lifecycle_without_a_second_tick_loop() -> 
         ),
         clock=lambda: "2026-07-20T06:00:00Z",
     )
+    assert service.settings.to_mapping()["max_admissions_per_cycle"] == 1
 
     service_task = asyncio.create_task(service.run(stop))
     await _wait_until_running(scheduler)
@@ -94,6 +95,14 @@ async def test_service_owns_scheduler_lifecycle_without_a_second_tick_loop() -> 
     assert receipt.boundaries["new_scheduler_created"] is False
     assert receipt.boundaries["scheduler_clock_drives_love_ticks"] is True
     assert receipt.boundaries["postgresql_remains_durable_authority"] is True
+
+
+def test_service_settings_reject_multiple_cycle_admissions() -> None:
+    with pytest.raises(
+        GitHubResearchLoveOpenRcSchedulerServiceError,
+        match="une seule admission",
+    ):
+        OpenRcSchedulerServiceSettings(max_admissions_per_cycle=2)
 
 
 @pytest.mark.asyncio
