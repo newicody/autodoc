@@ -28,7 +28,7 @@ def test_issue_project_identity_and_snapshot_gap_are_explicit() -> None:
     hierarchy = read(HIERARCHY)
 
     assert "Une Issue racine utilisée" in roadmap
-    assert "objet métier durable ResearchProject" in roadmap
+    assert "objet métier durable `ResearchProject`" in roadmap
     assert "project_ref" in lineage
     assert '"research_project_snapshot"' in snapshot
     assert "class ResearchCampaign" in hierarchy

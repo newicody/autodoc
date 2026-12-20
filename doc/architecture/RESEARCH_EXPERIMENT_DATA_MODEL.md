@@ -15,6 +15,12 @@ déplacer les Issues entre colonnes manuellement ou automatiser ces mouvements
 selon son processus ; aucune colonne, transition de statut ou appartenance au
 board ne déclenche ni ne conditionne l'initialisation d'une recherche.
 
+Le binding ProjectV2 facultatif expose le champ `project_id`, identifiant de
+nœud GitHub du board (préfixe `PVT_`). Il peut également porter `item_ref`,
+`status_field_ref` et `status_option` pour désigner l'élément et le champ
+Status associés. `project_id` identifie uniquement le board ; il est distinct
+de `project_ref` et n'entre pas dans le calcul de l'identité métier du projet.
+
 Les réponses serveur, orientations Copilot, rapports et résultats nécessitant
 un suivi sont des Issues descendantes de cette racine, avec leurs propres
 références de cycle, révision, artefact et provenance. L'Issue source qui
