@@ -126,6 +126,11 @@ Les suffixes de certains noms de ces sources sont conservés comme références 
   `personal`, propriétaire explicite `specialist_ref`, attaché à son ou ses
   profils E5. Le profil reste la capacité d'encodage ; l'espace est la
   frontière logique de propriété et de portée.
+- Persister et relire l'identité de cet espace personnel, son propriétaire,
+  ses références de profils E5, sa portée et sa révision via le composant
+  d'autorité PostgreSQL et le `PostgreSqlCellClient` existants. Qdrant ne
+  conserve que la projection ; aucune seconde connexion SQL ni aucun store
+  parallèle n'est créé.
 - Matérialiser dans le graphe d'exécution les enfants qui portent une vraie
   responsabilité ou frontière cellulaire : accès E5, rappel Qdrant,
   hydratation PostgreSQL et consultation LLM. Réutiliser
@@ -238,13 +243,14 @@ La phase 1 est terminée seulement si une même demande simple traverse réellem
 2. Work package durable, provenance et contexte exact vérifiés.
 3. Cadrage SDF exécuté avec un LLM réel et au moins un profil E5 réellement chargé et utilisé.
 4. Un espace mémoire personnel E5 explicite est utilisé : le vecteur est transmis à Qdrant par DataHandle/memfd, les candidats sont réhydratés et vérifiés depuis PostgreSQL, et les provenances sont démontrées.
-5. Le vérificateur d'accès personnel est actif : un composant enfant ne peut pas lire une autre mémoire personnelle ; les refus, portées projet/commune et références de politique sont testés.
-5. Choix de tâches et admission réalisés uniquement par Scheduler B.
-6. Une tâche exécutée par un provider spécialiste/laboratoire réel, avec reçu de fin et réservation clôturée correctement.
-7. Checkpoint relu et reprise testée sur le périmètre retenu, sans double effet externe.
-8. Résultat et artefact final persistés, relus et liés à leur provenance.
-9. Restitution Git contrôlée par une autorisation explicite et clôture durable vérifiée.
-10. Tests unitaires, contrats, cellules et PostgreSQL réel réussis ; cycle OpenRC installé observé sur `bareaux`.
+5. L'identité de l'espace personnel, son propriétaire et ses profils E5 sont persistés puis relus via l'autorité PostgreSQL, avec leur révision et leurs références de provenance.
+6. Le vérificateur d'accès personnel est actif : un enfant du spécialiste propriétaire peut consulter son espace, un autre spécialiste est refusé, et les refus sont prouvés. Les portées projet/commune restent une extension phase 2.
+7. Choix de tâches et admission réalisés uniquement par Scheduler B.
+8. Une tâche exécutée par un provider spécialiste/laboratoire réel, avec reçu de fin et réservation clôturée correctement.
+9. Checkpoint relu et reprise testée sur le périmètre retenu, sans double effet externe.
+10. Résultat et artefact final persistés, relus et liés à leur provenance.
+11. Restitution Git contrôlée par une autorisation explicite et clôture durable vérifiée.
+12. Tests unitaires, contrats, cellules et PostgreSQL réel réussis ; cycle OpenRC installé observé sur `bareaux`.
 
 Un test de readiness, un faux backend, une classe présente, une configuration déclarative ou un test unitaire isolé ne suffisent pas à franchir cette porte.
 
