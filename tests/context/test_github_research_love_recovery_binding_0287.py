@@ -42,8 +42,12 @@ def _candidate() -> SchedulerHandlerRecoveryCandidate:
     )
 
 
-def _provider(closer: object) -> GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
-    provider = object.__new__(GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider)
+def _provider(
+    closer: object,
+) -> GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
+    provider = object.__new__(
+        GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider
+    )
     object.__setattr__(provider, "closer", closer)
     return provider
 
