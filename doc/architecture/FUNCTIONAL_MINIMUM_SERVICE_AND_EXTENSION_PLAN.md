@@ -122,6 +122,20 @@ Les suffixes de certains noms de ces sources sont conservés comme références 
 - Utiliser le LLM pour analyser, consulter, comparer et proposer des variantes structurées, en conservant modèle, version, protocole, contexte et provenance.
 - Utiliser E5 pour l'encodage et le rappel sémantique, pas comme moteur génératif ni comme autorité de validation.
 - Composer au minimum un profil E5 adapté au spécialiste retenu, avec espace vectoriel versionné, tokenizer, préfixes, pooling, dimension et normalisation cohérents.
+- Créer et utiliser pour ce spécialiste un `SpecialistMemorySpace` de portée
+  `personal`, propriétaire explicite `specialist_ref`, attaché à son ou ses
+  profils E5. Le profil reste la capacité d'encodage ; l'espace est la
+  frontière logique de propriété et de portée.
+- Matérialiser dans le graphe d'exécution les enfants qui portent une vraie
+  responsabilité ou frontière cellulaire : accès E5, rappel Qdrant,
+  hydratation PostgreSQL et consultation LLM. Réutiliser
+  `ComponentHierarchy`, `ComponentProxy` et les accès cellulaires existants ;
+  ne pas dupliquer les composants de service partagés.
+- Pour chaque appel, transporter la commande et la corrélation dans
+  `CELL_MESSAGE`, le corps texte/vecteur/candidats/contexte par
+  `DataHandle`/memfd, et tracer producteur, destinataire, profil, espace
+  mémoire et handle. Qdrant retourne des références candidates ; PostgreSQL
+  réhydrate et vérifie avant la génération LLM.
 - Relier ce profil au pipeline OpenVINO réel, à Qdrant pour le rappel, puis à PostgreSQL pour réhydrater et vérifier les sources. Réutiliser `MultilingualE5SmallPipelineFactory` et son test d'intégration local ; ne pas réutiliser le compositeur tool-bounded qui crée un Scheduler distinct.
 - Terminer les évaluations multidimensionnelles SDF, les critères explicites, les budgets, l'ordre du front, les reçus idempotents, la sélection Pareto et le rapport typé.
 - Faire utiliser au moteur les checkpoints A5/A6, avec readback exact et reprise de son exploration.
@@ -217,7 +231,7 @@ La phase 1 est terminée seulement si une même demande simple traverse réellem
 1. Issue humaine et artefacts d'entrée correctement reliés, validés et relus.
 2. Work package durable, provenance et contexte exact vérifiés.
 3. Cadrage SDF exécuté avec un LLM réel et au moins un profil E5 réellement chargé et utilisé.
-4. Rappel Qdrant, réhydratation PostgreSQL et validation des références démontrés.
+4. Un espace mémoire personnel E5 explicite est utilisé : le vecteur est transmis à Qdrant par DataHandle/memfd, les candidats sont réhydratés et vérifiés depuis PostgreSQL, et les provenances sont démontrées.
 5. Choix de tâches et admission réalisés uniquement par Scheduler B.
 6. Une tâche exécutée par un provider spécialiste/laboratoire réel, avec reçu de fin et réservation clôturée correctement.
 7. Checkpoint relu et reprise testée sur le périmètre retenu, sans double effet externe.
@@ -238,6 +252,13 @@ La phase 2 commence après la porte d'acceptation de la phase 1. Chaque extensio
 - Reconstruire plusieurs instances d'une même identité scientifique dans des visites et laboratoires différents.
 - Sérialiser/réhydrater les composants et spécialistes qui participent réellement à ces graphes.
 - Gérer relations entre objets enfants, partage explicite, ordre, cycles interdits et références durables nécessaires.
+- Définir les arbres de possession spécialiste/enfants avec
+  `ComponentHierarchy`, et les distinguer du graphe des messages cellulaires :
+  un enfant appartient à un parent mais peut adresser tout service autorisé.
+- Rendre observables les flux exacts : données UTF-8 vers E5, vecteurs E5 vers
+  Qdrant, références candidates puis contenus vérifiés depuis PostgreSQL,
+  prompt/contexte vers le LLM et réponse vers le spécialiste. Les corps
+  transitent par memfd ; le contrôle et la corrélation par EventBus.
 - Enrichir codecs/factories sans créer de sérialiseur universel ni persister chaque objet Python.
 - Faire circuler plusieurs contextes projet, de travail, scientifique, communication et exécution sans les fusionner.
 - Raccorder consultations croisées, transferts, changements de contexte, checkpoints et reprises aux frontières sûres.
@@ -278,6 +299,17 @@ Les neuf laboratoires configurés constituent un catalogue de capacités déclar
 ### 2.5 Étendre la mémoire sémantique et l'évolution LLM/E5
 
 - Ajouter les profils E5 nécessaires aux rôles de mémoire concepts, méthodes, preuves, expériences, problèmes et évaluations.
+- Étendre `SpecialistMemorySpace` aux portées `project` et `shared`,
+  avec membres spécialistes et références de politique explicites ; aucun
+  partage de mémoire personnelle n'est implicite.
+- Autoriser un espace mémoire logique à référencer plusieurs profils E5.
+  Chaque profil conserve son propre espace vectoriel complet et projette dans
+  la collection Qdrant compatible correspondante ; ne jamais comparer ni
+  agréger directement les scores de profils incompatibles.
+- Matérialiser les filtres Qdrant à partir de `memory_space_ref`,
+  `profile_ref`, `specialist_ref`, `memory_type`, `embedding_space_ref`
+  et, lorsque pertinent, `project_ref`. Les filtres accélèrent le rappel ;
+  les autorisations sont revérifiées et les contenus relus dans PostgreSQL.
 - Autoriser la recherche fédérée uniquement entre profils explicitement autorisés et vectoriellement compatibles.
 - Reconstruire les projections Qdrant depuis les sources PostgreSQL et traiter les reçus/reprises de projection.
 - Étendre les jeux de validation E5, la comparaison des versions et la détection de dérive.
