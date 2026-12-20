@@ -84,6 +84,20 @@ class DummyResearchHandler(SchedulerHandler[DummyCommand, DummyResult]):
         return DummyResult("result:unused")
 
 
+class DummyRemoteResearchHandler(DummyResearchHandler):
+    ABSTRACT_HANDLER = False
+    HANDLER_REF = "handler:dummy-research-remote"
+    EXECUTION_POLICY = HandlerExecutionPolicy(
+        idempotency=HandlerIdempotencyKind.DEDUPLICATED,
+        timeout_policy_ref="timeout-policy:bounded-600s",
+        retry_policy_ref="retry-policy:bounded-exponential",
+        resource_profile_ref="resource-profile:research-cpu",
+        laboratory_compatibility=("laboratory-kind:love",),
+        provider_ref="provider:dummy-remote",
+        execution_boundary=SchedulerExecutionBoundary.REMOTE_SERVICE,
+    )
+
+
 def _ready_task() -> SchedulerTask:
     planned = SchedulerTask.plan(
         task_ref="scheduler-task:analysis-1",
@@ -235,6 +249,7 @@ def _apply(
     transaction: DbApiSchedulerTaskLaunchTransaction,
     *,
     scheduler_process_identity: LinuxProcessIdentity | None = None,
+    handler_type=DummyResearchHandler,
 ):
     candidate = _candidate()
     return SchedulerTaskLaunchPreparationService().apply(
@@ -242,7 +257,7 @@ def _apply(
         command=DummyCommand(candidate.task.command_ref),
         candidate=candidate,
         plan=_plan(candidate),
-        catalog=SchedulerHandlerCatalog((DummyResearchHandler,)),
+        catalog=SchedulerHandlerCatalog((handler_type,)),
         transaction=transaction,
         applied_at=APPLIED_AT,
         scheduler_process_identity=scheduler_process_identity,
@@ -298,6 +313,28 @@ class _TransactionProbe:
     def rollback(self) -> None:
         self.rollbacks += 1
         self.connection.rollback()
+
+
+def test_launch_receipt_does_not_bind_scheduler_identity_to_remote_provider() -> None:
+    _connection, transaction = _database()
+    scheduler_identity = LinuxProcessIdentity(
+        boot_id="boot-identity-a",
+        pid=1234,
+        start_time_ticks=987654,
+    )
+
+    ticket = _apply(
+        transaction,
+        scheduler_process_identity=scheduler_identity,
+        handler_type=DummyRemoteResearchHandler,
+    )
+
+    assert ticket.attempt.execution_boundary is SchedulerExecutionBoundary.REMOTE_SERVICE
+    assert (
+        ticket.launch_commit.scheduler_process_boot_id,
+        ticket.launch_commit.scheduler_process_pid,
+        ticket.launch_commit.scheduler_process_start_time_ticks,
+    ) == ("", 0, 0)
 
 
 def test_launch_commit_uses_five_selects_for_multiple_resources() -> None:
