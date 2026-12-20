@@ -184,9 +184,22 @@ def test_live_bridge_observes_correlated_request_and_reply_round_trip(tmp_path: 
     assert request_record["event_type"] == "CELL_MESSAGE"
     assert request_record["source"] == "component:probe"
     assert request_record["destination"] == "component:echo"
+    assert request_record["data_handle_count"] == 1
+    assert request_record["data_handle_content_schemas"] == [JSON_MESSAGE_SCHEMA]
+    assert request_record["data_handle_storages"] == ["memfd"]
+    assert request_record["data_handle_zones"] == ["eventbus-request"]
+    assert request_record["data_bytes"] > 0
+    assert "payload" not in request_record
+    assert "probe" not in request_record
     assert reply_record["event_type"] == "CELL_MESSAGE"
     assert reply_record["source"] == "component:echo"
     assert reply_record["destination"] == "component:probe"
+    assert reply_record["data_handle_count"] == 1
+    assert reply_record["data_handle_content_schemas"] == [JSON_MESSAGE_SCHEMA]
+    assert reply_record["data_handle_storages"] == ["memfd"]
+    assert reply_record["data_handle_zones"] == ["component"]
+    assert reply_record["data_bytes"] > 0
+    assert "payload" not in reply_record
     assert request_record["correlation_id"]
     assert reply_record["correlation_id"] == request_record["correlation_id"]
     assert bridge.stats.observed_count == 2
