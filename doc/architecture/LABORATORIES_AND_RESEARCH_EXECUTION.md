@@ -852,3 +852,38 @@ La lecture REST passive du titre d'Issue et la mise à jour du corps d'Issue du 
 Dans la composition canonique Scheduler B, PostgreSQL, Qdrant et OpenVINO/E5 sont raccordés par les interfaces cellulaires existantes. Scheduler orchestre l'adressage, l'admission et le cycle de vie ; EventBus/CELL_MESSAGE porte les commandes, références, corrélations et accusés de réception ; DataHandle/memfd transporte les données nécessaires (contenus et artefacts SQL, vecteurs/payloads Qdrant, entrées et sorties d'inférence). Le fait qu'un service ou runtime fonctionne dans un processus externe ne le sort pas de ce chemin d'intégration. Les composants consommateurs ne contournent pas ce raccord par des connexions directes ou des dépendances injectées. La composition effective, la propriété et la libération des handles, ainsi que les chemins d'erreur et d'annulation doivent être testés ; la seule présence d'un adapter ne constitue pas une preuve de raccordement.
 
 La factorisation des composants est menée par familles de comportements réellement communes. Elle vise un nombre minimal d'objets et de sérialisations, sans imposer un contrat universel : les composants partagent un noyau lorsqu'il est utile et conservent leurs contrats spécialisés lorsque leurs sémantiques diffèrent. Les contrats canoniques typés/versionnés sont sérialisés aux frontières cellulaires ; les contenus volumineux sont référencés par DataHandle/memfd plutôt que recopiés dans des enveloppes intermédiaires.
+
+
+## État actuel du raccordement des laboratoires — référence 0296
+
+Le plan de câblage
+[entrée/sortie de bout en bout](AUTODOC_END_TO_END_RUNTIME_WIRING_PLAN_0296.md)
+fait foi pour l'ordre des prochaines tranches. Les règles 0294 et 0295
+ajoutent une entrée humaine autoritative : Git Exchange relit l'Issue source,
+vérifie son identité et son digest, extrait les champs obligatoires du
+template, puis persiste le paquet Love et le corps CAS via le composant
+PostgreSQL cellulaire. La notification au Scheduler est une proposition
+référencée, non exécutable. Ni Copilot ni un laboratoire ne peuvent créer ou
+admettre eux-mêmes une tâche.
+
+Les dix handlers Love et leur runner transactionnel existent, mais le
+raccordement de production n'est pas complet. Le lecteur READY et la sélection
+fairness sont présents ; les dix timeouts, dix retry policies, neuf profils
+de ressources avec exigences concrètes, charges de budget et providers réels
+restent à résoudre. En conséquence, `handler_admission.enabled=false` et
+`execution_components` reste vide. Les neuf laboratoires déclarés dans
+`components.ini` ne sont pas des profils de ressources Scheduler et ne
+fournissent pas par eux-mêmes les providers d'exécution.
+
+Pour chaque capacité de laboratoire, la suite devra identifier un provider
+concret, les entrées/sorties typées, les effets durables, l'idempotence, le
+closer et la preuve de fin correspondant à sa frontière. Les proxies Python
+co-localisés ne deviennent pas des processus isolés par simple déclaration.
+L'identité Linux du Scheduler couvre les tentatives `in_process` seulement ;
+les éventuelles frontières `local_process` et `remote_service` doivent
+apporter leurs propres preuves. La disponibilité d'un logiciel dans un probe
+de `components.ini` ne prouve ni son installation ni son intégration.
+
+Aucune nouvelle couche de gestion de laboratoire n'est prévue : le Scheduler
+B reste l'unique autorité et les laboratoires restent des capacités invoquées
+par ses handlers.
