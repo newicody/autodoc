@@ -520,6 +520,8 @@ def test_sdf_checkpoint_round_trip_preserves_frontier_order_and_usage() -> None:
     assert sdf_canonical_mapping_digest(mapping) == sdf_canonical_mapping_digest(
         sdf_search_checkpoint_to_mapping(restored)
     )
+    with pytest.raises(SDFRecoveryContractError, match="cannot claim"):
+        replace(checkpoint, stop_reason="model_budget")
     budget_stopped = build_sdf_search_checkpoint(
         run_identity=identity,
         sequence=1,
@@ -609,6 +611,10 @@ def test_sdf_ambiguous_gateway_operation_blocks_automatic_resume() -> None:
         replace(checkpoint, model_calls_used=1)
     with pytest.raises(SDFRecoveryContractError, match="unacknowledged"):
         replace(ambiguous, consultations_used=1)
+    with pytest.raises(
+        SDFRecoveryContractError, match="match the checkpoint stage"
+    ):
+        replace(checkpoint, stage="assess")
 
 
 def test_sdf_checkpoint_rejects_mismatched_budget_and_noncanonical_fields() -> None:
