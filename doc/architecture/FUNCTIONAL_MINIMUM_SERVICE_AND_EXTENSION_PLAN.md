@@ -30,7 +30,7 @@ demande humaine GitHub
 
 Le parcours minimal utilise une requête, un work package, un chemin SDF, un backend génératif LLM réel, le pipeline OpenVINO/multilingual-e5-small et au moins un profil E5 utile, un spécialiste métier, un laboratoire et une capacité d'exécution concrets, un graphe Scheduler B minimal, PostgreSQL comme autorité durable et Qdrant comme projection/rappel reconstructible.
 
-Le choix du spécialiste, du laboratoire et du provider de la première tranche intervient après l'audit des composants et de l'installation. Les neuf laboratoires déclarés ne sont pas activés en bloc : une déclaration ou une sonde ne constitue pas un provider d'exécution.
+Le choix du spécialiste, du laboratoire et du provider de la première tranche intervient après l'audit des composants et de l'installation. Les neuf laboratoires déclarés ne sont pas activés en bloc : une déclaration ou une sonde ne constitue pas un provider d'exécution. Le SDF reste le spécialiste de cadrage pré-admission ; le spécialiste métier de la visite en laboratoire est l'unique intervenant métier supplémentaire de cette première tranche.
 
 ## État de départ à respecter
 
