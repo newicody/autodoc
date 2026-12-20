@@ -466,11 +466,17 @@ class PostgreSqlCellClient:
         limit: int = 100,
     ) -> tuple[SchedulerHandlerRecoveryCandidate, ...]:
         """Read a bounded inventory without authorizing recovery or release."""
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 256:
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 256
+        ):
             raise PostgreSqlCellClientError("limit doit être compris entre 1 et 256")
         if command_ref is not None and (
             not isinstance(command_ref, str)
             or not command_ref.startswith("scheduler-command:")
+            or command_ref == "scheduler-command:"
+            or any(character.isspace() for character in command_ref)
         ):
             raise PostgreSqlCellClientError("command_ref Scheduler mal formé")
         arguments: dict[str, object] = {
@@ -484,8 +490,13 @@ class PostgreSqlCellClient:
             "scheduler.handler_execution.recovery.scan",
             arguments,
         )
-        if result.get("schema") != "missipy.scheduler.handler_execution_recovery_scan.v1":
-            raise PostgreSqlCellClientError("schéma d'inventaire de récupération invalide")
+        if (
+            result.get("schema")
+            != "missipy.scheduler.handler_execution_recovery_scan.v1"
+        ):
+            raise PostgreSqlCellClientError(
+                "schéma d'inventaire de récupération invalide"
+            )
         raw_candidates = result.get("candidates")
         if not isinstance(raw_candidates, (list, tuple)) or len(raw_candidates) > limit:
             raise PostgreSqlCellClientError("candidates d'inventaire mal formés")
