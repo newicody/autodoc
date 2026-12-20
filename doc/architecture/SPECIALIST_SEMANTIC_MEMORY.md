@@ -223,7 +223,40 @@ Le chemin intra-composant peut appeler ses propres fonctions et adapters. En rev
 
 Le Scheduler B demeure l'autorité d'admission et d'exécution ; il n'est ni un bus de données alternatif ni un moyen de contourner le transport cellulaire.
 
-**État de l'existant à ne pas confondre avec le runtime cellulaire :** les bindings contrôlés Qdrant 0283 injectent actuellement un exécuteur dans les cas d'usage 0262/0263. Cette injection est une frontière locale de test/usage contrôlé, pas une preuve de raccord inter-composants par EventBus/memfd. Elle ne doit pas être réutilisée telle quelle comme chemin de communication du runtime spécialisé. La tranche runtime devra adapter ces opérations derrière les contrats cellulaires existants, en réutilisant ComponentCellAccess, ComponentProxyBase, DataHandle et les blocs memfd, sans créer un bus, un proxy ou un Scheduler supplémentaire.
+**État actualisé du raccord Qdrant cellulaire :** `SpecialistMemoryQdrantComponent`
+est maintenant un composant de service partagé qui encapsule un binding Qdrant
+scopé existant pendant son cycle de vie. Il reçoit `recall` et `project`
+par `CELL_MESSAGE`, lit le vecteur float32 depuis un `DataHandle`/memfd,
+applique les filtres exacts de portée via l'exécuteur Qdrant, puis retourne
+les références candidates ou le reçu de projection dans un nouveau bloc
+memfd. `SpecialistMemoryQdrantCellClient` est l'adaptateur côté enfant :
+il utilise le `ComponentCellAccess` injecté par le proxy, vérifie le digest
+et le schéma du résultat, puis libère ses blocs d'entrée et de sortie.
+
+Le composant exige un `SpecialistMemoryScopeAuthorizer` injecté. Le
+`PolicyEngine` générique du kernel vérifie la destination cellulaire
+enregistrée, mais ne décide pas à lui seul des droits personnels/projet.
+Les filtres Qdrant ne sont pas une autorisation ; le vérificateur doit relier
+le composant appelant, l'opération, l'identité spécialiste et la politique
+de l'espace mémoire, et refuser par défaut. Les contenus restent ensuite à
+réhydrater et vérifier sous autorité PostgreSQL. L'exécuteur ajoute également
+le filtre `sql_authority_ref` imposé par son wrapper d'autorité SQL.
+
+La composition canonique `build_autonomous_scheduler()` accepte désormais
+ce composant comme paramètre optionnel et l'enregistre dans la Registry
+existante. Il n'est ni créé ni activé automatiquement : aucun changement
+de configuration ni démarrage de service Qdrant n'est effectué par cette
+tranche. Le binding actuel cible un `embedding_space_ref` et une collection
+compatibles par instance de service ; l'aiguillage de plusieurs espaces
+vectoriels incompatibles dans un même service reste à étendre sans créer un
+composant par profil.
+
+**Ce que cette tranche ne prétend pas encore démontrer :** l'InferenceCell
+E5/LLM, l'appel E5 réel depuis l'enfant spécialiste, l'hydratation SQL
+cellulaire de ce parcours et la composition runtime du SDF ne sont pas
+encore raccordés ensemble. Les bindings 0283 seuls restent des usages
+contrôlés locaux ; c'est le nouveau composant, son client et le test
+ComponentProxy/memfd qui établissent maintenant la frontière Qdrant cellulaire.
 
 
 ### Séparation des couches d'inférence
