@@ -384,6 +384,9 @@ class SDFSearchCheckpoint:
         candidate_by_ref = {item.candidate_ref: item for item in candidates}
         if len(candidate_by_ref) != len(candidates):
             raise SDFRecoveryContractError("checkpoint candidate references must be unique")
+        root_candidates = tuple(item for item in candidates if item.depth == 0)
+        if len(root_candidates) != 1:
+            raise SDFRecoveryContractError("checkpoint must retain exactly one root candidate")
         for candidate in candidates:
             if (
                 candidate.work_package_ref != self.run_identity.work_package_ref
@@ -391,6 +394,13 @@ class SDFSearchCheckpoint:
             ):
                 raise SDFRecoveryContractError(
                     "checkpoint candidate changed the run's source or work package"
+                )
+            if (
+                candidate.parent_candidate_ref is not None
+                and candidate.parent_candidate_ref not in candidate_by_ref
+            ):
+                raise SDFRecoveryContractError(
+                    "checkpoint candidate parent is absent from the retained lineage"
                 )
         object.__setattr__(self, "candidates", candidates)
 
@@ -501,6 +511,9 @@ class SDFSearchCheckpoint:
         receipt_keys = tuple(item.idempotency_key for item in receipts)
         if len(receipt_keys) != len(set(receipt_keys)):
             raise SDFRecoveryContractError("gateway idempotency keys must be unique")
+        acknowledged_consultations: list[str] = []
+        acknowledged_assessments: list[str] = []
+        acknowledged_variants: list[str] = []
         for receipt in receipts:
             if receipt.run_ref != self.run_identity.run_ref:
                 raise SDFRecoveryContractError("gateway receipt belongs to another run")
@@ -508,45 +521,74 @@ class SDFSearchCheckpoint:
                 raise SDFRecoveryContractError(
                     "gateway receipt references an unknown candidate"
                 )
-            if receipt.state != "acknowledged" and receipt.candidate_ref != self.active_candidate_ref:
+            if (
+                receipt.state != "acknowledged"
+                and receipt.candidate_ref != self.active_candidate_ref
+            ):
                 raise SDFRecoveryContractError(
                     "unresolved gateway operations must belong to the active candidate"
                 )
-            if receipt.state == "acknowledged":
-                if receipt.operation == "consult":
-                    for result_ref in receipt.result_refs:
-                        consultation = consultation_by_ref.get(result_ref)
-                        if (
-                            consultation is None
-                            or consultation.candidate_ref != receipt.candidate_ref
-                        ):
-                            raise SDFRecoveryContractError(
-                                "consultation receipt result is absent from checkpoint state"
-                            )
-                elif receipt.operation == "assess":
-                    assessment = assessment_by_ref.get(receipt.result_refs[0])
+            if receipt.state != "acknowledged":
+                continue
+            if receipt.operation == "consult":
+                for result_ref in receipt.result_refs:
+                    consultation = consultation_by_ref.get(result_ref)
                     if (
-                        assessment is None
-                        or assessment.candidate_ref != receipt.candidate_ref
-                        or assessment.model_call_count != receipt.model_calls_used
-                        or assessment.tool_call_count != receipt.tool_calls_used
+                        consultation is None
+                        or consultation.candidate_ref != receipt.candidate_ref
                     ):
                         raise SDFRecoveryContractError(
-                            "assessment receipt does not match checkpoint assessment"
+                            "consultation receipt result is absent from checkpoint state"
                         )
-                else:
-                    parent_ref = receipt.candidate_ref
-                    for result_ref in receipt.result_refs:
-                        variant = candidate_by_ref.get(result_ref)
-                        parent = candidate_by_ref[parent_ref]
-                        if (
-                            variant is None
-                            or variant.parent_candidate_ref != parent_ref
-                            or variant.depth != parent.depth + 1
-                        ):
-                            raise SDFRecoveryContractError(
-                                "variant receipt result is absent or has invalid lineage"
-                            )
+                    acknowledged_consultations.append(result_ref)
+            elif receipt.operation == "assess":
+                assessment = assessment_by_ref.get(receipt.result_refs[0])
+                if (
+                    assessment is None
+                    or assessment.candidate_ref != receipt.candidate_ref
+                    or assessment.model_call_count != receipt.model_calls_used
+                    or assessment.tool_call_count != receipt.tool_calls_used
+                ):
+                    raise SDFRecoveryContractError(
+                        "assessment receipt does not match checkpoint assessment"
+                    )
+                acknowledged_assessments.extend(receipt.result_refs)
+            else:
+                parent_ref = receipt.candidate_ref
+                parent = candidate_by_ref[parent_ref]
+                for result_ref in receipt.result_refs:
+                    variant = candidate_by_ref.get(result_ref)
+                    if (
+                        variant is None
+                        or variant.parent_candidate_ref != parent_ref
+                        or variant.depth != parent.depth + 1
+                    ):
+                        raise SDFRecoveryContractError(
+                            "variant receipt result is absent or has invalid lineage"
+                        )
+                    acknowledged_variants.append(result_ref)
+        if (
+            len(acknowledged_consultations) != len(set(acknowledged_consultations))
+            or set(acknowledged_consultations) != set(consultation_by_ref)
+        ):
+            raise SDFRecoveryContractError(
+                "every retained consultation must have one acknowledged gateway receipt"
+            )
+        if (
+            len(acknowledged_assessments) != len(set(acknowledged_assessments))
+            or set(acknowledged_assessments) != set(assessment_by_ref)
+        ):
+            raise SDFRecoveryContractError(
+                "every retained assessment must have one acknowledged gateway receipt"
+            )
+        non_root_refs = candidate_refs - {root_candidates[0].candidate_ref}
+        if (
+            len(acknowledged_variants) != len(set(acknowledged_variants))
+            or set(acknowledged_variants) != non_root_refs
+        ):
+            raise SDFRecoveryContractError(
+                "every non-root candidate must have one acknowledged variant receipt"
+            )
         object.__setattr__(self, "operation_receipts", receipts)
 
         expected_model_calls = sum(
