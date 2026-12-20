@@ -214,6 +214,15 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
             raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
                 "les références READY doivent être non vides et uniques"
             )
+        snapshot_ready_refs = {
+            task.task_ref
+            for task in snapshot.graph.tasks
+            if task.state is SchedulerTaskState.READY
+        }
+        if set(task_refs) != snapshot_ready_refs:
+            raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
+                "le sélecteur doit recevoir toutes les tâches READY du snapshot"
+            )
 
         candidate_inputs: list[
             tuple[SchedulerTask, SchedulerResolvedHandlerAdmissionPolicy]
