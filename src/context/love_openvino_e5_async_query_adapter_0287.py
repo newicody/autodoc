@@ -13,6 +13,7 @@ Scheduler-owned execution path.
 from __future__ import annotations
 
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol, runtime_checkable
@@ -29,6 +30,15 @@ from kernel.event_bus import EventBus
 LOVE_OPENVINO_E5_ASYNC_QUERY_ADAPTER_SCHEMA = (
     "missipy.love.openvino_e5_async_query_adapter.v1"
 )
+_MEMORY_OBSERVATION_REQUIRED_KEYS = frozenset({
+    "memory_space_ref",
+    "memory_scope",
+    "profile_ref",
+    "specialist_ref",
+    "memory_type",
+    "embedding_space_ref",
+})
+_MEMORY_OBSERVATION_OPTIONAL_KEYS = frozenset({"project_ref", "scientist_ref"})
 
 
 class LoveOpenVinoE5AsyncQueryAdapterError(RuntimeError):
@@ -152,20 +162,31 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
         *,
         query_ref: str,
         vector_name: str,
+        memory_metadata: Mapping[str, str] | None = None,
     ) -> DenseQueryEmbedding:
-        """Embed a query without creating or nesting an event loop."""
+        """Embed a query and pass only its safe memory identity to Cell Lens."""
 
         text = _prefixed_query(query_text, self._settings.query_prefix)
+        observed_memory = _validated_memory_observation_metadata(memory_metadata)
         started_ns = time.monotonic_ns()
         self._in_flight += 1
-        await self._publish_state("running", query_ref=query_ref)
+        await self._publish_state(
+            "running",
+            query_ref=query_ref,
+            memory_metadata=observed_memory,
+        )
         try:
             result = await self._pipeline.embed_text(text)
         except Exception as exc:
             self._failed_count += 1
             self._last_duration_ns = max(0, time.monotonic_ns() - started_ns)
             self._in_flight = max(0, self._in_flight - 1)
-            await self._publish_state("failed", query_ref=query_ref, error_type=type(exc).__name__)
+            await self._publish_state(
+                "failed",
+                query_ref=query_ref,
+                error_type=type(exc).__name__,
+                memory_metadata=observed_memory,
+            )
             raise
         self._completed_count += 1
         self._last_duration_ns = max(0, time.monotonic_ns() - started_ns)
@@ -182,7 +203,12 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
             raise LoveOpenVinoE5AsyncQueryAdapterError(
                 "E5 query vector must be normalized"
             )
-        await self._publish_state("completed", query_ref=query_ref, vector_dimension=dimension)
+        await self._publish_state(
+            "completed",
+            query_ref=query_ref,
+            vector_dimension=dimension,
+            memory_metadata=observed_memory,
+        )
         return DenseQueryEmbedding(
             schema=DENSE_QUERY_EMBEDDING_SCHEMA,
             query_ref=query_ref,
@@ -202,6 +228,7 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
         query_ref: str,
         error_type: str = "",
         vector_dimension: int | None = None,
+        memory_metadata: Mapping[str, str] | None = None,
     ) -> None:
         """Publish E5 activity on the injected canonical EventBus, observation-only."""
         if self._event_bus is None:
@@ -222,6 +249,7 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
                 "backend_ref": self._settings.backend_ref,
                 "vector_dimension": vector_dimension or self._settings.dimension,
                 "error_type": error_type,
+                **dict(memory_metadata or {}),
                 "cell_lens": {
                     "component_name": "OpenVINO E5 — requêtes",
                 },
@@ -240,6 +268,7 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
                 "model_ref": self._settings.model_ref,
                 "backend_ref": self._settings.backend_ref,
                 "dimension": self._settings.dimension,
+                **dict(memory_metadata or {}),
                 "observation_only": True,
             },
             task_id=query_ref,
@@ -262,6 +291,42 @@ def build_love_openvino_e5_async_query_embedder(
         settings=settings,
         event_bus=event_bus,
     )
+
+
+def _validated_memory_observation_metadata(
+    value: Mapping[str, str] | None,
+) -> Mapping[str, str]:
+    """Accept only the public memory-space/profile projection metadata."""
+    if value is None:
+        return {}
+    if not isinstance(value, Mapping):
+        raise TypeError("memory_metadata must be a mapping")
+    keys = set(value)
+    required = _MEMORY_OBSERVATION_REQUIRED_KEYS
+    allowed = required | _MEMORY_OBSERVATION_OPTIONAL_KEYS
+    if not required.issubset(keys) or not keys.issubset(allowed):
+        raise LoveOpenVinoE5AsyncQueryAdapterError(
+            "memory_metadata must contain the complete public memory identity"
+        )
+    normalized: dict[str, str] = {}
+    for key in allowed.intersection(keys):
+        item = value[key]
+        if not isinstance(item, str) or not item.strip():
+            raise LoveOpenVinoE5AsyncQueryAdapterError(
+                f"memory_metadata[{key!r}] must be non-empty text"
+            )
+        normalized[key] = item
+    if normalized["memory_scope"] not in {"personal", "project", "shared"}:
+        raise LoveOpenVinoE5AsyncQueryAdapterError(
+            "memory_metadata memory_scope is unsupported"
+        )
+    if normalized["memory_type"] not in {
+        "concepts", "methods", "evidence", "experiences", "problems", "evaluation"
+    }:
+        raise LoveOpenVinoE5AsyncQueryAdapterError(
+            "memory_metadata memory_type is unsupported"
+        )
+    return normalized
 
 
 def _prefixed_query(query_text: str, query_prefix: str) -> str:
