@@ -1,0 +1,447 @@
+"""Shared Qdrant component for specialist semantic-memory projections.
+
+The component owns one injected scoped Qdrant binding. Specialist memory spaces
+remain logical ownership/scope contracts; they are not Qdrant collections or
+runtime components. Query vectors and result batches use the existing
+ComponentDataBlockAccess/DataHandle/memfd path.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import math
+import struct
+from collections.abc import AsyncGenerator, Callable, Mapping
+from typing import Any, Protocol
+
+from contracts.component import Component
+from contracts.data_handle import DataHandle
+from contracts.event import CellMessageResponse, Event, EventType
+from inference.qdrant_projection_adapter import (
+    QdrantProjectionPoint,
+    QdrantProjectionPolicy,
+    QdrantProjectionTarget,
+    QdrantRecallQuery,
+    QdrantRecallResult,
+    QdrantProjectionWriteResult,
+)
+
+SPECIALIST_MEMORY_QDRANT_COMPONENT_REF = "component:qdrant-specialist-memory"
+SPECIALIST_MEMORY_QDRANT_COMMAND_SCHEMA = "missipy.qdrant.specialist_memory_command.v1"
+SPECIALIST_MEMORY_QDRANT_RESULT_SCHEMA = "missipy.qdrant.specialist_memory_result.v1"
+SPECIALIST_MEMORY_VECTOR_F32_SCHEMA = "missipy.qdrant.specialist_memory_vector.float32le.v1"
+SPECIALIST_MEMORY_RECALL_RESULT_SCHEMA = "missipy.qdrant.specialist_memory_recall.v1"
+SPECIALIST_MEMORY_PROJECTION_RESULT_SCHEMA = "missipy.qdrant.specialist_memory_projection.v1"
+
+_ALLOWED_MEMORY_TYPES = frozenset(
+    {"concepts", "methods", "evidence", "experiences", "problems", "evaluation"}
+)
+_REQUIRED_MEMORY_METADATA = frozenset(
+    {
+        "memory_space_ref",
+        "memory_scope",
+        "profile_ref",
+        "specialist_ref",
+        "memory_type",
+        "embedding_space_ref",
+    }
+)
+_ALLOWED_MEMORY_METADATA = _REQUIRED_MEMORY_METADATA | frozenset(
+    {"project_ref", "scientist_ref"}
+)
+
+
+class SpecialistMemoryQdrantBinding(Protocol):
+    """Narrow view of the existing scoped Qdrant binding."""
+
+    configuration: Any
+    executor: Any
+
+    def close(self) -> None: ...
+
+
+class SpecialistMemoryQdrantComponentError(RuntimeError):
+    """Raised when a cellular specialist-memory Qdrant request is invalid."""
+
+
+class SpecialistMemoryQdrantComponent(Component):
+    """One shared Qdrant service reached through CELL_MESSAGE and memfd."""
+
+    name = SPECIALIST_MEMORY_QDRANT_COMPONENT_REF
+
+    def __init__(
+        self,
+        binding_factory: Callable[[], SpecialistMemoryQdrantBinding],
+        *,
+        embedding_space_ref: str,
+        idle_interval_seconds: float = 30.0,
+    ) -> None:
+        if not callable(binding_factory):
+            raise TypeError("binding_factory must be callable")
+        if not _typed_ref(embedding_space_ref, "embedding-space:"):
+            raise ValueError("embedding_space_ref must be a typed embedding-space reference")
+        if idle_interval_seconds <= 0:
+            raise ValueError("idle_interval_seconds must be positive")
+        self._binding_factory = binding_factory
+        self._embedding_space_ref = embedding_space_ref
+        self._idle_interval_seconds = idle_interval_seconds
+        self._binding: SpecialistMemoryQdrantBinding | None = None
+        self._data_blocks: Any | None = None
+
+    @property
+    def binding(self) -> SpecialistMemoryQdrantBinding:
+        binding = self._binding
+        if binding is None:
+            raise SpecialistMemoryQdrantComponentError(
+                "Qdrant specialist-memory binding is not initialized"
+            )
+        return binding
+
+    def bind_data_blocks_access(self, access: Any) -> None:
+        if self._data_blocks is not None:
+            raise RuntimeError("Qdrant memfd access is already bound")
+        self._data_blocks = access
+
+    async def initialize(self) -> None:
+        if self._binding is not None:
+            raise RuntimeError("Qdrant specialist-memory component is already initialized")
+        binding = self._binding_factory()
+        configuration = getattr(binding, "configuration", None)
+        executor = getattr(binding, "executor", None)
+        close = getattr(binding, "close", None)
+        if not callable(close):
+            raise TypeError("Qdrant binding must expose close()")
+        if configuration is None or executor is None:
+            raise TypeError("Qdrant binding must expose configuration and executor")
+        if getattr(configuration, "valid", False) is not True:
+            raise SpecialistMemoryQdrantComponentError(
+                "Qdrant binding configuration is not valid"
+            )
+        target = getattr(configuration, "target", None)
+        policy = getattr(configuration, "projection_policy", None)
+        operations = set(getattr(configuration, "requested_operations", ()))
+        if not isinstance(target, QdrantProjectionTarget):
+            raise TypeError("Qdrant binding target is invalid")
+        if not isinstance(policy, QdrantProjectionPolicy):
+            raise TypeError("Qdrant binding projection policy is invalid")
+        if target.vector_dimension <= 0:
+            raise SpecialistMemoryQdrantComponentError(
+                "Qdrant target dimension must be positive"
+            )
+        if "recall" not in operations or not callable(
+            getattr(executor, "search_vector", None)
+        ):
+            raise SpecialistMemoryQdrantComponentError(
+                "Qdrant binding must authorize the recall operation"
+            )
+        if "projection" in operations and not callable(
+            getattr(executor, "upsert_points", None)
+        ):
+            raise SpecialistMemoryQdrantComponentError(
+                "Qdrant binding projection operation is unavailable"
+            )
+        self._binding = binding
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        if False:
+            yield Event(EventType.TICK, source=self.name)
+        while True:
+            await asyncio.sleep(self._idle_interval_seconds)
+
+    async def on_cell_message(self, event: Event) -> CellMessageResponse:
+        if self._data_blocks is None:
+            raise SpecialistMemoryQdrantComponentError(
+                "Qdrant memfd transport is not bound"
+            )
+        if event.type is not EventType.CELL_MESSAGE:
+            raise ValueError("Qdrant accepts CELL_MESSAGE requests only")
+        if event.dest != self.name:
+            raise ValueError("Qdrant request must target the shared memory component")
+        if not isinstance(event.payload, Mapping):
+            raise TypeError("Qdrant command must be a mapping")
+        payload = event.payload
+        if payload.get("kind") != "qdrant.specialist_memory.command":
+            raise ValueError("unsupported Qdrant command kind")
+        if payload.get("schema") != SPECIALIST_MEMORY_QDRANT_COMMAND_SCHEMA:
+            raise ValueError("unsupported Qdrant command schema")
+        operation = payload.get("operation")
+        if operation not in {"recall", "project"}:
+            raise ValueError("unsupported specialist-memory Qdrant operation")
+        arguments = payload.get("arguments", {})
+        if not isinstance(arguments, Mapping):
+            raise TypeError("Qdrant arguments must be a mapping")
+        handle = self._single_input_handle(event, payload)
+        try:
+            vector = self._read_vector(handle)
+        finally:
+            self._data_blocks.release(handle.handle_id)
+
+        metadata = self._memory_metadata(arguments.get("memory_metadata"))
+        result = await self._execute_without_abandoning_worker(
+            str(operation), arguments, metadata, vector
+        )
+        result_schema = (
+            SPECIALIST_MEMORY_RECALL_RESULT_SCHEMA
+            if operation == "recall"
+            else SPECIALIST_MEMORY_PROJECTION_RESULT_SCHEMA
+        )
+        encoded = json.dumps(
+            result,
+            ensure_ascii=False,
+            allow_nan=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        output_handle = self._data_blocks.create(
+            encoded,
+            content_schema=result_schema,
+            zone="qdrant-memory-result",
+        )
+        return CellMessageResponse(
+            payload={
+                "kind": "qdrant.specialist_memory.result",
+                "schema": SPECIALIST_MEMORY_QDRANT_RESULT_SCHEMA,
+                "ok": True,
+                "operation": operation,
+                "result_handle_id": output_handle.handle_id,
+                "result_content_schema": output_handle.content_schema,
+                "result_size_bytes": output_handle.size_bytes,
+                "result_hash": output_handle.hash,
+            },
+            data_handles=(output_handle,),
+        )
+
+    async def _execute_without_abandoning_worker(
+        self,
+        operation: str,
+        arguments: Mapping[str, Any],
+        memory_metadata: Mapping[str, str],
+        vector: tuple[float, ...],
+    ) -> dict[str, object]:
+        worker = asyncio.create_task(
+            asyncio.to_thread(
+                self._execute_operation,
+                operation,
+                arguments,
+                memory_metadata,
+                vector,
+            )
+        )
+        try:
+            return await asyncio.shield(worker)
+        except asyncio.CancelledError:
+            drained_worker = asyncio.gather(worker, return_exceptions=True)
+            while not drained_worker.done():
+                try:
+                    await asyncio.shield(drained_worker)
+                except asyncio.CancelledError:
+                    continue
+            raise
+
+    def _execute_operation(
+        self,
+        operation: str,
+        arguments: Mapping[str, Any],
+        memory_metadata: Mapping[str, str],
+        vector: tuple[float, ...],
+    ) -> dict[str, object]:
+        binding = self.binding
+        configuration = binding.configuration
+        target = configuration.target
+        policy = configuration.projection_policy
+        if operation == "recall":
+            if "recall" not in configuration.requested_operations:
+                raise SpecialistMemoryQdrantComponentError(
+                    "Qdrant recall is not enabled by the binding"
+                )
+            query_ref = _required_ref(arguments, "query_ref", "qdrant-query:")
+            limit = arguments.get("limit", 8)
+            if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
+                raise ValueError("limit must be a positive integer")
+            if limit > policy.max_recall_hits:
+                raise ValueError("limit exceeds the configured Qdrant recall policy")
+            query = QdrantRecallQuery(
+                query_ref=query_ref,
+                limit=limit,
+                role="query",
+                payload_filters=tuple(sorted(memory_metadata.items())),
+            )
+            recalled = binding.executor.search_vector(
+                vector,
+                target=target,
+                policy=policy,
+                query=query,
+            )
+            if not isinstance(recalled, QdrantRecallResult):
+                raise TypeError("Qdrant executor returned an invalid recall result")
+            return {
+                "schema": SPECIALIST_MEMORY_RECALL_RESULT_SCHEMA,
+                "embedding_space_ref": self._embedding_space_ref,
+                "memory_metadata": dict(memory_metadata),
+                "recall": recalled.to_mapping(),
+                "authoritative_content_included": False,
+                "requires_postgresql_hydration": True,
+            }
+
+        if "projection" not in configuration.requested_operations:
+            raise SpecialistMemoryQdrantComponentError(
+                "Qdrant projection is not enabled by the binding"
+            )
+        point = QdrantProjectionPoint(
+            point_id=_required_ref(arguments, "point_id", "qdrant-point:"),
+            embedding_ref=_required_ref(arguments, "embedding_ref", "embedding:"),
+            source_ref=_required_ref(arguments, "source_ref", None),
+            sql_context_ref=_required_ref(arguments, "sql_context_ref", "sql:"),
+            vector=vector,
+            payload=tuple(sorted(memory_metadata.items())),
+        )
+        written = binding.executor.upsert_points(
+            (point,),
+            target=target,
+            policy=policy,
+        )
+        if not isinstance(written, QdrantProjectionWriteResult):
+            raise TypeError("Qdrant executor returned an invalid projection receipt")
+        return {
+            "schema": SPECIALIST_MEMORY_PROJECTION_RESULT_SCHEMA,
+            "embedding_space_ref": self._embedding_space_ref,
+            "memory_metadata": dict(memory_metadata),
+            "projection": written.to_mapping(),
+            "authoritative_content_included": False,
+        }
+
+    def _single_input_handle(self, event: Event, payload: Mapping[str, Any]) -> DataHandle:
+        if len(event.data_handles) != 1:
+            raise ValueError("specialist-memory Qdrant requests require one memfd vector block")
+        handle = event.data_handles[0]
+        if handle.storage != "memfd":
+            raise ValueError("specialist-memory Qdrant vectors must use memfd")
+        if handle.content_schema != SPECIALIST_MEMORY_VECTOR_F32_SCHEMA:
+            raise ValueError("unsupported specialist-memory vector block schema")
+        expected_id = payload.get("input_handle_id")
+        if not isinstance(expected_id, str) or handle.handle_id != expected_id:
+            raise ValueError("memfd vector handle does not match input_handle_id")
+        return handle
+
+    def _read_vector(self, handle: DataHandle) -> tuple[float, ...]:
+        raw = self._data_blocks.read(handle.handle_id)
+        dimension = self.binding.configuration.target.vector_dimension
+        expected_size = dimension * 4
+        if handle.size_bytes != expected_size or len(raw) != expected_size:
+            raise ValueError("memfd vector size does not match the configured dimension")
+        vector = tuple(value[0] for value in struct.iter_unpack("<f", raw))
+        if len(vector) != dimension or any(not math.isfinite(value) for value in vector):
+            raise ValueError("memfd vector contains invalid values or dimension")
+        if self.binding.configuration.projection_policy.require_normalized_vectors:
+            norm = math.sqrt(sum(value * value for value in vector))
+            tolerance = self.binding.configuration.projection_policy.normalization_tolerance
+            if not math.isclose(norm, 1.0, rel_tol=tolerance, abs_tol=tolerance):
+                raise ValueError("memfd E5 vector must be L2-normalized")
+        return vector
+
+    def _memory_metadata(self, raw: object) -> dict[str, str]:
+        if not isinstance(raw, Mapping):
+            raise TypeError("memory_metadata must be a mapping")
+        if any(not isinstance(key, str) or not isinstance(value, str) for key, value in raw.items()):
+            raise TypeError("memory_metadata keys and values must be strings")
+        metadata = dict(raw)
+        missing = _REQUIRED_MEMORY_METADATA.difference(metadata)
+        unknown = set(metadata).difference(_ALLOWED_MEMORY_METADATA)
+        if missing:
+            raise ValueError("memory_metadata is missing: " + ", ".join(sorted(missing)))
+        if unknown:
+            raise ValueError("memory_metadata contains unsupported fields: " + ", ".join(sorted(unknown)))
+        for key in ("memory_space_ref", "profile_ref", "specialist_ref", "embedding_space_ref"):
+            if not _typed_ref(metadata[key]):
+                raise ValueError(f"{key} must be a typed reference")
+        if not metadata["memory_space_ref"].startswith("specialist-memory-space:"):
+            raise ValueError("memory_space_ref must identify a specialist memory space")
+        if not metadata["profile_ref"].startswith("specialist-e5-profile:"):
+            raise ValueError("profile_ref must identify a SpecialistE5Profile")
+        if not metadata["specialist_ref"].startswith("specialist:"):
+            raise ValueError("specialist_ref must identify a specialist")
+        if metadata["embedding_space_ref"] != self._embedding_space_ref:
+            raise ValueError("embedding_space_ref does not match this Qdrant collection binding")
+        if metadata["memory_scope"] not in {"personal", "project", "shared"}:
+            raise ValueError("memory_scope must be personal, project, or shared")
+        if metadata["memory_type"] not in _ALLOWED_MEMORY_TYPES:
+            raise ValueError("memory_type is not a supported E5 memory role")
+        if metadata["memory_scope"] == "project":
+            if not metadata.get("project_ref", "").startswith(("project:", "research-work-package:")):
+                raise ValueError("project memory requires a typed project_ref")
+        elif metadata.get("project_ref"):
+            if not _typed_ref(metadata["project_ref"]):
+                raise ValueError("project_ref must be a typed reference")
+        if metadata.get("scientist_ref") and not metadata["scientist_ref"].startswith("research-scientist:"):
+            raise ValueError("scientist_ref must identify a ResearchScientist")
+        return metadata
+
+    async def context(self) -> dict[str, Any]:
+        binding = self._binding
+        configuration = binding.configuration if binding is not None else None
+        return {
+            "status": "uninitialized" if binding is None else "ready",
+            "component_ref": self.name,
+            "embedding_space_ref": self._embedding_space_ref,
+            "collection_name": (
+                configuration.target.collection_name
+                if configuration is not None
+                else None
+            ),
+            "vector_dimension": (
+                configuration.target.vector_dimension
+                if configuration is not None
+                else None
+            ),
+            "requested_operations": (
+                list(configuration.requested_operations)
+                if configuration is not None
+                else []
+            ),
+            "cellular_memfd_transport_bound": self._data_blocks is not None,
+            "sql_authority_ref": (
+                configuration.sql_authority_scope.authority_ref
+                if configuration is not None
+                else None
+            ),
+            "sql_rehydration_required": True,
+        }
+
+    async def finalize(self) -> None:
+        binding = self._binding
+        self._binding = None
+        if binding is not None:
+            binding.close()
+
+
+def _required_ref(
+    arguments: Mapping[str, Any],
+    name: str,
+    prefix: str | None,
+) -> str:
+    value = arguments.get(name)
+    if not isinstance(value, str) or not value.strip() or not _typed_ref(value):
+        raise ValueError(f"{name} must be a typed reference")
+    if prefix is not None and not value.startswith(prefix):
+        raise ValueError(f"{name} must start with {prefix}")
+    return value
+
+
+def _typed_ref(value: object, prefix: str | None = None) -> bool:
+    if not isinstance(value, str) or ":" not in value:
+        return False
+    actual_prefix, suffix = value.split(":", 1)
+    if not actual_prefix or not suffix.strip() or not actual_prefix[0].islower():
+        return False
+    return prefix is None or value.startswith(prefix)
+
+
+__all__ = (
+    "SPECIALIST_MEMORY_QDRANT_COMMAND_SCHEMA",
+    "SPECIALIST_MEMORY_QDRANT_COMPONENT_REF",
+    "SPECIALIST_MEMORY_QDRANT_RESULT_SCHEMA",
+    "SPECIALIST_MEMORY_QDRANT_VECTOR_F32_SCHEMA",
+    "SpecialistMemoryQdrantBinding",
+    "SpecialistMemoryQdrantComponent",
+    "SpecialistMemoryQdrantComponentError",
+)
