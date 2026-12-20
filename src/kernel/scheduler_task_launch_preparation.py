@@ -20,6 +20,8 @@ from datetime import UTC, datetime
 from inspect import isawaitable
 from typing import Generic, Protocol, TypeVar, runtime_checkable
 
+from .linux_process_identity import LinuxProcessIdentity
+
 from .scheduler_handler_catalog import (
     SchedulerHandlerBinding,
     SchedulerHandlerCatalog,
@@ -158,6 +160,9 @@ class SchedulerTaskLaunchCommit:
     specialist_visits_after: int
     committed_at: str
     commit_digest: str
+    scheduler_process_boot_id: str = ""
+    scheduler_process_pid: int = 0
+    scheduler_process_start_time_ticks: int = 0
 
     def __post_init__(self) -> None:
         if self.schema != SCHEDULER_TASK_LAUNCH_COMMIT_SCHEMA:
@@ -179,6 +184,30 @@ class SchedulerTaskLaunchCommit:
             "specialist_visits_after", self.specialist_visits_after
         )
         _parse_utc("committed_at", self.committed_at)
+        identity_values = (
+            self.scheduler_process_boot_id,
+            self.scheduler_process_pid,
+            self.scheduler_process_start_time_ticks,
+        )
+        if identity_values != ("", 0, 0):
+            if not isinstance(self.scheduler_process_boot_id, str) or not self.scheduler_process_boot_id.strip():
+                raise SchedulerTaskLaunchPreparationError(
+                    "scheduler_process_boot_id doit être renseigné"
+                )
+            _require_positive_int("scheduler_process_pid", self.scheduler_process_pid)
+            _require_positive_int(
+                "scheduler_process_start_time_ticks",
+                self.scheduler_process_start_time_ticks,
+            )
+            object.__setattr__(
+                self,
+                "scheduler_process_boot_id",
+                self.scheduler_process_boot_id.strip().lower(),
+            )
+        elif identity_values != ("", 0, 0):
+            raise SchedulerTaskLaunchPreparationError(
+                "identité de processus Scheduler partielle"
+            )
         _require_sha256("commit_digest", self.commit_digest)
         expected = _launch_commit_digest(
             scheduler_ref=self.scheduler_ref,
@@ -191,6 +220,9 @@ class SchedulerTaskLaunchCommit:
             scheduler_steps_after=self.scheduler_steps_after,
             specialist_visits_after=self.specialist_visits_after,
             committed_at=self.committed_at,
+            scheduler_process_boot_id=self.scheduler_process_boot_id,
+            scheduler_process_pid=self.scheduler_process_pid,
+            scheduler_process_start_time_ticks=self.scheduler_process_start_time_ticks,
         )
         if self.commit_digest != expected:
             raise SchedulerTaskLaunchPreparationError("commit_digest incohérent")
@@ -212,7 +244,29 @@ class SchedulerTaskLaunchCommit:
         scheduler_steps_after: int,
         specialist_visits_after: int,
         committed_at: str,
+        scheduler_process_identity: LinuxProcessIdentity | None = None,
     ) -> SchedulerTaskLaunchCommit:
+        if scheduler_process_identity is not None and not isinstance(
+            scheduler_process_identity, LinuxProcessIdentity
+        ):
+            raise SchedulerTaskLaunchPreparationError(
+                "scheduler_process_identity doit être LinuxProcessIdentity"
+            )
+        process_boot_id = (
+            scheduler_process_identity.boot_id
+            if scheduler_process_identity is not None
+            else ""
+        )
+        process_pid = (
+            scheduler_process_identity.pid
+            if scheduler_process_identity is not None
+            else 0
+        )
+        process_start_time_ticks = (
+            scheduler_process_identity.start_time_ticks
+            if scheduler_process_identity is not None
+            else 0
+        )
         digest = _launch_commit_digest(
             scheduler_ref=scheduler_ref,
             command_ref=command_ref,
@@ -224,6 +278,9 @@ class SchedulerTaskLaunchCommit:
             scheduler_steps_after=scheduler_steps_after,
             specialist_visits_after=specialist_visits_after,
             committed_at=committed_at,
+            scheduler_process_boot_id=process_boot_id,
+            scheduler_process_pid=process_pid,
+            scheduler_process_start_time_ticks=process_start_time_ticks,
         )
         return cls(
             schema=SCHEDULER_TASK_LAUNCH_COMMIT_SCHEMA,
@@ -239,6 +296,9 @@ class SchedulerTaskLaunchCommit:
             specialist_visits_after=specialist_visits_after,
             committed_at=committed_at,
             commit_digest=digest,
+            scheduler_process_boot_id=process_boot_id,
+            scheduler_process_pid=process_pid,
+            scheduler_process_start_time_ticks=process_start_time_ticks,
         )
 
 
@@ -264,6 +324,7 @@ class SchedulerTaskLaunchTransaction(Protocol):
         reservation: SchedulerResourceReservation,
         handler_binding: SchedulerHandlerBinding,
         committed_at: str,
+        scheduler_process_identity: LinuxProcessIdentity | None = None,
     ) -> SchedulerTaskLaunchCommit | Awaitable[SchedulerTaskLaunchCommit]: ...
 
 
@@ -409,6 +470,7 @@ class SchedulerTaskLaunchPreparationService:
         catalog: SchedulerHandlerCatalog,
         transaction: SchedulerTaskLaunchTransaction,
         applied_at: str,
+        scheduler_process_identity: LinuxProcessIdentity | None = None,
     ) -> SchedulerHandlerLaunchTicket[CommandT]:
         prepared = self._prepare(
             scheduler_ref=scheduler_ref,
@@ -430,6 +492,7 @@ class SchedulerTaskLaunchPreparationService:
             reservation=reservation,
             handler_binding=binding,
             committed_at=applied_at,
+            scheduler_process_identity=scheduler_process_identity,
         )
         return self._ticket(
             scheduler_ref=scheduler_ref,
@@ -455,6 +518,7 @@ class SchedulerTaskLaunchPreparationService:
         catalog: SchedulerHandlerCatalog,
         transaction: SchedulerTaskLaunchTransaction,
         applied_at: str,
+        scheduler_process_identity: LinuxProcessIdentity | None = None,
     ) -> SchedulerHandlerLaunchTicket[CommandT]:
         """Use the same preparation and validation with an async cell transaction."""
         prepared = self._prepare(
@@ -477,6 +541,7 @@ class SchedulerTaskLaunchPreparationService:
             reservation=reservation,
             handler_binding=binding,
             committed_at=applied_at,
+            scheduler_process_identity=scheduler_process_identity,
         )
         commit = (
             await commit_result if isawaitable(commit_result) else commit_result
@@ -724,6 +789,9 @@ def _launch_commit_digest(
     scheduler_steps_after: int,
     specialist_visits_after: int,
     committed_at: str,
+    scheduler_process_boot_id: str,
+    scheduler_process_pid: int,
+    scheduler_process_start_time_ticks: int,
 ) -> str:
     return _length_prefixed_digest(
         (
@@ -737,6 +805,9 @@ def _launch_commit_digest(
             ("scheduler_steps_after", scheduler_steps_after),
             ("specialist_visits_after", specialist_visits_after),
             ("committed_at", committed_at),
+            ("scheduler_process_boot_id", scheduler_process_boot_id),
+            ("scheduler_process_pid", scheduler_process_pid),
+            ("scheduler_process_start_time_ticks", scheduler_process_start_time_ticks),
         )
     )
 
