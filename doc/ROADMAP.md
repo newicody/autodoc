@@ -5421,3 +5421,11 @@ Enfin, le moteur SDF garde son front d'exploration en mémoire, sans checkpoint/
 ### Backend d'évaluation du SDF — distinction après inventaire IA du 20 décembre 2026
 
 L'inventaire a trouvé `LLMSpecialistAdapter`, qui construit un prompt borné et délègue à un `LLMSpecialistExecutor` injecté. Il s'agit d'une membrane générique, pas d'un moteur SDF ; les tests reposent sur `FakeLLMExecutor`, et aucun exécuteur de production n'a été identifié. De son côté, `OpenVINOModelProfile` accepte une tâche `generation`, mais la configuration actuelle ne déclare que `multilingual-e5-small` en tâche `embedding`. `RealOpenVINORuntime` exécute des entrées OpenVINO brutes et ne fournit pas le pipeline de tokenisation/décodage textuel ni l'évaluation multidimensionnelle SDF. Ce point reste bloquant pour `assess()` et `propose_variants()` ; aucun fallback sur E5 ou sur Copilot advisory n'est autorisé.
+
+### Suivi A1–A2 du câblage SDF — claim et graphe initial — 20 décembre 2026
+
+Le runtime OpenRC revendique/reprend une commande via `PostgreSqlCellClient.claim_or_resume_active()`, puis entre dans `SchedulerCanonicalBoundedCycle.run()`, qui commence par charger un snapshot durable. Aucun hook SDF n'existe entre le claim et ce premier snapshot ; c'est la frontière d'invocation pré-admission à ajouter au tick/cycle canonique.
+
+Les plans SDF sont déjà des `SpecialistTaskPlan` et le projecteur générique `project_specialist_plans_to_scheduler_graph()` ainsi que le registre `register_research_specialist_scheduler_graph()` existent. Mais aucun appel de production n'a été trouvé dans les sources/outils ciblés. Chaque plan exige un binding de laboratoire, une capability/version, et un handler actif avec contrats I/O exacts. Le choix parmi les candidats Pareto reste une décision Scheduler.
+
+Le store DB-API sous-jacent possède `put_initial_graph()` sur la connexion partagée, mais le `PostgreSqlCellClient` déployé n'expose pas la méthode et le composant PostgreSQL n'a pas l'opération CELL_MESSAGE correspondante. Le correctif devra étendre cette même frontière cellulaire, sans store ni connexion parallèle. Voir [l'audit SDF 0297](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md).
