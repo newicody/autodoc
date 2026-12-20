@@ -242,7 +242,8 @@ class GitHubResearchLoveTransactionalStepRunner:
         self._recovery_candidates = ()
         self._recovery_scan_loaded = False
 
-    async def reconcile_running_attempts(        self,
+    async def reconcile_running_attempts(
+        self,
         *,
         snapshot: SchedulerDurableGraphSnapshot,
         occurred_at: str,
