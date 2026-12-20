@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from pathlib import Path
 from types import MappingProxyType
 
@@ -12,6 +13,7 @@ from context.event_bus_cell_lens_live_bridge_0284 import (
 from contracts.cell import CellState
 from contracts.event import Event, EventType
 from kernel.event_bus import EventBus
+from runtime.component_proxy_base import JSON_MESSAGE_SCHEMA
 
 
 def test_event_projection_reuses_existing_cell_contract() -> None:
@@ -104,7 +106,23 @@ def test_live_bridge_observes_correlated_request_and_reply_round_trip(tmp_path: 
         async def echo_once() -> None:
             request = await asyncio.wait_for(inbox.get(), timeout=1.0)
             try:
-                assert request.payload == {"kind": "ping", "probe": "cell-lens"}
+                with event_bus.acquire_data_blocks(
+                    request,
+                    consumer_id="component:echo",
+                ) as consumer:
+                    json_blocks = tuple(
+                        block
+                        for block in consumer.blocks
+                        if block.handle.content_schema == JSON_MESSAGE_SCHEMA
+                    )
+                    assert len(json_blocks) == 1
+                    decoded_payload = json.loads(
+                        json_blocks[0].read_bytes().decode("utf-8")
+                    )
+                assert decoded_payload == {
+                    "kind": "ping",
+                    "probe": "cell-lens",
+                }
                 await event_bus.reply(
                     request,
                     source="component:echo",
