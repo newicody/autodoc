@@ -20,6 +20,7 @@ from context.scheduler_task_launch_sql_authority_0287 import (
 )
 from contracts.data_handle import DataHandle
 from contracts.event import Event
+from kernel.linux_process_identity import LinuxProcessIdentity
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
 from kernel.scheduler_handler_execution import (
     SCHEDULER_HANDLER_RECOVERY_CANDIDATE_SCHEMA,
@@ -421,6 +422,7 @@ class PostgreSqlCellClient:
         reservation: SchedulerResourceReservation,
         handler_binding: object,
         committed_at: str,
+        scheduler_process_identity: LinuxProcessIdentity | None = None,
     ) -> SchedulerTaskLaunchCommit:
         plan_digest = getattr(plan, "plan_digest", None)
         handler_ref = getattr(handler_binding, "handler_ref", None)
@@ -440,7 +442,7 @@ class PostgreSqlCellClient:
         result = await self.execute(
             "scheduler.task.launch.commit",
             {
-                "schema": "missipy.scheduler.task_launch_commit_request.v1",
+                "schema": "missipy.scheduler.task_launch_commit_request.v2",
                 "scheduler_ref": scheduler_ref,
                 "admission_plan_digest": plan_digest,
                 "decision": encode_scheduler_admission_decision(decision),
@@ -451,6 +453,11 @@ class PostgreSqlCellClient:
                 "handler_ref": handler_ref,
                 "provider_ref": provider_ref,
                 "execution_boundary": execution_boundary.value,
+                "scheduler_process_identity": (
+                    scheduler_process_identity.to_mapping()
+                    if scheduler_process_identity is not None
+                    else None
+                ),
                 "committed_at": committed_at,
             },
         )
@@ -935,6 +942,11 @@ def encode_scheduler_launch_commit(
         "specialist_visits_after": commit.specialist_visits_after,
         "committed_at": commit.committed_at,
         "commit_digest": commit.commit_digest,
+        "scheduler_process_boot_id": commit.scheduler_process_boot_id,
+        "scheduler_process_pid": commit.scheduler_process_pid,
+        "scheduler_process_start_time_ticks": (
+            commit.scheduler_process_start_time_ticks
+        ),
     }
 
 
@@ -1036,11 +1048,16 @@ def decode_scheduler_handler_recovery_candidate(
         "reservation_status",
         "command_state",
         "claimed_by",
+        "scheduler_process_boot_id",
+        "scheduler_process_pid",
+        "scheduler_process_start_time_ticks",
     )
     try:
-        return SchedulerHandlerRecoveryCandidate(**{
-            name: raw[name] for name in fields
-        })
+        values = {name: raw[name] for name in fields if name in raw}
+        values.setdefault("scheduler_process_boot_id", "")
+        values.setdefault("scheduler_process_pid", 0)
+        values.setdefault("scheduler_process_start_time_ticks", 0)
+        return SchedulerHandlerRecoveryCandidate(**values)
     except (KeyError, TypeError, ValueError) as exc:
         raise PostgreSqlCellClientError(
             f"candidat de récupération invalide: {exc}"
