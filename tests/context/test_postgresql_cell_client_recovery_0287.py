@@ -25,7 +25,6 @@ from kernel.scheduler_handler_execution_completion import (
 )
 from kernel.scheduler_task_model import SchedulerTask
 
-
 SCAN_SCHEMA = "missipy.scheduler.handler_execution_recovery_scan.v1"
 COMMIT_SCHEMA = "missipy.scheduler.handler_execution_recovery_commit.v1"
 
