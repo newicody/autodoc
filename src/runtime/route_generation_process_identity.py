@@ -119,6 +119,13 @@ def capture_route_generation_consumer_process_identity(
             pid=pid,
         )
     except RuntimeError as exc:
+        cause = exc.__cause__
+        if isinstance(cause, ValueError) and str(cause) == (
+            "cannot register an exited process"
+        ):
+            raise RouteGenerationProcessIdentityError(
+                "cannot register exited process"
+            ) from exc
         raise RouteGenerationProcessIdentityError(
             f"could not capture process identity ({type(exc).__name__})"
         ) from exc
