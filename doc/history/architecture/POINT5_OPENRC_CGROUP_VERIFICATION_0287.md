@@ -50,11 +50,15 @@ valeur pendant la validation.
 
 ## Migration explicite du schéma PostgreSQL
 
-Après avoir vérifié que PostgreSQL est démarré, appliquer les migrations
-additives déclarées par le code depuis l'identité `eric`, avec la configuration
-locale actuelle :
+Après avoir vérifié que PostgreSQL est démarré, arrêter une éventuelle
+instance Autodoc déjà lancée avec l'ancienne version, puis appliquer les
+migrations additives déclarées par le code depuis l'identité `eric`, avec la
+configuration locale actuelle :
 
 ```sh
+if sudo rc-service autodoc status >/dev/null 2>&1; then
+    sudo rc-service autodoc stop
+fi
 /home/eric/python/bin/python tools/install_postgresql_schema_0287.py
 ```
 
