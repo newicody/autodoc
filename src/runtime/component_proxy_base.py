@@ -119,8 +119,15 @@ class ComponentCellAccess:
         real = proxy.real_component
         specialist_ref = getattr(real, "specialist_ref", None)
         if specialist_ref is None:
-            descriptor = getattr(real, "descriptor", None)
-            specialist_ref = getattr(descriptor, "specialist_ref", None)
+            for descriptor_name in (
+                "descriptor",
+                "portable_specialist_descriptor",
+                "specialist_descriptor",
+            ):
+                descriptor = getattr(real, descriptor_name, None)
+                specialist_ref = getattr(descriptor, "specialist_ref", None)
+                if specialist_ref is not None:
+                    break
         if not isinstance(specialist_ref, str) or not specialist_ref.startswith(
             "specialist:"
         ):
