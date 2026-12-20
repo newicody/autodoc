@@ -5,6 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 
+LINUX_PROCESS_IDENTITY_SCHEMA = "missipy.linux.process_identity.v1"
+
+
 class LinuxProcessIdentityError(ValueError):
     """Raised when an immutable Linux process identity is malformed."""
 
@@ -36,5 +39,29 @@ class LinuxProcessIdentity:
                 "start_time_ticks must be a positive integer"
             )
 
+    def to_mapping(self) -> dict[str, object]:
+        return {
+            "schema": LINUX_PROCESS_IDENTITY_SCHEMA,
+            "boot_id": self.boot_id,
+            "pid": self.pid,
+            "start_time_ticks": self.start_time_ticks,
+        }
 
-__all__ = ("LinuxProcessIdentity", "LinuxProcessIdentityError")
+    @classmethod
+    def from_mapping(cls, value: object) -> LinuxProcessIdentity:
+        if not isinstance(value, dict):
+            raise LinuxProcessIdentityError("process identity must be an object")
+        if value.get("schema") != LINUX_PROCESS_IDENTITY_SCHEMA:
+            raise LinuxProcessIdentityError("unsupported process identity schema")
+        return cls(
+            boot_id=value.get("boot_id"),
+            pid=value.get("pid"),
+            start_time_ticks=value.get("start_time_ticks"),
+        )
+
+
+__all__ = (
+    "LINUX_PROCESS_IDENTITY_SCHEMA",
+    "LinuxProcessIdentity",
+    "LinuxProcessIdentityError",
+)
