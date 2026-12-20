@@ -253,9 +253,9 @@ Le module précise explicitement qu'il est contract-only : il ne crée ni transp
 **Conclusion : aucun destinataire cellulaire de production compatible avec `SDFResearchGateway.consult()` n'est identifié à ce jour.** Le SDF pourra lire les métadonnées de laboratoire par la voie cellulaire existante, mais il lui manque encore une capacité de consultation substantielle, avec contrat d'entrée/sortie, méthode, provenance, preuve et mode d'autorisation explicites. Aucun accès direct composant-à-composant et aucune consultation fictive ne sont acceptables.
 
 
-## 10. Audit A4 — sérialisation canonique et identité des résultats
+## 10. Audit A4 — constat initial de sérialisation avant livraison des codecs
 
-Les fichiers `src/contracts/sdf_specialist.py` et `src/experts/sdf_research_specialist.py` ont été relus intégralement.
+Les fichiers `src/contracts/sdf_specialist.py` et `src/experts/sdf_research_specialist.py` ont été relus intégralement. Le tableau ci-dessous restitue le constat initial avant la livraison des codecs A4 ; l'état courant figure dans le complément A4 et l'audit A5 §12.
 
 | Type | Validation de construction | Mapping métier SDF | Lecture/réhydratation SDF |
 |---|---|---|---|
@@ -274,7 +274,7 @@ Le `report_ref` de `SDFResearchSpecialist.analyze()` est dérivé de la source, 
 
 Le budget porte cinq limites de compteurs. Les constantes maximales de validation des contrats ne représentent pas les valeurs de production. Le rapport persiste uniquement les compteurs consommés et le motif d'arrêt, pas le mapping/version du budget. Les politiques de temps, retry, ressources et coûts demeurent hors contrat et doivent être validées séparément.
 
-**Conclusion A4 — mise à jour après la première tranche :** `src/contracts/sdf_specialist_codec.py` fournit les mappings et réhydratations validantes des six contrats SDF et réutilise le codec `SpecialistTaskPlan`. `SDFVariantBatch` et `SDFResearchResult` restent sans mapping. Il manque encore l'encodage JSON canonique avec digest, l'identité de cycle liée à la commande autorisée et les tests de rejeu ; cette livraison ne rend donc pas encore le résultat SDF durable.
+**Conclusion A4 — état courant :** les six contrats métier ont leur codec dans `src/contracts/sdf_specialist_codec.py`, tandis que `SDFVariantBatch` et `SDFResearchResult` disposent de leur codec expert distinct dans `src/experts/sdf_research_specialist_codec.py`. Les valeurs imbriquées réutilisent les codecs de `SpecialistTaskPlan` et de `ResearchScientist`. La canonicalisation JSON et le digest des mappings de récupération, ainsi que l'identité et les checkpoints, sont décrits à l'audit A5 §12. Ces codecs ne prouvent pas la durabilité tant que la persistance et le readback ne sont pas raccordés.
 
 ## 11. Audit A5 — opérations SQL/CAS et limites de commit
 
@@ -300,13 +300,13 @@ Si un crash survient avant la révision, les objets/descripteurs isolés sont in
 
 ### 11.2 Front d'exploration et rejeu des appels gateway
 
-Dans `analyze()`, la deque de candidats, les dictionnaires de candidats/évaluations/consultations, les compteurs et le motif d'arrêt sont seulement en RAM. Il n'existe pas de sérialisation du front, de checkpoint, de loader de reprise ni de reçu durable pour les trois opérations `consult()`, `assess()` et `propose_variants()`.
+Dans `analyze()`, la deque de candidats, les dictionnaires de candidats/évaluations/consultations, les compteurs et le motif d'arrêt restent seulement en RAM. Les contrats et codecs de checkpoint, décrits dans l'audit A5 §12, sérialisent maintenant un front ordonné et des reçus typés ; ils ne sont toutefois pas intégrés à `analyze()`. Il n'existe toujours pas de loader de reprise ni de reçu durable effectivement relu auprès d'un provider pour les opérations `consult()`, `assess()` et `propose_variants()`.
 
 Un checkpoint complet doit conserver l'ordre du front, les éléments déjà évalués et leurs références, le budget/version, les consommations et les opérations gateway acquittées. Les requêtes gateway doivent transporter une clé stable dérivée du cycle de commande, du candidat, de l'opération et de son destinataire ; le consommateur doit dédupliquer et pouvoir relire le reçu après une perte de réponse. À défaut, l'état d'un appel interrompu est inconnu et ne peut pas être répété sans risque de double consultation ou de double consommation du budget.
 
 Le dernier checkpoint relu constitue le seul point de reprise. Un rapport final doit être un état distinct, créé après épuisement/arrêt autorisé de l'exploration et après readback exact ; ni un checkpoint ni un simple objet `SDFSearchReport` en mémoire ne vaut clôture.
 
-**Conclusion A5 :** les mécanismes génériques nécessaires à une persistance SDF sont disponibles sur le client cellulaire existant, mais aucun chemin SDF de persistance, manifeste final, checkpoint ou reprise n'est implémenté. L'identité stable de cycle dépend encore de la fermeture A1 sur la provenance exacte du work package et de la commande.
+**Conclusion A5 — état courant :** les primitives génériques nécessaires sont disponibles sur le client cellulaire existant ; les contrats d'identité stable, de reçu/idempotence et de checkpoint ordonné/complet, avec canonicalisation et digest, sont maintenant implémentés au niveau contrat. La construction de l'identité reste alimentée par l'appelant : il doit fournir la commande revendiquée, le work package relu, sa référence source exacte et le digest de provenance. Aucun chemin SDF de persistance, manifeste, checkpoint PostgreSQL, readback ou reprise runtime n'est encore implémenté.
 
 
 ## Complément A4 — codecs des résultats experts
@@ -338,7 +338,7 @@ Un checkpoint avec un reçu ambiguous expose requires_gateway_receipt_reconcilia
 
 ### 12.3 Exhaustivité et cohérence du checkpoint
 
-SDFSearchCheckpoint fixe la séquence et la lignée précédente, le ref de révision précédent, la version d'algorithme, le budget/digest, l'étape, l'ordre du front, l'ensemble des candidats, le candidat actif, les candidats terminés, toutes les consultations/évaluations, les reçus et les compteurs. finished exige un rapport final référencé, aucun front/actif et tous les candidats évalués ; les états intermédiaires ne peuvent pas prétendre avoir un rapport final.
+SDFSearchCheckpoint fixe la séquence et la lignée précédente, le ref de révision précédent, la version d'algorithme, le budget/digest, l'étape, l'ordre du front, l'ensemble des candidats, le candidat actif, les candidats terminés, toutes les consultations/évaluations, les reçus et les compteurs. finished exige un rapport final référencé et aucun candidat actif. En cas d'arrêt sur budget, le front ordonné peut conserver des candidats non traités ; seuls les arrêts frontier_exhausted et depth_budget exigent un front vide. Le rapport final reste limité aux candidats effectivement évalués ; les états intermédiaires ne peuvent pas prétendre avoir un rapport final.
 
 Les validations recoupent les quatre ensembles :
 - chaque candidat appartient exactement à la file ordonnée, à l'état actif ou à l'ensemble terminé ;
