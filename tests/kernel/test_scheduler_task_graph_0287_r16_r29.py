@@ -327,4 +327,7 @@ def test_provider_reconciled_interruption_is_not_promoted_to_ready() -> None:
 
     assert plan.ready_task_refs == ()
     assert promotion.changed is False
-    assert promotion.graph.task(interrupted.task_ref).state is SchedulerTaskState.INTERRUPTED
+    assert (
+        promotion.graph.task(interrupted.task_ref).state
+        is SchedulerTaskState.INTERRUPTED
+    )
