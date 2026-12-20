@@ -81,7 +81,7 @@ Sans modifier le runtime :
 4. suivre la composition OpenRC de bout en bout jusqu'à `build_autonomous_scheduler()`, au catalogue de handlers et aux ports enregistrés ;
 5. inventorier les APIs cellulaires existantes pour appeler un composant, transmettre un DataHandle et corréler une réponse ;
 6. inventorier les composants laboratoire et spécialistes réellement construits, leurs protocoles et leurs preuves de disponibilité ;
-7. identifier le modèle d'évaluation/variation réellement configuré ; distinguer explicitement génération, scoring, embedding E5 et recherche Qdrant ;
+7. inventorier `LLMSpecialistAdapter`, `LLMSpecialistExecutor`, `OpenVINOModelProfile`, `RealOpenVINORuntime` et les exécuteurs réels ; distinguer génération, scoring, embedding E5 et recherche Qdrant ;
 8. suivre les capacités SQL de persistance/relecture des objets de recherche et des scientifiques.
 
 Livrable obligatoire : matrice `SDF → port → composant concret → protocole cellulaire → entrée/sortie → persistance → preuve → statut`. Chaque ligne est marquée présent, raccordé, testé ou ouvert.
@@ -112,11 +112,11 @@ Le bootstrap groupé du pipeline existant attend exactement dix handlers. Ne pas
 
 - Implémenter le protocole `SDFResearchGateway` à partir de consommateurs cellulaires réellement identifiés. Le contrat `SpecialistLaboratoryMessageV2` ne suffit pas sans route, destinataire et handler réels.
 - `consult()` interroge uniquement les spécialistes/laboratoires disponibles et autorisés ; chaque réponse doit identifier sa source, sa méthode, ses contraintes et ses preuves.
-- `assess()` utilise le modèle réel retenu et retourne des scores par dimension, direction, confiance, méthode et preuves.
+- `assess()` utilise un moteur réel retenu et retourne des scores par dimension, direction, confiance, méthode et preuves. `LLMSpecialistAdapter` peut fournir un pattern de prompt borné, mais il attend un `LLMSpecialistExecutor` injecté : seul `FakeLLMExecutor` est fourni dans les tests audités.
 - `propose_variants()` produit des candidats liés au parent et à la même proposition source.
 - Respecter les budgets d'appels et les limites transmises ; interrompre en mode fermé en cas de dépassement, d'absence de backend ou de réponse non vérifiable.
 - Utiliser EventBus pour le contrôle/corrélation/ACK et DataHandle/memfd pour les contenus volumineux ; aucun appel direct composant-à-composant.
-- Ne pas utiliser E5 comme substitut à un modèle de raisonnement.
+- `OpenVINOModelProfile` permet de décrire `generation`, mais aucun profil de génération n'est configuré ; `RealOpenVINORuntime` exécute des tenseurs bruts et n'apporte pas de tokenizer/décodage de texte ni de scoring SDF. E5 reste un embedder, jamais un substitut à un modèle de raisonnement.
 
 **Sortie :** une passerelle concrète, testable avec composants réels, sans faux backend ni réponse simulée en production.
 
@@ -212,3 +212,14 @@ Les valeurs métier manquantes sont demandées/validées explicitement. Les para
 - Les primitives PostgreSQL génériques suffisent à envisager une persistance SDF sans nouvelle connexion ni nouvelle table : opérations `context.object`, `context.relation`, `context.revision`, `context.artifact`, CAS/memfd pour les contenus et `read_revision_bundle()` pour le readback d'un bundle. Elles ne forment toutefois pas une transaction atomique globale couvrant tous les objets, artefacts et le calcul SDF.
 - `SDFResearchSpecialist.analyze()` garde son front d'exploration en mémoire. Aucun checkpoint durable n'est présent ; la reprise après interruption est donc un contrat à concevoir, pas une capacité existante.
 - Le bootstrap groupé du pipeline reste strictement à dix handlers ; SDF ne doit pas être ajouté comme onzième handler pour contourner l'absence de hook pré-admission.
+
+
+### Complément A3 — inventaire des membranes de modèle
+
+Le dépôt contient trois niveaux qu'il faut garder distincts :
+
+- `LLMSpecialistAdapter` : membrane de prompt borné et validation de candidats, avec `LLMSpecialistExecutor` injecté. Elle consomme des `InferenceContextDraft` et fragments SQL, pas des contrats SDF directement.
+- `OpenVINOBackend` / `OpenVINOBackendFactory` / `RealOpenVINORuntime` : moteur d'inférence OpenVINO réel à entrées brutes. Le runtime compilé ne construit pas le tokenizer, les prompts, le décodage de texte ni les scores multidimensionnels SDF.
+- `OpenVINOModelProfile` : catalogue déclaratif qui accepte `embedding`, `generation` et `raw`, mais `language_models.ini` ne configure actuellement que `multilingual-e5-small` en tâche `embedding`.
+
+Les tests de `LLMSpecialistAdapter` injectent `FakeLLMExecutor`. Aucune implémentation réelle de `LLMSpecialistExecutor` n'a été identifiée dans les sources parcourues. L'échange Copilot externe reste opérationnel et consultatif, avec ses contrats non fiables/non autoritaires ; il n'est pas assimilé à un exécuteur SDF local ni à une autorisation Scheduler.
