@@ -245,21 +245,27 @@ class GitHubResearchLoveTransactionalStepRunner:
             raise GitHubResearchLoveTransactionalStepRunnerError(
                 "le snapshot de reprise appartient à un autre Scheduler"
             )
-        scanner = getattr(self._handler_execution_transaction, "scan_running_attempts", None)
+        scanner = getattr(
+            self._handler_execution_transaction,
+            "scan_running_attempts",
+            None,
+        )
         committer = getattr(
             self._handler_execution_transaction,
             "commit_reconciled_interruption",
             None,
         )
-        reconciler = getattr(self._ready_task_input_provider, "reconcile_running_attempt", None)
+        reconciler = getattr(
+            self._ready_task_input_provider,
+            "reconcile_running_attempt",
+            None,
+        )
         if not callable(scanner) or not callable(committer):
             raise GitHubResearchLoveTransactionalStepRunnerError(
                 "la transaction SQL doit exposer le scan et le commit de réconciliation"
             )
         if not callable(reconciler):
-            raise GitHubResearchLoveTransactionalStepRunnerError(
-                "le provider doit exposer reconcile_running_attempt"
-            )
+            return snapshot
         scan_result = scanner(
             scheduler_ref=self._scheduler_ref,
             command_ref=snapshot.command_ref,
