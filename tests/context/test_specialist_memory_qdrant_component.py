@@ -9,8 +9,6 @@ from typing import Any
 
 import pytest
 
-from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
-from contracts.event import CellMessageResponse, Event, EventType
 from context.specialist_memory_qdrant_component import (
     SPECIALIST_MEMORY_QDRANT_COMMAND_SCHEMA,
     SPECIALIST_MEMORY_QDRANT_COMPONENT_REF,
@@ -18,6 +16,8 @@ from context.specialist_memory_qdrant_component import (
     SPECIALIST_MEMORY_QDRANT_VECTOR_F32_SCHEMA,
     SpecialistMemoryQdrantComponent,
 )
+from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
+from contracts.event import CellMessageResponse, Event, EventType
 from inference.qdrant_projection_adapter import (
     QdrantProjectionPoint,
     QdrantProjectionPolicy,
