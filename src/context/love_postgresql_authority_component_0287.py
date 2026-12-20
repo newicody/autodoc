@@ -30,6 +30,8 @@ from context.postgresql_cell_client_0287 import (
     decode_scheduler_budget_mutation,
     decode_scheduler_failure,
     decode_scheduler_handler_close_receipt,
+    decode_scheduler_handler_recovery_candidate,
+    decode_scheduler_handler_recovery_reconciliation,
     decode_scheduler_promotion,
     decode_scheduler_reservation,
     decode_scheduler_result,
@@ -43,6 +45,7 @@ from context.postgresql_cell_client_0287 import (
 from contracts.component import Component
 from contracts.data_handle import DataHandle
 from contracts.event import CellMessageResponse, Event, EventType
+from kernel.scheduler_handler_execution import SchedulerHandlerRecoveryStatus
 from kernel.scheduler_task_model import SchedulerExecutionBoundary
 
 LOVE_POSTGRESQL_AUTHORITY_COMPONENT_REF = (
@@ -456,14 +459,39 @@ class LovePostgreSqlAuthorityComponent(Component):
             limit = arguments.get("limit", 100)
             if isinstance(limit, bool) or not isinstance(limit, int):
                 raise TypeError("limit doit être un entier")
+            command_ref = self._optional_ref(arguments, "command_ref")
             candidates = transaction.scan_running_attempts(
                 scheduler_ref=self._required_ref(arguments, "scheduler_ref"),
+                command_ref=command_ref or None,
                 limit=limit,
             )
             return {
                 "schema": "missipy.scheduler.handler_execution_recovery_scan.v1",
                 "candidates": [candidate.to_mapping() for candidate in candidates],
             }
+        if operation == "scheduler.handler_execution.recovery.commit":
+            self._require_no_input_blocks(event)
+            if arguments.get("schema") != "missipy.scheduler.handler_execution_recovery_commit.v1":
+                raise ValueError("schéma de réconciliation provider non pris en charge")
+            transaction = self.binding.scheduler_handler_execution_transaction
+            if transaction is None:
+                raise RuntimeError("la transaction de clôture Scheduler n'est pas configurée")
+            candidate = decode_scheduler_handler_recovery_candidate(
+                arguments.get("candidate")
+            )
+            reconciliation = decode_scheduler_handler_recovery_reconciliation(
+                arguments.get("reconciliation")
+            )
+            if reconciliation.status is not SchedulerHandlerRecoveryStatus.CLOSED:
+                raise ValueError("seule une fermeture provider prouvée peut être commitée")
+            commit = transaction.commit_reconciled_interruption(
+                candidate=candidate,
+                reconciliation=reconciliation,
+                task_before=decode_scheduler_task(arguments.get("task_before")),
+                occurred_at=self._required_ref(arguments, "occurred_at"),
+                actor_ref=self._required_ref(arguments, "actor_ref"),
+            )
+            return {"commit": encode_scheduler_execution_commit(commit)}
         if operation == "scheduler.handler_execution.commit":
             self._require_no_input_blocks(event)
             if arguments.get("schema") != "missipy.scheduler.handler_execution_commit_request.v2":
