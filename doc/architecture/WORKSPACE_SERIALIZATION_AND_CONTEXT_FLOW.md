@@ -105,8 +105,9 @@ et, lorsque pertinent, `project_ref`. Une collection ne mélange que des
 vecteurs réellement compatibles.
 
 Au rappel, les filtres exacts comprennent l'espace, la portée, le rôle
-mémoire et l'espace vectoriel ; le projet est ajouté pour une portée projet,
-et le spécialiste propriétaire pour une portée personnelle. Les filtres
+mémoire et l'espace vectoriel ; le projet est ajouté pour une portée projet
+ou pour un espace personnel explicitement rattaché à un projet, et le
+spécialiste propriétaire pour une portée personnelle. Les filtres
 `match.any` limitent les points aux `profile_refs` déclarés et, pour les
 espaces projet/partagés, aux spécialistes membres. Les points gardent leurs
 références `profile_ref` et `specialist_ref` individuelles pour la
