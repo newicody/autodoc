@@ -271,24 +271,17 @@ Une lecture de capacités n'est pas une `SDFConsultation` : cette dernière exig
 
 ## 11. Résultat A4 — contrat de sérialisation et identité de recherche
 
-L'inspection complète de `src/contracts/sdf_specialist.py` et de `src/experts/sdf_research_specialist.py` confirme que les dataclasses SDF sont validées à la construction, mais qu'elles ne disposent pas de sérialisation canonique métier. C'est vrai pour `SDFPlanCandidate`, `SDFMetricScore`, `SDFCandidateAssessment`, `SDFConsultation`, `SDFSearchBudget` et `SDFSearchReport`. Le résultat `SDFResearchResult` et le lot `SDFVariantBatch` n'exposent pas non plus de mapping complet. Il n'existe pas de codec SDF qui garantisse l'aller-retour et la révalidation de l'ensemble imbriqué.
+Le constat initial A4 est maintenant clos pour la sérialisation des valeurs définies : `src/contracts/sdf_specialist_codec.py` couvre les six contrats métier SDF et réutilise `SpecialistTaskPlan.to_mapping()` / `specialist_task_plan_from_mapping()` ; `src/experts/sdf_research_specialist_codec.py` couvre séparément `SDFVariantBatch` et `SDFResearchResult`. Les schémas des enveloppes experts sont versionnés et les réhydratations reconstruisent les contrats imbriqués.
 
-Il ne faut pas réimplémenter la sérialisation des plans spécialistes : `SpecialistTaskPlan.to_mapping()` et `specialist_task_plan_from_mapping()` existent déjà dans `src/context/specialist_multitask_model_0287.py`. Le futur codec SDF devra les réutiliser pour chaque plan et déléguer la validation des tâches et dépendances au codec canonique existant.
-
-Le contrat de sérialisation à implémenter devra :
-- couvrir explicitement candidats, scores, évaluations, consultations, budget, rapport, résultat complet et lot de variantes ;
-- préserver les six identifiants de schéma SDF versionnés et réhydrater les types imbriqués ;
-- produire un JSON canonique déterministe (clés stables, UTF-8, nombres finis, sans NaN/Inf) et vérifier le digest du contenu ;
-- réexécuter les validations métier à la lecture, puis exiger l'égalité du mapping canonique après réhydratation ;
-- rejeter les schémas inconnus, les champs ou types incompatibles et toute référence imbriquée incohérente.
+La couche `contracts.sdf_specialist_recovery_codec` ajoute ensuite un JSON canonique UTF-8, un digest SHA-256 et les mappings stricts des contrats d'identité, de reçu gateway et de checkpoint. Elle ne modifie pas les codecs métier existants ni le moteur d'exploration. Les règles détaillées et limites sont précisées à la section 13.
 
 L'identité du rapport actuel n'est pas une clé de rejeu : `report_ref` est calculé à partir de `source_proposal_ref`, `started_at` et `finished_at`. Une nouvelle tentative produit donc normalement une autre référence. Le rapport ne porte pas non plus directement `scheduler_command_ref`, `work_package_ref`, le digest du candidat racine, le budget/version de recherche ou la référence du checkpoint. La clé d'une opération SDF durable devra être ancrée dans la commande Scheduler autorisée et dans les données d'entrée relues ; la provenance exacte de `source_proposal_ref` reste celle à établir depuis le work package, jamais une valeur déduite arbitrairement de `route_candidate_ref` ou d'un avis Copilot.
 
 `SDFSearchBudget` ne borne que les nombres de candidats, profondeurs, appels modèle, consultations et appels outils. Les plafonds codés dans ses validations sont des maxima de contrat, pas des valeurs opérationnelles. Le rapport enregistre les consommations, mais pas la définition/version du budget qui les a autorisées. Les délais, retry, ressources, coûts et paramètres opérationnels restent donc des données à faire valider ; ils ne sont pas déductibles de ces classes.
 
-**Sortie A4 — première tranche de code :** `src/contracts/sdf_specialist_codec.py` fournit maintenant les mappings et réhydratations validantes pour les six contrats SDF : candidat, score, évaluation, consultation, budget et rapport. Le codec imbriqué existant `specialist_task_plan_from_mapping()` est réutilisé. `tests/test_sdf_specialist_codec.py` couvre les aller-retours de mapping et le rejet d'un schéma erroné et de booléens utilisés comme nombres. Cette tranche ne fournit pas encore d'encodage JSON canonique/digest, ni de mapping pour `SDFVariantBatch` et `SDFResearchResult`, ni d'identité de run/idempotence. Ces éléments restent requis avant toute persistance runtime.
+**Sortie A4 :** les six contrats métier et les deux valeurs experts `SDFVariantBatch` / `SDFResearchResult` disposent maintenant de codecs distincts et versionnés. Les tests de round-trip, de stabilité de mapping et de rejet des schémas/identités incompatibles sont présents. L'encodage JSON canonique/digest et les contrats d'identité/reprise sont traités dans la tranche A5 décrite à la section 13.
 
-## 12. Résultat A5 — persistance générique disponible et contrat de reprise manquant
+## 12. Résultat A5 — primitives de persistance disponibles et contrat de reprise défini, persistance non raccordée
 
 L'autorité PostgreSQL expose déjà, à travers le composant et le même `PostgreSqlCellClient`, les opérations `context.object.put/get`, `context.relation.put/get`, `context.revision.put/get/list`, `context.revision.bundle.read` et `context.artifact.put/get`. Aucune nouvelle connexion, table ou instance de store n'est justifiée par l'inventaire actuel.
 
@@ -306,7 +299,7 @@ Le précédent `research_scientist_durable_0287.py` confirme ce pattern d'écrit
 
 ### 12.1 Checkpoint du front d'exploration
 
-`SDFResearchSpecialist.analyze()` conserve localement une deque de candidats à traiter, les dictionnaires de candidats/évaluations/consultations, les compteurs d'utilisation et la décision d'arrêt. Aucun checkpoint, identifiant de run, hook de persistance intermédiaire ou chemin de reprise n'est présent. Un rapport construit uniquement à la fin de `analyze()` ne permet pas de reprendre une exploration interrompue.
+`SDFResearchSpecialist.analyze()` conserve encore localement sa deque de candidats, ses dictionnaires, les compteurs et la décision d'arrêt. Les contrats d'identité, de reçu et de checkpoint sont désormais définis à la section 13, mais ils ne sont pas encore intégrés au moteur : aucun checkpoint n'est écrit ou relu par PostgreSQL, et aucun loader ne restaure la boucle après interruption. Un rapport construit uniquement à la fin de `analyze()` ne permet donc toujours pas de reprendre une exploration interrompue.
 
 Le checkpoint SDF devra au minimum figer :
 - la commande Scheduler, le work package, la provenance et le digest de l'entrée initiale ;
@@ -319,14 +312,14 @@ La reprise repart du dernier checkpoint dont le bundle a été relu et validé. 
 
 Aucune cadence ou valeur de checkpoint, aucun timeout, retry ou coût n'est fixé ici : ils dépendent du budget métier validé et du contrat réel de la future passerelle.
 
-**Sortie A5 :** les primitives SQL/CAS et leurs limites transactionnelles sont inventoriées. Le modèle d'état/checkpoint, les clés d'idempotence des opérations externes, les codecs, les écritures ordonnées et les tests de panne/readback restent à spécifier et implémenter. Aucun runtime n'a été modifié dans A4–A5.
+**Sortie A5 — contrats :** les primitives SQL/CAS et leurs limites transactionnelles sont inventoriées ; les contrats d'identité stable, de reçu/idempotence et de checkpoint complet, avec leurs codecs canoniques et tests ciblés, sont maintenant présents. Restent à implémenter : les écritures ordonnées, le manifeste de révision, le readback exact, le loader de reprise, les tests de pannes/readback, puis le branchement du hook et d'un gateway réel. Aucun runtime n'a été modifié dans cette tranche A4–A5.
 
 
 ### Étape A4 — codecs des valeurs de résultat SDF
 
-La première tranche A4 fournit désormais les mappings aller-retour des six contrats définis dans `contracts.sdf_specialist`. La tranche suivante ajoute `src/experts/sdf_research_specialist_codec.py` pour les deux valeurs définies dans la couche experts : `SDFVariantBatch` et `SDFResearchResult`. Les enveloppes portent des identifiants de schéma explicites ; les objets imbriqués délèguent aux codecs SDF déjà établis et l'identité `ResearchScientist` est reconstruite par son contrat portable existant.
+A4 est maintenant complète pour les valeurs actuellement définies : les six contrats du module `contracts.sdf_specialist` et les deux valeurs expertes `SDFVariantBatch` / `SDFResearchResult` disposent de mappings versionnés et de réhydratations testées. Le résultat réutilise le contrat portable `ResearchScientist` ; les plans imbriqués réutilisent le codec de `SpecialistTaskPlan`.
 
-Les tests couvrent les round-trips et la stabilité des mappings réémis, ainsi que le rejet d'un schéma de batch inconnu et d'une identité scientifique portant une propriété de laboratoire interdite. Cette tranche ne définit ni digest de cycle, ni clé d'idempotence, ni checkpoint, ni persistance. Elle ne change pas le moteur d'exploration ni son statut de prototype à gateway injecté.
+Les contrats A5 d'identité, de reçus et de checkpoint sont distincts de ces codecs de résultats. Ils ajoutent une canonicalisation JSON et un digest pour les mappings de récupération, mais pas de persistance. Le moteur reste un prototype à gateway injecté tant que ces contrats ne sont pas intégrés à sa boucle.
 
 
 ## 13. Contrats A5 — identité stable, reçus gateway et checkpoint complet
@@ -359,7 +352,7 @@ SDFSearchCheckpoint conserve :
 - les consultations, évaluations et reçus gateway, avec les compteurs cumulés ;
 - la distinction entre étapes intermédiaires et état finished associé à un SDFSearchReport final.
 
-Le checkpoint_ref est déterministe par run et séquence. La même référence avec un payload différent doit être traitée comme une collision immuable par l'autorité SQL existante, jamais comme une mise à jour en place. Les validations croisées imposent qu'un résultat conservé ait son reçu acquitté correspondant, que chaque candidat non racine provienne d'un reçu de génération acquitté, et que les compteurs égalent exactement les consommations de ces reçus. L'ordre du front n'est pas trié ni reconstruit.
+Le checkpoint_ref est déterministe par run et séquence. La même référence avec un payload différent doit être traitée comme une collision immuable par l'autorité SQL existante, jamais comme une mise à jour en place. Les validations croisées imposent qu'un résultat conservé ait son reçu acquitté correspondant, que chaque candidat non racine provienne d'un reçu de génération acquitté, et que les compteurs égalent exactement les consommations de ces reçus. L'ordre du front n'est pas trié ni reconstruit. Un arrêt borné par budget peut conserver des candidats non traités dans le front du checkpoint final ; seuls les arrêts `frontier_exhausted` et `depth_budget` exigent un front vide. Le rapport final reste limité aux candidats effectivement évalués.
 
 Le codec contracts.sdf_specialist_recovery_codec fournit les mappings stricts de l'identité, des reçus et des checkpoints, un encodage JSON canonique UTF-8 et le digest SHA-256 d'un mapping. Les réhydratations reconstruisent les contrats et réexécutent leurs validations. Le checkpoint distingue les états préparé, ambigu et acquitté ; requires_gateway_receipt_reconciliation signale un appel ambigu qui doit être relu avant toute reprise.
 
