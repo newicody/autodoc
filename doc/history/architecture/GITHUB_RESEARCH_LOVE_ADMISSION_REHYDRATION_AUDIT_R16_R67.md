@@ -137,8 +137,9 @@ une coroutine et sait attendre les lectures asynchrones.
 
 La tranche de compatibilité qui suit cet audit accepte désormais un lecteur
 synchrone ou un lecteur retournant un `Awaitable`. Cela rend possible le
-raccord cellulaire sans imposer une lecture SQL bloquante. Aucun lecteur
-PostgreSQL concret n'est encore fourni par cette correction.
+raccord cellulaire sans imposer une lecture SQL bloquante. Elle a depuis été
+suivie par le lecteur PostgreSQL concret décrit plus bas, qui exécute la lecture
+SQL de manière asynchrone.
 
 ## Ordre de raccordement requis
 
