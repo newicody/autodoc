@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-import runtime.route_generation_process_identity as process_identity_module
+import runtime.linux_process_identity as linux_process_identity_module
 
 from runtime.route_generation_process_identity import (
     RouteGenerationConsumerProcessIdentity,
@@ -128,7 +128,7 @@ def test_process_identity_proves_disappearance_when_pid_is_absent(
     def process_is_absent(_pid: int, _signal: int) -> None:
         raise ProcessLookupError
 
-    monkeypatch.setattr(process_identity_module.os, "kill", process_is_absent)
+    monkeypatch.setattr(linux_process_identity_module.os, "kill", process_is_absent)
 
     assert route_generation_process_identity_is_alive(
         identity,
@@ -194,7 +194,7 @@ def test_process_identity_does_not_confuse_hidden_procfs_pid_with_death(
         raise PermissionError
 
     monkeypatch.setattr(
-        process_identity_module.os,
+        linux_process_identity_module.os,
         "kill",
         process_is_inaccessible,
     )
