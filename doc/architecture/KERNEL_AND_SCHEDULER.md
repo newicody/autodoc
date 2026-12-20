@@ -290,48 +290,29 @@ chaque événement brut sur EventBus.
 
 ## Configuration applicative centrale — ConfigObj
 
-Les quatre fichiers globaux sont chargés au point d'entrée Python, dans le
-`main()` de chaque lanceur applicatif :
+Les cinq fichiers canoniques sont chargés une seule fois au point d'entrée
+Python par `load_application_configuration()` :
 
-- `config/components.ini` : profils et paramètres des composants/laboratoires ;
-- `config/scheduler.ini` : cadence, limites de cycle, backoff, équité et
-  politique initiale de capacité ;
+- `config/components.ini` : composants, laboratoires et services applicatifs ;
+- `config/love_installed_runtime.ini` : paramètres du runtime Love installé,
+  références de providers et paramètres privés d'installation ;
+- `config/scheduler.ini` : cadence, limites de cycle, admission, retry,
+  fairness et inventaire de ressources ;
 - `config/language_models.ini` : catalogue des modèles et paramètres
   d'inférence ;
-- `config/paths.ini` : chemins opérationnels non liés aux modèles.
+- `config/paths.ini` : chemins opérationnels.
 
-`load_application_configuration()` rassemble ces données dans un contexte
-applicatif unique. Ce contexte est transmis à `build_autonomous_scheduler()`
-et, pour la fabrique de runtime GitHub Research, également transmis avec les
-paramètres typés du Scheduler. La composition distribue les sections utiles
-aux composants ; aucun composant ne relit son propre fichier INI.
+Le contexte applicatif transmet les mappings validés à
+`build_autonomous_scheduler()` et aux fabriques concernées. Aucun composant
+ne relit son propre INI. Le secret PostgreSQL reste local et n'est pas publié
+dans le dépôt ; les secrets de services externes restent référencés par nom de
+variable et leur valeur demeure externe.
 
-Les chemins du modèle OpenVINO E5 restent pour le moment dans
-`.var/config/love_installed_runtime.ini`. Ce fichier privé d'installation
-conserve son emplacement, son contenu et son rôle actuels ; il n'est pas
-fusionné dans les quatre fichiers globaux. `language_models.ini` décrit le
-profil E5 (tokenizer, périphérique, dimension, pooling, normalisation,
-distance et préfixes), sans dupliquer les chemins du modèle.
-
-La première version de `paths.ini` ne reprend que les chemins opérationnels
-déjà établis dans le code : racines dépôt/configuration/état, journal du
-service et journal Cell Lens. Les chemins de données, sockets et autres
-répertoires runtime ne seront ajoutés qu'après inventaire de leurs valeurs
-canoniques ; aucune valeur n'est devinée. Les chemins de modèles ne relèvent
-pas de `paths.ini`.
-
-OpenRC reste strictement responsable du lancement, de l'arrêt et de la
-supervision du processus. Il ne charge ni ConfigObj, ni fichiers INI, ni
-paramètres métier.
-
-Le chargement du catalogue `language_models.ini` ne signifie pas encore que
-le registre d'inférence actif consomme ces profils : le branchement vers les
-composants OpenVINO/tokenizer existants reste une étape distincte. À ce stade,
-aucun modèle n'est chargé ni remplacé par le seul fait de lire ce fichier.
-De même, les politiques Scheduler autres que l'intervalle de cycle sont
-disponibles dans le contexte typé et transmises à la fabrique runtime ; leur
-application effective à l'admission reste liée à la fermeture du point 5.
-
+Il n'existe pas de sixième fichier `config.ini` et
+`love_installed_runtime.ini` est versionné sous `config/`, pas sous
+`.var/config/`. OpenRC ne charge aucun INI : il démarre, arrête et supervise
+le processus Python. `language_models.ini` décrit les profils déclaratifs ;
+leur consommation par un runtime d'inférence réel reste une preuve distincte.
 
 ## Référence actuelle — composition et câblage entrée/sortie
 
