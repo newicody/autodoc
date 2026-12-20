@@ -300,7 +300,7 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
 def _command_deadline_at(snapshot: SchedulerTaskAdmissionSqlSnapshot) -> str:
     try:
         started_at = datetime.fromisoformat(
-            snapshot.started_at.replace("Z", "+00:00")
+            snapshot.started_at
         )
     except ValueError as exc:
         raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
