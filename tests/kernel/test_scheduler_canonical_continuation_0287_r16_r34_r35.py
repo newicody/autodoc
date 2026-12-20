@@ -9,6 +9,7 @@ from kernel.scheduler_canonical_continuation import (
     SchedulerCanonicalBoundedCycle,
     SchedulerCanonicalContinuationError,
     SchedulerCanonicalCycleBound,
+    SchedulerCanonicalTaskAdmissionSelection,
     SchedulerContinuationStatus,
     SchedulerDurableContinuationPlanner,
     SchedulerDurableGraphSnapshot,
@@ -134,7 +135,21 @@ class _Runner:
         self.store = store
         self.calls: list[str] = []
 
-    async def run_ready_task(self, *, snapshot, task_ref):
+    async def select_ready_task_admission(
+        self, *, snapshot, ready_task_refs, occurred_at
+    ):
+        _ = snapshot, occurred_at
+        return SchedulerCanonicalTaskAdmissionSelection(
+            task_ref=ready_task_refs[0],
+            admission=object(),
+            plan_digest="sha256:" + "a" * 64,
+        )
+
+    async def run_ready_task(
+        self, *, snapshot, task_ref, admission_selection
+    ):
+        assert admission_selection.task_ref == task_ref
+        assert admission_selection.admission is not None
         self.calls.append(task_ref)
         ready = snapshot.graph.task(task_ref)
         started = ready.start_attempt(
@@ -271,3 +286,123 @@ def test_cycle_refuses_to_start_a_scheduler_it_does_not_own() -> None:
                 bound=SchedulerCanonicalCycleBound(max_task_steps=1),
             )
         )
+
+def test_cycle_uses_the_admitted_candidate_and_stops_after_one_admission() -> None:
+    global TIMES
+    TIMES = iter(
+        (
+            "2026-07-19T20:00:00Z",
+            "2026-07-19T20:00:01Z",
+            "2026-07-19T20:00:04Z",
+            "2026-07-19T20:00:05Z",
+            "2026-07-19T20:00:06Z",
+        )
+    )
+    first = _task()
+    second = SchedulerTask.plan(
+        task_ref="scheduler-task:second",
+        command_ref="scheduler-command:test",
+        task_kind_ref="task-kind:test",
+        capability_ref="capability:test",
+        contract_version=1,
+        priority=80,
+        max_attempts=2,
+        created_at="2026-07-19T19:59:00Z",
+    )
+    graph = SchedulerTaskGraph.create(
+        graph_ref="scheduler-task-graph:test",
+        command_ref="scheduler-command:test",
+        created_at="2026-07-19T19:59:00Z",
+        tasks=(first, second),
+    )
+    store = _Store(_snapshot(graph))
+
+    class SelectSecondRunner(_Runner):
+        async def select_ready_task_admission(
+            self, *, snapshot, ready_task_refs, occurred_at
+        ):
+            _ = snapshot, occurred_at
+            assert len(ready_task_refs) == 2
+            return SchedulerCanonicalTaskAdmissionSelection(
+                task_ref=ready_task_refs[1],
+                admission=object(),
+                plan_digest="sha256:" + "b" * 64,
+            )
+
+    runner = SelectSecondRunner(store)
+    report = asyncio.run(
+        SchedulerCanonicalBoundedCycle(
+            store=store,
+            step_runner=runner,
+            clock=lambda: next(TIMES),
+            running_probe=lambda: True,
+        ).run(
+            command_ref="scheduler-command:test",
+            scheduler_ref="scheduler:canonical",
+            actor_ref="actor:scheduler",
+            cause_ref="cause:bounded-cycle",
+            bound=SchedulerCanonicalCycleBound(max_task_steps=4),
+        )
+    )
+
+    assert runner.calls == ["scheduler-task:second"]
+    assert report.completed_task_steps == 1
+    assert report.max_admissions_per_cycle == 1
+    assert report.admission_plan_digests == ("sha256:" + "b" * 64,)
+
+
+def test_cycle_stays_idle_when_all_ready_candidates_are_deferred() -> None:
+    global TIMES
+    TIMES = iter(
+        (
+            "2026-07-19T20:00:00Z",
+            "2026-07-19T20:00:01Z",
+            "2026-07-19T20:00:02Z",
+        )
+    )
+    store = _Store(_snapshot(_graph()))
+
+    class DeferredRunner(_Runner):
+        async def select_ready_task_admission(
+            self, *, snapshot, ready_task_refs, occurred_at
+        ):
+            _ = snapshot, ready_task_refs, occurred_at
+            return SchedulerCanonicalTaskAdmissionSelection(
+                task_ref=None,
+                admission=None,
+                plan_digest="sha256:" + "c" * 64,
+            )
+
+    runner = DeferredRunner(store)
+    report = asyncio.run(
+        SchedulerCanonicalBoundedCycle(
+            store=store,
+            step_runner=runner,
+            clock=lambda: next(TIMES),
+            running_probe=lambda: True,
+        ).run(
+            command_ref="scheduler-command:test",
+            scheduler_ref="scheduler:canonical",
+            actor_ref="actor:scheduler",
+            cause_ref="cause:bounded-cycle",
+            bound=SchedulerCanonicalCycleBound(max_task_steps=4),
+        )
+    )
+
+    assert runner.calls == []
+    assert report.completed_task_steps == 0
+    assert report.final_status is SchedulerContinuationStatus.READY
+    assert report.admission_plan_digests == ("sha256:" + "c" * 64,)
+
+
+def test_cycle_bound_rejects_multiple_admissions() -> None:
+    with pytest.raises(
+        SchedulerCanonicalContinuationError,
+        match="une seule admission",
+    ):
+        SchedulerCanonicalCycleBound(
+            max_task_steps=4,
+            max_admissions_per_cycle=2,
+        )
+
+
