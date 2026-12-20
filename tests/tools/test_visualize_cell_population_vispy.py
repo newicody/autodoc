@@ -435,7 +435,8 @@ def test_kernel_declarations_do_not_create_observed_relationships() -> None:
 
 
 
-def test_memory_scope_profile_and_qdrant_transport_are_visible_without_content() -> None:
+def test_memory_scope_profile_and_qdrant_transport_are_visible_without_content(
+) -> None:
     for scope, label in (
         ("personal", "PERSONNEL"),
         ("project", "PROJET"),
