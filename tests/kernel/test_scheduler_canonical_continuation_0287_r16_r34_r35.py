@@ -486,3 +486,83 @@ def test_cycle_reuses_the_committed_snapshot_on_the_next_tick() -> None:
     assert resumed_tick.final_status is SchedulerContinuationStatus.COMPLETED
     assert resumed_tick.completed_task_steps == 0
     assert store.loads == 3
+
+
+def test_cycle_reconciles_running_attempts_before_planning_new_work() -> None:
+    global TIMES
+    TIMES = iter(
+        (
+            "2026-07-19T20:00:00Z",
+            "2026-07-19T20:00:01Z",
+            "2026-07-19T20:00:02Z",
+        )
+    )
+    ready = _task().mark_ready(
+        dependency_states={},
+        occurred_at="2026-07-19T19:59:30Z",
+        actor_ref="actor:scheduler",
+        cause_ref="cause:ready",
+    ).task
+    started = ready.start_attempt(
+        handler_ref="handler:test",
+        contract_version=1,
+        started_at="2026-07-19T19:59:40Z",
+        deadline_at="2026-07-19T20:10:00Z",
+        actor_ref="actor:scheduler",
+        cause_ref="cause:launch",
+        provider_ref="provider:worker",
+        execution_boundary=__import__(
+            "kernel.scheduler_task_model", fromlist=["SchedulerExecutionBoundary"]
+        ).SchedulerExecutionBoundary.REMOTE_SERVICE,
+    )
+    store = _Store(_snapshot(_graph(started.task)))
+
+    class ReconciledRunner(_Runner):
+        def __init__(self, value: _Store) -> None:
+            super().__init__(value)
+            self.reconciliation_calls = 0
+
+        async def reconcile_running_attempts(
+            self, *, snapshot, occurred_at, actor_ref
+        ):
+            self.reconciliation_calls += 1
+            mutation = snapshot.graph.task("scheduler-task:root").interrupt_attempt(
+                attempt=started.attempt,
+                occurred_at=occurred_at,
+                actor_ref=actor_ref,
+                cause_ref="provider-closure:proof-1",
+            )
+            recovered_graph = SchedulerTaskGraph.create(
+                graph_ref=snapshot.graph.graph_ref,
+                command_ref=snapshot.command_ref,
+                created_at=snapshot.graph.created_at,
+                tasks=(mutation.task,),
+            )
+            self.store.snapshot = _snapshot(
+                recovered_graph,
+                revision=snapshot.durable_revision + 1,
+                loaded_at=occurred_at,
+            )
+            return self.store.snapshot
+
+    runner = ReconciledRunner(store)
+    report = asyncio.run(
+        SchedulerCanonicalBoundedCycle(
+            store=store,
+            step_runner=runner,
+            clock=lambda: next(TIMES),
+            running_probe=lambda: True,
+        ).run(
+            command_ref="scheduler-command:test",
+            scheduler_ref="scheduler:canonical",
+            actor_ref="actor:scheduler",
+            cause_ref="cause:bounded-cycle",
+            bound=SchedulerCanonicalCycleBound(max_task_steps=4),
+        )
+    )
+
+    assert runner.reconciliation_calls == 1
+    assert runner.calls == []
+    assert report.completed_task_steps == 0
+    assert report.final_status is SchedulerContinuationStatus.BLOCKED
+    assert store.snapshot.graph.task("scheduler-task:root").state is SchedulerTaskState.INTERRUPTED
