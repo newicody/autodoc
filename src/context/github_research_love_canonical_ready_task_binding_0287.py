@@ -442,7 +442,7 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
             )
         result = reconciler(candidate=candidate)
         reconciliation = await result if isawaitable(result) else result
-        if not isinstance(result if not isawaitable(result) else reconciliation, SchedulerHandlerRecoveryReconciliation):
+        if not isinstance(reconciliation, SchedulerHandlerRecoveryReconciliation):
             raise GitHubResearchLoveCanonicalReadyTaskBindingError(
                 "le propriétaire doit retourner SchedulerHandlerRecoveryReconciliation"
             )
