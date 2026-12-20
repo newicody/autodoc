@@ -129,6 +129,42 @@ def test_search_returns_reference_only_hits_for_sql_rehydration() -> None:
     assert client.queries[0]["with_vectors"] is False
 
 
+def test_search_passes_exact_memory_scope_filters_to_qdrant() -> None:
+    executor, client = _executor()
+    client.query_response = SimpleNamespace(points=[])
+
+    executor.search_vector(
+        (1.0, 0.0),
+        target=_target(),
+        policy=QdrantProjectionPolicy(),
+        query=QdrantRecallQuery(
+            query_ref="qdrant-query:personal",
+            payload_filters=(
+                ("memory_scope", "personal"),
+                ("memory_space_ref", "specialist-memory-space:sdf"),
+                ("profile_ref", "specialist-e5-profile:sdf-methods"),
+            ),
+        ),
+    )
+
+    assert client.queries[0]["query_filter"] == {
+        "must": [
+            {
+                "key": "memory_scope",
+                "match": {"value": "personal"},
+            },
+            {
+                "key": "memory_space_ref",
+                "match": {"value": "specialist-memory-space:sdf"},
+            },
+            {
+                "key": "profile_ref",
+                "match": {"value": "specialist-e5-profile:sdf-methods"},
+            },
+        ]
+    }
+
+
 def test_gate_denies_effects_before_sdk_call() -> None:
     executor, client = _executor(write=False, search=False)
 
