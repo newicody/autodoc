@@ -244,6 +244,9 @@ class SchedulerHandlerRecoveryCandidate:
     reservation_status: str
     command_state: str
     claimed_by: str
+    scheduler_process_boot_id: str = ""
+    scheduler_process_pid: int = 0
+    scheduler_process_start_time_ticks: int = 0
 
     def __post_init__(self) -> None:
         for name, value, prefix in (
@@ -299,6 +302,35 @@ class SchedulerHandlerRecoveryCandidate:
             raise TypeError("un candidat de reprise exige une commande running")
         if self.claimed_by != self.scheduler_ref:
             raise TypeError("un candidat de reprise doit appartenir au Scheduler propriétaire")
+        identity_values = (
+            self.scheduler_process_boot_id,
+            self.scheduler_process_pid,
+            self.scheduler_process_start_time_ticks,
+        )
+        if identity_values != ("", 0, 0):
+            if not isinstance(self.scheduler_process_boot_id, str) or not self.scheduler_process_boot_id.strip():
+                raise TypeError("scheduler_process_boot_id doit être renseigné")
+            if (
+                isinstance(self.scheduler_process_pid, bool)
+                or not isinstance(self.scheduler_process_pid, int)
+                or self.scheduler_process_pid < 1
+            ):
+                raise TypeError("scheduler_process_pid doit être strictement positif")
+            if (
+                isinstance(self.scheduler_process_start_time_ticks, bool)
+                or not isinstance(self.scheduler_process_start_time_ticks, int)
+                or self.scheduler_process_start_time_ticks < 1
+            ):
+                raise TypeError(
+                    "scheduler_process_start_time_ticks doit être strictement positif"
+                )
+            object.__setattr__(
+                self,
+                "scheduler_process_boot_id",
+                self.scheduler_process_boot_id.strip().lower(),
+            )
+        elif identity_values != ("", 0, 0):
+            raise TypeError("identité Scheduler partielle")
 
     def to_mapping(self) -> dict[str, object]:
         return {
@@ -324,6 +356,11 @@ class SchedulerHandlerRecoveryCandidate:
             "reservation_status": self.reservation_status,
             "command_state": self.command_state,
             "claimed_by": self.claimed_by,
+            "scheduler_process_boot_id": self.scheduler_process_boot_id,
+            "scheduler_process_pid": self.scheduler_process_pid,
+            "scheduler_process_start_time_ticks": (
+                self.scheduler_process_start_time_ticks
+            ),
         }
 
 
