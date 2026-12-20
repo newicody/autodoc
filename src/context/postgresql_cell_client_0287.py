@@ -29,8 +29,15 @@ from context.scheduler_task_launch_sql_authority_0287 import (
 )
 from contracts.data_handle import DataHandle
 from contracts.event import Event
-from contracts.specialist_e5_profile import E5EmbeddingSpace, SpecialistE5Profile
-from contracts.specialist_memory_space import SpecialistMemorySpace
+from contracts.specialist_e5_profile import (
+    E5EmbeddingSpace,
+    SPECIALIST_E5_PROFILE_SCHEMA,
+    SpecialistE5Profile,
+)
+from contracts.specialist_memory_space import (
+    SPECIALIST_MEMORY_SPACE_SCHEMA,
+    SpecialistMemorySpace,
+)
 from contracts.sdf_specialist_recovery import SDFSearchCheckpoint
 from contracts.sdf_specialist_recovery_codec import (
     sdf_canonical_json_bytes,
@@ -1047,7 +1054,7 @@ class PostgreSqlCellClient:
             raw_space_object,
             expected_ref=memory_space_ref,
             expected_kind="specialist_memory_space",
-            expected_schema="missipy.specialist.memory_space.v1",
+            expected_schema=SPECIALIST_MEMORY_SPACE_SCHEMA,
         )
         try:
             memory_space = SpecialistMemorySpace.from_mapping(space_payload)
@@ -1076,7 +1083,7 @@ class PostgreSqlCellClient:
                 raw_profile,
                 expected_ref=profile_ref,
                 expected_kind="specialist_e5_profile",
-                expected_schema="missipy.specialist.e5_profile.v1",
+                expected_schema=SPECIALIST_E5_PROFILE_SCHEMA,
             )
             try:
                 profile = _specialist_e5_profile_from_mapping(profile_payload)
@@ -1345,7 +1352,7 @@ def _specialist_e5_profile_from_mapping(
         memory_type=cast(Any, value["memory_type"]),
         embedding_space=embedding_space,
         profile_version=cast(str, value.get("profile_version", "1")),
-        schema=cast(str, value.get("schema", "missipy.specialist.e5_profile.v1")),
+        schema=cast(str, value.get("schema", SPECIALIST_E5_PROFILE_SCHEMA)),
     )
 
 
