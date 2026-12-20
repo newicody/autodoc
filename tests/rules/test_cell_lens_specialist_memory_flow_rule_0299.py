@@ -55,7 +55,9 @@ def test_cell_lens_specialist_memory_flow_rule_is_explicit_and_documented() -> N
 
     for token in (
         "_validated_memory_observation_metadata",
-        "memory_metadata",
+        "memory_space.point_metadata_for(profile)",
+        "SpecialistMemorySpace",
+        "SpecialistE5Profile",
         "query_ref",
     ):
         assert token in adapter
