@@ -58,7 +58,7 @@ def _settings() -> ManualInstalledRuntimeSettings:
         port=5432,
         database="autodoc",
         user="autodoc",
-        password_env="AUTODOC_TEST_PASSWORD",
+        password="test-password",
         sslmode="disable",
         connect_timeout_seconds=5,
         schema_name="autodoc",
@@ -67,13 +67,14 @@ def _settings() -> ManualInstalledRuntimeSettings:
         runtime_ref="runtime:love-installed",
         sql_authority_ref="sql-authority:love-postgresql",
         base_revision_ref="context-revision:love-root",
+        config_path="config/love_installed_runtime.ini",
         postgresql=postgresql,
     ))
 
 
 def test_binding_reuses_owned_connection_for_execution_completion(monkeypatch) -> None:
     connection = _Connection()
-    prepared: list[tuple[object, object]] = []
+    verified: list[tuple[object, object]] = []
 
     monkeypatch.setattr(module, "DbApiContextRevisionAuthorityStore", _AuthorityStore)
     monkeypatch.setattr(module, "DbApiGitHubResearchSchedulerCommandStore", _CommandStore)
@@ -81,8 +82,8 @@ def test_binding_reuses_owned_connection_for_execution_completion(monkeypatch) -
     monkeypatch.setattr(module, "DbApiSchedulerHandlerExecutionTransaction", _Transaction)
     monkeypatch.setattr(
         module,
-        "_prepare_postgresql_schema",
-        lambda value, settings: prepared.append((value, settings)),
+        "_verify_postgresql_schema",
+        lambda value, settings: verified.append((value, settings)),
     )
     monkeypatch.setattr(
         module,
@@ -99,10 +100,10 @@ def test_binding_reuses_owned_connection_for_execution_completion(monkeypatch) -
     binding = module.open_love_postgresql_authority(
         _settings(),
         connector=lambda **kwargs: connection,
-        environment={"AUTODOC_TEST_PASSWORD": "secret"},
     )
 
-    assert prepared and prepared[0][0] is connection
+    assert verified and verified[0][0] is connection
+    assert verified[0][1].schema_name == "autodoc"
     authority_store = cast(_AuthorityStore, binding.authority_store)
     assert authority_store.connection is connection
     assert binding.scheduler_command_store is not None
@@ -117,10 +118,12 @@ def test_binding_reuses_owned_connection_for_execution_completion(monkeypatch) -
     completion = cast(_Transaction, completion_value)
     assert completion.connection is connection
     assert completion.paramstyle == "format"
-    assert completion.initialized is True
+    assert completion.initialized is False
     boundaries = binding.receipt.boundaries
     assert boundaries["scheduler_handler_execution_transaction_bound"] is True
-    assert boundaries["scheduler_handler_execution_schema_initialized"] is True
+    assert boundaries["scheduler_handler_execution_schema_initialized"] is False
+    assert boundaries["schema_verified_at_runtime"] is True
+    assert boundaries["schema_initialized_idempotently"] is False
     assert boundaries["scheduler_handler_execution_uses_owned_connection"] is True
     assert boundaries["scheduler_handler_execution_replayed"] is False
 
