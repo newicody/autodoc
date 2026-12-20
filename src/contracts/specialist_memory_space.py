@@ -259,7 +259,7 @@ class SpecialistMemorySpace:
     ) -> tuple[tuple[str, str], ...]:
         """Return exact Qdrant filters shared by points in this memory space."""
 
-        metadata = self.point_metadata_for(profile)
+        self.point_metadata_for(profile)
         filters = {
             "memory_space_ref": self.memory_space_ref,
             "memory_scope": self.scope,
@@ -267,9 +267,13 @@ class SpecialistMemorySpace:
             "embedding_space_ref": profile.embedding_space_ref,
         }
         if self.scope == "personal":
-            filters["specialist_ref"] = self.owner_specialist_ref
+            owner = self.owner_specialist_ref
+            assert owner is not None
+            filters["specialist_ref"] = owner
         elif self.scope == "project":
-            filters["project_ref"] = self.project_ref
+            project = self.project_ref
+            assert project is not None
+            filters["project_ref"] = project
         return tuple(sorted(filters.items()))
 
     def recall_filter_any_items_for(
