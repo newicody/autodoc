@@ -6,6 +6,10 @@ Ce document consolide les contrats et règles déjà présents dans MissiPy et f
 
 Le principe directeur est simple : **un Scheduler canonique, plusieurs laboratoires spécialisés, des fournisseurs d'exécution adaptés à chaque logiciel**. Un laboratoire n'est ni un Scheduler, ni un gestionnaire de processus, ni un bus.
 
+## Périmètre de développement SDF
+
+Le premier spécialiste à terminer est SDF (`research-scientist:sdf`), sans matérialiser les neuf autres handlers. Les contrats et le moteur d'exploration existent ; le gateway réel, les ports de consultation, le modèle d'évaluation, la persistance relue et la composition Scheduler B doivent être audités avant toute implémentation. SDF instruit et remet un rapport ; Scheduler B seul décide du graphe, de l'admission et du lancement. L'échange Copilot déjà fonctionnel reste inchangé. Le plan de réalisation est [SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md](SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md).
+
 ## 0. Identité du projet de recherche dans GitHub
 
 ### 0.1 Identité durable et rôles des Issues
