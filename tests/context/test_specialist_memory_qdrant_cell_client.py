@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Mapping
 from types import SimpleNamespace
 from typing import Any
 
@@ -168,7 +168,15 @@ class _FakeCellAccess:
 
 
 class _AllowMemoryScope:
-    def authorize_memory_scope(self, **kwargs: object) -> bool:
+    def authorize_memory_scope(
+        self,
+        *,
+        caller_component_ref: str,
+        operation: str,
+        memory_metadata: Mapping[str, str],
+        memory_access_context: Mapping[str, object],
+        message_metadata: Mapping[str, object],
+    ) -> bool:
         return True
 
 
