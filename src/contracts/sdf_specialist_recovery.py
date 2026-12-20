@@ -499,7 +499,8 @@ class SDFSearchCheckpoint:
             for item in consultations
         ):
             raise SDFRecoveryContractError(
-                "consultations cannot belong to candidates still waiting in the frontier"
+                "consultations cannot belong to candidates still waiting "
+                "in the frontier"
             )
         object.__setattr__(self, "consultations", consultations)
 
@@ -645,7 +646,8 @@ class SDFSearchCheckpoint:
             if receipt.state != "acknowledged":
                 if receipt.candidate_ref != self.active_candidate_ref:
                     raise SDFRecoveryContractError(
-                        "unresolved gateway operations must belong to the active candidate"
+                        "unresolved gateway operations must belong to "
+                        "the active candidate"
                     )
                 expected_stage = {
                     "consult": "consult",
@@ -659,7 +661,8 @@ class SDFSearchCheckpoint:
                 continue
             if receipt.candidate_ref not in processed_candidate_refs:
                 raise SDFRecoveryContractError(
-                    "acknowledged operations must belong to a processed or active candidate"
+                    "acknowledged operations must belong to a processed "
+                    "or active candidate"
                 )
             if receipt.operation == "consult":
                 for result_ref in receipt.result_refs:
