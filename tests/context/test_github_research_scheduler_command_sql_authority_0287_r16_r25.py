@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import sqlite3
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, cast
 
@@ -232,15 +233,19 @@ class _CountingCursor:
         self._cursor = cursor
         self._connection = connection
 
-    def execute(self, statement: str, parameters=()):
+    def execute(
+        self,
+        statement: str,
+        parameters: Sequence[object] = (),
+    ) -> sqlite3.Cursor:
         if statement.lstrip().upper().startswith(("SELECT", "WITH")):
             self._connection.select_count += 1
         return self._cursor.execute(statement, parameters)
 
-    def fetchone(self):
+    def fetchone(self) -> tuple[Any, ...] | None:
         return self._cursor.fetchone()
 
-    def fetchall(self):
+    def fetchall(self) -> list[tuple[Any, ...]]:
         return self._cursor.fetchall()
 
     @property
