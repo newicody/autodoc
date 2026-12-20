@@ -16,6 +16,7 @@ from context.scheduler_task_launch_sql_authority_0287 import (
     SchedulerTaskLaunchSqlAuthorityError,
     _Connection,
 )
+from kernel.linux_process_identity import LinuxProcessIdentity
 from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_handler_contract import (
     HandlerExecutionPolicy,
@@ -230,7 +231,11 @@ def _database(
     return connection, transaction
 
 
-def _apply(transaction: DbApiSchedulerTaskLaunchTransaction):
+def _apply(
+    transaction: DbApiSchedulerTaskLaunchTransaction,
+    *,
+    scheduler_process_identity: LinuxProcessIdentity | None = None,
+):
     candidate = _candidate()
     return SchedulerTaskLaunchPreparationService().apply(
         scheduler_ref="scheduler:canonical",
@@ -240,6 +245,7 @@ def _apply(transaction: DbApiSchedulerTaskLaunchTransaction):
         catalog=SchedulerHandlerCatalog((DummyResearchHandler,)),
         transaction=transaction,
         applied_at=APPLIED_AT,
+        scheduler_process_identity=scheduler_process_identity,
     )
 
 
@@ -367,6 +373,50 @@ def test_launch_commit_uses_five_selects_for_multiple_resources() -> None:
         "resource:gpu-slot": 1,
         "resource:memory-slot": 1,
     }
+
+
+def test_launch_receipt_persists_scheduler_process_incarnation_and_replay() -> None:
+    _connection, transaction = _database()
+    identity = LinuxProcessIdentity(
+        boot_id="boot-identity-a",
+        pid=1234,
+        start_time_ticks=987654,
+    )
+
+    ticket = _apply(transaction, scheduler_process_identity=identity)
+
+    row = transaction._connection.execute(
+        "SELECT scheduler_process_boot_id, scheduler_process_pid, "
+        "scheduler_process_start_time_ticks "
+        "FROM scheduler_task_launch_transactions"
+    ).fetchone()
+    assert row == ("boot-identity-a", 1234, 987654)
+    replay = transaction._load_launch_commit(ticket.launch_commit.transaction_ref)
+    assert replay == ticket.launch_commit
+    assert replay is not None
+    assert (
+        replay.scheduler_process_boot_id,
+        replay.scheduler_process_pid,
+        replay.scheduler_process_start_time_ticks,
+    ) == ("boot-identity-a", 1234, 987654)
+
+
+def test_launch_receipt_rejects_a_partial_legacy_process_identity() -> None:
+    _connection, transaction = _database()
+    ticket = _apply(transaction)
+    transaction._connection.execute(
+        "UPDATE scheduler_task_launch_transactions "
+        "SET scheduler_process_pid = 1234 "
+        "WHERE transaction_ref = ?",
+        (ticket.launch_commit.transaction_ref,),
+    )
+    transaction._connection.commit()
+
+    with pytest.raises(
+        SchedulerTaskLaunchSqlAuthorityError,
+        match="identité de processus Scheduler partielle",
+    ):
+        transaction._load_launch_commit(ticket.launch_commit.transaction_ref)
 
 
 def test_launch_commit_is_atomic_and_relational() -> None:
