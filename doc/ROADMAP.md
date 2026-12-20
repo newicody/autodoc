@@ -5228,3 +5228,13 @@ Il reste à raccorder le retour de réconciliation du provider propriétaire,
 les reçus terminaux et la libération éventuelle dans la transaction Scheduler.
 Les ressources restent réservées tant qu'une preuve de fermeture n'a pas été
 validée.
+
+
+La réconciliation du provider propriétaire dispose maintenant d'un contrat
+typé `active` / `closed` / `unknown`, corrélé à la tentative, au provider
+et à la frontière d'exécution. Une fermeture externe exige une preuve durable
+(référence et digest). Le binding réutilise le closer déjà injecté ; si celui-ci
+ne sait pas réconcilier, le résultat reste `unknown`. Cette interrogation ne
+modifie aucun état durable et ne libère rien. Le prochain sous-point doit
+consommer ce retour dans une transition terminale et une transaction SQL
+atomique, sans inventer de résultat métier après interruption.
