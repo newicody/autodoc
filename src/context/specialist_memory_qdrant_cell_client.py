@@ -13,7 +13,7 @@ import json
 import math
 import struct
 from collections.abc import Mapping, Sequence
-from typing import Any, Protocol
+from typing import Protocol
 
 from contracts.data_handle import DataHandle
 from contracts.event import Event, EventType
@@ -239,7 +239,10 @@ class SpecialistMemoryQdrantCellClient:
                 raise SpecialistMemoryQdrantCellClientError(
                     "Qdrant result block is not valid UTF-8 JSON"
                 ) from exc
-            if not isinstance(result, Mapping) or result.get("schema") != expected_result_schema:
+            if (
+                not isinstance(result, Mapping)
+                or result.get("schema") != expected_result_schema
+            ):
                 raise SpecialistMemoryQdrantCellClientError(
                     "Qdrant result block has an unsupported schema"
                 )
@@ -247,7 +250,10 @@ class SpecialistMemoryQdrantCellClient:
                 raise SpecialistMemoryQdrantCellClientError(
                     "Qdrant result memory scope differs from the request"
                 )
-            if result.get("embedding_space_ref") != memory_metadata["embedding_space_ref"]:
+            if (
+                result.get("embedding_space_ref")
+                != memory_metadata["embedding_space_ref"]
+            ):
                 raise SpecialistMemoryQdrantCellClientError(
                     "Qdrant result embedding space differs from the request"
                 )
