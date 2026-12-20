@@ -687,7 +687,6 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
             )
 
         task_refs = tuple(str(row[0]) for row in rows)
-        placeholders = ", ".join(self._p for _ in task_refs)
         dependencies_by_task: dict[str, list[SchedulerTaskDependency]] = {
             task_ref: [] for task_ref in task_refs
         }
@@ -699,11 +698,13 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
         }
 
         dependency_rows = self._fetchall(
-            "SELECT task_ref, dependency_task_ref, dependency_kind "
-            "FROM scheduler_task_dependencies WHERE task_ref IN ("
-            + placeholders
-            + ") ORDER BY task_ref, ordinal",
-            task_refs,
+            "SELECT d.task_ref, d.dependency_task_ref, d.dependency_kind "
+            "FROM scheduler_task_graph_members m "
+            "JOIN scheduler_task_dependencies d ON d.task_ref = m.task_ref "
+            "WHERE m.command_ref = "
+            + self._p
+            + " ORDER BY m.ordinal, d.ordinal",
+            (command_ref,),
         )
         for item in dependency_rows:
             dependencies_by_task[str(item[0])].append(
@@ -714,21 +715,25 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
             )
 
         context_rows = self._fetchall(
-            "SELECT task_ref, context_ref FROM scheduler_task_context_refs "
-            "WHERE task_ref IN ("
-            + placeholders
-            + ") ORDER BY task_ref, ordinal",
-            task_refs,
+            "SELECT c.task_ref, c.context_ref "
+            "FROM scheduler_task_graph_members m "
+            "JOIN scheduler_task_context_refs c ON c.task_ref = m.task_ref "
+            "WHERE m.command_ref = "
+            + self._p
+            + " ORDER BY m.ordinal, c.ordinal",
+            (command_ref,),
         )
         for item in context_rows:
             context_refs_by_task[str(item[0])].append(str(item[1]))
 
         evidence_rows = self._fetchall(
-            "SELECT task_ref, evidence_ref FROM scheduler_task_evidence_refs "
-            "WHERE task_ref IN ("
-            + placeholders
-            + ") ORDER BY task_ref, ordinal",
-            task_refs,
+            "SELECT e.task_ref, e.evidence_ref "
+            "FROM scheduler_task_graph_members m "
+            "JOIN scheduler_task_evidence_refs e ON e.task_ref = m.task_ref "
+            "WHERE m.command_ref = "
+            + self._p
+            + " ORDER BY m.ordinal, e.ordinal",
+            (command_ref,),
         )
         for item in evidence_rows:
             evidence_refs_by_task[str(item[0])].append(str(item[1]))
@@ -772,16 +777,17 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
             return ()
 
         barrier_refs = tuple(str(row[0]) for row in rows)
-        placeholders = ", ".join(self._p for _ in barrier_refs)
         members_by_barrier: dict[str, list[str]] = {
             barrier_ref: [] for barrier_ref in barrier_refs
         }
         member_rows = self._fetchall(
-            "SELECT barrier_ref, member_task_ref "
-            "FROM scheduler_task_graph_barrier_members WHERE barrier_ref IN ("
-            + placeholders
-            + ") ORDER BY barrier_ref, ordinal",
-            barrier_refs,
+            "SELECT b.barrier_ref, m.member_task_ref "
+            "FROM scheduler_task_graph_barriers b "
+            "JOIN scheduler_task_graph_barrier_members m "
+            "ON m.barrier_ref = b.barrier_ref WHERE b.command_ref = "
+            + self._p
+            + " ORDER BY b.ordinal, m.ordinal",
+            (command_ref,),
         )
         for item in member_rows:
             members_by_barrier[str(item[0])].append(str(item[1]))
@@ -807,16 +813,17 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
             return ()
 
         gate_refs = tuple(str(row[0]) for row in rows)
-        placeholders = ", ".join(self._p for _ in gate_refs)
         rules_by_gate: dict[str, list[SchedulerTaskBranchRule]] = {
             gate_ref: [] for gate_ref in gate_refs
         }
         rule_rows = self._fetchall(
-            "SELECT gate_ref, source_task_ref, branch_condition "
-            "FROM scheduler_task_graph_branch_rules WHERE gate_ref IN ("
-            + placeholders
-            + ") ORDER BY gate_ref, ordinal",
-            gate_refs,
+            "SELECT g.gate_ref, r.source_task_ref, r.branch_condition "
+            "FROM scheduler_task_graph_branch_gates g "
+            "JOIN scheduler_task_graph_branch_rules r ON r.gate_ref = g.gate_ref "
+            "WHERE g.command_ref = "
+            + self._p
+            + " ORDER BY g.ordinal, r.ordinal",
+            (command_ref,),
         )
         for item in rule_rows:
             rules_by_gate[str(item[0])].append(

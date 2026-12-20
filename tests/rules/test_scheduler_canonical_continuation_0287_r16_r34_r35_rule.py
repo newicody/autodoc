@@ -49,7 +49,7 @@ def test_r16_r34_r35_lock_grouped_canonical_scheduler_boundary() -> None:
         ROOT
         / "src/context/github_research_love_postgresql_continuation_store_0287.py"
     ).read_text(encoding="utf-8")
-    assert "ORDER BY task_ref, ordinal" in store
-    assert "ORDER BY barrier_ref, ordinal" in store
-    assert "ORDER BY gate_ref, ordinal" in store
+    assert "ORDER BY m.ordinal, d.ordinal" in store
+    assert "ORDER BY b.ordinal, m.ordinal" in store
+    assert "ORDER BY g.ordinal, r.ordinal" in store
     assert "UNION ALL SELECT transaction_ref, committed_at" in store
