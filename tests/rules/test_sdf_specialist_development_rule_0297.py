@@ -61,7 +61,7 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "SDFResearchGateway",
         "PostgreSqlCellClient",
         "A1 à A5",
-        "tâche déjà choisie, admise et réservée",
+        "déjà sélectionnée, déjà admise et réservée",
         "SCHEDULER_RESEARCH_PROPOSAL",
         "context.revision",
         "dix handlers",
