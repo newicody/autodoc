@@ -371,3 +371,33 @@ La décision transversale est désormais documentée dans [WORKSPACE_SERIALIZATI
 Les codecs métier SDF A4, l'identité/reçus/checkpoints A5 et les méthodes A6 de sauvegarde/relecture SQL sont présents. A6 reste à valider localement et sur PostgreSQL installé ; le moteur `analyze()` ne consomme pas encore ces checkpoints. La reprise fonctionnelle nécessite encore un loader, la restauration exacte de la boucle/front/budgets, la réconciliation des reçus ambigus, un gateway cellulaire réel et le hook pré-admission Scheduler B.
 
 Le modèle général de sérialisation des spécialistes en visite et des composants utilisés n'est pas considéré comme présent simplement parce que plusieurs contrats ont `to_mapping()`. L’audit initial doit inventorier les aller-retours codec et les factories runtime ; les étapes suivantes définiront le snapshot racine, les identités d'instance d'intervention et la réinjection des dépendances runtime. Aucun sérialiseur générique d'objets Python ni nouvelle couche de persistance n'est autorisé.
+
+## 15. A6 — contrôle opt-in sur PostgreSQL installé ajouté
+
+Le test
+`test_live_sdf_checkpoint_roundtrip_via_openrc_scheduler_b` est maintenant
+ajouté à
+`tests/context/test_love_postgresql_live_cell_integration_0287.py`.
+Il construit la composition canonique par `build_autonomous_scheduler()`,
+démarre le service OpenRC de test, utilise le composant PostgreSQL existant
+et son `PostgreSqlCellClient`, puis :
+
+1. construit une identité SDF stable ancrée dans une commande, un work package,
+   une proposition source et un digest de provenance de test ;
+2. construit un candidat racine et un checkpoint minimal, sans appeler de
+   gateway ni déclencher d'admission ;
+3. écrit le checkpoint par `put_sdf_checkpoint()`, répète exactement la même
+   écriture et relit le checkpoint par `get_sdf_checkpoint()` ;
+4. compare le reçu de readback et l'objet réhydraté au checkpoint d'origine.
+
+Le test est protégé par le marqueur d'environnement
+`AUTODOC_RUN_POSTGRESQL_INTEGRATION=1`, comme les autres tests PostgreSQL
+installés. Il ne modifie aucun INI, ne crée aucune connexion SQL parallèle,
+n'invoque pas `SDFResearchSpecialist.analyze()` et ne prouve pas encore la
+reprise d'un moteur interrompu.
+
+**Statut :** test ajouté au dépôt, exécution locale et preuve sur le PostgreSQL
+installé encore attendues. La fermeture A6 dépend de ces résultats. Le loader,
+la restauration de la boucle, les reçus gateway réels, le gateway cellulaire
+et le hook pré-admission Scheduler B restent ouverts.
+
