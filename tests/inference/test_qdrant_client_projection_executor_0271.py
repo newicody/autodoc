@@ -129,7 +129,7 @@ def test_search_returns_reference_only_hits_for_sql_rehydration() -> None:
     assert client.queries[0]["with_vectors"] is False
 
 
-def test_search_passes_exact_memory_scope_filters_to_qdrant() -> None:
+def test_search_passes_shared_memory_scope_filters_to_qdrant() -> None:
     executor, client = _executor()
     client.query_response = SimpleNamespace(points=[])
 
@@ -138,17 +138,20 @@ def test_search_passes_exact_memory_scope_filters_to_qdrant() -> None:
         target=_target(),
         policy=QdrantProjectionPolicy(),
         query=QdrantRecallQuery(
-            query_ref="qdrant-query:personal",
+            query_ref="qdrant-query:project",
             payload_filters=(
-                ("memory_scope", "personal"),
-                ("memory_space_ref", "specialist-memory-space:sdf"),
+                ("embedding_space_ref", "embedding-space:e5-small-v1"),
+                ("memory_scope", "project"),
+                ("memory_space_ref", "specialist-memory-space:project"),
+                ("memory_type", "methods"),
+                ("project_ref", "research-work-package:issue-79"),
             ),
             payload_any_filters=(
                 (
                     "profile_ref",
                     (
-                        "specialist-e5-profile:sdf-methods",
                         "specialist-e5-profile:mechanics-methods",
+                        "specialist-e5-profile:sdf-methods",
                     ),
                 ),
                 ("specialist_ref", ("specialist:mechanics", "specialist:sdf")),
@@ -159,12 +162,18 @@ def test_search_passes_exact_memory_scope_filters_to_qdrant() -> None:
     assert client.queries[0]["query_filter"] == {
         "must": [
             {
-                "key": "memory_scope",
-                "match": {"value": "personal"},
+                "key": "embedding_space_ref",
+                "match": {"value": "embedding-space:e5-small-v1"},
             },
+            {"key": "memory_scope", "match": {"value": "project"}},
             {
                 "key": "memory_space_ref",
-                "match": {"value": "specialist-memory-space:sdf"},
+                "match": {"value": "specialist-memory-space:project"},
+            },
+            {"key": "memory_type", "match": {"value": "methods"}},
+            {
+                "key": "project_ref",
+                "match": {"value": "research-work-package:issue-79"},
             },
             {
                 "key": "profile_ref",
