@@ -379,7 +379,7 @@ def test_live_bridge_journals_only_cells_selected_by_kernel_telemetry(
     assert bridge.stats.dropped_count == 0
 
 
-def test_selected_python_execution_observations_return_via_memfd_without_bridge_payload_reads(
+def test_selected_python_observations_remain_memfd_for_passive_bridge(
     tmp_path: Path,
 ) -> None:
     from kernel.dispatcher import Dispatcher
