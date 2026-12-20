@@ -17,7 +17,7 @@ Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'
 
 ## Priorité de développement — spécialiste SDF
 
-Le seul composant spécialiste à terminer dans la tranche courante est SDF (`research-scientist:sdf`). Les codecs des contrats métier et des résultats experts sont présents ; les contrats d'identité stable, de reçus gateway et de checkpoint ordonné sont également définis, avec leurs tests ciblés ajoutés pour validation locale. En revanche, aucun checkpoint n'est encore écrit/relus dans PostgreSQL, le moteur conserve son front en mémoire, aucun gateway cellulaire de production n'est raccordé et le hook pré-admission de Scheduler B reste à créer. La validation OpenRC n'est pas encore démontrée. Le plan 0297 fixe les étapes et critères de sortie. Les neuf autres handlers restent hors périmètre. L'échange Copilot existant est fonctionnel et doit être préservé.
+Le développement est réorienté selon la décision 0298 : le graphe vivant des spécialistes, composants et objets enfants reste en mémoire Python ; PostgreSQL conserve les autorités Scheduler B, les checkpoints cohérents, les reçus d'effets externes et les résultats/provenances qui doivent survivre ; les contextes projet et scientifiques ne reçoivent que les enrichissements retenus. Le plan [WORKSPACE_SERIALIZATION_AND_CONTEXT_FLOW_0298.md](architecture/WORKSPACE_SERIALIZATION_AND_CONTEXT_FLOW_0298.md) devient la référence pour auditer les codecs existants, sérialiser/réhydrater les spécialistes intervenant en laboratoire et les composants qu'ils utilisent, reconstruire le contexte de travail et réduire les écritures SQL à des frontières de reprise justifiées. Les contrats et codecs SDF A4/A5 ainsi que la première primitive SQL A6 existent ; A6 n'est pas encore validée localement ni sur PostgreSQL installé, et le moteur n'utilise pas encore le checkpoint. Le gateway cellulaire réel et le hook pré-admission Scheduler B restent ouverts. Les neuf autres handlers restent hors périmètre. L'échange Copilot existant est fonctionnel et doit être préservé.
 
 L'audit détaillé [SDF_SPECIALIST_WIRING_AUDIT_0297.md](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md) confirme : moteur et contrats présents, mais gateway de production absent, laboratoires configurés non exécutables, aucune composition SDF dans `build_autonomous_scheduler()`, et aucune persistance métier SDF dédiée. Les primitives cellulaires et SQL génériques existent et doivent être réutilisées.
 
@@ -546,6 +546,14 @@ Composants :
 - Handler Catalog
 - ResearchSpecialistSchedulerGraphProjection
 - ResearchProbabilityAssessment et ResearchPortfolioPolicy
+
+### 06.0 Espace de travail, sérialisation et reprise — décision 0298
+
+Le modèle de référence est désormais : (1) espace de travail vivant en Python pour les instances de spécialistes/composants, leurs objets enfants, données intermédiaires et contexte de travail ; (2) PostgreSQL pour les autorités Scheduler B, les checkpoints cohérents, les reçus d'effets externes et les résultats/provenances durables ; (3) mémoire scientifique et contexte projet pour les expériences/connaissances sélectionnées et les révisions validées. Un objet Python n'est pas persisté du seul fait de son existence. Les objets internes peuvent être inclus dans un snapshot racine ; les références SQL individuelles sont réservées aux objets partageables, auditables ou reprenables indépendamment.
+
+Les contrats disposent déjà de plusieurs mappings et codecs : `ResearchScientist`, ses enregistrements append-only, `SpecialistTaskRequest`, `SpecialistTaskPlan`, les contrats SDF et les checkpoints A5. Cela ne prouve pas la sérialisation de toutes les instances runtime. Les instances de spécialistes en visite et les composants utilisés doivent être réhydratables par les factories/compositions existantes ; les gateways, proxies, EventBus, connexions, modèles, processus et handles natifs sont réinjectés, jamais sérialisés comme objets Python bruts.
+
+L'ordre de réalisation est celui des étapes 0298-A à 0298-G du plan dédié : audit des codecs/factories ; contrat de snapshot ; sérialisation/réhydratation spécialistes et composants ; graphe et circulation des contextes ; frontières minimales de persistance ; intégration de la reprise au SDF ; capitalisation et validation multi-spécialistes/multi-laboratoires. Cette priorité remplace l'approche consistant à persister systématiquement chaque candidat ou sous-objet. Les étapes SDF 0297 restent la référence de son gateway et de son invocation Scheduler, mais sont subordonnées à cette séparation.
 
 ### 06.1 Modèle commun des spécialistes et SDF
 
