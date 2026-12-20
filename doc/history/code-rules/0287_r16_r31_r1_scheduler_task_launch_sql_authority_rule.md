@@ -12,3 +12,10 @@
 10. Ne pas appeler le Dispatcher, l’EventBus, un laboratoire ou Qdrant.
 11. Ne créer aucun Scheduler, manager, registre global ou boucle autonome.
 12. VisPy reste observation-only ; les traces seront projetées dans une unité ultérieure.
+13. Pour lire les entrées d'admission, regrouper l'état de claim de la commande,
+    son budget configuré et sa consommation persistée dans une seule lecture SQL.
+    Lire l'inventaire dans une lecture distincte et bornée, afin de ne pas
+    multiplier les lignes de commande par le nombre de ressources.
+14. Ne pas mettre en cache le budget consommé ni les réservations entre les ticks :
+    le snapshot d'admission est une photographie fraîche. Le commit de lancement
+    revalide toujours budget, versions et disponibilités dans sa transaction.
