@@ -11,6 +11,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from contracts.component import Component
+from contracts.component_hierarchy import ComponentHierarchy
 from contracts.data_handle import DataHandle
 from contracts.event import Event, EventType, Request
 from contracts.execution import ExecutionRecorder, current_execution_frame
@@ -99,6 +100,33 @@ class ComponentCellAccess:
         self._proxy = proxy
         self.data_blocks = ComponentDataBlockAccess(proxy)
 
+    @property
+    def component_ref(self) -> str:
+        """Return the identity enforced by this component's owning proxy."""
+        return self._proxy.name
+
+    @property
+    def component_hierarchy(self) -> ComponentHierarchy:
+        """Expose the Registry's validated topology as read-only identity context."""
+        return self._proxy.scheduler.registry.hierarchy
+
+    def specialist_ref_for(self, component_ref: str) -> str | None:
+        """Read a registered component's declared portable specialist identity."""
+        try:
+            proxy = self._proxy.scheduler.registry.get(component_ref)
+        except KeyError:
+            return None
+        real = proxy.real_component
+        specialist_ref = getattr(real, "specialist_ref", None)
+        if specialist_ref is None:
+            descriptor = getattr(real, "descriptor", None)
+            specialist_ref = getattr(descriptor, "specialist_ref", None)
+        if not isinstance(specialist_ref, str) or not specialist_ref.startswith(
+            "specialist:"
+        ):
+            return None
+        return specialist_ref
+
     async def request_cell(
         self,
         destination: str,
@@ -155,6 +183,11 @@ class ComponentProxyBase(ABC):
         # The proxy owns these persistent blocks until explicit release.
         self._owned_data_blocks: dict[str, MemfdDataBlock] = {}
         self._received_data_blocks: dict[str, MemfdDataBlock] = {}
+
+    @property
+    def real_component(self) -> Component:
+        """Expose the component behind this proxy without exposing its lifecycle."""
+        return self._real
 
     def _start_cell_inbox(self) -> None:
         """Attach this proxy's inbox to the canonical EventBus exactly once."""
