@@ -53,10 +53,24 @@ class LinuxProcessIdentity:
             raise LinuxProcessIdentityError("process identity must be an object")
         if value.get("schema") != LINUX_PROCESS_IDENTITY_SCHEMA:
             raise LinuxProcessIdentityError("unsupported process identity schema")
+        boot_id = value.get("boot_id")
+        pid = value.get("pid")
+        start_time_ticks = value.get("start_time_ticks")
+        if not isinstance(boot_id, str):
+            raise LinuxProcessIdentityError("boot_id must be a string")
+        if isinstance(pid, bool) or not isinstance(pid, int):
+            raise LinuxProcessIdentityError("pid must be an integer")
+        if (
+            isinstance(start_time_ticks, bool)
+            or not isinstance(start_time_ticks, int)
+        ):
+            raise LinuxProcessIdentityError(
+                "start_time_ticks must be an integer"
+            )
         return cls(
-            boot_id=value.get("boot_id"),
-            pid=value.get("pid"),
-            start_time_ticks=value.get("start_time_ticks"),
+            boot_id=boot_id,
+            pid=pid,
+            start_time_ticks=start_time_ticks,
         )
 
 
