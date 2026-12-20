@@ -30,21 +30,21 @@ from context.scheduler_task_launch_sql_authority_0287 import (
 from contracts.component_hierarchy import ComponentHierarchy
 from contracts.data_handle import DataHandle
 from contracts.event import Event
-from contracts.specialist_e5_profile import (
-    E5EmbeddingSpace,
-    SPECIALIST_E5_PROFILE_SCHEMA,
-    SpecialistE5Profile,
-)
-from contracts.specialist_memory_space import (
-    SPECIALIST_MEMORY_SPACE_SCHEMA,
-    SpecialistMemorySpace,
-)
 from contracts.sdf_specialist_recovery import SDFSearchCheckpoint
 from contracts.sdf_specialist_recovery_codec import (
     sdf_canonical_json_bytes,
     sdf_canonical_mapping_digest,
     sdf_search_checkpoint_from_mapping,
     sdf_search_checkpoint_to_mapping,
+)
+from contracts.specialist_e5_profile import (
+    SPECIALIST_E5_PROFILE_SCHEMA,
+    E5EmbeddingSpace,
+    SpecialistE5Profile,
+)
+from contracts.specialist_memory_space import (
+    SPECIALIST_MEMORY_SPACE_SCHEMA,
+    SpecialistMemorySpace,
 )
 from kernel.linux_process_identity import LinuxProcessIdentity
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
