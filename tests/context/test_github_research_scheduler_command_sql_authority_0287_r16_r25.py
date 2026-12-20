@@ -223,13 +223,42 @@ async def test_postgresql_cell_client_reads_typed_command_asynchronously() -> No
     assert access.metadata["operation"] == "scheduler.command.get"
 
 
+class _CountingCursor:
+    def __init__(
+        self,
+        cursor: sqlite3.Cursor,
+        connection: _CountingConnection,
+    ) -> None:
+        self._cursor = cursor
+        self._connection = connection
+
+    def execute(self, statement: str, parameters=()):
+        if statement.lstrip().upper().startswith(("SELECT", "WITH")):
+            self._connection.select_count += 1
+        return self._cursor.execute(statement, parameters)
+
+    def fetchone(self):
+        return self._cursor.fetchone()
+
+    def fetchall(self):
+        return self._cursor.fetchall()
+
+    @property
+    def rowcount(self) -> int:
+        return self._cursor.rowcount
+
+    def close(self) -> None:
+        self._cursor.close()
+
+
 class _CountingConnection:
     def __init__(self, connection: sqlite3.Connection) -> None:
         self.connection = connection
         self.commits = 0
+        self.select_count = 0
 
-    def cursor(self):
-        return self.connection.cursor()
+    def cursor(self) -> _CountingCursor:
+        return _CountingCursor(self.connection.cursor(), self)
 
     def commit(self) -> None:
         self.commits += 1
@@ -312,27 +341,37 @@ def test_pending_order_uses_priority_then_issued_time() -> None:
     assert store.list_pending_command_refs(limit=1) == (command.command_ref,)
 
 
-def test_claim_or_resume_returns_the_existing_active_command() -> None:
-    _connection, store = _store()
+def test_claim_or_resume_returns_only_the_command_ref_with_bounded_reads() -> None:
+    raw_connection, store = _store()
     command = _command()
     store.put_command(command)
+    probe = _CountingConnection(raw_connection)
+    store._connection = cast(Any, probe)
 
     claimed = store.claim_or_resume_active(
         scheduler_ref="scheduler:canonical",
         claimed_at="2026-07-19T07:00:00Z",
     )
     assert claimed == command.command_ref
+    assert probe.select_count == 2
+    assert probe.commits == 1
     first_state = store.get_state(command.command_ref)
     assert first_state is not None
     assert first_state.state == "claimed"
 
+    probe.select_count = 0
+    probe.commits = 0
     resumed = store.claim_or_resume_active(
         scheduler_ref="scheduler:canonical",
         claimed_at="2026-07-19T07:05:00Z",
     )
     assert resumed == command.command_ref
+    assert probe.select_count == 1
+    assert probe.commits == 1
     assert store.get_state(command.command_ref) == first_state
     assert store.list_pending_command_refs() == ()
+
+    raw_connection.close()
 
 
 @pytest.mark.parametrize(
