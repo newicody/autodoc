@@ -566,38 +566,48 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         ):
             raise SchedulerTaskLaunchSqlAuthorityError("scheduler_ref is invalid")
         try:
-            state = self._fetchone(
-                "SELECT state, claimed_by, claimed_at, started_at "
-                "FROM scheduler_command_states WHERE command_ref = "
-                f"{self._placeholder}",
+            command_inputs = self._fetchone(
+                "SELECT s.state, s.claimed_by, s.claimed_at, s.started_at, "
+                "b.command_ref, b.max_scheduler_steps, b.max_specialist_visits, "
+                "b.max_wall_time_s, bs.command_ref, bs.budget_ref, "
+                "bs.consumed_scheduler_steps, bs.consumed_specialist_visits "
+                "FROM scheduler_command_states AS s "
+                "LEFT JOIN scheduler_command_execution_budgets AS b "
+                "ON b.command_ref = s.command_ref "
+                "LEFT JOIN scheduler_command_budget_states AS bs "
+                "ON bs.command_ref = s.command_ref "
+                "WHERE s.command_ref = " + self._placeholder,
                 (command_ref,),
             )
-            if state is None:
+            if command_inputs is None:
                 raise SchedulerTaskLaunchSqlAuthorityError(
                     "Scheduler command state is missing"
                 )
-            state = _require_sql_row(
-                state,
-                expected_length=4,
-                source="Scheduler command admission state",
+            command_inputs = _require_sql_row(
+                command_inputs,
+                expected_length=12,
+                source="Scheduler command admission and budget snapshot",
             )
             state_name = _sql_text(
-                state, 0, source="Scheduler command admission state", column="state"
+                command_inputs,
+                0,
+                source="Scheduler command admission state",
+                column="state",
             )
             claimed_by = _sql_text(
-                state,
+                command_inputs,
                 1,
                 source="Scheduler command admission state",
                 column="claimed_by",
             )
             claimed_at = _sql_text(
-                state,
+                command_inputs,
                 2,
                 source="Scheduler command admission state",
                 column="claimed_at",
             )
             started_at = _sql_text(
-                state,
+                command_inputs,
                 3,
                 source="Scheduler command admission state",
                 column="started_at",
@@ -612,30 +622,23 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                     "command has no durable claim/start timestamp"
                 )
 
-            budget = self._fetchone(
-                "SELECT max_scheduler_steps, max_specialist_visits, max_wall_time_s "
-                "FROM scheduler_command_execution_budgets WHERE command_ref = "
-                f"{self._placeholder}",
-                (command_ref,),
-            )
-            if budget is None:
+            if command_inputs[4] is None:
                 raise SchedulerTaskLaunchSqlAuthorityError(
                     "command execution budget is missing"
                 )
-            budget = _require_sql_row(
-                budget,
-                expected_length=3,
-                source="Scheduler command execution budget",
-            )
             max_steps = _sql_integer(
-                budget, 0, source="Scheduler command execution budget",
+                command_inputs,
+                5,
+                source="Scheduler command execution budget",
                 column="max_scheduler_steps",
             )
             max_visits = _sql_integer(
-                budget, 1, source="Scheduler command execution budget",
+                command_inputs,
+                6,
+                source="Scheduler command execution budget",
                 column="max_specialist_visits",
             )
-            max_wall_time = budget[2]
+            max_wall_time = command_inputs[7]
             if (
                 isinstance(max_wall_time, bool)
                 or not isinstance(max_wall_time, (int, float))
@@ -646,34 +649,29 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                     "max_wall_time_s is malformed in SQL"
                 )
 
-            budget_state = self._fetchone(
-                "SELECT budget_ref, consumed_scheduler_steps, "
-                "consumed_specialist_visits FROM scheduler_command_budget_states "
-                "WHERE command_ref = " + self._placeholder,
-                (command_ref,),
-            )
-            if budget_state is None:
+            if command_inputs[8] is None:
                 budget_ref = "scheduler-command-budget:" + hashlib.sha256(
                     command_ref.encode("utf-8")
                 ).hexdigest()[:24]
                 consumed_steps = 0
                 consumed_visits = 0
             else:
-                budget_state = _require_sql_row(
-                    budget_state,
-                    expected_length=3,
-                    source="Scheduler command budget state",
-                )
                 budget_ref = _sql_text(
-                    budget_state, 0, source="Scheduler command budget state",
+                    command_inputs,
+                    9,
+                    source="Scheduler command budget state",
                     column="budget_ref",
                 )
                 consumed_steps = _sql_integer(
-                    budget_state, 1, source="Scheduler command budget state",
+                    command_inputs,
+                    10,
+                    source="Scheduler command budget state",
                     column="consumed_scheduler_steps",
                 )
                 consumed_visits = _sql_integer(
-                    budget_state, 2, source="Scheduler command budget state",
+                    command_inputs,
+                    11,
+                    source="Scheduler command budget state",
                     column="consumed_specialist_visits",
                 )
 
