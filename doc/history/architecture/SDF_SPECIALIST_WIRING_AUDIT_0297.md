@@ -133,3 +133,63 @@ Aucun patch runtime ne commence tant que A1 à A5 ne sont pas documentées et va
 - Primitives PostgreSQL génériques : **présentes** ; sérialisation, checkpoint, reçu et readback métier SDF : **absents**.
 - Composition et cycle SDF OpenRC : **non démontrés**.
 - Échange Copilot de contexte plateforme : **fonctionnel et préservé**, hors reconstruction.
+
+## 8. Suivi A1–A2 — commande, claim et premier graphe — 20 décembre 2026
+
+### 8.1 Chaîne de commande constatée
+
+Le chemin de commande vérifié dans les sources est le suivant :
+
+1. `assemble_ready_run_and_evaluate_research_admissibility()` rassemble le `ready_run`, les trois artefacts request/advisory/manifest, l'assemblage dual-artifact existant et le `CorrelatedResearchWorkPackage`. L'avis Copilot reste explicitement un hint non autoritaire.
+2. `build_authorized_scheduler_intake_for_admissible_research()` produit un résultat d'intake autorisé par la politique Scheduler et un `SchedulerRouteRequest`. Cette étape ne crée pas encore la commande SQL.
+3. `build_typed_github_research_scheduler_command()` construit la `GitHubResearchSchedulerCommand` avec `SchedulerAuthorization`, repository/Issue/run, `work_package_ref`, `route_candidate_ref`, contexte, preuves, digest d'admissibilité et budgets.
+4. `persist_typed_github_research_scheduler_command_0287.py --execute` écrit la commande et son état initial `pending`.
+5. Au tick OpenRC, `GitHubResearchLoveExternallyManagedRuntime.run_tick()` appelle `PostgreSqlCellClient.claim_or_resume_active()`, puis transmet le `command_ref` à `SchedulerCanonicalBoundedCycle.run()`.
+
+La commande porte `work_package_ref`, `route_candidate_ref`, la corrélation GitHub, `context_refs`, `evidence_refs` et le digest d'admissibilité. Elle ne contient pas de champ dédié `source_proposal_ref` ni de référence Copilot autonome et explicite. Le candidat racine SDF doit donc être alimenté par une relecture du work package durable et de son manifeste de provenance. Ne pas assimiler par défaut `route_candidate_ref`, `conversation_ref` ou un seul `evidence_ref` à la source SDF.
+
+L'autorisation stockée dans la commande est le résultat typé de la politique d'admissibilité Scheduler. Elle ne provient pas de l'avis Copilot : l'avis reste hint-only, untrusted et non autoritaire.
+
+### 8.2 Point exact du premier snapshot
+
+`SchedulerCanonicalBoundedCycle.run()` charge le snapshot durable au début de son exécution. Il ne crée pas le graphe initial. Le tick runtime revendique/reprend d'abord la commande dans `run_tick()`, puis appelle le cycle.
+
+La frontière d'invocation SDF est donc localisée : **après le claim SQL de la commande et avant l'appel à `SchedulerCanonicalBoundedCycle.run()` / son premier `load_snapshot()`**. Aucun hook ne réalise aujourd'hui cette étape. Il reste à décider si le hook est porté par le tick externe ou par une entrée pré-snapshot du cycle canonique, tout en restant sous la propriété du Scheduler B unique.
+
+Le cycle ne peut pas être appelé avec un graphe absent ; l'insertion initiale doit être faite et relue avant de démarrer la planification/admission. Cela confirme que le runner READY post-admission n'est pas le point d'entrée SDF.
+
+### 8.3 Constructeur de graphe et projecteur générique déjà présents
+
+Deux briques différentes doivent être distinguées :
+
+- `build_github_research_love_task_graph()` construit un graphe fixe de **14 étapes Love**. Il est propre à ce flux et ne constitue pas un graphe SDF générique.
+- `project_specialist_plans_to_scheduler_graph()` transforme des `SpecialistTaskPlan` en DAG Scheduler. `SDFPlanCandidate.plans` contient déjà ces objets, de sorte que le type de plan est compatible avec le projecteur.
+
+Le projecteur générique exige toutefois un `ResearchSpecialistPlanBinding` pour chaque plan avec son `laboratory_ref`, un mapping explicite `task_type_ref → capability_ref` et une version de contrat. `validate_specialist_handler_bindings()` doit ensuite trouver exactement un handler actif dans le catalogue et vérifier l'égalité des contrats I/O. Le modèle SDF ne porte pas directement l'association plan/laboratoire, et les providers/catalogues de capacités scientifiques utilisables ne sont pas établis dans le chemin OpenRC audité.
+
+L'exploration SDF peut produire plusieurs candidats Pareto. Le choix du candidat ou de l'ensemble de plans à projeter appartient à Scheduler B. Le spécialiste SDF ne choisit pas à la place du Scheduler et ne déclenche pas l'inscription durable.
+
+Le projecteur et `register_research_specialist_scheduler_graph()` existent et leurs tests couvrent la projection, la validation de catalogue et le readback via un store de test. Dans les 107 fichiers Python source/outils ciblés par la recherche d'appel, aucun appel de production au projecteur/registre n'a été identifié. Il s'agit donc d'une primitive testée, pas d'un raccordement OpenRC démontré.
+
+### 8.4 Inscription initiale via l'autorité cellulaire existante
+
+`DbApiGitHubResearchLovePostgreSqlContinuationStore.put_initial_graph()` existe. La fondation installée le construit à partir de `LovePostgreSqlSharedAdapterPort.build_adapter()` sur la connexion déjà détenue, puis l'attache à `LovePostgreSqlAuthorityBinding.scheduler_continuation_store`. Le composant PostgreSQL utilise cette instance DB-API sous-jacente pour les opérations de continuation.
+
+En revanche, la composition OpenRC expose au runtime un unique `PostgreSqlCellClient` et exige que claim, continuation et transactions utilisent ce même client cellulaire. Celui-ci expose `load_snapshot()` et `commit_promotion()`, mais pas `put_initial_graph()`. `LovePostgreSqlAuthorityComponent` ne possède pas non plus d'opération CELL_MESSAGE correspondante.
+
+Le raccord manquant n'est donc pas une nouvelle connexion ou un autre store : il faut exposer l'opération d'inscription du graphe initial dans le composant PostgreSQL existant, puis ajouter sa méthode typée à `PostgreSqlCellClient`. Le composant délègue à son store de continuation DB-API déjà construit sur la connexion partagée. Le reçu/readback doit vérifier command_ref, scheduler_ref, graphe, digest et revision initiale avant que le cycle canonique continue.
+
+### 8.5 Matrice de sortie A1–A2
+
+| Élément | État constaté | Suite |
+|---|---|---|
+| Intake authoritative request + Copilot hint | Présent et vérifié par la chaîne d'assemblage | Préserver le statut hint-only de Copilot |
+| Commande typée + politique Scheduler | Présente, persistée en `pending`, puis claim/resume cellulaire | Relire commande et work package au hook pré-admission |
+| Mapping vers `SDFPlanCandidate` | Absent | Définir la provenance exacte de `source_proposal_ref`, le plan initial et les preuves |
+| Hook pré-admission | Emplacement localisé après claim et avant premier snapshot ; hook absent | L'ajouter dans le tick/cycle canonique, sans nouveau scheduler/handler |
+| Projecteur plans → DAG | Présent et testé | Fournir lab bindings, capabilities, versions et catalogue actif |
+| Choix Pareto | Résultat SDF peut exposer plusieurs candidats | Décision explicite de Scheduler B |
+| Graphe initial SQL | Store DB-API et `put_initial_graph()` présents sur la connexion partagée | Exposer l'opération au même composant/client cellulaire |
+| Appel de production au projecteur/registre | Non trouvé dans les sources/outils ciblés | Raccorder après validation de A1–A5 |
+
+Aucun runtime n'a été modifié dans ce suivi. A1 et A2 sont précisés, mais non clôturés : mapping de provenance, hook de tick et opération CELL_MESSAGE de graphe initial restent à concevoir et tester.
