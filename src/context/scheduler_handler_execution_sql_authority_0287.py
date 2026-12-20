@@ -501,11 +501,20 @@ class DbApiSchedulerHandlerExecutionTransaction:
                 "UPDATE scheduler_task_attempts SET state=" + self._p
                 + ", finished_at=" + self._p + ", result_ref=" + self._p
                 + ", failure_ref=" + self._p + " WHERE attempt_ref=" + self._p
-                + " AND state=" + self._p + " AND finished_at=''",
+                + " AND state=" + self._p + " AND finished_at=''"
+                + " AND task_ref=" + self._p + " AND attempt_number=" + self._p
+                + " AND handler_ref=" + self._p + " AND capability_ref=" + self._p
+                + " AND contract_version=" + self._p + " AND provider_ref=" + self._p
+                + " AND execution_boundary=" + self._p + " AND started_at=" + self._p
+                + " AND deadline_at=" + self._p,
                 (
                     attempt_after.state.value, attempt_after.finished_at,
                     attempt_after.result_ref, attempt_after.failure_ref,
-                    attempt_ref, "running",
+                    attempt_ref, "running", attempt_before.task_ref,
+                    attempt_before.number, attempt_before.handler_ref,
+                    attempt_before.capability_ref, attempt_before.contract_version,
+                    attempt_before.provider_ref, attempt_before.execution_boundary.value,
+                    attempt_before.started_at, attempt_before.deadline_at,
                 ),
             )
             if changed != 1:
