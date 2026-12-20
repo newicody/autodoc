@@ -228,13 +228,21 @@ class GitHubResearchLoveTransactionalStepRunner:
         )
         self._execution_service = execution_service or SchedulerHandlerExecutionService()
         self._last_commit: GitHubResearchLoveTransactionalStepCommit | None = None
+        self._recovery_command_ref = ""
+        self._recovery_candidates: tuple[SchedulerHandlerRecoveryCandidate, ...] = ()
+        self._recovery_scan_loaded = False
 
     @property
     def last_commit(self) -> GitHubResearchLoveTransactionalStepCommit | None:
         return self._last_commit
 
-    async def reconcile_running_attempts(
-        self,
+    def invalidate_recovery_scan(self) -> None:
+        """Force a new SQL inventory after the active cycle loses its snapshot."""
+        self._recovery_command_ref = ""
+        self._recovery_candidates = ()
+        self._recovery_scan_loaded = False
+
+    async def reconcile_running_attempts(        self,
         *,
         snapshot: SchedulerDurableGraphSnapshot,
         occurred_at: str,
@@ -266,17 +274,29 @@ class GitHubResearchLoveTransactionalStepRunner:
             )
         if not callable(reconciler):
             return snapshot
-        scan_result = scanner(
-            scheduler_ref=self._scheduler_ref,
-            command_ref=snapshot.command_ref,
-        )
-        candidates = await scan_result if isawaitable(scan_result) else scan_result
-        if not isinstance(candidates, tuple):
-            raise GitHubResearchLoveTransactionalStepRunnerError(
-                "le scan SQL doit retourner un tuple de candidates"
+        if (
+            self._recovery_scan_loaded
+            and self._recovery_command_ref == snapshot.command_ref
+        ):
+            candidates = self._recovery_candidates
+        else:
+            scan_result = scanner(
+                scheduler_ref=self._scheduler_ref,
+                command_ref=snapshot.command_ref,
             )
+            candidates = (
+                await scan_result if isawaitable(scan_result) else scan_result
+            )
+            if not isinstance(candidates, tuple):
+                raise GitHubResearchLoveTransactionalStepRunnerError(
+                    "le scan SQL doit retourner un tuple de candidates"
+                )
+            self._recovery_command_ref = snapshot.command_ref
+            self._recovery_candidates = candidates
+            self._recovery_scan_loaded = True
         seen_attempts: set[str] = set()
         recovered: list[SchedulerHandlerRecoveryCandidate] = []
+        pending: list[SchedulerHandlerRecoveryCandidate] = []
         for candidate in candidates:
             if not isinstance(candidate, SchedulerHandlerRecoveryCandidate):
                 raise GitHubResearchLoveTransactionalStepRunnerError(
@@ -330,6 +350,7 @@ class GitHubResearchLoveTransactionalStepRunner:
                     "la réconciliation provider diverge de la candidate SQL"
                 )
             if reconciliation.status is not SchedulerHandlerRecoveryStatus.CLOSED:
+                pending.append(candidate)
                 continue
             commit_result = committer(
                 candidate=candidate,
@@ -363,6 +384,7 @@ class GitHubResearchLoveTransactionalStepRunner:
                     "le reçu SQL ne confirme pas la transition et la preuve de réconciliation"
                 )
             recovered.append(candidate)
+        self._recovery_candidates = tuple(pending)
         if not recovered:
             return snapshot
         refreshed_result = self._continuation_store.load_snapshot(
