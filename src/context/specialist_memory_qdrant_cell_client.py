@@ -15,10 +15,6 @@ import struct
 from collections.abc import Mapping, Sequence
 from typing import Protocol
 
-from contracts.data_handle import DataHandle
-from contracts.event import Event, EventType
-from contracts.specialist_e5_profile import SpecialistE5Profile
-from contracts.specialist_memory_space import SpecialistMemorySpace
 from context.specialist_memory_qdrant_component import (
     SPECIALIST_MEMORY_PROJECTION_RESULT_SCHEMA,
     SPECIALIST_MEMORY_QDRANT_COMMAND_SCHEMA,
@@ -27,6 +23,10 @@ from context.specialist_memory_qdrant_component import (
     SPECIALIST_MEMORY_QDRANT_VECTOR_F32_SCHEMA,
     SPECIALIST_MEMORY_RECALL_RESULT_SCHEMA,
 )
+from contracts.data_handle import DataHandle
+from contracts.event import Event, EventType
+from contracts.specialist_e5_profile import SpecialistE5Profile
+from contracts.specialist_memory_space import SpecialistMemorySpace
 
 
 class SpecialistMemoryQdrantCellClientError(RuntimeError):
