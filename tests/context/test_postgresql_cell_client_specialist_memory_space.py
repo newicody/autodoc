@@ -28,25 +28,6 @@ class _MemoryAuthorityClient(PostgreSqlCellClient):
         self._access = _MemoryAuthorityAccess(owner_specialist_ref)
 
 
-class _MemoryAuthorityAccess:
-    def __init__(self, owner_specialist_ref: str) -> None:
-        self.component_ref = "component:sdf-memory-space-writer"
-        self.component_hierarchy = ComponentHierarchy(
-            placements=(
-                ComponentPlacement(
-                    component_ref=self.component_ref,
-                    parent_component_ref="component:sdf-memory-owner",
-                ),
-                ComponentPlacement(component_ref="component:sdf-memory-owner"),
-            )
-        )
-        self._owner_specialist_ref = owner_specialist_ref
-
-    def specialist_ref_for(self, component_ref: str) -> str | None:
-        if component_ref == "component:sdf-memory-owner":
-            return self._owner_specialist_ref
-        return None
-
     async def execute(
         self,
         operation: str,
@@ -107,6 +88,28 @@ class _MemoryAuthorityAccess:
                 "projections": [],
             }
         raise AssertionError(f"unexpected PostgreSQL operation: {operation}")
+
+
+
+class _MemoryAuthorityAccess:
+    def __init__(self, owner_specialist_ref: str) -> None:
+        self.component_ref = "component:sdf-memory-space-writer"
+        self.component_hierarchy = ComponentHierarchy(
+            placements=(
+                ComponentPlacement(
+                    component_ref=self.component_ref,
+                    parent_component_ref="component:sdf-memory-owner",
+                ),
+                ComponentPlacement(component_ref="component:sdf-memory-owner"),
+            )
+        )
+        self._owner_specialist_ref = owner_specialist_ref
+
+    def specialist_ref_for(self, component_ref: str) -> str | None:
+        if component_ref == "component:sdf-memory-owner":
+            return self._owner_specialist_ref
+        return None
+
 
 
 def _profile() -> SpecialistE5Profile:
