@@ -116,7 +116,7 @@ def load_scheduler_runtime_settings(
             scheduler, "max_task_steps", minimum=1, maximum=64
         )
         max_admissions = _integer(
-            scheduler, "max_admissions_per_cycle", minimum=1, maximum=256
+            scheduler, "max_admissions_per_cycle", minimum=1, maximum=1
         )
         retry_policy = SchedulerRetryPolicy(
             policy_ref=str(retry["policy_ref"]).strip(),
