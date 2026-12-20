@@ -173,15 +173,22 @@ composée. Le composant reste donc désactivé tant que cette preuve manque.**
 La collection et le binding d'une instance du service sont actuellement
 liés à un seul `embedding_space_ref` compatible.
 
-Les tests couvrent le contrat, l'application des filtres Qdrant, le service
-avec exécuteur simulé, et un aller-retour réel entre deux `ComponentProxy`
-avec DataHandle/memfd. Cet aller-retour valide le réseau cellulaire, pas
-encore l'arbre parent/enfant d'un spécialiste : le test enregistre les deux
-proxies comme racines indépendantes. Ils ne constituent pas une preuve
-d'accès à un serveur Qdrant réel. L'InferenceCell E5/LLM, le chargement du
-modèle E5 par un enfant réel, l'hydratation et la vérification SQL cellulaires,
-la composition runtime du parent spécialiste et de ses enfants, l'autoriseur
-métier et la reprise de bout en bout restent à raccorder et à valider.
+Les tests couvrent le contrat, les filtres exacts et `match.any` Qdrant,
+le service avec exécuteur simulé, et un aller-retour réel entre deux
+`ComponentProxy` avec DataHandle/memfd. Cet aller-retour valide le réseau
+cellulaire, pas encore l'arbre parent/enfant d'un spécialiste : le test
+enregistre les deux proxies comme racines indépendantes. Ils ne constituent
+pas une preuve d'accès à un serveur Qdrant réel.
+
+Le contrat `SpecialistMemorySpace` n'est pas encore persisté : sa création,
+sa révision, ses profils et ses membres doivent être enregistrés et relus par
+le composant d'autorité PostgreSQL et le `PostgreSqlCellClient` existants
+avant qu'il puisse servir d'identité durable après reprise. L'autoriseur
+métier doit également être raccordé à la hiérarchie et aux politiques durables.
+L'InferenceCell E5/LLM, le chargement du modèle E5 par un enfant réel,
+l'hydratation et la vérification SQL cellulaires, la composition runtime du
+parent spécialiste et de ses enfants, et la reprise de bout en bout restent
+à raccorder et à valider.
 
 ## 4. Invocation et livrables
 
