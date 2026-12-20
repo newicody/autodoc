@@ -68,3 +68,31 @@ fermeture. Cette interrogation est strictement en lecture seule : elle ne
 termine pas la tâche, ne modifie pas la tentative et ne libère aucune ressource.
 Le raccordement du résultat prouvé à une transition terminale et à la
 transaction SQL atomique reste l'étape suivante.
+
+
+## Reprise après interruption — commit de réconciliation provider
+
+Le cycle canonique lance maintenant le scan SQL borné et filtré sur la
+commande active avant toute nouvelle planification. Pour chaque candidate
+cohérente du snapshot, le runner interroge le propriétaire par le closer déjà
+injecté. Les réponses `active` et `unknown`, l'absence de réponse exploitable
+et une échéance dépassée ne modifient ni la tâche, ni la tentative, ni la
+réservation. Une frontière historique `unknown` ne peut pas produire une
+fermeture typée, même accompagnée d'une référence de preuve.
+
+Seul un retour `closed` corrélé à la tentative, au provider et à une frontière
+connue, portant une référence et un digest de preuve durable, autorise la
+transaction SQL atomique. Celle-ci clôt la tentative à l'état
+`interrupted`, fait passer la tâche à l'état `interrupted`, persiste la
+transition et la preuve, puis libère la réservation dans la même transaction.
+Aucun `SchedulerTaskResult` ni `SchedulerTaskFailure` n'est fabriqué.
+L'identifiant d'exécution antérieur n'étant pas connu après redémarrage,
+`close_execution_ref` reste vide ; il n'est pas remplacé par une référence
+synthétique.
+
+L'état de tâche `interrupted` n'est pas un état métier terminal et ne fait pas
+partie des états source promouvables en `ready`. Il reste bloqué dans le graphe
+jusqu'à une décision explicite ultérieure du Scheduler ; aucune relance
+automatique n'est déduite de la preuve de fermeture physique. Le commit est
+rejouable à l'identique et le snapshot n'est rechargé qu'après au moins une
+réconciliation effectivement commitée.
