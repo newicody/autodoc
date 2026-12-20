@@ -286,6 +286,10 @@ async def test_cell_client_encodes_profile_scope_and_releases_both_memfd_blocks(
     )
     assert len(request["vector_bytes"]) == 384 * 4
     assert request["metadata"]["memory_space_ref"] == space.memory_space_ref
+    access_context = request["metadata"]["memory_space_access"]
+    assert access_context["owner_specialist_ref"] == "specialist:sdf"
+    assert access_context["access_policy_refs"] == []
+    assert access_context["point_metadata"] == request["payload"]["arguments"]["memory_metadata"]
     assert result["requires_postgresql_hydration"] is True
     assert result["recall"]["sql_context_refs"] == ["sql:context:experience-1"]
     assert access.data_blocks.blocks == {}
