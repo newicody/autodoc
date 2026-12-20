@@ -1,0 +1,245 @@
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pytest
+
+from context.love_postgresql_authority_component_0287 import (
+    LovePostgreSqlAuthorityComponent,
+)
+from context.postgresql_cell_client_0287 import (
+    POSTGRESQL_RESULT_ENVELOPE_SCHEMA,
+    POSTGRESQL_RESULT_KIND,
+    PostgreSqlCellClient,
+    encode_scheduler_execution_commit,
+)
+from kernel.scheduler_handler_execution import (
+    SchedulerExecutionBoundary,
+    SchedulerHandlerCloseReceipt,
+    SchedulerHandlerRecoveryCandidate,
+    SchedulerHandlerRecoveryReconciliation,
+    SchedulerHandlerRecoveryStatus,
+)
+from kernel.scheduler_handler_execution_completion import (
+    SchedulerHandlerExecutionCommit,
+)
+from kernel.scheduler_task_model import SchedulerTask
+
+
+SCAN_SCHEMA = "missipy.scheduler.handler_execution_recovery_scan.v1"
+COMMIT_SCHEMA = "missipy.scheduler.handler_execution_recovery_commit.v1"
+
+
+def _recovery_objects():
+    planned = SchedulerTask.plan(
+        task_ref="scheduler-task:cell-recovery",
+        command_ref="scheduler-command:cell-recovery",
+        task_kind_ref="task-kind:cell-recovery",
+        capability_ref="capability:cell-recovery",
+        contract_version=1,
+        priority=60,
+        max_attempts=2,
+        created_at="2026-12-20T07:00:00Z",
+    )
+    ready = planned.mark_ready(
+        dependency_states={},
+        occurred_at="2026-12-20T07:00:01Z",
+        actor_ref="scheduler:canonical",
+        cause_ref="scheduler-cause:ready",
+    ).task
+    started = ready.start_attempt(
+        handler_ref="handler:cell-recovery",
+        contract_version=1,
+        started_at="2026-12-20T07:00:02Z",
+        deadline_at="2026-12-20T07:10:02Z",
+        actor_ref="scheduler:canonical",
+        cause_ref="scheduler-cause:launch",
+        provider_ref="provider:cell-recovery",
+        execution_boundary=SchedulerExecutionBoundary.REMOTE_SERVICE,
+    )
+    task = started.task
+    candidate = SchedulerHandlerRecoveryCandidate(
+        launch_transaction_ref="scheduler-launch-transaction:cell-recovery",
+        scheduler_ref="scheduler:canonical",
+        command_ref=task.command_ref,
+        task_ref=task.task_ref,
+        attempt_ref=started.attempt.attempt_ref,
+        reservation_ref="scheduler-reservation:cell-recovery",
+        provider_ref="provider:cell-recovery",
+        execution_boundary=SchedulerExecutionBoundary.REMOTE_SERVICE.value,
+        attempt_number=started.attempt.number,
+        handler_ref=started.attempt.handler_ref,
+        capability_ref=started.attempt.capability_ref,
+        contract_version=started.attempt.contract_version,
+        started_at=started.attempt.started_at,
+        deadline_at=started.attempt.deadline_at,
+        attempt_state="running",
+        task_state="running",
+        task_state_version=task.state_version,
+        task_digest=task.task_digest,
+        reservation_status="active",
+        command_state="running",
+        claimed_by="scheduler:canonical",
+    )
+    reconciliation = SchedulerHandlerRecoveryReconciliation(
+        attempt_ref=candidate.attempt_ref,
+        provider_ref=candidate.provider_ref,
+        execution_boundary=candidate.execution_boundary,
+        status=SchedulerHandlerRecoveryStatus.CLOSED,
+        provider_proof_ref="provider-closure:cell-recovery",
+        provider_proof_digest="sha256:" + "c" * 64,
+    )
+    receipt = SchedulerHandlerCloseReceipt(
+        attempted=True,
+        closed=True,
+        provider_ref=candidate.provider_ref,
+        execution_boundary=SchedulerExecutionBoundary.REMOTE_SERVICE,
+        attempt_ref=candidate.attempt_ref,
+        execution_ref="",
+        provider_proof_ref=reconciliation.provider_proof_ref,
+        provider_proof_digest=reconciliation.provider_proof_digest,
+    )
+    commit = SchedulerHandlerExecutionCommit.create(
+        scheduler_ref=candidate.scheduler_ref,
+        command_ref=candidate.command_ref,
+        task_ref=candidate.task_ref,
+        attempt_ref=candidate.attempt_ref,
+        reservation_ref=candidate.reservation_ref,
+        outcome_ref="handler-outcome:cell-recovery",
+        task_state="interrupted",
+        task_state_version=task.state_version + 1,
+        released_at="2026-12-20T07:00:03Z",
+        close_receipt=receipt,
+    )
+    return task, candidate, reconciliation, commit
+
+
+class _CellAccess:
+    def __init__(self, candidate, commit) -> None:
+        self.candidate = candidate
+        self.commit = commit
+        self.calls: list[tuple[str, dict[str, object]]] = []
+
+    async def request_cell(
+        self,
+        destination,
+        payload,
+        *,
+        timeout=5.0,
+        metadata=None,
+    ):
+        operation = payload["operation"]
+        arguments = payload["arguments"]
+        self.calls.append((operation, dict(arguments)))
+        if operation == "scheduler.handler_execution.recovery.scan":
+            result = {
+                "schema": SCAN_SCHEMA,
+                "candidates": [self.candidate.to_mapping()],
+            }
+        elif operation == "scheduler.handler_execution.recovery.commit":
+            result = {"commit": encode_scheduler_execution_commit(self.commit)}
+        else:
+            raise AssertionError(f"unexpected operation: {operation}")
+        return {
+            "ok": True,
+            "kind": POSTGRESQL_RESULT_KIND,
+            "schema": POSTGRESQL_RESULT_ENVELOPE_SCHEMA,
+            "operation": operation,
+            "result": result,
+        }
+
+
+@pytest.mark.asyncio
+async def test_cell_client_scans_by_command_and_commits_provider_recovery() -> None:
+    task, candidate, reconciliation, commit = _recovery_objects()
+    access = _CellAccess(candidate, commit)
+    client = PostgreSqlCellClient(access)
+
+    candidates = await client.scan_running_attempts(
+        scheduler_ref=candidate.scheduler_ref,
+        command_ref=candidate.command_ref,
+    )
+    persisted = await client.commit_reconciled_interruption(
+        candidate=candidate,
+        reconciliation=reconciliation,
+        task_before=task,
+        occurred_at=commit.released_at,
+        actor_ref=candidate.scheduler_ref,
+    )
+
+    assert candidates == (candidate,)
+    assert persisted == commit
+    assert len(access.calls) == 2
+    scan_operation, scan_arguments = access.calls[0]
+    assert scan_operation == "scheduler.handler_execution.recovery.scan"
+    assert scan_arguments["command_ref"] == candidate.command_ref
+    commit_operation, commit_arguments = access.calls[1]
+    assert commit_operation == "scheduler.handler_execution.recovery.commit"
+    assert commit_arguments["schema"] == COMMIT_SCHEMA
+    assert commit_arguments["candidate"] == candidate.to_mapping()
+    assert commit_arguments["reconciliation"] == reconciliation.to_mapping()
+    assert commit_arguments["actor_ref"] == candidate.scheduler_ref
+
+
+def test_postgresql_component_dispatches_typed_recovery_to_existing_sql_owner() -> None:
+    task, candidate, reconciliation, commit = _recovery_objects()
+
+    class TransactionProbe:
+        def __init__(self) -> None:
+            self.arguments = None
+
+        def commit_reconciled_interruption(self, **kwargs):
+            self.arguments = kwargs
+            return commit
+
+    transaction = TransactionProbe()
+    component = object.__new__(LovePostgreSqlAuthorityComponent)
+    object.__setattr__(
+        component,
+        "_binding",
+        SimpleNamespace(
+            closed=False,
+            authority_store=object(),
+            scheduler_handler_execution_transaction=transaction,
+        ),
+    )
+    arguments = {
+        "schema": COMMIT_SCHEMA,
+        "candidate": candidate.to_mapping(),
+        "reconciliation": reconciliation.to_mapping(),
+        "task_before": {
+            "task_ref": task.task_ref,
+            "command_ref": task.command_ref,
+            "task_kind_ref": task.task_kind_ref,
+            "capability_ref": task.capability_ref,
+            "contract_version": task.contract_version,
+            "state": task.state.value,
+            "state_version": task.state_version,
+            "initial_priority": task.initial_priority,
+            "effective_priority": task.effective_priority,
+            "max_attempts": task.max_attempts,
+            "attempt_count": task.attempt_count,
+            "created_at": task.created_at,
+            "updated_at": task.updated_at,
+            "parent_task_ref": task.parent_task_ref,
+            "retry_not_before": task.retry_not_before,
+            "dependencies": [],
+            "context_refs": list(task.context_refs),
+            "evidence_refs": list(task.evidence_refs),
+            "task_digest": task.task_digest,
+        },
+        "occurred_at": commit.released_at,
+        "actor_ref": candidate.scheduler_ref,
+    }
+
+    result = component._execute_operation(
+        "scheduler.handler_execution.recovery.commit",
+        arguments,
+        SimpleNamespace(data_handles=()),
+    )
+
+    assert transaction.arguments is not None
+    assert transaction.arguments["candidate"] == candidate
+    assert transaction.arguments["reconciliation"] == reconciliation
+    assert transaction.arguments["task_before"] == task
+    assert result["commit"]["commit_digest"] == commit.commit_digest
