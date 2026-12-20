@@ -33,8 +33,15 @@ def test_documents_lock_boundary() -> None:
         "Ne pas choisir la tâche suivante",
         "close_succeeded=false",
         "conserver la réservation active",
+        "tentative terminale interrupted",
+        "sans résultat ni échec métier",
+        "ne pas promouvoir automatiquement",
     ):
         assert token in rule
     assert "durable_released_at = released_at if close_succeeded else \"\"" in source
     assert "if close_succeeded:" in source
+    assert "def commit_reconciled_interruption(" in source
+    assert 'interruption_kind="provider-reconciled-closed"' in source
+    assert 'outcome_status == "interrupted"' in source
+    assert "close_receipt.execution_ref" in source
     assert "json.loads" not in source and "Dispatcher" not in source
