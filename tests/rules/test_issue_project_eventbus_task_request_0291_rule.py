@@ -15,10 +15,14 @@ def read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def normalized(path: Path) -> str:
+    return " ".join(read(path).split())
+
+
 def test_issue_project_identity_and_snapshot_gap_are_explicit() -> None:
-    roadmap = read(ROADMAP)
-    model = read(MODEL)
-    rule = read(RULE)
+    roadmap = normalized(ROADMAP)
+    model = normalized(MODEL)
+    rule = normalized(RULE)
     lineage = read(LINEAGE)
     snapshot = read(SNAPSHOT)
     hierarchy = read(HIERARCHY)
@@ -42,12 +46,12 @@ def test_projectv2_remains_a_control_binding_not_project_identity() -> None:
 
 
 def test_eventbus_task_proposals_do_not_bypass_scheduler_or_sql_authority() -> None:
-    roadmap = read(ROADMAP)
-    rule = read(RULE)
-    sql_rule = read(SQL_RULE)
+    roadmap = normalized(ROADMAP)
+    rule = normalized(RULE)
+    sql_rule = normalized(SQL_RULE)
     bus = read(EVENT_BUS)
 
-    assert "proposition de nouvelle tâche" in roadmap
+    assert "proposition d'une nouvelle tâche" in roadmap
     assert "seul le Scheduler crée/admet" in sql_rule
     assert "seul Scheduler B" in rule
     assert "_BROADCAST_DESTINATIONS" in bus
