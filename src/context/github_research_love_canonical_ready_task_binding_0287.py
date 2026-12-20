@@ -456,6 +456,8 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
                     admission_selection.admission,
                     GitHubResearchLoveReadyTaskAdmission,
                 )
+                or admission_selection.plan_digest
+                != admission_selection.admission.plan.plan_digest
             ):
                 raise GitHubResearchLoveCanonicalReadyTaskBindingError(
                     "la sélection d'admission ne correspond pas à la tâche demandée"
