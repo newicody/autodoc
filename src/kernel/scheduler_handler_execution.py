@@ -173,7 +173,12 @@ class SchedulerHandlerCloseReceipt:
         if not isinstance(self.execution_boundary, SchedulerExecutionBoundary):
             raise TypeError("execution_boundary doit être SchedulerExecutionBoundary")
         _require_typed_ref("attempt_ref", self.attempt_ref, "scheduler-attempt:")
-        _require_typed_ref("execution_ref", self.execution_ref, "handler-execution:")
+        if self.execution_ref:
+            _require_typed_ref("execution_ref", self.execution_ref, "handler-execution:")
+        elif not (self.closed and self.provider_proof_ref):
+            raise TypeError(
+                "execution_ref vide réservé à une fermeture réconciliée avec preuve"
+            )
         if self.provider_ref:
             _require_typed_ref("provider_ref", self.provider_ref, "provider:")
         if self.execution_boundary in {
@@ -361,10 +366,13 @@ class SchedulerHandlerRecoveryReconciliation:
                 "provider_proof_ref", self.provider_proof_ref, "provider-closure:"
             )
             _require_sha256("provider_proof_digest", self.provider_proof_digest)
+            if self.execution_boundary == "unknown":
+                raise TypeError(
+                    "une frontière unknown ne peut pas être close par une preuve typée"
+                )
             if self.execution_boundary in {
                 SchedulerExecutionBoundary.LOCAL_PROCESS.value,
                 SchedulerExecutionBoundary.REMOTE_SERVICE.value,
-                "unknown",
             } and not self.provider_ref:
                 raise TypeError("une fermeture externe exige provider_ref")
         elif self.provider_proof_ref or self.provider_proof_digest:
