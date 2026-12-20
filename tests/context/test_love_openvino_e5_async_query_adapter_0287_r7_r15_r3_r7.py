@@ -161,10 +161,19 @@ def test_adapter_publishes_running_and_completed_cells_on_injected_event_bus() -
             settings=_settings(),
             event_bus=bus,
         )
+        memory_metadata = {
+            "memory_space_ref": "specialist-memory-space:sdf-personal",
+            "memory_scope": "personal",
+            "profile_ref": "specialist-e5-profile:sdf-methods",
+            "specialist_ref": "specialist:sdf",
+            "memory_type": "methods",
+            "embedding_space_ref": "embedding-space:e5-small-v1",
+        }
         result = await adapter.embed_query(
             "relation durable",
             query_ref="retrieval-query:observed",
             vector_name="dense_e5_v1",
+            memory_metadata=memory_metadata,
         )
         events = (queue.get_nowait(), queue.get_nowait())
         queue.task_done()
@@ -178,4 +187,46 @@ def test_adapter_publishes_running_and_completed_cells_on_injected_event_bus() -
     assert all(isinstance(event.payload, CellState) for event in events)
     assert all(event.source == "openvino:e5-async-query" for event in events)
     assert events[-1].payload.load["completed_count"] == 1
+    assert events[-1].payload.activity["query_ref"] == "retrieval-query:observed"
+    assert events[-1].payload.activity["memory_scope"] == "personal"
+    assert events[-1].payload.activity["memory_space_ref"] == (
+        "specialist-memory-space:sdf-personal"
+    )
+    assert events[-1].payload.activity["profile_ref"] == (
+        "specialist-e5-profile:sdf-methods"
+    )
+    assert events[-1].payload.provenance["embedding_space_ref"] == (
+        "embedding-space:e5-small-v1"
+    )
+    assert "query_text" not in events[-1].payload.activity
     assert not adapter._observation_errors
+
+
+
+def test_adapter_rejects_full_authorization_context_as_observation_metadata() -> None:
+    pipeline = _Pipeline(_Vector(_unit_vector()))
+    adapter = build_love_openvino_e5_async_query_embedder(
+        pipeline=pipeline,
+        settings=_settings(),
+    )
+
+    with pytest.raises(LoveOpenVinoE5AsyncQueryAdapterError, match="public memory identity"):
+        asyncio.run(
+            adapter.embed_query(
+                "relation durable",
+                query_ref="retrieval-query:private-context",
+                vector_name="dense_e5_v1",
+                memory_metadata={
+                    "memory_space_ref": "specialist-memory-space:sdf-personal",
+                    "memory_scope": "personal",
+                    "profile_ref": "specialist-e5-profile:sdf-methods",
+                    "specialist_ref": "specialist:sdf",
+                    "memory_type": "methods",
+                    "embedding_space_ref": "embedding-space:e5-small-v1",
+                    "owner_specialist_ref": "specialist:sdf",
+                    "access_policy_refs": (),
+                },
+            )
+        )
+
+    assert pipeline.texts == []
