@@ -110,6 +110,7 @@ def test_binding_reuses_one_owned_connection_for_all_sql_ports(monkeypatch) -> N
     )
 
     assert verified and verified[0][0] is connection
+    assert verified[0][1].schema_name == "autodoc"
     authority_store = cast(_AuthorityStore, binding.authority_store)
     assert authority_store.connection is connection
     assert binding.scheduler_command_store is not None

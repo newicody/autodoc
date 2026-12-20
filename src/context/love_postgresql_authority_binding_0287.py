@@ -276,7 +276,7 @@ def open_love_postgresql_authority(
     *,
     connector: DbApiConnector | None = None,
 ) -> LovePostgreSqlAuthorityBinding:
-    """Open PostgreSQL, initialize the authority schema and seed the root.
+    """Open PostgreSQL, verify the installed schema and seed the root.
 
     The password is supplied by the validated PostgreSQL settings loaded
     from components.ini. The caller owns the returned binding and should
