@@ -54,6 +54,15 @@ DB-API déjà possédée par `LovePostgreSqlAuthorityBinding` et crée les table
 Aucune de ces tables ne contient de colonne JSON. Les références multiples sont
 des lignes ordonnées et non des tableaux sérialisés.
 
+L'initialisation DDL de cette autorité est réservée à
+`install_love_postgresql_schema()`, l'opération explicite d'installation et
+de migration. Elle construit `command_store` puis appelle
+`command_store.initialize_schema()`. À l'ouverture du runtime,
+`open_love_postgresql_authority()` réutilise la même connexion PostgreSQL,
+vérifie le schéma déjà installé et lie le store ; il ne crée pas les tables.
+Cette séparation évite qu'un démarrage de service modifie implicitement le
+schéma de production.
+
 ## Invariants
 
 - `command_ref` et `command_digest` sont immuables et uniques ;

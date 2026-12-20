@@ -13,6 +13,9 @@
 7. Initialiser la commande à l'état `pending` sans la réclamer ni l'exécuter.
 8. Conserver le Dispatcher hors de cette frontière ; il ne devient jamais une
    autorité d'orchestration.
+9. Réserver `initialize_schema()` à l'installation explicite
+   `install_love_postgresql_schema()`. L'ouverture runtime vérifie le schéma
+   existant et ne lance aucune création DDL.
 
 9. Le chemin runtime `claim_or_resume_active()` ne reconstruit que la
    référence nécessaire à son appelant : une lecture de la commande active,

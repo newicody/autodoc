@@ -32,7 +32,15 @@ def test_r16_r25_locks_relational_typed_command_authority() -> None:
     assert "metadata_json" not in ddl
     assert " JSON" not in ddl.upper()
 
-    assert "scheduler_command_store.initialize_schema()" in binding
+    install_start = binding.index("def install_love_postgresql_schema(")
+    install_end = binding.index("\ndef _load_psycopg_connector(", install_start)
+    installation = binding[install_start:install_end]
+    runtime_start = binding.index("def open_love_postgresql_authority(")
+    runtime_end = binding.index("\ndef install_love_postgresql_schema(", runtime_start)
+    runtime_binding = binding[runtime_start:runtime_end]
+    assert "command_store.initialize_schema()" in installation
+    assert "command_store.initialize_schema()" not in runtime_binding
+    assert '"schema_initialized_idempotently": False' in binding
     assert '"scheduler_command_json_storage_used": False' in binding
     assert "Aucune de ces tables ne contient de colonne JSON" in architecture
     assert "Réserver JSON aux frontières GitHub" in rule
