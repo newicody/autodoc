@@ -243,14 +243,47 @@ def _apply(transaction: DbApiSchedulerTaskLaunchTransaction):
     )
 
 
+class _CountingCursor:
+    def __init__(
+        self,
+        cursor: sqlite3.Cursor,
+        probe: _TransactionProbe,
+    ) -> None:
+        self._cursor = cursor
+        self._probe = probe
+
+    def execute(
+        self,
+        statement: str,
+        parameters: Sequence[object] = (),
+    ) -> sqlite3.Cursor:
+        if statement.lstrip().upper().startswith("SELECT"):
+            self._probe.select_count += 1
+        return self._cursor.execute(statement, parameters)
+
+    def fetchone(self):
+        return self._cursor.fetchone()
+
+    def fetchall(self):
+        return self._cursor.fetchall()
+
+    @property
+    def rowcount(self) -> int:
+        return self._cursor.rowcount
+
+    def close(self) -> None:
+        self._cursor.close()
+
+
 class _TransactionProbe:
     def __init__(self, connection: sqlite3.Connection) -> None:
         self.connection = connection
         self.commits = 0
         self.rollbacks = 0
+        self.select_count = 0
 
-    def cursor(self) -> sqlite3.Cursor:
-        return self.connection.cursor()
+    def cursor(self) -> _CountingCursor:
+        return _CountingCursor(self.connection.cursor(), self)
 
     def commit(self) -> None:
         self.commits += 1
@@ -581,6 +614,42 @@ def test_admission_sql_snapshot_reads_claimed_budget_and_resource_inventory() ->
     assert connection.execute(
         "SELECT COUNT(*) FROM scheduler_resource_reservations"
     ).fetchone() == (0,)
+
+
+def test_admission_sql_snapshot_uses_two_selects_for_command_and_inventory() -> None:
+    connection, transaction = _database()
+    probe = _TransactionProbe(connection)
+    transaction._connection = cast(_Connection, probe)
+
+    snapshot = transaction.load_task_admission_inputs(
+        command_ref="scheduler-command:research-54",
+        scheduler_ref="scheduler:canonical",
+    )
+
+    assert snapshot.consumed_scheduler_steps == 0
+    assert len(snapshot.resource_inventory) == 2
+    assert probe.select_count == 2
+    assert probe.commits == 1
+    assert probe.rollbacks == 0
+
+
+def test_admission_sql_snapshot_rejects_a_missing_command_budget() -> None:
+    connection, transaction = _database()
+    connection.execute(
+        "DELETE FROM scheduler_command_execution_budgets "
+        "WHERE command_ref = ?",
+        ("scheduler-command:research-54",),
+    )
+    connection.commit()
+
+    with pytest.raises(
+        SchedulerTaskLaunchSqlAuthorityError,
+        match="command execution budget is missing",
+    ):
+        transaction.load_task_admission_inputs(
+            command_ref="scheduler-command:research-54",
+            scheduler_ref="scheduler:canonical",
+        )
 
 
 def test_admission_sql_snapshot_reuses_committed_consumption_and_inventory() -> None:
