@@ -912,3 +912,12 @@ Le tick OpenRC revendique d'abord la commande ; le cycle canonique charge ensuit
 ### Cibles cellulaires consultables par SDF
 
 Les neuf laboratoires configurés exposent seulement contexte, capacités déclarées et probes logiciels ; ils ne sont pas des backends de visite. Les deux composants spécialistes réellement exécutables sont spécifiques au domaine Love et exigent une admission Scheduler préalable. Les contrats de messages spécialiste v2 ne créent pas de route à eux seuls. Les métadonnées peuvent éclairer le SDF, mais elles ne remplacent pas une consultation experte avec provenance et preuve.
+
+
+### Contrats de durabilité et reprise du spécialiste SDF — A4–A5
+
+Le contrat SDF et son résultat ne sont pas encore sérialisables/réhydratables de bout en bout ; seul le plan spécialiste imbriqué dispose déjà de son codec canonique réutilisable. Le rapport horodaté ne fournit pas une identité de rejeu stable. Il faut relier tout cycle SDF à la commande Scheduler autorisée, au work package vérifié et au digest exact de l'entrée.
+
+Les opérations SQL/CAS génériques du composant PostgreSQL cellulaire sont réutilisables. Les objets et artifacts sont écrits séparément ; le manifeste de révision ne peut être créé qu'après leur présence. Les relations attachées à une révision sont ajoutées séparément. Le consommateur doit donc comparer le bundle relu, ses memberships et toutes les relations exigées, puis vérifier les octets artifacts relus par memfd.
+
+Le moteur SDF ne persiste pas son front d'exploration. Un checkpoint doit retenir les candidats en attente et traités, les preuves, les consommations du budget et les reçus d'opérations. Les consultations, évaluations et propositions de variantes ne peuvent être reprises sans idempotence stable côté destinataire. Ce travail reste à implémenter ; aucun provider ni couche parallèle n'est introduit par cet audit.
