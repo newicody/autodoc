@@ -331,3 +331,32 @@ def test_terminal_task_cannot_be_reopened() -> None:
             actor_ref=ACTOR_REF,
             cause_ref="scheduler-cause:invalid-reopen",
         )
+
+
+def test_provider_confirmed_interruption_is_not_a_business_terminal_state() -> None:
+    started = _ready().start_attempt(
+        handler_ref="handler:love-first-analysis",
+        contract_version=1,
+        started_at="2026-07-19T10:03:00Z",
+        deadline_at="2026-07-19T10:13:00Z",
+        actor_ref=ACTOR_REF,
+        cause_ref="scheduler-cause:task-selected",
+        provider_ref="provider:worker-1",
+        execution_boundary=SchedulerExecutionBoundary.REMOTE_SERVICE,
+    )
+
+    interruption = started.task.interrupt_attempt(
+        attempt=started.attempt,
+        occurred_at="2026-07-19T10:05:00Z",
+        actor_ref=ACTOR_REF,
+        cause_ref="provider-closure:proof-1",
+    )
+
+    assert interruption.task.state is SchedulerTaskState.INTERRUPTED
+    assert interruption.task.state.terminal is False
+    assert interruption.attempt.state is SchedulerTaskAttemptState.INTERRUPTED
+    assert interruption.attempt.state.terminal is True
+    assert interruption.attempt.result_ref == ""
+    assert interruption.attempt.failure_ref == ""
+    assert interruption.transition.from_state is SchedulerTaskState.RUNNING
+    assert interruption.transition.to_state is SchedulerTaskState.INTERRUPTED
