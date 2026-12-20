@@ -4,11 +4,11 @@
 
 Ce document consolide les contrats et règles déjà présents dans MissiPy et fixe une organisation cible pour les laboratoires spécialisés. Il distingue les mécanismes déjà implémentés des raccordements encore à réaliser. La présence d'un logiciel, d'un contrat ou d'un adaptateur ne prouve ni son installation ni sa disponibilité opérationnelle.
 
-Le principe directeur est simple : **un Scheduler canonique, plusieurs laboratoires spécialisés, des fournisseurs d'exécution adaptés à chaque logiciel**. Un laboratoire n'est ni un Scheduler, ni un gestionnaire de processus, ni un bus.
+Le principe directeur est simple : **un Scheduler canonique, plusieurs laboratoires spécialisés, des fournisseurs d'exécution adaptés à chaque logiciel**. Un laboratoire n'est ni un Scheduler, ni un gestionnaire de processus, ni un bus. L'ordre de livraison est fixé par [le plan de mise en service fonctionnelle et d'extension](FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md) : un seul parcours réel et un seul provider en phase 1, puis extension progressive en phase 2.
 
 ## Périmètre de développement SDF
 
-L'audit source détaillé est dans [SDF_SPECIALIST_WIRING_AUDIT_0297.md](../history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md). Les composants `ConfiguredLaboratoryComponent` exposent actuellement des métadonnées et probes ; leur état est `not_connected` / `not_configured`, sans exécution de visite. Le seul spécialiste à terminer est SDF (`research-scientist:sdf`), sans ajouter un onzième handler au bootstrap groupé de dix. Ses contrats décrivent une instruction pré-admission ; le runner READY existant est post-admission et ne sert donc pas de point d'appel. Le SDF doit recevoir une commande Scheduler typée et autorisée issue de l'intake vérifié, pas l'événement Copilot proposal-only. Le hook pré-admission détenu par Scheduler B, le gateway et ses consommateurs cellulaires, le moteur d'évaluation, la persistance/readback et la reprise restent à raccorder. L'échange Copilot déjà fonctionnel reste inchangé. Le plan de réalisation est [SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md](SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md).
+L'audit source détaillé est dans [SDF_SPECIALIST_WIRING_AUDIT_0297.md](../history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md). Les composants `ConfiguredLaboratoryComponent` exposent actuellement des métadonnées et probes ; leur état est `not_connected` / `not_configured`, sans exécution de visite. Le seul spécialiste à terminer est SDF (`research-scientist:sdf`), sans ajouter un onzième handler au bootstrap groupé de dix. Ses contrats décrivent une instruction pré-admission ; le runner READY existant est post-admission et ne sert donc pas de point d'appel. Le SDF doit recevoir une commande Scheduler typée et autorisée issue de l'intake vérifié, pas l'événement Copilot proposal-only. Le hook pré-admission détenu par Scheduler B, le gateway et ses consommateurs cellulaires, le moteur d'évaluation, la persistance/readback et la reprise restent à raccorder. L'échange Copilot déjà fonctionnel reste inchangé. Le plan SDF détaillé reste [SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md](SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md) ; l'ordre de livraison est celui du plan de mise en service fonctionnelle et d'extension.
 
 ## 0. Identité du projet de recherche dans GitHub
 
@@ -548,7 +548,7 @@ Ce catalogue est une carte de capacités à étudier, pas une liste de dépendan
 | Procédures interactives avec pause/checkpoint/reprise | États et contrats partiels ; parcours générique à valider |
 | Raccordement du nouvel artefact Copilot au handler métier de recherche | En attente |
 
-L'ordre recommandé est : installer ConfigObj dans le venv du service ; vérifier les neuf composants et leurs sondes sur l'hôte ; sélectionner le premier backend réellement disponible ; définir et tester l'adaptateur de processus local avec arrêt propre ; puis raccorder progressivement les providers aux handlers et aux tâches Scheduler. Les profils ne constituent pas une preuve d'installation et aucun solveur n'est lancé au démarrage.
+La phase 1 ne cherche pas à rendre les neuf laboratoires opérationnels. Elle sélectionne, après vérification sur l'hôte, un seul provider réel adapté à une requête simple et le raccorde au spécialiste et à Scheduler B. Chaque profil configuré reste une déclaration tant que l'installation, les entrées/sorties, le cycle de vie, l'annulation, la clôture et la preuve d'exécution ne sont pas démontrés. La phase 2 ajoute les autres composants et laboratoires un par un, selon les besoins du service minimum et sans créer de gestionnaire ou d'orchestrateur parallèle. Aucun solveur n'est lancé au démarrage.
 
 ## 8. Recherche exploratoire, portefeuille de solveurs et parallélisme
 
@@ -862,7 +862,7 @@ La factorisation des composants est menée par familles de comportements réelle
 
 Le plan de câblage
 [entrée/sortie de bout en bout](AUTODOC_END_TO_END_RUNTIME_WIRING_PLAN_0296.md)
-fait foi pour l'ordre des prochaines tranches. Les règles 0294 et 0295
+reste la référence technique du parcours détaillé ; l'ordre de livraison est défini par [le plan de mise en service fonctionnelle et d'extension](FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md). Les règles 0294 et 0295
 ajoutent une entrée humaine autoritative : Git Exchange relit l'Issue source,
 vérifie son identité et son digest, extrait les champs obligatoires du
 template, puis persiste le paquet Love et le corps CAS via le composant
