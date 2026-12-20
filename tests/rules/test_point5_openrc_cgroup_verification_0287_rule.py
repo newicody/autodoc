@@ -42,14 +42,14 @@ def test_point5_runbook_matches_the_installed_openrc_and_cgroup_paths() -> None:
     assert "proc_mount_point = /proc" in paths
     assert 'AUTODOC_CGROUP_PATH="/missipy.autodoc"' in conf
     assert 'AUTODOC_CGROUP_MOUNT_POINT="/sys/fs/cgroup"' in conf
-    assert 'parent="$mount\${AUTODOC_CGROUP_PATH}"' in openrc
+    assert 'parent="$mount${AUTODOC_CGROUP_PATH}"' in openrc
     assert "/sys/fs/cgroup/missipy.autodoc/scheduler" in document
     assert "/sys/fs/cgroup/missipy.autodoc/local-process" in document
     assert "audit_local_process_cgroup_v2.py" in document
     assert "--pid" in document
 
 
-def test_point5_runbook_preserves_real_machine_evidence_and_resource_boundaries() -> None:
+def test_point5_runbook_preserves_real_evidence_and_resource_boundaries() -> None:
     document = (
         ROOT
         / "doc/history/architecture/POINT5_OPENRC_CGROUP_VERIFICATION_0287.md"
