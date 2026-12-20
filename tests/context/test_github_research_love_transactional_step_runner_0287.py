@@ -46,9 +46,9 @@ class InputProvider:
             plan_digest="sha256:" + "d" * 64,
             reason="admitted",
         )
-        self.selection_request = None
+        self.selection_request: dict[str, object] | None = None
 
-    def select_ready_task_admission(self, **kwargs):
+    def select_ready_task_admission(self, **kwargs: object):
         self.selection_request = kwargs
         return self.selection
 
@@ -125,6 +125,7 @@ def test_runner_delegates_ready_candidate_arbitration_to_its_input_provider() ->
     )
 
     assert selection is provider.selection
+    assert provider.selection_request is not None
     assert provider.selection_request["snapshot"] is snapshot
     assert provider.selection_request["ready_task_refs"] == (
         "scheduler-task:first",
