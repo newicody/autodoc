@@ -559,6 +559,7 @@ class SchedulerTaskLaunchPreparationService:
             attempt_start=attempt_start,
             commit=commit,
             applied_at=applied_at,
+            scheduler_process_identity=scheduler_process_identity,
         )
 
     @staticmethod
