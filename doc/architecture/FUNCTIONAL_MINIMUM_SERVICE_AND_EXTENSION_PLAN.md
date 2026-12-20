@@ -41,7 +41,7 @@ Le choix du spécialiste, du laboratoire et du provider de la première tranche 
 | SDF | moteur pur, contrats, codecs, identité, reçus et première primitive de checkpoint SQL | gateway réel, hook pré-admission Scheduler B, évaluations réelles, utilisation du checkpoint et reprise du moteur |
 | LLM | `LLMSpecialistAdapter` et ses contrats de prompt/résultat | aucun `LLMSpecialistExecutor` de production n'est encore établi dans l'audit ; sélectionner et composer le backend réel |
 | E5 / OpenVINO | pipeline multilingual-e5-small, dimension 384, adaptateurs et contrats de profils spécialisés | prouver le chargement effectif, l'usage par le spécialiste retenu et le chemin cellulaire complet |
-| Qdrant / PostgreSQL | stockage SQL, CAS, révisions et primitives de rappel/projection/réhydratation | valider projection, rappel, readback et reprise dans le parcours retenu |
+| Qdrant / PostgreSQL | stockage SQL, CAS, révisions, exécuteur Qdrant réel, filtres de portée, cellule Qdrant CELL_MESSAGE/memfd et client enfant | composer l'autoriseur de portée réel, raccorder l'hydratation SQL cellulaire, prouver projection/rappel/readback/reprise avec services réels |
 | Laboratoires | neuf laboratoires configurés ; composants spécialistes Love et contrats de visite existants | choisir une capacité réelle, valider son provider, ses E/S, son cycle de vie, son idempotence et sa preuve de fin |
 | Espace de travail | contrats métier et plusieurs codecs ; checkpoint SDF A6 | sérialiser/réhydrater le strict nécessaire au parcours retenu et prouver la restauration |
 | Hiérarchie des composants | `ComponentHierarchy`, `ComponentPlacement`, `ComponentResourceBudget` | intégration runtime à la Registry/ComponentProxy et preuve d'application |
@@ -136,6 +136,12 @@ Les suffixes de certains noms de ces sources sont conservés comme références 
   `DataHandle`/memfd, et tracer producteur, destinataire, profil, espace
   mémoire et handle. Qdrant retourne des références candidates ; PostgreSQL
   réhydrate et vérifie avant la génération LLM.
+- Fournir au service Qdrant un `SpecialistMemoryScopeAuthorizer` réel qui
+  vérifie l'identité du composant appelant dans `ComponentHierarchy`, le
+  propriétaire personnel ou les membres du projet/espace commun et les
+  politiques durables. Le contexte transmis en métadonnées EventBus est une
+  déclaration à contrôler, jamais une preuve d'autorisation ; l'absence de
+  vérificateur doit maintenir le service fermé.
 - Relier ce profil au pipeline OpenVINO réel, à Qdrant pour le rappel, puis à PostgreSQL pour réhydrater et vérifier les sources. Réutiliser `MultilingualE5SmallPipelineFactory` et son test d'intégration local ; ne pas réutiliser le compositeur tool-bounded qui crée un Scheduler distinct.
 - Terminer les évaluations multidimensionnelles SDF, les critères explicites, les budgets, l'ordre du front, les reçus idempotents, la sélection Pareto et le rapport typé.
 - Faire utiliser au moteur les checkpoints A5/A6, avec readback exact et reprise de son exploration.
@@ -232,6 +238,7 @@ La phase 1 est terminée seulement si une même demande simple traverse réellem
 2. Work package durable, provenance et contexte exact vérifiés.
 3. Cadrage SDF exécuté avec un LLM réel et au moins un profil E5 réellement chargé et utilisé.
 4. Un espace mémoire personnel E5 explicite est utilisé : le vecteur est transmis à Qdrant par DataHandle/memfd, les candidats sont réhydratés et vérifiés depuis PostgreSQL, et les provenances sont démontrées.
+5. Le vérificateur d'accès personnel est actif : un composant enfant ne peut pas lire une autre mémoire personnelle ; les refus, portées projet/commune et références de politique sont testés.
 5. Choix de tâches et admission réalisés uniquement par Scheduler B.
 6. Une tâche exécutée par un provider spécialiste/laboratoire réel, avec reçu de fin et réservation clôturée correctement.
 7. Checkpoint relu et reprise testée sur le périmètre retenu, sans double effet externe.
