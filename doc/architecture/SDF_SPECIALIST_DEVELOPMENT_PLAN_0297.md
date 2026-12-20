@@ -320,3 +320,10 @@ La reprise repart du dernier checkpoint dont le bundle a été relu et validé. 
 Aucune cadence ou valeur de checkpoint, aucun timeout, retry ou coût n'est fixé ici : ils dépendent du budget métier validé et du contrat réel de la future passerelle.
 
 **Sortie A5 :** les primitives SQL/CAS et leurs limites transactionnelles sont inventoriées. Le modèle d'état/checkpoint, les clés d'idempotence des opérations externes, les codecs, les écritures ordonnées et les tests de panne/readback restent à spécifier et implémenter. Aucun runtime n'a été modifié dans A4–A5.
+
+
+### Étape A4 — codecs des valeurs de résultat SDF
+
+La première tranche A4 fournit désormais les mappings aller-retour des six contrats définis dans `contracts.sdf_specialist`. La tranche suivante ajoute `src/experts/sdf_research_specialist_codec.py` pour les deux valeurs définies dans la couche experts : `SDFVariantBatch` et `SDFResearchResult`. Les enveloppes portent des identifiants de schéma explicites ; les objets imbriqués délèguent aux codecs SDF déjà établis et l'identité `ResearchScientist` est reconstruite par son contrat portable existant.
+
+Les tests couvrent les round-trips et la stabilité des mappings réémis, ainsi que le rejet d'un schéma de batch inconnu et d'une identité scientifique portant une propriété de laboratoire interdite. Cette tranche ne définit ni digest de cycle, ni clé d'idempotence, ni checkpoint, ni persistance. Elle ne change pas le moteur d'exploration ni son statut de prototype à gateway injecté.
