@@ -248,9 +248,8 @@ async def test_recall_uses_memfd_vector_and_filters_to_personal_memory_space() -
         "component:sdf-e5-query-child"
     )
     assert scope_authorizer.calls[0]["operation"] == "recall"
-    assert scope_authorizer.calls[0]["memory_access_context"]["owner_specialist_ref"] == (
-        "specialist:sdf"
-    )
+    access_context = scope_authorizer.calls[0]["memory_access_context"]
+    assert access_context["owner_specialist_ref"] == "specialist:sdf"
     assert input_handle.handle_id not in blocks.blocks
 
     result_handle = response.data_handles[0]
@@ -264,7 +263,8 @@ async def test_recall_uses_memfd_vector_and_filters_to_personal_memory_space() -
 
 
 @pytest.mark.asyncio
-async def test_projection_writes_one_reference_only_point_with_personal_metadata() -> None:
+async def test_projection_writes_one_reference_only_point_with_personal_metadata(
+) -> None:
     binding = _Binding()
     blocks = _DataBlocks()
     component = SpecialistMemoryQdrantComponent(
@@ -375,7 +375,8 @@ async def test_incoherent_memory_owner_claim_is_rejected_before_authorizer() -> 
 
 
 @pytest.mark.asyncio
-async def test_recall_rejects_unauthorized_caller_before_qdrant_and_releases_memfd() -> None:
+async def test_recall_rejects_unauthorized_caller_before_qdrant_and_releases_memfd(
+) -> None:
     binding = _Binding()
     blocks = _DataBlocks()
     component = SpecialistMemoryQdrantComponent(
