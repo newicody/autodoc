@@ -336,7 +336,7 @@ class SpecialistMemoryQdrantComponent(Component):
             }
             if memory_metadata["memory_scope"] == "personal":
                 exact_filters["specialist_ref"] = memory_metadata["specialist_ref"]
-            elif memory_metadata["memory_scope"] == "project":
+            if memory_metadata.get("project_ref") is not None:
                 exact_filters["project_ref"] = memory_metadata["project_ref"]
 
             profile_refs = _validated_ref_sequence(
