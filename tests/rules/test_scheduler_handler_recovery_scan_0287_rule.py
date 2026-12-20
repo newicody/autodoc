@@ -29,8 +29,11 @@ def test_scheduler_running_attempt_inventory_is_read_only_and_provider_neutral(
     assert "attempt.state = 'running'" in scan
     assert "LIMIT " in scan
     assert "SchedulerHandlerRecoveryCandidate" in scan
+    assert "command_ref" in scan
     assert "scheduler.handler_execution.recovery.scan" in client
+    assert "command_ref" in client
     assert "scheduler.handler_execution.recovery.scan" in component
+    assert "command_ref=command_ref or None" in component
     for mutation in ("INSERT INTO", "UPDATE ", "DELETE FROM", "CREATE TABLE"):
         assert mutation not in scan
     for statement in (
