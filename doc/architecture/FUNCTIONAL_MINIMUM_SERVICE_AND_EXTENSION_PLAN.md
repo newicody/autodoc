@@ -161,9 +161,10 @@ leurs digests. Le vérificateur consulte l'ascendance réelle du composant
 appelant dans `ComponentHierarchy`; il refuse encore les portées projet et
 partagée. Aucun `owner_scientist_ref` n'est autorisé tant qu'un binding
 explicite et vérifié avec `owner_specialist_ref` n'est pas disponible ; les
-deux types d'identité ne sont jamais rapprochés par suffixe. L'écriture d'un
-espace personnel exige également que le composant écrivain soit le spécialiste
-propriétaire ou un de ses descendants réels dans le `ComponentHierarchy`.
+deux types d'identité ne sont jamais rapprochés par suffixe. L'écriture SQL de cette tranche est limitée à la portée
+`personal` et exige que le composant écrivain soit le spécialiste propriétaire
+ou un de ses descendants réels dans le `ComponentHierarchy`. Les portées
+`project` et `shared` restent à la phase 2.
 Cette tranche de code n'est pas encore une preuve de PostgreSQL
 réel ni de composition OpenRC : le test d'intégration opt-in, le binding
 Qdrant réel et l'arbre d'enfants SDF restent à valider/raccorder.
