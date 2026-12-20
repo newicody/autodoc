@@ -588,16 +588,10 @@ def test_sdf_checkpoint_round_trip_preserves_frontier_order_and_usage() -> None:
         SDFRecoveryContractError, match="model-call ceiling"
     ):
         replace(budget_stopped, stop_reason="model_budget")
-    with pytest.raises(SDFRecoveryContractError, match="assessments must match"):
-        replace(
-            checkpoint,
-            frontier_candidate_refs=(
-                root.candidate_ref,
-                second.candidate_ref,
-                first.candidate_ref,
-            ),
-            completed_candidate_refs=(),
-        )
+    with pytest.raises(
+        SDFRecoveryContractError, match="completed candidates must have an assessment"
+    ):
+        replace(checkpoint, assessments=())
     smaller_budget = SDFSearchBudget(
         schema=SDF_SEARCH_BUDGET_SCHEMA,
         max_candidates=7,
