@@ -5255,3 +5255,29 @@ l'identité PID/cgroup et le nettoyage déjà existants) ainsi que le protocole
 du provider `remote_service`. Le point 9 ne sera complet qu'après cette
 intégration concrète. Le point 10 reste la mesure exhaustive des appels
 cellulaires et des SELECT.
+
+
+### Runbook de validation installée du point 5 aligné — 20 décembre 2026
+
+La procédure
+`doc/history/architecture/POINT5_OPENRC_CGROUP_VERIFICATION_0287.md`
+a été réalignée sur l'organisation applicative actuelle : cinq INI
+(`components.ini`, `love_installed_runtime.ini`, `scheduler.ini`,
+`language_models.ini`, `paths.ini`) et paramètres PostgreSQL dans la
+section racine `[postgresql]` de `love_installed_runtime.ini`. Les
+anciennes références à `config/config.ini` et à
+`.var/config/love_installed_runtime.ini` ne sont plus présentées comme des
+emplacements actifs.
+
+La procédure vérifie explicitement les chemins cgroup déclarés, lance l'audit
+read-only sous l'identité `eric` avec le PID Scheduler réel, exige
+l'observation d'un vrai enfant LocalProcess et vérifie le nettoyage
+`populated=0`. L'absence de quotas absolus reste attendue ; aucune limite
+ni cgroup par tentative n'est ajouté.
+
+Cette tranche corrige le runbook et verrouille ses invariants par une règle et
+un test documentaire. Elle ne constitue pas une validation machine : le
+déploiement root-owned, le démarrage/arrêt OpenRC, le placement du Scheduler,
+l'observation d'un enfant réel et le nettoyage doivent encore être exécutés
+sur `bareaux`. Le point 5 global reste ouvert jusqu'à la clôture de tous les
+critères énumérés dans la section précédente.
