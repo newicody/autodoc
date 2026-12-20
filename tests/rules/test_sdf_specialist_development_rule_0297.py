@@ -30,6 +30,12 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "Les neuf autres handlers",
         "OpenVINO/E5",
         "execution_backend=not_configured",
+        "pré-admission",
+        "GitHubResearchSchedulerCommand",
+        "SchedulerResearchProposal",
+        "SpecialistLaboratoryMessageV2",
+        "read_revision_bundle",
+        "checkpoint",
     ):
         assert token in plan
     for token in (
@@ -39,6 +45,11 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "copilot-orientation.json",
         "PostgreSqlCellClient",
         "handler_admission.enabled=false",
+        "pré-admission",
+        "GitHubResearchCommand",
+        "SpecialistLaboratoryMessageV2",
+        "dix handlers",
+        "checkpoint",
     ):
         assert token in rule
     assert "SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md" in roadmap
@@ -49,7 +60,11 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "load.status=not_connected",
         "SDFResearchGateway",
         "PostgreSqlCellClient",
-        "A1 à A4",
+        "A1 à A5",
+        "runner READY",
+        "SCHEDULER_RESEARCH_PROPOSAL",
+        "context.revision",
+        "dix handlers",
     ):
         assert token in audit
     assert "SDF_SPECIALIST_WIRING_AUDIT_0297.md" in plan
