@@ -609,6 +609,7 @@ class SchedulerCanonicalBoundedCycle:
             max_admissions_per_cycle=bound.max_admissions_per_cycle,
             completed_task_steps=len(outcomes),
             admission_plan_digests=tuple(admission_plan_digests),
+            admission_reasons=tuple(admission_reasons),
             stopped_cooperatively=stopped,
             bound_exhausted=bound_exhausted,
             final_status=final_status,
@@ -845,10 +846,10 @@ def _require_unique_refs(name: str, refs: tuple[str, ...]) -> None:
 
 __all__ = (
     "SchedulerCanonicalBoundedCycle",
-    "SchedulerCanonicalTaskAdmissionSelection",
     "SchedulerCanonicalContinuationError",
     "SchedulerCanonicalCycleBound",
     "SchedulerCanonicalCycleReport",
+    "SchedulerCanonicalTaskAdmissionSelection",
     "SchedulerContinuationDecision",
     "SchedulerContinuationStatus",
     "SchedulerDurableContinuationPlanner",
