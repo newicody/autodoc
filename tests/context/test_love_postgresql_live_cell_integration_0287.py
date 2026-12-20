@@ -53,6 +53,12 @@ from context.research_scientist_qualification_durable_0287 import (
     persist_research_scientist_qualification_assessment_cellular,
     persist_research_scientist_qualification_request_cellular,
 )
+from context.specialist_multitask_model_0287 import (
+    SPECIALIST_TASK_PLAN_SCHEMA,
+    SPECIALIST_TASK_REQUEST_SCHEMA,
+    SpecialistTaskPlan,
+    SpecialistTaskRequest,
+)
 from contracts.component import Component
 from contracts.event import Event, EventType
 from contracts.lifecycle import ComponentState
@@ -70,6 +76,16 @@ from contracts.research_scientist_qualification import (
     ResearchScientistQualificationAssessment,
     ResearchScientistQualificationRequest,
     ScientistQualificationDecision,
+)
+from contracts.sdf_specialist import (
+    SDF_CANDIDATE_SCHEMA,
+    SDF_SEARCH_BUDGET_SCHEMA,
+    SDFPlanCandidate,
+    SDFSearchBudget,
+)
+from contracts.sdf_specialist_recovery import (
+    build_sdf_run_identity,
+    build_sdf_search_checkpoint,
 )
 from contracts.specialist_e5_profile import (
     E5EmbeddingSpace,
@@ -658,3 +674,139 @@ async def test_live_specialist_memory_space_and_e5_profiles_via_postgresql() -> 
     finally:
         stop_event.set()
         await asyncio.wait_for(service_task, timeout=5)
+
+
+@pytest.mark.asyncio
+async def test_live_sdf_checkpoint_roundtrip_via_openrc_scheduler_b() -> None:
+    """Persist, replay and reload one SDF checkpoint through the installed SQL cell."""
+    application_configuration = load_application_configuration()
+    settings = application_configuration.manual_runtime_settings
+    postgresql_component = LovePostgreSqlAuthorityComponent(
+        lambda: open_love_postgresql_authority(settings)
+    )
+    scheduler = build_autonomous_scheduler(
+        postgresql_component=postgresql_component,
+        application_configuration=application_configuration,
+    )
+    service = AutonomousSchedulerOpenRcService(scheduler)
+    stop_event = asyncio.Event()
+    service_task = asyncio.create_task(service.run(stop_event))
+
+    try:
+        for _ in range(256):
+            if scheduler.running:
+                break
+            await asyncio.sleep(0)
+        assert scheduler.running
+        postgresql_proxy = scheduler.registry.get(
+            "component:love-postgresql-authority"
+        )
+        assert postgresql_proxy is not None
+        for _ in range(500):
+            if postgresql_proxy.state in {
+                ComponentState.STARTED,
+                ComponentState.RUNNING,
+                ComponentState.ERROR,
+            }:
+                break
+            await asyncio.sleep(0.01)
+        assert postgresql_proxy.state in {
+            ComponentState.STARTED,
+            ComponentState.RUNNING,
+        }, f"PostgreSQL component did not start: {postgresql_proxy.last_error!r}"
+
+        client = PostgreSqlCellClient(scheduler)
+        identity = build_sdf_run_identity(
+            scheduler_command_ref=(
+                "scheduler-command:postgresql-live-sdf-checkpoint"
+            ),
+            work_package_ref=(
+                "research-work-package:postgresql-live-sdf-checkpoint"
+            ),
+            source_proposal_ref=(
+                "copilot-proposal:postgresql-live-sdf-checkpoint"
+            ),
+            provenance_root_digest="f" * 64,
+            scientist_ref="research-scientist:sdf",
+        )
+        task_plan_ref = "specialist-task-plan:postgresql-live-sdf-checkpoint"
+        mission_ref = "mission:postgresql-live-sdf-checkpoint"
+        task = SpecialistTaskRequest(
+            schema=SPECIALIST_TASK_REQUEST_SCHEMA,
+            task_ref="specialist-task:postgresql-live-sdf-checkpoint",
+            plan_ref=task_plan_ref,
+            mission_ref=mission_ref,
+            specialist_ref="specialist:sdf",
+            task_type_ref="specialist-task-type:analysis",
+            capability="analysis",
+            objective="Vérifier la durabilité du checkpoint SDF.",
+            input_contract_ref="contract:sdf-checkpoint-input.v1",
+            expected_output_contract_ref="contract:sdf-checkpoint-output.v1",
+            conversation_ref=(
+                "laboratory-conversation:postgresql-live-sdf-checkpoint"
+            ),
+            return_route_ref="route:postgresql-live-sdf-checkpoint",
+            constraints=("Rester au stade de cadrage pré-admission.",),
+            success_criteria=("Relire exactement le checkpoint SQL.",),
+            idempotency_key="postgresql-live-sdf-checkpoint-v1",
+        )
+        plan = SpecialistTaskPlan(
+            schema=SPECIALIST_TASK_PLAN_SCHEMA,
+            plan_ref=task_plan_ref,
+            mission_ref=mission_ref,
+            specialist_ref="specialist:sdf",
+            tasks=(task,),
+        )
+        candidate = SDFPlanCandidate(
+            schema=SDF_CANDIDATE_SCHEMA,
+            candidate_ref="sdf-candidate:postgresql-live-checkpoint-root",
+            source_proposal_ref=identity.source_proposal_ref,
+            work_package_ref=identity.work_package_ref,
+            created_at="2026-12-20T20:00:00Z",
+            depth=0,
+            plans=(plan,),
+            rationale="Checkpoint de validation PostgreSQL installé.",
+            context_refs=(settings.base_revision_ref,),
+            evidence_refs=(
+                "artifact:postgresql-live-sdf-checkpoint-source",
+            ),
+        )
+        budget = SDFSearchBudget(
+            schema=SDF_SEARCH_BUDGET_SCHEMA,
+            max_candidates=1,
+            max_depth=1,
+            max_model_calls=1,
+            max_consultations=1,
+            max_tool_calls=1,
+        )
+        checkpoint = build_sdf_search_checkpoint(
+            run_identity=identity,
+            sequence=1,
+            previous_revision_ref=None,
+            budget=budget,
+            stage="ready",
+            frontier_candidate_refs=(candidate.candidate_ref,),
+            candidates=(candidate,),
+            completed_candidate_refs=(),
+            consultations=(),
+            assessments=(),
+            operation_receipts=(),
+            model_calls_used=0,
+            consultations_used=0,
+            tool_calls_used=0,
+        )
+
+        first = await client.put_sdf_checkpoint(checkpoint)
+        replay = await client.put_sdf_checkpoint(checkpoint)
+        restored = await client.get_sdf_checkpoint(
+            run_ref=identity.run_ref,
+            sequence=1,
+        )
+
+        assert replay == first
+        assert first["idempotent_readback"] is True
+        assert restored == checkpoint
+    finally:
+        stop_event.set()
+        await asyncio.wait_for(service_task, timeout=5)
+
