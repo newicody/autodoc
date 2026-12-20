@@ -261,10 +261,10 @@ class _CountingCursor:
             self._probe.select_count += 1
         return self._cursor.execute(statement, parameters)
 
-    def fetchone(self):
+    def fetchone(self) -> Sequence[object] | None:
         return self._cursor.fetchone()
 
-    def fetchall(self):
+    def fetchall(self) -> Sequence[Sequence[object]]:
         return self._cursor.fetchall()
 
     @property
