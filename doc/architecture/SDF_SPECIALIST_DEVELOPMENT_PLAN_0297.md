@@ -37,7 +37,7 @@ L'audit précis distingue les mécanismes génériques déjà disponibles des ra
 - Aucun `SDFResearchGateway` de production n'a été identifié dans les fichiers de composition inspectés ; le protocole abstrait seul ne permet pas de consulter les laboratoires ou modèles.
 - Aucun raccord SDF n'apparaît dans le corps inspecté de `build_autonomous_scheduler()`.
 - Le chemin exact entre une proposition Copilot/intake, le contexte scientifique et la construction du `SDFPlanCandidate` doit être établi sur les contrats et sources d'intake actifs.
-- Les opérations génériques `context.object`, `context.relation`, `context.revision` et `context.artifact` du composant/client PostgreSQL existants sont réutilisables. Les codecs SDF A4, les contrats d'identité/reçus/checkpoints A5 et les méthodes `put_sdf_checkpoint()` / `get_sdf_checkpoint()` A6 sont présents. La primitive A6 n'est pas encore validée localement ni sur PostgreSQL installé, et le moteur ne l'utilise pas encore.
+- Les opérations génériques `context.object`, `context.relation`, `context.revision` et `context.artifact` du composant/client PostgreSQL existants sont réutilisables. Les codecs SDF A4, les contrats d'identité/reçus/checkpoints A5 et les méthodes `put_sdf_checkpoint()` / `get_sdf_checkpoint()` A6 sont présents. Un test unitaire et un test opt-in dans la composition Scheduler B/PostgreSQL installée couvrent maintenant écriture, rejeu identique et readback ; ces tests restent à exécuter localement. Le moteur ne consomme toujours pas les checkpoints.
 - Les modèles déclarés ne sont pas interchangeables : OpenVINO/E5 est l'embedder de recherche vectorielle, pas automatiquement le modèle génératif/évaluateur du SDF.
 - Les laboratoires déclarés ne prouvent ni backend configuré, ni logiciel disponible, ni capacité de calcul réellement exécutable.
 - Le mode d'invocation SDF dans la séquence d'autorisation doit être explicité : étape d'instruction pré-admission pilotée par Scheduler B ou tâche Scheduler explicitement admise. Aucune invocation autonome hors autorité Scheduler ne doit être introduite.
@@ -129,7 +129,7 @@ Le bootstrap groupé du pipeline existant attend exactement dix handlers. Ne pas
 ### Étape D — Checkpoints, idempotence et reprise dans l'espace de travail
 
 - Appliquer le modèle d’espace de travail et de durabilité : le graphe vivant des spécialistes, composants et enfants reste en mémoire ; un snapshot racine versionné capture uniquement l'état métier nécessaire à la reprise.
-- Utiliser les codecs stricts SDF A4/A5 et les méthodes A6 `put_sdf_checkpoint()` / `get_sdf_checkpoint()` sur le même `PostgreSqlCellClient`. A6 doit d'abord être corrigée/validée localement, puis sur PostgreSQL réel.
+- Utiliser les codecs stricts SDF A4/A5 et les méthodes A6 `put_sdf_checkpoint()` / `get_sdf_checkpoint()` sur le même `PostgreSqlCellClient`. Le test unitaire et le test opt-in PostgreSQL réel sont ajoutés ; exécuter les deux avant de raccorder le moteur.
 - Ne pas persister chaque candidat, consultation ou objet enfant dans une ligne SQL séparée par défaut. Les inclure dans le checkpoint ordonné ; créer des références autonomes uniquement si partage, audit, provenance ou reprise indépendante le justifie.
 - Conserver les reçus d'effets externes et clés d'idempotence aux frontières où un crash pourrait rendre l'appel ambigu. Un appel ambigu doit être réconcilié avant tout rejeu.
 - Les gros contenus passent par CAS/DataHandle/memfd et sont référencés par digest ; les ressources runtime ne sont jamais sérialisées comme objets Python.
