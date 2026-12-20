@@ -25,14 +25,14 @@ from kernel.scheduler_handler_execution import (
 from kernel.scheduler_handler_execution_completion import (
     SchedulerHandlerExecutionCommit,
 )
-from kernel.scheduler_task_graph import SchedulerTaskGraph
-from kernel.scheduler_task_model import SchedulerTask, SchedulerTaskState
 from kernel.scheduler_handler_instance_lifecycle import (
     SchedulerHandlerInstanceLifecycleService,
 )
+from kernel.scheduler_task_graph import SchedulerTaskGraph
 from kernel.scheduler_task_launch_preparation import (
     SchedulerTaskLaunchPreparationService,
 )
+from kernel.scheduler_task_model import SchedulerTask, SchedulerTaskState
 
 
 class ContinuationStore:
