@@ -11,6 +11,7 @@ from context.postgresql_cell_client_0287 import (
     PostgreSqlCellClient,
     PostgreSqlCellClientError,
 )
+from contracts.component_hierarchy import ComponentHierarchy, ComponentPlacement
 from contracts.specialist_e5_profile import (
     E5EmbeddingSpace,
     SpecialistE5Profile,
@@ -21,9 +22,30 @@ from contracts.specialist_memory_space import SpecialistMemorySpace
 class _MemoryAuthorityClient(PostgreSqlCellClient):
     """In-memory SQL authority protocol double; no PostgreSQL connection."""
 
-    def __init__(self) -> None:
+    def __init__(self, owner_specialist_ref: str = "specialist:sdf") -> None:
         self.objects: dict[str, dict[str, object]] = {}
         self.revisions: dict[str, dict[str, object]] = {}
+        self._access = _MemoryAuthorityAccess(owner_specialist_ref)
+
+
+class _MemoryAuthorityAccess:
+    def __init__(self, owner_specialist_ref: str) -> None:
+        self.component_ref = "component:sdf-memory-space-writer"
+        self.component_hierarchy = ComponentHierarchy(
+            placements=(
+                ComponentPlacement(
+                    component_ref=self.component_ref,
+                    parent_component_ref="component:sdf-memory-owner",
+                ),
+                ComponentPlacement(component_ref="component:sdf-memory-owner"),
+            )
+        )
+        self._owner_specialist_ref = owner_specialist_ref
+
+    def specialist_ref_for(self, component_ref: str) -> str | None:
+        if component_ref == "component:sdf-memory-owner":
+            return self._owner_specialist_ref
+        return None
 
     async def execute(
         self,
@@ -167,6 +189,28 @@ def test_memory_space_and_e5_profiles_persist_read_back_and_replay() -> None:
     )
     assert set(client.objects) == {space.memory_space_ref, profile.profile_ref}
     assert len(client.revisions) == 1
+
+
+def test_memory_space_write_rejects_a_foreign_specialist_caller() -> None:
+    client = _MemoryAuthorityClient(owner_specialist_ref="specialist:other")
+    profile = _profile()
+    space = _memory_space(profile)
+
+    with pytest.raises(
+        PostgreSqlCellClientError,
+        match="not a child of its declared owner specialist",
+    ):
+        asyncio.run(
+            client.put_specialist_memory_space(
+                space,
+                (profile,),
+                created_at="2026-12-20T12:00:00Z",
+                provenance_refs=("evidence:owner-memory-definition",),
+            )
+        )
+
+    assert client.objects == {}
+    assert client.revisions == {}
 
 
 def test_memory_space_read_rejects_tampered_sql_object_body() -> None:
