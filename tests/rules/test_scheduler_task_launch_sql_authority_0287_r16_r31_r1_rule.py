@@ -62,3 +62,20 @@ def test_admission_snapshot_query_groups_command_budget_and_consumption() -> Non
     assert "une jointure SQL unique" in architecture
     assert "Aucun cache inter-ticks" in architecture
 
+def test_launch_commit_groups_budget_and_resource_reads() -> None:
+    source = SOURCE.read_text(encoding="utf-8")
+    tests = (
+        ROOT
+        / "tests/context/test_scheduler_task_launch_sql_authority_0287_r16_r31_r1.py"
+    ).read_text(encoding="utf-8")
+    architecture = ARCH.read_text(encoding="utf-8")
+    rule = RULE.read_text(encoding="utf-8")
+
+    assert "LEFT JOIN scheduler_command_budget_states AS bs" in source
+    assert "WHERE resource_ref IN (" in source
+    assert '" FOR UPDATE" if self._paramstyle == "format" else ""' in source
+    assert "test_launch_commit_uses_five_selects_for_multiple_resources" in tests
+    assert "assert probe.select_count == 5" in tests
+    assert "UPDATE conditionnel" in architecture
+    assert "UPDATE conditionnel" in rule
+

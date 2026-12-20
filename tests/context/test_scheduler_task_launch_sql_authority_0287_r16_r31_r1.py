@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import cast
 
@@ -294,6 +294,64 @@ class _TransactionProbe:
         self.connection.rollback()
 
 
+def test_launch_commit_uses_five_selects_for_multiple_resources() -> None:
+    connection, transaction = _database()
+    for resource_ref in ("resource:gpu-slot", "resource:memory-slot"):
+        transaction.put_resource_inventory_item(
+            resource_ref=resource_ref,
+            capacity=2,
+            reserved=0,
+            state_version=1,
+            updated_at=NOW,
+        )
+
+    candidate = _candidate()
+    candidate = replace(
+        candidate,
+        resource_profile=SchedulerResourceProfile(
+            profile_ref="resource-profile:research-cpu",
+            requirements=(
+                SchedulerResourceRequirement("resource:cpu-slot", 1),
+                SchedulerResourceRequirement("resource:postgres-connection", 1),
+                SchedulerResourceRequirement("resource:gpu-slot", 1),
+                SchedulerResourceRequirement("resource:memory-slot", 1),
+            ),
+        ),
+    )
+    inventory = tuple(
+        SchedulerResourceInventoryItem(resource_ref, 2, 0)
+        for resource_ref in (
+            "resource:cpu-slot",
+            "resource:postgres-connection",
+            "resource:gpu-slot",
+            "resource:memory-slot",
+        )
+    )
+    plan = SchedulerTaskAdmissionPlanner().plan(
+        candidates=(candidate,),
+        inventory=inventory,
+        now=NOW,
+        max_admissions=1,
+    )
+    probe = _TransactionProbe(connection)
+    transaction._connection = cast(_Connection, probe)
+
+    ticket = SchedulerTaskLaunchPreparationService().apply(
+        scheduler_ref="scheduler:canonical",
+        command=DummyCommand(candidate.task.command_ref),
+        candidate=candidate,
+        plan=plan,
+        catalog=SchedulerHandlerCatalog((DummyResearchHandler,)),
+        transaction=transaction,
+        applied_at=APPLIED_AT,
+    )
+
+    assert ticket.task_running.state.value == "running"
+    assert probe.select_count == 5
+    assert probe.commits == 1
+    assert probe.rollbacks == 0
+
+
 def test_launch_commit_is_atomic_and_relational() -> None:
     connection, transaction = _database()
     ticket = _apply(transaction)
@@ -439,26 +497,27 @@ def test_malformed_resource_row_rolls_back_prior_launch_mutations(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     connection, transaction = _database()
-    original_fetchone = transaction._fetchone
+    original_fetchall = transaction._fetchall
 
-    def fetchone_with_malformed_resource_row(
+    def fetchall_with_malformed_resource_row(
         sql: str,
         parameters: Sequence[object],
-    ) -> Sequence[object] | None:
-        row = original_fetchone(sql, parameters)
-        if "SELECT capacity, reserved, state_version" not in sql:
-            return row
-        if row is None:
-            return row
+    ) -> tuple[Sequence[object], ...]:
+        rows = original_fetchall(sql, parameters)
+        if "FROM scheduler_resource_inventory" not in sql:
+            return rows
+        if not rows:
+            return rows
+        first = rows[0]
         if malformation == "text_integer":
-            return ("2", row[1], row[2])
-        if malformation == "boolean_integer":
-            return (row[0], False, row[2])
-        if malformation == "short_row":
-            return row[:2]
-        return row
+            malformed = (first[0], "2", first[2], first[3])
+        elif malformation == "boolean_integer":
+            malformed = (first[0], first[1], False, first[3])
+        else:
+            malformed = first[:3]
+        return (malformed, *rows[1:])
 
-    monkeypatch.setattr(transaction, "_fetchone", fetchone_with_malformed_resource_row)
+    monkeypatch.setattr(transaction, "_fetchall", fetchall_with_malformed_resource_row)
 
     with pytest.raises(
         SchedulerTaskLaunchSqlAuthorityError,
@@ -482,7 +541,6 @@ def test_malformed_resource_row_rolls_back_prior_launch_mutations(
     assert connection.execute(
         "SELECT SUM(reserved) FROM scheduler_resource_inventory"
     ).fetchone() == (0,)
-
 
 def test_legacy_attempt_rows_are_migrated_as_unknown_not_guessed() -> None:
     connection = sqlite3.connect(":memory:")

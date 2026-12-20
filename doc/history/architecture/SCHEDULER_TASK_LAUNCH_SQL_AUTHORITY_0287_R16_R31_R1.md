@@ -46,3 +46,24 @@ Aucun cache inter-ticks n'est appliqué à ces valeurs. Le commit de lancement
 revalide leur état dans sa transaction atomique avant toute consommation ou
 réservation durable.
 
+## Lectures bornées dans le commit de lancement
+
+Le commit lit désormais la limite de budget et son état consommé dans une
+jointure unique ; si l'état n'existe pas encore, la création initiale à zéro
+reste effectuée dans la même transaction. Les valeurs avant mutation, la
+référence du budget et la version restent contrôlées avant l'UPDATE
+conditionnel.
+
+Les lignes d'inventaire requises sont chargées en une seule lecture triée par
+`resource_ref`. PostgreSQL les verrouille dans cet ordre avec `FOR UPDATE`,
+afin de stabiliser la vérification des capacités pendant la réservation. Le
+chemin SQLite de test utilise la même sélection groupée sans clause de
+verrouillage spécifique à PostgreSQL.
+
+Chaque ressource conserve son UPDATE conditionnel sur capacité, réservation
+et version ; toute divergence provoque toujours le rollback de l'ensemble.
+L'ordre ordinal des exigences dans le reçu de réservation reste celui du
+contrat. Le nombre de SELECT d'un lancement inédit devient cinq, quel que soit
+le nombre de ressources requises (dans la borne de l'inventaire), au lieu de
+croître avec ce nombre.
+

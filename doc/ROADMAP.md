@@ -5036,7 +5036,7 @@ les changements significatifs et les décisions qui consomment un budget ou
 réservent une ressource doivent toujours être validés transactionnellement.
 La mémoire est un état opérationnel réhydratable, pas une seconde autorité.
 
-Les cinq premières réductions sont livrées. Le chantier se poursuit dans l'ordre
+Les six premières réductions sont livrées. Le chantier se poursuit dans l'ordre
 des points restants : réhydratation de la commande typée, préparation et
 transaction de lancement, clôture/résultats, reprise/réconciliation, puis
 mesure de bout en bout par tick et transition.
@@ -5178,4 +5178,24 @@ coût total passe de dix à cinq SELECT (un claim, trois lectures de commande,
 une lecture d'état). Les tests protègent les coûts de `get_command()` et
 `claim_next_pending()`, ainsi que le refus d'une relation manquante. Aucun
 payload ni état n'est mis en cache et aucun contrat de reprise n'est modifié.
+
+### Septième réduction livrée — commit de lancement à lectures bornées
+
+Le commit d'un lancement inédit conserve sa transaction unique et réduit
+maintenant ses SELECT à cinq, indépendamment du nombre de ressources du profil
+(dans la borne des 256 ressources inventoriées). La limite du budget de
+commande et sa consommation persistée sont lues en une jointure, au lieu de
+deux lectures successives.
+
+Les lignes de ressources nécessaires sont chargées ensemble, triées par
+référence et verrouillées dans cet ordre avec `FOR UPDATE` sur PostgreSQL.
+Les contrôles exclusifs/capacité et les UPDATE conditionnels par
+capacité/réservation/version restent appliqués ressource par ressource. Le
+reçu de réservation conserve l'ordre ordinal initial des exigences.
+
+Un test avec quatre ressources protège le plafond de cinq SELECT ; les tests
+de rollback, de ligne SQL mal formée, de capacité insuffisante, de claim
+étranger et de rejeu exact continuent de couvrir l'atomicité. La photographie
+d'admission garde ses deux lectures fraîches et n'est pas réutilisée comme
+substitut aux contrôles transactionnels.
 

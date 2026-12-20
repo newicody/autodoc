@@ -19,3 +19,13 @@
 14. Ne pas mettre en cache le budget consommé ni les réservations entre les ticks :
     le snapshot d'admission est une photographie fraîche. Le commit de lancement
     revalide toujours budget, versions et disponibilités dans sa transaction.
+
+15. Dans le commit de lancement, lire les limites du budget et l'état consommé
+    dans une seule jointure, sans perdre la création initiale à zéro ni la
+    comparaison de version/consommation.
+16. Charger les ressources de la réservation dans une seule lecture
+    déterministe, ordonnée par `resource_ref` et verrouillée avec `FOR UPDATE`
+    sur PostgreSQL. Conserver un UPDATE conditionnel et un contrôle de
+    rowcount par ressource, ainsi que l'ordinal contractuel des exigences.
+    Protéger par comptage le plafond de cinq SELECT pour un lancement inédit.
+

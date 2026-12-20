@@ -1060,25 +1060,34 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         mutation: SchedulerCommandBudgetMutation,
         committed_at: str,
     ) -> None:
-        limits = self._fetchone(
-            "SELECT max_scheduler_steps, max_specialist_visits "
-            "FROM scheduler_command_execution_budgets WHERE command_ref = "
-            f"{self._placeholder}",
+        row = self._fetchone(
+            "SELECT b.command_ref, b.max_scheduler_steps, "
+            "b.max_specialist_visits, bs.command_ref, bs.budget_ref, "
+            "bs.consumed_scheduler_steps, bs.consumed_specialist_visits, "
+            "bs.state_version "
+            "FROM scheduler_command_execution_budgets AS b "
+            "LEFT JOIN scheduler_command_budget_states AS bs "
+            "ON bs.command_ref = b.command_ref "
+            "WHERE b.command_ref = " + self._placeholder,
             (mutation.command_ref,),
         )
-        if limits is None:
+        if row is None:
             raise SchedulerTaskLaunchSqlAuthorityError(
                 "budget maximal de commande absent"
             )
-        limits = _require_sql_row(
-            limits, expected_length=2, source="budget maximal de commande"
+        row = _require_sql_row(
+            row, expected_length=8, source="budget de commande"
         )
+        if row[0] is None:
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "budget maximal de commande absent"
+            )
         max_scheduler_steps = _sql_integer(
-            limits, 0, source="budget maximal de commande", column="max_scheduler_steps"
+            row, 1, source="budget maximal de commande", column="max_scheduler_steps"
         )
         max_specialist_visits = _sql_integer(
-            limits,
-            1,
+            row,
+            2,
             source="budget maximal de commande",
             column="max_specialist_visits",
         )
@@ -1089,14 +1098,8 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             raise SchedulerTaskLaunchSqlAuthorityError(
                 "la mutation dépasse le budget maximal"
             )
-        row = self._fetchone(
-            "SELECT budget_ref, consumed_scheduler_steps, "
-            "consumed_specialist_visits, state_version "
-            "FROM scheduler_command_budget_states WHERE command_ref = "
-            f"{self._placeholder}",
-            (mutation.command_ref,),
-        )
-        if row is None:
+
+        if row[3] is None:
             if (
                 mutation.scheduler_steps_before != 0
                 or mutation.specialist_visits_before != 0
@@ -1123,17 +1126,30 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                     committed_at,
                 ),
             )
-            row = (mutation.budget_ref, 0, 0, 1)
-        row = _require_sql_row(row, expected_length=4, source="état de budget")
-        budget_ref = _sql_text(row, 0, source="état de budget", column="budget_ref")
+            state_row: Sequence[object] = (mutation.budget_ref, 0, 0, 1)
+        else:
+            state_row = row[4:8]
+
+        state_row = _require_sql_row(
+            state_row, expected_length=4, source="état de budget"
+        )
+        budget_ref = _sql_text(
+            state_row, 0, source="état de budget", column="budget_ref"
+        )
         steps_before = _sql_integer(
-            row, 1, source="état de budget", column="consumed_scheduler_steps"
+            state_row,
+            1,
+            source="état de budget",
+            column="consumed_scheduler_steps",
         )
         visits_before = _sql_integer(
-            row, 2, source="état de budget", column="consumed_specialist_visits"
+            state_row,
+            2,
+            source="état de budget",
+            column="consumed_specialist_visits",
         )
         state_version = _sql_integer(
-            row, 3, source="état de budget", column="state_version"
+            state_row, 3, source="état de budget", column="state_version"
         )
         if budget_ref != mutation.budget_ref:
             raise SchedulerTaskLaunchSqlAuthorityError(
@@ -1176,29 +1192,77 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         reservation: SchedulerResourceReservation,
         committed_at: str,
     ) -> None:
-        for requirement in reservation.requirements:
-            row = self._fetchone(
-                "SELECT capacity, reserved, state_version "
-                "FROM scheduler_resource_inventory WHERE resource_ref = "
-                f"{self._placeholder}",
-                (requirement.resource_ref,),
+        requirements = tuple(reservation.requirements)
+        resource_refs = tuple(
+            sorted(requirement.resource_ref for requirement in requirements)
+        )
+        if len(resource_refs) != len(set(resource_refs)):
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "la réservation contient une ressource dupliquée"
             )
-            if row is None:
-                raise SchedulerTaskLaunchSqlAuthorityError(
-                    f"ressource absente: {requirement.resource_ref}"
+        if len(resource_refs) > MAX_SCHEDULER_ADMISSION_INVENTORY_ITEMS:
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "la réservation dépasse la borne de ressources"
+            )
+
+        inventory_by_ref: dict[str, tuple[int, int, int]] = {}
+        if resource_refs:
+            placeholders = ", ".join(
+                self._placeholder for _ in resource_refs
+            )
+            lock_clause = " FOR UPDATE" if self._paramstyle == "format" else ""
+            rows = self._fetchall(
+                "SELECT resource_ref, capacity, reserved, state_version "
+                "FROM scheduler_resource_inventory "
+                f"WHERE resource_ref IN ({placeholders}) "
+                "ORDER BY resource_ref" + lock_clause,
+                resource_refs,
+            )
+            for raw_row in rows:
+                row = _require_sql_row(
+                    raw_row, expected_length=4, source="inventaire de ressource"
                 )
-            row = _require_sql_row(
-                row, expected_length=3, source="inventaire de ressource"
+                resource_ref = _sql_text(
+                    row,
+                    0,
+                    source="inventaire de ressource",
+                    column="resource_ref",
+                )
+                if resource_ref not in resource_refs or resource_ref in inventory_by_ref:
+                    raise SchedulerTaskLaunchSqlAuthorityError(
+                        "ligne SQL inattendue dans l'inventaire de ressources"
+                    )
+                inventory_by_ref[resource_ref] = (
+                    _sql_integer(
+                        row, 1, source="inventaire de ressource", column="capacity"
+                    ),
+                    _sql_integer(
+                        row, 2, source="inventaire de ressource", column="reserved"
+                    ),
+                    _sql_integer(
+                        row,
+                        3,
+                        source="inventaire de ressource",
+                        column="state_version",
+                    ),
+                )
+
+            missing_refs = tuple(
+                resource_ref
+                for resource_ref in resource_refs
+                if resource_ref not in inventory_by_ref
             )
-            capacity = _sql_integer(
-                row, 0, source="inventaire de ressource", column="capacity"
-            )
-            reserved = _sql_integer(
-                row, 1, source="inventaire de ressource", column="reserved"
-            )
-            state_version = _sql_integer(
-                row, 2, source="inventaire de ressource", column="state_version"
-            )
+            if missing_refs:
+                raise SchedulerTaskLaunchSqlAuthorityError(
+                    f"ressource absente: {missing_refs[0]}"
+                )
+
+        requirements_by_ref = {
+            requirement.resource_ref: requirement for requirement in requirements
+        }
+        for resource_ref in resource_refs:
+            requirement = requirements_by_ref[resource_ref]
+            capacity, reserved, state_version = inventory_by_ref[resource_ref]
             if requirement.exclusive and reserved != 0:
                 raise SchedulerTaskLaunchSqlAuthorityError(
                     f"ressource exclusive déjà réservée: {requirement.resource_ref}"
@@ -1247,7 +1311,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                 "active",
             ),
         )
-        for ordinal, requirement in enumerate(reservation.requirements):
+        for ordinal, requirement in enumerate(requirements):
             self._insert(
                 "scheduler_resource_reservation_requirements",
                 (
