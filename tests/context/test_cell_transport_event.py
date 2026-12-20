@@ -39,7 +39,9 @@ def test_transport_event_round_trip_keeps_only_handle_metadata() -> None:
         data_handle_ids=("block-1",),
         data_handle_count=1,
         data_bytes=128,
-        data_handle_content_schemas=("missipy.qdrant.specialist_memory_vector.float32le.v1",),
+        data_handle_content_schemas=(
+            "missipy.qdrant.specialist_memory_vector.float32le.v1",
+        ),
         data_handle_zones=("specialist-memory-vector",),
         data_handle_storages=("memfd",),
         data_operation="qdrant.specialist_memory.recall",
@@ -126,7 +128,10 @@ def test_live_bridge_records_cell_message_transport_separately(tmp_path: Path) -
                 source="component:a",
                 dest="component:b",
                 correlation_id="corr-1",
-                payload={"kind": "embedding-request", "query_text": "private text must not be journaled"},
+                payload={
+                    "kind": "embedding-request",
+                    "query_text": "private text must not be journaled",
+                },
                 metadata={
                     "data_operation": "qdrant.specialist_memory.recall",
                     "query_ref": "qdrant-query:sdf-methods",
@@ -202,7 +207,11 @@ def test_live_bridge_preserves_git_exchange_stage_and_issue_metadata(tmp_path: P
         await bridge.stop()
 
     asyncio.run(scenario())
-    row = json.loads((tmp_path / "cell-transport.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    row = json.loads(
+        (tmp_path / "cell-transport.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()[0]
+    )
     assert row["event_type"] == "OPERATIONAL_REPORT"
     assert row["observation_kind"] == "git_exchange"
     assert row["stage"] == "server_response_published"
@@ -277,4 +286,7 @@ def test_cell_lens_formats_personal_e5_memfd_flow_without_content() -> None:
     assert "qdrant.specialist_memory.recall" in tooltip
     assert "qdrant-query:sdf-methods" in tooltip
     assert any("PROFIL E5" in line for line in memory_lines)
-    assert not any("vector" in line.casefold() and "valeurs" in line.casefold() for line in memory_lines)
+    assert not any(
+        "vector" in line.casefold() and "valeurs" in line.casefold()
+        for line in memory_lines
+    )
