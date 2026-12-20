@@ -25,7 +25,6 @@ from contracts.sdf_specialist_recovery import (
     build_sdf_search_checkpoint,
 )
 
-
 STAMP = "2026-12-20T10:00:00Z"
 
 
