@@ -705,6 +705,120 @@ def test_running_attempt_scan_rejects_invalid_or_unbounded_limits(
         )
 
 
+@pytest.mark.parametrize(
+    ("statement", "parameters"),
+    [
+        ("UPDATE scheduler_tasks SET state = ?", ("completed",)),
+        ("UPDATE scheduler_resource_reservations SET status = ?", ("released",)),
+        ("UPDATE scheduler_command_states SET state = ?", ("pending",)),
+        (
+            "UPDATE scheduler_command_states SET claimed_by = ?",
+            ("scheduler:other",),
+        ),
+    ],
+)
+def test_running_attempt_scan_rejects_inconsistent_durable_ownership(
+    statement: str,
+    parameters: tuple[str, ...],
+) -> None:
+    connection, transaction, _outcome = _execution_fixture()
+    connection.execute(statement, parameters)
+    connection.commit()
+
+    with pytest.raises(
+        SchedulerHandlerExecutionSqlAuthorityError,
+        match="inventaire des tentatives RUNNING impossible",
+    ):
+        transaction.scan_running_attempts(scheduler_ref="scheduler:canonical")
+
+    assert connection.execute(
+        "SELECT reserved FROM scheduler_resource_inventory"
+    ).fetchone() == (1,)
+
+
+def test_running_attempt_scan_batches_multiple_attempts_in_one_select() -> None:
+    connection, transaction, _outcome = _execution_fixture()
+    connection.execute(
+        "INSERT INTO scheduler_task_launch_transactions VALUES (?,?,?,?,?,?)",
+        (
+            "scheduler-launch-transaction:y",
+            "scheduler:canonical",
+            "scheduler-command:x",
+            "scheduler-task:y",
+            "scheduler-attempt:y",
+            "scheduler-reservation:y",
+        ),
+    )
+    connection.execute(
+        "INSERT INTO scheduler_task_attempts VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (
+            "scheduler-attempt:y",
+            "scheduler-task:y",
+            1,
+            "running",
+            "handler:sql-test",
+            "capability:sql-test",
+            1,
+            "provider:sql-test",
+            "in_process",
+            "2026-07-19T10:00:01Z",
+            "2026-07-19T10:05:01Z",
+            "",
+            "",
+            "",
+        ),
+    )
+    connection.execute(
+        "INSERT INTO scheduler_tasks VALUES (?,?,?,?,?,?)",
+        (
+            "scheduler-task:y",
+            "running",
+            2,
+            "2026-07-19T10:00:01Z",
+            "",
+            "sha256:" + "b" * 64,
+        ),
+    )
+    connection.execute(
+        "INSERT INTO scheduler_resource_reservations VALUES (?,?)",
+        ("scheduler-reservation:y", "active"),
+    )
+    connection.execute(
+        "INSERT INTO scheduler_resource_reservation_requirements VALUES (?,?,?,?,?)",
+        ("scheduler-reservation:y", 0, "resource:cpu", 1, 0),
+    )
+    connection.execute(
+        "UPDATE scheduler_resource_inventory SET reserved = 2 WHERE resource_ref = ?",
+        ("resource:cpu",),
+    )
+    connection.commit()
+
+    select_count = 0
+    fetchall = transaction._fetchall
+
+    def counted_fetchall(sql: str, parameters: tuple[object, ...] = ()):
+        nonlocal select_count
+        if sql.lstrip().upper().startswith(("SELECT", "WITH")):
+            select_count += 1
+        return fetchall(sql, parameters)
+
+    transaction._fetchall = counted_fetchall
+    candidates = transaction.scan_running_attempts(
+        scheduler_ref="scheduler:canonical",
+        limit=10,
+    )
+
+    assert tuple(candidate.attempt_ref for candidate in candidates) == (
+        "scheduler-attempt:x",
+        "scheduler-attempt:y",
+    )
+    assert select_count == 1
+    assert connection.in_transaction is False
+    assert connection.execute(
+        "SELECT reserved FROM scheduler_resource_inventory"
+    ).fetchone() == (2,)
+
+
 def test_running_attempt_scan_preserves_unknown_legacy_execution_boundary() -> None:
     connection, transaction, _outcome = _execution_fixture()
     connection.execute(
