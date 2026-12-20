@@ -72,9 +72,9 @@ Les références techniques détaillées sont conservées dans :
 
 Les suffixes de certains noms de ces sources sont conservés comme références historiques ; ils ne constituent pas la nomenclature des phases de livraison.
 
-# Phase 1 — Finalisation fonctionnelle du service minimum
+## Phase 1 — Finalisation fonctionnelle du service minimum
 
-## 1.1 Consolider les solutions déjà trouvées
+### 1.1 Consolider les solutions déjà trouvées
 
 - Reprendre les audits et implémentations déjà présents et tracer, pour chaque frontière, ce qui est seulement déclaré, codé, raccordé, testé et validé sur l'installation.
 - Formaliser les solutions retenues : autorité unique Scheduler B, EventBus cellulaire, DataHandle/memfd, PostgreSQL unique, Qdrant reconstructible, séparation LLM/E5, contexte de travail et checkpoint racine.
@@ -85,7 +85,7 @@ Les suffixes de certains noms de ces sources sont conservés comme références 
 
 **Sortie :** architecture de livraison cohérente, chemin cible unique et liste vérifiée des raccords bloquants. Cet audit reste borné au service minimum ; il ne devient pas un préalable général à toutes les extensions.
 
-## 1.2 Terminer le moteur de cadrage et de raisonnement SDF, LLM et E5
+### 1.2 Terminer le moteur de cadrage et de raisonnement SDF, LLM et E5
 
 - Raccorder le moteur SDF à des capacités réelles et autorisées.
 - Fournir un `LLMSpecialistExecutor` réel au travers de la membrane existante ; ne pas utiliser Copilot comme gateway métier et ne pas confondre un faux exécuteur de test avec la production.
@@ -101,7 +101,7 @@ La première mise en service n'exige pas tous les profils E5 ni l'entraînement 
 
 **Sortie :** proposition SDF issue d'un vrai parcours LLM/E5, sourcée, bornée, relue et utilisable par Scheduler B.
 
-## 1.3 Faire fonctionner une seule capacité spécialiste/laboratoire
+### 1.3 Faire fonctionner une seule capacité spécialiste/laboratoire
 
 - Auditer les providers déjà installés et les composants spécialistes disponibles.
 - Retenir le premier couple spécialiste/laboratoire réellement exploitable pour une tâche simple.
@@ -114,7 +114,7 @@ Le laboratoire est une capacité composée sous le Scheduler, pas un orchestrate
 
 **Sortie :** visite réelle d'un spécialiste dans un laboratoire, appelée par une tâche Scheduler B et restituant un résultat vérifié.
 
-## 1.4 Relier le parcours durable et l'espace de travail minimal
+### 1.4 Relier le parcours durable et l'espace de travail minimal
 
 - Relier commande GitHub autorisée et work package vérifié au cadrage SDF.
 - Faire porter à Scheduler B le graphe minimal, la sélection, l'admission, la réservation, le lancement, la clôture et la continuation.
@@ -129,7 +129,7 @@ Le but de phase 1 n'est pas un sérialiseur récursif universel. Il est de resta
 
 **Sortie :** requête dont le travail utile et les effets confirmés peuvent être retrouvés après interruption, sans rejouer aveuglément une opération externe.
 
-## 1.5 Produire et restituer le livrable
+### 1.5 Produire et restituer le livrable
 
 - Construire le livrable final depuis les résultats et preuves relus.
 - Conserver les références du projet, de la tâche, du spécialiste, de la visite, du laboratoire et des sources.
@@ -142,7 +142,7 @@ Aucune publication automatique à chaque résultat, aucune promotion implicite d
 
 **Sortie :** livrable final vérifié, restituable et publiable sur autorisation.
 
-## 1.6 Porte d'acceptation de la phase 1
+### 1.6 Porte d'acceptation de la phase 1
 
 La phase 1 est terminée seulement si une même demande simple traverse réellement toutes les frontières ci-dessus sur le runtime installé :
 
@@ -161,11 +161,11 @@ Un test de readiness, un faux backend, une classe présente, une configuration d
 
 **Périmètre volontairement limité :** un seul flux métier, un spécialiste effectivement invoqué, un laboratoire, un provider, un profil E5 nécessaire et les composants d'infrastructure strictement requis. Les neuf laboratoires déclarés ne sont pas tous activés. `handler_admission.enabled=false` reste en place tant que la capacité réelle et les paramètres validés ne permettent pas une activation ciblée ; `execution_components` ne reçoit jamais d'adaptateur factice. Aucun timeout, retry, profil de ressources ou coût n'est inventé.
 
-# Phase 2 — Extension fonctionnelle du socle
+## Phase 2 — Extension fonctionnelle du socle
 
 La phase 2 commence après la porte d'acceptation de la phase 1. Chaque extension est ajoutée au parcours fonctionnel existant, avec son provider réel, ses contrats, ses tests et sa preuve de fonctionnement.
 
-## 2.1 Généraliser les spécialistes, instances et espaces de travail
+### 2.1 Généraliser les spécialistes, instances et espaces de travail
 
 - Reconstruire plusieurs instances d'une même identité scientifique dans des visites et laboratoires différents.
 - Sérialiser/réhydrater les composants et spécialistes qui participent réellement à ces graphes.
@@ -174,7 +174,7 @@ La phase 2 commence après la porte d'acceptation de la phase 1. Chaque extensio
 - Faire circuler plusieurs contextes projet, de travail, scientifique, communication et exécution sans les fusionner.
 - Raccorder consultations croisées, transferts, changements de contexte, checkpoints et reprises aux frontières sûres.
 
-## 2.2 Intégrer l'arbre hiérarchique et la pondération des composants
+### 2.2 Intégrer l'arbre hiérarchique et la pondération des composants
 
 Réutiliser `ComponentHierarchy`, `ComponentPlacement` et
 `ComponentResourceBudget`, puis prouver leur intégration à la Registry et au
@@ -188,7 +188,7 @@ cycle de vie des `ComponentProxy`.
 
 Le contrat de placement et ses parts relatives ne créent pas un cgroup par tâche, tentative ou PID. La composition runtime et les preuves système restent des critères distincts.
 
-## 2.3 Ajouter les statistiques par composant et les pondérations fondées sur l'observation
+### 2.3 Ajouter les statistiques par composant et les pondérations fondées sur l'observation
 
 Construire progressivement la vue statistique des composants et des EventCells à partir des états et observations publiés par les composants propriétaires : activité, disponibilité, fraîcheur, utilisation mesurée, capacités, demandes, interactions, résultats, qualité des réponses et erreurs. Délais et coûts ne sont ajoutés que lorsqu'ils sont réellement mesurés et définis.
 
@@ -196,7 +196,7 @@ Les pondérations dérivées conservent méthode, période, provenance, incertit
 
 Ne pas confondre ces statistiques avec les parts relatives de `ComponentResourceBudget`, ni avec la pondération scientifique des preuves.
 
-## 2.4 Étendre les composants et les laboratoires
+### 2.4 Étendre les composants et les laboratoires
 
 - Ajouter les composants nécessaires selon les besoins observés du service.
 - Sélectionner les prochains laboratoires parmi les capacités réellement installées et pertinentes.
@@ -207,7 +207,7 @@ Ne pas confondre ces statistiques avec les parts relatives de `ComponentResource
 
 Les neuf laboratoires configurés constituent un catalogue de capacités déclarées, pas une obligation de les activer tous ni une preuve de disponibilité. Chaque ajout est une tranche indépendante qui ne doit pas déstabiliser le parcours minimum.
 
-## 2.5 Étendre la mémoire sémantique et l'évolution LLM/E5
+### 2.5 Étendre la mémoire sémantique et l'évolution LLM/E5
 
 - Ajouter les profils E5 nécessaires aux rôles de mémoire concepts, méthodes, preuves, expériences, problèmes et évaluations.
 - Autoriser la recherche fédérée uniquement entre profils explicitement autorisés et vectoriellement compatibles.
@@ -217,7 +217,7 @@ Les neuf laboratoires configurés constituent un catalogue de capacités déclar
 - Séparer l'enrichissement des mémoires, la validation des connaissances et l'entraînement/adaptation des poids E5.
 - Ne déployer une évolution de poids qu'après corpus autorisé, tests indépendants, comparaison au modèle de référence, versionnement et retour arrière possible.
 
-## 2.6 Développer la recherche collaborative et probabiliste
+### 2.6 Développer la recherche collaborative et probabiliste
 
 - Agréger les preuves multi-laboratoires avec provenance et déduplication.
 - Détecter les contradictions, conserver les alternatives et appliquer la pondération scientifique décidée par l'opérateur.
@@ -226,7 +226,7 @@ Les neuf laboratoires configurés constituent un catalogue de capacités déclar
 - Prendre en compte nouvelles observations et changements de contexte par lots et checkpoints reproductibles.
 - Conserver solutions non optimales, échecs et résultats interrompus comme expériences qualifiées, sans promotion automatique.
 
-## 2.7 Étendre les frontières d'exécution et la robustesse
+### 2.7 Étendre les frontières d'exécution et la robustesse
 
 - Ajouter les frontières `local_process` ou `remote_service` uniquement lorsqu'un provider réel les exige.
 - Valider propriété des processus, identités de tentative, preuves de fin et libération atomique des ressources.
