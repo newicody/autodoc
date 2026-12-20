@@ -85,6 +85,7 @@ def test_factory_fails_closed_without_ready_task_provider() -> None:
             handler_execution_transaction=CompletionTransaction(),
         )
 
+
 def test_factory_preserves_injected_canonical_execution_service_identities() -> None:
     launch = SchedulerTaskLaunchPreparationService()
     lifecycle = SchedulerHandlerInstanceLifecycleService()
@@ -104,6 +105,7 @@ def test_factory_preserves_injected_canonical_execution_service_identities() -> 
     assert runner._launch_service is launch
     assert runner._lifecycle_service is lifecycle
     assert runner._execution_service is execution
+
 
 def test_runner_delegates_ready_candidate_arbitration_to_its_input_provider() -> None:
     provider = InputProvider()
