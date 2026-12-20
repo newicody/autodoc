@@ -92,7 +92,7 @@ def test_personal_scope_authorization_uses_sql_and_registered_ancestry() -> None
     for token in (
         "def component_hierarchy",
         "def specialist_ref_for",
-        "def real_component",
+        "def portable_specialist_ref",
     ):
         assert token in proxy
     for token in (
