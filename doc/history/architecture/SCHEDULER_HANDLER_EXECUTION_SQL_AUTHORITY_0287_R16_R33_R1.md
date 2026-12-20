@@ -112,3 +112,14 @@ du cycle (arrêt, erreur ou changement de commande) invalide aussi cet
 inventaire ; le prochain cycle réhydrate alors les candidates depuis
 PostgreSQL. Le scan SQL ne devient donc pas une lecture périodique
 supplémentaire par tick.
+
+
+### Transport cellulaire du scan et du commit de reprise
+
+Le runner de production utilise `PostgreSqlCellClient`, pas l'objet DB-API.
+Le scan filtré par `command_ref` et le commit
+`scheduler.handler_execution.recovery.commit` empruntent donc le
+`CELL_MESSAGE` existant du composant PostgreSQL. Le composant décode les
+contrats typés puis délègue à la même transaction SQL de fin d'exécution ;
+le reçu repasse par la réponse cellulaire. Aucune connexion, session, file,
+worker, EventBus ou autorité supplémentaire n'est introduit.
