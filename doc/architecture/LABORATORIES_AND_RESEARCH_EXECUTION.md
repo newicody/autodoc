@@ -908,3 +908,7 @@ Le dépôt possède une membrane générique `LLMSpecialistAdapter`, mais aucun 
 Les plans SDF contiennent déjà des `SpecialistTaskPlan`, compatibles avec le projecteur générique Scheduler. Il faut encore relier chaque plan à son laboratoire, à une capability/version et à un handler actif ayant les contrats I/O attendus. Le SDF peut fournir plusieurs candidats Pareto ; seul Scheduler B choisit explicitement ce qui devient le graphe.
 
 Le tick OpenRC revendique d'abord la commande ; le cycle canonique charge ensuite un graphe déjà durable. Le SDF doit donc s'exécuter entre ces deux opérations. Le store de continuation possède déjà le mécanisme DB-API d'inscription initiale, mais cette opération doit être exposée par le composant/client cellulaire existant avant d'être appelée depuis le runtime.
+
+### Cibles cellulaires consultables par SDF
+
+Les neuf laboratoires configurés exposent seulement contexte, capacités déclarées et probes logiciels ; ils ne sont pas des backends de visite. Les deux composants spécialistes réellement exécutables sont spécifiques au domaine Love et exigent une admission Scheduler préalable. Les contrats de messages spécialiste v2 ne créent pas de route à eux seuls. Les métadonnées peuvent éclairer le SDF, mais elles ne remplacent pas une consultation experte avec provenance et preuve.
