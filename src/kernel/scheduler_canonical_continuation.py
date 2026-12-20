@@ -339,6 +339,7 @@ class SchedulerCanonicalCycleReport:
     max_admissions_per_cycle: int
     completed_task_steps: int
     admission_plan_digests: tuple[str, ...]
+    admission_reasons: tuple[str, ...]
     stopped_cooperatively: bool
     bound_exhausted: bool
     final_status: SchedulerContinuationStatus
@@ -388,8 +389,16 @@ class SchedulerCanonicalCycleReport:
             raise SchedulerCanonicalContinuationError(
                 "le nombre de plans d'admission dépasse la borne du cycle"
             )
+        if len(self.admission_reasons) != len(self.admission_plan_digests):
+            raise SchedulerCanonicalContinuationError(
+                "admission_reasons doit correspondre aux plans calculés"
+            )
         for digest in self.admission_plan_digests:
             _require_sha256("admission_plan_digest", digest)
+        if any(not isinstance(reason, str) or not reason.strip() for reason in self.admission_reasons):
+            raise SchedulerCanonicalContinuationError(
+                "chaque motif d'admission doit être une chaîne non vide"
+            )
         _require_unique_refs("decision_refs", self.decision_refs)
         _require_unique_refs("outcome_refs", self.outcome_refs)
         _require_sha256("final_snapshot_digest", self.final_snapshot_digest)
@@ -403,6 +412,7 @@ class SchedulerCanonicalCycleReport:
             max_admissions_per_cycle=self.max_admissions_per_cycle,
             completed_task_steps=self.completed_task_steps,
             admission_plan_digests=self.admission_plan_digests,
+            admission_reasons=self.admission_reasons,
             stopped_cooperatively=self.stopped_cooperatively,
             bound_exhausted=self.bound_exhausted,
             final_status=self.final_status,
@@ -466,6 +476,7 @@ class SchedulerCanonicalBoundedCycle:
         decisions: list[str] = []
         outcomes: list[str] = []
         admission_plan_digests: list[str] = []
+        admission_reasons: list[str] = []
         final_status = _continuation_status(snapshot.graph)
         stopped = False
 
@@ -513,6 +524,7 @@ class SchedulerCanonicalBoundedCycle:
                     "le sélecteur doit retourner SchedulerCanonicalTaskAdmissionSelection"
                 )
             admission_plan_digests.append(selection.plan_digest)
+            admission_reasons.append(selection.reason)
             if selection.task_ref is None:
                 if selection.admission is not None:
                     raise SchedulerCanonicalContinuationError(
@@ -576,6 +588,7 @@ class SchedulerCanonicalBoundedCycle:
             max_admissions_per_cycle=bound.max_admissions_per_cycle,
             completed_task_steps=len(outcomes),
             admission_plan_digests=tuple(admission_plan_digests),
+            admission_reasons=tuple(admission_reasons),
             stopped_cooperatively=stopped,
             bound_exhausted=bound_exhausted,
             final_status=final_status,
@@ -722,6 +735,7 @@ def _cycle_digest(
     max_admissions_per_cycle: int,
     completed_task_steps: int,
     admission_plan_digests: tuple[str, ...],
+    admission_reasons: tuple[str, ...],
     stopped_cooperatively: bool,
     bound_exhausted: bool,
     final_status: SchedulerContinuationStatus,
@@ -746,6 +760,7 @@ def _cycle_digest(
     parts.extend(
         ("admission_plan_digest", value) for value in admission_plan_digests
     )
+    parts.extend(("admission_reason", value) for value in admission_reasons)
     parts.extend(("outcome_ref", value) for value in outcome_refs)
     return "sha256:" + _length_prefixed_digest(tuple(parts))
 
