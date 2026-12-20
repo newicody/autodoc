@@ -361,7 +361,7 @@ Le codec contracts.sdf_specialist_recovery_codec fournit les mappings stricts de
 
 ### 13.4 Suite de réalisation
 
-A6 ajoute une première frontière SQL de checkpoint au `PostgreSqlCellClient` existant : objet immuable, révision manifeste, readback exact et réhydratation. Cette tranche reste à valider localement puis contre PostgreSQL installé ; elle n'est pas encore appelée par `analyze()`. Il reste à couvrir les collisions, l'interruption entre objet et révision et les bundles absents/incomplets. Le loader de reprise, la restauration de boucle, les reçus provider réels, le gateway cellulaire et le hook pré-admission Scheduler B restent ouverts. Aucun appel de `analyze()` ne sera activé tant que ces frontières ne sont pas raccordées.
+A6 ajoute une frontière SQL de checkpoint au `PostgreSqlCellClient` existant : objet immuable, révision manifeste, readback exact et réhydratation. La validation locale et le round-trip sur PostgreSQL installé via OpenRC/Scheduler B sont réussis. Cette primitive n'est pas encore appelée par `analyze()`. Les collisions, l'interruption entre objet et révision et les bundles absents/incomplets restent à couvrir. Le loader de reprise, la restauration de boucle, les reçus provider réels, le gateway cellulaire et le hook pré-admission Scheduler B restent ouverts. Aucun appel de `analyze()` ne sera activé tant que ces frontières ne sont pas raccordées.
 
 ## Mise à jour — premier moteur génératif local
 
