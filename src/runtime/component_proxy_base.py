@@ -190,8 +190,11 @@ class ComponentProxyBase(ABC):
                 specialist_ref = getattr(descriptor, "specialist_ref", None)
                 if specialist_ref is not None:
                     break
-        if not isinstance(specialist_ref, str) or not specialist_ref.startswith(
-            "specialist:"
+        if (
+            not isinstance(specialist_ref, str)
+            or not specialist_ref.startswith("specialist:")
+            or not specialist_ref.removeprefix("specialist:").strip()
+            or any(character.isspace() for character in specialist_ref)
         ):
             return None
         return specialist_ref
