@@ -175,7 +175,7 @@ class PostgreSqlSpecialistMemoryScopeAuthorizer:
                 return False
             hierarchy.placement_for(caller_component_ref)
             ancestors = hierarchy.ancestors_of(caller_component_ref)
-        except KeyError:
+        except (KeyError, ValueError):
             return False
         ancestry_refs = (
             caller_component_ref,
