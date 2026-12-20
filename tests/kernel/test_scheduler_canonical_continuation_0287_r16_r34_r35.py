@@ -143,6 +143,7 @@ class _Runner:
             task_ref=ready_task_refs[0],
             admission=object(),
             plan_digest="sha256:" + "a" * 64,
+            reason="admitted",
         )
 
     async def run_ready_task(
@@ -327,6 +328,7 @@ def test_cycle_uses_the_admitted_candidate_and_stops_after_one_admission() -> No
                 task_ref=ready_task_refs[1],
                 admission=object(),
                 plan_digest="sha256:" + "b" * 64,
+                reason="admitted",
             )
 
     runner = SelectSecondRunner(store)
@@ -371,6 +373,7 @@ def test_cycle_stays_idle_when_all_ready_candidates_are_deferred() -> None:
                 task_ref=None,
                 admission=None,
                 plan_digest="sha256:" + "c" * 64,
+                reason="resource-unavailable",
             )
 
     runner = DeferredRunner(store)
