@@ -36,3 +36,17 @@ def test_controlproxy_reuses_the_shared_linux_process_identity_probe() -> None:
     assert "capture_linux_process_identity" in source
     assert "linux_process_identity_is_alive" in source
     assert "_read_process_stat" not in source
+
+
+
+def test_launch_digest_keeps_legacy_receipt_identity_when_process_is_absent() -> None:
+    launch_source = (
+        ROOT / "src/kernel/scheduler_task_launch_preparation.py"
+    ).read_text(encoding="utf-8")
+    rule = (
+        ROOT / "doc/history/code-rules/linux_process_identity_rule.md"
+    ).read_text(encoding="utf-8")
+
+    assert "if (" in launch_source
+    assert "scheduler_process_start_time_ticks" in launch_source
+    assert "conserve son digest et son" in rule
