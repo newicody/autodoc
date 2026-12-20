@@ -67,12 +67,19 @@ def test_ready_reader_keeps_deferral_out_of_the_execution_path() -> None:
     assert "La fabrique `execution_components` reste vide" in audit
     assert "différés ou rejetés" in audit
     assert "max_admissions_per_cycle" in audit
+    assert "une seule fois" in rule
+    assert "Ne jamais relire budget ou inventaire par tâche candidate" in rule
+
 
 def test_ready_reader_fetches_one_sql_snapshot_for_all_ready_candidates() -> None:
-    tests = (
+    reader_tests = (
         ROOT
-        / "tests/context/test_github_research_love_postgresql_ready_task_admission_reader_0287.py"
+        / "tests/context/"
+        "test_github_research_love_postgresql_ready_task_admission_reader_0287.py"
     ).read_text(encoding="utf-8")
-    assert "def test_reader_arbitrates_all_ready_candidates_with_one_sql_snapshot()" in tests
-    assert "assert client.calls == [(COMMAND_REF, SCHEDULER_REF)]" in tests
+    assert (
+        "def test_reader_arbitrates_all_ready_candidates_with_one_sql_snapshot()"
+        in reader_tests
+    )
+    assert "assert client.calls == [(COMMAND_REF, SCHEDULER_REF)]" in reader_tests
 
