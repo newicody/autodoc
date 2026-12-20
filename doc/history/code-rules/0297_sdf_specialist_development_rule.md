@@ -72,3 +72,6 @@
 63. La reprise repart du dernier checkpoint dont le bundle a été relu exactement. Un checkpoint intermédiaire ne constitue jamais un rapport final ni une autorisation d'admission.
 64. Les opérations `consult()`, `assess()` et `propose_variants()` doivent être idempotentes par clé stable et reçu réhydratable. Un appel dont l'exécution/réponse est ambiguë bloque la reprise ; ne pas doubler une consultation ou compter deux fois son coût.
 65. Aucune cadence de checkpoint, valeur de budget, timeout, retry ou coût n'est inventé dans le code ou la documentation ; les paramètres opérationnels viennent d'une décision métier validée.
+
+
+66. Les mappings des six contrats du module `contracts.sdf_specialist` sont complétés par les codecs distincts des valeurs experts `SDFVariantBatch` et `SDFResearchResult` dans `experts.sdf_research_specialist_codec`. Les enveloppes de résultats sont versionnées et les valeurs imbriquées réutilisent leurs codecs canoniques existants, dont celui de `ResearchScientist`. Les tests doivent vérifier le round-trip, la stabilité des mappings réémis et le rejet des schémas/identités non canoniques. Cette sérialisation ne prouve ni digest de cycle, ni idempotence, ni checkpoint, ni persistance PostgreSQL, ni raccordement runtime ; ces étapes restent distinctes.
