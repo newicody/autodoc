@@ -295,26 +295,38 @@ composant par profil.
 
 `SpecialistMemorySpace.authorization_context_for(profile)` prépare les
 déclarations de portée que le client place dans les métadonnées EventBus.
-Leur cohérence structurelle est vérifiée par la cellule Qdrant ; leur
-autorisation réelle dépend du `SpecialistMemoryScopeAuthorizer` métier qui
-reste à raccorder. Les tests utilisent un autoriseur permissif simulé pour
-tester le transport, ainsi qu'un refus explicite ; ils ne prouvent pas une
-politique de production.
+La cellule Qdrant vérifie leur structure puis attend le vérificateur métier
+asynchrone avant d'appeler l'exécuteur. `PostgreSqlSpecialistMemoryScopeAuthorizer`
+relit la définition et les profils depuis PostgreSQL via le
+`PostgreSqlCellClient` existant, compare les déclarations à ce readback et
+vérifie l'ascendance réelle du composant appelant dans le
+`Registry`/`ComponentHierarchy`. Les tests de transport conservent un
+autoriseur simulé ; des tests séparés couvrent le vérificateur métier avec un
+lecteur SQL et des proxies de Registry simulés. Ils ne prouvent pas à eux
+seuls une politique installée sur le service réel.
 
-**Ce que cette tranche ne prétend pas encore démontrer :** le contrat
-`SpecialistMemorySpace` est défini et validé en mémoire, mais sa création,
-sa révision, ses profils et ses membres ne sont pas encore persistés dans
-PostgreSQL par une opération durable du `LovePostgreSqlAuthorityComponent`
-et du `PostgreSqlCellClient` existants. Cette persistance est requise avant
-d'utiliser l'espace comme identité durable après reprise. L'autoriseur métier
-connecté à la hiérarchie et aux politiques durables n'est pas encore composé.
-L'InferenceCell E5/LLM, l'appel E5 réel depuis l'enfant spécialiste,
-l'hydratation SQL cellulaire de ce parcours et la composition runtime du SDF
-ne sont pas encore raccordés ensemble. Les tests Qdrant utilisent un
-exécuteur simulé ; ils valident le transport cellulaire, pas un serveur Qdrant
-réel. Les bindings 0283 seuls restent des usages contrôlés locaux ; c'est le
-nouveau composant, son client et le test ComponentProxy/memfd qui établissent
-maintenant la frontière Qdrant cellulaire.
+**Ce que cette tranche ne prétend pas encore démontrer :** le
+`PostgreSqlCellClient` expose maintenant `put_specialist_memory_space()` et
+`get_specialist_memory_space()`. L'écriture réutilise les objets et révisions
+SQL génériques, exige un appelant situé sous le spécialiste propriétaire,
+refuse les associations `owner_scientist_ref` non vérifiées et relit le
+bundle complet avant de retourner un reçu. Le vérificateur personnel
+`PostgreSqlSpecialistMemoryScopeAuthorizer` relit ces objets SQL et vérifie
+l'ascendance du composant appelant. Ces tests unitaires utilisent cependant
+un double SQL ou un lecteur SQL injecté et un Registry simulé ; ils ne
+prouvent pas le service PostgreSQL installé. Un test opt-in
+`AUTODOC_RUN_POSTGRESQL_INTEGRATION=1` exerce maintenant la persistance sur
+ce service et doit encore être exécuté.
+
+Le binding Qdrant réel, la composition de ce vérificateur dans le composant
+Qdrant installé et l'enregistrement de l'arbre d'enfants spécialistes dans
+le Scheduler B restent à raccorder. L'InferenceCell E5/LLM, l'appel E5 réel
+depuis l'enfant spécialiste et la composition runtime SDF ne sont pas encore
+raccordés ensemble. Les tests Qdrant utilisent un exécuteur simulé ; ils
+valident le transport cellulaire, pas un serveur Qdrant réel. Les bindings
+0283 seuls restent des usages contrôlés locaux ; c'est le nouveau composant,
+son client et le test ComponentProxy/memfd qui établissent la frontière
+Qdrant cellulaire.
 
 
 ### Séparation des couches d'inférence
@@ -382,7 +394,7 @@ Chaque avancée reste validée sur Scheduler B. Un adapter, un profil configuré
 ou un test de readiness ne prouve pas qu'un modèle réel est chargé et utilisé
 dans le service.
 
-## 7. Persistance SQL et autorisation personnelle — état d'implémentation
+## 8. Persistance SQL et autorisation personnelle — état d'implémentation
 
 La règle de code associée est [0298 — Persistance SQL et autorisation des mémoires spécialisées](../history/code-rules/0298_specialist_semantic_memory_sql_authorization_rule.md).
 
