@@ -1131,3 +1131,43 @@ def test_running_attempt_scan_filters_active_command_in_one_select() -> None:
     assert len(statements) == 1
     assert "AND launch.command_ref = ?" in statements[0]
     assert connection.in_transaction is False
+
+
+def test_recovery_commit_rejects_attempt_metadata_drift_without_releasing() -> None:
+    connection, transaction, task_before, candidate, reconciliation = _recovery_fixture()
+    connection.execute(
+        "UPDATE scheduler_task_attempts SET provider_ref=? WHERE attempt_ref=?",
+        ("provider:changed-after-scan", candidate.attempt_ref),
+    )
+    connection.commit()
+
+    with pytest.raises(
+        SchedulerHandlerExecutionSqlAuthorityError,
+        match="conflit de tentative",
+    ):
+        transaction.commit_reconciled_interruption(
+            candidate=candidate,
+            reconciliation=reconciliation,
+            task_before=task_before,
+            occurred_at="2026-07-19T10:01:00Z",
+            actor_ref="scheduler:canonical",
+        )
+
+    assert connection.execute(
+        "SELECT state FROM scheduler_tasks"
+    ).fetchone() == ("running",)
+    assert connection.execute(
+        "SELECT state FROM scheduler_task_attempts"
+    ).fetchone() == ("running",)
+    assert connection.execute(
+        "SELECT status FROM scheduler_resource_reservations"
+    ).fetchone() == ("active",)
+    assert connection.execute(
+        "SELECT reserved FROM scheduler_resource_inventory"
+    ).fetchone() == (1,)
+    assert connection.execute(
+        "SELECT COUNT(*) FROM scheduler_task_interruptions"
+    ).fetchone() == (0,)
+    assert connection.execute(
+        "SELECT COUNT(*) FROM scheduler_handler_execution_transactions"
+    ).fetchone() == (0,)
