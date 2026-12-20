@@ -292,7 +292,9 @@ async def test_live_project_campaign_experiment_via_openrc_scheduler_b() -> None
             approval_state="proposed",
             proposal={
                 "purpose": "live-project-campaign-experiment-integration",
-                "version": 1,
+                # Keep the durable PostgreSQL fixture immutable across runs;
+                # a new fixture version gets a new content-addressed snapshot.
+                "version": 2,
             },
         )
         project_receipt = await persist_research_project_snapshot_cellular(
