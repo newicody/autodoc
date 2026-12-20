@@ -45,6 +45,7 @@ from context.postgresql_cell_client_0287 import (
 from contracts.component import Component
 from contracts.data_handle import DataHandle
 from contracts.event import CellMessageResponse, Event, EventType
+from kernel.linux_process_identity import LinuxProcessIdentity
 from kernel.scheduler_handler_execution import SchedulerHandlerRecoveryStatus
 from kernel.scheduler_task_model import SchedulerExecutionBoundary
 
@@ -419,7 +420,10 @@ class LovePostgreSqlAuthorityComponent(Component):
             return {"snapshot": snapshot.to_mapping()}
         if operation == "scheduler.task.launch.commit":
             self._require_no_input_blocks(event)
-            if arguments.get("schema") != "missipy.scheduler.task_launch_commit_request.v1":
+            if arguments.get("schema") not in {
+                "missipy.scheduler.task_launch_commit_request.v1",
+                "missipy.scheduler.task_launch_commit_request.v2",
+            }:
                 raise ValueError("schéma de transaction de lancement non pris en charge")
             transaction = self.binding.scheduler_task_launch_transaction
             if transaction is None:
@@ -447,6 +451,13 @@ class LovePostgreSqlAuthorityComponent(Component):
                     )
                 ),
                 committed_at=self._required_ref(arguments, "committed_at"),
+                scheduler_process_identity=(
+                    LinuxProcessIdentity.from_mapping(
+                        arguments.get("scheduler_process_identity")
+                    )
+                    if arguments.get("scheduler_process_identity") is not None
+                    else None
+                ),
             )
             return {"commit": encode_scheduler_launch_commit(commit)}
         if operation == "scheduler.handler_execution.recovery.scan":
