@@ -3,11 +3,8 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-from collections.abc import Mapping
 from typing import cast
 from types import SimpleNamespace
-
-import pytest
 
 from context.postgresql_cell_client_0287 import SpecialistMemorySpaceSqlSnapshot
 from context.specialist_memory_scope_authorizer import (
@@ -133,7 +130,7 @@ class _Proxy:
 
 class _CellAccess:
     def __init__(self, registry: Registry, component_ref: str) -> None:
-        self.component_ref = component_ref
+        self.component_ref = "component:qdrant-specialist-memory"
         self.component_hierarchy: ComponentHierarchy = registry.hierarchy
         self._registry = registry
 
@@ -180,7 +177,12 @@ def _request_values(
         "caller_component_ref": "component:sdf-e5-query",
         "operation": operation,
         "memory_metadata": space.point_metadata_for(profile),
-        "memory_access_context": space.authorization_context_for(profile),
+        "memory_access_context": {
+            **space.authorization_context_for(profile),
+            "member_specialist_refs": tuple(space.member_specialist_refs),
+            "access_policy_refs": tuple(space.access_policy_refs),
+            "profile_refs": tuple(space.profile_refs),
+        },
         "message_metadata": {
             "memory_space_ref": space.memory_space_ref,
             "memory_scope": space.scope,
