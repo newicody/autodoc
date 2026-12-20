@@ -457,3 +457,37 @@ méthodes de persistance sur le PostgreSQL installé avec
 et que le composant Qdrant, son binding réel et l'arbre de spécialistes ne
 sont pas composés dans le service OpenRC, il ne faut pas annoncer la mémoire
 personnelle comme active de bout en bout sur `bareaux`.
+
+## 9. Observation des trajets de mémoire spécialisée
+
+La vue Cell Lens réutilise le journal EventBus existant pour rendre lisible
+l'association entre une cellule d'embedding E5 et les blocs transportés vers
+Qdrant. L'état E5 publie uniquement les métadonnées publiques issues de
+`SpecialistMemorySpace.point_metadata_for(profile)` : référence d'espace,
+portée, profil, spécialiste, rôle mémoire, espace vectoriel et références de
+projet/scientifique éventuelles. Il porte le `query_ref` utilisé pour
+l'opération de recherche.
+
+Le client cellulaire Qdrant propage cette même référence de requête et les
+mêmes champs d'identité sur le message de transport. Les champs sont des
+étiquettes de traçabilité, jamais une preuve d'autorisation ; le composant
+Qdrant vérifie encore le contexte d'accès contre PostgreSQL et la hiérarchie
+réelle des composants. Le `correlation_id` EventBus reste indépendant et
+continue à corréler demande et réponse.
+
+Le journal décrit chaque DataHandle par son identifiant, son type de stockage,
+son schéma de contenu et sa zone. On peut ainsi reconnaître le bloc de vecteur
+float32 qui entre dans Qdrant puis le bloc de références qui en revient. La
+vue ne conserve ni texte brut, ni vecteur, ni URI/hash memfd, ni contexte
+d'autorisation complet. Les cellules E5 et les échanges Qdrant se retrouvent
+par `query_ref`, tandis que les flèches de transport restent exclusivement
+fondées sur les événements réellement observés.
+
+**Limite actuelle :** `LoveOpenVinoE5AsyncQueryEmbedder` appelle le pipeline
+E5 asynchrone en mémoire dans le processus appelant. Seul le vecteur qui est
+ensuite adressé au composant Qdrant traverse actuellement un DataHandle/memfd.
+Le texte UTF-8 vers OpenVINO ne doit pas être représenté comme un transport
+memfd tant qu'une capacité d'inférence cellulaire réelle ne l'a pas pris en
+charge. L'adaptateur permet d'associer la cellule E5 à l'espace mémoire, mais
+le raccordement de bout en bout doit encore être fait par le composant
+spécialiste appelant et, à terme, par la capacité d'inférence cellulaire unique.
