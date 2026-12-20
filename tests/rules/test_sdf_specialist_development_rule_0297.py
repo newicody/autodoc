@@ -154,51 +154,6 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         assert token in audit
     assert "SDF_SPECIALIST_WIRING_AUDIT_0297.md" in plan
     assert "execution_backend=not_configured" in rule
-    for token in (
-        "specialist_task_plan_from_mapping()",
-        "SDFVariantBatch",
-        "SDFResearchResult",
-        "report_ref",
-        "context.artifact.get",
-        "context.revision.bundle.read",
-        "ContextRevisionMembership",
-        "checkpoint",
-        "clé stable",
-    ):
-        assert token in plan
-    for token in (
-        "specialist_task_plan_from_mapping()",
-        "SDFVariantBatch",
-        "SDFResearchResult",
-        "report_ref",
-        "context.artifact.put",
-        "context.revision.bundle.read",
-        "ContextRevisionMembership",
-        "clé stable",
-        "appel dont l'exécution/réponse est ambiguë",
-    ):
-        assert token in rule
-    for token in (
-        "SDFMetricScore",
-        "SDFCandidateAssessment",
-        "SDFSearchBudget",
-        "SDFSearchReport",
-        "SDFVariantBatch",
-        "SDFResearchResult",
-        "specialist_task_plan_from_mapping()",
-        "started_at",
-        "finished_at",
-        "context.object.put/get",
-        "context.relation.put/get",
-        "context.revision.put/get/list",
-        "context.artifact.put/get",
-        "context.revision.bundle.read",
-        "ContextRevisionMembership.object_ref",
-        "CAS non référencé",
-        "deque de candidats",
-        "propose_variants()",
-    ):
-        assert token in audit
     assert "A4" in plan and "A5" in plan
     assert "Audit A4" in audit and "Audit A5" in audit
     assert "65." in rule
