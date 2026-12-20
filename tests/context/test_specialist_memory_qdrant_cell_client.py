@@ -364,7 +364,7 @@ async def test_specialist_proxy_memfd_round_trip_to_shared_qdrant_component() ->
         assert dict(query.payload_filters) == dict(
             space.recall_filter_items_for(profile)
         )
-        assert dict(query.payload_any_filters) == (
+        assert dict(query.payload_any_filters) == dict(
             space.recall_filter_any_items_for(profile)
         )
         assert not specialist_proxy.active_data_handles
