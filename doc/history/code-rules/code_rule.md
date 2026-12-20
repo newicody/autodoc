@@ -1521,3 +1521,17 @@ puis transmet le contexte applicatif aux fabriques et composants.
 - Ne pas attribuer un suffixe `029x` à un nouveau document, une nouvelle étape ou une décision de roadmap.
 - Lorsqu'une source historique doit être citée, conserver son chemin exact et la présenter comme une référence de l'existant ; ne pas propager son suffixe à de nouvelles sources ni à une séquence de travail actuelle.
 - Les étapes actives utilisent leur intitulé fonctionnel et leur séquencement propre, sans amalgamer la notation historique et la roadmap courante.
+
+
+## Règle — livraison d'un service minimum avant extension
+
+- Construire d'abord une tranche verticale permettant une requête complète et vérifiable, de l'entrée autorisée au livrable restitué ; réduire le nombre de capacités activées plutôt que contourner les autorités ou les garanties.
+- La première tranche active un seul chemin LLM/E5 réel, un spécialiste, un laboratoire et un provider d'exécution concret. Les providers fictifs restent limités aux tests.
+- Un adapter, un profil configuré, un composant déclaré ou une sonde ne prouve pas une capacité opérationnelle : exiger une composition réelle, un appel, un résultat relu et une preuve de clôture.
+- Distinguer LLM génératif et E5 d'embedding/rappel. Les scores de modèles ne valident pas seuls les preuves ; Copilot reste consultatif et n'autorise jamais une tâche.
+- Réutiliser Scheduler B, EventBus/CELL_MESSAGE, DataHandle/memfd, Registry/ComponentProxy et l'autorité PostgreSQL cellulaire existante. Ne créer aucune autorité, connexion, queue, store ou couche parallèle pour la première tranche ou ses extensions.
+- Étendre ensuite les spécialistes, composants et laboratoires un par un, chacun avec ses contrats, dépendances, cycle de vie, annulation, idempotence, clôture et tests réels.
+- Distinguer la hiérarchie et les parts relatives de ressources des composants, les statistiques d'utilisation des EventCells et la pondération scientifique des évidences multi-laboratoires. Ces trois mécanismes ont des contrats, des sources et des autorités différents.
+- Les parts relatives de `ComponentResourceBudget` ne prouvent pas une limite cgroup appliquée. Toute affirmation de contrôle OS requiert une preuve runtime et système.
+- Les phases actives utilisent les intitulés fonctionnels du plan directeur ; ne pas réutiliser les suffixes historiques `029x` comme nomenclature des phases.
+
