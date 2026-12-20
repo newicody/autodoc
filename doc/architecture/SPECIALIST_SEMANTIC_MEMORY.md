@@ -233,14 +233,23 @@ memfd. `SpecialistMemoryQdrantCellClient` est l'adaptateur côté enfant :
 il utilise le `ComponentCellAccess` injecté par le proxy, vérifie le digest
 et le schéma du résultat, puis libère ses blocs d'entrée et de sortie.
 
-Le composant exige un `SpecialistMemoryScopeAuthorizer` injecté. Le
-`PolicyEngine` générique du kernel vérifie la destination cellulaire
-enregistrée, mais ne décide pas à lui seul des droits personnels/projet.
-Les filtres Qdrant ne sont pas une autorisation ; le vérificateur doit relier
-le composant appelant, l'opération, l'identité spécialiste et la politique
-de l'espace mémoire, et refuser par défaut. Les contenus restent ensuite à
-réhydrater et vérifier sous autorité PostgreSQL. L'exécuteur ajoute également
-le filtre `sql_authority_ref` imposé par son wrapper d'autorité SQL.
+Le composant exige un `SpecialistMemoryScopeAuthorizer` injecté et
+refuse le démarrage sans ce vérificateur. Le client transmet dans les
+métadonnées de contrôle (`CELL_MESSAGE`), jamais dans le vecteur memfd,
+le contexte de propriété : propriétaire spécialiste/scientifique, projet,
+membres, références de politique et profil visé. Ces valeurs sont des
+déclarations à vérifier, pas un jeton d'autorisation. Le vérificateur reçoit
+également le `component_ref` appelant et l'opération ; il doit relier l'enfant
+au spécialiste parent dans la hiérarchie runtime, vérifier le propriétaire
+personnel ou l'appartenance projet/commune et résoudre les politiques
+déclarées. Le `PolicyEngine` générique du kernel vérifie seulement la
+destination cellulaire enregistrée et ne suffit pas à cette décision. Les
+filtres Qdrant ne sont jamais une autorisation. **Le contrat du vérificateur
+et son point d'injection existent, mais le vérificateur métier connecté à la
+hiérarchie et aux politiques durables reste à composer : le service ne doit
+pas être activé en production avant cette preuve.** Les contenus restent
+ensuite à réhydrater et vérifier sous autorité PostgreSQL. L'exécuteur ajoute
+également le filtre `sql_authority_ref` imposé par son wrapper d'autorité SQL.
 
 La composition canonique `build_autonomous_scheduler()` accepte désormais
 ce composant comme paramètre optionnel et l'enregistre dans la Registry
@@ -250,6 +259,14 @@ tranche. Le binding actuel cible un `embedding_space_ref` et une collection
 compatibles par instance de service ; l'aiguillage de plusieurs espaces
 vectoriels incompatibles dans un même service reste à étendre sans créer un
 composant par profil.
+
+`SpecialistMemorySpace.authorization_context_for(profile)` prépare les
+déclarations de portée que le client place dans les métadonnées EventBus.
+Leur cohérence structurelle est vérifiée par la cellule Qdrant ; leur
+autorisation réelle dépend du `SpecialistMemoryScopeAuthorizer` métier qui
+reste à raccorder. Les tests utilisent un autoriseur permissif simulé pour
+tester le transport, ainsi qu'un refus explicite ; ils ne prouvent pas une
+politique de production.
 
 **Ce que cette tranche ne prétend pas encore démontrer :** l'InferenceCell
 E5/LLM, l'appel E5 réel depuis l'enfant spécialiste, l'hydratation SQL
