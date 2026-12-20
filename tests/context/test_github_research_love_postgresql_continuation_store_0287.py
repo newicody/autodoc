@@ -64,7 +64,7 @@ class _CountingCursor:
         statement: str,
         parameters: tuple[object, ...] = (),
     ) -> sqlite3.Cursor:
-        if statement.lstrip().upper().startswith("SELECT"):
+        if statement.lstrip().upper().startswith(("SELECT", "WITH")):
             self._probe.select_count += 1
         return self._cursor.execute(statement, parameters)
 
@@ -188,6 +188,7 @@ def test_register_promote_and_reload_graph_on_same_connection() -> None:
     assert committed.source_transaction_ref.startswith("scheduler-graph-promotion:")
     assert probe.commits == 2
     assert probe.rollbacks == 0
+    assert probe.select_count == 15
 
     replayed = store.commit_promotion(
         snapshot=initial,
@@ -199,6 +200,7 @@ def test_register_promote_and_reload_graph_on_same_connection() -> None:
     assert replayed == committed
     assert probe.commits == 3
     assert probe.rollbacks == 0
+    assert probe.select_count == 23
 
 
 def test_retry_deadline_round_trips_and_blocks_early_promotion() -> None:
@@ -473,4 +475,32 @@ def test_snapshot_batches_task_and_graph_relationship_reads() -> None:
     assert snapshot.graph.tasks == graph.tasks
     assert snapshot.graph.barriers == (barrier,)
     assert snapshot.graph.branch_gates == (gate,)
-    assert probe.select_count == 10
+    assert probe.select_count == 9
+
+
+def test_snapshot_registration_and_event_summary_share_one_query() -> None:
+    connection, store, task, _initial = _registered_store()
+    connection.execute(
+        "INSERT INTO scheduler_task_launch_transactions "
+        "(transaction_ref, command_ref, committed_at) VALUES (?, ?, ?)",
+        ("scheduler-launch:batch", task.command_ref, NOW),
+    )
+    connection.execute(
+        "INSERT INTO scheduler_handler_execution_transactions "
+        "(transaction_ref, command_ref, released_at) VALUES (?, ?, ?)",
+        ("zzzz-handler-execution:source", task.command_ref, NOW),
+    )
+    connection.commit()
+
+    probe = _TransactionProbe(connection)
+    store._connection = cast(Any, probe)
+    snapshot = store.load_snapshot(
+        command_ref=task.command_ref,
+        scheduler_ref="scheduler:canonical",
+        loaded_at=NOW,
+    )
+
+    assert snapshot.durable_revision == 3
+    assert snapshot.source_transaction_ref == "zzzz-handler-execution:source"
+    assert probe.select_count == 7
+
