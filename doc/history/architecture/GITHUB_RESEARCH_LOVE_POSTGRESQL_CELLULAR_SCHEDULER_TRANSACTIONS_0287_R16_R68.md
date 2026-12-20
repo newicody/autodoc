@@ -15,9 +15,11 @@ sont désormais :
 - scheduler.continuation.snapshot.load ;
 - scheduler.continuation.promotion.commit ;
 - scheduler.task.launch.commit ;
-- scheduler.handler_execution.commit.
+- scheduler.handler_execution.commit ;
+- scheduler.handler_execution.recovery.scan ;
+- scheduler.handler_execution.recovery.commit.
 
-Il ne s'agit pas de cinq nouvelles autorités : ce sont les accès cellulaires
+Il ne s'agit pas de nouvelles autorités : ce sont les accès cellulaires
 aux stores et transactions existants, conservés dans le même binding.
 
 ## Frontière et contrats
@@ -257,14 +259,25 @@ selon son mécanisme d'isolation. Pour une frontière distante, il faut une
 réconciliation/idempotence côté service. Le contrat d'idempotence du handler
 reste nécessaire, mais ne remplace pas ces preuves.
 
-La future opération de récupération devra rester une décision du Scheduler,
-commise via le composant PostgreSQL existant, avec CAS sur les versions de la
-tâche et de la tentative, état de réservation, budget et reçu durable dans la
-même transaction. Elle devra distinguer au minimum les frontières
-`in_process`, `local_process` et `remote_service` déjà définies par le
-modèle laboratoire. Si la preuve de fermeture ou de rejeu n'est pas disponible,
-la décision sûre est de conserver la tentative RUNNING et ses réservations,
-sans relancer le handler ni admettre une exécution concurrente conflictuelle.
+Le raccordement générique de récupération est maintenant présent sur le
+composant PostgreSQL existant. Le scan borné est filtré par `command_ref`
+lors de la première hydratation du snapshot et son inventaire est conservé
+pendant le cycle actif. Le runner réinterroge le closer sans SELECT répété.
+Seul un retour `CLOSED` corrélé à la tentative, au provider et à une frontière
+connue, portant une preuve durable, déclenche le commit atomique dans la
+transaction SQL existante. Il persiste la tâche et la tentative à l'état
+`interrupted`, la transition et le reçu de preuve, puis libère la réservation.
+Aucun résultat métier n'est fabriqué et aucun identifiant d'exécution n'est
+inventé. `ACTIVE`, `UNKNOWN`, timeout et échéance conservent l'état RUNNING
+et les réservations.
+
+Ce raccordement n'émet pas la preuve provider. L'association durable du
+lancement à la session précise LocalProcess/OpenRC, la preuve PID/cgroup
+corrélée à la tentative et le protocole de réconciliation `remote_service`
+restent à intégrer. Tant qu'un closer concret n'expose pas `reconcile`, le
+binding retourne `UNKNOWN`. La reprise réelle après redémarrage n'est donc
+pas encore complète ; aucun arrêt de processus, timeout ou statut générique
+ne peut être assimilé à une preuve d'orphelinat.
 
 Cette unité ne doit créer ni second Scheduler, ni ProcessManager, ni watcher,
 ni registre de processus parallèle. Elle doit d'abord réutiliser le propriétaire
