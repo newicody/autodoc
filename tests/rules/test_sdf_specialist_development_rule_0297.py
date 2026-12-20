@@ -178,7 +178,10 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
     ):
         assert token in codec
     assert "test_sdf_contract_codecs_round_trip_canonically" in codec_tests
-    assert "test_sdf_codecs_reject_wrong_schema_and_boolean_numeric_values" in codec_tests
+    assert (
+        "test_sdf_codecs_reject_wrong_schema_and_boolean_numeric_values"
+        in codec_tests
+    )
 
 
 def test_sdf_expert_result_codec_is_versioned_and_round_tripped() -> None:
@@ -195,7 +198,10 @@ def test_sdf_expert_result_codec_is_versioned_and_round_tripped() -> None:
     ):
         assert token in expert_codec
     assert "test_sdf_variant_batch_and_research_result_round_trip" in expert_tests
-    assert "test_sdf_result_codecs_reject_unknown_schema_and_noncanonical_scientist" in expert_tests
+    assert (
+        "test_sdf_result_codecs_reject_unknown_schema_and_noncanonical_scientist"
+        in expert_tests
+    )
 
 
 
@@ -242,8 +248,10 @@ def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
         "test_sdf_checkpoint_round_trip_preserves_frontier_order_and_usage",
         "test_sdf_ambiguous_gateway_operation_blocks_automatic_resume",
         "test_sdf_checkpoint_rejects_mismatched_budget_and_noncanonical_fields",
+        "test_sdf_canonical_json_digest_rejects_non_finite_numbers",
     ):
         assert token in codec_tests
+    assert "budget_stopped" in codec_tests
     for token in (
         "SDFRunIdentity",
         "SDFGatewayOperationReceipt",
