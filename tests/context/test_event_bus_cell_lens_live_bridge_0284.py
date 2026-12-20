@@ -379,7 +379,7 @@ def test_live_bridge_journals_only_cells_selected_by_kernel_telemetry(
     assert bridge.stats.dropped_count == 0
 
 
-def test_selected_python_execution_cells_flow_from_telemetry_to_vispy_journal(
+def test_selected_python_execution_observations_return_via_memfd_without_bridge_payload_reads(
     tmp_path: Path,
 ) -> None:
     from kernel.dispatcher import Dispatcher
@@ -392,7 +392,7 @@ def test_selected_python_execution_cells_flow_from_telemetry_to_vispy_journal(
 
     journal_path = tmp_path / "cells.jsonl"
 
-    async def scenario() -> tuple[EventBusCellLensLiveBridge, dict[str, object]]:
+    async def scenario() -> tuple[EventBusCellLensLiveBridge, Event]:
         registry = Registry()
         event_bus = EventBus()
         dispatcher = Dispatcher(event_bus)
@@ -433,26 +433,40 @@ def test_selected_python_execution_cells_flow_from_telemetry_to_vispy_journal(
         await scheduler.shutdown()
         await scheduler_task
         await bridge.stop()
-        return bridge, {"selection": selection.payload}
+        return bridge, selection
 
-    bridge, result = asyncio.run(scenario())
-    import json
+    bridge, selection = asyncio.run(scenario())
 
     cells = [
-        json.loads(line) for line in journal_path.read_text(encoding="utf-8").splitlines()
+        json.loads(line)
+        for line in journal_path.read_text(encoding="utf-8").splitlines()
     ]
-    python_cell = next(
-        cell for cell in cells
-        if cell["cell_id"].startswith("cell:python-execution:python-execution:")
-    )
+    transport_path = journal_path.with_name("cell-transport.jsonl")
+    transport = [
+        json.loads(line)
+        for line in transport_path.read_text(encoding="utf-8").splitlines()
+    ]
+    selection_replies = [
+        row for row in transport
+        if row["source"] == "component:kernel-telemetry"
+        and row["destination"] == "component:cell-lens"
+        and row["event_type"] == "CELL_MESSAGE"
+        and row["correlation_id"] == selection.correlation_id
+    ]
 
-    assert result["selection"]["ok"] is True
-    assert result["selection"]["kind"] == "python.execution.observations.selection"
-    assert result["selection"]["selected_count"] > 0
-    assert python_cell["component_id"] == "component:kernel-telemetry"
-    assert python_cell["activity"]["event"] in {"execution.enter", "execution.exit"}
-    assert python_cell["provenance"]["publisher_ref"] == (
-        "component:kernel-telemetry"
+    assert selection.payload["ok"] is True
+    assert selection.payload["kind"] == "python.execution.observations.selection"
+    assert selection.payload["selected_count"] > 0
+    assert len(selection_replies) == 1
+    reply = selection_replies[0]
+    assert reply["data_handle_count"] == 1
+    assert reply["data_handle_content_schemas"] == [JSON_MESSAGE_SCHEMA]
+    assert reply["data_handle_storages"] == ["memfd"]
+    assert reply["data_handle_zones"] == ["component"]
+    assert reply["data_bytes"] > 0
+    assert "payload" not in reply
+    assert not any(
+        cell["cell_id"].startswith("cell:python-execution:")
+        for cell in cells
     )
-    assert python_cell["provenance"]["selection"] == "explicit"
     assert bridge.stats.dropped_count == 0
