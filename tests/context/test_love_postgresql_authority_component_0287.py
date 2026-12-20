@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -126,7 +127,15 @@ async def test_postgresql_component_is_registered_by_canonical_scheduler_builder
 
 def test_canonical_scheduler_registers_optional_shared_qdrant_component() -> None:
     class _AllowMemoryScope:
-        def authorize_memory_scope(self, **kwargs: object) -> bool:
+        def authorize_memory_scope(
+            self,
+            *,
+            caller_component_ref: str,
+            operation: str,
+            memory_metadata: Mapping[str, str],
+            memory_access_context: Mapping[str, object],
+            message_metadata: Mapping[str, object],
+        ) -> bool:
             return True
 
     component = SpecialistMemoryQdrantComponent(
