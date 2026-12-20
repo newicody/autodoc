@@ -46,9 +46,13 @@ raccorde les composants adaptés selon les contrats normatifs applicables.
 6. EventBus transporte les messages cellulaires et événements observables ; il
    ne décide ni l'admission ni l'orchestration. Les demandes d'exécution sont
    soumises au Scheduler.
-7. PostgreSQL conserve l'autorité durable. Le composant PostgreSQL encapsule
-   ses connexions et leur cycle de vie. Qdrant fournit une projection de
-   recherche/rappel reconstructible. Le composant OpenVINO/E5 fournit
+7. PostgreSQL conserve l'autorité des faits durables, budgets engagés,
+   réservations confirmées et reçus transactionnels. Le composant PostgreSQL
+   encapsule sa connexion, ses stores et ses transactions. Il ne sert pas à
+   synchroniser les états opérationnels vivants entre composants. Ces états
+   appartiennent à leurs producteurs et évoluent sur l'EventBus canonique ;
+   le Scheduler en maintient une vue mémoire. Qdrant fournit une projection
+   de recherche/rappel reconstructible. Le composant OpenVINO/E5 fournit
    l'encodage vectoriel explicite, notamment le profil E5 384 dimensions.
 8. Aucun backend ne devient une dépendance implicite du Scheduler ou du noyau.
    Son accès passe par le composant, les adaptateurs et les contrats prévus.
@@ -101,16 +105,28 @@ Pour chacun d'eux, l'intégration doit :
 - ne créer ni Scheduler, ni Dispatcher, ni EventBus, ni Registry, ni manager
   parallèle.
 
-Le composant PostgreSQL détient ses connexions et expose les ports d'autorité
-durable déjà attendus par les consommateurs qui en ont besoin. Les objets
-`authority_store`, `command_store` et les transactions sont fournis aux
-handlers et au runtime par la composition MissiPy, sans exposer la connexion
-brute ni créer une seconde connexion concurrente. Le watcher Git Exchange et
-ses receivers restent indépendants de PostgreSQL : aucune dépendance Git →
-PostgreSQL n'est implicite dans le Scheduler ou dans le composant Git. Un
-adaptateur applicatif de projet peut utiliser séparément une autorité durable
-si une fonctionnalité de persistance des propositions Git est explicitement
-retenue ; ce choix ne fait pas partie du raccordement des handlers.
+Le composant PostgreSQL est seul propriétaire de la connexion DB-API,
+des stores d'autorité et des transactions SQL. Ces objets internes ne sont
+pas injectés dans les handlers, les spécialistes ou le runner. Les
+consommateurs utilisent les contrats cellulaires typés exposés par
+PostgreSqlCellClient, via CELL_MESSAGE, EventBus et memfd. La composition
+ne transmet aucun accès SQL brut et ne crée aucune seconde connexion
+concurrente.
+
+Ce port cellulaire sert aux faits durables et aux frontières transactionnelles ;
+il ne doit pas devenir un mécanisme de lecture répétée de l'état courant des
+composants. La disponibilité, la charge, les capacités et l'évolution
+opérationnelle sont publiées par les composants propriétaires et consommées
+sur EventBus. Le Scheduler conserve une vue opérationnelle en mémoire. Les
+budgets, réservations et transitions durables restent revérifiés dans les
+transactions PostgreSQL au moment où ils sont engagés.
+
+Le watcher Git Exchange et ses receivers restent indépendants de PostgreSQL :
+aucune dépendance Git → PostgreSQL n'est implicite dans le Scheduler ou dans
+le composant Git. Un adaptateur applicatif de projet peut utiliser séparément
+une autorité durable si une fonctionnalité de persistance des propositions
+Git est explicitement retenue ; ce choix ne fait pas partie du raccordement
+des handlers.
 
 Le composant Qdrant encapsule le client et les opérations de projection/rappel.
 Les résultats nécessaires à l'autorité sont réhydratés depuis PostgreSQL.
@@ -129,9 +145,10 @@ d'observabilité.
 1. **Composants durables :** adapter PostgreSQL, Qdrant et OpenVINO/E5 aux
    contrats MissiPy et les construire dans la composition B. Vérifier leurs
    déclarations, proxies, autorisations, ressources et cycles de vie.
-2. **Autorité durable :** fournir `authority_store`, `command_store` et les
-   transactions aux consommateurs par les interfaces existantes du composant
-   PostgreSQL.
+2. **Autorité durable :** conserver connexion, stores et transactions
+   exclusivement dans le composant PostgreSQL ; exposer aux consommateurs
+   uniquement les opérations cellulaires typées de PostgreSqlCellClient.
+   Les états opérationnels courants circulent séparément par EventBus.
 3. **Handlers :** réutiliser le bootstrap et le catalogue typé A ; enregistrer
    les handlers dans le Dispatcher/HandlerCatalog réellement utilisé par B,
    avec les contrats, politiques, idempotence et cycles de vie existants.
@@ -230,3 +247,39 @@ modèle de composants.
 
 **État :** contrat corrigé ; migration non commencée. Aucune preuve actuelle
 n'établit encore le runtime unifié.
+
+
+## 9. Contexte opérationnel et état durable
+
+Le contexte opérationnel est détenu par le composant qui connaît les faits :
+état courant, activité, charge, disponibilité, capacités, besoins, tâches et
+fraîcheur. Le producteur conserve ce contexte localement et publie les
+changements significatifs au moyen des contrats cellulaires sur l'EventBus
+existant. Les consommateurs maintiennent une vue mémoire versionnée et peuvent
+demander un snapshot au propriétaire lors de leur démarrage ou d'une
+réconciliation. Ils ne consultent pas PostgreSQL à chaque cycle pour
+redécouvrir cet état.
+
+Le Scheduler reste l'autorité d'admission et d'orchestration ; sa vue mémoire
+ne lui transfère pas la propriété des faits internes. EventBus assure la
+livraison/corrélation, sans devenir un journal durable ni une seconde autorité.
+Un composant redémarré republie son snapshot courant ; un Scheduler redémarré
+réhydrate le graphe et les budgets durables puis reconstruit sa vue vivante
+auprès des producteurs.
+
+PostgreSQL demeure indispensable pour les faits à reprendre après crash,
+les résultats, les historiques validés, l'état durable des commandes, les
+budgets consommés, les réservations et les transactions atomiques de
+lancement/clôture. Les validations finales restent dans les transactions
+SQL ; la vue EventBus peut guider une décision, mais ne peut pas autoriser à
+elle seule une consommation budgétaire ou une réservation concurrente.
+
+Le raccordement est progressif et n'est pas encore complet : CellState
+existe, EventBus sait adresser ou diffuser CELL_MESSAGE, mais les
+publications actuelles de certains producteurs restent à la demande et la
+publication du Scheduler vers Cell Lens est une observation passive. Ne pas
+présenter cette plomberie existante comme un mécanisme universel de
+synchronisation tant que les producteurs, consommateurs, révisions et règles
+de fraîcheur ne sont pas testés de bout en bout.
+
+Voir doc/architecture/SCHEDULER_OPERATIONAL_CONTEXT_EVENTBUS_BOUNDARY.md.
