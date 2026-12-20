@@ -513,7 +513,8 @@ class DbApiSchedulerHandlerExecutionTransaction:
                     attempt_ref, "running", attempt_before.task_ref,
                     attempt_before.number, attempt_before.handler_ref,
                     attempt_before.capability_ref, attempt_before.contract_version,
-                    attempt_before.provider_ref, attempt_before.execution_boundary.value,
+                    attempt_before.provider_ref,
+                    attempt_before.execution_boundary.value,
                     attempt_before.started_at, attempt_before.deadline_at,
                 ),
             )
