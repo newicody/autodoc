@@ -31,7 +31,7 @@ L'audit précis distingue les mécanismes génériques déjà disponibles des ra
 - Aucun `SDFResearchGateway` de production n'a été identifié dans les fichiers de composition inspectés ; le protocole abstrait seul ne permet pas de consulter les laboratoires ou modèles.
 - Aucun raccord SDF n'apparaît dans le corps inspecté de `build_autonomous_scheduler()`.
 - Le chemin exact entre une proposition Copilot/intake, le contexte scientifique et la construction du `SDFPlanCandidate` doit être établi sur les contrats et sources d'intake actifs.
-- Le port durable exact pour candidats, consultations, évaluations et rapports SDF doit être recherché dans l'autorité PostgreSQL et les contrats de recherche déjà existants avant d'ajouter quoi que ce soit.
+- Les opérations génériques `context.object`, `context.relation`, `context.revision` et `context.artifact` du composant/client PostgreSQL existants ont été identifiées. Aucun codec SDF, manifeste de résultat, checkpoint ou chemin de reprise métier n'est toutefois déjà raccordé ; le contrat est détaillé dans les résultats A4–A5.
 - Les modèles déclarés ne sont pas interchangeables : OpenVINO/E5 est l'embedder de recherche vectorielle, pas automatiquement le modèle génératif/évaluateur du SDF.
 - Les laboratoires déclarés ne prouvent ni backend configuré, ni logiciel disponible, ni capacité de calcul réellement exécutable.
 - Le mode d'invocation SDF dans la séquence d'autorisation doit être explicité : étape d'instruction pré-admission pilotée par Scheduler B ou tâche Scheduler explicitement admise. Aucune invocation autonome hors autorité Scheduler ne doit être introduite.
@@ -296,7 +296,7 @@ Les règles observées sont précises :
 
 1. `context.object.put` et `context.relation.put` effectuent des insertions immuables et idempotentes : une référence déjà présente avec un mapping différent provoque une collision ; un mapping identique est un rejeu.
 2. `context.artifact.put` reçoit un DataHandle/memfd, vérifie schéma, digest et taille, écrit d'abord les octets dans le CAS puis le descripteur dans PostgreSQL. Le CAS et le descripteur ne forment pas une transaction atomique commune ; un échec peut laisser un contenu CAS non référencé.
-3. `context.revision.put` vérifie les parents et chaque membership avant d'insérer la révision, ses parents et ses memberships dans une même transaction SQL. Un membership peut désigner un objet ou un descripteur d'artefact, même si le champ générique se nomme `object_ref`.
+3. `context.revision.put` vérifie les parents et chaque membership avant d'insérer la révision, ses parents et ses memberships dans une même transaction SQL. Un `ContextRevisionMembership.object_ref` peut désigner un objet ou un descripteur d'artefact.
 4. `context.revision.bundle.read` relit la révision et tous ses memberships objets/artifacts dans une transaction de lecture, puis retourne aussi les relations et projections rattachées. Pour le contenu lourd d'un artefact, `context.artifact.get` restitue le descripteur et le bloc memfd ; le consommateur doit encore vérifier le digest, la taille et le schéma du contenu.
 5. `context.relation.put` est une écriture distincte. Lorsqu'une relation désigne `context_revision_ref`, la révision doit déjà exister. Les relations ne sont donc pas incluses dans la transaction qui crée le manifeste de révision.
 
