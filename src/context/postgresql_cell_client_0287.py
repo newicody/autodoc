@@ -757,18 +757,26 @@ class PostgreSqlCellClient:
         )
         raw_revision = bundle.get("revision")
         raw_objects = bundle.get("objects")
-        if not isinstance(raw_revision, Mapping) or not isinstance(raw_objects, list):
+        if (
+            not isinstance(raw_revision, Mapping)
+            or not isinstance(raw_objects, list)
+        ):
             raise PostgreSqlCellClientError("readback du checkpoint SDF incomplet")
         matching = [
             item for item in raw_objects
-            if isinstance(item, Mapping) and item.get("object_ref") == object_ref
+            if (
+                isinstance(item, Mapping)
+                and item.get("object_ref") == object_ref
+            )
         ]
         if len(matching) != 1 or dict(matching[0]) != object_value.to_mapping():
             raise PostgreSqlCellClientError(
                 "readback SQL de l'objet checkpoint SDF divergent"
             )
         if dict(raw_revision) != revision.to_mapping():
-            raise PostgreSqlCellClientError("readback SQL de la révision SDF divergent")
+            raise PostgreSqlCellClientError(
+                "readback SQL de la révision SDF divergent"
+            )
         body = matching[0].get("body")
         if not isinstance(body, str) or body.encode("utf-8") != payload_bytes:
             raise PostgreSqlCellClientError("contenu SQL du checkpoint SDF divergent")
@@ -788,9 +796,16 @@ class PostgreSqlCellClient:
         sequence: int,
     ) -> SDFSearchCheckpoint | None:
         """Reload and verify one SDF checkpoint from its SQL revision bundle."""
-        if not isinstance(run_ref, str) or not run_ref.startswith("sdf-run:"):
+        if (
+            not isinstance(run_ref, str)
+            or not run_ref.startswith("sdf-run:")
+        ):
             raise PostgreSqlCellClientError("run_ref SDF mal formé")
-        if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 1:
+        if (
+            isinstance(sequence, bool)
+            or not isinstance(sequence, int)
+            or sequence < 1
+        ):
             raise PostgreSqlCellClientError("sequence SDF doit être un entier positif")
         run_digest = run_ref.removeprefix("sdf-run:")
         revision_ref = f"context-revision:sdf-run-{run_digest}:{sequence}"
@@ -819,7 +834,10 @@ class PostgreSqlCellClient:
         expected_ref = f"sdf-checkpoint-object:{run_digest}:{sequence}"
         matching = [
             item for item in raw_objects
-            if isinstance(item, Mapping) and item.get("object_ref") == expected_ref
+            if (
+                isinstance(item, Mapping)
+                and item.get("object_ref") == expected_ref
+            )
         ]
         if len(matching) != 1:
             raise PostgreSqlCellClientError("objet du checkpoint SDF absent ou ambigu")
