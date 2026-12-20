@@ -152,6 +152,17 @@ Les suffixes de certains noms de ces sources sont conservés comme références 
 - Faire utiliser au moteur les checkpoints A5/A6, avec readback exact et reprise de son exploration.
 - Garder le résultat SDF consultatif : Scheduler B seul transforme une proposition acceptée en graphe de tâches, décide de l'admission et lance l'exécution.
 
+Le socle logiciel de persistance et de vérification personnelle est
+maintenant matérialisé par les méthodes `put_specialist_memory_space()` et
+`get_specialist_memory_space()` du `PostgreSqlCellClient`, ainsi que par
+`PostgreSqlSpecialistMemoryScopeAuthorizer`. Les écritures réutilisent les
+objets/révisions SQL génériques et leur readback vérifie les profils E5 et
+leurs digests. Le vérificateur consulte l'ascendance réelle du composant
+appelant dans `ComponentHierarchy`; il refuse encore les portées projet et
+partagée. Cette tranche de code n'est pas encore une preuve de PostgreSQL
+réel ni de composition OpenRC : le test d'intégration opt-in, le binding
+Qdrant réel et l'arbre d'enfants SDF restent à valider/raccorder.
+
 La première mise en service n'exige pas tous les profils E5 ni l'entraînement de poids spécialisés. Elle exige au moins un usage E5 réel et mesuré, cohérent avec le spécialiste et la requête retenus. Le profil génératif LLM reste distinct du profil E5 d'embedding.
 
 
