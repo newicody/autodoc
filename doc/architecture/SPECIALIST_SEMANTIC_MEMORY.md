@@ -457,4 +457,3 @@ méthodes de persistance sur le PostgreSQL installé avec
 et que le composant Qdrant, son binding réel et l'arbre de spécialistes ne
 sont pas composés dans le service OpenRC, il ne faut pas annoncer la mémoire
 personnelle comme active de bout en bout sur `bareaux`.
-
