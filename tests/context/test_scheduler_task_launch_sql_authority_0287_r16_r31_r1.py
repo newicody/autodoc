@@ -39,6 +39,7 @@ from kernel.scheduler_task_admission import (
 )
 from kernel.scheduler_task_launch_preparation import (
     SchedulerTaskLaunchCommit,
+    SchedulerTaskLaunchPreparationError,
     SchedulerTaskLaunchPreparationService,
 )
 from kernel.scheduler_task_model import (
@@ -453,7 +454,7 @@ def test_launch_receipt_rejects_boolean_process_identity_fields() -> None:
     receipt = _apply(transaction).launch_commit
 
     with pytest.raises(
-        SchedulerTaskLaunchSqlAuthorityError,
+        SchedulerTaskLaunchPreparationError,
         match="scheduler_process_pid",
     ):
         replace(receipt, scheduler_process_pid=False)
