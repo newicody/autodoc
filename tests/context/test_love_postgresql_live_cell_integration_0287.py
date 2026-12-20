@@ -90,8 +90,10 @@ pytestmark = pytest.mark.skipif(
 class _LiveCellRequester(Component):
     name = "component:postgresql-live-integration-requester"
 
-    def __init__(self) -> None:
+    def __init__(self, specialist_ref: str | None = None) -> None:
         self.cell_access = None
+        if specialist_ref is not None:
+            self.specialist_ref = specialist_ref
 
     def bind_cell_access(self, access) -> None:
         self.cell_access = access
@@ -231,6 +233,11 @@ async def test_live_project_campaign_experiment_via_openrc_scheduler_b() -> None
     scheduler = build_autonomous_scheduler(
         postgresql_component=postgresql_component
     )
+    writer_component = _LiveCellRequester(
+        specialist_ref="specialist:postgresql-live-memory-owner"
+    )
+    writer_proxy = ComponentProxy(writer_component, scheduler)
+    scheduler.registry.register(writer_proxy.name, writer_proxy)
     service = AutonomousSchedulerOpenRcService(scheduler)
     stop_event = asyncio.Event()
     service_task = asyncio.create_task(service.run(stop_event))
@@ -560,7 +567,11 @@ async def test_live_specialist_memory_space_and_e5_profiles_via_postgresql() -> 
             ComponentState.RUNNING,
         }, f"PostgreSQL component did not start: {postgresql_proxy.last_error!r}"
 
-        client = PostgreSqlCellClient(scheduler)
+        assert writer_proxy.state in {
+            ComponentState.STARTED,
+            ComponentState.RUNNING,
+        }, f"memory writer component did not start: {writer_proxy.last_error!r}"
+        client = PostgreSqlCellClient(writer_component.cell_access)
         profile = SpecialistE5Profile(
             profile_ref=(
                 "specialist-e5-profile:postgresql-live-memory-methods-v1"
