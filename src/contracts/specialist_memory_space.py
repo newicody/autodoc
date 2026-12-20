@@ -316,7 +316,9 @@ class SpecialistMemorySpace:
                     "memory_space_ref must be text"
                 )
             if not isinstance(scope_value, str) or scope_value not in _ALLOWED_SCOPES:
-                raise SpecialistMemorySpaceContractError("unsupported memory-space scope")
+                raise SpecialistMemorySpaceContractError(
+                    "unsupported memory-space scope"
+                )
             if not isinstance(schema, str):
                 raise SpecialistMemorySpaceContractError("schema must be text")
             return cls(
