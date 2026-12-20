@@ -1,0 +1,245 @@
+# Plan de mise en service fonctionnelle et d'extension
+
+## Objectif directeur
+
+Le développement suit deux phases de livraison, dans cet ordre :
+
+1. **Phase 1 — Finalisation fonctionnelle :** obtenir rapidement un service minimum réellement opérationnel, capable de traiter une requête simple de bout en bout et de restituer un livrable vérifié.
+2. **Phase 2 — Extension fonctionnelle :** prendre ce service validé comme socle pour élargir composants, laboratoires, spécialistes, modèles, capacités de recherche, statistiques et politiques de ressources.
+
+La première phase n'est ni une démonstration isolée ni un prototype qui contourne l'architecture. C'est une tranche verticale volontairement limitée en périmètre, qui utilise les autorités, transports, contrats et composants retenus pour l'architecture cible. La réduction porte sur le nombre de capacités réellement activées, jamais sur les garanties de provenance, d'autorisation, d'idempotence, de persistance ou de clôture.
+
+La seconde phase ne recommence pas le socle : elle étend les mécanismes validés en phase 1 par ajouts incrémentaux et mesurés.
+
+## Définition d'une requête complète basique
+
+Une requête est considérée complète lorsque le parcours réel suivant a fonctionné :
+
+```text
+demande humaine GitHub
+  → lecture et validation de la filiation et du contenu source
+  → intake typé et contexte de travail durable
+  → cadrage SDF avec LLM réel et rappel sémantique E5
+  → proposition structurée de tâches et de capacités
+  → décision et admission par Scheduler B
+  → exécution par un spécialiste et un provider de laboratoire réels
+  → résultat typé, preuves, provenance et clôture durable
+  → livrable final vérifié
+  → publication Git après autorisation explicite
+```
+
+Le parcours minimal utilise une requête, un work package, un chemin SDF, un backend génératif LLM réel, le pipeline OpenVINO/multilingual-e5-small et au moins un profil E5 utile, un spécialiste métier, un laboratoire et une capacité d'exécution concrets, un graphe Scheduler B minimal, PostgreSQL comme autorité durable et Qdrant comme projection/rappel reconstructible.
+
+Le choix du spécialiste, du laboratoire et du provider de la première tranche intervient après l'audit des composants et de l'installation. Les neuf laboratoires déclarés ne sont pas activés en bloc : une déclaration ou une sonde ne constitue pas un provider d'exécution.
+
+## État de départ à respecter
+
+| Domaine | Éléments déjà présents | Travail réel restant |
+|---|---|---|
+| Scheduler B | admission, graphe, lancement, tentatives, réservations, continuation et reprise génériques | terminer et prouver le parcours d'une tâche métier réelle dans la composition canonique |
+| Entrée GitHub / Git Exchange / Copilot | échange d'artefacts et intake vérifié déjà largement construits ; Copilot reste consultatif | raccorder l'entrée autoritative au work package, au cadrage et au résultat final |
+| SDF | moteur pur, contrats, codecs, identité, reçus et première primitive de checkpoint SQL | gateway réel, hook pré-admission Scheduler B, évaluations réelles, utilisation du checkpoint et reprise du moteur |
+| LLM | `LLMSpecialistAdapter` et ses contrats de prompt/résultat | aucun `LLMSpecialistExecutor` de production n'est encore établi dans l'audit ; sélectionner et composer le backend réel |
+| E5 / OpenVINO | pipeline multilingual-e5-small, dimension 384, adaptateurs et contrats de profils spécialisés | prouver le chargement effectif, l'usage par le spécialiste retenu et le chemin cellulaire complet |
+| Qdrant / PostgreSQL | stockage SQL, CAS, révisions et primitives de rappel/projection/réhydratation | valider projection, rappel, readback et reprise dans le parcours retenu |
+| Laboratoires | neuf laboratoires configurés ; composants spécialistes Love et contrats de visite existants | choisir une capacité réelle, valider son provider, ses E/S, son cycle de vie, son idempotence et sa preuve de fin |
+| Espace de travail | contrats métier et plusieurs codecs ; checkpoint SDF A6 | sérialiser/réhydrater le strict nécessaire au parcours retenu et prouver la restauration |
+| Hiérarchie des composants | `ComponentHierarchy`, `ComponentPlacement`, `ComponentResourceBudget` | intégration runtime à la Registry/ComponentProxy et preuve d'application |
+| Collaboration multi-laboratoires | agrégation, provenance, déduplication, contradictions et pondération opérateur en contrats/modules | orchestration réelle de plusieurs laboratoires et intégration des décisions dans un parcours durable |
+
+Les références techniques détaillées sont conservées dans :
+- [Espace de travail, sérialisation et circulation des contextes](WORKSPACE_SERIALIZATION_AND_CONTEXT_FLOW.md) ;
+- [Mémoire sémantique spécialisée — E5, PostgreSQL et Qdrant](SPECIALIST_SEMANTIC_MEMORY.md) ;
+- [Laboratoires spécialisés et exécution des recherches](LABORATORIES_AND_RESEARCH_EXECUTION.md) ;
+- [Plan de câblage runtime de bout en bout](AUTODOC_END_TO_END_RUNTIME_WIRING_PLAN_0296.md) ;
+- [Plan de développement du spécialiste SDF](SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md) ;
+- [Audit de câblage du spécialiste SDF](../history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md).
+
+Les suffixes de certains noms de ces sources sont conservés comme références historiques ; ils ne constituent pas la nomenclature des phases de livraison.
+
+# Phase 1 — Finalisation fonctionnelle du service minimum
+
+## 1.1 Consolider les solutions déjà trouvées
+
+- Reprendre les audits et implémentations déjà présents et tracer, pour chaque frontière, ce qui est seulement déclaré, codé, raccordé, testé et validé sur l'installation.
+- Formaliser les solutions retenues : autorité unique Scheduler B, EventBus cellulaire, DataHandle/memfd, PostgreSQL unique, Qdrant reconstructible, séparation LLM/E5, contexte de travail et checkpoint racine.
+- Aligner documents actifs, roadmap, Code Rules et tests de règles sur les décisions réellement verrouillées.
+- Conserver les composants, providers, codecs et transports existants lorsqu'ils répondent déjà au besoin.
+- Supprimer uniquement les accès directs ou chemins historiques qui bloquent le parcours vertical retenu, après preuve de leur remplacement.
+- Produire une matrice courte des dépendances du service minimum et de leurs preuves d'acceptation.
+
+**Sortie :** architecture de livraison cohérente, chemin cible unique et liste vérifiée des raccords bloquants. Cet audit reste borné au service minimum ; il ne devient pas un préalable général à toutes les extensions.
+
+## 1.2 Terminer le moteur de cadrage et de raisonnement SDF, LLM et E5
+
+- Raccorder le moteur SDF à des capacités réelles et autorisées.
+- Fournir un `LLMSpecialistExecutor` réel au travers de la membrane existante ; ne pas utiliser Copilot comme gateway métier et ne pas confondre un faux exécuteur de test avec la production.
+- Utiliser le LLM pour analyser, consulter, comparer et proposer des variantes structurées, en conservant modèle, version, protocole, contexte et provenance.
+- Utiliser E5 pour l'encodage et le rappel sémantique, pas comme moteur génératif ni comme autorité de validation.
+- Composer au minimum un profil E5 adapté au spécialiste retenu, avec espace vectoriel versionné, tokenizer, préfixes, pooling, dimension et normalisation cohérents.
+- Relier ce profil au pipeline OpenVINO réel, à Qdrant pour le rappel, puis à PostgreSQL pour réhydrater et vérifier les sources.
+- Terminer les évaluations multidimensionnelles SDF, les critères explicites, les budgets, l'ordre du front, les reçus idempotents, la sélection Pareto et le rapport typé.
+- Faire utiliser au moteur les checkpoints A5/A6, avec readback exact et reprise de son exploration.
+- Garder le résultat SDF consultatif : Scheduler B seul transforme une proposition acceptée en graphe de tâches, décide de l'admission et lance l'exécution.
+
+La première mise en service n'exige pas tous les profils E5 ni l'entraînement de poids spécialisés. Elle exige au moins un usage E5 réel et mesuré, cohérent avec le spécialiste et la requête retenus. Le profil génératif LLM reste distinct du profil E5 d'embedding.
+
+**Sortie :** proposition SDF issue d'un vrai parcours LLM/E5, sourcée, bornée, relue et utilisable par Scheduler B.
+
+## 1.3 Faire fonctionner une seule capacité spécialiste/laboratoire
+
+- Auditer les providers déjà installés et les composants spécialistes disponibles.
+- Retenir le premier couple spécialiste/laboratoire réellement exploitable pour une tâche simple.
+- Si aucun provider existant ne convient, réaliser uniquement le provider concret nécessaire à cette tâche, dans la composition et les interfaces existantes.
+- Vérifier contrats d'entrée/sortie, contexte, références de visite, dépendances runtime réinjectées et retour du résultat.
+- Assurer annulation, clôture, idempotence et preuve de fin correspondant à la frontière effective.
+- Utiliser le transport cellulaire existant entre composants ; pas d'appel direct caché, de provider factice ni de résolveur métier partagé en mémoire pour simuler la production.
+
+Le laboratoire est une capacité composée sous le Scheduler, pas un orchestrateur. Le spécialiste n'admet ni ne lance ses propres tâches.
+
+**Sortie :** visite réelle d'un spécialiste dans un laboratoire, appelée par une tâche Scheduler B et restituant un résultat vérifié.
+
+## 1.4 Relier le parcours durable et l'espace de travail minimal
+
+- Relier commande GitHub autorisée et work package vérifié au cadrage SDF.
+- Faire porter à Scheduler B le graphe minimal, la sélection, l'admission, la réservation, le lancement, la clôture et la continuation.
+- Garder le même composant PostgreSQL, sa connexion possédée et le même `PostgreSqlCellClient`.
+- Définir un snapshot racine limité au contexte et à l'état métier indispensables à la reprise de cette requête.
+- Sérialiser identité de l'intervention, spécialiste, laboratoire, contexte exact, enfants nécessaires, résultats intermédiaires retenus et reçus d'effets externes.
+- Reconstruire les objets par les codecs/factories existants et réinjecter EventBus, proxies, clients, modèles et ressources runtime ; ne jamais sérialiser ces ressources Python brutes.
+- Ne créer une identité durable enfant ou une écriture SQL distincte que si partage, audit, provenance ou reprise indépendante le justifie.
+- Relire et vérifier checkpoints, révisions, artefacts et résultats avant reprise ou restitution.
+
+Le but de phase 1 n'est pas un sérialiseur récursif universel. Il est de restaurer correctement le seul graphe de travail nécessaire à une requête basique.
+
+**Sortie :** requête dont le travail utile et les effets confirmés peuvent être retrouvés après interruption, sans rejouer aveuglément une opération externe.
+
+## 1.5 Produire et restituer le livrable
+
+- Construire le livrable final depuis les résultats et preuves relus.
+- Conserver les références du projet, de la tâche, du spécialiste, de la visite, du laboratoire et des sources.
+- Persister le résultat et les artefacts durables avec digests et provenance.
+- Préparer la publication GitHub comme une mutation distincte et contrôlée.
+- Exiger l'autorisation explicite avant toute publication ou mise à jour distante.
+- Relire la publication et enregistrer sa preuve avant la clôture définitive.
+
+Aucune publication automatique à chaque résultat, aucune promotion implicite d'une observation en connaissance validée et aucun enrichissement silencieux du projet ne sont introduits.
+
+**Sortie :** livrable final vérifié, restituable et publiable sur autorisation.
+
+## 1.6 Porte d'acceptation de la phase 1
+
+La phase 1 est terminée seulement si une même demande simple traverse réellement toutes les frontières ci-dessus sur le runtime installé :
+
+1. Issue humaine et artefacts d'entrée correctement reliés, validés et relus.
+2. Work package durable, provenance et contexte exact vérifiés.
+3. Cadrage SDF exécuté avec un LLM réel et au moins un profil E5 réellement chargé et utilisé.
+4. Rappel Qdrant, réhydratation PostgreSQL et validation des références démontrés.
+5. Choix de tâches et admission réalisés uniquement par Scheduler B.
+6. Une tâche exécutée par un provider spécialiste/laboratoire réel, avec reçu de fin et réservation clôturée correctement.
+7. Checkpoint relu et reprise testée sur le périmètre retenu, sans double effet externe.
+8. Résultat et artefact final persistés, relus et liés à leur provenance.
+9. Restitution Git contrôlée par une autorisation explicite et clôture durable vérifiée.
+10. Tests unitaires, contrats, cellules et PostgreSQL réel réussis ; cycle OpenRC installé observé sur `bareaux`.
+
+Un test de readiness, un faux backend, une classe présente, une configuration déclarative ou un test unitaire isolé ne suffisent pas à franchir cette porte.
+
+**Périmètre volontairement limité :** un seul flux métier, un spécialiste effectivement invoqué, un laboratoire, un provider, un profil E5 nécessaire et les composants d'infrastructure strictement requis. Les neuf laboratoires déclarés ne sont pas tous activés. `handler_admission.enabled=false` reste en place tant que la capacité réelle et les paramètres validés ne permettent pas une activation ciblée ; `execution_components` ne reçoit jamais d'adaptateur factice. Aucun timeout, retry, profil de ressources ou coût n'est inventé.
+
+# Phase 2 — Extension fonctionnelle du socle
+
+La phase 2 commence après la porte d'acceptation de la phase 1. Chaque extension est ajoutée au parcours fonctionnel existant, avec son provider réel, ses contrats, ses tests et sa preuve de fonctionnement.
+
+## 2.1 Généraliser les spécialistes, instances et espaces de travail
+
+- Reconstruire plusieurs instances d'une même identité scientifique dans des visites et laboratoires différents.
+- Sérialiser/réhydrater les composants et spécialistes qui participent réellement à ces graphes.
+- Gérer relations entre objets enfants, partage explicite, ordre, cycles interdits et références durables nécessaires.
+- Enrichir codecs/factories sans créer de sérialiseur universel ni persister chaque objet Python.
+- Faire circuler plusieurs contextes projet, de travail, scientifique, communication et exécution sans les fusionner.
+- Raccorder consultations croisées, transferts, changements de contexte, checkpoints et reprises aux frontières sûres.
+
+## 2.2 Intégrer l'arbre hiérarchique et la pondération des composants
+
+Réutiliser `ComponentHierarchy`, `ComponentPlacement` et
+`ComponentResourceBudget`, puis prouver leur intégration à la Registry et au
+cycle de vie des `ComponentProxy`.
+
+- Arbre parent/enfant canonique, attributs explicitement héritables et références de rattachement.
+- Héritage des parts relatives CPU, mémoire, I/O et PIDs calculées le long de l'ascendance.
+- Cohérence entre hiérarchie logique, placement runtime et limites effectivement appliquées.
+- Articulation avec cgroups v2 lorsque le composant et sa frontière d'exécution les rendent applicables.
+- Preuves de mesure et d'application : une pondération contractuelle ne prouve pas une limite OS effectivement appliquée.
+
+Le contrat de placement et ses parts relatives ne créent pas un cgroup par tâche, tentative ou PID. La composition runtime et les preuves système restent des critères distincts.
+
+## 2.3 Ajouter les statistiques par composant et les pondérations fondées sur l'observation
+
+Construire progressivement la vue statistique des composants et des EventCells à partir des états et observations publiés par les composants propriétaires : activité, disponibilité, fraîcheur, utilisation mesurée, capacités, demandes, interactions, résultats, qualité des réponses et erreurs. Délais et coûts ne sont ajoutés que lorsqu'ils sont réellement mesurés et définis.
+
+Les pondérations dérivées conservent méthode, période, provenance, incertitude et domaine de validité. Elles éclairent sélection et allocation ; elles ne deviennent pas une autorité cachée et ne remplacent pas les politiques explicites du Scheduler.
+
+Ne pas confondre ces statistiques avec les parts relatives de `ComponentResourceBudget`, ni avec la pondération scientifique des preuves.
+
+## 2.4 Étendre les composants et les laboratoires
+
+- Ajouter les composants nécessaires selon les besoins observés du service.
+- Sélectionner les prochains laboratoires parmi les capacités réellement installées et pertinentes.
+- Fournir chaque provider avec entrées/sorties typées, prérequis, dépendances, cycle de vie, annulation, clôture, idempotence et preuve.
+- Raccorder un laboratoire à la composition Scheduler B et aux transports cellulaires existants avant de le déclarer opérationnel.
+- Tester chaque logiciel/backend sur l'hôte réel ; une sonde de disponibilité ne vaut pas une exécution.
+- Permettre progressivement des collaborations multi-spécialistes et multi-laboratoires.
+
+Les neuf laboratoires configurés constituent un catalogue de capacités déclarées, pas une obligation de les activer tous ni une preuve de disponibilité. Chaque ajout est une tranche indépendante qui ne doit pas déstabiliser le parcours minimum.
+
+## 2.5 Étendre la mémoire sémantique et l'évolution LLM/E5
+
+- Ajouter les profils E5 nécessaires aux rôles de mémoire concepts, méthodes, preuves, expériences, problèmes et évaluations.
+- Autoriser la recherche fédérée uniquement entre profils explicitement autorisés et vectoriellement compatibles.
+- Reconstruire les projections Qdrant depuis les sources PostgreSQL et traiter les reçus/reprises de projection.
+- Étendre les jeux de validation E5, la comparaison des versions et la détection de dérive.
+- Conserver les propositions LLM avec modèles, versions, prompts, protocoles, sources et statuts de validation.
+- Séparer l'enrichissement des mémoires, la validation des connaissances et l'entraînement/adaptation des poids E5.
+- Ne déployer une évolution de poids qu'après corpus autorisé, tests indépendants, comparaison au modèle de référence, versionnement et retour arrière possible.
+
+## 2.6 Développer la recherche collaborative et probabiliste
+
+- Agréger les preuves multi-laboratoires avec provenance et déduplication.
+- Détecter les contradictions, conserver les alternatives et appliquer la pondération scientifique décidée par l'opérateur.
+- Comparer les évaluations uniquement lorsqu'elles sont calibrées et comparables.
+- Étendre portefeuilles de méthodes, exploration/exploitation, variantes Pareto et recherches Monte-Carlo.
+- Prendre en compte nouvelles observations et changements de contexte par lots et checkpoints reproductibles.
+- Conserver solutions non optimales, échecs et résultats interrompus comme expériences qualifiées, sans promotion automatique.
+
+## 2.7 Étendre les frontières d'exécution et la robustesse
+
+- Ajouter les frontières `local_process` ou `remote_service` uniquement lorsqu'un provider réel les exige.
+- Valider propriété des processus, identités de tentative, preuves de fin et libération atomique des ressources.
+- Terminer le transfert interprocessus de descripteurs seulement si cette frontière est réellement utilisée, avec SCM_RIGHTS, corrélation, ACK et libération vérifiés.
+- Renforcer tests de panne, reprise, concurrence, projection, fermeture, annulation et réconciliation.
+- Étendre validation OpenRC/cgroups à chaque nouvelle frontière réellement composée.
+
+## Distinctions de pondération à préserver
+
+1. **Ressources de l'arbre des composants :** parts relatives CPU/mémoire/I/O/PIDs héritées le long de `ComponentHierarchy`.
+2. **Statistiques et pondérations opérationnelles composants/EventCells :** signaux calculés à partir d'observations mesurées, avec méthode et fraîcheur explicites.
+3. **Pondération scientifique des évidences multi-laboratoires :** décision métier explicite de l'opérateur, avec contradictions et poids canoniques ; elle ne pondère ni les composants ni leurs ressources.
+
+Aucun de ces mécanismes ne remplace les décisions d'admission du Scheduler B.
+
+## Invariants pendant les deux phases
+
+- Un seul Scheduler : Scheduler B construit par `build_autonomous_scheduler()`.
+- EventBus reste la partie transport cellulaire du Scheduler, pas un ordonnanceur secondaire.
+- PostgreSQL est l'autorité durable et conserve sa connexion unique dans le composant existant.
+- Qdrant reste une projection/récupération reconstructible ; les sources autoritatives sont relues et validées depuis PostgreSQL.
+- Les communications inter-composants utilisent les contrats et transports cellulaires existants ; les gros contenus passent par DataHandle/memfd selon le besoin.
+- Les composants et spécialistes n'admettent, ne lancent ni ne clôturent leurs propres tâches.
+- Les contextes restent séparés ; les états temporaires ne sont pas promus sans validation explicite.
+- Aucun provider fictif, store, manager, registre, bus, queue, worker SQL, connexion, couche de sérialisation ou autorité parallèle n'est ajouté.
+- Les valeurs métier inconnues (timeouts, retry, profils, coûts, budgets, cadence) sont établies par audit et validation, jamais inventées.
+- Toute avancée est documentée et assortie de tests de règles lorsque la règle est stabilisée.
+
+## Porte de passage vers la phase 2
+
+La phase 2 ne commence pas par l'activation simultanée de nombreux laboratoires. Elle commence quand la phase 1 a produit une requête complète basique reproductible, observable, persistée, relue et restituée. Le premier ajout de phase 2 doit démontrer qu'un nouveau composant ou laboratoire peut être intégré sans modifier les autorités ni casser ce parcours de référence.
