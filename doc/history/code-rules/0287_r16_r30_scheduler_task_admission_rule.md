@@ -117,3 +117,9 @@
     cycle ne sait pas ignorer les tâches différées et appliquer
     `max_admissions_per_cycle`, le lecteur ne doit pas être composé dans le
     runtime actif et le verrou reste désactivé.
+
+26. Pour un arbitrage, résoudre en mémoire tous les bindings READY puis appeler
+    une seule fois `load_task_admission_inputs()` pour l'ensemble des candidates.
+    Ne jamais relire budget ou inventaire par tâche candidate. Le snapshot SQL
+    reste frais à chaque arbitrage ; seul le commit atomique peut consommer le
+    budget ou réserver les ressources.
