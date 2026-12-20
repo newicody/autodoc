@@ -36,3 +36,13 @@
 32. Les `SpecialistTaskPlan` et tâches spécialistes disposent déjà de mappings ; les dataclasses SDF ne disposent pas encore d'une sérialisation canonique complète. Ne pas confondre sérialisation imbriquée existante et persistance SDF.
 
 33. `LLMSpecialistAdapter` est une membrane qui requiert un `LLMSpecialistExecutor` injecté ; les tests avec `FakeLLMExecutor` ne prouvent aucun backend de production. `RealOpenVINORuntime` accepte des entrées brutes et ne remplace ni tokenizer, ni décodage de génération textuelle, ni évaluateur SDF.
+
+34. `GitHubResearchLoveExternallyManagedRuntime.run_tick()` revendique/reprend la commande avant d'appeler `SchedulerCanonicalBoundedCycle.run()`. Le cycle charge un snapshot dès son entrée : SDF doit être invoqué après le claim et avant ce premier chargement, sous Scheduler B.
+35. La `GitHubResearchSchedulerCommand` ne contient pas de `source_proposal_ref` SDF dédié ni d'avis Copilot explicitement identifié. Déduire la provenance depuis le work package durable relu ; ne pas assimiler arbitrairement `route_candidate_ref`, conversation ou evidence ref à la source.
+36. `project_specialist_plans_to_scheduler_graph()` et `register_research_specialist_scheduler_graph()` sont des primitives génériques présentes et testées, mais aucun appel de production n'a été trouvé dans les sources/outils ciblés. Ne pas déclarer leur raccordement OpenRC.
+37. Le projecteur attend un `ResearchSpecialistPlanBinding` par plan, un `laboratory_ref`, un mapping explicite capability/version et un handler actif du catalogue avec contrats I/O exacts. Ne pas inventer ces liaisons.
+38. Le SDF peut rendre plusieurs candidats Pareto ; seul Scheduler B choisit explicitement le candidat ou ensemble de plans qui sera projeté en graphe.
+39. `build_github_research_love_task_graph()` construit 14 étapes spécifiques Love ; ce graphe ne constitue pas le plan SDF générique.
+40. `DbApiGitHubResearchLovePostgreSqlContinuationStore.put_initial_graph()` existe sur le store DB-API déjà construit par le port d'adaptateur PostgreSQL partagé. Le `PostgreSqlCellClient` déployé n'expose pas cette opération et le composant PostgreSQL n'a pas d'opération CELL_MESSAGE correspondante.
+41. L'inscription initiale doit être exposée par le composant/client PostgreSQL existant et déléguer au store DB-API déjà attaché au binding sur la même connexion ; aucune connexion, aucun store, aucun worker et aucun Scheduler parallèle.
+42. Le readback du graphe initial doit vérifier `command_ref`, `scheduler_ref`, `graph_digest` et `durable_revision=1` avant que `SchedulerCanonicalBoundedCycle.run()` ne charge le snapshot et poursuive l'admission.
