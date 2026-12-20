@@ -255,3 +255,13 @@ La fondation OpenRC construit `DbApiGitHubResearchLovePostgreSqlContinuationStor
 Il faut ajouter cette opération au composant et à son client typé, en déléguant au store de continuation déjà attaché au binding et en conservant la même connexion. Aucun nouveau store DB-API, worker ou Scheduler n'est requis. L'inscription doit retourner un readback exact du graphe initial avant de laisser le cycle canonique démarrer.
 
 Le constructeur `build_github_research_love_task_graph()` produit un graphe fixe de **14 étapes Love** ; il reste strictement spécifique à ce pipeline et ne doit pas servir de graphe SDF.
+
+## 10. Résultat A3 — inventaire des cibles de consultation
+
+La composition B fournit neuf `ConfiguredLaboratoryComponent` qui répondent aux requêtes cellulaires `laboratory.context.request`, `laboratory.capabilities.request` et `laboratory.software.request`. Leurs capacités exactes sont déclarées dans `config/components.ini`, mais elles ne sont que des métadonnées : `load.status=not_connected`, `execution_backend=not_configured`, aucune visite ni file n'est active. SDF peut exploiter ces données comme inventaire de contexte, pas comme recommandations ou analyses scientifiques.
+
+Deux cellules spécialistes Love sont réellement enregistrées et exécutables : `component:specialist-love-concept-affect` et `component:specialist-love-relational-dynamics`. Leurs commandes CELL_MESSAGE sont propres à Love et exigent déjà une admission Scheduler et une réservation. Elles ne peuvent pas être appelées comme cible de consultation pré-admission SDF sans violer leur contrat d'accès.
+
+`SpecialistLaboratoryMessageV2` décrit les enveloppes d'échange et leur provenance, mais le module est contract-only et le codec actuel ne réhydrate pas ces messages v2. Il n'y a pas de route générique ni de consommateur SDF identifié.
+
+**Sortie A3 :** aucune cible de production compatible avec `SDFResearchGateway.consult()` n'est actuellement prouvée. Le futur gateway pourra réutiliser les lectures de métadonnées existantes ; les consultations expertes exigent d'abord un destinataire et un protocole réels. Aucun résultat de consultation ne sera simulé à partir d'une simple liste de capacités.
