@@ -163,7 +163,11 @@ def test_sdf_contract_codecs_round_trip_canonically() -> None:
     values_and_codecs = (
         (_score(), sdf_metric_score_to_mapping, sdf_metric_score_from_mapping),
         (_candidate(), sdf_plan_candidate_to_mapping, sdf_plan_candidate_from_mapping),
-        (_assessment(), sdf_candidate_assessment_to_mapping, sdf_candidate_assessment_from_mapping),
+        (
+            _assessment(),
+            sdf_candidate_assessment_to_mapping,
+            sdf_candidate_assessment_from_mapping,
+        ),
         (_consultation(), sdf_consultation_to_mapping, sdf_consultation_from_mapping),
         (
             SDFSearchBudget(
@@ -231,7 +235,6 @@ def test_sdf_codecs_reject_wrong_schema_and_boolean_numeric_values() -> None:
     score = sdf_metric_score_to_mapping(_score())
     with pytest.raises(ValueError, match="value"):
         sdf_metric_score_from_mapping({**score, "value": True})
-
 
 
 def test_sdf_variant_batch_and_research_result_round_trip() -> None:
