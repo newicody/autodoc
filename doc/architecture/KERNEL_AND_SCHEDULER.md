@@ -1,25 +1,36 @@
 # Noyau et Scheduler
 
-## Configuration runtime — décision verrouillée
+## Configuration runtime canonique
 
-La configuration applicative utilise ConfigObj et cinq fichiers, chargés par le main() Python avant la composition du Scheduler B :
+La configuration applicative utilise ConfigObj et exactement cinq fichiers
+sous `config/`, chargés une seule fois par `load_application_configuration()`
+avant la composition de Scheduler B :
 
-- config/components.ini : profils, paramètres et contraintes des composants ;
-- config/scheduler.ini : cadence, limites d'exécution, backoff, équité, admission et politique initiale de capacité ;
-- config/language_models.ini : catalogue et paramètres d'inférence des modèles ;
-- config/paths.ini : tous les chemins opérationnels, y compris les modèles OpenVINO, données, dépôts, journaux, sockets, runtime, rapports et fichiers d'état ;
-- config/love_installed_runtime.ini : tous les autres paramètres de configuration, dont connexions PostgreSQL/Qdrant, identités de runtime, projets et workflows GitHub, autorisations, références de fabriques et paramètres de service.
+- `config/components.ini` : composants, neuf laboratoires et services
+  applicatifs ;
+- `config/love_installed_runtime.ini` : runtime Love installé, identité des
+  providers, références Scheduler/SQL/projection/embedding, PostgreSQL,
+  Qdrant et preuves ; les secrets restent locaux et ne sont pas versionnés ;
+- `config/scheduler.ini` : cadence, limites de cycle, admission, retry,
+  fairness et inventaire de ressources ;
+- `config/language_models.ini` : catalogue et paramètres des modèles ;
+- `config/paths.ini` : racines et chemins opérationnels.
 
-Les cinq fichiers sont chargés une seule fois à l'entrée de l'application et rassemblés dans ApplicationConfiguration. Le contexte est transmis aux fabriques et composants concernés ; aucun composant ne relit son propre fichier de configuration. Les chemins des composants sont résolus depuis le contexte paths, pas depuis des variables d'environnement.
+Il n'existe pas de sixième `config.ini` et le runtime n'utilise plus
+`.var/config/` pour `love_installed_runtime.ini`. Les fichiers sont chargés
+au point d'entrée Python puis regroupés dans `ApplicationConfiguration`.
+Les composants et fabriques reçoivent les mappings validés ; ils ne relisent
+pas les INI. OpenRC ne charge aucune configuration applicative : il démarre,
+arrête et supervise le processus Python.
 
-Le dépôt contient un unique requirements.txt racine, qui rassemble les dépendances Python nécessaires aux composants et à ConfigObj. OpenRC ne lit aucun INI, ne charge pas ConfigObj et ne distribue pas les paramètres : il démarre, arrête et supervise seulement le processus Python.
+Les paramètres fonctionnels ne sont pas transmis par variables
+d'environnement. Les INI peuvent désigner les noms de variables contenant les
+secrets, mais les valeurs restent externes. Le champ PostgreSQL sensible du
+fichier versionné reste vide. Les chemins viennent de `paths.ini`, pas de
+variables d'environnement génériques.
 
-Les variables d'environnement ne sont pas un mécanisme général de configuration. Elles restent réservées aux valeurs réellement secrètes des services externes (jetons GitHub, clés d'API éventuelles) et aux informations que le système d'exploitation fournit au processus, comme le chemin cgroup délégué. Les noms de variables contenant les secrets peuvent être configurés dans love_installed_runtime.ini, mais les valeurs secrètes n'y sont pas copiées.
-
-Le mot de passe PostgreSQL peut être stocké en clair dans config.ini, selon la décision explicite du mainteneur. Le champ livré est actuellement vide : la vraie valeur doit être renseignée localement avant une connexion SQL réelle. Les schémas et migrations SQL restent définis dans PostgreSQL, pas dans un sixième fichier de configuration.
-
-Les anciens exemples applicatifs config/*.example.ini et *.example.env ont été retirés après migration de leurs lecteurs vers les mappings centraux. Les fichiers historiques sous doc/examples et les configurations de tests, notamment pytest.ini, ne sont pas des sources de configuration runtime.
-
+Le dépôt conserve un unique `requirements.txt` racine. `pytest.ini` reste
+une configuration de tests indépendante.
 
 Le package `src/kernel/` contient le Scheduler, Dispatcher, EventBus, PriorityQueue et Registry. Le Scheduler coordonne la boucle, la politique d'admission, la file, le dispatch et le ContextEngine. Les contrats d'événement, Scheduler, politique et télémétrie sont dans `src/contracts/`.
 
