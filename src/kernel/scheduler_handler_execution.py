@@ -301,7 +301,9 @@ class SchedulerHandlerRecoveryCandidate:
         if self.command_state != "running":
             raise TypeError("un candidat de reprise exige une commande running")
         if self.claimed_by != self.scheduler_ref:
-            raise TypeError("un candidat de reprise doit appartenir au Scheduler propriétaire")
+            raise TypeError(
+                "un candidat de reprise doit appartenir au Scheduler propriétaire"
+            )
         legacy_process_identity = (
             self.scheduler_process_boot_id == ""
             and type(self.scheduler_process_pid) is int
