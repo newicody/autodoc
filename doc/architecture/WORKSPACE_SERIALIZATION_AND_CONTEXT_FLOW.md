@@ -134,12 +134,31 @@ sérialisés dans un checkpoint. Le checkpoint conserve les identités, les
 références, les résultats métier et l'état cohérent nécessaires à la
 reconstruction.
 
-État à ne pas surestimer : le contrat `SpecialistMemorySpace` et ses
-métadonnées sont désormais définis ; le composant PostgreSQL cellulaire et
-le transport EventBus/memfd existent. Le raccord runtime de la recherche
-Qdrant et l'enregistrement de la composition spécialisée complète doivent
-encore être réalisés et prouvés. Les bindings Qdrant injectés dans des
-usages contrôlés ne prouvent pas à eux seuls ce raccord cellulaire.
+État réel de cette tranche : le contrat `SpecialistMemorySpace`,
+les filtres exacts portés par `QdrantRecallQuery`, l'application de ces
+filtres dans le client Qdrant et leur composition avec `sql_authority_ref`
+sont implémentés. `SpecialistMemoryQdrantComponent` encapsule le binding
+Qdrant existant et traite `recall`/`project` par `CELL_MESSAGE` et
+DataHandle/memfd. `SpecialistMemoryQdrantCellClient` fournit le chemin
+appelant depuis un enfant spécialiste. Le service peut être enregistré
+optionnellement par `build_autonomous_scheduler()` dans la Registry
+canonique ; il n'est pas activé dans la configuration par défaut.
+
+Le composant Qdrant exige un `SpecialistMemoryScopeAuthorizer` injecté :
+la politique kernel n'autorise que la destination cellulaire et ne suffit
+pas à établir l'accès personnel/projet. L'autoriseur doit valider l'identité
+du composant appelant et les droits de la portée ; Qdrant ne traite jamais
+ses filtres comme une autorisation. La collection et le binding d'une
+instance du service sont actuellement liés à un seul `embedding_space_ref`
+compatible.
+
+Les tests ajoutés couvrent le contrat, l'application des filtres Qdrant,
+le service avec exécuteur simulé, ainsi qu'un aller-retour réel entre deux
+`ComponentProxy` avec DataHandle/memfd. Ils ne constituent pas une preuve
+d'accès à un serveur Qdrant réel. L'InferenceCell E5/LLM, le chargement du
+modèle E5 par l'enfant, l'hydratation et l'autorisation SQL cellulaire du
+parcours complet, la composition runtime du SDF et la reprise de bout en
+bout restent à raccorder et à valider.
 
 ## 4. Invocation et livrables
 
