@@ -14,6 +14,9 @@ from context.github_research_scheduler_command_0287 import (
     GitHubResearchSchedulerCommand,
     ResearchExecutionBudget,
 )
+from context.github_research_love_canonical_ready_task_binding_0287 import (
+    GitHubResearchLoveReadyTaskAdmission,
+)
 from context.scheduler_handler_admission_manifest_0287 import (
     load_scheduler_handler_admission_manifest,
 )
@@ -399,7 +402,9 @@ def test_reader_arbitrates_all_ready_candidates_with_one_sql_snapshot() -> None:
 
     assert isinstance(selection, SchedulerCanonicalTaskAdmissionSelection)
     assert selection.task_ref == higher.task_ref
-    assert selection.admission is not None
+    assert isinstance(
+        selection.admission, GitHubResearchLoveReadyTaskAdmission
+    )
     assert selection.admission.candidate.task == higher
     assert len(selection.admission.plan.decisions) == 2
     assert sum(
