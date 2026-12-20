@@ -960,8 +960,15 @@ def _recovery_fixture():
     return connection, transaction, started.task, candidate, reconciliation
 
 
-def test_provider_reconciled_interruption_commits_proof_and_releases_atomically() -> None:
-    connection, transaction, task_before, candidate, reconciliation = _recovery_fixture()
+def test_provider_reconciled_interruption_commits_proof_and_releases_atomically(
+) -> None:
+    (
+        connection,
+        transaction,
+        task_before,
+        candidate,
+        reconciliation,
+    ) = _recovery_fixture()
     arguments = {
         "candidate": candidate,
         "reconciliation": reconciliation,
@@ -1020,7 +1027,13 @@ def test_provider_reconciled_interruption_commits_proof_and_releases_atomically(
 
 
 def test_provider_unknown_reconciliation_does_not_mutate_or_release() -> None:
-    connection, transaction, task_before, candidate, _reconciliation = _recovery_fixture()
+    (
+        connection,
+        transaction,
+        task_before,
+        candidate,
+        _reconciliation,
+    ) = _recovery_fixture()
     unknown = SchedulerHandlerRecoveryReconciliation(
         attempt_ref=candidate.attempt_ref,
         provider_ref=candidate.provider_ref,
