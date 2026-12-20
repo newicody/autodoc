@@ -65,10 +65,6 @@ class PostgreSqlSpecialistMemoryScopeAuthorizer:
             raise RuntimeError("specialist-memory identity access is already bound")
         if (
             not isinstance(getattr(access, "component_ref", None), str)
-            or not isinstance(
-                getattr(access, "component_hierarchy", None),
-                ComponentHierarchy,
-            )
             or not callable(getattr(access, "specialist_ref_for", None))
             or not callable(getattr(access, "request_cell", None))
         ):
@@ -173,8 +169,10 @@ class PostgreSqlSpecialistMemoryScopeAuthorizer:
         ):
             return False
 
-        hierarchy = access.component_hierarchy
         try:
+            hierarchy = access.component_hierarchy
+            if not isinstance(hierarchy, ComponentHierarchy):
+                return False
             hierarchy.placement_for(caller_component_ref)
             ancestors = hierarchy.ancestors_of(caller_component_ref)
         except KeyError:
