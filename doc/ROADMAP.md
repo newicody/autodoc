@@ -5433,3 +5433,14 @@ Le store DB-API sous-jacent possède `put_initial_graph()` sur la connexion part
 ### Inventaire A3 des cibles de consultation SDF — 20 décembre 2026
 
 Les neuf laboratoires de `components.ini` sont des composants cellulaires de métadonnées : contexte, capacités et probes logiciels, sans provider de visite (`load.status=not_connected`, `execution_backend=not_configured`). Les deux spécialistes exécutables sont des cellules Love avec contrats spécifiques et admission Scheduler obligatoire ; ils ne sont pas des consulteurs génériques pré-admission. Les contrats `SpecialistLaboratoryMessageV2` ne constituent pas une route opérationnelle. Aucune cible de production compatible avec `SDFResearchGateway.consult()` n'est actuellement prouvée. Les lectures de capacités peuvent alimenter le contexte SDF mais ne sont pas des consultations scientifiques.
+
+
+### Audit A4–A5 du spécialiste SDF — contrats et reprise — 20 décembre 2026
+
+L'audit complet confirme que les contrats SDF sont validés à la construction mais ne disposent pas de codec canonique complet. Les plans spécialistes imbriqués ont déjà `SpecialistTaskPlan.to_mapping()` et `specialist_task_plan_from_mapping()` ; ils doivent être réutilisés. Le rapport SDF actuel calcule sa référence à partir des timestamps et ne fournit donc pas une clé de rejeu stable liée à la commande Scheduler. Le budget rapporte les consommations, sans enregistrer le mapping/version du budget autorisé.
+
+Les opérations cellulaires génériques d'objets, relations, révisions et artifacts suffisent à construire une persistance sans nouvelle connexion ni table. La révision SQL peut servir de manifeste append-only après écriture des objets/descripteurs, mais elle n'inclut pas les écritures CAS ou les relations séparées. Le readback doit comparer exactement les memberships et références attendus ; les octets artifacts repassent par DataHandle/memfd et sont vérifiés par digest, taille et schéma.
+
+Le moteur SDF garde aujourd'hui son front d'exploration en RAM. Aucun checkpoint ni reprise n'est présent. Le futur checkpoint devra préserver l'ordre du front, l'ensemble des résultats traités, le budget et les consommations, les digests d'entrée et les reçus gateway. Les appels `consult()`, `assess()` et `propose_variants()` ne seront rejouables qu'avec une clé stable et un reçu dédupliqué par le destinataire ; un appel ambigu bloque la reprise. Voir les sections A4/A5 de [l'audit de câblage SDF 0297](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md).
+
+**Statut :** audit A4–A5 documenté ; aucun code runtime SDF n'a été modifié. Le codec, le hook pré-admission, les destinataires cellulaires experts, le moteur d'évaluation/génération, le checkpoint et le readback final restent à réaliser et valider. Le périmètre demeure le seul spécialiste SDF, sans création des neuf autres composants.
