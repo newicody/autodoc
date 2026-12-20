@@ -294,6 +294,10 @@ Le Scheduler :
 
 Les composants décrivent leur état ; le Scheduler prend les décisions d'orchestration. Aucun registre ou orchestrateur parallèle n'est introduit.
 
+**État du raccordement READY — 20 décembre 2026 :** le cycle durable transmet maintenant toutes les tâches `READY` au sélecteur PostgreSQL cellulaire. Celui-ci reconstruit les candidats depuis le snapshot et les dix descripteurs handler, lit le budget et l'inventaire une seule fois, calcule fairness sur l'ensemble, puis transmet au runner au plus une admission et son plan sans recalcul. Si tous les candidats sont différés ou rejetés, le tick reste inactif. La limite `max_admissions_per_cycle = 1` est propagée explicitement depuis `scheduler.ini` jusqu'à `SchedulerCanonicalCycleBound`, séparément de `max_task_steps`.
+
+Ce raccordement des mécanismes est testé, mais l'admission de production n'est pas activée : les délais timeout, politiques retry, exigences concrètes des neuf profils de ressources et charges de budget des dix handlers doivent encore être configurés à partir de valeurs réelles. La fabrique `github_research_love_service.factories.execution_components` reste vide et `handler_admission.enabled = false`. Aucun chiffre synthétique de test ne doit être repris comme valeur de production. Voir [l'audit du raccordement admission READY](history/architecture/GITHUB_RESEARCH_LOVE_ADMISSION_REHYDRATION_AUDIT_R16_R67.md).
+
 **Résultat attendu :** une tâche admise et affectée à un handler compatible, avec une décision durable et traçable.
 
 ## 05. Exécution et communication entre composants
