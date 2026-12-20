@@ -11,10 +11,12 @@ from tools.visualize_cell_population_vispy import (
     _correlated_state_updates,
     _git_exchange_geometry,
     _is_process_record,
+    _memory_observation_lines,
     _journal_datetime,
     _process_satellite_geometry,
     _relationship_geometry,
     _transport_component_positions,
+    _transport_event_tooltip,
     _transport_geometry,
     render_points_to_arrays,
 )
@@ -430,3 +432,58 @@ def test_kernel_declarations_do_not_create_observed_relationships() -> None:
     assert dependencies == []
     assert handlers == []
     assert controlproxy == []
+
+
+
+def test_memory_scope_profile_and_qdrant_transport_are_visible_without_content() -> None:
+    for scope, label in (
+        ("personal", "PERSONNEL"),
+        ("project", "PROJET"),
+        ("shared", "PARTAGÉ"),
+    ):
+        lines = _memory_observation_lines(
+            {
+                "memory_space_ref": f"specialist-memory-space:{scope}-example",
+                "memory_scope": scope,
+                "profile_ref": "specialist-e5-profile:sdf-methods",
+                "specialist_ref": "specialist:sdf",
+                "memory_type": "methods",
+                "embedding_space_ref": "embedding-space:e5-small-v1",
+                "query_ref": "qdrant-query:example",
+            }
+        )
+        assert any(label in line for line in lines)
+        assert any("specialist-e5-profile:sdf-methods" in line for line in lines)
+        assert any("embedding-space:e5-small-v1" in line for line in lines)
+        assert any("qdrant-query:example" in line for line in lines)
+
+    event = CellTransportEvent(
+        event_id="qdrant-memory-request",
+        source="component:specialist:sdf",
+        destination="component:qdrant-specialist-memory",
+        observed_at="2026-12-20T00:00:00Z",
+        timestamp_ns=42,
+        data_handle_ids=("block:vector",),
+        data_handle_count=1,
+        data_bytes=1536,
+        data_handle_content_schemas=("missipy.specialist_memory.vector_f32.v1",),
+        data_handle_zones=("specialist-memory-vector",),
+        data_handle_storages=("memfd",),
+        data_operation="qdrant.specialist_memory.recall",
+        query_ref="qdrant-query:example",
+        memory_space_ref="specialist-memory-space:personal-example",
+        memory_scope="personal",
+        profile_ref="specialist-e5-profile:sdf-methods",
+        specialist_ref="specialist:sdf",
+        memory_type="methods",
+        embedding_space_ref="embedding-space:e5-small-v1",
+    )
+    tooltip = _transport_event_tooltip(event)
+    assert "memfd" in tooltip
+    assert "specialist-memory-vector" in tooltip
+    assert "qdrant.specialist_memory.recall" in tooltip
+    assert "ESPACE MÉMOIRE · PERSONNEL" in tooltip
+    assert "PROFIL E5 · specialist-e5-profile:sdf-methods · methods" in tooltip
+    assert "REQUÊTE · qdrant-query:example" in tooltip
+    assert "embedding-space:e5-small-v1" in tooltip
+    assert "payload" not in tooltip.lower()
