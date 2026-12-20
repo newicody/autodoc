@@ -44,6 +44,57 @@ def test_minimum_service_plan_precedes_functional_expansion() -> None:
     assert "une requête complète basique" in roadmap
 
 
+def test_specialist_memory_spaces_keep_ownership_and_projection_boundaries() -> None:
+    contract = (
+        REPOSITORY_ROOT / "src/contracts/specialist_memory_space.py"
+    ).read_text(encoding="utf-8")
+    semantic = (
+        REPOSITORY_ROOT / "doc/architecture/SPECIALIST_SEMANTIC_MEMORY.md"
+    ).read_text(encoding="utf-8")
+    workspace = (
+        REPOSITORY_ROOT
+        / "doc/architecture/WORKSPACE_SERIALIZATION_AND_CONTEXT_FLOW.md"
+    ).read_text(encoding="utf-8")
+    plan = (
+        REPOSITORY_ROOT
+        / "doc/architecture/FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md"
+    ).read_text(encoding="utf-8")
+
+    for token in (
+        "class SpecialistMemorySpace",
+        'MemorySpaceScope = Literal["personal", "project", "shared"]',
+        "owner_specialist_ref",
+        "member_specialist_refs",
+        "def point_metadata_for",
+        "embedding_space_ref",
+    ):
+        assert token in contract
+
+    for token in (
+        "`SpecialistMemorySpace`",
+        "`owner_specialist_ref`",
+        "`memory_space_ref`",
+        "`access_policy_refs`",
+        "Les filtres Qdrant ne sont pas une frontière d'autorisation",
+        "`DataHandle`/memfd",
+    ):
+        assert token in semantic
+
+    for token in (
+        "arbre de possession",
+        "`SpecialistMemorySpace`",
+        "CELL_MESSAGE",
+        "DataHandle",
+        "Qdrant",
+        "PostgreSQL",
+        "réinjectés après reprise",
+    ):
+        assert token in workspace
+
+    assert "un `SpecialistMemorySpace` de portée" in plan
+    assert "Les portées `project` et `shared`" in plan
+
+
 def test_specialist_inference_layers_and_context_ownership_remain_distinct() -> None:
     plan = (
         REPOSITORY_ROOT
