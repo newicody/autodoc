@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Iterator, Mapping
-from typing import Any, Protocol
+from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any, Protocol, cast
 
 from context.context_revision_sql_authority_0287 import (
     CONTEXT_AUTHORITY_OBJECT_SCHEMA,
@@ -28,6 +29,8 @@ from context.scheduler_task_launch_sql_authority_0287 import (
 )
 from contracts.data_handle import DataHandle
 from contracts.event import Event
+from contracts.specialist_e5_profile import E5EmbeddingSpace, SpecialistE5Profile
+from contracts.specialist_memory_space import SpecialistMemorySpace
 from contracts.sdf_specialist_recovery import SDFSearchCheckpoint
 from contracts.sdf_specialist_recovery_codec import (
     sdf_canonical_json_bytes,
@@ -897,6 +900,240 @@ class PostgreSqlCellClient:
             raise PostgreSqlCellClientError("identité du checkpoint SDF divergente")
         return checkpoint
 
+    async def put_specialist_memory_space(
+        self,
+        memory_space: SpecialistMemorySpace,
+        profiles: Sequence[SpecialistE5Profile],
+        *,
+        created_at: str,
+        provenance_refs: Sequence[str],
+    ) -> dict[str, object]:
+        """Persist one immutable memory-space definition using the existing SQL authority.
+
+        Space and E5-profile definitions are ordinary typed context objects.
+        Their revision is the durable commit marker; a readback verifies the
+        complete object set before a receipt is returned. A changed definition
+        must use a new memory_space_ref rather than mutating an existing one.
+        """
+        if not isinstance(memory_space, SpecialistMemorySpace):
+            raise TypeError("memory_space doit être SpecialistMemorySpace")
+        values = tuple(profiles)
+        memory_space.validate_profiles(values)
+        if not isinstance(created_at, str) or not created_at.strip():
+            raise ValueError("created_at must not be empty")
+        provenance = tuple(provenance_refs)
+        if not provenance or any(
+            not isinstance(item, str) or not item.strip() for item in provenance
+        ):
+            raise ValueError("provenance_refs must contain typed references")
+        if len(provenance) != len(set(provenance)):
+            raise ValueError("provenance_refs must be unique")
+
+        by_ref = {profile.profile_ref: profile for profile in values}
+        ordered_profiles = tuple(
+            by_ref[profile_ref] for profile_ref in memory_space.profile_refs
+        )
+        objects = _specialist_memory_space_objects(memory_space, ordered_profiles)
+        context_ref, revision_ref = _specialist_memory_space_revision_refs(
+            memory_space.memory_space_ref
+        )
+        revision = _specialist_memory_space_revision(
+            memory_space,
+            objects,
+            context_ref=context_ref,
+            revision_ref=revision_ref,
+            created_at=created_at,
+            provenance_refs=provenance,
+        )
+
+        for item in objects:
+            result = await self.execute("context.object.put", item.to_mapping())
+            if result.get("entity_ref") != item.object_ref:
+                raise PostgreSqlCellClientError(
+                    "objet SQL d'espace mémoire non confirmé"
+                )
+        revision_result = await self.execute(
+            "context.revision.put", revision.to_mapping()
+        )
+        if revision_result.get("entity_ref") != revision_ref:
+            raise PostgreSqlCellClientError(
+                "révision SQL d'espace mémoire non confirmée"
+            )
+
+        snapshot = await self.get_specialist_memory_space(
+            memory_space.memory_space_ref
+        )
+        if snapshot is None:
+            raise PostgreSqlCellClientError(
+                "readback SQL de l'espace mémoire absent"
+            )
+        if (
+            snapshot.memory_space != memory_space
+            or snapshot.profiles != ordered_profiles
+            or snapshot.revision.to_mapping() != revision.to_mapping()
+        ):
+            raise PostgreSqlCellClientError(
+                "readback SQL de l'espace mémoire divergent"
+            )
+        return {
+            "memory_space_ref": memory_space.memory_space_ref,
+            "context_ref": context_ref,
+            "revision_ref": revision_ref,
+            "memory_space_digest": _specialist_memory_json_digest(
+                memory_space.to_mapping()
+            ),
+            "profile_refs": list(memory_space.profile_refs),
+            "provenance_refs": list(provenance),
+            "validation_status": revision.validation_status,
+            "idempotent_readback": True,
+        }
+
+    async def get_specialist_memory_space(
+        self,
+        memory_space_ref: str,
+    ) -> SpecialistMemorySpaceSqlSnapshot | None:
+        """Read and verify a memory-space definition and its complete E5 profile set."""
+        if (
+            not isinstance(memory_space_ref, str)
+            or not memory_space_ref.startswith("specialist-memory-space:")
+            or not memory_space_ref.removeprefix("specialist-memory-space:").strip()
+        ):
+            raise PostgreSqlCellClientError("memory_space_ref mal formé")
+        context_ref, revision_ref = _specialist_memory_space_revision_refs(
+            memory_space_ref
+        )
+        revision_result = await self.execute(
+            "context.revision.get", {"revision_ref": revision_ref}
+        )
+        raw_revision_record = revision_result.get("revision")
+        if raw_revision_record is None:
+            return None
+        if not isinstance(raw_revision_record, Mapping):
+            raise PostgreSqlCellClientError("révision SQL d'espace mémoire mal formée")
+        bundle = await self.execute(
+            "context.revision.bundle.read", {"revision_ref": revision_ref}
+        )
+        raw_revision = bundle.get("revision")
+        if not isinstance(raw_revision, Mapping) or dict(raw_revision) != dict(
+            raw_revision_record
+        ):
+            raise PostgreSqlCellClientError(
+                "révision et bundle SQL d'espace mémoire divergents"
+            )
+        raw_objects = bundle.get("objects")
+        if not isinstance(raw_objects, list):
+            raise PostgreSqlCellClientError(
+                "objets SQL de l'espace mémoire mal formés"
+            )
+        indexed_objects: dict[str, Mapping[str, object]] = {}
+        for raw in raw_objects:
+            if not isinstance(raw, Mapping):
+                raise PostgreSqlCellClientError(
+                    "objet SQL d'espace mémoire mal typé"
+                )
+            object_ref = raw.get("object_ref")
+            if not isinstance(object_ref, str) or object_ref in indexed_objects:
+                raise PostgreSqlCellClientError(
+                    "référence d'objet SQL d'espace mémoire absente ou dupliquée"
+                )
+            indexed_objects[object_ref] = raw
+
+        raw_space_object = indexed_objects.get(memory_space_ref)
+        if raw_space_object is None:
+            raise PostgreSqlCellClientError(
+                "objet SQL de définition de l'espace mémoire absent"
+            )
+        space_payload = _specialist_memory_object_payload(
+            raw_space_object,
+            expected_ref=memory_space_ref,
+            expected_kind="specialist_memory_space",
+            expected_schema="missipy.specialist.memory_space.v1",
+        )
+        try:
+            memory_space = SpecialistMemorySpace.from_mapping(space_payload)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise PostgreSqlCellClientError(
+                f"contrat SQL d'espace mémoire invalide ({type(exc).__name__})"
+            ) from exc
+        if memory_space.memory_space_ref != memory_space_ref:
+            raise PostgreSqlCellClientError(
+                "identité de l'espace mémoire SQL divergente"
+            )
+
+        expected_object_refs = {memory_space_ref, *memory_space.profile_refs}
+        if set(indexed_objects) != expected_object_refs:
+            raise PostgreSqlCellClientError(
+                "le bundle SQL ne contient pas exactement l'espace et ses profils"
+            )
+        profiles: list[SpecialistE5Profile] = []
+        for profile_ref in memory_space.profile_refs:
+            raw_profile = indexed_objects.get(profile_ref)
+            if raw_profile is None:
+                raise PostgreSqlCellClientError(
+                    "profil E5 SQL déclaré mais absent du bundle"
+                )
+            profile_payload = _specialist_memory_object_payload(
+                raw_profile,
+                expected_ref=profile_ref,
+                expected_kind="specialist_e5_profile",
+                expected_schema="missipy.specialist.e5_profile.v1",
+            )
+            try:
+                profile = _specialist_e5_profile_from_mapping(profile_payload)
+            except (KeyError, TypeError, ValueError) as exc:
+                raise PostgreSqlCellClientError(
+                    f"profil E5 SQL invalide ({type(exc).__name__})"
+                ) from exc
+            if profile.profile_ref != profile_ref:
+                raise PostgreSqlCellClientError(
+                    "identité du profil E5 SQL divergente"
+                )
+            profiles.append(profile)
+        ordered_profiles = tuple(profiles)
+        try:
+            memory_space.validate_profiles(ordered_profiles)
+            revision = _specialist_memory_revision_from_mapping(raw_revision)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise PostgreSqlCellClientError(
+                f"espace mémoire ou révision SQL invalide ({type(exc).__name__})"
+            ) from exc
+
+        expected_objects = _specialist_memory_space_objects(
+            memory_space, ordered_profiles
+        )
+        for expected in expected_objects:
+            raw = indexed_objects.get(expected.object_ref)
+            if raw is None or dict(raw) != expected.to_mapping():
+                raise PostgreSqlCellClientError(
+                    "readback SQL d'un objet d'espace mémoire divergent"
+                )
+        expected_revision = _specialist_memory_space_revision(
+            memory_space,
+            expected_objects,
+            context_ref=context_ref,
+            revision_ref=revision_ref,
+            created_at=revision.created_at,
+            provenance_refs=revision.evidence_refs,
+        )
+        if (
+            revision.to_mapping() != expected_revision.to_mapping()
+            or revision.validation_status != "accepted"
+            or revision.context_ref != context_ref
+            or revision.revision_ref != revision_ref
+        ):
+            raise PostgreSqlCellClientError(
+                "lignée, validation ou provenance SQL de l'espace mémoire divergente"
+            )
+        return SpecialistMemorySpaceSqlSnapshot(
+            memory_space=memory_space,
+            profiles=ordered_profiles,
+            revision=revision,
+            memory_space_digest=_specialist_memory_json_digest(
+                memory_space.to_mapping()
+            ),
+            provenance_refs=revision.evidence_refs,
+        )
+
     def iter_artifact_chunks(self, handle_id: str) -> Iterator[bytes]:
         """Stream a retained artifact result block without materializing it."""
         data_blocks = getattr(self._access, "data_blocks", None)
@@ -920,6 +1157,216 @@ class PostgreSqlCellClient:
             self._access.data_blocks.release(handle_id)
         except KeyError:
             pass
+
+
+@dataclass(frozen=True, slots=True)
+class SpecialistMemorySpaceSqlSnapshot:
+    """Verified readback of one durable specialist memory-space revision."""
+
+    memory_space: SpecialistMemorySpace
+    profiles: tuple[SpecialistE5Profile, ...]
+    revision: ContextRevision
+    memory_space_digest: str
+    provenance_refs: tuple[str, ...]
+
+
+def _specialist_memory_space_identity(memory_space_ref: str) -> str:
+    return hashlib.sha256(memory_space_ref.encode("utf-8")).hexdigest()[:32]
+
+
+def _specialist_memory_space_revision_refs(
+    memory_space_ref: str,
+) -> tuple[str, str]:
+    identity = _specialist_memory_space_identity(memory_space_ref)
+    return (
+        f"context:specialist-memory-space-{identity}",
+        f"context-revision:specialist-memory-space-{identity}:v1",
+    )
+
+
+def _specialist_memory_json_bytes(value: Mapping[str, object]) -> bytes:
+    return json.dumps(
+        value,
+        ensure_ascii=False,
+        allow_nan=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+
+
+def _specialist_memory_json_digest(value: Mapping[str, object]) -> str:
+    return "sha256:" + hashlib.sha256(_specialist_memory_json_bytes(value)).hexdigest()
+
+
+def _specialist_memory_space_objects(
+    memory_space: SpecialistMemorySpace,
+    profiles: Sequence[SpecialistE5Profile],
+) -> tuple[ContextAuthorityObject, ...]:
+    values: list[ContextAuthorityObject] = []
+    definitions: tuple[
+        tuple[str, str, Mapping[str, object], Mapping[str, object]], ...
+    ] = (
+        (
+            memory_space.memory_space_ref,
+            "specialist_memory_space",
+            memory_space.to_mapping(),
+            {
+                "memory_space_ref": memory_space.memory_space_ref,
+                "object_role": "memory_space_definition",
+                "profile_refs": list(memory_space.profile_refs),
+            },
+        ),
+        *(
+            (
+                profile.profile_ref,
+                "specialist_e5_profile",
+                profile.to_mapping(),
+                {
+                    "profile_ref": profile.profile_ref,
+                    "specialist_ref": profile.specialist_ref,
+                    "memory_type": profile.memory_type,
+                    "embedding_space_ref": profile.embedding_space_ref,
+                },
+            )
+            for profile in profiles
+        ),
+    )
+    for object_ref, object_kind, payload, metadata in definitions:
+        body = _specialist_memory_json_bytes(payload)
+        schema = payload.get("schema")
+        if not isinstance(schema, str) or not schema:
+            raise PostgreSqlCellClientError(
+                "schéma d'objet mémoire absent de son contrat"
+            )
+        values.append(
+            ContextAuthorityObject(
+                schema=CONTEXT_AUTHORITY_OBJECT_SCHEMA,
+                object_ref=object_ref,
+                object_kind=object_kind,
+                content_schema_ref=schema,
+                content_digest="sha256:" + hashlib.sha256(body).hexdigest(),
+                title=object_ref,
+                body=body.decode("utf-8"),
+                media_type="application/json",
+                byte_count=len(body),
+                metadata=metadata,
+            )
+        )
+    return tuple(values)
+
+
+def _specialist_memory_space_revision(
+    memory_space: SpecialistMemorySpace,
+    objects: Sequence[ContextAuthorityObject],
+    *,
+    context_ref: str,
+    revision_ref: str,
+    created_at: str,
+    provenance_refs: Sequence[str],
+) -> ContextRevision:
+    return ContextRevision(
+        schema=CONTEXT_REVISION_SCHEMA,
+        revision_ref=revision_ref,
+        context_ref=context_ref,
+        parent_revision_refs=(),
+        memberships=tuple(
+            ContextRevisionMembership(
+                schema=CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
+                object_ref=item.object_ref,
+                state="active",
+            )
+            for item in objects
+        ),
+        validation_status="accepted",
+        significance="material",
+        evidence_refs=tuple(provenance_refs),
+        producer_specialist_ref=memory_space.owner_specialist_ref,
+        created_at=created_at,
+        metadata={
+            "memory_space_ref": memory_space.memory_space_ref,
+            "memory_space_digest": _specialist_memory_json_digest(
+                memory_space.to_mapping()
+            ),
+            "profile_refs": list(memory_space.profile_refs),
+            "provenance_refs": list(provenance_refs),
+        },
+    )
+
+
+def _specialist_memory_object_payload(
+    raw: Mapping[str, object],
+    *,
+    expected_ref: str,
+    expected_kind: str,
+    expected_schema: str,
+) -> dict[str, object]:
+    body = raw.get("body")
+    digest = raw.get("content_digest")
+    if (
+        raw.get("object_ref") != expected_ref
+        or raw.get("object_kind") != expected_kind
+        or raw.get("content_schema_ref") != expected_schema
+        or not isinstance(body, str)
+        or not isinstance(digest, str)
+        or raw.get("byte_count") != len(body.encode("utf-8"))
+        or "sha256:" + hashlib.sha256(body.encode("utf-8")).hexdigest() != digest
+    ):
+        raise PostgreSqlCellClientError(
+            "objet SQL d'espace mémoire : référence, schéma, taille ou digest invalide"
+        )
+    try:
+        payload = json.loads(body)
+    except json.JSONDecodeError as exc:
+        raise PostgreSqlCellClientError(
+            "corps JSON d'un objet mémoire SQL invalide"
+        ) from exc
+    if not isinstance(payload, dict):
+        raise PostgreSqlCellClientError(
+            "corps d'un objet mémoire SQL non structuré"
+        )
+    if _specialist_memory_json_bytes(payload) != body.encode("utf-8"):
+        raise PostgreSqlCellClientError(
+            "corps d'un objet mémoire SQL non canonique"
+        )
+    return payload
+
+
+def _specialist_e5_profile_from_mapping(
+    value: Mapping[str, object],
+) -> SpecialistE5Profile:
+    raw_embedding = value.get("embedding_space")
+    if not isinstance(raw_embedding, Mapping):
+        raise TypeError("embedding_space must be an object")
+    embedding_space = E5EmbeddingSpace(**dict(raw_embedding))
+    return SpecialistE5Profile(
+        profile_ref=cast(str, value["profile_ref"]),
+        specialist_ref=cast(str, value["specialist_ref"]),
+        instance_ref=cast(str, value["instance_ref"]),
+        memory_type=cast(Any, value["memory_type"]),
+        embedding_space=embedding_space,
+        profile_version=cast(str, value.get("profile_version", "1")),
+        schema=cast(str, value.get("schema", "missipy.specialist.e5_profile.v1")),
+    )
+
+
+def _specialist_memory_revision_from_mapping(
+    value: Mapping[str, object],
+) -> ContextRevision:
+    memberships = value.get("memberships")
+    if not isinstance(memberships, (list, tuple)) or not all(
+        isinstance(item, Mapping) for item in memberships
+    ):
+        raise TypeError("revision memberships must be a sequence of objects")
+    raw = dict(value)
+    raw["memberships"] = tuple(
+        ContextRevisionMembership(**dict(item)) for item in memberships
+    )
+    for name in ("parent_revision_refs", "evidence_refs"):
+        items = raw.get(name, ())
+        if not isinstance(items, (list, tuple)):
+            raise TypeError(f"{name} must be a sequence")
+        raw[name] = tuple(items)
+    return ContextRevision(**raw)
 
 
 def encode_scheduler_task(task: SchedulerTask) -> dict[str, object]:
