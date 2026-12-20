@@ -224,11 +224,12 @@ class QdrantProjectionWriteResult:
 
 @dataclass(frozen=True, slots=True)
 class QdrantRecallQuery:
-    """Bounded recall query metadata for an injected Qdrant search executor."""
+    """Bounded recall query with exact-match payload scope filters."""
 
     query_ref: str
     limit: int = 16
     role: str = "query"
+    payload_filters: tuple[tuple[str, str], ...] = field(default_factory=tuple)
 
     def __post_init__(self) -> None:
         _require_typed_ref("query_ref", self.query_ref)
@@ -236,6 +237,37 @@ class QdrantRecallQuery:
             raise ValueError("limit must be > 0")
         if self.role not in _ALLOWED_ROLES:
             raise ValueError("role must be passage or query")
+        normalized: list[tuple[str, str]] = []
+        seen: set[str] = set()
+        for key, value in self.payload_filters:
+            _require_non_empty("payload filter key", key)
+            _require_non_empty("payload filter value", value)
+            if key in seen:
+                raise ValueError("payload filter keys must be unique")
+            seen.add(key)
+            normalized.append((key, value))
+        object.__setattr__(self, "payload_filters", tuple(sorted(normalized)))
+
+    @property
+    def filter_mapping(self) -> dict[str, object]:
+        """Return the exact-match filter understood by qdrant-client."""
+
+        if not self.payload_filters:
+            return {}
+        return {
+            "must": [
+                {"key": key, "match": {"value": value}}
+                for key, value in self.payload_filters
+            ]
+        }
+
+    def to_mapping(self) -> dict[str, object]:
+        return {
+            "query_ref": self.query_ref,
+            "limit": self.limit,
+            "role": self.role,
+            "payload_filters": dict(self.payload_filters),
+        }
 
 
 @dataclass(frozen=True, slots=True)
