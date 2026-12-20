@@ -177,13 +177,8 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
         if selection.task_ref != task_ref or not isinstance(
             selection.admission, GitHubResearchLoveReadyTaskAdmission
         ):
-            decision = next(
-                item
-                for item in self._last_plan_decisions(selection.plan_digest)
-                if item.task_ref == task_ref
-            )
             raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
-                "la tâche READY n'est pas admise: " + decision.reason.value
+                "la tâche READY n'est pas admise par le planificateur"
             )
         return selection.admission
 
