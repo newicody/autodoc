@@ -18,11 +18,11 @@ from inspect import isawaitable
 from typing import Any, Protocol, runtime_checkable
 
 from contracts.research_task_context import ResearchTaskContextManifest
+from kernel.linux_process_identity import LinuxProcessIdentity
 from kernel.scheduler_canonical_continuation import (
     SchedulerCanonicalTaskAdmissionSelection,
     SchedulerDurableGraphSnapshot,
 )
-from kernel.linux_process_identity import LinuxProcessIdentity
 from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_handler_contract import HandlerInformationSink
 from kernel.scheduler_handler_execution import (
