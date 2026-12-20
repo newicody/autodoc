@@ -263,7 +263,7 @@ def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
         assert token in plan
     for token in (
         "source_proposal_ref",
-        "clé d'idempotence",
+        "clé contractuelle stable",
         "checkpoint complet",
         "collision immuable",
         "reçu",
