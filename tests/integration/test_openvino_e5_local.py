@@ -30,7 +30,11 @@ def test_multilingual_e5_small_local_openvino_pipeline() -> None:
     pytest.importorskip("openvino")
     pytest.importorskip("transformers")
 
-    local = MultilingualE5SmallLocalConfig()
+    model_dir = os.environ.get("MISSIPY_E5_SMALL_DIR")
+    if not model_dir:
+        pytest.skip("set MISSIPY_E5_SMALL_DIR to the local OpenVINO E5 model directory")
+
+    local = MultilingualE5SmallLocalConfig(model_dir=model_dir)
     if not local.model_path.exists():
         pytest.skip(f"missing OpenVINO model: {local.model_path}")
 
