@@ -14,3 +14,4 @@
 11. L'observateur Cell Lens est un abonné passif au seul EventBus canonique ; il ne collecte pas de matériel et ne republie aucune cellule.
 12. La composition n'instancie pas de collecteur matériel parallèle et ne greffe aucun attribut opérationnel dynamique au Scheduler.
 13. Les producteurs conservent leurs observations localement ; les lots matériels et eBPF ne sont sélectionnés et transmis que sur requête explicite, avec acquittement explicite.
+14. `scheduler.ini` est l'unique source de `max_admissions_per_cycle` ; la valeur traverse explicitement `SchedulerRuntimeSettings`, `OpenRcSchedulerServiceSettings` et `SchedulerCanonicalCycleBound`. La valeur autorisée reste strictement `1` ; ne pas s'appuyer sur la valeur par défaut du contrat de borne.
