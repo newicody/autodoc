@@ -132,10 +132,11 @@ class _CellAccess:
 
     async def request_cell(
         self,
-        _destination: str,
+        destination: str,
         payload: dict[str, object],
         **_kwargs: object,
     ) -> dict[str, object]:
+        del destination
         operation = payload["operation"]
         arguments = payload["arguments"]
         if not isinstance(operation, str) or not isinstance(arguments, dict):
