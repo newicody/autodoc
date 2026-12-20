@@ -650,7 +650,6 @@ class DbApiSchedulerHandlerExecutionTransaction:
             or task_before.capability_ref != candidate.capability_ref
             or task_before.contract_version != candidate.contract_version
             or task_before.attempt_count != candidate.attempt_number
-            or actor_ref == ""
         ):
             raise SchedulerHandlerExecutionSqlAuthorityError(
                 "snapshot tâche divergent de la candidate de reprise"
