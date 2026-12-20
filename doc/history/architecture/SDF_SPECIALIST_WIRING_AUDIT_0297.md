@@ -314,3 +314,42 @@ Le dernier checkpoint relu constitue le seul point de reprise. Un rapport final 
 Le codec de contrats `src/contracts/sdf_specialist_codec.py` couvre les six dataclasses du module de contrats. Les deux valeurs de l'exécution, `SDFVariantBatch` et `SDFResearchResult`, sont définies dans `src/experts/sdf_research_specialist.py` et disposent maintenant d'un codec distinct : `src/experts/sdf_research_specialist_codec.py`. Les enveloppes sont versionnées (`missipy.research.sdf_variant_batch.v1` et `missipy.research.sdf_research_result.v1`). Le résultat réhydrate le scientifique par `ResearchScientist` et réutilise les codecs des candidats, évaluations, consultations et rapport.
 
 Les tests ajoutés protègent l'égalité après réhydratation, la stabilité du mapping réémis et le rejet d'un schéma ou d'une identité scientifique non canonique. Cela complète la sérialisation des valeurs actuellement définies, mais ne constitue pas encore une canonicalisation JSON octet-à-octet, un digest, une identité de cycle, une clé d'idempotence ou une preuve durable. Aucun checkpoint, gateway cellulaire ou raccord Scheduler n'est livré par cette tranche.
+
+
+## 12. Audit A5 — contrats de run et checkpoint ajoutés, persistance non raccordée
+
+Les sources de récupération ajoutées dans cette tranche sont :
+
+- src/contracts/sdf_specialist_recovery.py ;
+- src/contracts/sdf_specialist_recovery_codec.py ;
+- tests/test_sdf_specialist_codec.py.
+
+### 12.1 Identité déterministe
+
+SDFRunIdentity lie run_ref à scheduler_command_ref, work_package_ref, source_proposal_ref, provenance_root_digest et scientist_ref. Le digest est calculé sur un mapping JSON canonique UTF-8 ; le constructeur exige chaque valeur. Il n'effectue aucune lecture du work package et ne choisit pas lui-même la source : l'intégration devra fournir les champs issus de la commande revendiquée et du work package durable exactement relu. Cela empêche de substituer route_candidate_ref, conversation_ref ou une evidence ref à la proposition source.
+
+Le budget est volontairement exclu de la clé de run, mais son mapping complet et son digest sont obligatoires dans chaque checkpoint. Une reprise avec budget différent ne peut pas se faire en modifiant silencieusement le checkpoint existant : l'identité de séquence reste la même et l'écriture immuable doit détecter la collision.
+
+### 12.2 Reçus et ambiguïté des appels
+
+SDFGatewayOperationReceipt couvre consult, assess et propose_variants. La clé est dérivée du run, du candidat, de l'opération et du destinataire ; la requête, le reçu, le digest de réponse, les résultats et les compteurs sont représentés séparément. Les états prepared, ambiguous et acknowledged distinguent l'intention, l'exécution possiblement envoyée et la réponse prouvée.
+
+Un checkpoint avec un reçu ambiguous expose requires_gateway_receipt_reconciliation. Le runtime devra relire le reçu auprès du destinataire avec la même clé avant de continuer. Si le reçu ne peut être retrouvé ou si le destinataire ne garantit pas l'idempotence, la recherche demeure bloquée : aucun deuxième appel n'est lancé et aucun compteur n'est augmenté par supposition. Cette tranche ne crée encore aucun transport ni lecteur de reçu provider.
+
+### 12.3 Exhaustivité et cohérence du checkpoint
+
+SDFSearchCheckpoint fixe la séquence et la lignée précédente, le ref de révision précédent, la version d'algorithme, le budget/digest, l'étape, l'ordre du front, l'ensemble des candidats, le candidat actif, les candidats terminés, toutes les consultations/évaluations, les reçus et les compteurs. finished exige un rapport final référencé, aucun front/actif et tous les candidats évalués ; les états intermédiaires ne peuvent pas prétendre avoir un rapport final.
+
+Les validations recoupent les quatre ensembles :
+- chaque candidat appartient exactement à la file ordonnée, à l'état actif ou à l'ensemble terminé ;
+- chaque consultation et chaque évaluation présente possède un reçu gateway acknowledged correspondant ;
+- chaque candidat non racine doit être justifié par un reçu acknowledged de propose_variants avec la filiation parent/profondeur exacte ;
+- les compteurs enregistrés égalent les compteurs des reçus acknowledged, et le nombre de consultations égale les consultations conservées.
+
+Le ref du checkpoint est stable pour une paire run/sequence. Le digest du mapping complet reste calculable par le codec ; l'autorité SQL doit considérer le même ref avec un autre payload comme une collision immuable. Le codec vérifie les champs du niveau courant et l'égalité après réhydratation, et expose l'encodage JSON déterministe ainsi que le SHA-256 du mapping.
+
+### 12.4 Limites et suites
+
+Cette livraison est une tranche de contrats et codecs uniquement. Elle ne modifie pas SDFResearchSpecialist.analyze(), n'écrit aucun objet/révision/artefact, ne relit aucun bundle SQL, ne restaure aucune deque, ne prouve aucun provider gateway et ne touche pas au point d'invocation pré-snapshot du Scheduler B. Le report_ref actuel reste donc non stable entre tentatives jusqu'à l'injection effective de SDFRunIdentity dans le moteur.
+
+La suite immédiate est la persistance/readback exacte de ces checkpoints via les opérations génériques du même composant PostgreSQL et du même PostgreSqlCellClient, y compris les pannes entre CAS, descripteur, objets, manifeste de révision, relations et readback. Le gateway concret et la lecture de reçu restent conditionnés par l'identification d'un destinataire cellulaire actif. Aucune valeur de budget, cadence, timeout, retry, ressource ou coût n'a été ajoutée.
