@@ -39,6 +39,7 @@ def test_memory_space_persistence_reuses_sql_objects_and_revision_readback() -> 
         "SpecialistMemorySpaceSqlSnapshot",
         "_specialist_memory_space_objects",
         "_specialist_memory_space_revision",
+        "_require_specialist_memory_space_writer",
         "content_digest",
         "memory_space_digest",
         "idempotent_readback",
@@ -58,6 +59,7 @@ def test_memory_space_persistence_reuses_sql_objects_and_revision_readback() -> 
         "test_memory_space_read_rejects_tampered_sql_object_body",
         "test_memory_space_read_rejects_missing_declared_profile",
         "test_memory_space_definition_cannot_be_replayed_with_changed_provenance",
+        "test_memory_space_write_rejects_a_foreign_specialist_caller",
     ):
         assert token in tests
 
@@ -96,6 +98,7 @@ def test_personal_scope_authorization_uses_sql_and_registered_ancestry() -> None
     ):
         assert token in proxy
     for token in (
+        "test_authorizer_uses_the_existing_postgresql_cell_client_after_binding",
         "test_owner_specialist_child_is_authorized_from_durable_scope_and_ancestry",
         "test_another_specialist_is_denied_even_with_owner_scope_claims",
         "test_personal_memory_authorization_rejects_tampered_scope_claims",
