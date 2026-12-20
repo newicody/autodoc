@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import cast
 
@@ -52,7 +53,6 @@ def _space(profile: SpecialistE5Profile) -> SpecialistMemorySpace:
         scope="personal",
         profile_refs=(profile.profile_ref,),
         owner_specialist_ref="specialist:sdf",
-        owner_scientist_ref="research-scientist:sdf",
     )
 
 
@@ -247,6 +247,26 @@ def test_personal_memory_authorization_rejects_tampered_scope_claims() -> None:
     values["memory_metadata"] = metadata
 
     allowed = asyncio.run(authorizer.authorize_memory_scope(**values))
+
+    assert allowed is False
+
+
+def test_unverified_scientist_specialist_identity_link_is_denied() -> None:
+    profile = _profile()
+    space = replace(
+        _space(profile),
+        owner_scientist_ref="research-scientist:sdf",
+    )
+    authorizer = PostgreSqlSpecialistMemoryScopeAuthorizer(
+        memory_space_reader=_Reader(_snapshot(space, profile))
+    )
+    authorizer.bind_cell_access(
+        _CellAccess(_registry(), "component:qdrant-specialist-memory")
+    )
+
+    allowed = asyncio.run(
+        authorizer.authorize_memory_scope(**_request_values(space, profile))
+    )
 
     assert allowed is False
 
