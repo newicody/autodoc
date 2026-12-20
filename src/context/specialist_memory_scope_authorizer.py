@@ -118,6 +118,7 @@ class PostgreSqlSpecialistMemoryScopeAuthorizer:
             or not snapshot.provenance_refs
             or snapshot.provenance_refs != snapshot.revision.evidence_refs
             or memory_space.owner_specialist_ref is None
+            or memory_space.owner_scientist_ref is not None
         ):
             return False
 
