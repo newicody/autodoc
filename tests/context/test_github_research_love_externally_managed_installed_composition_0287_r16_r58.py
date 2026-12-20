@@ -137,6 +137,9 @@ def _application_configuration(
         },
         paths={
             "cell_lens_journal": str(journal_path),
+            "cell_lens_transport_journal": str(
+                journal_path.with_name("cell-transport.jsonl")
+            ),
             "repository_root": ".",
         },
         config_root=config_root,
