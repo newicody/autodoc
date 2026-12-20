@@ -10,9 +10,15 @@ from context.scheduler_handler_execution_sql_authority_0287 import (
     DbApiSchedulerHandlerExecutionTransaction,
     SchedulerHandlerExecutionSqlAuthorityError,
 )
-from kernel.scheduler_handler_execution import SchedulerHandlerCloseReceipt
+from kernel.scheduler_handler_execution import (
+    SchedulerHandlerCloseReceipt,
+    SchedulerHandlerRecoveryCandidate,
+    SchedulerHandlerRecoveryReconciliation,
+    SchedulerHandlerRecoveryStatus,
+)
 from kernel.scheduler_task_model import (
     SchedulerExecutionBoundary,
+    SchedulerTask,
     SchedulerTaskAttemptState,
     SchedulerTaskState,
 )
@@ -835,6 +841,202 @@ def test_running_attempt_scan_preserves_unknown_legacy_execution_boundary() -> N
     assert candidates[0].provider_ref == ""
     assert candidates[0].execution_boundary == "unknown"
     assert connection.in_transaction is False
+    assert connection.execute(
+        "SELECT state FROM scheduler_task_attempts"
+    ).fetchone() == ("running",)
+    assert connection.execute(
+        "SELECT status FROM scheduler_resource_reservations"
+    ).fetchone() == ("active",)
+    assert connection.execute(
+        "SELECT reserved FROM scheduler_resource_inventory"
+    ).fetchone() == (1,)
+
+
+def _recovery_fixture():
+    connection, transaction, _outcome = _execution_fixture(
+        execution_boundary=SchedulerExecutionBoundary.REMOTE_SERVICE
+    )
+    planned = SchedulerTask.plan(
+        task_ref="scheduler-task:x",
+        command_ref="scheduler-command:x",
+        task_kind_ref="task-kind:sql-recovery",
+        capability_ref="capability:sql-test",
+        contract_version=1,
+        priority=60,
+        max_attempts=2,
+        created_at="2026-07-19T09:59:00Z",
+    )
+    ready = planned.mark_ready(
+        dependency_states={},
+        occurred_at="2026-07-19T09:59:30Z",
+        actor_ref="scheduler:canonical",
+        cause_ref="scheduler-cause:ready",
+    ).task
+    started = ready.start_attempt(
+        handler_ref="handler:sql-test",
+        contract_version=1,
+        started_at="2026-07-19T10:00:00Z",
+        deadline_at="2026-07-19T10:05:00Z",
+        actor_ref="scheduler:canonical",
+        cause_ref="scheduler-cause:launch",
+        provider_ref="provider:sql-test",
+        execution_boundary=SchedulerExecutionBoundary.REMOTE_SERVICE,
+    )
+    launch_ref = "scheduler-launch-transaction:recovery"
+    connection.execute(
+        "UPDATE scheduler_task_launch_transactions "
+        "SET transaction_ref=?, attempt_ref=? "
+        "WHERE transaction_ref=?",
+        (launch_ref, started.attempt.attempt_ref, "scheduler-launch-transaction:x"),
+    )
+    connection.execute(
+        "UPDATE scheduler_task_attempts SET "
+        "attempt_ref=?, attempt_number=?, state=?, handler_ref=?, capability_ref=?, "
+        "contract_version=?, provider_ref=?, execution_boundary=?, started_at=?, "
+        "deadline_at=? WHERE attempt_ref=?",
+        (
+            started.attempt.attempt_ref,
+            started.attempt.number,
+            started.attempt.state.value,
+            started.attempt.handler_ref,
+            started.attempt.capability_ref,
+            started.attempt.contract_version,
+            started.attempt.provider_ref,
+            started.attempt.execution_boundary.value,
+            started.attempt.started_at,
+            started.attempt.deadline_at,
+            "scheduler-attempt:x",
+        ),
+    )
+    connection.execute(
+        "UPDATE scheduler_tasks SET state=?, state_version=?, updated_at=?, "
+        "task_digest=? WHERE task_ref=?",
+        (
+            started.task.state.value,
+            started.task.state_version,
+            started.task.updated_at,
+            started.task.task_digest,
+            started.task.task_ref,
+        ),
+    )
+    connection.commit()
+    candidate = SchedulerHandlerRecoveryCandidate(
+        launch_transaction_ref=launch_ref,
+        scheduler_ref="scheduler:canonical",
+        command_ref="scheduler-command:x",
+        task_ref=started.task.task_ref,
+        attempt_ref=started.attempt.attempt_ref,
+        reservation_ref="scheduler-reservation:x",
+        provider_ref="provider:sql-test",
+        execution_boundary=SchedulerExecutionBoundary.REMOTE_SERVICE.value,
+        attempt_number=started.attempt.number,
+        handler_ref=started.attempt.handler_ref,
+        capability_ref=started.attempt.capability_ref,
+        contract_version=started.attempt.contract_version,
+        started_at=started.attempt.started_at,
+        deadline_at=started.attempt.deadline_at,
+        attempt_state="running",
+        task_state="running",
+        task_state_version=started.task.state_version,
+        task_digest=started.task.task_digest,
+        reservation_status="active",
+        command_state="running",
+        claimed_by="scheduler:canonical",
+    )
+    reconciliation = SchedulerHandlerRecoveryReconciliation(
+        attempt_ref=candidate.attempt_ref,
+        provider_ref=candidate.provider_ref,
+        execution_boundary=candidate.execution_boundary,
+        status=SchedulerHandlerRecoveryStatus.CLOSED,
+        provider_proof_ref="provider-closure:recovery",
+        provider_proof_digest="sha256:" + "f" * 64,
+    )
+    return connection, transaction, started.task, candidate, reconciliation
+
+
+def test_provider_reconciled_interruption_commits_proof_and_releases_atomically() -> None:
+    connection, transaction, task_before, candidate, reconciliation = _recovery_fixture()
+    arguments = {
+        "candidate": candidate,
+        "reconciliation": reconciliation,
+        "task_before": task_before,
+        "occurred_at": "2026-07-19T10:01:00Z",
+        "actor_ref": "scheduler:canonical",
+    }
+
+    receipt = transaction.commit_reconciled_interruption(**arguments)
+
+    assert receipt.task_state == "interrupted"
+    assert receipt.task_state_version == task_before.state_version + 1
+    assert receipt.close_succeeded is True
+    assert receipt.released_at == "2026-07-19T10:01:00Z"
+    assert receipt.close_execution_ref == ""
+    assert receipt.provider_proof_ref == reconciliation.provider_proof_ref
+    assert connection.execute(
+        "SELECT state, state_version FROM scheduler_tasks"
+    ).fetchone() == ("interrupted", task_before.state_version + 1)
+    assert connection.execute(
+        "SELECT state, result_ref, failure_ref FROM scheduler_task_attempts"
+    ).fetchone() == ("interrupted", "", "")
+    assert connection.execute(
+        "SELECT interruption_kind FROM scheduler_task_interruptions"
+    ).fetchone() == ("provider-reconciled-closed",)
+    assert connection.execute(
+        "SELECT status FROM scheduler_resource_reservations"
+    ).fetchone() == ("released",)
+    assert connection.execute(
+        "SELECT reserved FROM scheduler_resource_inventory"
+    ).fetchone() == (0,)
+    closure = connection.execute(
+        "SELECT close_execution_ref, provider_proof_ref, provider_proof_digest "
+        "FROM scheduler_handler_execution_closure_receipts"
+    ).fetchone()
+    assert closure == (
+        "",
+        reconciliation.provider_proof_ref,
+        reconciliation.provider_proof_digest,
+    )
+    assert connection.execute(
+        "SELECT COUNT(*) FROM scheduler_task_results"
+    ).fetchone() == (0,)
+    assert connection.execute(
+        "SELECT COUNT(*) FROM scheduler_task_failures"
+    ).fetchone() == (0,)
+
+    replay = transaction.commit_reconciled_interruption(**arguments)
+    assert replay == receipt
+    assert connection.execute(
+        "SELECT reserved FROM scheduler_resource_inventory"
+    ).fetchone() == (0,)
+    assert connection.execute(
+        "SELECT COUNT(*) FROM scheduler_handler_execution_transactions"
+    ).fetchone() == (1,)
+
+
+def test_provider_unknown_reconciliation_does_not_mutate_or_release() -> None:
+    connection, transaction, task_before, candidate, _reconciliation = _recovery_fixture()
+    unknown = SchedulerHandlerRecoveryReconciliation(
+        attempt_ref=candidate.attempt_ref,
+        provider_ref=candidate.provider_ref,
+        execution_boundary=candidate.execution_boundary,
+        status=SchedulerHandlerRecoveryStatus.UNKNOWN,
+    )
+
+    with pytest.raises(
+        SchedulerHandlerExecutionSqlAuthorityError,
+        match="seule une fermeture provider prouvée",
+    ):
+        transaction.commit_reconciled_interruption(
+            candidate=candidate,
+            reconciliation=unknown,
+            task_before=task_before,
+            occurred_at="2026-07-19T10:01:00Z",
+            actor_ref="scheduler:canonical",
+        )
+
+    assert connection.execute(
+        "SELECT state FROM scheduler_tasks"
+    ).fetchone() == ("running",)
     assert connection.execute(
         "SELECT state FROM scheduler_task_attempts"
     ).fetchone() == ("running",)
