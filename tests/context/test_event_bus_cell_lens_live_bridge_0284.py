@@ -170,7 +170,6 @@ def test_live_bridge_observes_correlated_request_and_reply_round_trip(tmp_path: 
 
     bridge, response = asyncio.run(scenario())
 
-    import json
     transport_path = journal_path.with_name("cell-transport.jsonl")
     records = [
         json.loads(line)
