@@ -125,7 +125,7 @@ class _Reader:
 class _Proxy:
     def __init__(self, name: str, specialist_ref: str | None = None) -> None:
         self.name = name
-        self.real_component = SimpleNamespace(specialist_ref=specialist_ref)
+        self.portable_specialist_ref = specialist_ref
 
 
 class _CellAccess:
@@ -139,7 +139,7 @@ class _CellAccess:
             proxy = self._registry.get(component_ref)
         except KeyError:
             return None
-        value = getattr(proxy.real_component, "specialist_ref", None)
+        value = proxy.portable_specialist_ref
         return value if isinstance(value, str) else None
 
     async def request_cell(self, *_args, **_kwargs):
