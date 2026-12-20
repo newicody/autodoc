@@ -49,7 +49,11 @@ def _memory_observation_lines(activity: Any) -> tuple[str, ...]:
     profile_ref = activity.get("profile_ref")
     memory_type = activity.get("memory_type")
     if isinstance(profile_ref, str) and profile_ref:
-        role = memory_type if isinstance(memory_type, str) and memory_type else "rôle inconnu"
+        role = (
+            memory_type
+            if isinstance(memory_type, str) and memory_type
+            else "rôle inconnu"
+        )
         lines.append(f"PROFIL E5 · {profile_ref} · {role}")
     specialist_ref = activity.get("specialist_ref")
     if isinstance(specialist_ref, str) and specialist_ref:
