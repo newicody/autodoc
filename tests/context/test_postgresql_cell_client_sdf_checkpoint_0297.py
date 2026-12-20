@@ -6,13 +6,6 @@ from typing import Any
 
 import pytest
 
-from context.postgresql_cell_client_0287 import PostgreSqlCellClient
-from context.specialist_multitask_model_0287 import (
-    SPECIALIST_TASK_PLAN_SCHEMA,
-    SPECIALIST_TASK_REQUEST_SCHEMA,
-    SpecialistTaskPlan,
-    SpecialistTaskRequest,
-)
 from contracts.sdf_specialist import (
     SDF_CANDIDATE_SCHEMA,
     SDF_SEARCH_BUDGET_SCHEMA,
@@ -23,6 +16,13 @@ from contracts.sdf_specialist_recovery import (
     SDFRunIdentity,
     build_sdf_run_identity,
     build_sdf_search_checkpoint,
+)
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from context.specialist_multitask_model_0287 import (
+    SPECIALIST_TASK_PLAN_SCHEMA,
+    SPECIALIST_TASK_REQUEST_SCHEMA,
+    SpecialistTaskPlan,
+    SpecialistTaskRequest,
 )
 
 
