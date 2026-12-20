@@ -5036,10 +5036,9 @@ les changements significatifs et les décisions qui consomment un budget ou
 réservent une ressource doivent toujours être validés transactionnellement.
 La mémoire est un état opérationnel réhydratable, pas une seconde autorité.
 
-Les sept premières réductions sont livrées. Il reste à traiter dans l'ordre :
-clôture et enregistrement des résultats, reprise/réconciliation après
-interruption, puis mesure complète des appels cellulaires et des SELECT par
-tick et par transition.
+Les huit premières réductions sont livrées. Il reste à traiter dans l'ordre :
+reprise/réconciliation après interruption, puis mesure complète des appels
+cellulaires et des SELECT par tick et par transition.
 
 Chaque point commence par tracer les appels cellulaires et les SELECT
 effectivement exécutés. Une lecture ne sera regroupée ou supprimée que si son
@@ -5048,6 +5047,17 @@ existante. Les budgets, réservations, mutations concurrentes et changements
 d'état durables restent revalidés dans PostgreSQL. Aucun second client SQL,
 worker, connexion injectée dans les handlers, cache parallèle, nouvelle table
 ou migration par défaut n'est introduit.
+
+### Huitième réduction — clôture et libération groupée des ressources
+
+La clôture du handler vérifie la réservation, ses exigences et l'inventaire des
+ressources dans une seule lecture par jointures externes, quel que soit le
+nombre de ressources réservées. Les contrôles de présence, d'état actif, de
+quantité et de version restent explicites. Les UPDATE conditionnels de chaque
+inventaire et le passage de la réservation à `released` restent dans la
+transaction terminale unique ; aucun contrôle concurrent ni aucune preuve de
+fermeture ne sont remplacés par la lecture groupée. Le test multi-ressources
+vérifie un SELECT unique pour cette phase.
 
 ### Première réduction livrée — lectures groupées du graphe
 
