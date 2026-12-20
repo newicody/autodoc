@@ -2,25 +2,38 @@
 
 ## 1. Périmètre et méthode
 
-Audit statique des sources et tests de la branche `docs/unification-027x`, après validation locale des tests documentaires 0296/0297. Aucun code runtime n'a été modifié et aucun test runtime n'est déclaré exécuté dans cet audit.
+Audit statique des sources et contrats de la branche `docs/unification-027x`, poursuivi le 20 décembre 2026. Aucun code runtime n'a été modifié dans cette passe et aucun test runtime n'est déclaré exécuté. L'audit distingue les mécanismes génériques déjà disponibles de leur raccordement effectif au spécialiste SDF.
 
 Sources principales relues :
 - `src/contracts/sdf_specialist.py`
 - `src/experts/sdf_research_specialist.py`
 - `tests/test_sdf_research_specialist.py`
 - `src/context/autonomous_scheduler_openrc_service_0289.py`
+- `src/context/github_research_scheduler_command_0287.py`
+- `src/context/github_research_love_intake_persistence_0287.py`
+- `src/context/github_research_love_canonical_ready_task_binding_0287.py`
+- `src/context/github_research_love_transactional_step_runner_0287.py`
+- `src/context/github_research_love_grouped_specialist_pipeline_0287.py`
+- `src/context/github_research_love_grouped_publication_closure_0287.py`
 - `src/context/configured_laboratory_component_0289.py`
+- `src/context/scheduler_laboratory_visit_binding_0274.py`
 - `src/context/specialist_laboratory_message_v2_0287.py`
 - `src/context/specialist_laboratory_request_codec_0289.py`
 - `src/context/native_love_laboratory_first_specialist_0287.py`
 - `src/context/native_love_laboratory_second_specialist_0287.py`
 - `src/context/native_love_laboratory_scheduler_binding_0287.py`
 - `src/context/native_love_laboratory_collaboration_scheduler_binding_0287.py`
-- `src/context/github_research_love_grouped_specialist_pipeline_0287.py`
-- `src/context/research_scientist_durable_0287.py`
+- `src/context/specialist_multitask_model_0287.py`
+- `src/context/context_revision_sql_authority_0287.py`
 - `src/context/love_postgresql_authority_component_0287.py`
+- `src/context/love_postgresql_authority_binding_0287.py`
 - `src/context/postgresql_cell_client_0287.py`
-- `src/context/love_installed_runtime_factory_0287.py`
+- `src/kernel/scheduler.py`
+- `src/kernel/scheduler_handler_contract.py`
+- `src/kernel/scheduler_handler_catalog.py`
+- `src/kernel/scheduler_handler_instance_lifecycle.py`
+- `src/kernel/scheduler_task_admission.py`
+- `src/kernel/scheduler_handler_execution.py`
 - `config/components.ini`
 - `config/love_installed_runtime.ini`
 - `config/scheduler.ini`
@@ -28,74 +41,86 @@ Sources principales relues :
 
 ## 2. Conclusion synthétique
 
-Le moteur SDF est **présent et testé unitairement**, mais il n'est **ni composé dans Scheduler B, ni raccordé à une passerelle réelle, ni durablement enregistré comme cycle SDF**.
+Le moteur SDF et ses contrats sont présents, mais aucun `SDFResearchGateway` de production ni aucune composition SDF n'ont été identifiés dans le chemin Scheduler B audité. Les fournisseurs de consultation, le moteur d'évaluation/génération, le point d'invocation pré-admission et la persistance métier SDF restent à raccorder.
 
-Le blocage n'est pas l'absence de toute infrastructure cellulaire ou SQL : MissiPy dispose déjà de contrats de messages spécialiste/laboratoire, d'un codec, de composants natifs spécialisés, de `ComponentProxy`/EventBus, d'un client PostgreSQL cellulaire et d'une autorité SQL générique. Le manque est l'adaptation spécifique et vérifiable qui relie ces mécanismes au contrat `SDFResearchGateway`, sans les dupliquer.
+Le dépôt possède déjà des briques réutilisables : commandes de recherche typées et autorisées, contrats de messages spécialistes, transport cellulaire, catalogue de handlers, runner transactionnel, client PostgreSQL cellulaire et primitives SQL génériques. Le travail restant est une adaptation SDF explicite et vérifiable. Il ne justifie ni un deuxième Scheduler, ni un bus, une queue, un store ou une connexion SQL parallèles.
+
+Une correction importante de séquencement ressort de l'audit : `SDFSearchReport` est documenté comme le résultat d'une recherche **pré-admission**. Le runner transactionnel READY courant exige au contraire une tâche déjà sélectionnée, déjà admise et réservée. Ce runner ne constitue donc pas le point d'appel SDF. Il faut identifier un point d'invocation pré-admission appartenant à Scheduler B, sans contourner ses décisions.
 
 ## 3. Matrice source → port → preuve
 
 | Frontière SDF | Code réellement présent | État observé | Manque précis |
 |---|---|---|---|
-| Contrats candidats | `contracts/sdf_specialist.py` : `SDFPlanCandidate`, `SDFCandidateAssessment`, `SDFConsultation`, `SDFSearchBudget`, `SDFSearchReport` | Présent | Pas de sérialisation canonique complète `to_mapping/from_mapping` pour ces objets |
-| Boucle de recherche | `experts/sdf_research_specialist.py` : `SDFResearchSpecialist.analyze()`, Pareto, contrôles de budget | Présent | Aucun appel depuis le service Scheduler B canonique |
-| Gateway | `SDFResearchGateway` est un `Protocol` avec `consult/assess/propose_variants` | Contrat seulement | Aucune implémentation concrète trouvée dans l'arbre source |
-| Tests SDF | `tests/test_sdf_research_specialist.py` | Trois tests unitaires ; gateway local de test `_Gateway` | Aucun test d'adaptation cellulaire, de composition Scheduler, de persistance ou de cycle réel |
-| Entrée de recherche | Le candidat porte `source_proposal_ref`, `work_package_ref`, `context_refs`, `evidence_refs` | Contrat présent | Aucun adaptateur audité ne transforme l'intake/proposition vérifiée en candidat racine SDF |
-| Scheduler B | `build_autonomous_scheduler()` construit EventBus, Dispatcher, Registry, Scheduler, deux composants spécialistes Love et les neuf laboratoires configurés | Composition canonique présente | Aucun spécialiste SDF, handler SDF ou gateway SDF n'est construit/enregistré par cette fonction |
-| Laboratoires déclarés | `ConfiguredLaboratoryComponent` charge capacités et probes logiciels | Métadonnées et détection présentes | Son contexte expose `load.status=not_connected`, `execution_backend=not_configured`; il répond au contexte/capacités/logiciels, pas à une visite exécutable |
-| Fournisseurs natifs | Providers natifs Love première/deuxième spécialité et bindings Scheduler existants | Implémentations concrètes pour Love | Ils sont spécifiques au domaine Love et à leurs contrats ; aucun n'implémente `SDFResearchGateway` |
-| Messages cellulaires | `SpecialistLaboratoryMessageV2`, conversations, artefacts et codec de réhydratation | Mécanismes réutilisables présents | Aucun codec/enveloppe SDF qui mappe les trois opérations gateway vers ces messages et vérifie leur provenance |
-| Modèle | `language_models.ini` déclare `multilingual-e5-small`, tâche `embedding`, 384 dimensions ; runtime installé utilise OpenVINO/E5 | Embedding réel configuré | Aucun modèle génératif/évaluateur SDF déclaré dans ce catalogue ; E5 ne fournit pas `assess` ou `propose_variants` |
-| Identité scientifique | `ResearchScientist` et `research_scientist_durable_0287.py` | Identité, capacités, aptitudes, expérience et connaissances persistables | Aucune extension SDF dédiée aux candidats, évaluations, consultations et rapports |
-| Persistance SDF | Autorité PostgreSQL expose objets, révisions, relations et artefacts ; `PostgreSqlCellClient.execute()` existe | Primitives génériques présentes | Pas de sérialiseur, de fonction SDF persist/load, de reçu métier SDF ni de vérification de rejeu propre au rapport |
-| Projection/recherche | Qdrant/OpenVINO/E5 sont raccordés dans le runtime Love installé pour d'autres flux | Infrastructure existante hors SDF | Pas de projection SDF identifiée ; elle n'est pas requise pour rendre le rapport SQL durable |
-| Catalogue handlers | Pipeline Love groupé construit son propre `SchedulerHandlerCatalog` et quatre handlers Love | Pattern existant et limité à ce flux | Ce bootstrap n'est pas appelé par `build_autonomous_scheduler()` et ne déclare aucun handler SDF |
-| Runtime installé | `love_installed_runtime_factory.build_runtime()` compose des ports importés pour les actions installées | Factory de ports existante | Ce runtime tool-bounded n'est pas la composition OpenRC Scheduler B ; ne pas y accrocher SDF comme raccourci |
+| Contrats SDF | `SDFPlanCandidate`, `SDFMetricScore`, `SDFCandidateAssessment`, `SDFConsultation`, `SDFSearchBudget`, `SDFSearchReport` | Présents | Les dataclasses SDF n'exposent pas de sérialisation canonique complète `to_mapping/from_mapping` |
+| Plans spécialistes imbriqués | `SpecialistTaskPlan`, `SpecialistTaskRequest`, dépendances et bindings | Contrats et `to_mapping()` présents | Il faut définir leur représentation canonique imbriquée dans les objets SDF |
+| Moteur d'exploration | `SDFResearchSpecialist.analyze()`, budgets, validation des réponses, frontière de Pareto | Présent et testé unitairement | L'exploration conserve candidats, assessments et consultations dans des collections mémoire ; aucun checkpoint durable ni reprise SDF n'est fourni |
+| Gateway | `SDFResearchGateway` avec `consult/assess/propose_variants` | Protocole seulement | Aucune implémentation concrète trouvée dans l'arbre source audité |
+| Tests SDF | `tests/test_sdf_research_specialist.py` | Trois tests unitaires avec gateway privé de test | Aucun test d'adaptation cellulaire, de composition SDF, de persistance/readback ou de cycle réel |
+| Entrée de recherche | `GitHubResearchSchedulerCommand` porte une autorisation typée, le `work_package_ref`, les refs de contexte et les trois refs de preuve de l'intake | Contrat et builder présents | Aucun adaptateur audité ne construit le `SDFPlanCandidate` racine à partir de cette commande et du paquet durable |
+| Proposition Git Exchange | `SCHEDULER_RESEARCH_PROPOSAL` vérifie le rôle, la filiation, le digest et le statut proposal-only | Proposition consultative conservée par le handler du Scheduler | Ce handler conserve la proposition dans `Scheduler.received_research_proposals` en mémoire ; il ne crée ni commande autorisée, ni candidat SDF, ni tâche, ni admission |
+| Point d'invocation | `SDFSearchReport` annonce une recherche pré-admission ; le binding READY exige une tâche `READY`, déjà `ADMITTED` et une réservation | Contrats de frontière identifiés | Aucun hook pré-admission SDF propre à Scheduler B n'a été trouvé ; le runner READY actuel est post-admission |
+| Composition Scheduler B | `build_autonomous_scheduler()` construit Scheduler, EventBus, Dispatcher, Registry, les composants Love présents et les laboratoires configurés | Bootstrap canonique présent | Aucun SDF, gateway ou handler SDF n'y est composé |
+| Catalogue groupé | Le bootstrap Love complet et le binding canonique attendent exactement dix handlers | Invariant explicite du pipeline existant | Ne pas ajouter un onzième handler ni modifier l'invariant pour faire entrer SDF par facilité ; le rôle SDF pré-admission doit être résolu séparément |
+| Laboratoires déclarés | `ConfiguredLaboratoryComponent` expose contexte, capacités et probes logiciels | Métadonnées et sondes cellulaires présentes | Le composant reste `load.status=not_connected` et `execution_backend=not_configured` ; il ne réalise pas de visite métier |
+| Visites historiques | Bindings laboratoire et Native Love via `Scheduler.emit()`, PolicyEngine, queue et Dispatcher | Chemin événementiel existant | Les reçus sont rendus via `Request.reply` ; ce n'est pas le lancement durable READY/SQL du runner B. Ces bindings ne sont pas un raccourci SDF |
+| Messages spécialistes | `SpecialistLaboratoryMessageV2`, conversations, idempotency key, corrélation, route retour, artefacts et provenance | Contrats de messages présents | Le contrat n'est pas à lui seul une route active ; aucun adaptateur SDF ni couple cible/consommateur compatible avec les trois méthodes gateway n'a été identifié |
+| Codec spécialiste | `specialist_laboratory_request_codec_0289.py` décode visites, résultats, études Love et tâches spécialistes | Codec de contrats existants | Pas de conversion SDF des opérations `consult`, `assess` et `propose_variants` |
+| Fournisseurs natifs | Providers et handlers natifs Love première/deuxième spécialité | Implémentations concrètes pour Love | Ils sont liés aux contrats et au domaine Love ; ils ne sont pas des providers SDF génériques |
+| Modèle d'évaluation | `language_models.ini` déclare `multilingual-e5-small`, tâche `embedding`, 384 dimensions | Embedding E5 configuré | Aucun modèle génératif/évaluateur SDF concret n'est déclaré dans les configurations auditées ; E5 ne réalise ni scoring SDF ni génération de variantes |
+| Persistance générique | `PostgreSqlCellClient.execute()` et les opérations `context.object`, `context.relation`, `context.revision`, `context.artifact` | Primitives SQL/cellulaires présentes sur l'autorité existante | Pas de sérialiseurs SDF, de fonctions métier persist/load/readback, de reçu SDF ou de politique de reprise SDF |
+| Transaction de révision | `put_revision()` écrit la révision, ses parents et memberships dans une transaction ; `read_revision_bundle()` relit un bundle | Primitive de filiation/versionnement présente | Les objets/artifacts sont écrits séparément avant la révision ; le protocole SDF doit gérer les écritures partielles et publier sa révision finale comme point de commit vérifiable |
+| Artefacts volumineux | `context.artifact.put/get`, CAS et DataHandle/memfd | Transport et stockage de contenu présents | Le SDF doit définir les schémas de contenu, digests, références et liens de provenance qui lui sont propres |
+| Projection | E5/Qdrant disponibles pour d'autres flux | Infrastructure réutilisable en projection | Aucune projection SDF n'est requise pour la durabilité du rapport ; PostgreSQL reste l'autorité |
+| Composition d'exécution | `GitHubResearchLoveTransactionalStepRunner`, catalogue, factory, lifecycle, executor et commits SQL | Chaîne post-admission présente | Elle consomme une tâche déjà décidée/admissible ; elle ne crée pas le point d'invocation pré-admission SDF |
 
-## 4. Architecture de raccordement à retenir
+## 4. Architecture à retenir pour le raccordement
 
-Le gateway SDF devra être un adaptateur de contrats, pas un nouveau sous-système :
+Le trajet d'entrée SDF doit partir d'une commande de recherche typée et autorisée, construite depuis l'intake vérifié, et non de l'événement Copilot brut :
 
-1. recevoir le candidat et les limites fournis au spécialiste par le flux autorisé ;
-2. convertir les consultations en messages spécialiste/laboratoire v2 sur les routes cellulaires existantes ;
-3. convertir les réponses vérifiées en `SDFConsultation` avec source, méthode, contraintes et références d'évidence ;
-4. appeler un backend d'évaluation/variation réellement configuré et attesté ; l'absence de ce backend doit arrêter le cycle ;
-5. appliquer les limites restantes avant chaque opération, puis retourner des objets typés au moteur SDF ;
-6. sérialiser le rapport et ses objets dans l'autorité de contexte PostgreSQL existante via `PostgreSqlCellClient` ;
-7. relire les mêmes références et vérifier digests, filiation, reçus et rejeu avant de remettre le résultat à Scheduler B.
+1. Git Exchange et l'intake existants valident la filiation Issue/artifacts, puis persistent le paquet et le corps via le composant PostgreSQL.
+2. L'événement `SCHEDULER_RESEARCH_PROPOSAL` reste une proposition non exécutable. Il ne déclenche pas le SDF et ne donne aucun droit de créer une tâche.
+3. Le candidat racine devra être dérivé de la `GitHubResearchSchedulerCommand` autorisée et relue, du `research.work_package_ref`, du contexte accepté et des références d'évidence. La corrélation entre proposition source, paquet et commande doit être vérifiée avant construction.
+4. Scheduler B doit appeler le SDF dans une phase pré-admission explicitement définie. Le `GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider` ne convient pas : il exige une tâche déjà choisie, admise et réservée.
+5. Les consultations devront employer les messages v2 et le transport cellulaire existants, mais seulement après identification de cibles actives et de consommateurs qui acceptent réellement les contrats SDF. Un objet message n'est pas la preuve qu'une route existe.
+6. `assess()` et `propose_variants()` devront utiliser un moteur concret configuré et attesté. À défaut, le cycle échoue fermé. E5 reste réservé à l'embedding.
+7. Le résultat SDF devra être sérialisé canoniquement et persisté comme objets/révisions/relations/artefacts via le même `PostgreSqlCellClient`. Les écritures d'objets et d'artefacts étant distinctes de la transaction de révision, la révision finale doit jouer le rôle de point de commit vérifiable ; un rejeu doit détecter les collisions et réparer ou signaler les écritures partielles sans inventer une atomicité globale.
+8. Le readback SQL doit reconstruire le rapport, ses candidats, scores, consultations, plans et preuves ; seule cette relecture vérifiée permet de remettre le résultat au Scheduler B pour décider de la suite.
 
-Les opérations cellulaires doivent réutiliser le Scheduler, EventBus, ComponentProxy, DataHandle/memfd et les ACK existants. Aucun appel direct entre composants, nouveau bus, nouvelle queue ou connexion PostgreSQL n'est acceptable.
+Aucun nouvel EventBus, Scheduler, Dispatcher, queue, registry, manager, worker SQL, store ou connexion PostgreSQL n'est acceptable.
 
-## 5. Questions techniques à résoudre avant le premier patch runtime
+## 5. Questions techniques encore ouvertes
 
-1. **Point d'entrée :** quelle opération Scheduler B déjà autorisée déclenche l'analyse SDF et fournit le contexte validé ? Ne pas déduire ce point du seul nom `source_proposal_ref`.
-2. **Cibles de consultation :** quels spécialistes natifs réellement enregistrés sont éligibles à la consultation SDF, et quelles capacités précises sont exposées par leurs messages ?
-3. **Laboratoires exécutables :** quels providers réels existent au-delà des composants déclaratifs ? Les probes logiciels ne suffisent pas.
-4. **Évaluation et variation :** quel modèle ou moteur concret effectue le scoring et la génération de variantes ? E5 est exclu de ce rôle par sa tâche déclarée `embedding`.
+1. **Adaptation de la commande :** quels champs du paquet de recherche et du contexte accepté construisent exactement le candidat racine, son plan initial, sa profondeur et son parent nul ? Définir les règles de conversion et leurs tests.
+2. **Point d'appel pré-admission :** où, dans le cycle d'autorisation/claim de Scheduler B, le SDF est-il invoqué avant la création/admission des tâches ? Le handler de proposition mémoire et le runner READY post-admission ne répondent pas à cette question.
+3. **Cibles de consultation :** quels composants réellement actifs acceptent une demande spécialiste v2, quelles capacités exposent-ils et comment leurs réponses sont-elles corrélées/relues ?
+4. **Évaluation et variantes :** quel moteur concret produit les scores multidimensionnels et les variantes ? Aucun modèle convenable n'est identifié dans `language_models.ini`.
 5. **Budgets :** quelles valeurs validées couvrent candidats, profondeur, appels modèle, outils et consultations ? Les fixtures de tests ne sont pas des valeurs de production.
-6. **Persistance :** quelles clés stables et relations append-only relient proposition, work package, candidat parent/enfant, assessment, consultation et rapport ? Définir le reçu et la stratégie d'idempotence.
-7. **Admission :** SDF est-il une étape d'instruction pré-admission pilotée par Scheduler B ou une tâche explicitement admise ? La décision doit être matérialisée par l'autorité existante ; aucune admission implicite.
+6. **Persistance/reprise :** définir identifiants déterministes, sérialisation, graphe de révisions, reçu, comportement sur écriture partielle et stratégie de reprise du front d'exploration après interruption.
+7. **Composition :** confirmer comment la phase SDF pré-admission est composée dans la seule autorité Scheduler B, sans ajouter un onzième handler au bootstrap groupé ni détourner le runner READY.
 
 ## 6. Ordre de réalisation
 
-- A1 — figer les contrats d'entrée et la provenance du candidat racine ;
-- A2 — établir l'inventaire exact des spécialistes/proxies réellement joignables et des messages qu'ils acceptent ;
-- A3 — identifier/valider le backend d'évaluation et de variation ;
-- A4 — définir sérialisation, persistance SQL, reçu, readback et rejeu ;
-- A5 — écrire les tests de contrat du gateway avec ports cellulaires simulés au niveau test uniquement ;
-- A6 — implémenter le gateway sur les composants réels identifiés, sans fallback fictif ;
-- A7 — composer SDF dans Scheduler B au point d'invocation décidé ;
-- A8 — démontrer un cycle bout en bout avec PostgreSQL réel, preuves de cellules et reprise.
+- A1 — figer la commande source autorisée, la filiation et le mapping vers le candidat racine ;
+- A2 — identifier le point d'appel pré-admission détenu par Scheduler B ;
+- A3 — établir l'inventaire exact des cibles cellulaires et de leurs contrats d'entrée/sortie ;
+- A4 — identifier/valider le moteur d'évaluation et de génération de variantes ;
+- A5 — définir sérialisation, persist/load, filiation, checkpoint, reçu, readback et rejeu SQL ;
+- A6 — écrire les tests de contrat du gateway avec ports cellulaires simulés au niveau test uniquement ;
+- A7 — implémenter le gateway sur les composants réels identifiés, sans fallback fictif ;
+- A8 — raccorder le seul spécialiste SDF à la phase pré-admission de Scheduler B ;
+- A9 — démontrer un cycle bout en bout avec PostgreSQL réel, preuves de cellules et reprise.
 
-Aucun patch runtime ne commence tant que A1 à A4 ne sont pas documentées et validées.
+Aucun patch runtime ne commence tant que A1 à A5 ne sont pas documentées et validées.
 
 ## 7. Statut
 
-- Moteur SDF et contrats : **présents**.
-- Test unitaire SDF : **présent**.
-- Gateway de production : **absent de l'arbre source audité**.
-- Composition SDF dans Scheduler B : **absente**.
-- Exécution des laboratoires génériques : **non raccordée** par les composants configurés.
-- Persistence/readback métier SDF : **absente**, primitives SQL génériques disponibles.
-- Cycle SDF OpenRC : **non démontré**.
+- Moteur et contrats SDF : **présents**.
+- Test unitaire isolé : **présent** (trois tests dans la suite SDF auditée).
+- Commande d'entrée avec autorisation typée : **présente** ; mapping vers candidat SDF : **ouvert**.
+- Proposition Copilot : **fonctionnelle comme échange consultatif**, mais non exécutable et non suffisante pour construire seule le candidat.
+- Hook d'invocation pré-admission SDF de Scheduler B : **non identifié**.
+- Gateway de production et routes de consultation SDF : **absents de l'arbre source audité**.
+- Backend réel d'évaluation/génération : **non identifié dans les INI audités**.
+- Primitives PostgreSQL génériques : **présentes** ; sérialisation, checkpoint, reçu et readback métier SDF : **absents**.
+- Composition et cycle SDF OpenRC : **non démontrés**.
 - Échange Copilot de contexte plateforme : **fonctionnel et préservé**, hors reconstruction.
