@@ -59,6 +59,7 @@ L'identité contractuelle est portée par `src/contracts/specialist_e5_profile.p
 - `E5EmbeddingSpace` (`missipy.inference.e5_embedding_space.v1`) décrit l'espace vectoriel complet et ses révisions immuables.
 - `SpecialistE5Profile` (`missipy.specialist.e5_profile.v1`) relie une instance E5, un spécialiste, un rôle mémoire et un espace vectoriel.
 - `SpecialistE5ProfileSet` (`missipy.specialist.e5_profile_set.v1`) regroupe les profils d'un seul spécialiste et vérifie leur propriété ainsi que l'unicité de leurs références.
+- Dans les contrats actuels, `SpecialistE5Profile.specialist_ref` désigne le descripteur portable `specialist:`. Il ne doit pas être confondu avec `ResearchScientist.scientist_ref` (`research-scientist:`), qui porte aptitudes, expériences et connaissances. Lorsqu'un parcours associe les deux, le lien doit être explicite et vérifié ; les références ne sont pas interchangeables et ne sont pas des `component:`.
 - `embedding_spaces_compatible` refuse le partage d'un index si la référence ou l'une des propriétés de compatibilité diffère.
 
 L'identité d'un profil E5 est versionnée et distincte de l'identité du spécialiste. Elle décrit au minimum :
