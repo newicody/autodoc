@@ -37,6 +37,7 @@ from .scheduler_task_admission import (
     SchedulerTaskAdmissionPlan,
 )
 from .scheduler_task_model import (
+    SchedulerExecutionBoundary,
     SchedulerTask,
     SchedulerTaskAttempt,
     SchedulerTaskAttemptStart,
@@ -478,6 +479,10 @@ class SchedulerTaskLaunchPreparationService:
             applied_at=applied_at,
         )
         decision, reservation, binding, budget_mutation, attempt_start = prepared
+        launch_process_identity = _process_identity_for_binding(
+            scheduler_process_identity,
+            binding,
+        )
         commit = transaction.commit_launch(
             scheduler_ref=scheduler_ref,
             plan=plan,
@@ -488,7 +493,7 @@ class SchedulerTaskLaunchPreparationService:
             reservation=reservation,
             handler_binding=binding,
             committed_at=applied_at,
-            scheduler_process_identity=scheduler_process_identity,
+            scheduler_process_identity=launch_process_identity,
         )
         return self._ticket(
             scheduler_ref=scheduler_ref,
@@ -555,7 +560,7 @@ class SchedulerTaskLaunchPreparationService:
             attempt_start=attempt_start,
             commit=commit,
             applied_at=applied_at,
-            scheduler_process_identity=scheduler_process_identity,
+            scheduler_process_identity=launch_process_identity,
         )
 
     @staticmethod
@@ -665,6 +670,22 @@ class SchedulerTaskLaunchPreparationService:
             retry_policy=candidate.retry_policy,
             launch_commit=commit,
         )
+
+
+def _process_identity_for_binding(
+    identity: LinuxProcessIdentity | None,
+    binding: SchedulerHandlerBinding,
+) -> LinuxProcessIdentity | None:
+    if identity is not None and not isinstance(identity, LinuxProcessIdentity):
+        raise SchedulerTaskLaunchPreparationError(
+            "scheduler_process_identity doit être LinuxProcessIdentity"
+        )
+    if (
+        binding.descriptor.execution_policy.execution_boundary
+        is SchedulerExecutionBoundary.IN_PROCESS
+    ):
+        return identity
+    return None
 
 
 def _unique_decision(
