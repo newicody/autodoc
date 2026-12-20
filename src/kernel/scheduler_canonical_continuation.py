@@ -395,7 +395,10 @@ class SchedulerCanonicalCycleReport:
             )
         for digest in self.admission_plan_digests:
             _require_sha256("admission_plan_digest", digest)
-        if any(not isinstance(reason, str) or not reason.strip() for reason in self.admission_reasons):
+        if any(
+            not isinstance(reason, str) or not reason.strip()
+            for reason in self.admission_reasons
+        ):
             raise SchedulerCanonicalContinuationError(
                 "chaque motif d'admission doit être une chaîne non vide"
             )
@@ -427,7 +430,7 @@ class SchedulerCanonicalCycleReport:
 
 
 class SchedulerCanonicalBoundedCycle:
-    """Exécute un nombre borné d'étapes dans le Scheduler déjà actif."""
+    """Arbitre puis exécute au plus une tâche dans le Scheduler déjà actif."""
 
     def __init__(
         self,
