@@ -19,3 +19,14 @@ pas.
 Aucun JSON ou JSONL interne. Aucun Dispatcher, EventBus, laboratoire ou handler
 supplémentaire. VisPy reste observation-only et projettera ultérieurement les
 apparitions/disparitions persistantes.
+
+
+## Réduction SQL — libération groupée des ressources
+
+La clôture charge la réservation, toutes ses exigences et les lignes
+correspondantes de l'inventaire par un SELECT avec jointures externes. Le coût
+de lecture de la phase de libération est constant (un SELECT), y compris pour
+une réservation sans exigence ou avec plusieurs ressources. Une exigence sans
+ligne d'inventaire reste une incohérence bloquante. Les mises à jour
+conditionnelles de chaque ressource et le changement d'état de la réservation
+restent distincts et atomiques dans la transaction de clôture.
