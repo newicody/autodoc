@@ -178,7 +178,7 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
             selection.admission, GitHubResearchLoveReadyTaskAdmission
         ):
             raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
-                "la tâche READY n'est pas admise par le planificateur"
+                "la tâche READY n'est pas admise: " + selection.reason
             )
         return selection.admission
 
@@ -338,10 +338,16 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
                 "le planner a dépassé la limite d'une admission"
             )
         if not admitted:
+            reason = (
+                plan.decisions[0].reason.value
+                if len(plan.decisions) == 1
+                else "no-candidate-admitted"
+            )
             return SchedulerCanonicalTaskAdmissionSelection(
                 task_ref=None,
                 admission=None,
                 plan_digest=plan.plan_digest,
+                reason=reason,
             )
         selected_ref = admitted[0].task_ref
         selected_candidate = next(
@@ -355,6 +361,7 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
             task_ref=selected_ref,
             admission=admission,
             plan_digest=plan.plan_digest,
+            reason=admitted[0].reason.value,
         )
 
 
