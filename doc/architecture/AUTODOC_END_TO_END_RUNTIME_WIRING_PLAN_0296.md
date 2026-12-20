@@ -76,19 +76,15 @@ Le parcours a deux frontières humaines explicites : l'autorisation de transform
 
 ### 3.1 bis Échange Copilot de contexte plateforme et raffinement
 
-Cet échange est un circuit distinct de l'intake d'une demande de recherche humaine. Il fournit à Copilot un état factuel de la plateforme afin qu'il puisse reformuler une proposition de refactorisation ; il ne constitue jamais une autorisation d'exécution.
+**Échange fonctionnel déjà existant :** le dépôt `newicody/projects` porte le cycle GitHub qui transmet à Copilot le contexte de la plateforme pour préparer une orientation de refactorisation. Les workflows concernés sont `autodoc-controlled-research.yml` et `autodoc-copilot-orientation.yml`. Le serveur publie l'état/contextualisation de plateforme dans `server-context.json`; le workflow Copilot consomme cet artefact et publie `copilot-orientation.json`. Git Exchange surveille le dépôt `newicody/projects@master` et sait détecter/acheminer cet artefact vers l'intake serveur. Ce mécanisme n'est pas à reconstruire ni à remplacer par des noms d'artefacts supposés.
 
-Cycle fonctionnel attendu :
+Cet échange fournit à Copilot un état factuel de MissiPy pour raisonner sur la refactorisation. Il reste consultatif : son résultat ne vaut ni approbation humaine, ni création de tâches, ni admission. Scheduler B conserve seul l'autorité de qualification, de création du graphe, d'admission et d'exécution.
 
-1. Copilot publie la demande initiale corrélée au dépôt, à l'Issue et au cycle.
-2. Le serveur produit `server-response.json` à partir de l'état réel : composants, laboratoires, capacités, ressources, interfaces, données, contraintes et disponibilités.
-3. Copilot produit `copilot-refined.json`, qui reformule l'objectif, les données/connaissances utiles, la structuration générale attendue et les contraintes.
-4. Le serveur vérifie la provenance, la signature/intégrité et la filiation des artefacts, réévalue le contexte, puis remet la proposition au Scheduler B.
-5. Le Scheduler décide seul de la qualification, de la création du graphe, de l'admission et de l'exécution. La préparation anticipée de modèles, index ou données ne vaut pas lancement.
+**Point de vigilance historique, et non absence du mécanisme :** certains anciens artefacts `server-context.json` (notamment le cas examiné autour de l'Issue #79) portaient `result_issue_ref: null`. L'intake les rejetait parce qu'ils ne prouvaient pas la filiation vers une Issue serveur-réponse ; les corrections `8c14844` et `bdf9057` ont traité la mise en quarantaine des artefacts invalides et les erreurs GitHub temporaires. Ce cas de données historiques invalides ne signifie pas que l'échange Copilot était inexistant ou globalement non fonctionnel.
 
-**État de raccordement à ne pas surestimer :** les contrats `missipy.git_artifact_exchange_envelope.v1` et `missipy.server.component_state_snapshot.v1` ainsi que des artefacts d'état existent. Un cycle antérieur dans `newicody/projects` (Issue #84) a publié `server-context.json`, puis une orientation Copilot consultative. Cela ne démontre pas la production de `server-response.json`, de `copilot-refined.json`, d'un plan serveur final, ni son ingestion par Scheduler B. Le workflow de raffinement connu attend `server-response.json`, alors que le cycle observé publie `server-context.json`; le workflow `autodoc-copilot-server-plan.yml` et le raccordement effectif de `on_server_plan_context` au Scheduler restent à vérifier/réaliser. La présence de `GitExchangeServerPlanProjectIntake` et de son stockage ne prouve pas que le service OpenRC appelle ce chemin.
+Il faut distinguer ce cycle fonctionnel du chemin séparé de plan serveur (`GitExchangeServerPlanProjectIntake` / `on_server_plan_context`). La présence de ce chemin ne doit pas conduire à substituer `server-response.json` et `copilot-refined.json` aux artefacts réellement utilisés par le cycle d'orientation. Si le plan serveur est requis pour une évolution ultérieure, son raccordement à la composition OpenRC et à Scheduler B doit être évalué séparément, sans casser le cycle d'orientation existant.
 
-Le prochain audit doit donc comparer les schémas et noms d'artefacts, les workflows du dépôt `newicody/projects`, le producteur de snapshot, le receiver, la persistance et le consommateur Scheduler. Il doit établir la matrice `copilot_initial → server_response → copilot_refined → server_plan → Scheduler`, sans assimiler `copilot-orientation.json` à un plan exécutable. Aucun dispatch automatique ne découle de la publication Git seule.
+La matrice de référence de l'échange déjà fonctionnel est donc `Issue/demande → server-context.json → copilot-orientation.json → Git Exchange → intake serveur`. Les contrôles de filiation, digest et rejeu portent sur les artefacts réels de ce cycle. Aucune publication Git ne déclenche à elle seule une admission ou une exécution.
 
 ### 3.2 Admission et graphe Scheduler
 
@@ -263,5 +259,6 @@ de `build_autonomous_scheduler()`, le bootstrap OpenRC installé, le
 raccordement du receiver de proposition, le constructeur du graphe, la
 construction des dix handlers et la valeur effective de
 `github_research_love_service.factories.execution_components`. Les ports
-d'entrée/sortie de chaque provider doivent être suivis jusqu'à leur
-consommateur et leur reçu durable.
+d'entrée/sortie du spécialiste SDF doivent être suivis jusqu'à leur
+consommateur et leur reçu durable. Les dix handlers décrivent le pipeline cible ;
+ils ne constituent pas une commande de créer dix composants.
