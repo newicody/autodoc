@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from dataclasses import replace
+from typing import Literal
+
 import pytest
 
 from context.specialist_multitask_model_0287 import (
@@ -45,14 +48,11 @@ from experts.sdf_research_specialist_codec import (
     sdf_variant_batch_to_mapping,
 )
 
-
-from dataclasses import replace
-
 from contracts.sdf_specialist_recovery import (
     SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA,
-    SDFRunIdentity,
     SDFGatewayOperationReceipt,
     SDFRecoveryContractError,
+    SDFRunIdentity,
     build_sdf_gateway_idempotency_key,
     build_sdf_run_identity,
     build_sdf_search_checkpoint,
@@ -359,9 +359,9 @@ def _variant(candidate_ref: str) -> SDFPlanCandidate:
 def _gateway_receipt(
     run_identity: SDFRunIdentity,
     *,
-    operation: str,
+    operation: Literal["consult", "assess", "propose_variants"],
     recipient_ref: str,
-    state: str,
+    state: Literal["prepared", "ambiguous", "acknowledged"],
     result_refs: tuple[str, ...] = (),
     model_calls_used: int = 0,
     consultations_used: int = 0,
