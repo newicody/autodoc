@@ -35,6 +35,7 @@ def test_r16_r31_r1_documents_lock_atomic_relational_boundary() -> None:
     ):
         assert token in source
 
+
 def test_admission_snapshot_query_groups_command_budget_and_consumption() -> None:
     source = SOURCE.read_text(encoding="utf-8")
     tests = (
@@ -49,7 +50,8 @@ def test_admission_snapshot_query_groups_command_budget_and_consumption() -> Non
     assert "test_admission_sql_snapshot_rejects_a_missing_command_budget" in tests
     rule = (
         ROOT
-        / "doc/history/code-rules/0287_r16_r31_r1_scheduler_task_launch_sql_authority_rule.md"
+        / "doc/history/code-rules/"
+        "0287_r16_r31_r1_scheduler_task_launch_sql_authority_rule.md"
     ).read_text(encoding="utf-8")
     architecture = (
         ROOT
