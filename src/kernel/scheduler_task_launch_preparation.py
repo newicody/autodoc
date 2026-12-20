@@ -846,23 +846,34 @@ def _launch_commit_digest(
     scheduler_process_pid: int,
     scheduler_process_start_time_ticks: int,
 ) -> str:
-    return _length_prefixed_digest(
-        (
-            ("scheduler_ref", scheduler_ref),
-            ("command_ref", command_ref),
-            ("task_ref", task_ref),
-            ("attempt_ref", attempt_ref),
-            ("reservation_ref", reservation_ref),
-            ("admission_plan_digest", admission_plan_digest),
-            ("task_state_version", task_state_version),
-            ("scheduler_steps_after", scheduler_steps_after),
-            ("specialist_visits_after", specialist_visits_after),
-            ("committed_at", committed_at),
-            ("scheduler_process_boot_id", scheduler_process_boot_id),
-            ("scheduler_process_pid", scheduler_process_pid),
-            ("scheduler_process_start_time_ticks", scheduler_process_start_time_ticks),
+    fields: list[tuple[str, object]] = [
+        ("scheduler_ref", scheduler_ref),
+        ("command_ref", command_ref),
+        ("task_ref", task_ref),
+        ("attempt_ref", attempt_ref),
+        ("reservation_ref", reservation_ref),
+        ("admission_plan_digest", admission_plan_digest),
+        ("task_state_version", task_state_version),
+        ("scheduler_steps_after", scheduler_steps_after),
+        ("specialist_visits_after", specialist_visits_after),
+        ("committed_at", committed_at),
+    ]
+    if (
+        scheduler_process_boot_id
+        or scheduler_process_pid
+        or scheduler_process_start_time_ticks
+    ):
+        fields.extend(
+            (
+                ("scheduler_process_boot_id", scheduler_process_boot_id),
+                ("scheduler_process_pid", scheduler_process_pid),
+                (
+                    "scheduler_process_start_time_ticks",
+                    scheduler_process_start_time_ticks,
+                ),
+            )
         )
-    )
+    return _length_prefixed_digest(tuple(fields))
 
 
 def _ticket_digest(
