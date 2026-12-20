@@ -207,6 +207,7 @@ def _event(
         "project_ref": memory_metadata.get("project_ref"),
         "member_specialist_refs": [] if personal else [specialist_ref],
         "access_policy_refs": [] if personal else ["access-policy:memory-test"],
+        "profile_refs": [memory_metadata["profile_ref"]],
         "profile_ref": memory_metadata["profile_ref"],
         "specialist_ref": specialist_ref,
         "memory_type": memory_metadata["memory_type"],
@@ -259,7 +260,16 @@ async def test_recall_uses_memfd_vector_and_filters_to_personal_memory_space() -
     assert response.payload["schema"] == SPECIALIST_MEMORY_QDRANT_RESULT_SCHEMA
     assert response.payload["operation"] == "recall"
     query = binding.executor.recall_calls[0]["query"]
-    assert dict(query.payload_filters) == _memory_metadata()
+    assert dict(query.payload_filters) == {
+        "embedding_space_ref": "embedding-space:e5-small-v1",
+        "memory_scope": "personal",
+        "memory_space_ref": "specialist-memory-space:sdf-personal",
+        "memory_type": "methods",
+        "specialist_ref": "specialist:sdf",
+    }
+    assert dict(query.payload_any_filters) == {
+        "profile_ref": ("specialist-e5-profile:sdf-methods",)
+    }
     assert binding.executor.recall_calls[0]["vector"] == (1.0, *([0.0] * 383))
     assert scope_authorizer.calls[0]["caller_component_ref"] == (
         "component:sdf-e5-query-child"
@@ -277,6 +287,74 @@ async def test_recall_uses_memfd_vector_and_filters_to_personal_memory_space() -
     blocks.release(result_handle.handle_id)
     await component.finalize()
     assert binding.close_count == 1
+
+
+@pytest.mark.asyncio
+async def test_shared_recall_filters_include_all_declared_member_profiles() -> None:
+    binding = _Binding()
+    blocks = _DataBlocks()
+    component = SpecialistMemoryQdrantComponent(
+        lambda: binding,
+        embedding_space_ref="embedding-space:e5-small-v1",
+        scope_authorizer=_ScopeAuthorizer(),
+    )
+    component.bind_data_blocks_access(blocks)
+    await component.initialize()
+    input_handle = blocks.add_input(_vector_bytes())
+    request = _event(
+        input_handle,
+        operation="recall",
+        arguments={
+            "query_ref": "qdrant-query:shared-methods",
+            "memory_metadata": _memory_metadata(
+                memory_space_ref="specialist-memory-space:shared-science",
+                memory_scope="shared",
+            ),
+        },
+    )
+    access_context = dict(request.metadata["memory_space_access"])
+    access_context["member_specialist_refs"] = [
+        "specialist:sdf",
+        "specialist:mechanics",
+    ]
+    access_context["access_policy_refs"] = ["access-policy:shared-science"]
+    access_context["profile_refs"] = [
+        "specialist-e5-profile:sdf-methods",
+        "specialist-e5-profile:mechanics-methods",
+    ]
+    request = Event(
+        type=request.type,
+        source=request.source,
+        dest=request.dest,
+        payload=request.payload,
+        metadata={"memory_space_access": access_context},
+        data_handles=request.data_handles,
+    )
+
+    response = await component.on_cell_message(request)
+    query = binding.executor.recall_calls[0]["query"]
+
+    assert dict(query.payload_filters) == {
+        "embedding_space_ref": "embedding-space:e5-small-v1",
+        "memory_scope": "shared",
+        "memory_space_ref": "specialist-memory-space:shared-science",
+        "memory_type": "methods",
+    }
+    assert dict(query.payload_any_filters) == {
+        "profile_ref": (
+            "specialist-e5-profile:mechanics-methods",
+            "specialist-e5-profile:sdf-methods",
+        ),
+        "specialist_ref": ("specialist:mechanics", "specialist:sdf"),
+    }
+    result_handle = response.data_handles[0]
+    result = json.loads(blocks.read(result_handle.handle_id))
+    assert result["recall_filters"]["any"]["specialist_ref"] == [
+        "specialist:mechanics",
+        "specialist:sdf",
+    ]
+    blocks.release(result_handle.handle_id)
+    await component.finalize()
 
 
 @pytest.mark.asyncio
