@@ -34,3 +34,17 @@ def test_r16_r31_r1_documents_lock_atomic_relational_boundary() -> None:
         "scheduler_task_launch_transactions",
     ):
         assert token in source
+
+def test_admission_snapshot_query_groups_command_budget_and_consumption() -> None:
+    source = SOURCE.read_text(encoding="utf-8")
+    tests = (
+        ROOT
+        / "tests/context/test_scheduler_task_launch_sql_authority_0287_r16_r31_r1.py"
+    ).read_text(encoding="utf-8")
+
+    assert "LEFT JOIN scheduler_command_execution_budgets AS b" in source
+    assert "LEFT JOIN scheduler_command_budget_states AS bs" in source
+    assert "FROM scheduler_resource_inventory ORDER BY resource_ref LIMIT" in source
+    assert "assert probe.select_count == 2" in tests
+    assert "test_admission_sql_snapshot_rejects_a_missing_command_budget" in tests
+
