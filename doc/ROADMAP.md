@@ -5335,3 +5335,11 @@ l'autorité de leur propre provider.
 La migration des trois colonnes est exécutée par l'installation explicite du
 schéma. L'ouverture normale du binding ne réalise aucun DDL. Les tests ciblés
 de cette tranche restent à valider après pull.
+
+
+La compatibilité de rejeu des reçus antérieurs est conservée : lorsque
+l'identité de processus est absente, le digest garde exactement l'ancien jeu de
+champs et le `transaction_ref` ne change pas après migration. Les nouveaux
+reçus ne lient boot ID/PID/`starttime` au digest que si le triplet complet est
+présent. Les tests de migration et le vecteur de digest historique sont ajoutés
+dans la tranche de validation en cours.
