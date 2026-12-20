@@ -302,6 +302,7 @@ class _AsyncScopeAuthorizer:
         memory_access_context: Mapping[str, object],
         message_metadata: Mapping[str, object],
     ) -> bool:
+        _ = (operation, memory_metadata, memory_access_context, message_metadata)
         self.called = True
         return caller_component_ref == "component:sdf-e5-query-child"
 
