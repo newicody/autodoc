@@ -42,7 +42,7 @@ from kernel.scheduler_task_admission import (
     SchedulerTaskAdmissionPlanner,
     SchedulerTaskExecutionBudget,
 )
-from kernel.scheduler_task_model import SchedulerTaskState
+from kernel.scheduler_task_model import SchedulerTask, SchedulerTaskState
 
 
 class SchedulerPostgreSqlReadyTaskAdmissionReaderError(RuntimeError):
@@ -216,7 +216,7 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
             )
 
         candidate_inputs: list[
-            tuple[object, SchedulerResolvedHandlerAdmissionPolicy]
+            tuple[SchedulerTask, SchedulerResolvedHandlerAdmissionPolicy]
         ] = []
         for task_ref in task_refs:
             try:
