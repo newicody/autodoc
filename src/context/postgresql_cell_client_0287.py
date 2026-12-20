@@ -700,7 +700,7 @@ class PostgreSqlCellClient:
         object_result = await self.execute(
             "context.object.put", object_value.to_mapping()
         )
-        if object_result.get("object_ref") != object_ref:
+        if object_result.get("entity_ref") != object_ref:
             raise PostgreSqlCellClientError("objet SQL SDF non confirmé")
 
         revision = ContextRevision(
@@ -737,7 +737,7 @@ class PostgreSqlCellClient:
         revision_result = await self.execute(
             "context.revision.put", revision.to_mapping()
         )
-        if revision_result.get("revision_ref") != revision_ref:
+        if revision_result.get("entity_ref") != revision_ref:
             raise PostgreSqlCellClientError("révision SQL SDF non confirmée")
 
         bundle = await self.execute(
