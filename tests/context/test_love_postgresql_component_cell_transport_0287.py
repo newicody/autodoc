@@ -689,8 +689,9 @@ async def test_postgresql_component_dispatches_read_only_running_attempt_scan(
     )
 
     class _RecoveryTransaction:
-        def scan_running_attempts(self, *, scheduler_ref, limit):
+        def scan_running_attempts(self, *, scheduler_ref, command_ref=None, limit):
             assert scheduler_ref == "scheduler:canonical"
+            assert command_ref is None
             assert limit == 7
             return (candidate,)
 
