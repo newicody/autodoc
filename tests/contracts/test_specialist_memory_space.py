@@ -87,6 +87,9 @@ def test_memory_space_authorization_context_preserves_owner_and_policy_scope() -
     assert personal_context["owner_scientist_ref"] == "research-scientist:sdf"
     assert personal_context["member_specialist_refs"] == []
     assert personal_context["access_policy_refs"] == []
+    assert personal_context["profile_refs"] == [
+        "specialist-e5-profile:sdf-methods-v1"
+    ]
 
     project_profile = _profile()
     project = SpecialistMemorySpace(
@@ -123,8 +126,40 @@ def test_personal_memory_space_provides_exact_qdrant_recall_filters() -> None:
         "memory_scope": "personal",
         "memory_space_ref": "specialist-memory-space:sdf-personal",
         "memory_type": "methods",
-        "profile_ref": "specialist-e5-profile:sdf-methods-v1",
         "specialist_ref": "specialist:sdf",
+    }
+    assert dict(space.recall_filter_any_items_for(profile)) == {
+        "profile_ref": ("specialist-e5-profile:sdf-methods-v1",)
+    }
+
+
+def test_project_recall_filters_include_all_declared_members() -> None:
+    profile = _profile()
+    space = SpecialistMemorySpace(
+        memory_space_ref="specialist-memory-space:project-research",
+        scope="project",
+        profile_refs=(
+            "specialist-e5-profile:sdf-methods-v1",
+            "specialist-e5-profile:mechanics-methods-v1",
+        ),
+        project_ref="research-work-package:issue-79",
+        member_specialist_refs=("specialist:sdf", "specialist:mechanics"),
+        access_policy_refs=("access-policy:research-members",),
+    )
+
+    assert dict(space.recall_filter_items_for(profile)) == {
+        "embedding_space_ref": "embedding-space:e5-small-v1",
+        "memory_scope": "project",
+        "memory_space_ref": "specialist-memory-space:project-research",
+        "memory_type": "methods",
+        "project_ref": "research-work-package:issue-79",
+    }
+    assert dict(space.recall_filter_any_items_for(profile)) == {
+        "profile_ref": (
+            "specialist-e5-profile:mechanics-methods-v1",
+            "specialist-e5-profile:sdf-methods-v1",
+        ),
+        "specialist_ref": ("specialist:mechanics", "specialist:sdf"),
     }
 
 
@@ -216,6 +251,16 @@ def test_shared_memory_space_is_not_owned_by_one_specialist_or_project() -> None
     assert (
         space.point_metadata_for(first)["embedding_space_ref"]
         != space.point_metadata_for(second)["embedding_space_ref"]
+    )
+    assert dict(space.recall_filter_any_items_for(first)) == {
+        "profile_ref": (
+            "specialist-e5-profile:mechanics-evidence-v1",
+            "specialist-e5-profile:sdf-methods-v1",
+        ),
+        "specialist_ref": ("specialist:mechanics", "specialist:sdf"),
+    }
+    assert dict(space.recall_filter_items_for(first))["embedding_space_ref"] == (
+        "embedding-space:e5-small-v1"
     )
 
 
