@@ -60,3 +60,18 @@ exposé par le Scheduler et l'arrête après l'arrêt du Scheduler. Aucun EventB
 supplémentaire, processus auxiliaire ou hook OpenRC n'est ajouté. Une panne
 d'initialisation d'un observateur reste isolée et ne prend jamais l'autorité
 sur la disponibilité du Scheduler.
+
+## Propagation de la borne d'admission du tick
+
+`scheduler.ini` reste la source unique de `max_task_steps` et
+`max_admissions_per_cycle`. Le chargeur valide actuellement une seule admission
+par cycle. La composition transporte explicitement cette valeur dans
+`OpenRcSchedulerServiceSettings`, puis dans `SchedulerCanonicalCycleBound` ;
+elle ne s'appuie pas sur la valeur par défaut du contrat de borne. Cette limite
+reste distincte du nombre maximal d'étapes. Le lecteur READY applique la même
+borne au `SchedulerTaskAdmissionPlanner` (`max_admissions=1`).
+
+Cette propagation rend la configuration cohérente, mais n'active pas à elle
+seule l'admission des handlers : `handler_admission.enabled` reste désactivé
+tant que les politiques chiffrées et les providers métier de production ne sont
+pas complètement résolus et composés.
