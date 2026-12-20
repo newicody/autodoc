@@ -319,6 +319,69 @@ class SchedulerHandlerRecoveryCandidate:
         }
 
 
+class SchedulerHandlerRecoveryStatus(str, Enum):
+    """État observé par le propriétaire d'une tentative retrouvée RUNNING."""
+
+    ACTIVE = "active"
+    CLOSED = "closed"
+    UNKNOWN = "unknown"
+
+
+@dataclass(frozen=True, slots=True)
+class SchedulerHandlerRecoveryReconciliation:
+    """Réponse du propriétaire, corrélée à une candidate SQL précise.
+
+    Une fermeture n'est recevable qu'avec une preuve durable du provider.
+    ACTIVE et UNKNOWN ne portent jamais de preuve et ne déclenchent aucune
+    libération de ressource.
+    """
+
+    attempt_ref: str
+    provider_ref: str
+    execution_boundary: str
+    status: SchedulerHandlerRecoveryStatus
+    provider_proof_ref: str = ""
+    provider_proof_digest: str = ""
+
+    def __post_init__(self) -> None:
+        _require_typed_ref("attempt_ref", self.attempt_ref, "scheduler-attempt:")
+        if self.provider_ref:
+            _require_typed_ref("provider_ref", self.provider_ref, "provider:")
+        if self.execution_boundary not in {
+            *(boundary.value for boundary in SchedulerExecutionBoundary),
+            "unknown",
+        }:
+            raise TypeError("execution_boundary de réconciliation invalide")
+        if not isinstance(self.status, SchedulerHandlerRecoveryStatus):
+            raise TypeError("status doit être SchedulerHandlerRecoveryStatus")
+        if self.status is SchedulerHandlerRecoveryStatus.CLOSED:
+            if not self.provider_proof_ref:
+                raise TypeError("une fermeture exige une preuve durable du provider")
+            _require_typed_ref(
+                "provider_proof_ref", self.provider_proof_ref, "provider-closure:"
+            )
+            _require_sha256("provider_proof_digest", self.provider_proof_digest)
+            if self.execution_boundary in {
+                SchedulerExecutionBoundary.LOCAL_PROCESS.value,
+                SchedulerExecutionBoundary.REMOTE_SERVICE.value,
+                "unknown",
+            } and not self.provider_ref:
+                raise TypeError("une fermeture externe exige provider_ref")
+        elif self.provider_proof_ref or self.provider_proof_digest:
+            raise TypeError("seul un état CLOSED peut porter une preuve provider")
+
+
+@runtime_checkable
+class SchedulerHandlerRecoveryReconciler(Protocol):
+    """Réconciliation en lecture seule auprès du propriétaire de l'exécution."""
+
+    async def reconcile(
+        self,
+        *,
+        candidate: SchedulerHandlerRecoveryCandidate,
+    ) -> SchedulerHandlerRecoveryReconciliation: ...
+
+
 @dataclass(frozen=True, slots=True)
 class SchedulerHandlerExecutionOutcome(Generic[ResultT]):
     """Issue complète en mémoire, prête pour la transaction durable suivante."""
@@ -1009,6 +1072,9 @@ __all__ = (
     "SchedulerHandlerFailureClassification",
     "SchedulerHandlerFailureClassifier",
     "SchedulerHandlerRecoveryCandidate",
+    "SchedulerHandlerRecoveryReconciler",
+    "SchedulerHandlerRecoveryReconciliation",
+    "SchedulerHandlerRecoveryStatus",
     "SchedulerHandlerResultProjection",
     "SchedulerHandlerResultProjector",
 )
