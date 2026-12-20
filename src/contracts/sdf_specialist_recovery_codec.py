@@ -17,9 +17,6 @@ from contracts.sdf_specialist_codec import (
     sdf_search_budget_to_mapping,
 )
 from contracts.sdf_specialist_recovery import (
-    SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA,
-    SDF_RUN_IDENTITY_SCHEMA,
-    SDF_SEARCH_CHECKPOINT_SCHEMA,
     SDFGatewayOperationReceipt,
     SDFRunIdentity,
     SDFSearchCheckpoint,
