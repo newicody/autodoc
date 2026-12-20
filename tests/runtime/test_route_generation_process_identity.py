@@ -5,7 +5,6 @@ from pathlib import Path
 import pytest
 
 import runtime.linux_process_identity as linux_process_identity_module
-
 from runtime.route_generation_process_identity import (
     RouteGenerationConsumerProcessIdentity,
     RouteGenerationProcessIdentityError,
@@ -31,11 +30,16 @@ def _write_process_stat(
     # A ')' inside comm is legal; parsing must use the final closing parenthesis.
     fields = [state, *(["0"] * 18), str(start_time_ticks)]
     path = process_dir / "stat"
-    path.write_text(f"{pid} (route consumer ) worker) " + " ".join(fields), encoding="ascii")
+    path.write_text(
+        f"{pid} (route consumer ) worker) " + " ".join(fields),
+        encoding="ascii",
+    )
     return path
 
 
-def test_process_identity_captures_boot_pid_and_process_start_time(tmp_path: Path) -> None:
+def test_process_identity_captures_boot_pid_and_process_start_time(
+    tmp_path: Path,
+) -> None:
     proc_root = tmp_path / "proc"
     boot_id_path = tmp_path / "sys" / "boot_id"
     _write_boot_id(boot_id_path)
