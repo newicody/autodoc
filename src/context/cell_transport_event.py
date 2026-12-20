@@ -32,6 +32,20 @@ class CellTransportEvent:
     issue_title: str = ""
     component_refs: tuple[str, ...] = ()
     schema: str = CELL_TRANSPORT_EVENT_SCHEMA
+    data_handle_content_schemas: tuple[str, ...] = ()
+    data_handle_zones: tuple[str, ...] = ()
+    data_handle_storages: tuple[str, ...] = ()
+    data_operation: str = ""
+    query_ref: str = ""
+    embedding_ref: str = ""
+    memory_space_ref: str = ""
+    memory_scope: str = ""
+    profile_ref: str = ""
+    specialist_ref: str = ""
+    memory_type: str = ""
+    embedding_space_ref: str = ""
+    project_ref: str = ""
+    scientist_ref: str = ""
 
     def __post_init__(self) -> None:
         if self.schema != CELL_TRANSPORT_EVENT_SCHEMA:
@@ -73,6 +87,39 @@ class CellTransportEvent:
             raise ValueError("component_refs must contain typed component references")
         if len(set(self.component_refs)) != len(self.component_refs):
             raise ValueError("component_refs must be unique")
+        for name in (
+            "data_handle_content_schemas",
+            "data_handle_zones",
+            "data_handle_storages",
+        ):
+            values = getattr(self, name)
+            if len(values) not in {0, self.data_handle_count}:
+                raise ValueError(
+                    f"{name} must be empty or match data_handle_count"
+                )
+            if any(not isinstance(item, str) or not item.strip() for item in values):
+                raise ValueError(f"{name} must contain non-empty strings")
+        for name in (
+            "data_operation",
+            "query_ref",
+            "embedding_ref",
+            "memory_space_ref",
+            "memory_scope",
+            "profile_ref",
+            "specialist_ref",
+            "memory_type",
+            "embedding_space_ref",
+            "project_ref",
+            "scientist_ref",
+        ):
+            if not isinstance(getattr(self, name), str):
+                raise TypeError(f"{name} must be a string")
+        if self.memory_scope and self.memory_scope not in {"personal", "project", "shared"}:
+            raise ValueError("memory_scope must be personal, project, or shared")
+        if self.memory_type and self.memory_type not in {
+            "concepts", "methods", "evidence", "experiences", "problems", "evaluation"
+        }:
+            raise ValueError("unsupported memory_type")
 
     def to_json_dict(self) -> dict[str, Any]:
         return {
@@ -94,6 +141,20 @@ class CellTransportEvent:
             "component_refs": list(self.component_refs),
             "schema": self.schema,
             "source": self.source,
+            "data_handle_content_schemas": list(self.data_handle_content_schemas),
+            "data_handle_zones": list(self.data_handle_zones),
+            "data_handle_storages": list(self.data_handle_storages),
+            "data_operation": self.data_operation,
+            "query_ref": self.query_ref,
+            "embedding_ref": self.embedding_ref,
+            "memory_space_ref": self.memory_space_ref,
+            "memory_scope": self.memory_scope,
+            "profile_ref": self.profile_ref,
+            "specialist_ref": self.specialist_ref,
+            "memory_type": self.memory_type,
+            "embedding_space_ref": self.embedding_space_ref,
+            "project_ref": self.project_ref,
+            "scientist_ref": self.scientist_ref,
             "timestamp_ns": self.timestamp_ns,
         }
 
@@ -123,7 +184,27 @@ class CellTransportEvent:
             data_bytes=(
                 None if value.get("data_bytes") is None else int(value["data_bytes"])
             ),
-            schema=str(value.get("schema", "")),
+            schema=str(value.get("schema", CELL_TRANSPORT_EVENT_SCHEMA)),
+            data_handle_content_schemas=tuple(
+                str(item) for item in value.get("data_handle_content_schemas", ())
+            ),
+            data_handle_zones=tuple(
+                str(item) for item in value.get("data_handle_zones", ())
+            ),
+            data_handle_storages=tuple(
+                str(item) for item in value.get("data_handle_storages", ())
+            ),
+            data_operation=str(value.get("data_operation", "")),
+            query_ref=str(value.get("query_ref", "")),
+            embedding_ref=str(value.get("embedding_ref", "")),
+            memory_space_ref=str(value.get("memory_space_ref", "")),
+            memory_scope=str(value.get("memory_scope", "")),
+            profile_ref=str(value.get("profile_ref", "")),
+            specialist_ref=str(value.get("specialist_ref", "")),
+            memory_type=str(value.get("memory_type", "")),
+            embedding_space_ref=str(value.get("embedding_space_ref", "")),
+            project_ref=str(value.get("project_ref", "")),
+            scientist_ref=str(value.get("scientist_ref", "")),
         )
 
     @classmethod
