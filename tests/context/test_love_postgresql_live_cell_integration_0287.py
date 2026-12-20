@@ -234,12 +234,14 @@ async def test_live_postgresql_read_and_cas_memfd_roundtrip() -> None:
 @pytest.mark.asyncio
 async def test_live_project_campaign_experiment_via_openrc_scheduler_b() -> None:
     """Persist the complete research hierarchy through the canonical Scheduler B."""
-    settings = _installed_runtime_settings()
+    application_configuration = load_application_configuration()
+    settings = application_configuration.manual_runtime_settings
     postgresql_component = LovePostgreSqlAuthorityComponent(
         lambda: open_love_postgresql_authority(settings)
     )
     scheduler = build_autonomous_scheduler(
-        postgresql_component=postgresql_component
+        postgresql_component=postgresql_component,
+        application_configuration=application_configuration,
     )
     service = AutonomousSchedulerOpenRcService(scheduler)
     stop_event = asyncio.Event()
@@ -448,12 +450,14 @@ async def test_live_project_campaign_experiment_via_openrc_scheduler_b() -> None
 @pytest.mark.asyncio
 async def test_live_scientist_qualification_history_via_openrc_scheduler_b() -> None:
     """Persist and reload task-scoped qualification history through Scheduler B."""
-    settings = _installed_runtime_settings()
+    application_configuration = load_application_configuration()
+    settings = application_configuration.manual_runtime_settings
     postgresql_component = LovePostgreSqlAuthorityComponent(
         lambda: open_love_postgresql_authority(settings)
     )
     scheduler = build_autonomous_scheduler(
-        postgresql_component=postgresql_component
+        postgresql_component=postgresql_component,
+        application_configuration=application_configuration,
     )
     service = AutonomousSchedulerOpenRcService(scheduler)
     stop_event = asyncio.Event()
@@ -538,12 +542,14 @@ async def test_live_scientist_qualification_history_via_openrc_scheduler_b() -> 
 @pytest.mark.asyncio
 async def test_live_specialist_memory_space_and_e5_profiles_via_postgresql() -> None:
     """Persist and verify a personal space and its complete E5 profile via SQL."""
-    settings = _installed_runtime_settings()
+    application_configuration = load_application_configuration()
+    settings = application_configuration.manual_runtime_settings
     postgresql_component = LovePostgreSqlAuthorityComponent(
         lambda: open_love_postgresql_authority(settings)
     )
     scheduler = build_autonomous_scheduler(
-        postgresql_component=postgresql_component
+        postgresql_component=postgresql_component,
+        application_configuration=application_configuration,
     )
     writer_component = _LiveCellRequester(
         specialist_ref="specialist:postgresql-live-memory-owner"
