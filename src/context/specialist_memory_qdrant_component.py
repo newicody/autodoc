@@ -406,12 +406,19 @@ class SpecialistMemoryQdrantComponent(Component):
             raise ValueError("memory_scope must be personal, project, or shared")
         if metadata["memory_type"] not in _ALLOWED_MEMORY_TYPES:
             raise ValueError("memory_type is not a supported E5 memory role")
+        project_ref = metadata.get("project_ref")
         if metadata["memory_scope"] == "project":
-            if not metadata.get("project_ref", "").startswith(("project:", "research-work-package:")):
+            if not isinstance(project_ref, str) or not _typed_ref(
+                project_ref
+            ) or not project_ref.startswith(("project:", "research-work-package:")):
                 raise ValueError("project memory requires a typed project_ref")
-        elif metadata.get("project_ref"):
-            if not _typed_ref(metadata["project_ref"]):
-                raise ValueError("project_ref must be a typed reference")
+        elif project_ref is not None:
+            if not _typed_ref(project_ref) or not project_ref.startswith(
+                ("project:", "research-work-package:")
+            ):
+                raise ValueError("project_ref must be a typed project reference")
+            if metadata["memory_scope"] == "shared":
+                raise ValueError("shared memory space cannot carry project_ref")
         if metadata.get("scientist_ref") and not metadata["scientist_ref"].startswith("research-scientist:"):
             raise ValueError("scientist_ref must identify a ResearchScientist")
         return metadata
