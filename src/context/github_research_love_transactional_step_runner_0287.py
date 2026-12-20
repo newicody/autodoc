@@ -18,7 +18,10 @@ from inspect import isawaitable
 from typing import Any, Protocol, runtime_checkable
 
 from contracts.research_task_context import ResearchTaskContextManifest
-from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
+from kernel.scheduler_canonical_continuation import (
+    SchedulerCanonicalTaskAdmissionSelection,
+    SchedulerDurableGraphSnapshot,
+)
 from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_handler_contract import HandlerInformationSink
 from kernel.scheduler_handler_execution import (
@@ -128,11 +131,20 @@ class GitHubResearchLoveReadyTaskExecutionInput:
 class GitHubResearchLoveReadyTaskExecutionInputProvider(Protocol):
     """Réhydrate les objets d'une tâche déjà choisie par le Scheduler."""
 
+    async def select_ready_task_admission(
+        self,
+        *,
+        snapshot: SchedulerDurableGraphSnapshot,
+        ready_task_refs: tuple[str, ...],
+        occurred_at: str,
+    ) -> SchedulerCanonicalTaskAdmissionSelection: ...
+
     async def load_ready_task_execution_input(
         self,
         *,
         snapshot: SchedulerDurableGraphSnapshot,
         task_ref: str,
+        admission_selection: SchedulerCanonicalTaskAdmissionSelection | None = None,
     ) -> GitHubResearchLoveReadyTaskExecutionInput: ...
 
 
@@ -218,11 +230,48 @@ class GitHubResearchLoveTransactionalStepRunner:
     def last_commit(self) -> GitHubResearchLoveTransactionalStepCommit | None:
         return self._last_commit
 
+    async def select_ready_task_admission(
+        self,
+        *,
+        snapshot: SchedulerDurableGraphSnapshot,
+        ready_task_refs: tuple[str, ...],
+        occurred_at: str,
+    ) -> SchedulerCanonicalTaskAdmissionSelection:
+        selector = getattr(
+            self._ready_task_input_provider,
+            "select_ready_task_admission",
+            None,
+        )
+        if not callable(selector):
+            raise GitHubResearchLoveTransactionalStepRunnerError(
+                "le provider doit exposer select_ready_task_admission"
+            )
+        selection_result = selector(
+            snapshot=snapshot,
+            ready_task_refs=ready_task_refs,
+            occurred_at=occurred_at,
+        )
+        selection = (
+            await selection_result
+            if isawaitable(selection_result)
+            else selection_result
+        )
+        if not isinstance(selection, SchedulerCanonicalTaskAdmissionSelection):
+            raise TypeError(
+                "le provider doit retourner SchedulerCanonicalTaskAdmissionSelection"
+            )
+        if selection.task_ref is not None and selection.task_ref not in ready_task_refs:
+            raise GitHubResearchLoveTransactionalStepRunnerError(
+                "la sélection ne fait pas partie des tâches READY proposées"
+            )
+        return selection
+
     async def run_ready_task(
         self,
         *,
         snapshot: SchedulerDurableGraphSnapshot,
         task_ref: str,
+        admission_selection: SchedulerCanonicalTaskAdmissionSelection | None = None,
     ) -> SchedulerHandlerExecutionOutcome[Any]:
         if snapshot.scheduler_ref != self._scheduler_ref:
             raise GitHubResearchLoveTransactionalStepRunnerError(
@@ -233,12 +282,25 @@ class GitHubResearchLoveTransactionalStepRunner:
             raise GitHubResearchLoveTransactionalStepRunnerError(
                 "le runner n'accepte qu'une tâche ready"
             )
-        provider_result = (
-            self._ready_task_input_provider.load_ready_task_execution_input(
+        provider = self._ready_task_input_provider
+        if admission_selection is not None:
+            if (
+                admission_selection.task_ref != task_ref
+                or admission_selection.admission is None
+            ):
+                raise GitHubResearchLoveTransactionalStepRunnerError(
+                    "la sélection admise ne correspond pas à la tâche exécutée"
+                )
+            provider_result = provider.load_ready_task_execution_input(
+                snapshot=snapshot,
+                task_ref=task_ref,
+                admission_selection=admission_selection,
+            )
+        else:
+            provider_result = provider.load_ready_task_execution_input(
                 snapshot=snapshot,
                 task_ref=task_ref,
             )
-        )
         runtime_input = (
             await provider_result if isawaitable(provider_result) else provider_result
         )
