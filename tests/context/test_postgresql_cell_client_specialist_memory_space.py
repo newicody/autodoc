@@ -27,7 +27,6 @@ class _MemoryAuthorityClient(PostgreSqlCellClient):
         self.revisions: dict[str, dict[str, object]] = {}
         self._access = _MemoryAuthorityAccess(owner_specialist_ref)
 
-
     async def execute(
         self,
         operation: str,
@@ -90,7 +89,6 @@ class _MemoryAuthorityClient(PostgreSqlCellClient):
         raise AssertionError(f"unexpected PostgreSQL operation: {operation}")
 
 
-
 class _MemoryAuthorityAccess:
     def __init__(self, owner_specialist_ref: str) -> None:
         self.component_ref = "component:sdf-memory-space-writer"
@@ -109,7 +107,6 @@ class _MemoryAuthorityAccess:
         if component_ref == "component:sdf-memory-owner":
             return self._owner_specialist_ref
         return None
-
 
 
 def _profile() -> SpecialistE5Profile:
