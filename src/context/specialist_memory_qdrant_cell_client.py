@@ -162,6 +162,25 @@ class SpecialistMemoryQdrantCellClient:
             zone="specialist-memory-vector",
         )
         output_handles: tuple[DataHandle, ...] = ()
+        request_metadata: dict[str, object] = {
+            "memory_space_ref": memory_metadata["memory_space_ref"],
+            "memory_scope": memory_metadata["memory_scope"],
+            "profile_ref": memory_metadata["profile_ref"],
+            "specialist_ref": memory_metadata["specialist_ref"],
+            "memory_type": memory_metadata["memory_type"],
+            "embedding_space_ref": memory_metadata["embedding_space_ref"],
+            "memory_space_access": dict(memory_access_context),
+            "data_operation": f"qdrant.specialist_memory.{operation}",
+        }
+        for key in ("project_ref", "scientist_ref"):
+            value = memory_metadata.get(key)
+            if value is not None:
+                request_metadata[key] = value
+        for key in ("query_ref", "embedding_ref"):
+            value = arguments.get(key)
+            if isinstance(value, str):
+                request_metadata[key] = value
+
         try:
             response = await self._cell_access.request_cell(
                 SPECIALIST_MEMORY_QDRANT_COMPONENT_REF,
@@ -172,15 +191,7 @@ class SpecialistMemoryQdrantCellClient:
                     "input_handle_id": input_handle.handle_id,
                     "arguments": dict(arguments),
                 },
-                metadata={
-                    "memory_space_ref": memory_metadata["memory_space_ref"],
-                    "memory_scope": memory_metadata["memory_scope"],
-                    "profile_ref": memory_metadata["profile_ref"],
-                    "specialist_ref": memory_metadata["specialist_ref"],
-                    "embedding_space_ref": memory_metadata["embedding_space_ref"],
-                    "memory_space_access": dict(memory_access_context),
-                    "data_operation": f"qdrant.specialist_memory.{operation}",
-                },
+                metadata=request_metadata,
                 data_handles=(input_handle,),
             )
             if not isinstance(response, Event):
