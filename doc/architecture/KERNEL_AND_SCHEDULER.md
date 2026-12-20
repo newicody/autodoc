@@ -8,13 +8,13 @@ La configuration applicative utilise ConfigObj et cinq fichiers, chargés par le
 - config/scheduler.ini : cadence, limites d'exécution, backoff, équité, admission et politique initiale de capacité ;
 - config/language_models.ini : catalogue et paramètres d'inférence des modèles ;
 - config/paths.ini : tous les chemins opérationnels, y compris les modèles OpenVINO, données, dépôts, journaux, sockets, runtime, rapports et fichiers d'état ;
-- config/config.ini : tous les autres paramètres de configuration, dont connexions PostgreSQL/Qdrant, identités de runtime, projets et workflows GitHub, autorisations, références de fabriques et paramètres de service.
+- config/love_installed_runtime.ini : tous les autres paramètres de configuration, dont connexions PostgreSQL/Qdrant, identités de runtime, projets et workflows GitHub, autorisations, références de fabriques et paramètres de service.
 
 Les cinq fichiers sont chargés une seule fois à l'entrée de l'application et rassemblés dans ApplicationConfiguration. Le contexte est transmis aux fabriques et composants concernés ; aucun composant ne relit son propre fichier de configuration. Les chemins des composants sont résolus depuis le contexte paths, pas depuis des variables d'environnement.
 
 Le dépôt contient un unique requirements.txt racine, qui rassemble les dépendances Python nécessaires aux composants et à ConfigObj. OpenRC ne lit aucun INI, ne charge pas ConfigObj et ne distribue pas les paramètres : il démarre, arrête et supervise seulement le processus Python.
 
-Les variables d'environnement ne sont pas un mécanisme général de configuration. Elles restent réservées aux valeurs réellement secrètes des services externes (jetons GitHub, clés d'API éventuelles) et aux informations que le système d'exploitation fournit au processus, comme le chemin cgroup délégué. Les noms de variables contenant les secrets peuvent être configurés dans config.ini, mais les valeurs secrètes n'y sont pas copiées.
+Les variables d'environnement ne sont pas un mécanisme général de configuration. Elles restent réservées aux valeurs réellement secrètes des services externes (jetons GitHub, clés d'API éventuelles) et aux informations que le système d'exploitation fournit au processus, comme le chemin cgroup délégué. Les noms de variables contenant les secrets peuvent être configurés dans love_installed_runtime.ini, mais les valeurs secrètes n'y sont pas copiées.
 
 Le mot de passe PostgreSQL peut être stocké en clair dans config.ini, selon la décision explicite du mainteneur. Le champ livré est actuellement vide : la vraie valeur doit être renseignée localement avant une connexion SQL réelle. Les schémas et migrations SQL restent définis dans PostgreSQL, pas dans un sixième fichier de configuration.
 
@@ -320,3 +320,40 @@ aucun modèle n'est chargé ni remplacé par le seul fait de lire ce fichier.
 De même, les politiques Scheduler autres que l'intervalle de cycle sont
 disponibles dans le contexte typé et transmises à la fabrique runtime ; leur
 application effective à l'admission reste liée à la fermeture du point 5.
+
+
+## Référence actuelle — composition et câblage entrée/sortie
+
+Les cinq fichiers canoniques sont `components.ini`,
+`love_installed_runtime.ini`, `scheduler.ini`,
+`language_models.ini` et `paths.ini`. Toute mention historique de
+`config.ini` dans les anciens paragraphes de cette page est supersédée par
+cette décision : aucun sixième INI et aucun retour à `.var/config/`.
+
+Le plan de référence du parcours complet est
+[Autodoc — plan de câblage runtime de bout en bout 0296](AUTODOC_END_TO_END_RUNTIME_WIRING_PLAN_0296.md).
+Il distingue l'intake GitHub humain, la proposition cellulaire, l'approbation,
+la création du graphe, l'admission, l'exécution, les sorties et la fermeture.
+Il s'appuie sur le Scheduler B unique construit par
+`build_autonomous_scheduler()`, EventBus comme transport cellulaire intégré,
+et le composant PostgreSQL existant comme propriétaire unique de la connexion
+et des transactions.
+
+État d'admission : le lecteur READY, le calcul fairness sur l'ensemble des
+candidats, la limite d'une admission et le commit transactionnel existent.
+Ils ne rendent pas les tâches READY automatiquement exécutables. Tant que les
+politiques timeout/retry, les neuf profils de ressources, les charges de budget
+et les providers métiers ne sont pas complètement résolus, le flag
+`handler_admission.enabled` reste faux et
+`github_research_love_service.factories.execution_components` reste vide.
+
+État du transport : EventBus/CELL_MESSAGE et DataHandle/memfd sont le chemin
+cellulaire local. Les primitives SCM_RIGHTS ne constituent pas encore un
+endpoint interprocessus de bout en bout ; leur raccordement dépend d'une
+frontière de processus réellement utilisée. Ne pas ajouter de bus ou de
+transport général parallèle.
+
+La dernière validation utilisateur de la tranche d'identité Linux Scheduler
+a exécuté 123 tests ciblés avec succès le 20 décembre 2026. Elle ne constitue
+pas une preuve de cycle Love complet ni de validation OpenRC/cgroups en
+exploitation.
