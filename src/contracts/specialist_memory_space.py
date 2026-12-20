@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, cast
 
 from contracts.specialist_e5_profile import SpecialistE5Profile
 
@@ -20,7 +20,7 @@ SPECIALIST_MEMORY_SPACE_SCHEMA = "missipy.specialist.memory_space.v1"
 MemorySpaceScope = Literal["personal", "project", "shared"]
 
 _ALLOWED_SCOPES = frozenset({"personal", "project", "shared"})
-_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\\s].*$")
+_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\s].*$")
 
 
 class SpecialistMemorySpaceContractError(ValueError):
@@ -37,6 +37,22 @@ def _require_ref(name: str, value: object, prefixes: tuple[str, ...]) -> None:
         raise SpecialistMemorySpaceContractError(
             f"{name} must be a typed reference beginning with {expected}"
         )
+
+
+def _read_refs(name: str, value: object) -> tuple[str, ...]:
+    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
+        raise SpecialistMemorySpaceContractError(f"{name} must be a sequence")
+    if any(not isinstance(item, str) for item in value):
+        raise SpecialistMemorySpaceContractError(f"{name} must contain text references")
+    return tuple(value)
+
+
+def _optional_text(name: str, value: object) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise SpecialistMemorySpaceContractError(f"{name} must be text or null")
+    return value
 
 
 def _normalize_refs(
@@ -260,18 +276,35 @@ class SpecialistMemorySpace:
                 "specialist memory space must be a mapping"
             )
         try:
+            memory_space_ref = value.get("memory_space_ref")
+            scope_value = value.get("scope")
+            schema = value.get("schema", SPECIALIST_MEMORY_SPACE_SCHEMA)
+            if not isinstance(memory_space_ref, str):
+                raise SpecialistMemorySpaceContractError(
+                    "memory_space_ref must be text"
+                )
+            if not isinstance(scope_value, str) or scope_value not in _ALLOWED_SCOPES:
+                raise SpecialistMemorySpaceContractError("unsupported memory-space scope")
+            if not isinstance(schema, str):
+                raise SpecialistMemorySpaceContractError("schema must be text")
             return cls(
-                memory_space_ref=value["memory_space_ref"],
-                scope=value["scope"],
-                profile_refs=tuple(value["profile_refs"]),
-                owner_specialist_ref=value.get("owner_specialist_ref"),
-                owner_scientist_ref=value.get("owner_scientist_ref"),
-                project_ref=value.get("project_ref"),
-                member_specialist_refs=tuple(
-                    value.get("member_specialist_refs", ())
+                memory_space_ref=memory_space_ref,
+                scope=cast(MemorySpaceScope, scope_value),
+                profile_refs=_read_refs("profile_refs", value.get("profile_refs")),
+                owner_specialist_ref=_optional_text(
+                    "owner_specialist_ref", value.get("owner_specialist_ref")
                 ),
-                access_policy_refs=tuple(value.get("access_policy_refs", ())),
-                schema=value.get("schema", SPECIALIST_MEMORY_SPACE_SCHEMA),
+                owner_scientist_ref=_optional_text(
+                    "owner_scientist_ref", value.get("owner_scientist_ref")
+                ),
+                project_ref=_optional_text("project_ref", value.get("project_ref")),
+                member_specialist_refs=_read_refs(
+                    "member_specialist_refs", value.get("member_specialist_refs", ())
+                ),
+                access_policy_refs=_read_refs(
+                    "access_policy_refs", value.get("access_policy_refs", ())
+                ),
+                schema=schema,
             )
         except (KeyError, TypeError) as exc:
             raise SpecialistMemorySpaceContractError(
