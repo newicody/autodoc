@@ -1,5 +1,11 @@
 # Plan de développement du spécialiste SDF — 0297
 
+> **Ordre de livraison :** ce plan conserve les exigences techniques propres
+> au SDF. La priorité de livraison est définie par
+> [FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md](FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md) :
+> finaliser un premier parcours fonctionnel complet avant d'étendre le SDF à
+> plusieurs spécialistes et laboratoires.
+
 ## 1. Objet et périmètre
 
 Ce plan transforme l'inventaire d'architecture 0296 en séquence de développement concrète pour terminer le premier spécialiste scientifique SDF, identifié par `research-scientist:sdf` et `specialist:sdf`.
