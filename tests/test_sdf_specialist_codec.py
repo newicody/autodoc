@@ -48,6 +48,7 @@ from contracts.sdf_specialist_recovery import (
     build_sdf_gateway_idempotency_key,
     build_sdf_run_identity,
     build_sdf_search_checkpoint,
+    sdf_search_budget_digest,
 )
 from contracts.sdf_specialist_recovery_codec import (
     sdf_canonical_mapping_digest,
@@ -519,6 +520,20 @@ def test_sdf_checkpoint_round_trip_preserves_frontier_order_and_usage() -> None:
     assert sdf_canonical_mapping_digest(mapping) == sdf_canonical_mapping_digest(
         sdf_search_checkpoint_to_mapping(restored)
     )
+    smaller_budget = SDFSearchBudget(
+        schema=SDF_SEARCH_BUDGET_SCHEMA,
+        max_candidates=7,
+        max_depth=3,
+        max_model_calls=2,
+        max_consultations=9,
+        max_tool_calls=5,
+    )
+    with pytest.raises(SDFRecoveryContractError, match="usage budget"):
+        replace(
+            checkpoint,
+            budget=smaller_budget,
+            budget_digest=sdf_search_budget_digest(smaller_budget),
+        )
 
 
 def test_sdf_ambiguous_gateway_operation_blocks_automatic_resume() -> None:
