@@ -9,6 +9,10 @@ from context.github_research_love_transactional_step_runner_0287 import (
     GitHubResearchLoveTransactionalStepRunner,
     build_github_research_love_transactional_step_runner,
 )
+from kernel.scheduler_canonical_continuation import (
+    SchedulerCanonicalTaskAdmissionSelection,
+    SchedulerDurableGraphSnapshot,
+)
 from kernel.scheduler_handler_execution import SchedulerHandlerExecutionService
 from kernel.scheduler_handler_instance_lifecycle import (
     SchedulerHandlerInstanceLifecycleService,
@@ -34,6 +38,19 @@ class CompletionTransaction:
 
 
 class InputProvider:
+    def __init__(self) -> None:
+        self.selection = SchedulerCanonicalTaskAdmissionSelection(
+            task_ref="scheduler-task:selected",
+            admission=object(),
+            plan_digest="sha256:" + "d" * 64,
+            reason="admitted",
+        )
+        self.selection_request = None
+
+    def select_ready_task_admission(self, **kwargs):
+        self.selection_request = kwargs
+        return self.selection
+
     def load_ready_task_execution_input(self, **_kwargs):
         raise AssertionError("not called")
 
@@ -86,3 +103,28 @@ def test_factory_preserves_injected_canonical_execution_service_identities() -> 
     assert runner._launch_service is launch
     assert runner._lifecycle_service is lifecycle
     assert runner._execution_service is execution
+
+def test_runner_delegates_ready_candidate_arbitration_to_its_input_provider() -> None:
+    provider = InputProvider()
+    runner = build_github_research_love_transactional_step_runner(
+        scheduler_ref="scheduler:canonical",
+        continuation_store=ContinuationStore(),
+        task_launch_transaction=LaunchTransaction(),
+        handler_execution_transaction=CompletionTransaction(),
+        ready_task_input_provider=provider,
+    )
+
+    selection = __import__("asyncio").run(
+        runner.select_ready_task_admission(
+            snapshot=cast(SchedulerDurableGraphSnapshot, object()),
+            ready_task_refs=("scheduler-task:first", "scheduler-task:selected"),
+            occurred_at="2026-07-19T20:00:00Z",
+        )
+    )
+
+    assert selection is provider.selection
+    assert provider.selection_request == {
+        "snapshot": selection and provider.selection_request["snapshot"],
+        "ready_task_refs": ("scheduler-task:first", "scheduler-task:selected"),
+        "occurred_at": "2026-07-19T20:00:00Z",
+    }
