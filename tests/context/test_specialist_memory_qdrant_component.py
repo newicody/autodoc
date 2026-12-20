@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
 import hashlib
 import json
 import struct
+from collections.abc import Mapping
 from types import SimpleNamespace
 from typing import Any
 
