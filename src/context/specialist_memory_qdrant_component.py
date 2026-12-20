@@ -9,11 +9,12 @@ ComponentDataBlockAccess/DataHandle/memfd path.
 from __future__ import annotations
 
 import asyncio
+import inspect
 import json
 import math
 import re
 import struct
-from collections.abc import AsyncGenerator, Callable, Mapping
+from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping
 from typing import Any, Protocol
 
 from contracts.component import Component
@@ -85,7 +86,7 @@ class SpecialistMemoryScopeAuthorizer(Protocol):
         memory_metadata: Mapping[str, str],
         memory_access_context: Mapping[str, object],
         message_metadata: Mapping[str, object],
-    ) -> bool: ...
+    ) -> bool | Awaitable[bool]: ...
 
 
 class SpecialistMemoryQdrantComponentError(RuntimeError):
@@ -135,6 +136,12 @@ class SpecialistMemoryQdrantComponent(Component):
         if self._data_blocks is not None:
             raise RuntimeError("Qdrant memfd access is already bound")
         self._data_blocks = access
+
+    def bind_cell_access(self, access: Any) -> None:
+        """Pass the proxy-owned cellular identity surface to the authorizer."""
+        binder = getattr(self._scope_authorizer, "bind_cell_access", None)
+        if callable(binder):
+            binder(access)
 
     async def initialize(self) -> None:
         if self._binding is not None:
@@ -228,13 +235,16 @@ class SpecialistMemoryQdrantComponent(Component):
                 event.metadata.get("memory_space_access"),
                 metadata,
             )
-            if not self._scope_authorizer.authorize_memory_scope(
+            authorization = self._scope_authorizer.authorize_memory_scope(
                 caller_component_ref=event.source,
                 operation=operation,
                 memory_metadata=metadata,
                 memory_access_context=access_context,
                 message_metadata=event.metadata,
-            ):
+            )
+            if inspect.isawaitable(authorization):
+                authorization = await authorization
+            if not isinstance(authorization, bool) or not authorization:
                 raise PermissionError(
                     "caller is not authorized for this specialist memory space"
                 )
