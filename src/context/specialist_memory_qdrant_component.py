@@ -223,8 +223,6 @@ class SpecialistMemoryQdrantComponent(Component):
             arguments = payload.get("arguments", {})
             if not isinstance(arguments, Mapping):
                 raise TypeError("Qdrant arguments must be a mapping")
-            handle = self._single_input_handle(event, payload)
-            vector = self._read_vector(handle)
             metadata = self._memory_metadata(arguments.get("memory_metadata"))
             access_context = self._memory_access_context(
                 event.metadata.get("memory_space_access"),
@@ -240,6 +238,8 @@ class SpecialistMemoryQdrantComponent(Component):
                 raise PermissionError(
                     "caller is not authorized for this specialist memory space"
                 )
+            handle = self._single_input_handle(event, payload)
+            vector = self._read_vector(handle)
         finally:
             for input_handle in input_handles:
                 self._data_blocks.release(input_handle.handle_id)
