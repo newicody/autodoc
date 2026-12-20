@@ -244,6 +244,7 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
             observed_at=observed_at,
             activity={
                 "status": status,
+                "query_ref": query_ref,
                 "model_ref": self._settings.model_ref,
                 "model_revision": self._settings.model_revision,
                 "backend_ref": self._settings.backend_ref,
