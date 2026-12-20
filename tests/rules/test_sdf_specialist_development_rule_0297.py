@@ -8,7 +8,7 @@ ROADMAP = ROOT / "doc/ROADMAP.md"
 KERNEL = ROOT / "doc/architecture/KERNEL_AND_SCHEDULER.md"
 LABORATORIES = ROOT / "doc/architecture/LABORATORIES_AND_RESEARCH_EXECUTION.md"
 CODEC = ROOT / "src/contracts/sdf_specialist_codec.py"
-CODEC_TESTS = ROOT / "tests/test_sdf_specialist_codec.py"
+CODEC_TESTS = ROOT / "tests/test_sdf_specialist_codec.py"\nEXPERT_CODEC = ROOT / "src/experts/sdf_research_specialist_codec.py"
 
 
 def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
@@ -176,3 +176,20 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         assert token in codec
     assert "test_sdf_contract_codecs_round_trip_canonically" in codec_tests
     assert "test_sdf_codecs_reject_wrong_schema_and_boolean_numeric_values" in codec_tests
+
+
+def test_sdf_expert_result_codec_is_versioned_and_round_tripped() -> None:
+    expert_codec = EXPERT_CODEC.read_text(encoding="utf-8")
+    expert_tests = CODEC_TESTS.read_text(encoding="utf-8")
+    for token in (
+        "SDF_VARIANT_BATCH_SCHEMA",
+        "SDF_RESEARCH_RESULT_SCHEMA",
+        "sdf_variant_batch_to_mapping",
+        "sdf_variant_batch_from_mapping",
+        "sdf_research_result_to_mapping",
+        "sdf_research_result_from_mapping",
+        "ResearchScientistStatus",
+    ):
+        assert token in expert_codec
+    assert "test_sdf_variant_batch_and_research_result_round_trip" in expert_tests
+    assert "test_sdf_result_codecs_reject_unknown_schema_and_noncanonical_scientist" in expert_tests
