@@ -18,6 +18,20 @@ from context.github_research_scheduler_command_0287 import (
 from context.scheduler_task_launch_sql_authority_0287 import (
     SchedulerTaskAdmissionSqlSnapshot,
 )
+from context.context_revision_sql_authority_0287 import (
+    CONTEXT_AUTHORITY_OBJECT_SCHEMA,
+    CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
+    CONTEXT_REVISION_SCHEMA,
+    ContextAuthorityObject,
+    ContextRevision,
+    ContextRevisionMembership,
+)
+from contracts.sdf_specialist_recovery import SDFSearchCheckpoint
+from contracts.sdf_specialist_recovery_codec import (
+    sdf_canonical_mapping_digest,
+    sdf_checkpoint_from_mapping,
+    sdf_checkpoint_to_mapping,
+)
 from contracts.data_handle import DataHandle
 from contracts.event import Event
 from kernel.linux_process_identity import LinuxProcessIdentity
@@ -634,6 +648,186 @@ class PostgreSqlCellClient:
         )
         values = _wire_mapping(result.get("commit"), "handler execution commit")
         return SchedulerHandlerExecutionCommit(**values)
+
+    async def put_sdf_checkpoint(
+        self,
+        checkpoint: SDFSearchCheckpoint,
+    ) -> dict[str, object]:
+        """Persist one immutable SDF checkpoint using the existing SQL authority.
+
+        The context object is written first; the revision is the durable commit
+        marker. If a process stops between those writes, an exact retry reuses
+        the same object and completes the missing revision. No parallel store,
+        SQL connection, or schema is introduced.
+        """
+        if not isinstance(checkpoint, SDFSearchCheckpoint):
+            raise PostgreSqlCellClientError(
+                "checkpoint doit être SDFSearchCheckpoint"
+            )
+        payload = sdf_checkpoint_to_mapping(checkpoint)
+        payload_digest = sdf_canonical_mapping_digest(payload)
+        payload_bytes = json.dumps(
+            payload,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        ).encode("utf-8")
+        if "sha256:" + hashlib.sha256(payload_bytes).hexdigest() != payload_digest:
+            raise PostgreSqlCellClientError("digest canonique du checkpoint incohérent")
+
+        run_digest = checkpoint.run_identity.run_ref.removeprefix("sdf-run:")
+        object_ref = f"sdf-checkpoint-object:{run_digest}:{checkpoint.sequence}"
+        revision_ref = f"context-revision:sdf-run-{run_digest}:{checkpoint.sequence}"
+        context_ref = f"context:sdf-run-{run_digest}"
+        object_value = ContextAuthorityObject(
+            schema=CONTEXT_AUTHORITY_OBJECT_SCHEMA,
+            object_ref=object_ref,
+            object_kind="sdf_search_checkpoint",
+            content_schema_ref=checkpoint.schema,
+            content_digest=payload_digest,
+            title=f"SDF checkpoint {checkpoint.run_identity.run_ref} #{checkpoint.sequence}",
+            body=payload_bytes.decode("utf-8"),
+            media_type="application/json",
+            byte_count=len(payload_bytes),
+            metadata={
+                "run_ref": checkpoint.run_identity.run_ref,
+                "checkpoint_ref": checkpoint.checkpoint_ref,
+                "sequence": checkpoint.sequence,
+                "payload_digest": payload_digest,
+            },
+        )
+        object_result = await self.execute(
+            "context.object.put", object_value.to_mapping()
+        )
+        if object_result.get("object_ref") != object_ref:
+            raise PostgreSqlCellClientError("objet SQL SDF non confirmé")
+
+        revision = ContextRevision(
+            schema=CONTEXT_REVISION_SCHEMA,
+            revision_ref=revision_ref,
+            context_ref=context_ref,
+            parent_revision_refs=(
+                (checkpoint.previous_revision_ref,)
+                if checkpoint.previous_revision_ref is not None
+                else ()
+            ),
+            memberships=(
+                ContextRevisionMembership(
+                    schema=CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
+                    object_ref=object_ref,
+                    state="active",
+                ),
+            ),
+            validation_status="proposed",
+            significance="material",
+            evidence_refs=(
+                checkpoint.run_identity.command_ref,
+                checkpoint.run_identity.work_package_ref,
+                checkpoint.run_identity.source_proposal_ref,
+            ),
+            producer_specialist_ref=checkpoint.run_identity.scientist_ref,
+            metadata={
+                "run_ref": checkpoint.run_identity.run_ref,
+                "checkpoint_ref": checkpoint.checkpoint_ref,
+                "sequence": checkpoint.sequence,
+                "checkpoint_digest": payload_digest,
+            },
+        )
+        revision_result = await self.execute(
+            "context.revision.put", revision.to_mapping()
+        )
+        if revision_result.get("revision_ref") != revision_ref:
+            raise PostgreSqlCellClientError("révision SQL SDF non confirmée")
+
+        bundle = await self.execute(
+            "context.revision.bundle.read", {"revision_ref": revision_ref}
+        )
+        raw_revision = bundle.get("revision")
+        raw_objects = bundle.get("objects")
+        if not isinstance(raw_revision, Mapping) or not isinstance(raw_objects, list):
+            raise PostgreSqlCellClientError("readback du checkpoint SDF incomplet")
+        matching = [
+            item for item in raw_objects
+            if isinstance(item, Mapping) and item.get("object_ref") == object_ref
+        ]
+        if len(matching) != 1 or matching[0].get("content_digest") != payload_digest:
+            raise PostgreSqlCellClientError("readback SQL du checkpoint SDF divergent")
+        if raw_revision.get("revision_ref") != revision_ref:
+            raise PostgreSqlCellClientError("readback SQL de la révision SDF divergent")
+        body = matching[0].get("body")
+        if not isinstance(body, str) or body.encode("utf-8") != payload_bytes:
+            raise PostgreSqlCellClientError("contenu SQL du checkpoint SDF divergent")
+        return {
+            "run_ref": checkpoint.run_identity.run_ref,
+            "checkpoint_ref": checkpoint.checkpoint_ref,
+            "object_ref": object_ref,
+            "revision_ref": revision_ref,
+            "payload_digest": payload_digest,
+            "idempotent_readback": True,
+        }
+
+    async def get_sdf_checkpoint(
+        self,
+        *,
+        run_ref: str,
+        sequence: int,
+    ) -> SDFSearchCheckpoint | None:
+        """Reload and verify one SDF checkpoint from its SQL revision bundle."""
+        if not isinstance(run_ref, str) or not run_ref.startswith("sdf-run:"):
+            raise PostgreSqlCellClientError("run_ref SDF mal formé")
+        if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 1:
+            raise PostgreSqlCellClientError("sequence SDF doit être un entier positif")
+        run_digest = run_ref.removeprefix("sdf-run:")
+        revision_ref = f"context-revision:sdf-run-{run_digest}:{sequence}"
+        bundle = await self.execute(
+            "context.revision.bundle.read", {"revision_ref": revision_ref}
+        )
+        raw_revision = bundle.get("revision")
+        if raw_revision is None:
+            return None
+        if not isinstance(raw_revision, Mapping):
+            raise PostgreSqlCellClientError("révision SQL SDF mal formée")
+        metadata = raw_revision.get("metadata")
+        if not isinstance(metadata, Mapping) or metadata.get("run_ref") != run_ref:
+            raise PostgreSqlCellClientError("lignée de révision SDF incohérente")
+        raw_objects = bundle.get("objects")
+        if not isinstance(raw_objects, list):
+            raise PostgreSqlCellClientError("objets de révision SDF mal formés")
+        expected_ref = f"sdf-checkpoint-object:{run_digest}:{sequence}"
+        matching = [
+            item for item in raw_objects
+            if isinstance(item, Mapping) and item.get("object_ref") == expected_ref
+        ]
+        if len(matching) != 1:
+            raise PostgreSqlCellClientError("objet du checkpoint SDF absent ou ambigu")
+        item = matching[0]
+        body = item.get("body")
+        digest = item.get("content_digest")
+        if not isinstance(body, str) or not isinstance(digest, str):
+            raise PostgreSqlCellClientError("contenu du checkpoint SDF incomplet")
+        try:
+            payload = json.loads(body)
+            if not isinstance(payload, Mapping):
+                raise TypeError("checkpoint payload must be an object")
+            actual_digest = sdf_canonical_mapping_digest(payload)
+            if "sha256:" + hashlib.sha256(body.encode("utf-8")).hexdigest() != digest:
+                raise ValueError("stored body digest mismatch")
+            if actual_digest != digest:
+                raise ValueError("stored canonical digest mismatch")
+            checkpoint = sdf_checkpoint_from_mapping(payload)
+        except (TypeError, ValueError, KeyError) as exc:
+            raise PostgreSqlCellClientError(
+                f"checkpoint SDF SQL invalide ({type(exc).__name__})"
+            ) from exc
+        if (
+            checkpoint.run_identity.run_ref != run_ref
+            or checkpoint.sequence != sequence
+            or metadata.get("checkpoint_ref") != checkpoint.checkpoint_ref
+            or raw_revision.get("revision_ref") != revision_ref
+        ):
+            raise PostgreSqlCellClientError("identité du checkpoint SDF divergente")
+        return checkpoint
 
     def iter_artifact_chunks(self, handle_id: str) -> Iterator[bytes]:
         """Stream a retained artifact result block without materializing it."""
