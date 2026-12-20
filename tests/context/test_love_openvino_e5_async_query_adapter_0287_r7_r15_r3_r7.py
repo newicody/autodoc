@@ -171,7 +171,7 @@ def test_adapter_publishes_running_and_completed_cells_on_injected_event_bus() -
         }
         result = await adapter.embed_query(
             "relation durable",
-            query_ref="retrieval-query:observed",
+            query_ref="qdrant-query:sdf-methods",
             vector_name="dense_e5_v1",
             memory_metadata=memory_metadata,
         )
@@ -187,7 +187,7 @@ def test_adapter_publishes_running_and_completed_cells_on_injected_event_bus() -
     assert all(isinstance(event.payload, CellState) for event in events)
     assert all(event.source == "openvino:e5-async-query" for event in events)
     assert events[-1].payload.load["completed_count"] == 1
-    assert events[-1].payload.activity["query_ref"] == "retrieval-query:observed"
+    assert events[-1].payload.activity["query_ref"] == "qdrant-query:sdf-methods"
     assert events[-1].payload.activity["memory_scope"] == "personal"
     assert events[-1].payload.activity["memory_space_ref"] == (
         "specialist-memory-space:sdf-personal"
