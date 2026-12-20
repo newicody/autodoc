@@ -163,3 +163,14 @@ Ce raccord ferme la preuve d'incarnation des tentatives `in_process` produites
 avec le nouveau reçu. Il ne prouve pas l'arrêt des descendants possédés par
 LocalProcess ni celui d'un service distant ; ces deux frontières nécessitent
 toujours leurs propres preuves propriétaires avant activation/récupération.
+
+
+### Compatibilité des reçus historiques
+
+Le digest d'un reçu sans identité de processus conserve exactement la séquence
+de champs de la version antérieure à cette évolution. Les valeurs vides/zéro
+ajoutées par la migration ne sont donc pas injectées dans le digest et le
+`transaction_ref` historique reste identique : le rejeu exact après migration
+continue de retrouver le même reçu. Pour les nouveaux reçus portant une
+identité complète, les trois champs boot ID/PID/`starttime` sont ajoutés au
+digest immuable. Une identité partielle est refusée.
