@@ -40,7 +40,10 @@ from contracts.research_task_context import (
     LaboratoryAvailability,
     ResearchTaskContextManifest,
 )
-from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
+from kernel.scheduler_canonical_continuation import (
+    SchedulerCanonicalTaskAdmissionSelection,
+    SchedulerDurableGraphSnapshot,
+)
 from kernel.scheduler_handler_contract import HandlerInformationSink
 from kernel.scheduler_handler_execution import (
     SchedulerCancellationSignal,
@@ -357,11 +360,71 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
             _unique_typed_refs("evidence_refs", self.evidence_refs),
         )
 
+    async def select_ready_task_admission(
+        self,
+        *,
+        snapshot: SchedulerDurableGraphSnapshot,
+        ready_task_refs: tuple[str, ...],
+        occurred_at: str,
+    ) -> SchedulerCanonicalTaskAdmissionSelection:
+        """Charge une commande et arbitre tous les candidats READY ensemble."""
+        if not ready_task_refs:
+            raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+                "aucune tâche READY n'a été fournie au sélecteur"
+            )
+        command_result = self.command_store.get_command(snapshot.command_ref)
+        command = (
+            await command_result if isawaitable(command_result) else command_result
+        )
+        if not isinstance(command, GitHubResearchSchedulerCommand):
+            raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+                "la commande typée du graphe est absente de PostgreSQL"
+            )
+        selector = getattr(
+            self.admission_reader,
+            "load_ready_task_admission_selection_for_candidates",
+            None,
+        )
+        if callable(selector):
+            selection_result = selector(
+                snapshot=snapshot,
+                ready_task_refs=ready_task_refs,
+                command=command,
+                occurred_at=occurred_at,
+            )
+            selection = (
+                await selection_result
+                if isawaitable(selection_result)
+                else selection_result
+            )
+        elif len(ready_task_refs) == 1:
+            admission = await _load_ready_task_admission(
+                self.admission_reader,
+                snapshot=snapshot,
+                task_ref=ready_task_refs[0],
+                command=command,
+            )
+            selection = SchedulerCanonicalTaskAdmissionSelection(
+                task_ref=ready_task_refs[0],
+                admission=admission,
+                plan_digest=admission.plan.plan_digest,
+            )
+        else:
+            raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+                "le lecteur doit exposer l'arbitrage de plusieurs candidats READY"
+            )
+        if not isinstance(selection, SchedulerCanonicalTaskAdmissionSelection):
+            raise TypeError(
+                "admission_reader doit retourner SchedulerCanonicalTaskAdmissionSelection"
+            )
+        return selection
+
     async def load_ready_task_execution_input(
         self,
         *,
         snapshot: SchedulerDurableGraphSnapshot,
         task_ref: str,
+        admission_selection: SchedulerCanonicalTaskAdmissionSelection | None = None,
     ) -> GitHubResearchLoveReadyTaskExecutionInput:
         """Réhydrate les ports d'une tâche que le cycle a déjà sélectionnée."""
 
@@ -378,12 +441,25 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
             raise GitHubResearchLoveCanonicalReadyTaskBindingError(
                 "la commande typée de la tâche est absente de PostgreSQL"
             )
-        admission = await _load_ready_task_admission(
-            self.admission_reader,
-            snapshot=snapshot,
-            task_ref=task_ref,
-            command=command,
-        )
+        if admission_selection is None:
+            admission = await _load_ready_task_admission(
+                self.admission_reader,
+                snapshot=snapshot,
+                task_ref=task_ref,
+                command=command,
+            )
+        else:
+            if (
+                admission_selection.task_ref != task_ref
+                or not isinstance(
+                    admission_selection.admission,
+                    GitHubResearchLoveReadyTaskAdmission,
+                )
+            ):
+                raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+                    "la sélection d'admission ne correspond pas à la tâche demandée"
+                )
+            admission = admission_selection.admission
         if not isinstance(admission, GitHubResearchLoveReadyTaskAdmission):
             raise TypeError(
                 "admission_reader doit retourner le contrat typé r16-r66"
