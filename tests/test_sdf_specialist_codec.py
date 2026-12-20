@@ -37,6 +37,14 @@ from experts.sdf_research_specialist import SDFResearchResult, SDFVariantBatch\n
     sdf_search_report_to_mapping,
 )
 
+from experts.sdf_research_specialist import SDFResearchResult, SDFVariantBatch
+from experts.sdf_research_specialist_codec import (
+    sdf_research_result_from_mapping,
+    sdf_research_result_to_mapping,
+    sdf_variant_batch_from_mapping,
+    sdf_variant_batch_to_mapping,
+)
+
 STAMP = "2026-12-20T10:00:00Z"
 
 
