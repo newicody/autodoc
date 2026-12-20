@@ -4938,3 +4938,25 @@ fairness, appliquer `max_admissions_per_cycle` au tick et transmettre au
 runner le plan choisi. La configuration reste verrouillée à
 `handler_admission.enabled = false` ; aucune valeur opérationnelle n'a été
 inventée et aucune migration SQL n'est nécessaire.
+
+
+### Arbitrage READY du Scheduler B — admission unitaire
+
+Le cycle canonique arbitre désormais l'ensemble des tâches READY à travers le
+SchedulerTaskAdmissionPlanner existant. Le lecteur cellulaire lit une seule
+fois le budget de commande et l'inventaire PostgreSQL, reconstruit les
+candidats à partir des descripteurs handler et des politiques ConfigObj, puis
+calcule un plan fairness/budget/ressources avec max_admissions=1.
+
+Le candidat admis et le plan exact sont transmis au runner transactionnel ;
+aucun recalcul d'admission n'a lieu dans le runner. Une décision sans candidat
+admissible laisse le tick au repos, sans erreur ni répétition immédiate. Après
+un lancement, le cycle relit PostgreSQL et termine l'invocation.
+
+max_admissions_per_cycle est explicitement limité à 1 par la configuration,
+le chargeur et le contrat du cycle. L'évaluation de plusieurs candidats n'est
+pas une admission groupée : il n'existe ni exécution parallèle ni réservation
+collective. La transaction PostgreSQL existante reste l'autorité atomique.
+La composition des dix providers de production et l'ouverture du verrou
+handler_admission.enabled restent des étapes séparées et non accomplies par
+cette tranche.
