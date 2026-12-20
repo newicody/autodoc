@@ -149,6 +149,7 @@ def test_scheduler_configuration_requires_explicit_handler_admission_gate(
     with pytest.raises(SchedulerConfigurationError, match="missing"):
         load_scheduler_runtime_settings(target)
 
+
 def test_scheduler_configuration_rejects_multiple_admissions_per_cycle(
     tmp_path: Path,
 ) -> None:
