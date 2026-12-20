@@ -31,7 +31,12 @@ SCAN_SCHEMA = "missipy.scheduler.handler_execution_recovery_scan.v1"
 COMMIT_SCHEMA = "missipy.scheduler.handler_execution_recovery_commit.v1"
 
 
-def _recovery_objects():
+def _recovery_objects() -> tuple[
+    SchedulerTask,
+    SchedulerHandlerRecoveryCandidate,
+    SchedulerHandlerRecoveryReconciliation,
+    SchedulerHandlerExecutionCommit,
+]:
     planned = SchedulerTask.plan(
         task_ref="scheduler-task:cell-recovery",
         command_ref="scheduler-command:cell-recovery",
@@ -116,21 +121,27 @@ def _recovery_objects():
 
 
 class _CellAccess:
-    def __init__(self, candidate, commit) -> None:
+    def __init__(
+        self,
+        candidate: SchedulerHandlerRecoveryCandidate,
+        commit: SchedulerHandlerExecutionCommit,
+    ) -> None:
         self.candidate = candidate
         self.commit = commit
         self.calls: list[tuple[str, dict[str, object]]] = []
 
     async def request_cell(
         self,
-        destination,
-        payload,
+        destination: str,
+        payload: dict[str, object],
         *,
-        timeout=5.0,
-        metadata=None,
-    ):
+        timeout: float = 5.0,
+        metadata: dict[str, object] | None = None,
+    ) -> dict[str, object]:
         operation = payload["operation"]
         arguments = payload["arguments"]
+        if not isinstance(operation, str) or not isinstance(arguments, dict):
+            raise TypeError("payload PostgreSQL mal formé")
         self.calls.append((operation, dict(arguments)))
         if operation == "scheduler.handler_execution.recovery.scan":
             result = {
@@ -187,9 +198,11 @@ def test_postgresql_component_dispatches_typed_recovery_to_existing_sql_owner() 
 
     class TransactionProbe:
         def __init__(self) -> None:
-            self.arguments = None
+            self.arguments: dict[str, object] | None = None
 
-        def commit_reconciled_interruption(self, **kwargs):
+        def commit_reconciled_interruption(
+            self, **kwargs: object
+        ) -> SchedulerHandlerExecutionCommit:
             self.arguments = kwargs
             return commit
 
@@ -232,9 +245,11 @@ def test_postgresql_component_forwards_command_filter_to_sql_inventory() -> None
 
     class TransactionProbe:
         def __init__(self) -> None:
-            self.arguments = None
+            self.arguments: dict[str, object] | None = None
 
-        def scan_running_attempts(self, **kwargs):
+        def scan_running_attempts(
+            self, **kwargs: object
+        ) -> tuple[SchedulerHandlerRecoveryCandidate, ...]:
             self.arguments = kwargs
             return (candidate,)
 
