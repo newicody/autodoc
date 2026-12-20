@@ -376,8 +376,8 @@ class SpecialistMemorySpace:
 
 
 __all__ = (
-    "SPECIALIST_MEMORY_SPACE_SCHEMA",
     "MemorySpaceScope",
+    "SPECIALIST_MEMORY_SPACE_SCHEMA",
     "SpecialistMemorySpace",
     "SpecialistMemorySpaceContractError",
 )
