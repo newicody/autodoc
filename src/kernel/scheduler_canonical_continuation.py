@@ -529,6 +529,31 @@ class SchedulerCanonicalBoundedCycle:
             except Exception:
                 self._invalidate_snapshot()
                 raise
+        reconciler = getattr(self._step_runner, "reconcile_running_attempts", None)
+        if callable(reconciler):
+            try:
+                reconciliation_result = reconciler(
+                    snapshot=snapshot,
+                    occurred_at=started_at,
+                    actor_ref=actor_ref,
+                )
+                snapshot = (
+                    await reconciliation_result
+                    if isawaitable(reconciliation_result)
+                    else reconciliation_result
+                )
+                if not isinstance(snapshot, SchedulerDurableGraphSnapshot):
+                    raise SchedulerCanonicalContinuationError(
+                        "la réconciliation doit retourner un snapshot durable typé"
+                    )
+                self._remember_snapshot(
+                    snapshot,
+                    command_ref=command_ref,
+                    scheduler_ref=scheduler_ref,
+                )
+            except Exception:
+                self._invalidate_snapshot()
+                raise
         decisions: list[str] = []
         outcomes: list[str] = []
         admission_plan_digests: list[str] = []
@@ -723,6 +748,7 @@ def _group_task_refs(
         in {
             SchedulerTaskState.PLANNED,
             SchedulerTaskState.PAUSED,
+            SchedulerTaskState.INTERRUPTED,
         }
     )
     terminal = tuple(task.task_ref for task in graph.tasks if task.state.terminal)
@@ -738,7 +764,11 @@ def _continuation_status(graph: SchedulerTaskGraph) -> SchedulerContinuationStat
     if any(state is SchedulerTaskState.RETRY_WAIT for state in states):
         return SchedulerContinuationStatus.RETRY_WAIT
     if any(
-        state in {SchedulerTaskState.PLANNED, SchedulerTaskState.PAUSED}
+        state in {
+            SchedulerTaskState.PLANNED,
+            SchedulerTaskState.PAUSED,
+            SchedulerTaskState.INTERRUPTED,
+        }
         for state in states
     ):
         return SchedulerContinuationStatus.BLOCKED
