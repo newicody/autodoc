@@ -48,6 +48,12 @@ def test_specialist_memory_spaces_keep_ownership_and_projection_boundaries() -> 
     contract = (
         REPOSITORY_ROOT / "src/contracts/specialist_memory_space.py"
     ).read_text(encoding="utf-8")
+    qdrant_component = (
+        REPOSITORY_ROOT / "src/context/specialist_memory_qdrant_component.py"
+    ).read_text(encoding="utf-8")
+    qdrant_client = (
+        REPOSITORY_ROOT / "src/context/specialist_memory_qdrant_cell_client.py"
+    ).read_text(encoding="utf-8")
     semantic = (
         REPOSITORY_ROOT / "doc/architecture/SPECIALIST_SEMANTIC_MEMORY.md"
     ).read_text(encoding="utf-8")
@@ -66,9 +72,32 @@ def test_specialist_memory_spaces_keep_ownership_and_projection_boundaries() -> 
         "owner_specialist_ref",
         "member_specialist_refs",
         "def point_metadata_for",
+        "def recall_filter_items_for",
+        "def recall_filter_any_items_for",
+        "def authorization_context_for",
+        "profile_refs",
         "embedding_space_ref",
     ):
         assert token in contract
+
+    for token in (
+        "class SpecialistMemoryQdrantComponent",
+        "SpecialistMemoryScopeAuthorizer",
+        "memory_access_context",
+        "payload_any_filters",
+        "CELL_MESSAGE",
+        "DataHandle",
+    ):
+        assert token in qdrant_component
+
+    for token in (
+        "class SpecialistMemoryQdrantCellClient",
+        "request_cell(",
+        "SPECIALIST_MEMORY_QDRANT_COMPONENT_REF",
+        "memory_space_access",
+        "data_blocks.release",
+    ):
+        assert token in qdrant_client
 
     for token in (
         "`SpecialistMemorySpace`",
@@ -76,6 +105,8 @@ def test_specialist_memory_spaces_keep_ownership_and_projection_boundaries() -> 
         "`memory_space_ref`",
         "`access_policy_refs`",
         "Les filtres Qdrant ne sont pas une frontière d'autorisation",
+        "`match.any`",
+        "`SpecialistMemoryScopeAuthorizer`",
         "`DataHandle`/memfd",
     ):
         assert token in semantic
@@ -87,6 +118,7 @@ def test_specialist_memory_spaces_keep_ownership_and_projection_boundaries() -> 
         "DataHandle",
         "Qdrant",
         "PostgreSQL",
+        "`match.any`",
         "réinjectés après reprise",
     ):
         assert token in workspace
