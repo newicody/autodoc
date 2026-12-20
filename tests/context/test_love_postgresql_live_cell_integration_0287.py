@@ -647,4 +647,3 @@ async def test_live_specialist_memory_space_and_e5_profiles_via_postgresql() -> 
     finally:
         stop_event.set()
         await asyncio.wait_for(service_task, timeout=5)
-
