@@ -161,7 +161,10 @@ leurs digests. Le vérificateur consulte l'ascendance réelle du composant
 appelant dans `ComponentHierarchy`; il refuse encore les portées projet et
 partagée. Aucun `owner_scientist_ref` n'est autorisé tant qu'un binding
 explicite et vérifié avec `owner_specialist_ref` n'est pas disponible ; les
-deux types d'identité ne sont jamais rapprochés par suffixe. Cette tranche de code n'est pas encore une preuve de PostgreSQL
+deux types d'identité ne sont jamais rapprochés par suffixe. L'écriture d'un
+espace personnel exige également que le composant écrivain soit le spécialiste
+propriétaire ou un de ses descendants réels dans le `ComponentHierarchy`.
+Cette tranche de code n'est pas encore une preuve de PostgreSQL
 réel ni de composition OpenRC : le test d'intégration opt-in, le binding
 Qdrant réel et l'arbre d'enfants SDF restent à valider/raccorder.
 La règle de mise en œuvre est [0298 — persistance SQL et autorisation des mémoires spécialisées](../history/code-rules/0298_specialist_semantic_memory_sql_authorization_rule.md).
