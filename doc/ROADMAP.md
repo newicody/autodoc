@@ -35,6 +35,8 @@ l'ascendance du composant appelant dans le `ComponentHierarchy` ; il refuse
 encore les portées projet/partagée. Ces primitives restent à valider sur le
 PostgreSQL installé et à composer avec le binding Qdrant et l'arbre SDF dans
 le service OpenRC avant toute déclaration de parcours opérationnel complet.
+La règle de mise en œuvre est suivie dans
+[0298 — persistance SQL et autorisation des mémoires spécialisées](history/code-rules/0298_specialist_semantic_memory_sql_authorization_rule.md).
 
 L'audit SDF [SDF_SPECIALIST_WIRING_AUDIT_0297.md](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md) et le [plan de développement SDF](architecture/SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md) restent les références techniques de ce spécialiste. Le graphe d'exécution vivant et son front en mémoire portent les objets enfants, les échanges et les résultats intermédiaires ; seuls les checkpoints cohérents nécessaires à la reprise sont persistés. Ces documents ne doivent pas retarder la première tranche par une généralisation préalable : l'audit et la validation portent d'abord sur le seul chemin retenu. Les adapters, contrats, checkpoints, modèles configurés et sondes ne prouvent pas à eux seuls un gateway, un modèle ou une composition de production actifs. L'échange Copilot existant reste consultatif et doit être préservé.
 
