@@ -142,7 +142,7 @@ class _CellAccess:
         value = getattr(proxy.real_component, "specialist_ref", None)
         return value if isinstance(value, str) else None
 
-    async def request_cell(self, *args, **kwargs):
+    async def request_cell(self, *_args, **_kwargs):
         raise AssertionError("an injected test reader should avoid a SQL transport call")
 
 
