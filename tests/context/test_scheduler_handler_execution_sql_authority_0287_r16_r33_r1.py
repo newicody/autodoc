@@ -278,6 +278,60 @@ def _execution_fixture(
     return connection, transaction, outcome
 
 
+def test_resource_release_uses_one_batched_read_for_multiple_resources(
+    monkeypatch,
+) -> None:
+    _connection, transaction, _outcome = _execution_fixture()
+    connection = transaction._connection
+    for index in range(1, 4):
+        resource_ref = f"resource:extra-{index}"
+        connection.execute(
+            "INSERT INTO scheduler_resource_inventory VALUES (?,?,?,?,?)",
+            (resource_ref, 4, 2, 1, "2026-07-19T10:00:00Z"),
+        )
+        connection.execute(
+            "INSERT INTO scheduler_resource_reservation_requirements "
+            "VALUES (?,?,?,?,?)",
+            ("scheduler-reservation:x", index, resource_ref, 2, 0),
+        )
+    connection.commit()
+    select_statements: list[str] = []
+    original_fetchall = transaction._fetchall
+    original_fetchone = transaction._fetchone
+
+    def counted_fetchall(sql: str, params=()):
+        if sql.lstrip().upper().startswith("SELECT"):
+            select_statements.append(sql)
+        return original_fetchall(sql, params)
+
+    def counted_fetchone(sql: str, params=()):
+        if sql.lstrip().upper().startswith("SELECT"):
+            select_statements.append(sql)
+        return original_fetchone(sql, params)
+
+    monkeypatch.setattr(transaction, "_fetchall", counted_fetchall)
+    monkeypatch.setattr(transaction, "_fetchone", counted_fetchone)
+    transaction._release_resources(
+        "scheduler-reservation:x",
+        "2026-07-19T10:01:00Z",
+    )
+    assert len(select_statements) == 1
+    assert "LEFT JOIN scheduler_resource_reservation_requirements" in select_statements[0]
+    assert "LEFT JOIN scheduler_resource_inventory" in select_statements[0]
+    assert connection.execute(
+        "SELECT resource_ref, reserved FROM scheduler_resource_inventory "
+        "ORDER BY resource_ref"
+    ).fetchall() == [
+        ("resource:cpu", 0),
+        ("resource:extra-1", 0),
+        ("resource:extra-2", 0),
+        ("resource:extra-3", 0),
+    ]
+    assert connection.execute(
+        "SELECT status FROM scheduler_resource_reservations"
+    ).fetchone() == ("released",)
+
+
 def test_retry_deadline_is_persisted_with_retry_wait_outcome() -> None:
     connection, transaction, outcome = _execution_fixture()
     task_after = outcome.completion.task
