@@ -12,6 +12,8 @@ CODEC_TESTS = ROOT / "tests/test_sdf_specialist_codec.py"
 EXPERT_CODEC = ROOT / "src/experts/sdf_research_specialist_codec.py"
 RECOVERY = ROOT / "src/contracts/sdf_specialist_recovery.py"
 RECOVERY_CODEC = ROOT / "src/contracts/sdf_specialist_recovery_codec.py"
+POSTGRESQL_CLIENT = ROOT / "src/context/postgresql_cell_client_0287.py"
+PERSISTENCE_TESTS = ROOT / "tests/context/test_postgresql_cell_client_sdf_checkpoint_0297.py"
 
 
 def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
@@ -287,3 +289,29 @@ def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
         assert token in audit
     assert "front en mémoire" in roadmap
     assert "put_sdf_checkpoint" in roadmap
+
+
+def test_sdf_checkpoint_persistence_uses_existing_postgresql_cell_authority() -> None:
+    client = POSTGRESQL_CLIENT.read_text(encoding="utf-8")
+    persistence_tests = PERSISTENCE_TESTS.read_text(encoding="utf-8")
+    for token in (
+        "put_sdf_checkpoint",
+        "get_sdf_checkpoint",
+        "context.object.put",
+        "context.revision.put",
+        "context.revision.get",
+        "context.revision.bundle.read",
+        "sdf_search_checkpoint_from_mapping",
+        "sdf_canonical_mapping_digest",
+    ):
+        assert token in client
+    for token in (
+        "test_sdf_checkpoint_persists_reads_back_and_replays_idempotently",
+        "test_sdf_checkpoint_read_rejects_tampered_sql_object_body",
+        "context.revision.get",
+        "idempotent_readback",
+    ):
+        assert token in persistence_tests
+    assert "put_sdf_checkpoint" in PLAN.read_text(encoding="utf-8")
+    assert "put_sdf_checkpoint" in ROADMAP.read_text(encoding="utf-8")
+    assert "put_sdf_checkpoint" in AUDIT.read_text(encoding="utf-8")
