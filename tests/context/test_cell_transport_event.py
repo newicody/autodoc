@@ -222,6 +222,37 @@ def test_live_bridge_preserves_git_exchange_stage_and_issue_metadata(tmp_path: P
 
 
 
+def test_legacy_transport_row_without_memory_fields_remains_readable() -> None:
+    restored = CellTransportEvent.from_mapping({
+        "schema": "missipy.cell_transport_event.v1",
+        "event_id": "legacy-event",
+        "source": "component:legacy-source",
+        "destination": "component:legacy-target",
+        "observed_at": "2026-12-01T04:00:00Z",
+        "timestamp_ns": 42,
+    })
+
+    assert restored.event_id == "legacy-event"
+    assert restored.data_handle_content_schemas == ()
+    assert restored.data_handle_zones == ()
+    assert restored.data_handle_storages == ()
+    assert restored.memory_scope == ""
+    assert restored.query_ref == ""
+
+
+def test_cell_lens_labels_each_declared_memory_scope() -> None:
+    for scope, label in (
+        ("personal", "PERSONNEL"),
+        ("project", "PROJET"),
+        ("shared", "PARTAGÉ"),
+    ):
+        lines = _memory_observation_lines({
+            "memory_space_ref": f"specialist-memory-space:{scope}",
+            "memory_scope": scope,
+        })
+        assert any(label in line for line in lines)
+
+
 def test_transport_reader_recent_retains_only_last_events(tmp_path: Path) -> None:
     path = tmp_path / "transport.jsonl"
     events = tuple(
