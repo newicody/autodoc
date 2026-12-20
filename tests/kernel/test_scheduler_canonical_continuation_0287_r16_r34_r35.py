@@ -351,6 +351,7 @@ def test_cycle_uses_the_admitted_candidate_and_stops_after_one_admission() -> No
     assert report.completed_task_steps == 1
     assert report.max_admissions_per_cycle == 1
     assert report.admission_plan_digests == ("sha256:" + "b" * 64,)
+    assert report.admission_reasons == ("admitted",)
 
 
 def test_cycle_stays_idle_when_all_ready_candidates_are_deferred() -> None:
@@ -396,6 +397,7 @@ def test_cycle_stays_idle_when_all_ready_candidates_are_deferred() -> None:
     assert report.completed_task_steps == 0
     assert report.final_status is SchedulerContinuationStatus.READY
     assert report.admission_plan_digests == ("sha256:" + "c" * 64,)
+    assert report.admission_reasons == ("resource-unavailable",)
 
 
 def test_cycle_bound_rejects_multiple_admissions() -> None:
