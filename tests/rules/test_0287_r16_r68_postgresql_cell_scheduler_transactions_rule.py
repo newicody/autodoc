@@ -24,6 +24,8 @@ def test_r16_r68_documents_the_cellular_transaction_boundary() -> None:
         "scheduler.continuation.promotion.commit",
         "scheduler.task.launch.commit",
         "scheduler.handler_execution.commit",
+        "scheduler.handler_execution.recovery.scan",
+        "scheduler.handler_execution.recovery.commit",
         "ne revendique donc pas la reprise complète après crash",
     ):
         assert marker in architecture
@@ -47,6 +49,8 @@ def test_client_and_component_use_only_explicit_scheduler_contracts() -> None:
         "scheduler.continuation.promotion.commit",
         "scheduler.task.launch.commit",
         "scheduler.handler_execution.commit",
+        "scheduler.handler_execution.recovery.scan",
+        "scheduler.handler_execution.recovery.commit",
     ):
         assert operation in client
         assert operation in component
