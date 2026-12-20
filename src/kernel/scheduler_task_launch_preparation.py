@@ -185,12 +185,14 @@ class SchedulerTaskLaunchCommit:
             "specialist_visits_after", self.specialist_visits_after
         )
         _parse_utc("committed_at", self.committed_at)
-        identity_values = (
-            self.scheduler_process_boot_id,
-            self.scheduler_process_pid,
-            self.scheduler_process_start_time_ticks,
+        legacy_process_identity = (
+            self.scheduler_process_boot_id == ""
+            and type(self.scheduler_process_pid) is int
+            and self.scheduler_process_pid == 0
+            and type(self.scheduler_process_start_time_ticks) is int
+            and self.scheduler_process_start_time_ticks == 0
         )
-        if identity_values != ("", 0, 0):
+        if not legacy_process_identity:
             if (
                 not isinstance(self.scheduler_process_boot_id, str)
                 or not self.scheduler_process_boot_id.strip()
