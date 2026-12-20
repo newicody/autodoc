@@ -188,7 +188,7 @@ def build_sdf_gateway_idempotency_key(
     _validate_ref("run_ref", run_ref, "sdf-run:")
     _validate_ref("candidate_ref", candidate_ref, "sdf-candidate:")
     _validate_ref("recipient_ref", recipient_ref)
-    if operation not in SDF_GATEWAY_OPERATIONS:
+    if not isinstance(operation, str) or operation not in SDF_GATEWAY_OPERATIONS:
         raise SDFRecoveryContractError("unsupported SDF gateway operation")
     return "sdf-idempotency:" + _canonical_digest(
         {
@@ -239,7 +239,10 @@ class SDFGatewayOperationReceipt:
             raise SDFRecoveryContractError(
                 "idempotency_key does not match the operation lineage"
             )
-        if self.state not in SDF_GATEWAY_OPERATION_STATES:
+        if (
+            not isinstance(self.state, str)
+            or self.state not in SDF_GATEWAY_OPERATION_STATES
+        ):
             raise SDFRecoveryContractError("unsupported gateway operation state")
         results = _unique_refs("result_refs", self.result_refs)
         object.__setattr__(self, "result_refs", results)
@@ -389,7 +392,7 @@ class SDFSearchCheckpoint:
             raise SDFRecoveryContractError(
                 "budget_digest does not match the budget mapping"
             )
-        if self.stage not in SDF_SEARCH_STAGES:
+        if not isinstance(self.stage, str) or self.stage not in SDF_SEARCH_STAGES:
             raise SDFRecoveryContractError("unsupported SDF checkpoint stage")
 
         candidates = tuple(self.candidates)
@@ -552,7 +555,10 @@ class SDFSearchCheckpoint:
             _validate_ref(
                 "final_report_ref", self.final_report_ref, "sdf-search-report:"
             )
-            if self.stop_reason not in SDF_STOP_REASONS:
+            if (
+                not isinstance(self.stop_reason, str)
+                or self.stop_reason not in SDF_STOP_REASONS
+            ):
                 raise SDFRecoveryContractError(
                     "finished checkpoint requires a valid stop reason"
                 )
