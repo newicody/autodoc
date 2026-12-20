@@ -300,6 +300,13 @@ async def test_cell_client_encodes_profile_scope_and_releases_both_memfd_blocks(
     )
     assert len(request["vector_bytes"]) == 384 * 4
     assert request["metadata"]["memory_space_ref"] == space.memory_space_ref
+    assert request["metadata"]["memory_scope"] == "personal"
+    assert request["metadata"]["profile_ref"] == profile.profile_ref
+    assert request["metadata"]["specialist_ref"] == profile.specialist_ref
+    assert request["metadata"]["memory_type"] == profile.memory_type
+    assert request["metadata"]["embedding_space_ref"] == profile.embedding_space_ref
+    assert request["metadata"]["query_ref"] == "qdrant-query:sdf-methods"
+    assert request["metadata"]["data_operation"] == "qdrant.specialist_memory.recall"
     access_context = request["metadata"]["memory_space_access"]
     assert access_context["owner_specialist_ref"] == "specialist:sdf"
     assert access_context["access_policy_refs"] == []
