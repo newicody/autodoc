@@ -261,6 +261,31 @@ class SpecialistMemorySpace:
 
         return tuple(sorted(self.point_metadata_for(profile).items()))
 
+    def authorization_context_for(
+        self, profile: SpecialistE5Profile
+    ) -> dict[str, object]:
+        """Return logical ownership and policy context for an access verifier.
+
+        This context travels in CELL_MESSAGE metadata, never in the vector
+        memfd. Its contents are claims to verify, not an authorization token.
+        """
+
+        point_metadata = self.point_metadata_for(profile)
+        return {
+            "memory_space_ref": self.memory_space_ref,
+            "memory_scope": self.scope,
+            "owner_specialist_ref": self.owner_specialist_ref,
+            "owner_scientist_ref": self.owner_scientist_ref,
+            "project_ref": self.project_ref,
+            "member_specialist_refs": list(self.member_specialist_refs),
+            "access_policy_refs": list(self.access_policy_refs),
+            "profile_ref": profile.profile_ref,
+            "specialist_ref": profile.specialist_ref,
+            "memory_type": profile.memory_type,
+            "embedding_space_ref": profile.embedding_space_ref,
+            "point_metadata": point_metadata,
+        }
+
     def to_mapping(self) -> dict[str, object]:
         return {
             "schema": self.schema,
