@@ -17,6 +17,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
+from kernel.linux_process_identity import LinuxProcessIdentity
 from kernel.scheduler_handler_catalog import SchedulerHandlerBinding
 from kernel.scheduler_task_admission import (
     SchedulerResourceInventoryItem,
@@ -468,6 +469,9 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                 specialist_visits_after INTEGER NOT NULL,
                 budget_mutation_digest TEXT NOT NULL UNIQUE,
                 committed_at TEXT NOT NULL,
+                scheduler_process_boot_id TEXT NOT NULL DEFAULT '',
+                scheduler_process_pid INTEGER NOT NULL DEFAULT 0,
+                scheduler_process_start_time_ticks INTEGER NOT NULL DEFAULT 0,
                 commit_digest TEXT NOT NULL UNIQUE
             )
             """,
@@ -548,6 +552,38 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                 "ALTER TABLE scheduler_tasks "
                 "ADD COLUMN retry_not_before TEXT NOT NULL DEFAULT ''"
             )
+
+        launch_cursor = self._connection.cursor()
+        try:
+            if self._paramstyle == "qmark":
+                launch_cursor.execute(
+                    "PRAGMA table_info(scheduler_task_launch_transactions)"
+                )
+                launch_rows = launch_cursor.fetchall()
+                launch_columns = {
+                    str(row[1]) for row in launch_rows if len(row) > 1
+                }
+            else:
+                launch_cursor.execute(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_schema = current_schema() "
+                    "AND table_name = %s",
+                    ("scheduler_task_launch_transactions",),
+                )
+                launch_rows = launch_cursor.fetchall()
+                launch_columns = {str(row[0]) for row in launch_rows if row}
+        finally:
+            launch_cursor.close()
+        for column, sql_type, default in (
+            ("scheduler_process_boot_id", "TEXT", "''"),
+            ("scheduler_process_pid", "INTEGER", "0"),
+            ("scheduler_process_start_time_ticks", "INTEGER", "0"),
+        ):
+            if column not in launch_columns:
+                self._execute(
+                    "ALTER TABLE scheduler_task_launch_transactions "
+                    f"ADD COLUMN {column} {sql_type} NOT NULL DEFAULT {default}"
+                )
 
     def load_task_admission_inputs(
         self,
@@ -818,6 +854,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         reservation: SchedulerResourceReservation,
         handler_binding: SchedulerHandlerBinding,
         committed_at: str,
+        scheduler_process_identity: LinuxProcessIdentity | None = None,
     ) -> SchedulerTaskLaunchCommit:
         """Preserve the in-process port while sharing its atomic SQL path."""
         return self.commit_launch_cell_request(
@@ -834,6 +871,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                 handler_binding.descriptor.execution_policy.execution_boundary
             ),
             committed_at=committed_at,
+            scheduler_process_identity=scheduler_process_identity,
         )
 
     def commit_launch_cell_request(
@@ -850,6 +888,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         provider_ref: str,
         execution_boundary: SchedulerExecutionBoundary,
         committed_at: str,
+        scheduler_process_identity: LinuxProcessIdentity | None = None,
     ) -> SchedulerTaskLaunchCommit:
         """Commit a compact typed cell request through the same SQL transaction."""
         expected = self._validate_and_build_commit(
@@ -864,6 +903,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             provider_ref=provider_ref,
             execution_boundary=execution_boundary,
             committed_at=committed_at,
+            scheduler_process_identity=scheduler_process_identity,
         )
         try:
             replay = self._load_launch_commit(expected.transaction_ref)
@@ -932,6 +972,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         provider_ref: str,
         execution_boundary: SchedulerExecutionBoundary,
         committed_at: str,
+        scheduler_process_identity: LinuxProcessIdentity | None,
     ) -> SchedulerTaskLaunchCommit:
         task_running = attempt_start.task
         attempt = attempt_start.attempt
@@ -983,6 +1024,19 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             raise SchedulerTaskLaunchSqlAuthorityError(
                 "le provider ou sa frontière divergent de la tentative"
             )
+        if scheduler_process_identity is not None and not isinstance(
+            scheduler_process_identity, LinuxProcessIdentity
+        ):
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "scheduler_process_identity doit être LinuxProcessIdentity"
+            )
+        if (
+            scheduler_process_identity is not None
+            and execution_boundary is not SchedulerExecutionBoundary.IN_PROCESS
+        ):
+            raise SchedulerTaskLaunchSqlAuthorityError(
+                "l'identité du Scheduler ne peut pas prouver une frontière externe"
+            )
         if not admission_plan_digest or committed_at != attempt.started_at:
             raise SchedulerTaskLaunchSqlAuthorityError(
                 "horodatage ou digest du lancement incohérent"
@@ -1002,6 +1056,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             scheduler_steps_after=budget_mutation.scheduler_steps_after,
             specialist_visits_after=budget_mutation.specialist_visits_after,
             committed_at=committed_at,
+            scheduler_process_identity=scheduler_process_identity,
         )
 
     def _lock_command_for_launch(
@@ -1543,6 +1598,9 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                 "specialist_visits_after",
                 "budget_mutation_digest",
                 "committed_at",
+                "scheduler_process_boot_id",
+                "scheduler_process_pid",
+                "scheduler_process_start_time_ticks",
                 "commit_digest",
             ),
             (
@@ -1561,6 +1619,9 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                 commit.specialist_visits_after,
                 mutation.mutation_digest,
                 commit.committed_at,
+                commit.scheduler_process_boot_id,
+                commit.scheduler_process_pid,
+                commit.scheduler_process_start_time_ticks,
                 commit.commit_digest,
             ),
         )
@@ -1572,7 +1633,9 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         row = self._fetchone(
             "SELECT scheduler_ref, command_ref, task_ref, attempt_ref, "
             "reservation_ref, admission_plan_digest, task_state_version, "
-            "scheduler_steps_after, specialist_visits_after, committed_at "
+            "scheduler_steps_after, specialist_visits_after, committed_at, "
+            "scheduler_process_boot_id, scheduler_process_pid, "
+            "scheduler_process_start_time_ticks "
             "FROM scheduler_task_launch_transactions WHERE transaction_ref = "
             f"{self._placeholder}",
             (transaction_ref,),
@@ -1580,7 +1643,7 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
         if row is None:
             return None
         row = _require_sql_row(
-            row, expected_length=10, source="reçu de lancement Scheduler"
+            row, expected_length=13, source="reçu de lancement Scheduler"
         )
         source = "reçu de lancement Scheduler"
         return SchedulerTaskLaunchCommit.create(
@@ -1609,6 +1672,26 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
             ),
             committed_at=_sql_text(
                 row, 9, source=source, column="committed_at"
+            ),
+            scheduler_process_identity=(
+                LinuxProcessIdentity(
+                    boot_id=_sql_text(
+                        row, 10, source=source, column="scheduler_process_boot_id"
+                    ),
+                    pid=_sql_integer(
+                        row, 11, source=source, column="scheduler_process_pid"
+                    ),
+                    start_time_ticks=_sql_integer(
+                        row,
+                        12,
+                        source=source,
+                        column="scheduler_process_start_time_ticks",
+                    ),
+                )
+                if _sql_text(
+                    row, 10, source=source, column="scheduler_process_boot_id"
+                )
+                else None
             ),
         )
 
