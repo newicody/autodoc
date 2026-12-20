@@ -191,7 +191,10 @@ class SchedulerTaskLaunchCommit:
             self.scheduler_process_start_time_ticks,
         )
         if identity_values != ("", 0, 0):
-            if not isinstance(self.scheduler_process_boot_id, str) or not self.scheduler_process_boot_id.strip():
+            if (
+                not isinstance(self.scheduler_process_boot_id, str)
+                or not self.scheduler_process_boot_id.strip()
+            ):
                 raise SchedulerTaskLaunchPreparationError(
                     "scheduler_process_boot_id doit être renseigné"
                 )
