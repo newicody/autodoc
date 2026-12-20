@@ -2,7 +2,7 @@
 
 ## 1. Périmètre et méthode
 
-Audit statique des sources et contrats de la branche `docs/unification-027x`, poursuivi le 20 décembre 2026. Aucun code runtime n'a été modifié dans cette passe et aucun test runtime n'est déclaré exécuté. L'audit distingue les mécanismes génériques déjà disponibles de leur raccordement effectif au spécialiste SDF.
+Audit statique des sources et contrats de la branche `docs/unification-027x`, poursuivi le 20 décembre 2026. Le plan de développement associé est [SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md](../../architecture/SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md). Aucun code runtime n'a été modifié dans cette passe et aucun test runtime n'est déclaré exécuté. L'audit distingue les mécanismes génériques déjà disponibles de leur raccordement effectif au spécialiste SDF.
 
 Sources principales relues :
 - `src/contracts/sdf_specialist.py`
@@ -270,7 +270,7 @@ Les fichiers `src/contracts/sdf_specialist.py` et `src/experts/sdf_research_spec
 
 Les plans imbriqués ne doivent pas recevoir un second codec : `SpecialistTaskPlan.to_mapping()` et `specialist_task_plan_from_mapping()` sont disponibles dans `src/context/specialist_multitask_model_0287.py`. La réhydratation SDF devra appeler cette fonction pour chaque plan.
 
-Le `report_ref` de `SDFResearchSpecialist.analyze()` est dérivé de la source, de l'heure de début et de l'heure de fin. Il identifie l'exécution chronométrée du rapport, pas une opération de rejeu stable. Le rapport n'enregistre pas directement la commande Scheduler, le work package, le digest de l'entrée racine, le budget autorisé ni le dernier checkpoint. Les candidats et réponses gateway fournissent plusieurs références ; le moteur vérifie leur unicité et leur filiation locale, mais ne calcule pas leurs identifiants déterministes.
+Le `report_ref` de `SDFResearchSpecialist.analyze()` est dérivé de la source, de `started_at` et de `finished_at`. Il identifie l'exécution chronométrée du rapport, pas une opération de rejeu stable. Le rapport n'enregistre pas directement la commande Scheduler, le work package, le digest de l'entrée racine, le budget autorisé ni le dernier checkpoint. Les candidats et réponses gateway fournissent plusieurs références ; le moteur vérifie leur unicité et leur filiation locale, mais ne calcule pas leurs identifiants déterministes.
 
 Le budget porte cinq limites de compteurs. Les constantes maximales de validation des contrats ne représentent pas les valeurs de production. Le rapport persiste uniquement les compteurs consommés et le motif d'arrêt, pas le mapping/version du budget. Les politiques de temps, retry, ressources et coûts demeurent hors contrat et doivent être validées séparément.
 
