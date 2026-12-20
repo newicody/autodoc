@@ -179,6 +179,23 @@ def _event(
     operation: str,
     arguments: dict[str, object],
 ) -> Event:
+    memory_metadata = arguments["memory_metadata"]
+    specialist_ref = memory_metadata["specialist_ref"]
+    personal = memory_metadata["memory_scope"] == "personal"
+    access_context = {
+        "memory_space_ref": memory_metadata["memory_space_ref"],
+        "memory_scope": memory_metadata["memory_scope"],
+        "owner_specialist_ref": specialist_ref if personal else None,
+        "owner_scientist_ref": memory_metadata.get("scientist_ref"),
+        "project_ref": memory_metadata.get("project_ref"),
+        "member_specialist_refs": [] if personal else [specialist_ref],
+        "access_policy_refs": [] if personal else ["access-policy:memory-test"],
+        "profile_ref": memory_metadata["profile_ref"],
+        "specialist_ref": specialist_ref,
+        "memory_type": memory_metadata["memory_type"],
+        "embedding_space_ref": memory_metadata["embedding_space_ref"],
+        "point_metadata": dict(memory_metadata),
+    }
     return Event(
         type=EventType.CELL_MESSAGE,
         source="component:sdf-e5-query-child",
@@ -190,6 +207,7 @@ def _event(
             "input_handle_id": handle.handle_id,
             "arguments": arguments,
         },
+        metadata={"memory_space_access": access_context},
         data_handles=(handle,),
     )
 
