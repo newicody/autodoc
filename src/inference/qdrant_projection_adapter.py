@@ -230,14 +230,18 @@ class QdrantRecallQuery:
     limit: int = 16
     role: str = "query"
     payload_filters: tuple[tuple[str, str], ...] = field(default_factory=tuple)
+    payload_any_filters: tuple[tuple[str, tuple[str, ...]], ...] = field(
+        default_factory=tuple
+    )
 
     def __post_init__(self) -> None:
         _require_typed_ref("query_ref", self.query_ref)
-        if self.limit <= 0:
+        if isinstance(self.limit, bool) or self.limit <= 0:
             raise ValueError("limit must be > 0")
         if self.role not in _ALLOWED_ROLES:
             raise ValueError("role must be passage or query")
-        normalized: list[tuple[str, str]] = []
+
+        normalized_exact: list[tuple[str, str]] = []
         seen: set[str] = set()
         for key, value in self.payload_filters:
             _require_non_empty("payload filter key", key)
@@ -245,21 +249,43 @@ class QdrantRecallQuery:
             if key in seen:
                 raise ValueError("payload filter keys must be unique")
             seen.add(key)
-            normalized.append((key, value))
-        object.__setattr__(self, "payload_filters", tuple(sorted(normalized)))
+            normalized_exact.append((key, value))
+
+        normalized_any: list[tuple[str, tuple[str, ...]]] = []
+        for key, values in self.payload_any_filters:
+            _require_non_empty("payload any-filter key", key)
+            if key in seen:
+                raise ValueError("Qdrant filter keys must be unique across match types")
+            if not values:
+                raise ValueError("payload any-filter values must not be empty")
+            normalized_values = tuple(values)
+            for value in normalized_values:
+                _require_non_empty("payload any-filter value", value)
+            if len(normalized_values) != len(set(normalized_values)):
+                raise ValueError("payload any-filter values must be unique")
+            seen.add(key)
+            normalized_any.append((key, tuple(sorted(normalized_values))))
+
+        object.__setattr__(
+            self, "payload_filters", tuple(sorted(normalized_exact))
+        )
+        object.__setattr__(
+            self, "payload_any_filters", tuple(sorted(normalized_any))
+        )
 
     @property
     def filter_mapping(self) -> dict[str, object]:
-        """Return the exact-match filter understood by qdrant-client."""
+        """Return exact and membership filters understood by qdrant-client."""
 
-        if not self.payload_filters:
-            return {}
-        return {
-            "must": [
-                {"key": key, "match": {"value": value}}
-                for key, value in self.payload_filters
-            ]
-        }
+        must: list[dict[str, object]] = [
+            {"key": key, "match": {"value": value}}
+            for key, value in self.payload_filters
+        ]
+        must.extend(
+            {"key": key, "match": {"any": list(values)}}
+            for key, values in self.payload_any_filters
+        )
+        return {"must": must} if must else {}
 
     def to_mapping(self) -> dict[str, object]:
         return {
@@ -267,6 +293,9 @@ class QdrantRecallQuery:
             "limit": self.limit,
             "role": self.role,
             "payload_filters": dict(self.payload_filters),
+            "payload_any_filters": {
+                key: list(values) for key, values in self.payload_any_filters
+            },
         }
 
 
