@@ -5343,3 +5343,10 @@ champs et le `transaction_ref` ne change pas après migration. Les nouveaux
 reçus ne lient boot ID/PID/`starttime` au digest que si le triplet complet est
 présent. Les tests de migration et le vecteur de digest historique sont ajoutés
 dans la tranche de validation en cours.
+
+
+La migration de ces colonnes est exécutée par le point d'entrée explicite
+`tools/install_postgresql_schema_0287.py`, qui appelle
+`install_love_postgresql_schema()`. Le runbook du point 5 impose cette
+commande avant le démarrage du nouveau runtime. L'ouverture normale du binding
+continue de vérifier le schéma sans effectuer de DDL.
