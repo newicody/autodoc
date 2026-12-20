@@ -104,7 +104,7 @@ def test_specialist_memory_spaces_keep_ownership_and_projection_boundaries() -> 
         "`owner_specialist_ref`",
         "`memory_space_ref`",
         "`access_policy_refs`",
-        "Les filtres Qdrant ne sont jamais une autorisation",
+        "Ces filtres ne constituent pas une frontière d'autorisation",
         "`match.any`",
         "`SpecialistMemoryScopeAuthorizer`",
         "`DataHandle`/memfd",
