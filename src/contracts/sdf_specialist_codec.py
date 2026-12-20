@@ -9,7 +9,6 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from context.specialist_multitask_model_0287 import (
-    SpecialistTaskPlan,
     specialist_task_plan_from_mapping,
 )
 from contracts.sdf_specialist import (
