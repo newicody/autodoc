@@ -141,6 +141,26 @@ Le Scheduler B demeure l'autorité d'admission et d'exécution ; il n'est ni un 
 
 **État de l'existant à ne pas confondre avec le runtime cellulaire :** les bindings contrôlés Qdrant 0283 injectent actuellement un exécuteur dans les cas d'usage 0262/0263. Cette injection est une frontière locale de test/usage contrôlé, pas une preuve de raccord inter-composants par EventBus/memfd. Elle ne doit pas être réutilisée telle quelle comme chemin de communication du runtime spécialisé. La tranche runtime devra adapter ces opérations derrière les contrats cellulaires existants, en réutilisant ComponentCellAccess, ComponentProxyBase, DataHandle et les blocs memfd, sans créer un bus, un proxy ou un Scheduler supplémentaire.
 
+
+### Séparation des couches d'inférence
+
+La hiérarchie à respecter est la suivante :
+
+1. **OpenVINO Runtime** est la technologie d'exécution des modèles compatibles.
+2. **OpenVINO GenAI** fournit l'API spécialisée de génération ; elle n'est pas un modèle.
+3. **multilingual-e5-small** est un modèle d'embeddings exécuté par le Runtime OpenVINO au sein du pipeline E5.
+4. **Le modèle génératif LLM** est un autre modèle, exécuté par OpenVINO GenAI, avec ses paramètres et sa configuration propres.
+5. **Le pipeline E5** ajoute tokenizer, préfixes `query:`/`passage:`, préparation des tenseurs, pooling, normalisation et contrôles au modèle d'embeddings.
+6. **`SpecialistE5Profile`** rattache une capacité d'embedding à une identité spécialiste et à un rôle de mémoire (`concepts`, `methods`, `evidence`, `experiences`, `problems` ou `evaluation`). Il ne représente ni le runtime, ni le modèle génératif, ni le stockage de mémoire.
+
+Le profil génératif LLM est donc distinct de chaque profil E5 spécialiste. Un appel de génération ne remplace jamais l'encodage E5 ; un rappel E5 ne constitue jamais une génération. `RealOpenVINORuntime` et OpenVINO GenAI ont des interfaces d'exécution différentes et doivent conserver leurs adaptateurs respectifs, même lorsqu'ils sont hébergés par une même capacité technique.
+
+La cible de composition est une frontière d'inférence cellulaire canonique, possédée par Scheduler B via le cycle de vie `Component`/`ComponentProxy` existant. Elle expose des opérations typées d'embedding et de génération, et sélectionne les backends avec le `BackendRegistry` existant. Les pipelines et modèles sont chargés paresseusement selon les profils explicitement demandés ; il n'y a ni chargement global obligatoire, ni composant par modèle, ni composant par rôle mémoire, ni registre de modèles parallèle. Cette composition cellulaire est une cible à démontrer : les factories et adapters locaux déjà présents ne prouvent pas à eux seuls son enregistrement ni son transport.
+
+Les profils E5 restent la propriété logique de chaque spécialiste, même si plusieurs profils utilisent exactement le même espace vectoriel et peuvent réutiliser les mêmes poids ou ressources compilées. Le partage d'une ressource d'exécution identique ne partage pas les mémoires : `specialist_ref`, `profile_ref`, `memory_type`, `project_ref`, la portée et la provenance restent explicites dans les points Qdrant et sont contrôlés après réhydratation SQL. Une collection Qdrant peut être partagée seulement lorsque l'identité complète de l'espace vectoriel est compatible ; les filtres par spécialiste/profil ne remplacent jamais les vérifications d'autorisation.
+
+Le spécialiste fournit le contexte de travail et les références autorisées à rechercher. La capacité d'inférence n'en devient pas propriétaire. Le LLM produit des propositions, résumés ou évaluations candidates ; le spécialiste et les contrats métier vérifient leurs références, leur filiation, leurs preuves et leur statut. Aucune sortie LLM ne valide seule une connaissance, ne modifie les poids E5, ne change le contexte projet canonique ou ne déclenche une admission Scheduler.
+
 ## 7. Ordre de réalisation
 
 La mémoire sémantique est livrée d'abord dans le service minimum, puis étendue.
