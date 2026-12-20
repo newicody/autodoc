@@ -12,7 +12,7 @@ import hashlib
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta
 from types import MappingProxyType
-from typing import Protocol, cast
+from typing import Protocol
 
 from context.github_research_love_canonical_ready_task_binding_0287 import (
     GitHubResearchLoveReadyTaskAdmission,
