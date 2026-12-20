@@ -960,8 +960,7 @@ def _recovery_fixture():
     return connection, transaction, started.task, candidate, reconciliation
 
 
-def test_provider_reconciled_interruption_commits_proof_and_releases_atomically(
-) -> None:
+def test_provider_recovery_commit_is_atomic_and_replayable() -> None:
     (
         connection,
         transaction,
