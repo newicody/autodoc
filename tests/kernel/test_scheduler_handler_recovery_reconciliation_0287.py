@@ -13,7 +13,7 @@ def test_closed_provider_reconciliation_requires_durable_proof() -> None:
         SchedulerHandlerRecoveryReconciliation(
             attempt_ref="scheduler-attempt:attempt-1",
             provider_ref="provider:worker-1",
-            execution_boundary="remote-service",
+            execution_boundary="remote_service",
             status=SchedulerHandlerRecoveryStatus.CLOSED,
         )
 
@@ -22,7 +22,7 @@ def test_closed_provider_reconciliation_accepts_correlated_proof() -> None:
     result = SchedulerHandlerRecoveryReconciliation(
         attempt_ref="scheduler-attempt:attempt-1",
         provider_ref="provider:worker-1",
-        execution_boundary="remote-service",
+        execution_boundary="remote_service",
         status=SchedulerHandlerRecoveryStatus.CLOSED,
         provider_proof_ref="provider-closure:proof-1",
         provider_proof_digest="sha256:" + "a" * 64,
@@ -42,7 +42,7 @@ def test_non_closed_provider_reconciliation_cannot_claim_closure_proof(
         SchedulerHandlerRecoveryReconciliation(
             attempt_ref="scheduler-attempt:attempt-1",
             provider_ref="provider:worker-1",
-            execution_boundary="remote-service",
+            execution_boundary="remote_service",
             status=status,
             provider_proof_ref="provider-closure:proof-1",
             provider_proof_digest="sha256:" + "a" * 64,
