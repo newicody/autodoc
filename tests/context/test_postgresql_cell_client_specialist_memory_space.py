@@ -30,8 +30,9 @@ class _MemoryAuthorityClient(PostgreSqlCellClient):
         operation: str,
         arguments: Mapping[str, Any],
         *,
-        _data_handles: tuple[object, ...] = (),
+        data_handles: tuple[object, ...] = (),
     ) -> dict[str, Any]:
+        _ = data_handles
         if operation == "context.object.put":
             item = copy.deepcopy(dict(arguments))
             object_ref = str(item["object_ref"])
