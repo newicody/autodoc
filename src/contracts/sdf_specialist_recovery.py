@@ -563,6 +563,46 @@ class SDFSearchCheckpoint:
                     "an exhausted or depth-limited final checkpoint cannot "
                     "retain a frontier"
                 )
+            if (
+                self.stop_reason == "candidate_budget"
+                and len(candidates) < self.budget.max_candidates
+            ):
+                raise SDFRecoveryContractError(
+                    "candidate budget stop requires the candidate ceiling to be reached"
+                )
+            if (
+                self.stop_reason == "model_budget"
+                and self.model_calls_used < self.budget.max_model_calls
+            ):
+                raise SDFRecoveryContractError(
+                    "model budget stop requires the model-call ceiling to be reached"
+                )
+            if (
+                self.stop_reason == "tool_budget"
+                and self.tool_calls_used < self.budget.max_tool_calls
+            ):
+                raise SDFRecoveryContractError(
+                    "tool budget stop requires the tool-call ceiling to be reached"
+                )
+            if (
+                self.stop_reason == "consultation_budget"
+                and (
+                    self.consultations_used < self.budget.max_consultations
+                    or not frontier
+                )
+            ):
+                raise SDFRecoveryContractError(
+                    "consultation budget stop requires an exhausted consultation "
+                    "ceiling and a pending frontier"
+                )
+            if self.stop_reason == "depth_budget" and not any(
+                candidate.depth == self.budget.max_depth
+                and candidate.candidate_ref in completed
+                for candidate in candidates
+            ):
+                raise SDFRecoveryContractError(
+                    "depth budget stop requires a completed candidate at max_depth"
+                )
         else:
             if self.active_candidate_ref is None:
                 raise SDFRecoveryContractError(
