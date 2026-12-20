@@ -288,12 +288,20 @@ reste à raccorder. Les tests utilisent un autoriseur permissif simulé pour
 tester le transport, ainsi qu'un refus explicite ; ils ne prouvent pas une
 politique de production.
 
-**Ce que cette tranche ne prétend pas encore démontrer :** l'InferenceCell
-E5/LLM, l'appel E5 réel depuis l'enfant spécialiste, l'hydratation SQL
-cellulaire de ce parcours et la composition runtime du SDF ne sont pas
-encore raccordés ensemble. Les bindings 0283 seuls restent des usages
-contrôlés locaux ; c'est le nouveau composant, son client et le test
-ComponentProxy/memfd qui établissent maintenant la frontière Qdrant cellulaire.
+**Ce que cette tranche ne prétend pas encore démontrer :** le contrat
+`SpecialistMemorySpace` est défini et validé en mémoire, mais sa création,
+sa révision, ses profils et ses membres ne sont pas encore persistés dans
+PostgreSQL par une opération durable du `LovePostgreSqlAuthorityComponent`
+et du `PostgreSqlCellClient` existants. Cette persistance est requise avant
+d'utiliser l'espace comme identité durable après reprise. L'autoriseur métier
+connecté à la hiérarchie et aux politiques durables n'est pas encore composé.
+L'InferenceCell E5/LLM, l'appel E5 réel depuis l'enfant spécialiste,
+l'hydratation SQL cellulaire de ce parcours et la composition runtime du SDF
+ne sont pas encore raccordés ensemble. Les tests Qdrant utilisent un
+exécuteur simulé ; ils valident le transport cellulaire, pas un serveur Qdrant
+réel. Les bindings 0283 seuls restent des usages contrôlés locaux ; c'est le
+nouveau composant, son client et le test ComponentProxy/memfd qui établissent
+maintenant la frontière Qdrant cellulaire.
 
 
 ### Séparation des couches d'inférence
