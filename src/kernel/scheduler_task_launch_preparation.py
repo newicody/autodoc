@@ -204,10 +204,6 @@ class SchedulerTaskLaunchCommit:
                 "scheduler_process_boot_id",
                 self.scheduler_process_boot_id.strip().lower(),
             )
-        elif identity_values != ("", 0, 0):
-            raise SchedulerTaskLaunchPreparationError(
-                "identité de processus Scheduler partielle"
-            )
         _require_sha256("commit_digest", self.commit_digest)
         expected = _launch_commit_digest(
             scheduler_ref=self.scheduler_ref,
