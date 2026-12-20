@@ -23,7 +23,7 @@
 18. N'accepter closed que si le provider fournit une référence et un digest de preuve durable. Active, unknown, absence de méthode et échéance dépassée ne prouvent jamais la fermeture.
 19. La réconciliation provider reste en lecture seule ; aucune tâche, tentative ou réservation ne change avant une décision et une transaction SQL atomique dédiées.
 
-20. Interroger les tentatives RUNNING de la seule commande active avant la planification du tick ; conserver le scan borné en une lecture.
+20. À la première réhydratation du snapshot, interroger les tentatives RUNNING de la seule commande active avant toute planification ; conserver ce scan borné en une lecture pour le cycle actif.
 21. Seul un retour CLOSED corrélé à la tentative, au provider et à une frontière connue, muni d'une preuve durable, autorise le commit de réconciliation. ACTIVE, UNKNOWN, frontière unknown, échéance ou timeout ne libèrent rien.
 22. Persister la reprise confirmée comme tentative terminale interrupted et tâche non terminale interrupted, sans résultat ni échec métier. Ne jamais promouvoir automatiquement cet état en READY.
 23. Persister transition, preuve provider, reçu de clôture et libération de réservation dans la même transaction SQL ; ne fabriquer aucun execution_ref après redémarrage.
