@@ -150,7 +150,7 @@ class SchedulerHandlerCloser(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class SchedulerHandlerCloseReceipt:
-    """Trace de la tentative de fermeture réelle de l'instance."""
+    """Trace de fermeture réelle ou réconciliée avec preuve du provider."""
 
     attempted: bool
     closed: bool
