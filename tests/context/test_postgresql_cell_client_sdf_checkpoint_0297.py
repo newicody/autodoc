@@ -173,6 +173,8 @@ def test_sdf_checkpoint_persists_reads_back_and_replays_idempotently() -> None:
     assert receipt == replay
     assert receipt["idempotent_readback"] is True
     assert restored == checkpoint
+    revision = next(iter(client.revisions.values()))
+    assert revision["producer_specialist_ref"] is None
     assert len(client.objects) == 1
     assert len(client.revisions) == 1
 
