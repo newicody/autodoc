@@ -11,8 +11,10 @@ from context.postgresql_cell_client_0287 import (
     POSTGRESQL_RESULT_KIND,
     PostgreSqlCellClient,
     encode_scheduler_execution_commit,
+    encode_scheduler_launch_commit,
     encode_scheduler_task,
 )
+from kernel.linux_process_identity import LinuxProcessIdentity
 from kernel.scheduler_handler_execution import (
     SchedulerExecutionBoundary,
     SchedulerHandlerCloseReceipt,
@@ -23,6 +25,7 @@ from kernel.scheduler_handler_execution import (
 from kernel.scheduler_handler_execution_completion import (
     SchedulerHandlerExecutionCommit,
 )
+from kernel.scheduler_task_launch_preparation import SchedulerTaskLaunchCommit
 from kernel.scheduler_task_model import SchedulerTask
 
 SCAN_SCHEMA = "missipy.scheduler.handler_execution_recovery_scan.v1"
@@ -284,3 +287,36 @@ def test_postgresql_component_forwards_command_filter_to_sql_inventory() -> None
     }
     assert result["schema"] == SCAN_SCHEMA
     assert result["candidates"] == [candidate.to_mapping()]
+
+
+def test_launch_commit_codec_preserves_scheduler_process_incarnation() -> None:
+    identity = LinuxProcessIdentity(
+        boot_id="boot-cell-wire",
+        pid=4321,
+        start_time_ticks=987654,
+    )
+    commit = SchedulerTaskLaunchCommit.create(
+        scheduler_ref="scheduler:canonical",
+        command_ref="scheduler-command:cell-wire",
+        task_ref="scheduler-task:cell-wire",
+        attempt_ref="scheduler-attempt:cell-wire",
+        reservation_ref="scheduler-reservation:cell-wire",
+        admission_plan_digest="sha256:" + "a" * 64,
+        task_state_version=2,
+        scheduler_steps_after=1,
+        specialist_visits_after=0,
+        committed_at="2026-12-20T08:00:00Z",
+        scheduler_process_identity=identity,
+    )
+
+    encoded = encode_scheduler_launch_commit(commit)
+    decoded = SchedulerTaskLaunchCommit(**encoded)
+
+    assert decoded == commit
+    assert encoded["scheduler_process_boot_id"] == identity.boot_id
+    assert encoded["scheduler_process_pid"] == identity.pid
+    assert encoded["scheduler_process_start_time_ticks"] == (
+        identity.start_time_ticks
+    )
+
+
