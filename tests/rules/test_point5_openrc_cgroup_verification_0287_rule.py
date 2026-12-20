@@ -82,6 +82,7 @@ def test_point5_runbook_requires_explicit_postgresql_schema_migration() -> None:
     ).read_text(encoding="utf-8")
 
     assert "tools/install_postgresql_schema_0287.py" in document
+    assert "rc-service autodoc stop" in document
     assert "install_love_postgresql_schema()" in document
     normalized = " ".join(document.split())
     assert "n'exécute aucun DDL" in normalized
