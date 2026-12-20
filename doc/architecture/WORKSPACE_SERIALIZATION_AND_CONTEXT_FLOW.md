@@ -135,30 +135,40 @@ références, les résultats métier et l'état cohérent nécessaires à la
 reconstruction.
 
 État réel de cette tranche : le contrat `SpecialistMemorySpace`,
-les filtres exacts portés par `QdrantRecallQuery`, l'application de ces
-filtres dans le client Qdrant et leur composition avec `sql_authority_ref`
-sont implémentés. `SpecialistMemoryQdrantComponent` encapsule le binding
-Qdrant existant et traite `recall`/`project` par `CELL_MESSAGE` et
-DataHandle/memfd. `SpecialistMemoryQdrantCellClient` fournit le chemin
-appelant depuis un enfant spécialiste. Le service peut être enregistré
+ses métadonnées de portée et son `authorization_context_for(profile)`,
+les filtres exacts de `QdrantRecallQuery`, leur application dans le client
+Qdrant et leur composition avec `sql_authority_ref` sont implémentés.
+`SpecialistMemoryQdrantComponent` encapsule le binding Qdrant existant et
+traite `recall`/`project` par `CELL_MESSAGE` et DataHandle/memfd.
+`SpecialistMemoryQdrantCellClient` est l'adaptateur appelant utilisable par
+un enfant spécialiste : il met le vecteur float32 dans le memfd et place
+l'identité de l'espace, le profil et les déclarations propriétaire/membres/
+politiques dans les métadonnées de contrôle. Le service peut être enregistré
 optionnellement par `build_autonomous_scheduler()` dans la Registry
 canonique ; il n'est pas activé dans la configuration par défaut.
 
-Le composant Qdrant exige un `SpecialistMemoryScopeAuthorizer` injecté :
-la politique kernel n'autorise que la destination cellulaire et ne suffit
-pas à établir l'accès personnel/projet. L'autoriseur doit valider l'identité
-du composant appelant et les droits de la portée ; Qdrant ne traite jamais
-ses filtres comme une autorisation. La collection et le binding d'une
-instance du service sont actuellement liés à un seul `embedding_space_ref`
-compatible.
+Le composant Qdrant exige un `SpecialistMemoryScopeAuthorizer` injecté.
+L'autoriseur doit vérifier que le `component_ref` appelant descend bien du
+spécialiste déclaré dans la hiérarchie runtime, puis résoudre les droits de
+l'espace personnel/projet/commun et les références de politique. Le contexte
+transporté par le client contient des déclarations à vérifier, pas une preuve
+de droits. La politique kernel vérifie seulement la destination cellulaire ;
+les filtres Qdrant ne sont jamais une autorisation. **L'interface de
+l'autoriseur et son invocation sont présentes, mais l'implémentation métier
+connectée à la hiérarchie et aux politiques durables n'est pas encore
+composée. Le composant reste donc désactivé tant que cette preuve manque.**
+La collection et le binding d'une instance du service sont actuellement
+liés à un seul `embedding_space_ref` compatible.
 
-Les tests ajoutés couvrent le contrat, l'application des filtres Qdrant,
-le service avec exécuteur simulé, ainsi qu'un aller-retour réel entre deux
-`ComponentProxy` avec DataHandle/memfd. Ils ne constituent pas une preuve
+Les tests couvrent le contrat, l'application des filtres Qdrant, le service
+avec exécuteur simulé, et un aller-retour réel entre deux `ComponentProxy`
+avec DataHandle/memfd. Cet aller-retour valide le réseau cellulaire, pas
+encore l'arbre parent/enfant d'un spécialiste : le test enregistre les deux
+proxies comme racines indépendantes. Ils ne constituent pas une preuve
 d'accès à un serveur Qdrant réel. L'InferenceCell E5/LLM, le chargement du
-modèle E5 par l'enfant, l'hydratation et l'autorisation SQL cellulaire du
-parcours complet, la composition runtime du SDF et la reprise de bout en
-bout restent à raccorder et à valider.
+modèle E5 par un enfant réel, l'hydratation et la vérification SQL cellulaires,
+la composition runtime du parent spécialiste et de ses enfants, l'autoriseur
+métier et la reprise de bout en bout restent à raccorder et à valider.
 
 ## 4. Invocation et livrables
 
