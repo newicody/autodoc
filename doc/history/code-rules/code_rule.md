@@ -1534,4 +1534,3 @@ puis transmet le contexte applicatif aux fabriques et composants.
 - Distinguer la hiérarchie et les parts relatives de ressources des composants, les statistiques d'utilisation des EventCells et la pondération scientifique des évidences multi-laboratoires. Ces trois mécanismes ont des contrats, des sources et des autorités différents.
 - Les parts relatives de `ComponentResourceBudget` ne prouvent pas une limite cgroup appliquée. Toute affirmation de contrôle OS requiert une preuve runtime et système.
 - Les phases actives utilisent les intitulés fonctionnels du plan directeur ; ne pas réutiliser les suffixes historiques `029x` comme nomenclature des phases.
-
