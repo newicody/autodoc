@@ -31,6 +31,86 @@ from visualization.cell_lens_projection import (
     project_cell_snapshots,
 )
 
+def _memory_observation_lines(activity: Any) -> tuple[str, ...]:
+    """Format public E5 memory identity metadata without exposing content."""
+    if not isinstance(activity, dict):
+        return ()
+    scope = activity.get("memory_scope")
+    scope_labels = {
+        "personal": "PERSONNEL",
+        "project": "PROJET",
+        "shared": "PARTAGÉ",
+    }
+    lines: list[str] = []
+    memory_ref = activity.get("memory_space_ref")
+    if isinstance(scope, str) and scope in scope_labels:
+        identity = memory_ref if isinstance(memory_ref, str) else "référence absente"
+        lines.append(f"ESPACE MÉMOIRE · {scope_labels[scope]} · {identity}")
+    profile_ref = activity.get("profile_ref")
+    memory_type = activity.get("memory_type")
+    if isinstance(profile_ref, str) and profile_ref:
+        role = memory_type if isinstance(memory_type, str) and memory_type else "rôle inconnu"
+        lines.append(f"PROFIL E5 · {profile_ref} · {role}")
+    specialist_ref = activity.get("specialist_ref")
+    if isinstance(specialist_ref, str) and specialist_ref:
+        lines.append(f"SPÉCIALISTE · {specialist_ref}")
+    embedding_space_ref = activity.get("embedding_space_ref")
+    if isinstance(embedding_space_ref, str) and embedding_space_ref:
+        lines.append(f"ESPACE VECTORIEL · {embedding_space_ref}")
+    for key, label in (("project_ref", "PROJET"), ("scientist_ref", "SCIENTIFIQUE")):
+        value = activity.get(key)
+        if isinstance(value, str) and value:
+            lines.append(f"{label} · {value}")
+    query_ref = activity.get("query_ref")
+    if isinstance(query_ref, str) and query_ref:
+        lines.append(f"REQUÊTE · {query_ref}")
+    return tuple(lines)
+
+
+def _transport_event_tooltip(event: CellTransportEvent) -> str:
+    """Describe the observed transport edge using handle and safe scope metadata."""
+    lines = [f"{event.event_type} · {event.source} → {event.destination}"]
+    if event.data_handle_ids:
+        for index, handle_id in enumerate(event.data_handle_ids[:3]):
+            storage = (
+                event.data_handle_storages[index]
+                if index < len(event.data_handle_storages) else "stockage inconnu"
+            )
+            schema = (
+                event.data_handle_content_schemas[index]
+                if index < len(event.data_handle_content_schemas) else "schéma inconnu"
+            )
+            zone = (
+                event.data_handle_zones[index]
+                if index < len(event.data_handle_zones) else "zone inconnue"
+            )
+            lines.append(
+                f"BLOC {index + 1} · {storage} · {schema} · zone {zone} · {handle_id}"
+            )
+        if len(event.data_handle_ids) > 3:
+            lines.append(f"+ {len(event.data_handle_ids) - 3} autre(s) bloc(s)")
+        if event.data_bytes is not None:
+            lines.append(f"VOLUME RÉFÉRENCÉ · {event.data_bytes} octets")
+    if event.data_operation:
+        lines.append(f"OPÉRATION · {event.data_operation}")
+    memory_lines = _memory_observation_lines({
+        "memory_space_ref": event.memory_space_ref,
+        "memory_scope": event.memory_scope,
+        "profile_ref": event.profile_ref,
+        "specialist_ref": event.specialist_ref,
+        "memory_type": event.memory_type,
+        "embedding_space_ref": event.embedding_space_ref,
+        "project_ref": event.project_ref,
+        "scientist_ref": event.scientist_ref,
+        "query_ref": event.query_ref,
+    })
+    lines.extend(memory_lines)
+    if event.embedding_ref:
+        lines.append(f"EMBEDDING · {event.embedding_ref}")
+    lines.append(f"CORRÉLATION · {event.correlation_id or 'non renseignée'}")
+    return "\n".join(lines)
+
+
 FAMILY_COLORS = {
     "hardware": (0.25, 0.72, 1.0, 1.0),
     "process": (0.76, 0.55, 1.0, 1.0),
@@ -2329,9 +2409,11 @@ def run_vispy_viewer(
         age_label = f"{age:.1f}s" if age is not None else "âge inconnu"
         capabilities = ", ".join(point.capabilities[:3])
         needs = ", ".join(point.needs[:3])
+        memory_context = " · ".join(_memory_observation_lines(activity))
         context = " · ".join(item for item in (
             host, age_label, role, description, capabilities,
             f"besoins: {needs}" if needs else "",
+            memory_context,
         ) if item)
         return (
             f"{name[:36]} [{identity[:52]}] · {suffix} · "
@@ -2364,6 +2446,7 @@ def run_vispy_viewer(
             lines.append("CAPACITÉS · " + ", ".join(point.capabilities[:3])[:72])
         if point.needs:
             lines.append("BESOINS · " + ", ".join(point.needs[:3])[:72])
+        lines.extend(_memory_observation_lines(activity))
         load_parts = _load_summary(point)
         if load_parts:
             lines.append("CHARGE · " + " · ".join(load_parts[:3]))
@@ -2371,7 +2454,7 @@ def run_vispy_viewer(
         # attached to their field instead of looking like new fields.
         return tuple(
             textwrap.fill(line, width=48, subsequent_indent="    ")
-            for line in lines[:8]
+            for line in lines[:14]
         )
 
     def _component_menu_rows(
@@ -4461,19 +4544,7 @@ def run_vispy_viewer(
                 distance = math.hypot(hover_x-(source[0]+t*dx), hover_y-(source[1]+t*dy))
                 if distance < best_distance:
                     best_distance = distance
-                    if message.data_handle_ids:
-                        byte_label = (
-                            f" · {message.data_bytes} octets référencés"
-                            if message.data_bytes is not None else ""
-                        )
-                        tooltip = (
-                            f"{message.event_type} · {message.source} → {message.destination} · "
-                            f"{len(message.data_handle_ids)} DataHandle(s) "
-                            f"[{', '.join(message.data_handle_ids[:3])}]"
-                            f"{byte_label} · corrélation {message.correlation_id or 'non renseignée'}"
-                        )
-                    else:
-                        tooltip = f"{message.event_type} · {message.source} → {message.destination} · {message.observed_at} · corrélation {message.correlation_id or 'non renseignée'}"
+                    tooltip = _transport_event_tooltip(message)
         # No architecture-only or inactive ControlProxy edges are used as
         # hover targets; only observed EventBus paths and explicit cell
         # interactions are eligible for visual relationships.
