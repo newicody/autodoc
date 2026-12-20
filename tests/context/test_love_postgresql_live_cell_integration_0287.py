@@ -68,6 +68,11 @@ from contracts.research_scientist_qualification import (
     ResearchScientistQualificationRequest,
     ScientistQualificationDecision,
 )
+from contracts.specialist_e5_profile import (
+    E5EmbeddingSpace,
+    SpecialistE5Profile,
+)
+from contracts.specialist_memory_space import SpecialistMemorySpace
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.lifecycle import LifecycleManager
@@ -518,3 +523,104 @@ async def test_live_scientist_qualification_history_via_openrc_scheduler_b() -> 
     finally:
         stop_event.set()
         await asyncio.wait_for(service_task, timeout=5)
+
+@pytest.mark.asyncio
+async def test_live_specialist_memory_space_and_e5_profiles_via_postgresql() -> None:
+    """Persist and verify a personal space and its complete E5 profile via SQL."""
+    settings = load_manual_installed_runtime_settings()
+    postgresql_component = LovePostgreSqlAuthorityComponent(
+        lambda: open_love_postgresql_authority(settings)
+    )
+    scheduler = build_autonomous_scheduler(
+        postgresql_component=postgresql_component
+    )
+    service = AutonomousSchedulerOpenRcService(scheduler)
+    stop_event = asyncio.Event()
+    service_task = asyncio.create_task(service.run(stop_event))
+
+    try:
+        for _ in range(256):
+            if scheduler.running:
+                break
+            await asyncio.sleep(0)
+        assert scheduler.running
+        postgresql_proxy = scheduler.registry.get(
+            "component:love-postgresql-authority"
+        )
+        for _ in range(500):
+            if postgresql_proxy.state in {
+                ComponentState.STARTED,
+                ComponentState.RUNNING,
+                ComponentState.ERROR,
+            }:
+                break
+            await asyncio.sleep(0.01)
+        assert postgresql_proxy.state in {
+            ComponentState.STARTED,
+            ComponentState.RUNNING,
+        }, f"PostgreSQL component did not start: {postgresql_proxy.last_error!r}"
+
+        client = PostgreSqlCellClient(scheduler)
+        profile = SpecialistE5Profile(
+            profile_ref=(
+                "specialist-e5-profile:postgresql-live-memory-methods-v1"
+            ),
+            specialist_ref="specialist:postgresql-live-memory-owner",
+            instance_ref="e5-instance:postgresql-live-memory-methods-v1",
+            memory_type="methods",
+            embedding_space=E5EmbeddingSpace(
+                embedding_space_ref=(
+                    "embedding-space:postgresql-live-e5-small-v1"
+                ),
+                model_id="intfloat/multilingual-e5-small",
+                model_revision="sha256:" + "a" * 64,
+                tokenizer_id="intfloat/multilingual-e5-small",
+                tokenizer_revision="sha256:" + "b" * 64,
+                preprocessing_revision="missipy-e5-preprocess-v1",
+                pooling="mean",
+                dimension=384,
+                normalized=True,
+                query_prefix="query:",
+                passage_prefix="passage:",
+                max_sequence_length=128,
+            ),
+        )
+        memory_space = SpecialistMemorySpace(
+            memory_space_ref=(
+                "specialist-memory-space:postgresql-live-personal-e5-v1"
+            ),
+            scope="personal",
+            profile_refs=(profile.profile_ref,),
+            owner_specialist_ref=profile.specialist_ref,
+            owner_scientist_ref="research-scientist:postgresql-live-memory-owner",
+        )
+        provenance_refs = (
+            "research-work-package:postgresql-live-memory-space-v1",
+            "evidence:postgresql-live-memory-space-definition-v1",
+        )
+        first = await client.put_specialist_memory_space(
+            memory_space,
+            (profile,),
+            created_at="2026-12-20T12:00:00Z",
+            provenance_refs=provenance_refs,
+        )
+        replay = await client.put_specialist_memory_space(
+            memory_space,
+            (profile,),
+            created_at="2026-12-20T12:00:00Z",
+            provenance_refs=provenance_refs,
+        )
+        restored = await client.get_specialist_memory_space(
+            memory_space.memory_space_ref
+        )
+
+        assert replay == first
+        assert restored is not None
+        assert restored.memory_space == memory_space
+        assert restored.profiles == (profile,)
+        assert restored.provenance_refs == provenance_refs
+        assert restored.revision.validation_status == "accepted"
+    finally:
+        stop_event.set()
+        await asyncio.wait_for(service_task, timeout=5)
+
