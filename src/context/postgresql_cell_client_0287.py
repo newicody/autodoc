@@ -25,6 +25,8 @@ from kernel.scheduler_handler_execution import (
     SCHEDULER_HANDLER_RECOVERY_CANDIDATE_SCHEMA,
     SchedulerHandlerCloseReceipt,
     SchedulerHandlerRecoveryCandidate,
+    SchedulerHandlerRecoveryReconciliation,
+    SchedulerHandlerRecoveryStatus,
 )
 from kernel.scheduler_handler_execution_completion import (
     SchedulerHandlerExecutionCommit,
@@ -459,18 +461,27 @@ class PostgreSqlCellClient:
         self,
         *,
         scheduler_ref: str,
+        command_ref: str | None = None,
         limit: int = 100,
     ) -> tuple[SchedulerHandlerRecoveryCandidate, ...]:
         """Read a bounded inventory without authorizing recovery or release."""
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 256:
             raise PostgreSqlCellClientError("limit doit être compris entre 1 et 256")
+        if command_ref is not None and (
+            not isinstance(command_ref, str)
+            or not command_ref.startswith("scheduler-command:")
+        ):
+            raise PostgreSqlCellClientError("command_ref Scheduler mal formé")
+        arguments: dict[str, object] = {
+            "schema": "missipy.scheduler.handler_execution_recovery_scan.v1",
+            "scheduler_ref": scheduler_ref,
+            "limit": limit,
+        }
+        if command_ref is not None:
+            arguments["command_ref"] = command_ref
         result = await self.execute(
             "scheduler.handler_execution.recovery.scan",
-            {
-                "schema": "missipy.scheduler.handler_execution_recovery_scan.v1",
-                "scheduler_ref": scheduler_ref,
-                "limit": limit,
-            },
+            arguments,
         )
         if result.get("schema") != "missipy.scheduler.handler_execution_recovery_scan.v1":
             raise PostgreSqlCellClientError("schéma d'inventaire de récupération invalide")
@@ -481,6 +492,53 @@ class PostgreSqlCellClient:
             decode_scheduler_handler_recovery_candidate(item)
             for item in raw_candidates
         )
+
+    async def commit_reconciled_interruption(
+        self,
+        *,
+        candidate: SchedulerHandlerRecoveryCandidate,
+        reconciliation: SchedulerHandlerRecoveryReconciliation,
+        task_before: SchedulerTask,
+        occurred_at: str,
+        actor_ref: str,
+    ) -> SchedulerHandlerExecutionCommit:
+        """Commit provider-confirmed closure through the PostgreSQL cell."""
+        if not isinstance(candidate, SchedulerHandlerRecoveryCandidate):
+            raise PostgreSqlCellClientError("candidate de reprise non typée")
+        if not isinstance(reconciliation, SchedulerHandlerRecoveryReconciliation):
+            raise PostgreSqlCellClientError("réconciliation provider non typée")
+        if not isinstance(task_before, SchedulerTask):
+            raise PostgreSqlCellClientError("task_before doit être SchedulerTask")
+        if (
+            reconciliation.attempt_ref != candidate.attempt_ref
+            or reconciliation.provider_ref != candidate.provider_ref
+            or reconciliation.execution_boundary != candidate.execution_boundary
+            or reconciliation.status is not SchedulerHandlerRecoveryStatus.CLOSED
+            or task_before.task_ref != candidate.task_ref
+            or task_before.command_ref != candidate.command_ref
+        ):
+            raise PostgreSqlCellClientError(
+                "les identités de la réconciliation ne correspondent pas à la candidate"
+            )
+        result = await self.execute(
+            "scheduler.handler_execution.recovery.commit",
+            {
+                "schema": "missipy.scheduler.handler_execution_recovery_commit.v1",
+                "candidate": candidate.to_mapping(),
+                "reconciliation": reconciliation.to_mapping(),
+                "task_before": encode_scheduler_task(task_before),
+                "occurred_at": occurred_at,
+                "actor_ref": actor_ref,
+            },
+        )
+        try:
+            return SchedulerHandlerExecutionCommit(
+                **_wire_mapping(result.get("commit"), "recovery execution commit")
+            )
+        except (TypeError, ValueError) as exc:
+            raise PostgreSqlCellClientError(
+                f"reçu de réconciliation SQL invalide ({type(exc).__name__})"
+            ) from exc
 
     async def commit_outcome(
         self,
@@ -910,6 +968,29 @@ def decode_scheduler_handler_close_receipt(
     except (TypeError, ValueError) as exc:
         raise PostgreSqlCellClientError(
             f"reçu de fermeture provider invalide: {exc}"
+        ) from exc
+
+
+def decode_scheduler_handler_recovery_reconciliation(
+    value: object,
+) -> SchedulerHandlerRecoveryReconciliation:
+    raw = _wire_mapping(value, "provider recovery reconciliation")
+    if raw.get("schema") != "missipy.scheduler.handler_execution_recovery_reconciliation.v1":
+        raise PostgreSqlCellClientError(
+            "schéma de réconciliation provider non pris en charge"
+        )
+    try:
+        return SchedulerHandlerRecoveryReconciliation(
+            attempt_ref=raw["attempt_ref"],
+            provider_ref=raw.get("provider_ref", ""),
+            execution_boundary=raw["execution_boundary"],
+            status=SchedulerHandlerRecoveryStatus(raw["status"]),
+            provider_proof_ref=raw.get("provider_proof_ref", ""),
+            provider_proof_digest=raw.get("provider_proof_digest", ""),
+        )
+    except (KeyError, TypeError, ValueError) as exc:
+        raise PostgreSqlCellClientError(
+            f"réconciliation provider invalide ({type(exc).__name__})"
         ) from exc
 
 
