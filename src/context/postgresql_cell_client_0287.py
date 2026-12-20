@@ -424,6 +424,12 @@ class PostgreSqlCellClient:
         committed_at: str,
         scheduler_process_identity: LinuxProcessIdentity | None = None,
     ) -> SchedulerTaskLaunchCommit:
+        if scheduler_process_identity is not None and not isinstance(
+            scheduler_process_identity, LinuxProcessIdentity
+        ):
+            raise PostgreSqlCellClientError(
+                "scheduler_process_identity doit être LinuxProcessIdentity"
+            )
         plan_digest = getattr(plan, "plan_digest", None)
         handler_ref = getattr(handler_binding, "handler_ref", None)
         descriptor = getattr(handler_binding, "descriptor", None)
