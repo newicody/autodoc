@@ -592,7 +592,6 @@ async def test_live_specialist_memory_space_and_e5_profiles_via_postgresql() -> 
             scope="personal",
             profile_refs=(profile.profile_ref,),
             owner_specialist_ref=profile.specialist_ref,
-            owner_scientist_ref="research-scientist:postgresql-live-memory-owner",
         )
         provenance_refs = (
             "research-work-package:postgresql-live-memory-space-v1",
