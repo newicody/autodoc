@@ -132,11 +132,9 @@ class _CellAccess:
 
     async def request_cell(
         self,
-        destination: str,
+        _destination: str,
         payload: dict[str, object],
-        *,
-        timeout: float = 5.0,
-        metadata: dict[str, object] | None = None,
+        **_kwargs: object,
     ) -> dict[str, object]:
         operation = payload["operation"]
         arguments = payload["arguments"]
