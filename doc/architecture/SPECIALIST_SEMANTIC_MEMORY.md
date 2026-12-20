@@ -373,3 +373,60 @@ référence. Le profil génératif LLM reste distinct du profil E5 d'embedding.
 Chaque avancée reste validée sur Scheduler B. Un adapter, un profil configuré
 ou un test de readiness ne prouve pas qu'un modèle réel est chargé et utilisé
 dans le service.
+
+## 7. Persistance SQL et autorisation personnelle — état d'implémentation
+
+Le client cellulaire PostgreSQL expose maintenant
+`put_specialist_memory_space()` et `get_specialist_memory_space()`. Ils
+réutilisent exclusivement les opérations génériques existantes
+`context.object.put`, `context.revision.put`,
+`context.revision.get` et `context.revision.bundle.read` :
+
+- la définition `SpecialistMemorySpace` et chaque mapping complet
+  `SpecialistE5Profile` sont conservés comme objets SQL immuables ;
+- une révision-manifeste regroupe l'espace, ses profils, leur provenance et
+  leur statut de validation ;
+- les objets sont écrits avant la révision ; la révision est le marqueur de
+  commit du lot, pas une transaction atomique qui englobe ces écritures ;
+- la lecture relit la révision et son bundle, puis vérifie les références,
+  memberships, schémas, corps JSON canoniques, tailles, digests, identités E5
+  et provenance avant de reconstruire les contrats ;
+- une référence réutilisée avec un contenu ou une provenance différente est
+  une collision immuable. Une nouvelle définition doit employer un nouveau
+  `memory_space_ref`.
+
+Aucune table, connexion, autorité, queue ou store spécifique aux espaces
+mémoire n'est ajouté. PostgreSQL conserve les définitions et profils ; Qdrant
+ne conserve que les projections et références de rappel.
+
+`PostgreSqlSpecialistMemoryScopeAuthorizer` est le vérificateur de portée du
+service Qdrant. Le proxy Qdrant lui injecte son `ComponentCellAccess` :
+l'auteuriseur utilise ce transport pour relire la définition dans PostgreSQL
+avec le `PostgreSqlCellClient` existant et consulte la topologie du
+`Registry`/ `ComponentHierarchy`. Il vérifie que le composant source de la
+requête est enregistré et que lui-même ou l'un de ses ancêtres porte
+l'identité `specialist_ref` propriétaire. Les métadonnées de portée et
+d'identité du message sont comparées à la définition SQL relue ; elles ne sont
+jamais traitées comme un jeton d'autorisation.
+
+Le contrôle s'exécute avant l'appel à l'exécuteur Qdrant. Le composant attend
+également les auteurs d'autorisation asynchrones. Un échec de lecture SQL,
+une source absente de la hiérarchie, un propriétaire différent ou des
+métadonnées divergentes ne permettent pas le rappel ou la projection.
+
+**Limite fonctionnelle actuelle :** seule la portée `personal` est autorisée
+par ce vérificateur de service minimum. Les espaces `project` et `shared`
+restent refusés jusqu'à l'extension de phase 2 et à l'implémentation de leurs
+politiques durables et de leur contrôle d'appartenance. Le contrat de données
+peut les décrire sans que le runtime les autorise.
+
+**Limite de preuve actuelle :** les tests unitaires de persistance utilisent
+un faux client d'autorité SQL en mémoire ; les tests d'autorisation utilisent
+un lecteur SQL injecté et un `Registry` de test ; le test Qdrant couvre
+l'attente d'un auteur asynchrone. Un test opt-in supplémentaire exerce les
+méthodes de persistance sur le PostgreSQL installé avec
+`AUTODOC_RUN_POSTGRESQL_INTEGRATION=1`. Tant que ce test n'a pas été exécuté
+et que le composant Qdrant, son binding réel et l'arbre de spécialistes ne
+sont pas composés dans le service OpenRC, il ne faut pas annoncer la mémoire
+personnelle comme active de bout en bout sur `bareaux`.
+
