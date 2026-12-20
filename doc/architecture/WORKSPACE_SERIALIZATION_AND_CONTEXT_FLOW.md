@@ -37,6 +37,19 @@ Chaque instance qui doit être distinguée dans une reprise reçoit une référe
 
 Ces contextes se référencent. Ils ne sont pas fusionnés dans une seule structure mutable. Un lot de calcul conserve son snapshot d'entrée ; une nouvelle révision ne l'altère pas silencieusement. L'intégration d'un changement s'effectue à une frontière sûre, selon la politique de contexte et une décision Scheduler.
 
+
+### Articulation des cinq contextes
+
+- Le **contexte projet** conserve l'identité source et les révisions durables. Pour le parcours GitExchange, le `work_package_ref` vérifié est l'identité de travail du projet entrant ; ne pas créer une seconde identité projet concurrente pour la même Issue.
+- Le **contexte de travail** est le snapshot exact fourni à une intervention : révision, références sélectionnées, preuves, contraintes et artefacts. Un rappel sémantique peut proposer des références supplémentaires, mais il ne modifie pas silencieusement ce snapshot.
+- La **mémoire scientifique** est portée par l'identité portable `ResearchScientist` : capacités, aptitudes, expériences et connaissances avec leurs statuts et preuves. Elle n'est ni le contexte du projet ni le contexte temporaire d'une tâche.
+- Le **contexte de communication** conserve les conversations, séquences, corrélations, routes de retour, réponses et références d'artefacts. `SpecialistLaboratoryMessageV2` en fixe le contrat métier ; CELL_MESSAGE/memfd en assurent le transport.
+- Le **contexte d'exécution** reste le graphe vivant Python des spécialistes, composants et objets enfants, données intermédiaires et ressources du traitement. Seuls les éléments nécessaires à une reprise cohérente entrent dans un checkpoint.
+
+Le rappel E5 est une opération de sélection de références, non une fusion de mémoires. Il utilise un `SpecialistE5Profile` appartenant au spécialiste concerné et respecte la portée demandée. Qdrant renvoie des références candidates ; le contenu, le statut, les révisions, les relations et les preuves sont ensuite réhydratés et vérifiés depuis PostgreSQL avant leur ajout au paquet de contexte destiné au LLM. Les scores de profils vectoriels incompatibles ne sont pas comparés directement.
+
+Les références du spécialiste, de son instance d'intervention, de sa visite, de son profil E5 et du modèle génératif sont distinctes. Elles peuvent être liées dans le snapshot et les reçus, mais ne sont pas interchangeables. Le contexte transmis à un modèle est une vue bornée et traçable du contexte de travail ; le modèle ne reçoit pas l'autorité de modifier les cinq contextes.
+
 ## 4. Invocation et livrables
 
 Une invocation de spécialiste est une participation située, portée par les contrats de mission/visite ou de tâche spécialiste. Elle reçoit un contexte explicite, des références de preuves et d'artefacts, des contraintes et un contrat de sortie.
