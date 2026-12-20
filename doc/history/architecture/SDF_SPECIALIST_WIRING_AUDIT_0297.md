@@ -251,3 +251,59 @@ Le module précise explicitement qu'il est contract-only : il ne crée ni transp
 | Message spécialiste v2 | Sans destinataire/route générique identifiée | Contrat de conversation et de provenance | Non : aucune infrastructure de transport ou de dispatch dans ce module |
 
 **Conclusion : aucun destinataire cellulaire de production compatible avec `SDFResearchGateway.consult()` n'est identifié à ce jour.** Le SDF pourra lire les métadonnées de laboratoire par la voie cellulaire existante, mais il lui manque encore une capacité de consultation substantielle, avec contrat d'entrée/sortie, méthode, provenance, preuve et mode d'autorisation explicites. Aucun accès direct composant-à-composant et aucune consultation fictive ne sont acceptables.
+
+
+## 10. Audit A4 — sérialisation canonique et identité des résultats
+
+Les fichiers `src/contracts/sdf_specialist.py` et `src/experts/sdf_research_specialist.py` ont été relus intégralement.
+
+| Type | Validation de construction | Mapping métier SDF | Lecture/réhydratation SDF |
+|---|---|---|---|
+| `SDFPlanCandidate` | Présente | Absent | Absente |
+| `SDFMetricScore` | Présente | Absent | Absente |
+| `SDFCandidateAssessment` | Présente | Absent | Absente |
+| `SDFConsultation` | Présente | Absent | Absente |
+| `SDFSearchBudget` | Présente | Absent | Absente |
+| `SDFSearchReport` | Présente | Absent | Absente |
+| `SDFVariantBatch` | Présente | Absent | Absente |
+| `SDFResearchResult` | Dataclass de résultat en mémoire | Absent | Absente |
+
+Les plans imbriqués ne doivent pas recevoir un second codec : `SpecialistTaskPlan.to_mapping()` et `specialist_task_plan_from_mapping()` sont disponibles dans `src/context/specialist_multitask_model_0287.py`. La réhydratation SDF devra appeler cette fonction pour chaque plan.
+
+Le `report_ref` de `SDFResearchSpecialist.analyze()` est dérivé de la source, de l'heure de début et de l'heure de fin. Il identifie l'exécution chronométrée du rapport, pas une opération de rejeu stable. Le rapport n'enregistre pas directement la commande Scheduler, le work package, le digest de l'entrée racine, le budget autorisé ni le dernier checkpoint. Les candidats et réponses gateway fournissent plusieurs références ; le moteur vérifie leur unicité et leur filiation locale, mais ne calcule pas leurs identifiants déterministes.
+
+Le budget porte cinq limites de compteurs. Les constantes maximales de validation des contrats ne représentent pas les valeurs de production. Le rapport persiste uniquement les compteurs consommés et le motif d'arrêt, pas le mapping/version du budget. Les politiques de temps, retry, ressources et coûts demeurent hors contrat et doivent être validées séparément.
+
+**Conclusion A4 :** aucun codec complet SDF ou contrat d'identité de rejeu n'existe. La présence de mappings imbriqués pour `SpecialistTaskPlan` ne suffit pas à rendre `SDFResearchResult` réhydratable.
+
+## 11. Audit A5 — opérations SQL/CAS et limites de commit
+
+La lecture de `src/context/love_postgresql_authority_component_0287.py`, `src/context/postgresql_cell_client_0287.py` et `src/context/context_revision_sql_authority_0287.py` confirme que toutes les primitives génériques passent déjà par le composant PostgreSQL existant et son client cellulaire.
+
+| Opération | Sémantique vérifiée | Limite pertinente |
+|---|---|---|
+| `context.object.put/get` | Objet JSON immuable, insertion idempotente et collision sur payload différent | Commit séparé des autres références |
+| `context.relation.put/get` | Relation immuable ; une relation liée à une révision exige que celle-ci existe | Écriture séparée après la révision |
+| `context.revision.put/get/list` | La révision, ses parents et memberships sont insérés ensemble | N'inclut ni objets préexistants, ni CAS, ni écritures de relation |
+| `context.revision.bundle.read` | Révision + membership objets/artifacts + relations et projections lus dans une transaction de lecture | L'exactitude de la cardinalité attendue appartient au consommateur |
+| `context.artifact.put/get` | Digest/taille/schéma vérifiés ; octets CAS via memfd puis descripteur SQL | CAS et descripteur ne sont pas un commit atomique |
+
+`ContextRevisionMembership.object_ref` peut référencer soit un objet d'autorité, soit un descripteur d'artefact : le store vérifie les deux possibilités à l'insertion et au readback. Le contenu d'un artefact n'est pas inclus dans le bundle SQL ; le client doit appeler `context.artifact.get`, recevoir le DataHandle et valider à nouveau digest, taille et schéma.
+
+Le chemin `research_scientist_durable_0287.py` fournit un exemple de persistance séquentielle d'objet/révision/relation, de détection de collision immuable et de readback exact. Ce code est spécifique aux contrats scientifique/capabilité/expérience/connaissance ; il ne constitue pas un codec SDF ni une garantie transactionnelle globale.
+
+### 11.1 Point de commit et écritures partielles
+
+Le point de commit SDF doit être une révision append-only créée après que ses objets et descripteurs d'artefacts ont été écrits et vérifiés. Ses memberships énumèrent les références constitutives du checkpoint ou du rapport. La validation finale relit `context.revision.bundle.read` et compare exactement le digest de révision, les memberships et leur état, les objets/artifacts retrouvés, ainsi que les relations exigées par le mapping SDF.
+
+Si un crash survient avant la révision, les objets/descripteurs isolés sont incomplets et ne valent pas rapport publiable. Si le crash survient après la révision mais avant une relation attendue ou la validation finale, le bundle reste incomplet au regard du contrat SDF ; le rejeu répare uniquement les références manquantes avec leurs identifiants déterministes puis refait le readback. Les contenus CAS sans descripteur SQL peuvent subsister comme objets non référencés : ils ne deviennent jamais une preuve de résultat durable.
+
+### 11.2 Front d'exploration et rejeu des appels gateway
+
+Dans `analyze()`, la deque de candidats, les dictionnaires de candidats/évaluations/consultations, les compteurs et le motif d'arrêt sont seulement en RAM. Il n'existe pas de sérialisation du front, de checkpoint, de loader de reprise ni de reçu durable pour les trois opérations `consult()`, `assess()` et `propose_variants()`.
+
+Un checkpoint complet doit conserver l'ordre du front, les éléments déjà évalués et leurs références, le budget/version, les consommations et les opérations gateway acquittées. Les requêtes gateway doivent transporter une clé stable dérivée du cycle de commande, du candidat, de l'opération et de son destinataire ; le consommateur doit dédupliquer et pouvoir relire le reçu après une perte de réponse. À défaut, l'état d'un appel interrompu est inconnu et ne peut pas être répété sans risque de double consultation ou de double consommation du budget.
+
+Le dernier checkpoint relu constitue le seul point de reprise. Un rapport final doit être un état distinct, créé après épuisement/arrêt autorisé de l'exploration et après readback exact ; ni un checkpoint ni un simple objet `SDFSearchReport` en mémoire ne vaut clôture.
+
+**Conclusion A5 :** les mécanismes génériques nécessaires à une persistance SDF sont disponibles sur le client cellulaire existant, mais aucun chemin SDF de persistance, manifeste final, checkpoint ou reprise n'est implémenté. L'identité stable de cycle dépend encore de la fermeture A1 sur la provenance exacte du work package et de la commande.
