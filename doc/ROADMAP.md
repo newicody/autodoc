@@ -472,22 +472,44 @@ PostgreSQL expose maintenant `scheduler.handler_execution.recovery.scan`
 sur le même `CELL_MESSAGE`, via `PostgreSqlCellClient.scan_running_attempts()`
 et le contrat typé `SchedulerHandlerRecoveryCandidate`. La lecture est bornée
 (1 à 256 éléments), limitée au Scheduler demandeur et sélectionne les tentatives
-toujours `RUNNING` sans commit terminal. Ce sont des candidates d'inspection, pas des orphelines démontrées : `scheduler_ref` est stable entre démarrages et aucun identifiant de session du processus n'est encore conservé. Le scan peut donc voir des tentatives toujours actives. Il restitue aussi l'état courant de
-la tâche, de la réservation et de la commande, afin de rendre visibles les
-incohérences plutôt que de les masquer. Cette opération est strictement
-descriptive : elle ne modifie ni tentative, ni tâche, ni réservation, ne
-demande pas au provider de s'arrêter et n'autorise aucune relance. Les frontières
-historiques `unknown` restent inconnues.
+toujours `RUNNING` sans commit terminal. Le scan restitue également
+l'identité Linux conservée dans le reçu de lancement lorsque la tentative est
+`in_process`. Les anciens reçus, antérieurs à cette migration, et les
+tentatives des frontières externes sans identité Scheduler restent sans preuve
+exploitable ; elles demeurent inspectables mais inconnues. Le scan restitue aussi
+l'état courant de la tâche, de la réservation et de la commande, afin de rendre
+visibles les incohérences plutôt que de les masquer. Cette opération reste
+strictement descriptive : elle ne modifie ni tentative, ni tâche, ni
+réservation, ne demande pas au provider de s'arrêter et n'autorise aucune
+relance.
 
-La récupération après crash d'une tentative `RUNNING` demeure donc ouverte :
-l'inventaire identifie les tentatives à examiner mais ne prouve pas la disparition
-d'un processus local ou l'arrêt d'un service distant. Aucun timeout, aucune
-expiration de réservation et aucune annulation de coroutine ne déclenchent
-seuls libération et relance. Le dépôt possède déjà le contrôle de session OpenRC : PID file protégé, validation du processus et de sa ligne de commande, vérification de son appartenance à `/missipy.autodoc/scheduler`, et nettoyage de l'arbre cgroups v2 avec `cgroup.kill` puis attente de `populated=0` avant un nouveau démarrage. LocalProcess possède aussi le cycle borné du groupe de processus et la collecte des flux. Il ne faut donc pas créer un heartbeat, un ProcessManager, une seconde table de sessions ni un cgroup par tentative pour refaire ces fonctions.
+La preuve de disparition d'une incarnation `in_process` est maintenant
+raccordée dans le code : le reçu de lancement conserve le boot ID, le PID et le
+`starttime` du processus Scheduler ; le scan les retourne dans sa jointure
+existante. Après redémarrage, la primitive Linux partagée distingue l'ancienne
+incarnation d'un PID réutilisé. Une incarnation toujours vivante donne
+`active`, une observation ambiguë donne `unknown`, et seule une disparition
+prouvée par les métadonnées noyau peut fournir `closed` au commit transactionnel.
+Aucun timeout, aucune expiration de réservation et aucune annulation de
+coroutine ne déclenchent seuls libération et relance.
 
-Le manque exact est le raccordement durable : le lancement SQL ne conserve pas encore l'identité de la session OpenRC qui l'a créé, et le nettoyage global du cgroup n'est pas encore transformé en preuve provider durable liée à chaque tentative. La suite devra réutiliser le PID/cgroup et le propriétaire LocalProcess existants, puis relier leur preuve à la tentative avant le commit transactionnel sous autorité du Scheduler. Pour `remote_service`, le protocole de réconciliation appartient au provider distant et reste à définir. Les résultats des tests ciblés (84 passés) et du test
-PostgreSQL live (1 passé) rapportés le 17 décembre 2026 précèdent cette
-évolution ; les tests de l'inventaire sont à exécuter après pull.
+La preuve reste ouverte pour les frontières externes réellement utilisées.
+OpenRC possède le contrôle système de la session Scheduler : PID file protégé,
+validation du processus et de sa ligne de commande, placement dans
+`/missipy.autodoc/scheduler` et nettoyage cgroups v2 via `cgroup.kill`
+puis attente de `populated=0`. LocalProcess possède le cycle borné du groupe
+de processus et la collecte des flux. Il faut relier les preuves du propriétaire
+LocalProcess et du provider distant à leurs tentatives avant leur commit
+transactionnel. Aucun heartbeat, ProcessManager, seconde table de sessions ni
+cgroup par tentative ne doit être créé pour refaire ces fonctions.
+
+L'identité `in_process` est liée dans le digest du reçu de lancement et
+conservée dans les colonnes additives `scheduler_process_boot_id`,
+`scheduler_process_pid` et `scheduler_process_start_time_ticks` de la table
+existante. L'ajout des colonnes se fait à l'initialisation/migration explicite
+du schéma ; l'ouverture runtime ne réalise aucun DDL. Les champs historiques
+vides/zéro restent inconnus et ne sont jamais reconstruits depuis le PID
+courant. Les tests de cette tranche sont à exécuter après pull.
 
 ## 06. Recherche, contexte et collaboration des laboratoires
 
@@ -3948,17 +3970,20 @@ est vide dans le dépôt et les secrets externes ne sont jamais copiés dans les
    `timeout-policy:`, `retry-policy:` et `resource-profile:` ; leurs valeurs
    doivent être résolues explicitement par la configuration runtime. Aucune
    fixture de test n'est promue en politique de production.
-2. **Preuve durable de fermeture provider.** Relier l'identité de session
-   OpenRC et le groupe LocalProcess aux tentatives SQL, produire un reçu
-   vérifiable après crash et définir séparément la preuve du provider
-   `remote_service` réellement utilisé. Les dix handlers du pipeline Love
-   déclarent actuellement `in_process` ; les frontières
-   `local_process` et `remote_service` ne doivent pas être activées ni
-   récupérées par hypothèse tant qu'un handler réellement installé ne les
-   utilise pas. Pour `in_process`, le commit de lancement doit conserver
-   l'incarnation du processus Scheduler (boot ID, PID et starttime) afin que
-   le prochain démarrage puisse prouver la disparition du précédent avant
-   toute clôture et libération SQL.
+2. **Preuve durable de fermeture provider.** La preuve d'incarnation
+   `in_process` est maintenant raccordée dans le code : le reçu SQL de
+   lancement conserve boot ID, PID et `starttime`, le scan les retourne sans
+   SELECT supplémentaire et le binding vérifie la disparition de l'ancienne
+   incarnation avec la primitive Linux partagée. Les identités historiques
+   absentes restent `unknown` ; aucune identité n'est déduite du PID courant.
+   Cette tranche doit encore passer Ruff/pytest après pull.
+
+   Les dix handlers du pipeline Love déclarent actuellement `in_process`.
+   Les frontières `local_process` et `remote_service` ne doivent pas être
+   activées ni récupérées par hypothèse tant qu'un handler réellement installé
+   ne les utilise pas. Le groupe de processus LocalProcess et un service
+   distant exigent toujours une preuve durable propre à leur propriétaire,
+   reliée à la tentative avant la libération SQL.
 3. **Récupération transactionnelle RUNNING.** Réconcilier chaque tentative
    avec la preuve de disparition de son provider, puis décider sous l'autorité
    du Scheduler de la clôture, de la reprise ou de l'annulation, sans double
@@ -5281,3 +5306,32 @@ déploiement root-owned, le démarrage/arrêt OpenRC, le placement du Scheduler,
 l'observation d'un enfant réel et le nettoyage doivent encore être exécutés
 sur `bareaux`. Le point 5 global reste ouvert jusqu'à la clôture de tous les
 critères énumérés dans la section précédente.
+
+
+### Preuve d'incarnation Linux pour les tentatives in_process — 20 décembre 2026
+
+Le contrat commun `LinuxProcessIdentity` représente une incarnation par
+`boot_id`, PID et `start_time_ticks` de procfs. Le runtime expose une capture
+et une observation tri-état : vivant, disparu avec preuve noyau, ou inconnu.
+Un PID absent de procfs n'est considéré disparu que si `kill(pid, 0)`
+confirme `ESRCH` ; une restriction de permission reste inconnue. ControlProxy
+réutilise maintenant la même primitive au lieu de conserver un parseur séparé.
+
+Le runner transactionnel capture son identité une fois au démarrage. Après
+résolution du binding, le service de lancement ne transmet cette identité qu'à
+un handler `in_process`. Le reçu de lancement en conserve les valeurs et
+inclut celles-ci dans son digest ; PostgreSQL les persiste dans la table
+`scheduler_task_launch_transactions` existante. Le scan de reprise les ajoute
+à sa jointure actuelle, sans seconde lecture.
+
+À la reprise, une tentative `in_process` sans identité demeure `unknown`.
+Pour une identité disponible, seule la preuve noyau de disparition de cette
+incarnation produit une réconciliation `closed` corrélée à la tentative ; la
+transaction SQL atomique existante persiste ensuite l'interruption et libère
+la réservation. Les frontières `local_process` et `remote_service` ne
+reçoivent jamais cette preuve Scheduler : leur réconciliation reste sous
+l'autorité de leur propre provider.
+
+La migration des trois colonnes est exécutée par l'installation explicite du
+schéma. L'ouverture normale du binding ne réalise aucun DDL. Les tests ciblés
+de cette tranche restent à valider après pull.
