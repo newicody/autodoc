@@ -28,3 +28,5 @@
 22. Persister la reprise confirmée comme tentative terminale interrupted et tâche non terminale interrupted, sans résultat ni échec métier. Ne jamais promouvoir automatiquement cet état en READY.
 23. Persister transition, preuve provider, reçu de clôture et libération de réservation dans la même transaction SQL ; ne fabriquer aucun execution_ref après redémarrage.
 24. Le rejeu exact restitue le même reçu sans seconde libération. Après une ou plusieurs réconciliations commitée(s), recharger une seule fois le snapshot durable avant la planification.
+
+25. Réutiliser l'inventaire SQL de reprise en mémoire pendant le cycle actif de la commande ; conserver les candidates ACTIVE/UNKNOWN pour interroger le provider sans SELECT répété. Invalider ensemble snapshot et inventaire à l'arrêt, à l'erreur ou au changement de commande.
