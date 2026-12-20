@@ -6,11 +6,18 @@
 > [AUTODOC_END_TO_END_RUNTIME_WIRING_PLAN_0296.md](architecture/AUTODOC_END_TO_END_RUNTIME_WIRING_PLAN_0296.md).
 > Ce plan est désormais la référence de séquencement avant toute reprise du
 > développement runtime.
+> Le plan de développement prioritaire du spécialiste SDF est désormais
+> [SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md](architecture/SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md) ;
+> aucune implémentation runtime ne reprend avant l'inventaire complet de ses ports.
 
 
 Cette roadmap est l'axe de développement de MissiPy. Elle décrit un seul parcours fonctionnel, depuis une nouvelle entrée sur un board GitHub jusqu'à la livraison finale dans Git. Les rapports opérationnels périodiques constituent un second flux Git permanent, distinct du livrable de la requête.
 
 Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'est déclarée terminée qu'après raccordement et validation du parcours concerné. Le manuel UNIX reste une seule page, mise à jour pour décrire le code réellement présent ; il ne raconte pas l'historique des patches.
+
+## Priorité de développement — spécialiste SDF
+
+Le seul composant spécialiste à terminer dans la tranche courante est SDF (`research-scientist:sdf`). Les contrats et le moteur d'exploration bornée existent ; la passerelle cellulaire réelle, son raccord à la composition Scheduler B, la persistance/readback spécifique et la validation OpenRC ne sont pas encore démontrés. Le plan 0297 fixe l'audit préalable, les étapes de raccordement et les critères de sortie. Les neuf autres handlers restent hors périmètre. L'échange Copilot existant est fonctionnel et doit être préservé.
 
 ## Invariants d'architecture
 
