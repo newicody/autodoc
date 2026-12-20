@@ -339,13 +339,19 @@ class SpecialistMemoryQdrantComponent(Component):
             elif memory_metadata["memory_scope"] == "project":
                 exact_filters["project_ref"] = memory_metadata["project_ref"]
 
-            profile_refs = tuple(memory_access_context["profile_refs"])
+            profile_refs = _validated_ref_sequence(
+                memory_access_context.get("profile_refs"),
+                "profile_refs",
+                prefixes=("specialist-e5-profile:",),
+            )
             any_filters: dict[str, tuple[str, ...]] = {
                 "profile_ref": profile_refs,
             }
             if memory_metadata["memory_scope"] in {"project", "shared"}:
-                any_filters["specialist_ref"] = tuple(
-                    memory_access_context["member_specialist_refs"]
+                any_filters["specialist_ref"] = _validated_ref_sequence(
+                    memory_access_context.get("member_specialist_refs"),
+                    "member_specialist_refs",
+                    prefixes=("specialist:",),
                 )
 
             query = QdrantRecallQuery(
@@ -558,43 +564,28 @@ class SpecialistMemoryQdrantComponent(Component):
         owner = context.get("owner_specialist_ref")
         scientist = context.get("owner_scientist_ref")
         project_ref = context.get("project_ref")
-        members = context.get("member_specialist_refs")
-        policies = context.get("access_policy_refs")
-        if (
-            not isinstance(members, (list, tuple))
-            or any(
-                not isinstance(item, str) or not _typed_ref(item, "specialist:")
-                for item in members
-            )
-        ):
-            raise ValueError("memory-space member references are invalid")
-        if (
-            not isinstance(policies, (list, tuple))
-            or any(
-                not isinstance(item, str)
-                or not _typed_ref(item)
-                or not item.startswith(("policy:", "access-policy:"))
-                for item in policies
-            )
-        ):
-            raise ValueError("memory-space access-policy references are invalid")
-        profile_refs = context.get("profile_refs")
-        if (
-            not isinstance(profile_refs, (list, tuple))
-            or not profile_refs
-            or any(
-                not isinstance(item, str)
-                or not _typed_ref(item, "specialist-e5-profile:")
-                for item in profile_refs
-            )
-        ):
-            raise ValueError("memory-space profile references are invalid")
-        if len(profile_refs) != len(set(profile_refs)):
-            raise ValueError("memory-space profile references must be unique")
+        members = _validated_ref_sequence(
+            context.get("member_specialist_refs"),
+            "member_specialist_refs",
+            prefixes=("specialist:",),
+            allow_empty=memory_metadata["memory_scope"] == "personal",
+        )
+        policies = _validated_ref_sequence(
+            context.get("access_policy_refs"),
+            "access_policy_refs",
+            prefixes=("policy:", "access-policy:"),
+            allow_empty=memory_metadata["memory_scope"] == "personal",
+        )
+        profile_refs = _validated_ref_sequence(
+            context.get("profile_refs"),
+            "profile_refs",
+            prefixes=("specialist-e5-profile:",),
+        )
         if memory_metadata["profile_ref"] not in profile_refs:
             raise ValueError("active profile is not attached to this memory space")
-        if len(members) != len(set(members)) or len(policies) != len(set(policies)):
-            raise ValueError("memory-space members and policies must be unique")
+        context["member_specialist_refs"] = members
+        context["access_policy_refs"] = policies
+        context["profile_refs"] = profile_refs
         if owner is not None and not _typed_ref(owner, "specialist:"):
             raise ValueError("memory-space owner specialist reference is invalid")
         if scientist is not None and not _typed_ref(
@@ -671,6 +662,29 @@ class SpecialistMemoryQdrantComponent(Component):
         self._binding = None
         if binding is not None:
             binding.close()
+
+
+def _validated_ref_sequence(
+    value: object,
+    name: str,
+    *,
+    prefixes: tuple[str, ...],
+    allow_empty: bool = False,
+) -> tuple[str, ...]:
+    if not isinstance(value, (list, tuple)):
+        raise ValueError(f"{name} must be a sequence of typed references")
+    refs: list[str] = []
+    for item in value:
+        if not isinstance(item, str) or not any(
+            _typed_ref(item, prefix) for prefix in prefixes
+        ):
+            raise ValueError(f"{name} contains an invalid typed reference")
+        refs.append(item)
+    if not refs and not allow_empty:
+        raise ValueError(f"{name} must not be empty")
+    if len(refs) != len(set(refs)):
+        raise ValueError(f"{name} must be unique")
+    return tuple(sorted(refs))
 
 
 def _required_ref(
