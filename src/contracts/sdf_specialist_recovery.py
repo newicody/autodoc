@@ -539,6 +539,10 @@ class SDFSearchCheckpoint:
                     "ready checkpoints require a non-empty frontier and "
                     "no active candidate"
                 )
+            if self.final_report_ref is not None or self.stop_reason is not None:
+                raise SDFRecoveryContractError(
+                    "ready checkpoints cannot claim a final report or stop reason"
+                )
         elif self.stage == "finished":
             if self.active_candidate_ref is not None:
                 raise SDFRecoveryContractError(
