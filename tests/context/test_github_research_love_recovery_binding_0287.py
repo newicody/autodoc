@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 import asyncio
-from types import SimpleNamespace
 
 import pytest
 
 from context.github_research_love_canonical_ready_task_binding_0287 import (
-    GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider,
     GitHubResearchLoveCanonicalReadyTaskBindingError,
+    GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider,
 )
 from kernel.scheduler_handler_execution import (
     SchedulerHandlerRecoveryCandidate,
@@ -25,7 +24,7 @@ def _candidate() -> SchedulerHandlerRecoveryCandidate:
         attempt_ref="scheduler-attempt:attempt-1",
         reservation_ref="scheduler-reservation:reservation-1",
         provider_ref="provider:worker-1",
-        execution_boundary="remote-service",
+        execution_boundary="remote_service",
         attempt_number=1,
         handler_ref="handler:research",
         capability_ref="capability:research",
