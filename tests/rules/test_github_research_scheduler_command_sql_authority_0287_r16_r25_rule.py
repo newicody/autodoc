@@ -40,3 +40,29 @@ def test_r16_r25_locks_relational_typed_command_authority() -> None:
     assert "Aucune de ces tables ne contient de colonne JSON" in architecture
     assert "conservé pour historique" in readme
     assert "[`INSTALLATION.md`](INSTALLATION.md)" in readme
+
+def test_runtime_claim_returns_only_reference_without_command_hydration() -> None:
+    source = MODULE.read_text(encoding="utf-8")
+    start = source.index("    def claim_or_resume_active(")
+    end = source.index("    def claim_next_pending(", start)
+    runtime_claim = source[start:end]
+    assert "_claim_next_pending_reference(" in runtime_claim
+    assert "_load_command(" not in runtime_claim
+    assert "_load_state(" not in runtime_claim
+
+    claim_helper = source[
+        source.index("    def _claim_next_pending_reference(") :
+        source.index("    def list_pending_command_refs(", start)
+    ]
+    assert "RETURNING" not in claim_helper
+    assert "_claim_next_pending_qmark(" in claim_helper
+    assert "_claim_next_pending_postgresql(" in claim_helper
+
+    tests = (
+        ROOT
+        / "tests/context/"
+        "test_github_research_scheduler_command_sql_authority_0287_r16_r25.py"
+    ).read_text(encoding="utf-8")
+    assert "assert probe.select_count == 2" in tests
+    assert "assert probe.select_count == 1" in tests
+
