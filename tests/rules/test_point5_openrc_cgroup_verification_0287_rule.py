@@ -19,7 +19,7 @@ def test_point5_runbook_uses_the_five_canonical_configuration_files() -> None:
     for name in expected:
         assert name in document
     assert "Aucun `.var/config/love_installed_runtime.ini` et aucun" in document
-    assert "`config/config.ini` ne sont pas attendus." in document
+    assert "`config/config.ini` ne sont attendus." in document
     assert ".var/config/love_installed_runtime.ini" in document
     assert "config/love_installed_runtime.ini" in document
     assert "section racine" in document
