@@ -102,11 +102,13 @@ Le champ `memory_space_access` complet n'est pas écrit dans le journal.
 Aucun payload EventBus, texte de requête, vecteur brut, URI, hash ou descripteur
 de fichier n'est persisté par cette observation.
 
-L'adaptateur E5 publie son état `CellState` avec le même `query_ref` et les
-métadonnées publiques de `SpecialistMemorySpace.point_metadata_for(profile)`.
-Le message Qdrant expose ce `query_ref` dans les métadonnées de transport ; sa
-requête réelle conserve son propre `correlation_id` EventBus pour relier
-demande et réponse. Ces identifiants ont des rôles distincts : le premier
+Lorsque l'appelant transmet à l'adaptateur E5 la projection publique
+`SpecialistMemorySpace.point_metadata_for(profile)`, son état `CellState`
+reprend cette identité et le même `query_ref`. Le message Qdrant expose ce
+`query_ref` dans les métadonnées de transport ; sa requête réelle conserve
+son propre `correlation_id` EventBus pour relier demande et réponse. Cette
+association dépend donc du composant appelant : elle ne crée pas implicitement
+un nouveau workflow spécialiste. Ces identifiants ont des rôles distincts : le premier
 relie sémantiquement l'étape E5 à l'étape Qdrant, le second corrèle un échange
 de transport précis.
 
