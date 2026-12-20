@@ -24,7 +24,10 @@ from context.scheduler_task_launch_sql_authority_0287 import (
     SCHEDULER_TASK_ADMISSION_SQL_SNAPSHOT_SCHEMA,
     SchedulerTaskAdmissionSqlSnapshot,
 )
-from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
+from kernel.scheduler_canonical_continuation import (
+    SchedulerCanonicalTaskAdmissionSelection,
+    SchedulerDurableGraphSnapshot,
+)
 from kernel.scheduler_task_admission import (
     SchedulerAdmissionStatus,
     SchedulerFairnessPolicy,
@@ -171,14 +174,19 @@ def _resolved_policies():
     )
 
 
-def _task(*, command_ref: str = COMMAND_REF) -> SchedulerTask:
+def _task(
+    *,
+    command_ref: str = COMMAND_REF,
+    task_ref: str = "scheduler-task:reader",
+    priority: int = 45,
+) -> SchedulerTask:
     planned = SchedulerTask.plan(
-        task_ref="scheduler-task:reader",
+        task_ref=task_ref,
         command_ref=command_ref,
         task_kind_ref="task-kind:reader-test",
         capability_ref="capability:reader-test",
         contract_version=1,
-        priority=45,
+        priority=priority,
         max_attempts=3,
         created_at=STARTED_AT,
     )
@@ -190,12 +198,15 @@ def _task(*, command_ref: str = COMMAND_REF) -> SchedulerTask:
     ).task
 
 
-def _graph_snapshot(task: SchedulerTask) -> SchedulerDurableGraphSnapshot:
+def _graph_snapshot(
+    task: SchedulerTask | tuple[SchedulerTask, ...],
+) -> SchedulerDurableGraphSnapshot:
+    tasks = (task,) if isinstance(task, SchedulerTask) else task
     graph = SchedulerTaskGraph.create(
         graph_ref="scheduler-task-graph:reader",
-        command_ref=task.command_ref,
+        command_ref=tasks[0].command_ref,
         created_at=STARTED_AT,
-        tasks=(task,),
+        tasks=tasks,
     )
     return SchedulerDurableGraphSnapshot.create(
         command_ref=task.command_ref,
@@ -369,3 +380,51 @@ def test_reader_refuses_handler_policy_drift_before_cellular_read() -> None:
         )
 
     assert client.calls == []
+
+def test_reader_arbitrates_all_ready_candidates_with_one_sql_snapshot() -> None:
+    lower = _task(task_ref="scheduler-task:lower-priority", priority=20)
+    higher = _task(task_ref="scheduler-task:higher-priority", priority=90)
+    client = _SqlClient(_sql_snapshot())
+    reader = _reader(client)
+
+    selection = asyncio.run(
+        reader.load_ready_task_admission_selection_for_candidates(
+            snapshot=_graph_snapshot((lower, higher)),
+            ready_task_refs=(lower.task_ref, higher.task_ref),
+            command=cast(GitHubResearchSchedulerCommand, _command()),
+            occurred_at=NOW,
+        )
+    )
+
+    assert isinstance(selection, SchedulerCanonicalTaskAdmissionSelection)
+    assert selection.task_ref == higher.task_ref
+    assert selection.admission is not None
+    assert selection.admission.candidate.task == higher
+    assert len(selection.admission.plan.decisions) == 2
+    assert sum(
+        item.status is SchedulerAdmissionStatus.ADMITTED
+        for item in selection.admission.plan.decisions
+    ) == 1
+    assert client.calls == [(COMMAND_REF, SCHEDULER_REF)]
+
+
+def test_reader_returns_idle_selection_when_no_ready_candidate_is_admissible() -> None:
+    task = _task()
+    client = _SqlClient(_sql_snapshot(inventory=()))
+    reader = _reader(client)
+
+    selection = asyncio.run(
+        reader.load_ready_task_admission_selection_for_candidates(
+            snapshot=_graph_snapshot(task),
+            ready_task_refs=(task.task_ref,),
+            command=cast(GitHubResearchSchedulerCommand, _command()),
+            occurred_at=NOW,
+        )
+    )
+
+    assert selection.task_ref is None
+    assert selection.admission is None
+    assert selection.plan_digest.startswith("sha256:")
+    assert client.calls == [(COMMAND_REF, SCHEDULER_REF)]
+
+
