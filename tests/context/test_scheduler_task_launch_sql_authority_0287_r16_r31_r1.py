@@ -623,6 +623,39 @@ def test_legacy_attempt_rows_are_migrated_as_unknown_not_guessed() -> None:
         "UNIQUE(task_ref, attempt_number))"
     )
     connection.execute(
+        "CREATE TABLE scheduler_task_launch_transactions ("
+        "transaction_ref TEXT PRIMARY KEY, authority_ref TEXT NOT NULL, "
+        "scheduler_ref TEXT NOT NULL, command_ref TEXT NOT NULL, "
+        "task_ref TEXT NOT NULL UNIQUE, attempt_ref TEXT NOT NULL UNIQUE, "
+        "reservation_ref TEXT NOT NULL UNIQUE, admission_plan_digest TEXT NOT NULL, "
+        "task_state_version INTEGER NOT NULL, scheduler_steps_before INTEGER NOT NULL, "
+        "scheduler_steps_after INTEGER NOT NULL, specialist_visits_before INTEGER NOT NULL, "
+        "specialist_visits_after INTEGER NOT NULL, budget_mutation_digest TEXT NOT NULL UNIQUE, "
+        "committed_at TEXT NOT NULL, commit_digest TEXT NOT NULL UNIQUE)"
+    )
+    connection.execute(
+        "INSERT INTO scheduler_task_launch_transactions VALUES "
+        "(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (
+            "scheduler-launch-transaction:legacy",
+            "sql-authority:test",
+            "scheduler:canonical",
+            "scheduler-command:legacy",
+            "scheduler-task:legacy",
+            "scheduler-attempt:legacy",
+            "scheduler-reservation:legacy",
+            "sha256:" + "1" * 64,
+            1,
+            0,
+            1,
+            0,
+            1,
+            "sha256:" + "2" * 64,
+            NOW,
+            "sha256:" + "3" * 64,
+        ),
+    )
+    connection.execute(
         "CREATE TABLE scheduler_tasks ("
         "task_ref TEXT PRIMARY KEY, command_ref TEXT NOT NULL, "
         "task_kind_ref TEXT NOT NULL, capability_ref TEXT NOT NULL, "
@@ -670,6 +703,23 @@ def test_legacy_attempt_rows_are_migrated_as_unknown_not_guessed() -> None:
         for item in connection.execute("PRAGMA table_info(scheduler_tasks)")
     }
     assert "retry_not_before" in task_columns
+    launch_columns = {
+        str(item[1])
+        for item in connection.execute(
+            "PRAGMA table_info(scheduler_task_launch_transactions)"
+        )
+    }
+    assert {
+        "scheduler_process_boot_id",
+        "scheduler_process_pid",
+        "scheduler_process_start_time_ticks",
+    } <= launch_columns
+    assert connection.execute(
+        "SELECT scheduler_process_boot_id, scheduler_process_pid, "
+        "scheduler_process_start_time_ticks FROM scheduler_task_launch_transactions "
+        "WHERE transaction_ref = ?",
+        ("scheduler-launch-transaction:legacy",),
+    ).fetchone() == ("", 0, 0)
     assert connection.execute(
         "SELECT retry_not_before FROM scheduler_tasks"
     ).fetchall() == []
