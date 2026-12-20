@@ -7,14 +7,23 @@ from typing import Any
 import pytest
 
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
-from contracts.sdf_specialist import SDF_CANDIDATE_SCHEMA, SDF_SEARCH_BUDGET_SCHEMA
+from contracts.sdf_specialist import (
+    SDF_CANDIDATE_SCHEMA,
+    SDF_SEARCH_BUDGET_SCHEMA,
+    SDFPlanCandidate,
+)
+from context.specialist_multitask_model_0287 import (
+    SPECIALIST_TASK_PLAN_SCHEMA,
+    SPECIALIST_TASK_REQUEST_SCHEMA,
+    SpecialistTaskPlan,
+    SpecialistTaskRequest,
+)
 from contracts.sdf_specialist_recovery import (
     SDFRunIdentity,
     SDFSearchBudget,
     build_sdf_run_identity,
     build_sdf_search_checkpoint,
 )
-from contracts.sdf_specialist_codec import SDFPlanCandidate
 
 
 STAMP = "2026-12-20T10:00:00Z"
@@ -71,6 +80,35 @@ class _MemoryAuthorityClient(PostgreSqlCellClient):
         raise AssertionError(f"unexpected PostgreSQL operation: {operation}")
 
 
+def _plan() -> SpecialistTaskPlan:
+    plan_ref = "specialist-task-plan:sdf-persist"
+    mission_ref = "mission:sdf-persist"
+    task = SpecialistTaskRequest(
+        schema=SPECIALIST_TASK_REQUEST_SCHEMA,
+        task_ref="specialist-task:sdf-persist",
+        plan_ref=plan_ref,
+        mission_ref=mission_ref,
+        specialist_ref="specialist:sdf",
+        task_type_ref="specialist-task-type:analysis",
+        capability="analysis",
+        objective="Vérifier la persistance du checkpoint.",
+        input_contract_ref="contract:sdf-input.v1",
+        expected_output_contract_ref="contract:sdf-output.v1",
+        conversation_ref="laboratory-conversation:sdf-persist",
+        return_route_ref="route:sdf-persist-return",
+        constraints=("Rester pré-admission.",),
+        success_criteria=("Relire le checkpoint.",),
+        idempotency_key="sdf-persist-test-v1",
+    )
+    return SpecialistTaskPlan(
+        schema=SPECIALIST_TASK_PLAN_SCHEMA,
+        plan_ref=plan_ref,
+        mission_ref=mission_ref,
+        specialist_ref="specialist:sdf",
+        tasks=(task,),
+    )
+
+
 def _checkpoint():
     identity: SDFRunIdentity = build_sdf_run_identity(
         scheduler_command_ref="scheduler-command:sdf-persist",
@@ -86,7 +124,7 @@ def _checkpoint():
         work_package_ref=identity.work_package_ref,
         created_at=STAMP,
         depth=0,
-        plans=(),
+        plans=(_plan(),),
         rationale="Racine de test.",
         context_refs=("context:accepted",),
         evidence_refs=("artifact:source",),
