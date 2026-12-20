@@ -726,6 +726,18 @@ def test_malformed_resource_row_rolls_back_prior_launch_mutations(
 
 
 def test_legacy_attempt_rows_are_migrated_as_unknown_not_guessed() -> None:
+    legacy_commit = SchedulerTaskLaunchCommit.create(
+        scheduler_ref="scheduler:canonical",
+        command_ref="scheduler-command:legacy",
+        task_ref="scheduler-task:legacy",
+        attempt_ref="scheduler-attempt:legacy",
+        reservation_ref="scheduler-reservation:legacy",
+        admission_plan_digest="sha256:" + "1" * 64,
+        task_state_version=1,
+        scheduler_steps_after=1,
+        specialist_visits_after=1,
+        committed_at=NOW,
+    )
     connection = sqlite3.connect(":memory:")
     connection.execute(
         "CREATE TABLE scheduler_task_attempts ("
@@ -752,22 +764,22 @@ def test_legacy_attempt_rows_are_migrated_as_unknown_not_guessed() -> None:
         "INSERT INTO scheduler_task_launch_transactions VALUES "
         "(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (
-            "scheduler-launch-transaction:legacy",
+            legacy_commit.transaction_ref,
             "sql-authority:test",
-            "scheduler:canonical",
-            "scheduler-command:legacy",
-            "scheduler-task:legacy",
-            "scheduler-attempt:legacy",
-            "scheduler-reservation:legacy",
-            "sha256:" + "1" * 64,
-            1,
+            legacy_commit.scheduler_ref,
+            legacy_commit.command_ref,
+            legacy_commit.task_ref,
+            legacy_commit.attempt_ref,
+            legacy_commit.reservation_ref,
+            legacy_commit.admission_plan_digest,
+            legacy_commit.task_state_version,
             0,
-            1,
+            legacy_commit.scheduler_steps_after,
             0,
-            1,
+            legacy_commit.specialist_visits_after,
             "sha256:" + "2" * 64,
-            NOW,
-            "sha256:" + "3" * 64,
+            legacy_commit.committed_at,
+            legacy_commit.commit_digest,
         ),
     )
     connection.execute(
@@ -833,8 +845,11 @@ def test_legacy_attempt_rows_are_migrated_as_unknown_not_guessed() -> None:
         "SELECT scheduler_process_boot_id, scheduler_process_pid, "
         "scheduler_process_start_time_ticks FROM scheduler_task_launch_transactions "
         "WHERE transaction_ref = ?",
-        ("scheduler-launch-transaction:legacy",),
+        (legacy_commit.transaction_ref,),
     ).fetchone() == ("", 0, 0)
+    assert transaction._load_launch_commit(
+        legacy_commit.transaction_ref
+    ) == legacy_commit
     assert connection.execute(
         "SELECT retry_not_before FROM scheduler_tasks"
     ).fetchall() == []
