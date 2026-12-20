@@ -329,8 +329,6 @@ class SchedulerHandlerRecoveryCandidate:
                 "scheduler_process_boot_id",
                 self.scheduler_process_boot_id.strip().lower(),
             )
-        elif identity_values != ("", 0, 0):
-            raise TypeError("identité Scheduler partielle")
 
     def to_mapping(self) -> dict[str, object]:
         return {
