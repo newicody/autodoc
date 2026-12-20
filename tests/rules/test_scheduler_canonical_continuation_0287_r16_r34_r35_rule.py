@@ -45,6 +45,9 @@ def test_r16_r34_r35_lock_grouped_canonical_scheduler_boundary() -> None:
     assert "json.loads" not in source
     assert "**values" not in source
     assert "command_ref=command_ref" in source
+    assert "self._snapshot_cache: SchedulerDurableGraphSnapshot | None = None" in source
+    assert "snapshot = self._cached_snapshot(" in source
+    assert "self._invalidate_snapshot()" in source
     store = (
         ROOT
         / "src/context/github_research_love_postgresql_continuation_store_0287.py"
@@ -53,3 +56,8 @@ def test_r16_r34_r35_lock_grouped_canonical_scheduler_boundary() -> None:
     assert "ORDER BY b.ordinal, m.ordinal" in store
     assert "ORDER BY g.ordinal, r.ordinal" in store
     assert "UNION ALL SELECT transaction_ref, committed_at" in store
+    cycle_tests = (
+        ROOT
+        / "tests/kernel/test_scheduler_canonical_continuation_0287_r16_r34_r35.py"
+    ).read_text(encoding="utf-8")
+    assert "test_cycle_reuses_the_committed_snapshot_on_the_next_tick" in cycle_tests

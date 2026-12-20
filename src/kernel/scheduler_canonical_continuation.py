@@ -446,6 +446,44 @@ class SchedulerCanonicalBoundedCycle:
         self._clock = clock
         self._running_probe = running_probe
         self._planner = planner or SchedulerDurableContinuationPlanner()
+        self._snapshot_cache: SchedulerDurableGraphSnapshot | None = None
+
+    def _cached_snapshot(
+        self,
+        *,
+        command_ref: str,
+        scheduler_ref: str,
+    ) -> SchedulerDurableGraphSnapshot | None:
+        snapshot = self._snapshot_cache
+        if snapshot is None:
+            return None
+        if (
+            snapshot.command_ref != command_ref
+            or snapshot.scheduler_ref != scheduler_ref
+        ):
+            self._snapshot_cache = None
+            return None
+        return snapshot
+
+    def _remember_snapshot(
+        self,
+        snapshot: SchedulerDurableGraphSnapshot,
+        *,
+        command_ref: str,
+        scheduler_ref: str,
+    ) -> None:
+        if (
+            snapshot.command_ref != command_ref
+            or snapshot.scheduler_ref != scheduler_ref
+        ):
+            self._snapshot_cache = None
+            raise SchedulerCanonicalContinuationError(
+                "le snapshot relu appartient à une autre commande ou au mauvais Scheduler"
+            )
+        self._snapshot_cache = snapshot
+
+    def _invalidate_snapshot(self) -> None:
+        self._snapshot_cache = None
 
     async def run(
         self,
@@ -461,21 +499,36 @@ class SchedulerCanonicalBoundedCycle:
         _require_typed_ref("actor_ref", actor_ref)
         _require_typed_ref("cause_ref", cause_ref)
         if not self._running_probe():
+            self._invalidate_snapshot()
             raise SchedulerCanonicalContinuationError(
                 "le Scheduler canonique doit déjà être actif"
             )
 
         started_at = self._clock()
-        snapshot_result = self._store.load_snapshot(
+        snapshot = self._cached_snapshot(
             command_ref=command_ref,
             scheduler_ref=scheduler_ref,
-            loaded_at=started_at,
         )
-        snapshot = (
-            await snapshot_result
-            if isawaitable(snapshot_result)
-            else snapshot_result
-        )
+        if snapshot is None:
+            try:
+                snapshot_result = self._store.load_snapshot(
+                    command_ref=command_ref,
+                    scheduler_ref=scheduler_ref,
+                    loaded_at=started_at,
+                )
+                snapshot = (
+                    await snapshot_result
+                    if isawaitable(snapshot_result)
+                    else snapshot_result
+                )
+                self._remember_snapshot(
+                    snapshot,
+                    command_ref=command_ref,
+                    scheduler_ref=scheduler_ref,
+                )
+            except Exception:
+                self._invalidate_snapshot()
+                raise
         decisions: list[str] = []
         outcomes: list[str] = []
         admission_plan_digests: list[str] = []
@@ -485,6 +538,7 @@ class SchedulerCanonicalBoundedCycle:
 
         for _step_index in range(bound.max_task_steps):
             if not self._running_probe():
+                self._invalidate_snapshot()
                 stopped = True
                 break
             decided_at = self._clock()
@@ -496,18 +550,27 @@ class SchedulerCanonicalBoundedCycle:
             )
             decisions.append(decision.decision_ref)
             if decision.promotion.changed:
-                promotion_result = self._store.commit_promotion(
-                    snapshot=snapshot,
-                    promotion=decision.promotion,
-                    committed_at=decided_at,
-                    actor_ref=actor_ref,
-                    cause_ref=cause_ref,
-                )
-                snapshot = (
-                    await promotion_result
-                    if isawaitable(promotion_result)
-                    else promotion_result
-                )
+                try:
+                    promotion_result = self._store.commit_promotion(
+                        snapshot=snapshot,
+                        promotion=decision.promotion,
+                        committed_at=decided_at,
+                        actor_ref=actor_ref,
+                        cause_ref=cause_ref,
+                    )
+                    snapshot = (
+                        await promotion_result
+                        if isawaitable(promotion_result)
+                        else promotion_result
+                    )
+                    self._remember_snapshot(
+                        snapshot,
+                        command_ref=command_ref,
+                        scheduler_ref=scheduler_ref,
+                    )
+                except Exception:
+                    self._invalidate_snapshot()
+                    raise
             final_status = decision.status
             if decision.status is not SchedulerContinuationStatus.READY:
                 break
@@ -539,33 +602,46 @@ class SchedulerCanonicalBoundedCycle:
                 raise SchedulerCanonicalContinuationError(
                     "la sélection d'admission ne correspond pas à une tâche READY"
                 )
-            outcome = await self._step_runner.run_ready_task(
-                snapshot=snapshot,
-                task_ref=task_ref,
-                admission_selection=selection,
-            )
-            outcome_ref = str(getattr(outcome, "outcome_ref", ""))
-            _require_typed_ref(
-                "outcome.outcome_ref",
-                outcome_ref,
-                "handler-outcome:",
-            )
+            try:
+                outcome = await self._step_runner.run_ready_task(
+                    snapshot=snapshot,
+                    task_ref=task_ref,
+                    admission_selection=selection,
+                )
+                outcome_ref = str(getattr(outcome, "outcome_ref", ""))
+                _require_typed_ref(
+                    "outcome.outcome_ref",
+                    outcome_ref,
+                    "handler-outcome:",
+                )
+            except Exception:
+                self._invalidate_snapshot()
+                raise
             outcomes.append(outcome_ref)
             reloaded_at = self._clock()
-            snapshot_result = self._store.load_snapshot(
-                command_ref=command_ref,
-                scheduler_ref=scheduler_ref,
-                loaded_at=reloaded_at,
-            )
-            snapshot = (
-                await snapshot_result
-                if isawaitable(snapshot_result)
-                else snapshot_result
-            )
-            if snapshot.graph.task(task_ref).state is SchedulerTaskState.READY:
-                raise SchedulerCanonicalContinuationError(
-                    "le pipeline d'étape n'a pas avancé durablement la tâche"
+            try:
+                snapshot_result = self._store.load_snapshot(
+                    command_ref=command_ref,
+                    scheduler_ref=scheduler_ref,
+                    loaded_at=reloaded_at,
                 )
+                snapshot = (
+                    await snapshot_result
+                    if isawaitable(snapshot_result)
+                    else snapshot_result
+                )
+                if snapshot.graph.task(task_ref).state is SchedulerTaskState.READY:
+                    raise SchedulerCanonicalContinuationError(
+                        "le pipeline d'étape n'a pas avancé durablement la tâche"
+                    )
+                self._remember_snapshot(
+                    snapshot,
+                    command_ref=command_ref,
+                    scheduler_ref=scheduler_ref,
+                )
+            except Exception:
+                self._invalidate_snapshot()
+                raise
             final_status = _continuation_status(snapshot.graph)
             if len(outcomes) >= bound.max_admissions_per_cycle:
                 break

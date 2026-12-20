@@ -90,8 +90,10 @@ class _Store:
     def __init__(self, snapshot: SchedulerDurableGraphSnapshot) -> None:
         self.snapshot = snapshot
         self.commits = 0
+        self.loads = 0
 
     def load_snapshot(self, *, command_ref: str, scheduler_ref: str, loaded_at: str) -> SchedulerDurableGraphSnapshot:
+        self.loads += 1
         return SchedulerDurableGraphSnapshot.create(
             command_ref=command_ref,
             scheduler_ref=scheduler_ref,
@@ -425,3 +427,62 @@ def test_cycle_bound_rejects_multiple_admissions() -> None:
         )
 
 
+
+
+
+def test_cycle_reuses_the_committed_snapshot_on_the_next_tick() -> None:
+    global TIMES
+    TIMES = iter(
+        (
+            "2026-07-19T20:00:00Z",
+            "2026-07-19T20:00:01Z",
+            "2026-07-19T20:00:04Z",
+            "2026-07-19T20:00:05Z",
+            "2026-07-19T20:00:06Z",
+            "2026-07-19T20:00:07Z",
+            "2026-07-19T20:00:08Z",
+            "2026-07-19T20:00:09Z",
+            "2026-07-19T20:00:10Z",
+            "2026-07-19T20:00:11Z",
+        )
+    )
+    store = _Store(_snapshot(_graph()))
+    runner = _Runner(store)
+    running = {"value": True}
+    cycle = SchedulerCanonicalBoundedCycle(
+        store=store,
+        step_runner=runner,
+        clock=lambda: next(TIMES),
+        running_probe=lambda: running["value"],
+    )
+    arguments = {
+        "command_ref": "scheduler-command:test",
+        "scheduler_ref": "scheduler:canonical",
+        "actor_ref": "actor:scheduler",
+        "cause_ref": "cause:bounded-cycle",
+        "bound": SchedulerCanonicalCycleBound(max_task_steps=4),
+    }
+
+    first_report = asyncio.run(cycle.run(**arguments))
+    assert first_report.final_status is SchedulerContinuationStatus.COMPLETED
+    assert first_report.completed_task_steps == 1
+    assert store.loads == 2
+
+    next_tick = asyncio.run(cycle.run(**arguments))
+    assert next_tick.final_status is SchedulerContinuationStatus.COMPLETED
+    assert next_tick.completed_task_steps == 0
+    assert store.loads == 2
+    assert runner.calls == ["scheduler-task:root"]
+
+    running["value"] = False
+    with pytest.raises(
+        SchedulerCanonicalContinuationError,
+        match="doit déjà être actif",
+    ):
+        asyncio.run(cycle.run(**arguments))
+
+    running["value"] = True
+    resumed_tick = asyncio.run(cycle.run(**arguments))
+    assert resumed_tick.final_status is SchedulerContinuationStatus.COMPLETED
+    assert resumed_tick.completed_task_steps == 0
+    assert store.loads == 3

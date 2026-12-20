@@ -5074,6 +5074,24 @@ prochaine optimisation devra traiter ces relectures complètes avec un état
 Scheduler versionné et des frontières de réconciliation explicites, sans
 affaiblir la reprise ni la concurrence.
 
+### Deuxième réduction livrée — réutilisation du snapshot entre les ticks
+
+Le cycle canonique conserve un seul snapshot immuable, borné à la commande
+active et au Scheduler propriétaire. Après un premier chargement ou une
+relecture post-exécution réussie, le tick suivant réutilise ce snapshot au lieu
+de relire immédiatement le même graphe complet. Une promotion commise remplace
+également le snapshot par celui retourné par l'autorité SQL.
+
+Le cache est invalidé quand la commande ou le Scheduler change, lorsque le
+Scheduler n'est plus actif, ou si une promotion, un lancement/clôture ou une
+relecture échoue. Après un redémarrage du processus, il est vide et la première
+utilisation réhydrate PostgreSQL. L'admission relit toujours les budgets et
+l'inventaire par son opération SQL groupée ; les transactions de lancement et
+de clôture gardent leurs contrôles atomiques. La relecture complète après
+exécution est volontairement conservée : elle établit la version durable et le
+reçu de transaction exacts avant de mettre à jour le cache.
+
+
 Cette réduction ne déplace pas les responsabilités SQL vers EventBus ou vers
 une mémoire statistique. PostgreSQL conserve les opérations qui lui
 appartiennent : claim/reprise des commandes, état durable du graphe et de ses

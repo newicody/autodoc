@@ -35,3 +35,17 @@
   commit. Une réduction des SELECT ne justifie pas de relâcher le CAS.
 - Couvrir le coût de lecture par un test de comptage qui vérifie un nombre
   constant de SELECT pour un graphe avec plusieurs tâches et relations.
+
+
+- Conserver au plus un snapshot immuable du graphe pour la commande active
+  dans l'instance du cycle canonique ; le réutiliser au tick suivant plutôt
+  que recharger le même snapshot.
+- Remplacer le cache après chaque promotion validée et après la relecture SQL
+  réussie qui suit une exécution.
+- Invalider le cache au changement de commande/Scheduler, à l'arrêt du
+  Scheduler et après toute erreur de commit, d'exécution ou de relecture.
+- Une nouvelle instance ou un redémarrage repart sans cache et réhydrate
+  PostgreSQL. Le cache ne devient jamais une autorité de reprise.
+- Garder la relecture SQL complète après exécution et les contrôles atomiques
+  des transactions d'admission, de lancement et de clôture ; cette tranche
+  supprime uniquement la relecture immédiate au début du tick suivant.
