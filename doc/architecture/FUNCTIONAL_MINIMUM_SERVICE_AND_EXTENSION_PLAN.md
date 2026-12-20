@@ -162,6 +162,7 @@ appelant dans `ComponentHierarchy`; il refuse encore les portées projet et
 partagée. Cette tranche de code n'est pas encore une preuve de PostgreSQL
 réel ni de composition OpenRC : le test d'intégration opt-in, le binding
 Qdrant réel et l'arbre d'enfants SDF restent à valider/raccorder.
+La règle de mise en œuvre est [0298 — persistance SQL et autorisation des mémoires spécialisées](../history/code-rules/0298_specialist_semantic_memory_sql_authorization_rule.md).
 
 La première mise en service n'exige pas tous les profils E5 ni l'entraînement de poids spécialisés. Elle exige au moins un usage E5 réel et mesuré, cohérent avec le spécialiste et la requête retenus. Le profil génératif LLM reste distinct du profil E5 d'embedding.
 
