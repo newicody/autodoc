@@ -119,7 +119,7 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "load.status=not_connected",
         "SDFResearchGateway",
         "PostgreSqlCellClient",
-        "A1 à A5",
+        "A1 à A6",
         "déjà sélectionnée, déjà admise et réservée",
         "SCHEDULER_RESEARCH_PROPOSAL",
         "context.revision",
