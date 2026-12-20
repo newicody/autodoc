@@ -98,6 +98,7 @@ _ALLOWED_TRANSITIONS: Mapping[SchedulerTaskState, frozenset[SchedulerTaskState]]
     SchedulerTaskState.FAILED: frozenset(),
     SchedulerTaskState.CANCELLED: frozenset(),
     SchedulerTaskState.TIMED_OUT: frozenset(),
+    SchedulerTaskState.INTERRUPTED: frozenset(),
 }
 
 
