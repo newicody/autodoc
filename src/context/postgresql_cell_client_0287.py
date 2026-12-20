@@ -1197,7 +1197,12 @@ def _require_specialist_memory_space_writer(
     """Require the SQL caller to be the owner specialist or its registered child."""
     component_ref = getattr(access, "component_ref", None)
     specialist_ref_for = getattr(access, "specialist_ref_for", None)
-    hierarchy = getattr(access, "component_hierarchy", None)
+    try:
+        hierarchy = getattr(access, "component_hierarchy", None)
+    except (AttributeError, ValueError) as exc:
+        raise PostgreSqlCellClientError(
+            "memory-space writer has no validated component hierarchy"
+        ) from exc
     if (
         not isinstance(component_ref, str)
         or not callable(specialist_ref_for)
