@@ -36,6 +36,9 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "SpecialistLaboratoryMessageV2",
         "read_revision_bundle()",
         "checkpoint",
+        "LLMSpecialistAdapter",
+        "FakeLLMExecutor",
+        "RealOpenVINORuntime",
     ):
         assert token in plan
     for token in (
@@ -50,6 +53,9 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "SpecialistLaboratoryMessageV2",
         "dix handlers",
         "checkpoint",
+        "LLMSpecialistExecutor",
+        "FakeLLMExecutor",
+        "RealOpenVINORuntime",
     ):
         assert token in rule
     assert "SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md" in roadmap
@@ -65,6 +71,10 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "SCHEDULER_RESEARCH_PROPOSAL",
         "context.revision",
         "dix handlers",
+        "LLMSpecialistAdapter",
+        "FakeLLMExecutor",
+        "OpenVINOModelProfile",
+        "RealOpenVINORuntime",
     ):
         assert token in audit
     assert "SDF_SPECIALIST_WIRING_AUDIT_0297.md" in plan
