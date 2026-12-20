@@ -237,7 +237,6 @@ def test_postgresql_component_dispatches_typed_recovery_to_existing_sql_owner() 
     assert result["commit"]["commit_digest"] == commit.commit_digest
 
 
-
 def test_postgresql_component_forwards_command_filter_to_sql_inventory() -> None:
     _task, candidate, _reconciliation, _commit = _recovery_objects()
 
