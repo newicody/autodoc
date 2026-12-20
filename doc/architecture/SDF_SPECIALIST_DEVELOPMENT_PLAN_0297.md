@@ -31,7 +31,7 @@ L'audit précis distingue les mécanismes génériques déjà disponibles des ra
 - Aucun `SDFResearchGateway` de production n'a été identifié dans les fichiers de composition inspectés ; le protocole abstrait seul ne permet pas de consulter les laboratoires ou modèles.
 - Aucun raccord SDF n'apparaît dans le corps inspecté de `build_autonomous_scheduler()`.
 - Le chemin exact entre une proposition Copilot/intake, le contexte scientifique et la construction du `SDFPlanCandidate` doit être établi sur les contrats et sources d'intake actifs.
-- Les opérations génériques `context.object`, `context.relation`, `context.revision` et `context.artifact` du composant/client PostgreSQL existants ont été identifiées. Aucun codec SDF, manifeste de résultat, checkpoint ou chemin de reprise métier n'est toutefois déjà raccordé ; le contrat est détaillé dans les résultats A4–A5.
+- Les opérations génériques `context.object`, `context.relation`, `context.revision` et `context.artifact` du composant/client PostgreSQL existants sont réutilisables. Les codecs SDF A4, les contrats d'identité/reçus/checkpoints A5 et les méthodes `put_sdf_checkpoint()` / `get_sdf_checkpoint()` A6 sont présents. La primitive A6 n'est pas encore validée localement ni sur PostgreSQL installé, et le moteur ne l'utilise pas encore.
 - Les modèles déclarés ne sont pas interchangeables : OpenVINO/E5 est l'embedder de recherche vectorielle, pas automatiquement le modèle génératif/évaluateur du SDF.
 - Les laboratoires déclarés ne prouvent ni backend configuré, ni logiciel disponible, ni capacité de calcul réellement exécutable.
 - Le mode d'invocation SDF dans la séquence d'autorisation doit être explicité : étape d'instruction pré-admission pilotée par Scheduler B ou tâche Scheduler explicitement admise. Aucune invocation autonome hors autorité Scheduler ne doit être introduite.
@@ -120,16 +120,16 @@ Le bootstrap groupé du pipeline existant attend exactement dix handlers. Ne pas
 
 **Sortie :** une passerelle concrète, testable avec composants réels, sans faux backend ni réponse simulée en production.
 
-### Étape D — Persistance, idempotence et reprise
+### Étape D — Checkpoints, idempotence et reprise dans l'espace de travail
 
-- Réutiliser les opérations génériques `context.object`, `context.relation`, `context.revision` et `context.artifact` exposées par la même autorité PostgreSQL et le même `PostgreSqlCellClient`. N'ajouter tables ou schémas que si un besoin transactionnel ou de lecture non couvert est démontré.
-- Persister le candidat, les consultations, évaluations, scores, rapport et leurs références/digests de façon append-only.
-- Établir les identifiants déterministes et le comportement de rejeu exact. Les objets/artifacts sont écrits séparément ; la révision finale doit servir de point de commit relu, et les écritures partielles doivent rester détectables/réparables. Définir également comment reprendre le front d'exploration conservé en mémoire par `analyze()`.
-- Relire les objets depuis PostgreSQL par le même composant et le même `PostgreSqlCellClient`.
-- Garantir qu'une interruption ne transforme pas un résultat incomplet en rapport final et ne libère aucune ressource sans preuve.
-- Ne pas persister Qdrant comme autorité ; toute projection doit pouvoir être reconstruite depuis SQL.
+- Appliquer le modèle 0298 : le graphe vivant des spécialistes, composants et enfants reste en mémoire ; un snapshot racine versionné capture uniquement l'état métier nécessaire à la reprise.
+- Utiliser les codecs stricts SDF A4/A5 et les méthodes A6 `put_sdf_checkpoint()` / `get_sdf_checkpoint()` sur le même `PostgreSqlCellClient`. A6 doit d'abord être corrigée/validée localement, puis sur PostgreSQL réel.
+- Ne pas persister chaque candidat, consultation ou objet enfant dans une ligne SQL séparée par défaut. Les inclure dans le checkpoint ordonné ; créer des références autonomes uniquement si partage, audit, provenance ou reprise indépendante le justifie.
+- Conserver les reçus d'effets externes et clés d'idempotence aux frontières où un crash pourrait rendre l'appel ambigu. Un appel ambigu doit être réconcilié avant tout rejeu.
+- Les gros contenus passent par CAS/DataHandle/memfd et sont référencés par digest ; les ressources runtime ne sont jamais sérialisées comme objets Python.
+- Vérifier l'écriture immuable, le readback exact, les collisions, l'interruption entre objet et révision, le bundle absent/incomplet et le rejeu identique.
+- Sortie : snapshot racine cohérent, relisible et réhydratable, sans double effet externe. Le moteur SDF ne reprend pas tant que le loader et la restauration de boucle ne sont pas raccordés.
 
-**Sortie :** rapport SDF durable, relisible et idempotent après redémarrage/rejeu.
 
 ### Étape E — Raccordement à Scheduler B et au catalogue
 
@@ -355,4 +355,4 @@ Le codec contracts.sdf_specialist_recovery_codec fournit les mappings stricts de
 
 ### 13.4 Suite de réalisation
 
-Les premiers tests A6 couvrent le rejeu/readback exact et le rejet d'un corps SQL altéré. Il reste à couvrir les collisions, l'interruption entre objet et révision, le bundle absent/incomplet et la relecture SQL live. La persistance des rapports/artefacts et reçus gateway devra être définie sur les mêmes primitives sans faire passer un checkpoint intermédiaire pour un résultat final. Aucun appel de `analyze()` ne sera activé tant que l'identité, la reprise et un gateway/provider réel ne sont pas raccordés. Le hook SDF restera après le claim de la commande et avant le premier `load_snapshot()`, sous l'autorité unique de Scheduler B.
+A6 ajoute une première frontière SQL de checkpoint au `PostgreSqlCellClient` existant : objet immuable, révision manifeste, readback exact et réhydratation. Cette tranche reste à valider localement puis contre PostgreSQL installé ; elle n'est pas encore appelée par `analyze()`. Il reste à couvrir les collisions, l'interruption entre objet et révision et les bundles absents/incomplets. Le loader de reprise, la restauration de boucle, les reçus provider réels, le gateway cellulaire et le hook pré-admission Scheduler B restent ouverts. Aucun appel de `analyze()` ne sera activé tant que ces frontières ne sont pas raccordées.
