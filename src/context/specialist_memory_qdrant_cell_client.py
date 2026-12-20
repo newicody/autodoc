@@ -92,11 +92,13 @@ class SpecialistMemoryQdrantCellClient:
         if not _typed_ref(query_ref, "qdrant-query:"):
             raise ValueError("query_ref must be a qdrant-query reference")
         metadata = self._metadata(memory_space, profile)
+        access_context = memory_space.authorization_context_for(profile)
         packed = self._pack_vector(vector, profile)
         return await self._request(
             "recall",
             packed,
             metadata,
+            access_context,
             {
                 "query_ref": query_ref,
                 "limit": limit,
@@ -127,11 +129,13 @@ class SpecialistMemoryQdrantCellClient:
         if not _typed_ref(source_ref):
             raise ValueError("source_ref must be a typed reference")
         metadata = self._metadata(memory_space, profile)
+        access_context = memory_space.authorization_context_for(profile)
         packed = self._pack_vector(vector, profile)
         return await self._request(
             "project",
             packed,
             metadata,
+            access_context,
             {
                 "point_id": point_id,
                 "embedding_ref": embedding_ref,
@@ -147,6 +151,7 @@ class SpecialistMemoryQdrantCellClient:
         operation: str,
         vector_bytes: bytes,
         memory_metadata: Mapping[str, str],
+        memory_access_context: Mapping[str, object],
         arguments: Mapping[str, object],
         *,
         expected_result_schema: str,
@@ -173,6 +178,7 @@ class SpecialistMemoryQdrantCellClient:
                     "profile_ref": memory_metadata["profile_ref"],
                     "specialist_ref": memory_metadata["specialist_ref"],
                     "embedding_space_ref": memory_metadata["embedding_space_ref"],
+                    "memory_space_access": dict(memory_access_context),
                     "data_operation": f"qdrant.specialist_memory.{operation}",
                 },
                 data_handles=(input_handle,),
