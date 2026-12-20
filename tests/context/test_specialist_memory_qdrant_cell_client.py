@@ -9,14 +9,6 @@ from typing import Any
 
 import pytest
 
-from contracts.component import Component
-from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
-from contracts.event import Event, EventType
-from contracts.specialist_e5_profile import (
-    E5EmbeddingSpace,
-    SpecialistE5Profile,
-)
-from contracts.specialist_memory_space import SpecialistMemorySpace
 from context.specialist_memory_qdrant_cell_client import (
     SpecialistMemoryQdrantCellClient,
 )
@@ -26,6 +18,14 @@ from context.specialist_memory_qdrant_component import (
     SPECIALIST_MEMORY_QDRANT_VECTOR_F32_SCHEMA,
     SpecialistMemoryQdrantComponent,
 )
+from contracts.component import Component
+from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
+from contracts.event import Event, EventType
+from contracts.specialist_e5_profile import (
+    E5EmbeddingSpace,
+    SpecialistE5Profile,
+)
+from contracts.specialist_memory_space import SpecialistMemorySpace
 from inference.qdrant_projection_adapter import (
     QdrantProjectionPolicy,
     QdrantProjectionTarget,
