@@ -15,7 +15,11 @@ from kernel.scheduler_canonical_continuation import (
     SchedulerDurableGraphSnapshot,
 )
 from kernel.scheduler_task_graph import SchedulerTaskGraph
-from kernel.scheduler_task_model import SchedulerTask, SchedulerTaskResult
+from kernel.scheduler_task_model import (
+    SchedulerTask,
+    SchedulerTaskResult,
+    SchedulerTaskState,
+)
 
 TIMES = iter(
     (
@@ -178,7 +182,14 @@ class _Runner:
             graph_ref=snapshot.graph.graph_ref,
             command_ref=snapshot.command_ref,
             created_at=snapshot.graph.created_at,
-            tasks=(completion.task,),
+            tasks=(
+                completion.task,
+                *(
+                    item
+                    for item in snapshot.graph.tasks
+                    if item.task_ref != task_ref
+                ),
+            ),
         )
         self.store.snapshot = SchedulerDurableGraphSnapshot.create(
             command_ref=snapshot.command_ref,
@@ -352,6 +363,8 @@ def test_cycle_uses_the_admitted_candidate_and_stops_after_one_admission() -> No
     assert report.max_admissions_per_cycle == 1
     assert report.admission_plan_digests == ("sha256:" + "b" * 64,)
     assert report.admission_reasons == ("admitted",)
+    assert report.final_status is SchedulerContinuationStatus.READY
+    assert store.snapshot.graph.task("scheduler-task:root").state is SchedulerTaskState.READY
 
 
 def test_cycle_stays_idle_when_all_ready_candidates_are_deferred() -> None:
