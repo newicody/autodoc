@@ -28,6 +28,7 @@ class SchedulerTaskState(str, Enum):
     FAILED = "failed"
     CANCELLED = "cancelled"
     TIMED_OUT = "timed-out"
+    INTERRUPTED = "interrupted"
 
     @property
     def terminal(self) -> bool:
@@ -54,6 +55,7 @@ class SchedulerTaskAttemptState(str, Enum):
     FAILED = "failed"
     CANCELLED = "cancelled"
     TIMED_OUT = "timed-out"
+    INTERRUPTED = "interrupted"
 
     @property
     def terminal(self) -> bool:
@@ -83,6 +85,7 @@ _ALLOWED_TRANSITIONS: Mapping[SchedulerTaskState, frozenset[SchedulerTaskState]]
             SchedulerTaskState.FAILED,
             SchedulerTaskState.CANCELLED,
             SchedulerTaskState.TIMED_OUT,
+            SchedulerTaskState.INTERRUPTED,
         }
     ),
     SchedulerTaskState.PAUSED: frozenset(
@@ -327,6 +330,17 @@ class SchedulerTaskAttempt:
         return replace(
             self,
             state=SchedulerTaskAttemptState.TIMED_OUT,
+            finished_at=finished_at,
+        )
+
+    def interrupted(self, *, finished_at: str) -> SchedulerTaskAttempt:
+        if self.state is not SchedulerTaskAttemptState.RUNNING:
+            raise SchedulerTaskModelError(
+                "seule une tentative running peut être interrompue"
+            )
+        return replace(
+            self,
+            state=SchedulerTaskAttemptState.INTERRUPTED,
             finished_at=finished_at,
         )
 
@@ -852,6 +866,23 @@ class SchedulerTask:
             cause_ref=cause_ref,
         )
 
+    def interrupt_attempt(
+        self,
+        *,
+        attempt: SchedulerTaskAttempt,
+        occurred_at: str,
+        actor_ref: str,
+        cause_ref: str,
+    ) -> SchedulerTaskAttemptInterruption:
+        """Record provider-confirmed closure without inventing a business result."""
+        return self._interrupt_attempt(
+            attempt=attempt,
+            to_state=SchedulerTaskState.INTERRUPTED,
+            occurred_at=occurred_at,
+            actor_ref=actor_ref,
+            cause_ref=cause_ref,
+        )
+
     def _interrupt_attempt(
         self,
         *,
@@ -866,6 +897,8 @@ class SchedulerTask:
             terminal_attempt = attempt.cancelled(finished_at=occurred_at)
         elif to_state is SchedulerTaskState.TIMED_OUT:
             terminal_attempt = attempt.timed_out(finished_at=occurred_at)
+        elif to_state is SchedulerTaskState.INTERRUPTED:
+            terminal_attempt = attempt.interrupted(finished_at=occurred_at)
         else:
             raise SchedulerTaskModelError(
                 "interruption de tentative non prise en charge"
@@ -895,6 +928,7 @@ class SchedulerTask:
             SchedulerTaskState.COMPLETED,
             SchedulerTaskState.FAILED,
             SchedulerTaskState.RETRY_WAIT,
+            SchedulerTaskState.INTERRUPTED,
         }:
             raise SchedulerTaskModelError(
                 "cette transition exige une méthode d'exécution spécialisée"
@@ -1020,15 +1054,16 @@ class SchedulerTaskAttemptInterruption:
         if self.task.state not in {
             SchedulerTaskState.CANCELLED,
             SchedulerTaskState.TIMED_OUT,
+            SchedulerTaskState.INTERRUPTED,
         }:
             raise SchedulerTaskModelError(
-                "une interruption doit produire cancelled ou timed-out"
+                "une interruption doit produire cancelled, timed-out ou interrupted"
             )
-        expected_attempt_state = (
-            SchedulerTaskAttemptState.CANCELLED
-            if self.task.state is SchedulerTaskState.CANCELLED
-            else SchedulerTaskAttemptState.TIMED_OUT
-        )
+        expected_attempt_state = {
+            SchedulerTaskState.CANCELLED: SchedulerTaskAttemptState.CANCELLED,
+            SchedulerTaskState.TIMED_OUT: SchedulerTaskAttemptState.TIMED_OUT,
+            SchedulerTaskState.INTERRUPTED: SchedulerTaskAttemptState.INTERRUPTED,
+        }[self.task.state]
         if self.attempt.state is not expected_attempt_state:
             raise SchedulerTaskModelError(
                 "l'état de tentative ne correspond pas à l'interruption"
