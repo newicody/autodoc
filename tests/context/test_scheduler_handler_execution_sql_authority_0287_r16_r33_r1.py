@@ -42,7 +42,10 @@ def _execution_fixture(
             command_ref TEXT,
             task_ref TEXT,
             attempt_ref TEXT,
-            reservation_ref TEXT
+            reservation_ref TEXT,
+            scheduler_process_boot_id TEXT NOT NULL DEFAULT '',
+            scheduler_process_pid INTEGER NOT NULL DEFAULT 0,
+            scheduler_process_start_time_ticks INTEGER NOT NULL DEFAULT 0
         );
         CREATE TABLE scheduler_task_attempts (
             attempt_ref TEXT PRIMARY KEY,
@@ -105,8 +108,13 @@ def _execution_fixture(
         );
         """
     )
+    process_identity = (
+        ("boot-sql-test", 4321, 987654)
+        if execution_boundary is SchedulerExecutionBoundary.IN_PROCESS
+        else ("", 0, 0)
+    )
     connection.execute(
-        "INSERT INTO scheduler_task_launch_transactions VALUES (?,?,?,?,?,?)",
+        "INSERT INTO scheduler_task_launch_transactions VALUES (?,?,?,?,?,?,?,?,?)",
         (
             "scheduler-launch-transaction:x",
             "scheduler:canonical",
@@ -114,6 +122,7 @@ def _execution_fixture(
             "scheduler-task:x",
             "scheduler-attempt:x",
             "scheduler-reservation:x",
+            *process_identity,
         ),
     )
     provider_ref = "provider:sql-test"
@@ -684,6 +693,18 @@ def test_running_attempt_scan_is_read_only_and_excludes_terminal_commits() -> No
     assert candidate.reservation_status == "active"
     assert candidate.command_state == "running"
     assert candidate.claimed_by == "scheduler:canonical"
+    if candidate.execution_boundary == SchedulerExecutionBoundary.IN_PROCESS.value:
+        assert (
+            candidate.scheduler_process_boot_id,
+            candidate.scheduler_process_pid,
+            candidate.scheduler_process_start_time_ticks,
+        ) == ("boot-sql-test", 4321, 987654)
+    else:
+        assert (
+            candidate.scheduler_process_boot_id,
+            candidate.scheduler_process_pid,
+            candidate.scheduler_process_start_time_ticks,
+        ) == ("", 0, 0)
     assert connection.in_transaction is False
     assert connection.execute(
         "SELECT reserved FROM scheduler_resource_inventory"
@@ -751,7 +772,7 @@ def test_running_attempt_scan_rejects_inconsistent_durable_ownership(
 def test_running_attempt_scan_batches_multiple_attempts_in_one_select() -> None:
     connection, transaction, _outcome = _execution_fixture()
     connection.execute(
-        "INSERT INTO scheduler_task_launch_transactions VALUES (?,?,?,?,?,?)",
+        "INSERT INTO scheduler_task_launch_transactions VALUES (?,?,?,?,?,?,?,?,?)",
         (
             "scheduler-launch-transaction:y",
             "scheduler:canonical",
@@ -759,6 +780,9 @@ def test_running_attempt_scan_batches_multiple_attempts_in_one_select() -> None:
             "scheduler-task:y",
             "scheduler-attempt:y",
             "scheduler-reservation:y",
+            "",
+            0,
+            0,
         ),
     )
     connection.execute(
@@ -837,6 +861,11 @@ def test_running_attempt_scan_preserves_unknown_legacy_execution_boundary() -> N
         "UPDATE scheduler_task_attempts "
         "SET provider_ref = '', execution_boundary = 'unknown'"
     )
+    connection.execute(
+        "UPDATE scheduler_task_launch_transactions SET "
+        "scheduler_process_boot_id = '', scheduler_process_pid = 0, "
+        "scheduler_process_start_time_ticks = 0"
+    )
     connection.commit()
 
     candidates = transaction.scan_running_attempts(
@@ -846,6 +875,9 @@ def test_running_attempt_scan_preserves_unknown_legacy_execution_boundary() -> N
     assert len(candidates) == 1
     assert candidates[0].provider_ref == ""
     assert candidates[0].execution_boundary == "unknown"
+    assert candidates[0].scheduler_process_boot_id == ""
+    assert candidates[0].scheduler_process_pid == 0
+    assert candidates[0].scheduler_process_start_time_ticks == 0
     assert connection.in_transaction is False
     assert connection.execute(
         "SELECT state FROM scheduler_task_attempts"
@@ -1078,7 +1110,7 @@ def test_running_attempt_scan_filters_active_command_in_one_select() -> None:
         ),
     )
     connection.execute(
-        "INSERT INTO scheduler_task_launch_transactions VALUES (?,?,?,?,?,?)",
+        "INSERT INTO scheduler_task_launch_transactions VALUES (?,?,?,?,?,?,?,?,?)",
         (
             "scheduler-launch-transaction:y",
             "scheduler:canonical",
@@ -1086,6 +1118,9 @@ def test_running_attempt_scan_filters_active_command_in_one_select() -> None:
             "scheduler-task:y",
             "scheduler-attempt:y",
             "scheduler-reservation:y",
+            "",
+            0,
+            0,
         ),
     )
     connection.execute(
