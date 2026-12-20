@@ -82,3 +82,21 @@ r16-r26
 
 La file historique `scheduler.route_requests.jsonl` reste uniquement une trace
 de compatibilité de r16-r24 et ne participe pas au chemin canonique.
+
+## Claim et reprise du runtime par référence
+
+Le runtime utilise `claim_or_resume_active()` et ne consomme que le
+`command_ref` retourné. Quand une commande est déjà active pour le Scheduler,
+la lecture ciblée de cette référence suffit. Quand aucune commande n'est
+active, le même appel effectue le CTE atomique de claim et lit sa clause
+`RETURNING`, sans reconstruire à ce stade le payload relationnel complet ni
+son état.
+
+Le chemin runtime passe ainsi à deux SELECT au premier claim (recherche
+d'activité puis claim atomique), et un SELECT lors d'une reprise active.
+La reconstruction complète de `GitHubResearchSchedulerCommand` reste
+disponible dans `claim_next_pending()` et `get_command()` pour les appelants
+qui ont réellement besoin de l'objet typé. La reprise reste prioritaire sur
+tout nouveau claim et l'UPDATE conditionnel/RETURNING demeure l'unique
+transition atomique de `pending` vers `claimed`.
+
