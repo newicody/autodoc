@@ -10,7 +10,7 @@ Le SDF instruit une proposition, explore et compare des plans, consulte des capa
 
 ## 2. État de départ constaté dans les sources
 
-L'audit source détaillé est maintenu dans [SDF_SPECIALIST_WIRING_AUDIT_0297.md](SDF_SPECIALIST_WIRING_AUDIT_0297.md). Il confirme que le moteur et les contrats sont présents, mais qu'aucun gateway concret SDF n'est trouvé, que les laboratoires génériques restent déclaratifs et que Scheduler B ne compose pas SDF.
+L'audit source détaillé est maintenu dans [SDF_SPECIALIST_WIRING_AUDIT_0297.md](../history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md). Il confirme que le moteur et les contrats sont présents, mais qu'aucun gateway concret SDF n'est trouvé, que les laboratoires génériques restent déclaratifs et que Scheduler B ne compose pas SDF.
 
 ### 2.1 Déjà présent
 
