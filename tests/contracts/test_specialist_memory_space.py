@@ -72,6 +72,25 @@ def test_personal_memory_space_binds_profiles_to_one_specialist() -> None:
     }
 
 
+def test_personal_memory_space_provides_exact_qdrant_recall_filters() -> None:
+    profile = _profile()
+    space = SpecialistMemorySpace(
+        memory_space_ref="specialist-memory-space:sdf-personal",
+        scope="personal",
+        profile_refs=(profile.profile_ref,),
+        owner_specialist_ref="specialist:sdf",
+    )
+
+    assert dict(space.recall_filter_items_for(profile)) == {
+        "embedding_space_ref": "embedding-space:e5-small-v1",
+        "memory_scope": "personal",
+        "memory_space_ref": "specialist-memory-space:sdf-personal",
+        "memory_type": "methods",
+        "profile_ref": "specialist-e5-profile:sdf-methods-v1",
+        "specialist_ref": "specialist:sdf",
+    }
+
+
 def test_personal_memory_space_rejects_another_specialists_profile() -> None:
     profile = _profile()
     foreign = _profile(
