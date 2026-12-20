@@ -35,7 +35,7 @@ def test_documents_lock_boundary() -> None:
         "conserver la réservation active",
         "tentative terminale interrupted",
         "sans résultat ni échec métier",
-        "ne pas promouvoir automatiquement",
+        "Ne jamais promouvoir automatiquement",
     ):
         assert token in rule
     assert "durable_released_at = released_at if close_succeeded else \"\"" in source
