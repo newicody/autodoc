@@ -4964,3 +4964,49 @@ collective. La transaction PostgreSQL existante reste l'autorité atomique.
 La composition des dix providers de production et l'ouverture du verrou
 handler_admission.enabled restent des étapes séparées et non accomplies par
 cette tranche.
+
+
+### Évolution ultérieure — statistiques pondérées des composants EventCell
+
+Un chantier ultérieur pourra agréger les observations représentatives déjà
+émises par les composants EventCell afin de construire une vision statistique
+pondérée de leur fonctionnement : disponibilité observée, utilisation,
+latence, fiabilité, capacité effectivement tenue et résultats des activités.
+Cette fonction servira à comparer les composants sur des observations
+qualifiées, avec leur fraîcheur et leur provenance ; une valeur inconnue ne
+sera jamais assimilée à zéro.
+
+Ce moteur statistique n'est pas le moteur d'admission du Scheduler et ne
+remplace ni EventBus, ni Scheduler B, ni les autorités de ressources. Il sera
+étudié et implémenté ultérieurement comme capacité dédiée de statistiques des
+composants EventCell, en réutilisant les contrats d'observation existants.
+Aucune dépendance d'arbre pondéré, aucun nouveau stockage et aucune décision
+automatique ne sont introduits dans la tranche actuelle.
+
+### Réduction des accès PostgreSQL du chemin opérationnel Scheduler
+
+Le graphe de tâches, ses états courants, les échéances de retry et les données
+de travail nécessaires au cycle peuvent être conservés dans l'état mémoire du
+Scheduler pendant la vie du processus. PostgreSQL reste l'autorité durable :
+les changements significatifs et les décisions qui consomment un budget ou
+réservent une ressource doivent toujours être validés transactionnellement.
+La mémoire est un état opérationnel réhydratable, pas une seconde autorité.
+
+La prochaine tranche doit mesurer et réduire les relectures redondantes du
+chemin actuel, en priorité la relecture complète du snapshot après une
+exécution et les relectures de vérification effectuées pendant une promotion.
+Elle doit également examiner la photographie budget/inventaire utilisée par
+l'admission. Les données relativement stables peuvent être mises en cache
+dans le processus et rafraîchies à une frontière explicite ; les budgets,
+réservations et mutations concurrentes doivent être revalidés dans la
+transaction PostgreSQL qui engage le lancement ou clôture l'exécution.
+
+Le travail commence par un comptage précis des requêtes SQL par tick et par
+transition, puis par une proposition de cache mémoire borné à la commande
+active, avec invalidation/versionnement après chaque commit et
+réhydratation au démarrage ou après perte de cohérence. Il ne crée ni second
+client SQL, ni worker SQL, ni connexion injectée dans les handlers, ni
+nouvelle table ou migration par défaut. Les sept opérations durables
+existantes restent le périmètre de référence jusqu'à ce qu'un audit démontre
+qu'une opération peut être supprimée ou regroupée sans affaiblir l'atomicité,
+la reprise ou la concurrence.
