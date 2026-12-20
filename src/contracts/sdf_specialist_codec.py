@@ -35,7 +35,7 @@ def _mapping(value: object, name: str) -> Mapping[str, Any]:
 
 def _sequence(value: object, name: str) -> tuple[Any, ...]:
     if not isinstance(value, Sequence) or isinstance(value, (str, bytes, bytearray)):
-        raise ValueError(f"{name} must be a sequence")
+        raise TypeError(f"{name} must be a sequence")
     return tuple(value)
 
 
