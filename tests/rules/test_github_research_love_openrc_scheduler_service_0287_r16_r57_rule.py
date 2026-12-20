@@ -24,7 +24,7 @@ def test_r16_r61_locks_scheduler_owned_love_cycle_boundaries() -> None:
     conf = CONF.read_text(encoding="utf-8")
     combined = (
         ARCHITECTURE.read_text(encoding="utf-8")
-        + "\n"
+        + "\\n"
         + RULE.read_text(encoding="utf-8")
     )
 
@@ -69,7 +69,10 @@ def test_r16_r61_locks_scheduler_owned_love_cycle_boundaries() -> None:
     assert "RETIRED TEMPLATE" in openrc
     assert "do not install or enable this unit" in openrc
     assert "canonical /etc/init.d/autodoc service" in openrc
-    assert "AUTODOC_ENV_FILE" in conf
+    assert "RETIRED TEMPLATE" in conf
+    assert "do not copy to /etc/conf.d or source from OpenRC" in conf
+    assert "Use contrib/openrc/conf.d/autodoc only for system bootstrap values." in conf
+    assert "AUTODOC_ENV_FILE" not in conf
     assert "AUTODOC_POSTGRES_PASSWORD=" not in conf
 
     for forbidden in (
