@@ -379,7 +379,7 @@ def test_runner_does_not_mutate_or_reload_active_or_unknown_provider_attempts(st
     assert store.loads == 0
 
 
-def test_runner_reuses_recovery_inventory_and_rechecks_provider_without_sql_scan() -> None:
+def test_runner_reuses_recovery_inventory_without_repeating_sql_scan() -> None:
     _started, snapshot, candidate = _running_recovery_snapshot()
     reconciliation = _recovery_reconciliation(
         candidate,
