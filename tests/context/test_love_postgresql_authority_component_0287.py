@@ -125,9 +125,14 @@ async def test_postgresql_component_is_registered_by_canonical_scheduler_builder
 
 
 def test_canonical_scheduler_registers_optional_shared_qdrant_component() -> None:
+    class _AllowMemoryScope:
+        def authorize_memory_scope(self, **kwargs: object) -> bool:
+            return True
+
     component = SpecialistMemoryQdrantComponent(
         lambda: None,  # type: ignore[arg-type]
         embedding_space_ref="embedding-space:e5-small-v1",
+        scope_authorizer=_AllowMemoryScope(),
     )
 
     scheduler = build_autonomous_scheduler(
