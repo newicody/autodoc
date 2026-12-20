@@ -50,6 +50,18 @@ Le rappel E5 est une opération de sélection de références, non une fusion de
 
 Les références du spécialiste, de son instance d'intervention, de sa visite, de son profil E5 et du modèle génératif sont distinctes. Elles peuvent être liées dans le snapshot et les reçus, mais ne sont pas interchangeables. Le contexte transmis à un modèle est une vue bornée et traçable du contexte de travail ; le modèle ne reçoit pas l'autorité de modifier les cinq contextes.
 
+
+Il faut aussi conserver la distinction contractuelle entre le descripteur portable
+`PortableSpecialistDescriptor.specialist_ref` (référence `specialist:`) et
+l'identité scientifique `ResearchScientist.scientist_ref` (référence
+`research-scientist:`). Le contrat `SpecialistE5Profile` porte actuellement
+`specialist_ref`, tandis que les capacités, aptitudes, expériences et
+connaissances durables sont rattachées à `scientist_ref`. Lorsqu'une mission
+utilise les deux, leur association doit être fournie et vérifiée explicitement
+dans ses bindings/contexte ; une égalité de suffixe ou de nom ne prouve pas
+leur identité. Ils ne sont pas non plus des références de composants
+`component:` ni des identités d'instances d'intervention.
+
 ## 4. Invocation et livrables
 
 Une invocation de spécialiste est une participation située, portée par les contrats de mission/visite ou de tâche spécialiste. Elle reçoit un contexte explicite, des références de preuves et d'artefacts, des contraintes et un contrat de sortie.
