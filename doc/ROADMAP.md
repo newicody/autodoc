@@ -5230,9 +5230,12 @@ fermeture exige une preuve durable (référence et digest) ; l'absence de métho
 de réconciliation auprès du closer laisse le retour à `unknown`.
 
 **Raccordement achevé le 20 décembre 2026 :** le cycle Scheduler B exécute le
-scan borné, filtré sur la commande active, avant de calculer les admissions.
-Le runner réutilise le closer existant. Les retours `active` et `unknown`, les
-frontières inconnues, les échéances et les timeouts ne mutent aucun état et ne
+scan borné et filtré sur la commande active lors de la réhydratation du
+snapshot. Son inventaire reste en mémoire pendant le cycle actif : les
+candidates `active` et `unknown` sont reconsultées auprès du closer sans
+SELECT supplémentaire à chaque tick. L'invalidation du snapshot invalide
+aussi cet inventaire. Les frontières inconnues, les échéances et les timeouts
+ne mutent aucun état et ne libèrent aucune réservation.
 libèrent aucune réservation. Un retour `closed` prouvé et corrélé sur une
 frontière connue est persisté par la transaction SQL existante : tentative
 `interrupted`, tâche `interrupted` non terminale, transition et preuve
