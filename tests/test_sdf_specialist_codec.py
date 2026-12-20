@@ -45,6 +45,28 @@ from experts.sdf_research_specialist_codec import (
     sdf_variant_batch_to_mapping,
 )
 
+
+from dataclasses import replace
+
+from contracts.sdf_specialist_recovery import (
+    SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA,
+    SDFRunIdentity,
+    SDFGatewayOperationReceipt,
+    SDFRecoveryContractError,
+    build_sdf_gateway_idempotency_key,
+    build_sdf_run_identity,
+    build_sdf_search_checkpoint,
+)
+from contracts.sdf_specialist_recovery_codec import (
+    sdf_canonical_mapping_digest,
+    sdf_gateway_operation_receipt_from_mapping,
+    sdf_gateway_operation_receipt_to_mapping,
+    sdf_run_identity_from_mapping,
+    sdf_run_identity_to_mapping,
+    sdf_search_checkpoint_from_mapping,
+    sdf_search_checkpoint_to_mapping,
+)
+
 STAMP = "2026-12-20T10:00:00Z"
 
 
@@ -304,4 +326,274 @@ def test_sdf_result_codecs_reject_unknown_schema_and_noncanonical_scientist() ->
     with pytest.raises(ValueError, match="laboratory owner"):
         sdf_research_result_from_mapping(
             {**result_mapping, "scientist": invalid_scientist}
+        )
+
+
+
+def _run_identity() -> SDFRunIdentity:
+    return build_sdf_run_identity(
+        scheduler_command_ref="scheduler-command:sdf-test",
+        work_package_ref="research-work-package:root",
+        source_proposal_ref="copilot-proposal:root",
+        provenance_root_digest="a" * 64,
+        scientist_ref="research-scientist:sdf",
+    )
+
+
+def _variant(candidate_ref: str) -> SDFPlanCandidate:
+    return SDFPlanCandidate(
+        schema=SDF_CANDIDATE_SCHEMA,
+        candidate_ref=candidate_ref,
+        source_proposal_ref="copilot-proposal:root",
+        work_package_ref="research-work-package:root",
+        created_at=STAMP,
+        depth=1,
+        plans=(_plan(),),
+        rationale="Variante issue du candidat racine.",
+        parent_candidate_ref="sdf-candidate:root",
+        context_refs=("context-revision:root",),
+        evidence_refs=("artifact:evidence",),
+    )
+
+
+def _gateway_receipt(
+    run_identity: SDFRunIdentity,
+    *,
+    operation: str,
+    recipient_ref: str,
+    state: str,
+    result_refs: tuple[str, ...] = (),
+    model_calls_used: int = 0,
+    consultations_used: int = 0,
+    tool_calls_used: int = 0,
+) -> SDFGatewayOperationReceipt:
+    return SDFGatewayOperationReceipt(
+        schema=SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA,
+        idempotency_key=build_sdf_gateway_idempotency_key(
+            run_ref=run_identity.run_ref,
+            operation=operation,
+            candidate_ref="sdf-candidate:root",
+            recipient_ref=recipient_ref,
+        ),
+        run_ref=run_identity.run_ref,
+        operation=operation,
+        candidate_ref="sdf-candidate:root",
+        recipient_ref=recipient_ref,
+        request_digest="b" * 64,
+        state=state,
+        gateway_receipt_ref=(
+            f"gateway-receipt:{operation}" if state == "acknowledged" else None
+        ),
+        response_digest="c" * 64 if state == "acknowledged" else None,
+        result_refs=result_refs,
+        model_calls_used=model_calls_used,
+        consultations_used=consultations_used,
+        tool_calls_used=tool_calls_used,
+    )
+
+
+def test_sdf_run_identity_is_stable_and_bound_to_reloaded_provenance() -> None:
+    identity = _run_identity()
+    assert _run_identity() == identity
+    changed_root = build_sdf_run_identity(
+        scheduler_command_ref="scheduler-command:sdf-test",
+        work_package_ref="research-work-package:root",
+        source_proposal_ref="copilot-proposal:root",
+        provenance_root_digest="d" * 64,
+        scientist_ref="research-scientist:sdf",
+    )
+    changed_command = build_sdf_run_identity(
+        scheduler_command_ref="scheduler-command:other",
+        work_package_ref="research-work-package:root",
+        source_proposal_ref="copilot-proposal:root",
+        provenance_root_digest="a" * 64,
+        scientist_ref="research-scientist:sdf",
+    )
+    assert changed_root.run_ref != identity.run_ref
+    assert changed_command.run_ref != identity.run_ref
+
+    mapping = sdf_run_identity_to_mapping(identity)
+    assert sdf_run_identity_from_mapping(mapping) == identity
+    with pytest.raises(ValueError, match="non-canonical"):
+        sdf_run_identity_from_mapping({**mapping, "untrusted_hint": "ignored"})
+    with pytest.raises(ValueError, match="run_ref"):
+        sdf_run_identity_from_mapping({**mapping, "run_ref": "sdf-run:invalid"})
+
+
+def test_sdf_gateway_idempotency_key_is_recipient_scoped_and_reversible() -> None:
+    identity = _run_identity()
+    key = build_sdf_gateway_idempotency_key(
+        run_ref=identity.run_ref,
+        operation="consult",
+        candidate_ref="sdf-candidate:root",
+        recipient_ref="laboratory:physics",
+    )
+    other_recipient_key = build_sdf_gateway_idempotency_key(
+        run_ref=identity.run_ref,
+        operation="consult",
+        candidate_ref="sdf-candidate:root",
+        recipient_ref="laboratory:mathematics",
+    )
+    assert key != other_recipient_key
+
+    receipt = _gateway_receipt(
+        identity,
+        operation="consult",
+        recipient_ref="laboratory:physics",
+        state="acknowledged",
+        result_refs=("sdf-consultation:root",),
+        consultations_used=1,
+    )
+    mapping = sdf_gateway_operation_receipt_to_mapping(receipt)
+    assert sdf_gateway_operation_receipt_from_mapping(mapping) == receipt
+    assert sdf_gateway_operation_receipt_to_mapping(
+        sdf_gateway_operation_receipt_from_mapping(mapping)
+    ) == mapping
+
+
+def test_sdf_checkpoint_round_trip_preserves_frontier_order_and_usage() -> None:
+    identity = _run_identity()
+    root = _candidate()
+    first = _variant("sdf-candidate:variant-a")
+    second = _variant("sdf-candidate:variant-b")
+    consultation = _consultation()
+    assessment = _assessment()
+    budget = SDFSearchBudget(
+        schema=SDF_SEARCH_BUDGET_SCHEMA,
+        max_candidates=7,
+        max_depth=3,
+        max_model_calls=12,
+        max_consultations=9,
+        max_tool_calls=5,
+    )
+    receipts = (
+        _gateway_receipt(
+            identity,
+            operation="consult",
+            recipient_ref="laboratory:physics",
+            state="acknowledged",
+            result_refs=(consultation.consultation_ref,),
+            consultations_used=1,
+        ),
+        _gateway_receipt(
+            identity,
+            operation="assess",
+            recipient_ref="specialist:sdf",
+            state="acknowledged",
+            result_refs=(assessment.assessment_ref,),
+            model_calls_used=assessment.model_call_count,
+            tool_calls_used=assessment.tool_call_count,
+        ),
+        _gateway_receipt(
+            identity,
+            operation="propose_variants",
+            recipient_ref="specialist:sdf",
+            state="acknowledged",
+            result_refs=(first.candidate_ref, second.candidate_ref),
+            model_calls_used=2,
+            tool_calls_used=1,
+        ),
+    )
+    checkpoint = build_sdf_search_checkpoint(
+        run_identity=identity,
+        sequence=1,
+        previous_revision_ref=None,
+        budget=budget,
+        stage="ready",
+        frontier_candidate_refs=(second.candidate_ref, first.candidate_ref),
+        candidates=(root, first, second),
+        completed_candidate_refs=(root.candidate_ref,),
+        consultations=(consultation,),
+        assessments=(assessment,),
+        operation_receipts=receipts,
+        model_calls_used=3,
+        consultations_used=1,
+        tool_calls_used=3,
+    )
+    mapping = sdf_search_checkpoint_to_mapping(checkpoint)
+    restored = sdf_search_checkpoint_from_mapping(mapping)
+    assert restored == checkpoint
+    assert restored.frontier_candidate_refs == (
+        "sdf-candidate:variant-b",
+        "sdf-candidate:variant-a",
+    )
+    assert sdf_search_checkpoint_to_mapping(restored) == mapping
+    assert sdf_canonical_mapping_digest(mapping) == sdf_canonical_mapping_digest(
+        sdf_search_checkpoint_to_mapping(restored)
+    )
+
+
+def test_sdf_ambiguous_gateway_operation_blocks_automatic_resume() -> None:
+    identity = _run_identity()
+    budget = SDFSearchBudget(
+        schema=SDF_SEARCH_BUDGET_SCHEMA,
+        max_candidates=7,
+        max_depth=3,
+        max_model_calls=12,
+        max_consultations=9,
+        max_tool_calls=5,
+    )
+    ambiguous = _gateway_receipt(
+        identity,
+        operation="consult",
+        recipient_ref="laboratory:physics",
+        state="ambiguous",
+    )
+    checkpoint = build_sdf_search_checkpoint(
+        run_identity=identity,
+        sequence=1,
+        previous_revision_ref=None,
+        budget=budget,
+        stage="consult",
+        frontier_candidate_refs=(),
+        candidates=(_candidate(),),
+        completed_candidate_refs=(),
+        consultations=(),
+        assessments=(),
+        operation_receipts=(ambiguous,),
+        model_calls_used=0,
+        consultations_used=0,
+        tool_calls_used=0,
+        active_candidate_ref="sdf-candidate:root",
+    )
+    assert checkpoint.requires_gateway_receipt_reconciliation
+    mapping = sdf_search_checkpoint_to_mapping(checkpoint)
+    assert sdf_search_checkpoint_from_mapping(mapping) == checkpoint
+    with pytest.raises(SDFRecoveryContractError, match="counters"):
+        replace(checkpoint, model_calls_used=1)
+    with pytest.raises(SDFRecoveryContractError, match="unacknowledged"):
+        replace(ambiguous, consultations_used=1)
+
+
+def test_sdf_checkpoint_rejects_mismatched_budget_and_noncanonical_fields() -> None:
+    identity = _run_identity()
+    budget = SDFSearchBudget(
+        schema=SDF_SEARCH_BUDGET_SCHEMA,
+        max_candidates=7,
+        max_depth=3,
+        max_model_calls=12,
+        max_consultations=9,
+        max_tool_calls=5,
+    )
+    checkpoint = build_sdf_search_checkpoint(
+        run_identity=identity,
+        sequence=1,
+        previous_revision_ref=None,
+        budget=budget,
+        stage="ready",
+        frontier_candidate_refs=("sdf-candidate:root",),
+        candidates=(_candidate(),),
+        completed_candidate_refs=(),
+        consultations=(),
+        assessments=(),
+        operation_receipts=(),
+        model_calls_used=0,
+        consultations_used=0,
+        tool_calls_used=0,
+    )
+    with pytest.raises(SDFRecoveryContractError, match="budget_digest"):
+        replace(checkpoint, budget_digest="d" * 64)
+    with pytest.raises(ValueError, match="non-canonical"):
+        sdf_search_checkpoint_from_mapping(
+            {**sdf_search_checkpoint_to_mapping(checkpoint), "debug": True}
         )
