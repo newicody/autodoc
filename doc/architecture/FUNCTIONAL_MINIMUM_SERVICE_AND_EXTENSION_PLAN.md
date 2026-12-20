@@ -129,6 +129,44 @@ Les suffixes de certains noms de ces sources sont conservés comme références 
 
 La première mise en service n'exige pas tous les profils E5 ni l'entraînement de poids spécialisés. Elle exige au moins un usage E5 réel et mesuré, cohérent avec le spécialiste et la requête retenus. Le profil génératif LLM reste distinct du profil E5 d'embedding.
 
+
+Le raccord d'inférence respecte la hiérarchie technique et métier :
+OpenVINO Runtime exécute les modèles E5 compatibles ; OpenVINO GenAI fournit
+l'API de génération du modèle LLM ; multilingual-e5-small reste un modèle
+d'embeddings, et non un moteur ou un profil génératif. `RealOpenVINORuntime`
+et le runtime GenAI conservent leurs interfaces spécifiques. La cible est une
+frontière cellulaire d'inférence intégrée à la composition Scheduler B, avec
+des opérations séparées d'embedding et de génération, le `BackendRegistry`
+existant et le chargement paresseux des modèles. Aucun composant par modèle,
+par profil E5 ou par fonction métier n'est créé. Le raccord réel par
+`ComponentProxy`, CELL_MESSAGE et DataHandle/memfd doit être prouvé ; la
+présence d'un backend local ou d'une factory ne suffit pas.
+
+Le profil E5 minimum est rattaché à l'identité du spécialiste qui l'utilise
+et à son rôle mémoire. Il conserve l'identité complète de l'espace vectoriel
+(modèle et révision, tokenizer et révision, prétraitement, pooling, dimension,
+normalisation, préfixes et métrique). Les mémoires des spécialistes restent
+distinctes, même lorsque des profils réutilisent des poids identiques et un
+espace vectoriel compatible. Le profil génératif LLM reste une configuration
+séparée, avec ses propres modèle, révision, paramètres et provenance.
+
+Le raccord SDF respecte son contrat asynchrone : le moteur pur utilise un
+gateway cellulaire injecté par la composition, sans appel direct inter-
+composants et sans boucle asyncio imbriquée. La génération peut proposer des
+candidats structurés ; le spécialiste valide les références et la filiation
+contre le contexte effectivement hydraté avant de produire un résultat SDF.
+Le LLM ne devient ni l'identité du spécialiste, ni une autorité de mémoire,
+ni une autorité d'admission.
+
+Le parcours conserve les cinq vues de contexte séparées : projet, travail,
+mémoire scientifique, communication et exécution. Le work package vérifié
+porte l'identité du traitement entrant ; le snapshot de travail fige sa
+révision et les références utilisées. Le rappel E5 sélectionne des références
+dans la mémoire du spécialiste ; Qdrant ne fournit que des candidats et
+PostgreSQL réhydrate/vérifie leur contenu avant présentation au LLM. Les
+objets vivants restent en mémoire ; le checkpoint persiste uniquement l'état
+métier cohérent et les références nécessaires à la reprise.
+
 **Sortie :** proposition SDF issue d'un vrai parcours LLM/E5, sourcée, bornée, relue et utilisable par Scheduler B.
 
 ### 1.3 Faire fonctionner une seule capacité spécialiste/laboratoire
