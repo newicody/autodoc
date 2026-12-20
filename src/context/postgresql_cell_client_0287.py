@@ -27,6 +27,7 @@ from context.github_research_scheduler_command_0287 import (
 from context.scheduler_task_launch_sql_authority_0287 import (
     SchedulerTaskAdmissionSqlSnapshot,
 )
+from contracts.component_hierarchy import ComponentHierarchy
 from contracts.data_handle import DataHandle
 from contracts.event import Event
 from contracts.specialist_e5_profile import (
@@ -924,6 +925,18 @@ class PostgreSqlCellClient:
         """
         if not isinstance(memory_space, SpecialistMemorySpace):
             raise TypeError("memory_space doit être SpecialistMemorySpace")
+        if memory_space.owner_specialist_ref is None:
+            raise PostgreSqlCellClientError(
+                "memory-space persistence requires one specialist owner"
+            )
+        if memory_space.owner_scientist_ref is not None:
+            raise PostgreSqlCellClientError(
+                "owner_scientist_ref requires a separately verified identity binding"
+            )
+        _require_specialist_memory_space_writer(
+            self._access,
+            memory_space.owner_specialist_ref,
+        )
         values = tuple(profiles)
         memory_space.validate_profiles(values)
         if not isinstance(created_at, str) or not created_at.strip():
@@ -1175,6 +1188,42 @@ class SpecialistMemorySpaceSqlSnapshot:
     revision: ContextRevision
     memory_space_digest: str
     provenance_refs: tuple[str, ...]
+
+
+def _require_specialist_memory_space_writer(
+    access: object,
+    owner_specialist_ref: str,
+) -> None:
+    """Require the SQL caller to be the owner specialist or its registered child."""
+    component_ref = getattr(access, "component_ref", None)
+    specialist_ref_for = getattr(access, "specialist_ref_for", None)
+    hierarchy = getattr(access, "component_hierarchy", None)
+    if (
+        not isinstance(component_ref, str)
+        or not callable(specialist_ref_for)
+        or not isinstance(hierarchy, ComponentHierarchy)
+    ):
+        raise PostgreSqlCellClientError(
+            "memory-space persistence requires registered component identity access"
+        )
+    try:
+        hierarchy.placement_for(component_ref)
+        ancestors = hierarchy.ancestors_of(component_ref)
+    except KeyError as exc:
+        raise PostgreSqlCellClientError(
+            "memory-space writer is not registered in ComponentHierarchy"
+        ) from exc
+    ancestry_refs = (
+        component_ref,
+        *(placement.component_ref for placement in ancestors),
+    )
+    if not any(
+        specialist_ref_for(reference) == owner_specialist_ref
+        for reference in ancestry_refs
+    ):
+        raise PostgreSqlCellClientError(
+            "memory-space writer is not a child of its declared owner specialist"
+        )
 
 
 def _specialist_memory_space_identity(memory_space_ref: str) -> str:
