@@ -31,6 +31,7 @@ from visualization.cell_lens_projection import (
     project_cell_snapshots,
 )
 
+
 def _memory_observation_lines(activity: Any) -> tuple[str, ...]:
     """Format public E5 memory identity metadata without exposing content."""
     if not isinstance(activity, dict):
