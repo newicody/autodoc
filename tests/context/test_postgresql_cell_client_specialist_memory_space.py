@@ -13,6 +13,7 @@ from context.postgresql_cell_client_0287 import (
     PostgreSqlCellClientError,
 )
 from contracts.component_hierarchy import ComponentHierarchy, ComponentPlacement
+from contracts.data_handle import DataHandle
 from contracts.specialist_e5_profile import (
     E5EmbeddingSpace,
     SpecialistE5Profile,
@@ -33,7 +34,7 @@ class _MemoryAuthorityClient(PostgreSqlCellClient):
         operation: str,
         arguments: Mapping[str, Any],
         *,
-        data_handles: tuple[object, ...] = (),
+        data_handles: tuple[DataHandle, ...] = (),
     ) -> dict[str, Any]:
         _ = data_handles
         if operation == "context.object.put":
