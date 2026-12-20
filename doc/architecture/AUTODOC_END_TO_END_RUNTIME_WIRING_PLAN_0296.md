@@ -27,6 +27,16 @@ La présence d'une classe, d'un port, d'une factory, d'un test isolé ou d'une c
 9. Les cinq INI canoniques restent `components.ini`, `love_installed_runtime.ini`, `scheduler.ini`, `language_models.ini` et `paths.ini`. Aucun retour de `config.ini` ou de l'ancien `.var/config/`. Les secrets restent externes.
 10. Les décisions de timeout, retry, ressources et charges de budget sont des données métier à valider ; elles ne sont jamais déduites d'un nom de handler ou d'une fixture.
 
+### Décision transversale 0298 — espace de travail et durabilité
+
+Le modèle de travail détaillé est défini dans [WORKSPACE_SERIALIZATION_AND_CONTEXT_FLOW_0298.md](WORKSPACE_SERIALIZATION_AND_CONTEXT_FLOW_0298.md) et repris dans la roadmap. Le graphe d'instances Python, spécialistes, composants et objets enfants reste l'espace d'exécution vivant. Les contrats métier sérialisables portent l'état utile ; les ressources runtime (proxies, EventBus, clients, connexions, modèles, sockets, handles natifs) sont réinjectées par les compositions/factories existantes après réhydratation.
+
+PostgreSQL ne reçoit pas une écriture pour chaque instance ou mutation. Il conserve l'autorité Scheduler B, les transitions opérationnelles, les reçus d'effets externes, les checkpoints cohérents nécessaires à la reprise et les résultats/provenances durables. Un snapshot racine peut contenir plusieurs nœuds enfants ; une identité SQL distincte n'est exigée pour un enfant que si son partage, sa provenance, son audit ou sa reprise indépendante le justifie. Les artefacts volumineux utilisent le CAS/DataHandle/memfd existant.
+
+Les contextes projet, travail, scientifique, communication et exécution restent distincts. Un snapshot de travail est immuable pendant son lot ; une nouvelle révision est intégrée à une frontière sûre selon la politique de contexte et une décision Scheduler B. Les résultats temporaires ne deviennent pas automatiquement expériences, connaissances validées ou révisions projet.
+
+Cette décision remplace toute lecture du point 5 qui conduirait à persister systématiquement chaque candidat ou sous-objet. Elle ne modifie pas l'autorité SQL de Scheduler ni les critères de reprise déjà établis.
+
 ## 2. Parcours entrée → sortie
 
 ```text
@@ -162,12 +172,21 @@ Cette validation ne prouve pas le démarrage installé OpenRC, l'appartenance r�
 - Ne pas activer `handler_admission.enabled` tant que les valeurs et leur validation ne sont pas complètes.
 - Tester plusieurs READY simultanées, fairness, ressources indisponibles, retry avant/après échéance, conflit de version, admission différée et plafond à un lancement.
 
-### Phase E — Terminer et raccorder le spécialiste SDF
+### Phase E — Espace de travail, sérialisation et reprise des spécialistes
+
+- Suivre les étapes 0298-A à 0298-G du plan dédié avant de généraliser l'invocation des spécialistes.
+- Auditer les mappings/codecs existants et les factories ; distinguer identité scientifique, instance d'intervention, instance de composant et exécution Scheduler.
+- Définir un snapshot racine versionné qui contient l'état métier utile, le contexte exact, les enfants nécessaires, les références d'artefacts et les reçus ; réinjecter les ressources runtime à la réhydratation.
+- Tester plusieurs instances d'une même identité scientifique dans des laboratoires/contextes distincts et les composants partagés, sans sérialiser les objets Python bruts.
+- Raccorder le graphe vivant aux checkpoints immuables existants ; ne persister les enfants individuellement que si partage, audit, provenance ou reprise indépendante le justifie.
+- Critère : un espace de travail peut être reconstruit après interruption depuis son checkpoint sans double effet externe ni perte du contexte cohérent.
+
+### Phase F — Terminer et raccorder le spécialiste SDF
 
 - Délimiter le contrat réel du spécialiste SDF : demande reçue, contexte et données nécessaires, capacités appelées, résultat typé, références/digests, persistance et clôture.
 - Identifier uniquement les ports et composants déjà présents qui sont indispensables à ce spécialiste ; ne pas créer les neuf autres composants du pipeline.
 - Construire/raccorder le spécialiste dans la composition Scheduler B existante, sans seconde autorité, connexion, queue, registry ou boucle.
-- Vérifier l'aller-retour complet et la reprise/idempotence du résultat SDF dans PostgreSQL via le client cellulaire existant.
+- Faire utiliser au moteur les codecs/checkpoints A5/A6 et restaurer son front/budget/reçus depuis le dernier checkpoint validé.
 - Ne renseigner que les entrées de composition réellement nécessaires au spécialiste SDF ; ne pas activer globalement l'admission ni remplir artificiellement `execution_components`.
 - Critère : le spécialiste SDF fonctionne de bout en bout avec preuve de résultat durable et de clôture. Les autres handlers restent des capacités du pipeline cible, hors réalisation courante.
 
