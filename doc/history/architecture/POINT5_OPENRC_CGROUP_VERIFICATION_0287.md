@@ -48,6 +48,28 @@ Si le mot de passe PostgreSQL local n'est pas vide,
 `eric` et ne doit pas être ajouté à un commit. Ne pas afficher ni copier sa
 valeur pendant la validation.
 
+## Migration explicite du schéma PostgreSQL
+
+Après avoir vérifié que PostgreSQL est démarré, appliquer les migrations
+additives déclarées par le code depuis l'identité `eric`, avec la configuration
+locale actuelle :
+
+```sh
+/home/eric/python/bin/python tools/install_postgresql_schema_0287.py
+```
+
+L'installateur charge `config/love_installed_runtime.ini` et appelle
+`install_love_postgresql_schema()`. Cette opération explicite ajoute notamment
+les colonnes d'identité du processus Scheduler dans
+`scheduler_task_launch_transactions`, tout en conservant les anciens reçus
+avec des valeurs vides/zéro. Elle est idempotente et ne supprime pas les
+données existantes.
+
+Cette migration doit précéder le démarrage du nouveau runtime. L'ouverture
+normale de la liaison PostgreSQL vérifie le schéma installé mais n'exécute
+aucun DDL. Ne pas remplacer cette étape par un démarrage du service en espérant
+que le runtime crée les colonnes.
+
 ## Installation du service root-owned
 
 Depuis la racine du checkout :
