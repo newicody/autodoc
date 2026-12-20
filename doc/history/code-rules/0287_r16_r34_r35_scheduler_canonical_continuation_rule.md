@@ -49,3 +49,13 @@
 - Garder la relecture SQL complète après exécution et les contrôles atomiques
   des transactions d'admission, de lancement et de clôture ; cette tranche
   supprime uniquement la relecture immédiate au début du tick suivant.
+
+- Fusionner l'enregistrement du graphe et le résumé des transactions dans
+  une seule requête SQL de reconstruction ; conserver le comptage global et
+  le tri exact par horodatage puis référence de transaction décroissants.
+- Le readback complet après promotion reste obligatoire : il réconcilie le
+  graphe durable, la révision et la transaction source ; ne pas le remplacer
+  par une reconstruction locale des seules mutations.
+- Couvrir le budget maximal de neuf SELECT d'un snapshot avec relations,
+  ainsi que le comptage et le départage déterministe des transactions.
+
