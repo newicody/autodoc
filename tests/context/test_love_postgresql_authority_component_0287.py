@@ -15,6 +15,10 @@ from context.love_postgresql_authority_component_0287 import (
     LOVE_POSTGRESQL_AUTHORITY_COMPONENT_REF,
     LovePostgreSqlAuthorityComponent,
 )
+from context.specialist_memory_qdrant_component import (
+    SPECIALIST_MEMORY_QDRANT_COMPONENT_REF,
+    SpecialistMemoryQdrantComponent,
+)
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
@@ -120,9 +124,28 @@ async def test_postgresql_component_is_registered_by_canonical_scheduler_builder
     assert close_probe.close_count == 1
 
 
+def test_canonical_scheduler_registers_optional_shared_qdrant_component() -> None:
+    component = SpecialistMemoryQdrantComponent(
+        lambda: None,  # type: ignore[arg-type]
+        embedding_space_ref="embedding-space:e5-small-v1",
+    )
+
+    scheduler = build_autonomous_scheduler(
+        specialist_memory_qdrant_component=component,
+        application_configuration=_application_configuration(),
+    )
+    proxy = scheduler.registry.get(SPECIALIST_MEMORY_QDRANT_COMPONENT_REF)
+
+    assert isinstance(proxy, ComponentProxy)
+    assert proxy._real is component
+    assert scheduler.dispatcher.event_bus is scheduler.event_bus
+    assert SPECIALIST_MEMORY_QDRANT_COMPONENT_REF in scheduler.registry.all()
+
+
 def test_canonical_scheduler_does_not_require_postgresql_component() -> None:
     scheduler = build_autonomous_scheduler(
         application_configuration=_application_configuration(),
     )
 
     assert LOVE_POSTGRESQL_AUTHORITY_COMPONENT_REF not in scheduler.registry.all()
+    assert SPECIALIST_MEMORY_QDRANT_COMPONENT_REF not in scheduler.registry.all()
