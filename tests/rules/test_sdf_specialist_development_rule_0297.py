@@ -8,7 +8,8 @@ ROADMAP = ROOT / "doc/ROADMAP.md"
 KERNEL = ROOT / "doc/architecture/KERNEL_AND_SCHEDULER.md"
 LABORATORIES = ROOT / "doc/architecture/LABORATORIES_AND_RESEARCH_EXECUTION.md"
 CODEC = ROOT / "src/contracts/sdf_specialist_codec.py"
-CODEC_TESTS = ROOT / "tests/test_sdf_specialist_codec.py"\nEXPERT_CODEC = ROOT / "src/experts/sdf_research_specialist_codec.py"
+CODEC_TESTS = ROOT / "tests/test_sdf_specialist_codec.py"
+EXPERT_CODEC = ROOT / "src/experts/sdf_research_specialist_codec.py"
 
 
 def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
