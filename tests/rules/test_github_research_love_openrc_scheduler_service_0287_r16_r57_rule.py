@@ -66,7 +66,9 @@ def test_r16_r61_locks_scheduler_owned_love_cycle_boundaries() -> None:
     assert "build_autonomous_scheduler" in tool
     assert '"scheduler": scheduler' in tool
     assert "SIGTERM" in tool
-    assert "need localmount postgresql-18 qdrant" in openrc
+    assert "RETIRED TEMPLATE" in openrc
+    assert "do not install or enable this unit" in openrc
+    assert "canonical /etc/init.d/autodoc service" in openrc
     assert "AUTODOC_ENV_FILE" in conf
     assert "AUTODOC_POSTGRES_PASSWORD=" not in conf
 
