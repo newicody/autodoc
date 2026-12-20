@@ -1,6 +1,7 @@
 """Persistance relationnelle atomique de la fin d'un handler Scheduler."""
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Sequence
 from typing import Protocol
 
@@ -8,11 +9,14 @@ from kernel.scheduler_handler_execution import (
     SchedulerHandlerCloseReceipt,
     SchedulerHandlerExecutionOutcome,
     SchedulerHandlerRecoveryCandidate,
+    SchedulerHandlerRecoveryReconciliation,
+    SchedulerHandlerRecoveryStatus,
 )
 from kernel.scheduler_handler_execution_completion import (
     SchedulerHandlerExecutionCommit,
 )
 from kernel.scheduler_task_model import (
+    SchedulerExecutionBoundary,
     SchedulerTask,
     SchedulerTaskAttempt,
     SchedulerTaskAttemptState,
@@ -86,6 +90,7 @@ class DbApiSchedulerHandlerExecutionTransaction:
         self,
         *,
         scheduler_ref: str,
+        command_ref: str | None = None,
         limit: int = 100,
     ) -> tuple[SchedulerHandlerRecoveryCandidate, ...]:
         """Read a bounded inventory; never changes task or reservation state."""
@@ -106,6 +111,20 @@ class DbApiSchedulerHandlerExecutionTransaction:
             raise SchedulerHandlerExecutionSqlAuthorityError(
                 "limit doit être compris entre 1 et 256"
             )
+        if command_ref is not None and (
+            not isinstance(command_ref, str)
+            or not command_ref.startswith("scheduler-command:")
+            or command_ref == "scheduler-command:"
+            or any(character.isspace() for character in command_ref)
+        ):
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "command_ref doit commencer par scheduler-command:"
+            )
+        filters = "WHERE launch.scheduler_ref = " + self._p + " "
+        parameters: tuple[object, ...] = (scheduler_ref,)
+        if command_ref is not None:
+            filters += "AND launch.command_ref = " + self._p + " "
+            parameters += (command_ref,)
         sql = (
             "SELECT launch.transaction_ref, launch.scheduler_ref, launch.command_ref, "
             "launch.task_ref, launch.attempt_ref, launch.reservation_ref, "
@@ -123,15 +142,16 @@ class DbApiSchedulerHandlerExecutionTransaction:
             "ON reservation.reservation_ref = launch.reservation_ref "
             "LEFT JOIN scheduler_command_states AS command_row "
             "ON command_row.command_ref = launch.command_ref "
-            "WHERE launch.scheduler_ref = " + self._p + " "
-            "AND attempt.state = 'running' "
+            + filters
+            + "AND attempt.state = 'running' "
             "AND NOT EXISTS ("
             "SELECT 1 FROM scheduler_handler_execution_transactions AS terminal "
             "WHERE terminal.attempt_ref = launch.attempt_ref"
             ") ORDER BY attempt.started_at, attempt.attempt_ref LIMIT " + self._p
         )
+        parameters += (limit,)
         try:
-            rows = self._fetchall(sql, (scheduler_ref, limit))
+            rows = self._fetchall(sql, parameters)
             candidates: list[SchedulerHandlerRecoveryCandidate] = []
             for row in rows:
                 if (
@@ -325,17 +345,37 @@ class DbApiSchedulerHandlerExecutionTransaction:
                 raise SchedulerHandlerExecutionSqlAuthorityError(
                     "l'échec terminal diverge de l'issue"
                 )
-        elif (
-            outcome_status not in {"cancelled", "timed-out"}
-            or interruption_kind != outcome_status
-            or transition.transition_ref != terminal_ref
-            or task_after.state.value != outcome_status
-            or attempt_after.state.value != outcome_status
-            or attempt_after.result_ref
-            or attempt_after.failure_ref
-        ):
+        elif outcome_status in {"cancelled", "timed-out"}:
+            if (
+                interruption_kind != outcome_status
+                or transition.transition_ref != terminal_ref
+                or task_after.state.value != outcome_status
+                or attempt_after.state.value != outcome_status
+                or attempt_after.result_ref
+                or attempt_after.failure_ref
+            ):
+                raise SchedulerHandlerExecutionSqlAuthorityError(
+                    "l'interruption terminale diverge de l'issue"
+                )
+        elif outcome_status == "interrupted":
+            if (
+                interruption_kind != "provider-reconciled-closed"
+                or transition.transition_ref != terminal_ref
+                or task_after.state is not SchedulerTaskState.INTERRUPTED
+                or attempt_after.state is not SchedulerTaskAttemptState.INTERRUPTED
+                or attempt_after.result_ref
+                or attempt_after.failure_ref
+                or not close_receipt.closed
+                or not close_receipt.provider_proof_ref
+                or not close_receipt.provider_proof_digest
+                or close_receipt.execution_ref
+            ):
+                raise SchedulerHandlerExecutionSqlAuthorityError(
+                    "une interruption réconciliée exige une preuve provider corrélée"
+                )
+        else:
             raise SchedulerHandlerExecutionSqlAuthorityError(
-                "l'interruption terminale diverge de l'issue"
+                "statut d'interruption terminale non pris en charge"
             )
         if (
             not outcome_ref.startswith("handler-outcome:")
@@ -560,6 +600,151 @@ class DbApiSchedulerHandlerExecutionTransaction:
             raise SchedulerHandlerExecutionSqlAuthorityError(
                 f"transaction de fin annulée ({type(exc).__name__})"
             ) from None
+
+    def commit_reconciled_interruption(
+        self,
+        *,
+        candidate: SchedulerHandlerRecoveryCandidate,
+        reconciliation: SchedulerHandlerRecoveryReconciliation,
+        task_before: SchedulerTask,
+        occurred_at: str,
+        actor_ref: str,
+    ) -> SchedulerHandlerExecutionCommit:
+        """Persist provider-confirmed closure without inventing a business result."""
+        if not isinstance(candidate, SchedulerHandlerRecoveryCandidate):
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "candidate de reprise non typée"
+            )
+        if not isinstance(reconciliation, SchedulerHandlerRecoveryReconciliation):
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "retour provider de reprise non typé"
+            )
+        if reconciliation.status is not SchedulerHandlerRecoveryStatus.CLOSED:
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "seule une fermeture provider prouvée peut être persistée"
+            )
+        if (
+            reconciliation.attempt_ref != candidate.attempt_ref
+            or reconciliation.provider_ref != candidate.provider_ref
+            or reconciliation.execution_boundary != candidate.execution_boundary
+        ):
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "preuve provider divergente de la tentative SQL"
+            )
+        if candidate.execution_boundary == "unknown":
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "une frontière unknown ne permet pas une transition typée"
+            )
+        try:
+            boundary = SchedulerExecutionBoundary(candidate.execution_boundary)
+        except ValueError as exc:
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "frontière provider inconnue"
+            ) from exc
+        if (
+            candidate.scheduler_ref != task_before.command_ref.split(":", 1)[0] + ":"
+            and candidate.scheduler_ref == ""
+        ):
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "identité Scheduler de candidate invalide"
+            )
+        if (
+            task_before.task_ref != candidate.task_ref
+            or task_before.command_ref != candidate.command_ref
+            or task_before.state is not SchedulerTaskState.RUNNING
+            or task_before.state_version != candidate.task_state_version
+            or task_before.task_digest != candidate.task_digest
+            or task_before.capability_ref != candidate.capability_ref
+            or task_before.contract_version != candidate.contract_version
+            or task_before.attempt_count != candidate.attempt_number
+            or actor_ref == ""
+        ):
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                "snapshot tâche divergent de la candidate de reprise"
+            )
+        try:
+            attempt_before = SchedulerTaskAttempt.start(
+                task_ref=candidate.task_ref,
+                number=candidate.attempt_number,
+                handler_ref=candidate.handler_ref,
+                capability_ref=candidate.capability_ref,
+                contract_version=candidate.contract_version,
+                started_at=candidate.started_at,
+                deadline_at=candidate.deadline_at,
+                provider_ref=candidate.provider_ref,
+                execution_boundary=boundary,
+            )
+            if attempt_before.attempt_ref != candidate.attempt_ref:
+                raise SchedulerHandlerExecutionSqlAuthorityError(
+                    "identité de tentative non reproductible depuis SQL"
+                )
+            interrupted = task_before.interrupt_attempt(
+                attempt=attempt_before,
+                occurred_at=occurred_at,
+                actor_ref=actor_ref,
+                cause_ref=reconciliation.provider_proof_ref,
+            )
+        except SchedulerHandlerExecutionSqlAuthorityError:
+            raise
+        except (TypeError, ValueError) as exc:
+            raise SchedulerHandlerExecutionSqlAuthorityError(
+                f"transition de reprise invalide ({type(exc).__name__})"
+            ) from None
+        close_receipt = SchedulerHandlerCloseReceipt(
+            attempted=True,
+            closed=True,
+            provider_ref=candidate.provider_ref,
+            execution_boundary=boundary,
+            attempt_ref=candidate.attempt_ref,
+            execution_ref="",
+            provider_proof_ref=reconciliation.provider_proof_ref,
+            provider_proof_digest=reconciliation.provider_proof_digest,
+        )
+        digest_parts = (
+            candidate.scheduler_ref,
+            candidate.command_ref,
+            candidate.task_ref,
+            candidate.attempt_ref,
+            candidate.reservation_ref,
+            candidate.launch_transaction_ref,
+            candidate.task_digest,
+            str(candidate.task_state_version),
+            candidate.provider_ref,
+            candidate.execution_boundary,
+            reconciliation.provider_proof_ref,
+            reconciliation.provider_proof_digest,
+            occurred_at,
+            interrupted.transition.transition_digest,
+        )
+        digest = hashlib.sha256()
+        for value in digest_parts:
+            encoded = value.encode("utf-8")
+            digest.update(len(encoded).to_bytes(8, "big"))
+            digest.update(encoded)
+        outcome_digest = f"sha256:{digest.hexdigest()}"
+        outcome_ref = f"handler-outcome:{digest.hexdigest()[:24]}"
+        return self.commit_outcome_cell_request(
+            scheduler_ref=candidate.scheduler_ref,
+            command_ref=candidate.command_ref,
+            task_ref=candidate.task_ref,
+            attempt_ref=candidate.attempt_ref,
+            reservation_ref=candidate.reservation_ref,
+            launch_transaction_ref=candidate.launch_transaction_ref,
+            outcome_ref=outcome_ref,
+            outcome_digest=outcome_digest,
+            outcome_status=SchedulerTaskState.INTERRUPTED.value,
+            terminal_ref=interrupted.transition.transition_ref,
+            task_before=task_before,
+            attempt_before=attempt_before,
+            task_after=interrupted.task,
+            attempt_after=interrupted.attempt,
+            transition=interrupted.transition,
+            result=None,
+            failure=None,
+            interruption_kind="provider-reconciled-closed",
+            close_receipt=close_receipt,
+            released_at=occurred_at,
+        )
 
     def _release_resources(self, reservation_ref: str, released_at: str) -> None:
         rows = self._fetchall(
