@@ -1,0 +1,221 @@
+# Plan directeur de câblage runtime de bout en bout — 0296
+
+## Objet et règle de lecture
+
+Ce document fixe le plan de raccordement fonctionnel complet de MissiPy, depuis une demande humaine GitHub jusqu'à la restitution vérifiée du résultat, sa persistance et sa reprise. Il est fondé sur les sources de la branche `docs/unification-027x`, les architectures actuelles, la roadmap et les règles 0290 à 0295.
+
+Les statuts sont stricts :
+
+- **Présent** : le code existe et son contrat est identifiable.
+- **Raccordé** : le chemin appelle effectivement l'élément dans la composition visée.
+- **Testé** : un test couvre le chemin indiqué.
+- **Validé en exploitation** : une preuve a été produite sur le runtime installé.
+- **Ouvert** : une dépendance ou une preuve manque.
+
+La présence d'une classe, d'un port, d'une factory, d'un test isolé ou d'une configuration déclarative ne permet jamais de changer un statut en raccordé ou validé.
+
+## 1. Architecture non négociable
+
+1. `build_autonomous_scheduler()` et Scheduler B constituent l'unique autorité d'admission, de priorité, de sélection, de lancement, de continuation et de clôture des tâches.
+2. EventBus est le transport cellulaire canonique intégré au Scheduler. Il transporte les messages et références, mais ne décide ni de l'admission ni de l'exécution.
+3. `ComponentProxy`, `CELL_MESSAGE`, `DataHandle` et memfd assurent les échanges cellulaires existants. Les enveloppes de contrôle restent compactes ; les contenus volumineux voyagent dans des blocs séparés référencés par DataHandle.
+4. PostgreSQL est l'autorité durable. Un seul composant PostgreSQL possède le binding, la connexion et les transactions. Les clients utilisent le même `PostgreSqlCellClient` et le chemin cellulaire. Les opérations SQL synchrones restent dans le worker déjà possédé par ce composant.
+5. Le graphe, les tâches, les commandes, les budgets consommés, les réservations, les tentatives, les reçus, les résultats et les preuves de reprise sont durables dans l'autorité PostgreSQL existante.
+6. Qdrant est une projection/recherche reconstructible ; PostgreSQL reste la source de vérité. OpenVINO/E5 est la capacité d'embedding déclarée, pas une autorité de contenu.
+7. Les laboratoires et spécialistes sont des capacités appelées par les handlers. Ils ne créent ni tâche exécutable, ni admission, ni queue, ni Scheduler, ni bus, ni registre ou gestionnaire parallèle.
+8. Aucun nouveau Scheduler, EventBus, Dispatcher, worker SQL, connexion PostgreSQL, store, manager ou protocole de transport général n'est introduit pour combler un raccord manquant.
+9. Les cinq INI canoniques restent `components.ini`, `love_installed_runtime.ini`, `scheduler.ini`, `language_models.ini` et `paths.ini`. Aucun retour de `config.ini` ou de l'ancien `.var/config/`. Les secrets restent externes.
+10. Les décisions de timeout, retry, ressources et charges de budget sont des données métier à valider ; elles ne sont jamais déduites d'un nom de handler ou d'une fixture.
+
+## 2. Parcours entrée → sortie
+
+```text
+Issue GitHub humaine / demande de recherche
+  → workflow GitHub Actions et artefacts append-only
+  → Git Exchange watcher / transport de candidat
+  → serveur : relecture Issue humaine + vérification dépôt/filiation/digest
+  → intake Love typé et immuable
+  → PostgreSQL/CAS via PostgreSqlCellClient + CELL_MESSAGE + DataHandle/memfd
+  → SCHEDULER_RESEARCH_PROPOSAL (références seulement)
+  → qualification et approbation explicite
+  → Scheduler B : commande, graphe et tâches canoniques
+  → promotion READY / continuation SQL
+  → sélection admission sur l'ensemble READY
+  → commit atomique lancement + budget + réservation
+  → handler résolu dans le catalogue
+  → provider réel / laboratoire / spécialiste / outil
+  → résultat typé + preuve de fermeture
+  → commit terminal SQL et libération conditionnelle
+  → projection Qdrant/E5 si la connaissance est validée
+  → synthèse et livrable final durable SQL
+  → approbation humaine de publication
+  → mutation GitHub autorisée + relecture distante exacte
+  → preuve SQL de publication et fermeture du cycle
+  → réponse/artefact Git de sortie et rapport opérationnel séparé
+```
+
+Le parcours a deux frontières humaines explicites : l'autorisation de transformer une proposition en travail exécutable selon la politique de recherche, puis la confirmation de la publication distante. Une proposition Copilot ou Git Exchange ne vaut jamais approbation.
+
+## 3. État effectif et écarts bloquants
+
+### 3.1 Entrée GitHub et intake
+
+**Présent / testé dans son périmètre :**
+- Identité projet Issue-first : `repository + root_issue_ref`; ProjectV2 est facultatif.
+- Le transport Git Exchange et les contrats de lignée distinguent racine, source et résultat.
+- La règle 0294 exige la relecture de l'Issue source exacte et la comparaison de `request_artifact_ref`.
+- La règle 0295 définit le parsing de `.github/ISSUE_TEMPLATE/research.yml`, les champs humains obligatoires et la construction du paquet Love typé.
+- Le corps de l'Issue est séparé des métadonnées et persisté par le CAS existant ; les objets/révisions sont persistés par l'autorité PostgreSQL cellulaire.
+- Le receiver publie une proposition `SCHEDULER_RESEARCH_PROPOSAL` avec références durables et flags consultatifs ; il ne crée ni tâche ni visite exécutable.
+
+**À démontrer dans une composition installée unique :**
+- le chemin effectif du watcher jusqu'au receiver, avec les artefacts réels ;
+- la continuité des références racine/source/résultat et la preuve de filiation live ;
+- le readback CAS, digest et taille à l'entrée ;
+- la réception de la proposition par le Scheduler B et son rattachement au mécanisme d'approbation/qualification autorisé.
+
+### 3.2 Admission et graphe Scheduler
+
+**Présent / testé dans son périmètre :**
+- commandes, claim/reprise, graphes, transitions, continuation et promotion READY durables ;
+- lecteur PostgreSQL asynchrone qui reconstruit les candidats depuis le snapshot et le catalogue ;
+- calcul fairness sur l'ensemble READY et limite d'une admission par cycle ;
+- le commit SQL de lancement applique atomiquement budget et réservation ;
+- `retry_not_before` est durable et bloque la promotion avant échéance.
+
+**Bloquant :**
+- `handler_admission.enabled=false` reste obligatoire ;
+- `max_admissions_per_cycle=1` est conservé ;
+- dix références timeout, dix références retry et neuf références de profil sont déclarées par les handlers, mais les valeurs opérationnelles ne sont pas résolues dans les cinq INI ;
+- les exigences concrètes `resource_ref / amount / exclusive` et les charges Scheduler/spécialiste par catégorie ne sont pas validées ;
+- une tâche `READY` signifie que ses dépendances sont satisfaites, pas qu'elle est admise.
+
+La résolution pure du manifeste/policy resolver ne fournit pas les valeurs métier manquantes. Ne pas recopier les nombres des tests.
+
+### 3.3 Exécution et providers
+
+Le runner transactionnel, le catalogue des dix handlers, le lancement SQL, le commit terminal, le scan des tentatives orphelines et la preuve d'identité du processus Scheduler pour les tentatives `in_process` sont présents et testés dans leur périmètre.
+
+La factory installée attend des ports déjà composés et enregistrés ; elle ne construit pas les providers métier. La configuration du service Love conserve `execution_components` vide. Il manque donc la composition effective des dix providers avec leurs dépendances métier réelles, leurs contrats d'entrée/sortie et leurs fermetures.
+
+La frontière `in_process` ne prouve pas l'exécution d'un processus enfant. Les frontières `local_process` et `remote_service` ne doivent pas recevoir artificiellement l'identité du Scheduler : elles nécessitent leurs propres preuves de fermeture provider si elles sont réellement activées.
+
+### 3.4 Sorties, projection et publication
+
+Les unités de persistance d'analyse, projection Qdrant, rappel hybride, synthèse, livrable SQL, plan de publication, publication distante et clôture existent. Leur présence n'établit pas que tous les ports sont fournis dans la composition de production.
+
+Il faut démontrer un même identifiant de cycle et une même lignée de références de bout en bout : résultat handler → reçu SQL → projection éventuelle → livrable → plan/digest → confirmation humaine → mutation GitHub → relecture distante exacte → preuve SQL de fermeture.
+
+La publication distante ne doit jamais être déclenchée par l'intake ou par une simple fin de calcul. Le rapport opérationnel périodique reste un flux distinct du livrable de la requête.
+
+### 3.5 Exploitation Linux
+
+Le runbook OpenRC/cgroups et l'identité Linux `(boot_id, pid, start_time_ticks)` sont documentés. Les tests de la tranche d'identité ont été validés localement : 123 tests passés le 20 décembre 2026.
+
+Cette validation ne prouve pas le démarrage installé OpenRC, l'appartenance réelle du PID Scheduler au cgroup, l'exécution d'un enfant LocalProcess dans sa feuille, ni le nettoyage après arrêt. Ces preuves restent à produire sur `bareaux`.
+
+## 4. Plan de réalisation ordonné
+
+### Phase A — Réconciliation documentaire et inventaire (avant toute nouvelle implémentation)
+
+- Relire les constructeurs réels, la composition OpenRC, les factories, les dix descriptors, les providers, les ports et les tests.
+- Maintenir une matrice unique `entrée/sortie → composant → source → contrat → preuve → statut`.
+- Corriger les pages d'architecture contradictoires, notamment toute référence résiduelle à `config.ini`.
+- Distinguer composition tool-bounded de commande, composition serveur OpenRC et runtime installé ; aucune ne doit construire une seconde autorité Scheduler.
+- Sortie de phase : plan et dépendances validés ; aucun changement de runtime.
+
+### Phase B — Fermer l'entrée autoritative
+
+- Exécuter un parcours avec une Issue humaine réelle et un jeu d'artefacts v2 réel.
+- Vérifier l'Issue source et sa lignée à nouveau côté serveur ; rejeter toute divergence de digest ou de filiation.
+- Persister le paquet et le corps CAS dans PostgreSQL via le même client cellulaire.
+- Lire les références depuis le SQL/CAS et vérifier le reçu de proposition EventBus.
+- Définir précisément la source d'approbation humaine qui autorise la qualification ; ne pas assimiler `approval_state=proposed` à une approbation.
+- Critère : proposition reçue, durable et réhydratable, sans tâche ni exécution non autorisée.
+
+### Phase C — Construire le travail canonique
+
+- Raccorder la proposition acceptée au mécanisme Scheduler B qui crée la commande et le graphe à partir des objets Love persistés.
+- Vérifier l'identité `repository + root_issue_ref`, la révision parent, le contexte scientifique et les références de chaque tâche.
+- Vérifier les dépendances, les barrières de continuation et les règles de promotion READY.
+- Critère : le graphe est relu depuis PostgreSQL et aucune tâche n'est créée par un composant métier.
+
+### Phase D — Résoudre les politiques d'admission réelles
+
+- Recenser exactement les dix handlers, dix timeouts, dix retry policies et neuf profils existants depuis les descriptors.
+- Obtenir les valeurs opérationnelles validées pour les délais, les retry, les exigences de ressources et les charges de budget.
+- Les inscrire dans les fichiers canoniques appropriés, puis valider exhaustivité, unicité et correspondance stricte des références.
+- Ne pas activer `handler_admission.enabled` tant que les valeurs et leur validation ne sont pas complètes.
+- Tester plusieurs READY simultanées, fairness, ressources indisponibles, retry avant/après échéance, conflit de version, admission différée et plafond à un lancement.
+
+### Phase E — Composer les dix providers réels
+
+- Pour chaque handler, identifier le provider concret, ses ports d'entrée, ses ports de sortie, ses effets, son idempotence, son closer et ses preuves.
+- Réutiliser les composants déjà enregistrés dans le Scheduler B et les clients cellulaires existants.
+- Construire les instances via les factories déjà prévues ; vérifier qu'aucune connexion, queue, registry ou boucle n'est recréée.
+- Renseigner `execution_components` uniquement lorsque les dix liaisons sont réelles, complètes et testées.
+- Garder le flag d'admission désactivé jusqu'à la fin de cette phase.
+- Critère : chaque handler du catalogue est résolu vers un provider non factice, avec contrat d'entrée/sortie et test d'intégration de sa capacité.
+
+### Phase F — Prouver chaque frontière d'exécution
+
+- `in_process` : identité du Scheduler persistée au lancement, preuve noyau après redémarrage, états ACTIVE/UNKNOWN/CLOSED ; UNKNOWN conserve les réservations.
+- `local_process` : seulement si un handler l'utilise réellement, preuve durable du provider, fermeture du groupe possédé, vérification cgroups v2 et absence de libération prématurée.
+- `remote_service` : seulement si réellement utilisé, identité de requête distante, reçu terminal et preuve de fermeture propre au provider.
+- Ne pas appliquer l'identité du Scheduler comme preuve d'un processus externe.
+- Critère : crash injecté avant/après lancement et clôture, sans double exécution, double libération ou faux CLOSED.
+
+### Phase G — Raccorder les sorties métier et les projections
+
+- Pour chaque provider, vérifier que le résultat typé et sa provenance sont persistés par la transaction terminale existante.
+- Vérifier les projections Qdrant/E5 à partir des seules références SQL validées, leur rejeu et leur réconciliation.
+- Réhydrater le rappel depuis SQL et vérifier les références/digests avant synthèse.
+- Vérifier le livrable final SQL et le plan de publication, sans mutation GitHub prématurée.
+- Critère : résultat relisible après redémarrage, projection reconstructible et livrable corrélé au même cycle.
+
+### Phase H — Publication et fermeture du cycle
+
+- Exiger une approbation opérateur explicite liée au digest exact du plan.
+- Exécuter les mutations GitHub via les ports autorisés déjà composés.
+- Relire l'Issue et ProjectV2 après mutation ; vérifier le contenu exact et la lignée.
+- Écrire la preuve de publication et fermer le cycle dans la transaction SQL existante.
+- Tester crash après mutation distante et avant preuve SQL : le rejeu doit réconcilier sans doublon.
+- Critère : aucun cycle CLOSED sans relecture distante et preuve SQL concordantes.
+
+### Phase I — Validation runtime installé
+
+- Appliquer le runbook PostgreSQL/OpenRC/cgroups avec le compte réel du service ; runtime normal sans DDL.
+- Vérifier service PostgreSQL, configuration privée, identité Scheduler, cgroup, PID et ressources.
+- Exécuter un cycle de bout en bout avec identifiants corrélés ; vérifier les journaux, les reçus SQL, les projections et le résultat Git.
+- Arrêter proprement le service et vérifier la fermeture des processus et la vacuité de l'arbre cgroup.
+- Critère : preuve d'exploitation reproductible, pas seulement tests unitaires.
+
+## 5. Porte d'acceptation globale
+
+Un parcours est déclaré fonctionnel uniquement si un même cycle fournit toutes les preuves suivantes :
+
+1. Issue humaine source et filiation vérifiées, artefacts et digests cohérents ;
+2. intake SQL/CAS relu après persistance et proposition reçue par Scheduler B ;
+3. approbation explicite et commande/graphe durables ;
+4. sélection READY et décision d'admission correspondant aux politiques résolues ;
+5. lancement atomique avec budget/réservation et provider réel identifié ;
+6. exécution et fermeture prouvées selon la frontière réelle ;
+7. résultat terminal SQL relu, sans double commit ni libération prématurée ;
+8. projections et rappel réconciliables depuis SQL ;
+9. livrable final lié au même cycle ;
+10. approbation de publication, mutation distante, relecture exacte et fermeture SQL ;
+11. reprise après crash démontrée ;
+12. preuve runtime OpenRC/cgroups et nettoyage.
+
+L'acceptation ne peut pas être remplacée par une somme de tests unitaires non corrélés. Chaque phase conserve ses propres preuves et les relie par des références et digests durables.
+
+## 6. Sources de référence
+
+- `doc/ROADMAP.md`
+- `doc/architecture/KERNEL_AND_SCHEDULER.md`
+- `doc/architecture/LABORATORIES_AND_RESEARCH_EXECUTION.md`
+- `doc/history/architecture/GITHUB_RESEARCH_LOVE_ADMISSION_REHYDRATION_AUDIT_R16_R67.md`
+- `doc/history/architecture/GITHUB_RESEARCH_LOVE_POSTGRESQL_CELLULAR_SCHEDULER_TRANSACTIONS_0287_R16_R68.md`
+- `doc/history/architecture/GITHUB_RESEARCH_LOVE_COMPLETE_CLOSED_LOOP_0287.md`
+- `doc/history/architecture/POINT5_OPENRC_CGROUP_VERIFICATION_0287.md`
+- règles 0290 à 0295 et `linux_process_identity_rule.md`.
