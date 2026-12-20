@@ -257,9 +257,35 @@ class SpecialistMemorySpace:
     def recall_filter_items_for(
         self, profile: SpecialistE5Profile
     ) -> tuple[tuple[str, str], ...]:
-        """Return exact Qdrant payload filters for this profile and scope."""
+        """Return exact Qdrant filters shared by points in this memory space."""
 
-        return tuple(sorted(self.point_metadata_for(profile).items()))
+        metadata = self.point_metadata_for(profile)
+        filters = {
+            "memory_space_ref": self.memory_space_ref,
+            "memory_scope": self.scope,
+            "memory_type": profile.memory_type,
+            "embedding_space_ref": profile.embedding_space_ref,
+        }
+        if self.scope == "personal":
+            filters["specialist_ref"] = self.owner_specialist_ref
+        elif self.scope == "project":
+            filters["project_ref"] = self.project_ref
+        return tuple(sorted(filters.items()))
+
+    def recall_filter_any_items_for(
+        self, profile: SpecialistE5Profile
+    ) -> tuple[tuple[str, tuple[str, ...]], ...]:
+        """Return Qdrant membership filters for all profiles and allowed owners."""
+
+        self.point_metadata_for(profile)
+        filters: dict[str, tuple[str, ...]] = {
+            "profile_ref": tuple(sorted(self.profile_refs)),
+        }
+        if self.scope in {"project", "shared"}:
+            filters["specialist_ref"] = tuple(
+                sorted(self.member_specialist_refs)
+            )
+        return tuple(sorted(filters.items()))
 
     def authorization_context_for(
         self, profile: SpecialistE5Profile
@@ -279,6 +305,7 @@ class SpecialistMemorySpace:
             "project_ref": self.project_ref,
             "member_specialist_refs": list(self.member_specialist_refs),
             "access_policy_refs": list(self.access_policy_refs),
+            "profile_refs": list(self.profile_refs),
             "profile_ref": profile.profile_ref,
             "specialist_ref": profile.specialist_ref,
             "memory_type": profile.memory_type,
