@@ -23,6 +23,7 @@ from contracts.event import Event
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
 from kernel.scheduler_handler_execution import (
     SCHEDULER_HANDLER_RECOVERY_CANDIDATE_SCHEMA,
+    SCHEDULER_HANDLER_RECOVERY_RECONCILIATION_SCHEMA,
     SchedulerHandlerCloseReceipt,
     SchedulerHandlerRecoveryCandidate,
     SchedulerHandlerRecoveryReconciliation,
@@ -975,7 +976,7 @@ def decode_scheduler_handler_recovery_reconciliation(
     value: object,
 ) -> SchedulerHandlerRecoveryReconciliation:
     raw = _wire_mapping(value, "provider recovery reconciliation")
-    if raw.get("schema") != "missipy.scheduler.handler_execution_recovery_reconciliation.v1":
+    if raw.get("schema") != SCHEDULER_HANDLER_RECOVERY_RECONCILIATION_SCHEMA:
         raise PostgreSqlCellClientError(
             "schéma de réconciliation provider non pris en charge"
         )
