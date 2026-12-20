@@ -289,6 +289,56 @@ async def test_recall_uses_memfd_vector_and_filters_to_personal_memory_space() -
     assert binding.close_count == 1
 
 
+class _AsyncScopeAuthorizer:
+    def __init__(self) -> None:
+        self.called = False
+
+    async def authorize_memory_scope(
+        self,
+        *,
+        caller_component_ref: str,
+        operation: str,
+        memory_metadata: Mapping[str, str],
+        memory_access_context: Mapping[str, object],
+        message_metadata: Mapping[str, object],
+    ) -> bool:
+        self.called = True
+        return caller_component_ref == "component:sdf-e5-query-child"
+
+
+@pytest.mark.asyncio
+async def test_qdrant_awaits_asynchronous_scope_authorization() -> None:
+    binding = _Binding()
+    blocks = _DataBlocks()
+    authorizer = _AsyncScopeAuthorizer()
+    component = SpecialistMemoryQdrantComponent(
+        lambda: binding,
+        embedding_space_ref="embedding-space:e5-small-v1",
+        scope_authorizer=authorizer,
+    )
+    component.bind_data_blocks_access(blocks)
+    await component.initialize()
+    input_handle = blocks.add_input(_vector_bytes())
+
+    response = await component.on_cell_message(
+        _event(
+            input_handle,
+            operation="recall",
+            arguments={
+                "query_ref": "qdrant-query:async-authorizer",
+                "limit": 4,
+                "memory_metadata": _memory_metadata(),
+            },
+        )
+    )
+
+    assert isinstance(response, CellMessageResponse)
+    assert authorizer.called is True
+    assert len(binding.executor.recall_calls) == 1
+    blocks.release(response.data_handles[0].handle_id)
+    await component.finalize()
+
+
 @pytest.mark.asyncio
 async def test_shared_recall_filters_include_all_declared_member_profiles() -> None:
     binding = _Binding()
