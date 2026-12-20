@@ -222,6 +222,9 @@ def test_composition_builds_one_service_with_ten_handlers() -> None:
     assert bridge.journal_path == (
         Path("/tmp/autodoc-cell-lens-test/.var/state/cell-lens/cells.jsonl")
     )
+    assert bridge._transport_writer.path == (
+        Path("/tmp/autodoc-cell-lens-test/.var/state/cell-lens/cell-transport.jsonl")
+    )
     assert bridge._event_bus is scheduler.event_bus
     assert isinstance(runtime_observer, CellLensLinuxRuntimeObserver)
     assert runtime_observer._event_bus is scheduler.event_bus
