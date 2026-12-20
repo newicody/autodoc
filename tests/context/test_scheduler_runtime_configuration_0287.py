@@ -148,3 +148,17 @@ def test_scheduler_configuration_requires_explicit_handler_admission_gate(
     target.write_text(content, encoding="utf-8")
     with pytest.raises(SchedulerConfigurationError, match="missing"):
         load_scheduler_runtime_settings(target)
+
+def test_scheduler_configuration_rejects_multiple_admissions_per_cycle(
+    tmp_path: Path,
+) -> None:
+    source = Path(__file__).resolve().parents[2] / "config" / "scheduler.ini"
+    content = source.read_text(encoding="utf-8").replace(
+        "max_admissions_per_cycle = 1",
+        "max_admissions_per_cycle = 2",
+        1,
+    )
+    target = tmp_path / "scheduler-multiple-admissions.ini"
+    target.write_text(content, encoding="utf-8")
+    with pytest.raises(SchedulerConfigurationError, match="between 1 and 1"):
+        load_scheduler_runtime_settings(target)
