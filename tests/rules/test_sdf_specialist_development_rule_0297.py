@@ -3,6 +3,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PLAN = ROOT / "doc/architecture/SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md"
 RULE = ROOT / "doc/history/code-rules/0297_sdf_specialist_development_rule.md"
+AUDIT = ROOT / "doc/history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md"
 ROADMAP = ROOT / "doc/ROADMAP.md"
 KERNEL = ROOT / "doc/architecture/KERNEL_AND_SCHEDULER.md"
 LABORATORIES = ROOT / "doc/architecture/LABORATORIES_AND_RESEARCH_EXECUTION.md"
@@ -11,6 +12,7 @@ LABORATORIES = ROOT / "doc/architecture/LABORATORIES_AND_RESEARCH_EXECUTION.md"
 def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
     plan = PLAN.read_text(encoding="utf-8")
     rule = RULE.read_text(encoding="utf-8")
+    audit = AUDIT.read_text(encoding="utf-8")
     roadmap = ROADMAP.read_text(encoding="utf-8")
     kernel = KERNEL.read_text(encoding="utf-8")
     laboratories = LABORATORIES.read_text(encoding="utf-8")
@@ -27,6 +29,9 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "copilot-orientation.json",
         "Les neuf autres handlers",
         "OpenVINO/E5",
+        "SDFResearchGateway",
+        "execution_backend=not_configured",
+        "build_autonomous_scheduler()",
     ):
         assert token in plan
     for token in (
@@ -41,3 +46,7 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
     assert "SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md" in roadmap
     assert "SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md" in kernel
     assert "SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md" in laboratories
+    for token in ("Gateway de production", "load.status=not_connected", "SDFResearchGateway", "PostgreSqlCellClient", "A1 à A4"):
+        assert token in audit
+    assert "SDF_SPECIALIST_WIRING_AUDIT_0297.md" in plan
+    assert "execution_backend=not_configured" in rule
