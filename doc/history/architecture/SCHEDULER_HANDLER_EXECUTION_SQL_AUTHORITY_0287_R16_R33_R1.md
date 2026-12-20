@@ -66,8 +66,13 @@ Un retour `closed` exige une référence et un digest de preuve durable du
 provider. Les états `active` et `unknown` ne peuvent porter de preuve de
 fermeture. Cette interrogation est strictement en lecture seule : elle ne
 termine pas la tâche, ne modifie pas la tentative et ne libère aucune ressource.
-Le raccordement du résultat prouvé à une transition terminale et à la
-transaction SQL atomique reste l'étape suivante.
+Le raccordement générique est maintenant livré : une fermeture prouvée est
+représentée par une tentative terminale et une tâche non terminale
+`interrupted`, puis persistée avec la preuve et la libération dans la
+transaction SQL atomique existante. Cela ne fabrique pas la preuve du
+propriétaire. Tant que le closer concret n'expose pas `reconcile`, le binding
+retourne `unknown` et garde la réservation active. Les preuves durables
+spécifiques à OpenRC/LocalProcess et au provider distant restent à intégrer.
 
 
 ## Reprise après interruption — commit de réconciliation provider
