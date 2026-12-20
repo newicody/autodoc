@@ -362,6 +362,9 @@ async def test_specialist_proxy_memfd_round_trip_to_shared_qdrant_component() ->
         vector, query = binding.executor.queries[0]
         assert vector == (1.0, *([0.0] * 383))
         assert dict(query.payload_filters) == space.recall_filter_items_for(profile)
+        assert dict(query.payload_any_filters) == (
+            space.recall_filter_any_items_for(profile)
+        )
         assert not specialist_proxy.active_data_handles
         assert not qdrant_proxy.active_data_handles
         assert bus._memfd_deliveries == {}
