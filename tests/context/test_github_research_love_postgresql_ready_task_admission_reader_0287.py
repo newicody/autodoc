@@ -102,7 +102,7 @@ class _Catalog:
         capability_ref: str,
         contract_version: int,
     ) -> _Binding:
-        assert getattr(command, "command_ref") == COMMAND_REF
+        assert command.command_ref == COMMAND_REF
         assert capability_ref == "capability:reader-test"
         assert contract_version == 1
         return next(
