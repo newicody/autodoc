@@ -1,8 +1,7 @@
 from __future__ import annotations
 
+import asyncio
 from types import SimpleNamespace
-
-import pytest
 
 from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
@@ -160,23 +159,29 @@ class _CellAccess:
         }
 
 
-@pytest.mark.asyncio
-async def test_cell_client_scans_by_command_and_commits_provider_recovery() -> None:
+def test_cell_client_scans_by_command_and_commits_provider_recovery() -> None:
     task, candidate, reconciliation, commit = _recovery_objects()
     access = _CellAccess(candidate, commit)
     client = PostgreSqlCellClient(access)
 
-    candidates = await client.scan_running_attempts(
-        scheduler_ref=candidate.scheduler_ref,
-        command_ref=candidate.command_ref,
-    )
-    persisted = await client.commit_reconciled_interruption(
-        candidate=candidate,
-        reconciliation=reconciliation,
-        task_before=task,
-        occurred_at=commit.released_at,
-        actor_ref=candidate.scheduler_ref,
-    )
+    async def execute() -> tuple[
+        tuple[SchedulerHandlerRecoveryCandidate, ...],
+        SchedulerHandlerExecutionCommit,
+    ]:
+        candidates = await client.scan_running_attempts(
+            scheduler_ref=candidate.scheduler_ref,
+            command_ref=candidate.command_ref,
+        )
+        persisted = await client.commit_reconciled_interruption(
+            candidate=candidate,
+            reconciliation=reconciliation,
+            task_before=task,
+            occurred_at=commit.released_at,
+            actor_ref=candidate.scheduler_ref,
+        )
+        return candidates, persisted
+
+    candidates, persisted = asyncio.run(execute())
 
     assert candidates == (candidate,)
     assert persisted == commit
