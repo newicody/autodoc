@@ -265,3 +265,5 @@ Deux cellules spécialistes Love sont réellement enregistrées et exécutables 
 `SpecialistLaboratoryMessageV2` décrit les enveloppes d'échange et leur provenance, mais le module est contract-only et le codec actuel ne réhydrate pas ces messages v2. Il n'y a pas de route générique ni de consommateur SDF identifié.
 
 **Sortie A3 :** aucune cible de production compatible avec `SDFResearchGateway.consult()` n'est actuellement prouvée. Le futur gateway pourra réutiliser les lectures de métadonnées existantes ; les consultations expertes exigent d'abord un destinataire et un protocole réels. Aucun résultat de consultation ne sera simulé à partir d'une simple liste de capacités.
+
+Une lecture de capacités n'est pas une `SDFConsultation` : cette dernière exige une source, une méthode, une recommandation, des contraintes et des références d'évidence provenant d'un consommateur cellulaire réellement exécuté et autorisé.
