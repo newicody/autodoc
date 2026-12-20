@@ -1,25 +1,25 @@
 # Roadmap de développement — parcours d'une requête GitHub jusqu'au retour Git
 
-> **Plan de câblage complet :** le parcours fonctionnel entrée → sortie,
-> les statuts vérifiables, les phases de raccordement et la porte d'acceptation
-> sont consolidés dans
-> [plan de câblage runtime de bout en bout](architecture/AUTODOC_END_TO_END_RUNTIME_WIRING_PLAN_0296.md).
-> Ce plan est désormais la référence de séquencement avant toute reprise du
-> développement runtime.
-> Le plan de développement prioritaire du spécialiste SDF est désormais
-> [plan de développement du spécialiste SDF](architecture/SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md) ;
-> aucune implémentation runtime ne reprend avant l'inventaire complet de ses ports.
+> **Plan directeur prioritaire :** [mise en service fonctionnelle et extension](architecture/FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md).
+> Le développement suit deux phases : (1) finaliser rapidement un service
+> minimum capable de traiter une requête complète basique ; (2) étendre
+> progressivement les composants, spécialistes, laboratoires, modèles,
+> statistiques et capacités. Les documents spécialisés ci-dessous restent
+> les références techniques de leur domaine, mais ne définissent pas un ordre
+> de livraison concurrent.
 
 
 Cette roadmap est l'axe de développement de MissiPy. Elle décrit un seul parcours fonctionnel, depuis une nouvelle entrée sur un board GitHub jusqu'à la livraison finale dans Git. Les rapports opérationnels périodiques constituent un second flux Git permanent, distinct du livrable de la requête.
 
 Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'est déclarée terminée qu'après raccordement et validation du parcours concerné. Le manuel UNIX reste une seule page, mise à jour pour décrire le code réellement présent ; il ne raconte pas l'historique des patches.
 
-## Priorité de développement — spécialiste SDF
+## Priorité de développement — service minimum puis extension
 
-Le développement est réorienté selon la décision d’architecture sur l’espace de travail : le graphe vivant des spécialistes, composants et objets enfants reste en mémoire Python ; PostgreSQL conserve les autorités Scheduler B, les checkpoints cohérents, les reçus d'effets externes et les résultats/provenances qui doivent survivre ; les contextes projet et scientifiques ne reçoivent que les enrichissements retenus. Le plan [WORKSPACE_SERIALIZATION_AND_CONTEXT_FLOW.md](architecture/WORKSPACE_SERIALIZATION_AND_CONTEXT_FLOW.md) devient la référence pour auditer les codecs existants, sérialiser/réhydrater les spécialistes intervenant en laboratoire et les composants qu'ils utilisent, reconstruire le contexte de travail et réduire les écritures SQL à des frontières de reprise justifiées. Les contrats et codecs SDF A4/A5 ainsi que la première primitive SQL A6 existent ; A6 n'est pas encore validée localement ni sur PostgreSQL installé, et le moteur n'utilise pas encore le checkpoint. Le gateway cellulaire réel et le hook pré-admission Scheduler B restent ouverts. Les neuf autres handlers restent hors périmètre. L'échange Copilot existant est fonctionnel et doit être préservé.
+Le plan directeur [FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md](architecture/FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md) organise désormais la livraison en deux phases. La première finalise un parcours vertical complet : entrée GitHub vérifiée, cadrage SDF avec LLM réel et multilingual-E5 réellement utilisé, sélection et admission Scheduler B, exécution d'un spécialiste dans un laboratoire avec un provider concret, durabilité/reprise minimale et restitution du livrable. Elle formalise les solutions architecturales déjà trouvées et leurs Code Rules/tests. Elle limite volontairement le service à un spécialiste, un laboratoire, un provider et les profils de modèles strictement nécessaires.
 
-L'audit détaillé [audit de câblage du spécialiste SDF](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md) confirme : moteur et contrats présents, mais gateway de production absent, laboratoires configurés non exécutables, aucune composition SDF dans `build_autonomous_scheduler()`, et aucune persistance métier SDF dédiée. Les primitives cellulaires et SQL génériques existent et doivent être réutilisées.
+La seconde phase étend ce socle : plusieurs spécialistes et laboratoires, sérialisation des interventions et contextes, arbre hiérarchique et pondération des ressources des composants, statistiques des EventCells, nouveaux providers, mémoire sémantique enrichie et recherche multi-laboratoires/probabiliste. Les neuf laboratoires déclarés restent un catalogue, pas neuf capacités prêtes à l'emploi.
+
+L'audit SDF [SDF_SPECIALIST_WIRING_AUDIT_0297.md](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md), le plan SDF détaillé et les documents LLM/E5 restent des références techniques de l'existant. Ils ne doivent pas retarder la première tranche par une généralisation préalable : l'audit et la validation portent d'abord sur le seul chemin retenu. Les adapters, contrats, checkpoints, modèles configurés et sondes ne prouvent pas à eux seuls un gateway, un modèle ou une composition de production actifs. L'échange Copilot existant reste consultatif et doit être préservé.
 
 ## Invariants d'architecture
 
