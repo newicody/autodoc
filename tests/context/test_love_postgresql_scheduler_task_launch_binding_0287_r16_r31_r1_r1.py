@@ -71,6 +71,7 @@ def _settings() -> ManualInstalledRuntimeSettings:
         runtime_ref="runtime:love-installed",
         sql_authority_ref="sql-authority:love-postgresql",
         base_revision_ref="context-revision:love-root",
+        config_path="config/love_installed_runtime.ini",
         postgresql=postgresql,
     ))
 
