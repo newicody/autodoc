@@ -470,6 +470,17 @@ class SDFSearchCheckpoint:
             )
         object.__setattr__(self, "frontier_candidate_refs", frontier)
         object.__setattr__(self, "completed_candidate_refs", completed)
+        processed_candidate_refs = set(completed)
+        if self.active_candidate_ref is not None:
+            processed_candidate_refs.add(self.active_candidate_ref)
+        for candidate in candidates:
+            if (
+                candidate.parent_candidate_ref is not None
+                and candidate.parent_candidate_ref not in processed_candidate_refs
+            ):
+                raise SDFRecoveryContractError(
+                    "candidate variants must descend from a processed or active parent"
+                )
 
         consultations = tuple(self.consultations)
         if not all(isinstance(item, SDFConsultation) for item in consultations):
@@ -483,9 +494,6 @@ class SDFSearchCheckpoint:
             raise SDFRecoveryContractError(
                 "consultation references an unknown candidate"
             )
-        processed_candidate_refs = set(completed)
-        if self.active_candidate_ref is not None:
-            processed_candidate_refs.add(self.active_candidate_ref)
         if any(
             item.candidate_ref not in processed_candidate_refs
             for item in consultations
@@ -590,15 +598,25 @@ class SDFSearchCheckpoint:
                 raise SDFRecoveryContractError(
                     "gateway receipt references an unknown candidate"
                 )
-            if (
-                receipt.state != "acknowledged"
-                and receipt.candidate_ref != self.active_candidate_ref
-            ):
-                raise SDFRecoveryContractError(
-                    "unresolved gateway operations must belong to the active candidate"
-                )
             if receipt.state != "acknowledged":
+                if receipt.candidate_ref != self.active_candidate_ref:
+                    raise SDFRecoveryContractError(
+                        "unresolved gateway operations must belong to the active candidate"
+                    )
+                expected_stage = {
+                    "consult": "consult",
+                    "assess": "assess",
+                    "propose_variants": "propose_variants",
+                }[receipt.operation]
+                if self.stage != expected_stage:
+                    raise SDFRecoveryContractError(
+                        "unresolved gateway operation must match the checkpoint stage"
+                    )
                 continue
+            if receipt.candidate_ref not in processed_candidate_refs:
+                raise SDFRecoveryContractError(
+                    "acknowledged operations must belong to a processed or active candidate"
+                )
             if receipt.operation == "consult":
                 for result_ref in receipt.result_refs:
                     consultation = consultation_by_ref.get(result_ref)
