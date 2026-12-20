@@ -184,7 +184,7 @@ class CellTransportEvent:
             data_bytes=(
                 None if value.get("data_bytes") is None else int(value["data_bytes"])
             ),
-            schema=str(value.get("schema", CELL_TRANSPORT_EVENT_SCHEMA)),
+            schema=str(value.get("schema", "")),
             data_handle_content_schemas=tuple(
                 str(item) for item in value.get("data_handle_content_schemas", ())
             ),
