@@ -522,11 +522,19 @@ def test_sdf_checkpoint_round_trip_preserves_frontier_order_and_usage() -> None:
     )
     with pytest.raises(SDFRecoveryContractError, match="cannot claim"):
         replace(checkpoint, stop_reason="model_budget")
+    candidate_stop_budget = SDFSearchBudget(
+        schema=SDF_SEARCH_BUDGET_SCHEMA,
+        max_candidates=3,
+        max_depth=3,
+        max_model_calls=12,
+        max_consultations=9,
+        max_tool_calls=5,
+    )
     budget_stopped = build_sdf_search_checkpoint(
         run_identity=identity,
         sequence=1,
         previous_revision_ref=None,
-        budget=budget,
+        budget=candidate_stop_budget,
         stage="finished",
         frontier_candidate_refs=(second.candidate_ref, first.candidate_ref),
         candidates=(root, first, second),
@@ -538,13 +546,17 @@ def test_sdf_checkpoint_round_trip_preserves_frontier_order_and_usage() -> None:
         consultations_used=1,
         tool_calls_used=3,
         final_report_ref="sdf-search-report:budget-stopped",
-        stop_reason="model_budget",
+        stop_reason="candidate_budget",
     )
     assert sdf_search_checkpoint_from_mapping(
         sdf_search_checkpoint_to_mapping(budget_stopped)
     ) == budget_stopped
     with pytest.raises(SDFRecoveryContractError, match="cannot retain a frontier"):
         replace(budget_stopped, stop_reason="frontier_exhausted")
+    with pytest.raises(
+        SDFRecoveryContractError, match="model-call ceiling"
+    ):
+        replace(budget_stopped, stop_reason="model_budget")
     with pytest.raises(SDFRecoveryContractError, match="assessments must match"):
         replace(
             checkpoint,
