@@ -865,7 +865,7 @@ class PostgreSqlCellClient:
             ) from exc
         memberships = raw_revision.get("memberships")
         expected_membership = {
-            "schema": "missipy.context.revision_membership.v1",
+            "schema": CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
             "object_ref": expected_ref,
             "state": "active",
             "replacement_ref": None,
