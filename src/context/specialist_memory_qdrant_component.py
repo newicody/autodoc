@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import json
 import math
+import re
 import struct
 from collections.abc import AsyncGenerator, Callable, Mapping
 from typing import Any, Protocol
@@ -30,13 +31,25 @@ from inference.qdrant_projection_adapter import (
 SPECIALIST_MEMORY_QDRANT_COMPONENT_REF = "component:qdrant-specialist-memory"
 SPECIALIST_MEMORY_QDRANT_COMMAND_SCHEMA = "missipy.qdrant.specialist_memory_command.v1"
 SPECIALIST_MEMORY_QDRANT_RESULT_SCHEMA = "missipy.qdrant.specialist_memory_result.v1"
-SPECIALIST_MEMORY_QDRANT_VECTOR_F32_SCHEMA = "missipy.qdrant.specialist_memory_vector.float32le.v1"
+SPECIALIST_MEMORY_QDRANT_VECTOR_F32_SCHEMA = (
+    "missipy.qdrant.specialist_memory_vector.float32le.v1"
+)
 SPECIALIST_MEMORY_RECALL_RESULT_SCHEMA = "missipy.qdrant.specialist_memory_recall.v1"
-SPECIALIST_MEMORY_PROJECTION_RESULT_SCHEMA = "missipy.qdrant.specialist_memory_projection.v1"
+SPECIALIST_MEMORY_PROJECTION_RESULT_SCHEMA = (
+    "missipy.qdrant.specialist_memory_projection.v1"
+)
 
 _ALLOWED_MEMORY_TYPES = frozenset(
-    {"concepts", "methods", "evidence", "experiences", "problems", "evaluation"}
+    {
+        "concepts",
+        "methods",
+        "evidence",
+        "experiences",
+        "problems",
+        "evaluation",
+    }
 )
+_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\s]+$")
 _REQUIRED_MEMORY_METADATA = frozenset(
     {
         "memory_space_ref",
@@ -627,10 +640,7 @@ def _required_ref(
 
 
 def _typed_ref(value: object, prefix: str | None = None) -> bool:
-    if not isinstance(value, str) or ":" not in value:
-        return False
-    actual_prefix, suffix = value.split(":", 1)
-    if not actual_prefix or not suffix.strip() or not actual_prefix[0].islower():
+    if not isinstance(value, str) or not _TYPED_REF_RE.fullmatch(value):
         return False
     return prefix is None or value.startswith(prefix)
 
