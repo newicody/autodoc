@@ -30,6 +30,9 @@ from kernel.scheduler_handler_execution import (
     SchedulerHandlerExecutionOutcome,
     SchedulerHandlerExecutionService,
     SchedulerHandlerFailureClassifier,
+    SchedulerHandlerRecoveryCandidate,
+    SchedulerHandlerRecoveryReconciliation,
+    SchedulerHandlerRecoveryStatus,
     SchedulerHandlerResultProjector,
 )
 from kernel.scheduler_handler_execution_completion import (
@@ -229,6 +232,164 @@ class GitHubResearchLoveTransactionalStepRunner:
     @property
     def last_commit(self) -> GitHubResearchLoveTransactionalStepCommit | None:
         return self._last_commit
+
+    async def reconcile_running_attempts(
+        self,
+        *,
+        snapshot: SchedulerDurableGraphSnapshot,
+        occurred_at: str,
+        actor_ref: str,
+    ) -> SchedulerDurableGraphSnapshot:
+        """Reconcile this command's RUNNING attempts before ordinary planning."""
+        if snapshot.scheduler_ref != self._scheduler_ref:
+            raise GitHubResearchLoveTransactionalStepRunnerError(
+                "le snapshot de reprise appartient à un autre Scheduler"
+            )
+        scanner = getattr(self._handler_execution_transaction, "scan_running_attempts", None)
+        committer = getattr(
+            self._handler_execution_transaction,
+            "commit_reconciled_interruption",
+            None,
+        )
+        reconciler = getattr(self._ready_task_input_provider, "reconcile_running_attempt", None)
+        if not callable(scanner) or not callable(committer):
+            raise GitHubResearchLoveTransactionalStepRunnerError(
+                "la transaction SQL doit exposer le scan et le commit de réconciliation"
+            )
+        if not callable(reconciler):
+            raise GitHubResearchLoveTransactionalStepRunnerError(
+                "le provider doit exposer reconcile_running_attempt"
+            )
+        scan_result = scanner(
+            scheduler_ref=self._scheduler_ref,
+            command_ref=snapshot.command_ref,
+        )
+        candidates = await scan_result if isawaitable(scan_result) else scan_result
+        if not isinstance(candidates, tuple):
+            raise GitHubResearchLoveTransactionalStepRunnerError(
+                "le scan SQL doit retourner un tuple de candidates"
+            )
+        seen_attempts: set[str] = set()
+        recovered: list[SchedulerHandlerRecoveryCandidate] = []
+        for candidate in candidates:
+            if not isinstance(candidate, SchedulerHandlerRecoveryCandidate):
+                raise GitHubResearchLoveTransactionalStepRunnerError(
+                    "le scan SQL contient une candidate non typée"
+                )
+            if candidate.attempt_ref in seen_attempts:
+                raise GitHubResearchLoveTransactionalStepRunnerError(
+                    "le scan SQL contient une tentative dupliquée"
+                )
+            seen_attempts.add(candidate.attempt_ref)
+            if (
+                candidate.scheduler_ref != self._scheduler_ref
+                or candidate.command_ref != snapshot.command_ref
+            ):
+                raise GitHubResearchLoveTransactionalStepRunnerError(
+                    "la candidate RUNNING appartient à une autre commande ou au mauvais Scheduler"
+                )
+            try:
+                task = snapshot.graph.task(candidate.task_ref)
+            except ValueError as exc:
+                raise GitHubResearchLoveTransactionalStepRunnerError(
+                    "la tâche RUNNING SQL est absente du snapshot Scheduler"
+                ) from exc
+            if (
+                task.state is not SchedulerTaskState.RUNNING
+                or task.state_version != candidate.task_state_version
+                or task.task_digest != candidate.task_digest
+                or task.attempt_count != candidate.attempt_number
+                or task.capability_ref != candidate.capability_ref
+                or task.contract_version != candidate.contract_version
+            ):
+                raise GitHubResearchLoveTransactionalStepRunnerError(
+                    "la candidate RUNNING diverge du snapshot Scheduler"
+                )
+            reconciliation_result = reconciler(candidate=candidate)
+            reconciliation = (
+                await reconciliation_result
+                if isawaitable(reconciliation_result)
+                else reconciliation_result
+            )
+            if not isinstance(reconciliation, SchedulerHandlerRecoveryReconciliation):
+                raise GitHubResearchLoveTransactionalStepRunnerError(
+                    "le provider doit retourner SchedulerHandlerRecoveryReconciliation"
+                )
+            if (
+                reconciliation.attempt_ref != candidate.attempt_ref
+                or reconciliation.provider_ref != candidate.provider_ref
+                or reconciliation.execution_boundary != candidate.execution_boundary
+            ):
+                raise GitHubResearchLoveTransactionalStepRunnerError(
+                    "la réconciliation provider diverge de la candidate SQL"
+                )
+            if reconciliation.status is not SchedulerHandlerRecoveryStatus.CLOSED:
+                continue
+            commit_result = committer(
+                candidate=candidate,
+                reconciliation=reconciliation,
+                task_before=task,
+                occurred_at=occurred_at,
+                actor_ref=actor_ref,
+            )
+            commit = await commit_result if isawaitable(commit_result) else commit_result
+            if not isinstance(commit, SchedulerHandlerExecutionCommit):
+                raise GitHubResearchLoveTransactionalStepRunnerError(
+                    "la réconciliation SQL doit retourner un reçu terminal typé"
+                )
+            if (
+                commit.scheduler_ref != self._scheduler_ref
+                or commit.command_ref != snapshot.command_ref
+                or commit.task_ref != candidate.task_ref
+                or commit.attempt_ref != candidate.attempt_ref
+                or commit.reservation_ref != candidate.reservation_ref
+                or commit.task_state != "interrupted"
+                or commit.task_state_version != candidate.task_state_version + 1
+                or commit.released_at != occurred_at
+                or commit.close_succeeded is not True
+                or commit.provider_ref != candidate.provider_ref
+                or commit.execution_boundary != candidate.execution_boundary
+                or commit.close_execution_ref != ""
+                or commit.provider_proof_ref != reconciliation.provider_proof_ref
+                or commit.provider_proof_digest != reconciliation.provider_proof_digest
+            ):
+                raise GitHubResearchLoveTransactionalStepRunnerError(
+                    "le reçu SQL ne confirme pas la transition et la preuve de réconciliation"
+                )
+            recovered.append(candidate)
+        if not recovered:
+            return snapshot
+        refreshed_result = self._continuation_store.load_snapshot(
+            command_ref=snapshot.command_ref,
+            scheduler_ref=self._scheduler_ref,
+            loaded_at=occurred_at,
+        )
+        refreshed = (
+            await refreshed_result
+            if isawaitable(refreshed_result)
+            else refreshed_result
+        )
+        if not isinstance(refreshed, SchedulerDurableGraphSnapshot):
+            raise GitHubResearchLoveTransactionalStepRunnerError(
+                "la réconciliation doit recharger un snapshot durable typé"
+            )
+        if (
+            refreshed.command_ref != snapshot.command_ref
+            or refreshed.scheduler_ref != self._scheduler_ref
+        ):
+            raise GitHubResearchLoveTransactionalStepRunnerError(
+                "le snapshot rechargé appartient à une autre commande ou au mauvais Scheduler"
+            )
+        for candidate in recovered:
+            task = refreshed.graph.task(candidate.task_ref)
+            if (
+                task.state is not SchedulerTaskState.INTERRUPTED
+                or task.state_version != candidate.task_state_version + 1
+            ):
+                raise GitHubResearchLoveTransactionalStepRunnerError(
+                    "le snapshot SQL rechargé ne confirme pas l'interruption réconciliée"
+                )
+        return refreshed
 
     async def select_ready_task_admission(
         self,
