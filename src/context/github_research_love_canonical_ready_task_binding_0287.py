@@ -48,10 +48,10 @@ from kernel.scheduler_handler_contract import HandlerInformationSink
 from kernel.scheduler_handler_execution import (
     SchedulerCancellationSignal,
     SchedulerHandlerCloser,
+    SchedulerHandlerFailureClassifier,
     SchedulerHandlerRecoveryCandidate,
     SchedulerHandlerRecoveryReconciliation,
     SchedulerHandlerRecoveryStatus,
-    SchedulerHandlerFailureClassifier,
     SchedulerHandlerResultProjector,
 )
 from kernel.scheduler_task_admission import (
