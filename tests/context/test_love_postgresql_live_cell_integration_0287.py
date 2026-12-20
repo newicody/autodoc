@@ -13,12 +13,15 @@ import os
 
 import pytest
 
+from context.application_configuration_0293 import (
+    load_application_configuration,
+)
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
 )
-from context.application_configuration_0293 import (
-    load_application_configuration,
+from context.love_manual_runtime_configuration_0287 import (
+    ManualInstalledRuntimeSettings,
 )
 from context.love_postgresql_authority_binding_0287 import (
     open_love_postgresql_authority,
@@ -87,7 +90,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def _installed_runtime_settings():
+def _installed_runtime_settings() -> ManualInstalledRuntimeSettings:
     """Load the canonical five-file application configuration for live tests."""
     return load_application_configuration().manual_runtime_settings
 
