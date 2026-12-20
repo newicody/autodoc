@@ -451,8 +451,13 @@ class LovePostgreSqlAuthorityComponent(Component):
             return {"commit": encode_scheduler_launch_commit(commit)}
         if operation == "scheduler.handler_execution.recovery.scan":
             self._require_no_input_blocks(event)
-            if arguments.get("schema") != "missipy.scheduler.handler_execution_recovery_scan.v1":
-                raise ValueError("schéma d'inventaire de récupération non pris en charge")
+            if (
+                arguments.get("schema")
+                != "missipy.scheduler.handler_execution_recovery_scan.v1"
+            ):
+                raise ValueError(
+                    "schéma d'inventaire de récupération non pris en charge"
+                )
             transaction = self.binding.scheduler_handler_execution_transaction
             if transaction is None:
                 raise RuntimeError("la transaction de clôture Scheduler n'est pas configurée")
@@ -471,8 +476,13 @@ class LovePostgreSqlAuthorityComponent(Component):
             }
         if operation == "scheduler.handler_execution.recovery.commit":
             self._require_no_input_blocks(event)
-            if arguments.get("schema") != "missipy.scheduler.handler_execution_recovery_commit.v1":
-                raise ValueError("schéma de réconciliation provider non pris en charge")
+            if (
+                arguments.get("schema")
+                != "missipy.scheduler.handler_execution_recovery_commit.v1"
+            ):
+                raise ValueError(
+                    "schéma de réconciliation provider non pris en charge"
+                )
             transaction = self.binding.scheduler_handler_execution_transaction
             if transaction is None:
                 raise RuntimeError("la transaction de clôture Scheduler n'est pas configurée")
@@ -483,7 +493,9 @@ class LovePostgreSqlAuthorityComponent(Component):
                 arguments.get("reconciliation")
             )
             if reconciliation.status is not SchedulerHandlerRecoveryStatus.CLOSED:
-                raise ValueError("seule une fermeture provider prouvée peut être commitée")
+                raise ValueError(
+                    "seule une fermeture provider prouvée peut être commitée"
+                )
             commit = transaction.commit_reconciled_interruption(
                 candidate=candidate,
                 reconciliation=reconciliation,
