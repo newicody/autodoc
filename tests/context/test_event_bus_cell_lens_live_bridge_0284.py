@@ -414,8 +414,9 @@ def test_selected_python_observations_remain_memfd_for_passive_bridge(
         scheduler_task = asyncio.create_task(scheduler.run())
         await proxy.start()
 
-        # The producer's own execution recorder accumulates its Python
-        # observations. They are materialized only after this explicit request.
+        # The producer retains its Python observations until this explicit
+        # selection request. The passive bridge records only the reply's memfd
+        # metadata; the requester receives and decodes the selected body.
         await proxy.context()
         selection = await event_bus.request(
             source="component:cell-lens",
