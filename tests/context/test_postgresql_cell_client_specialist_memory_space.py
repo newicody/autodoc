@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import copy
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -198,6 +199,31 @@ def test_memory_space_write_rejects_a_foreign_specialist_caller() -> None:
     with pytest.raises(
         PostgreSqlCellClientError,
         match="not a child of its declared owner specialist",
+    ):
+        asyncio.run(
+            client.put_specialist_memory_space(
+                space,
+                (profile,),
+                created_at="2026-12-20T12:00:00Z",
+                provenance_refs=("evidence:owner-memory-definition",),
+            )
+        )
+
+    assert client.objects == {}
+    assert client.revisions == {}
+
+
+def test_memory_space_write_rejects_unverified_scientist_identity_link() -> None:
+    client = _MemoryAuthorityClient()
+    profile = _profile()
+    space = replace(
+        _memory_space(profile),
+        owner_scientist_ref="research-scientist:sdf",
+    )
+
+    with pytest.raises(
+        PostgreSqlCellClientError,
+        match="separately verified identity binding",
     ):
         asyncio.run(
             client.put_specialist_memory_space(
