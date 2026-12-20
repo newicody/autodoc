@@ -1,0 +1,19 @@
+# Règle 0296 — Câblage fonctionnel entrée/sortie et preuve de bout en bout
+
+1. Le parcours de référence part d'une demande humaine GitHub et se termine par un résultat durable relu, une publication distante explicitement approuvée et une preuve SQL de fermeture. Les étapes sont reliées par des références, digests et corrélations durables.
+2. Distinguer strictement présent, raccordé, testé et validé en exploitation. La présence d'un contrat, d'une factory, d'un provider déclaré, d'un test unitaire ou d'un fichier INI ne prouve pas le parcours complet.
+3. L'Issue humaine source et sa filiation GitHub sont relues et vérifiées côté serveur. Les champs objectifs/succès/contraintes proviennent de la demande humaine ; l'avis Copilot reste consultatif.
+4. L'intake persiste les objets/révisions et le corps CAS par le composant PostgreSQL existant, le même PostgreSqlCellClient, CELL_MESSAGE et DataHandle/memfd. La proposition Scheduler ne transporte que les références et reste non exécutable.
+5. Une proposition n'est pas une tâche admise. Une approbation explicite et la décision du Scheduler B sont nécessaires avant la création/admission de tâches exécutables.
+6. Scheduler B construit et possède le graphe, choisit les tâches, applique politiques/fairness/budgets, décide des priorités, réserve et lance. EventBus transporte les messages ; il n'admet ni ne planifie.
+7. PostgreSQL reste l'unique autorité durable pour commandes, graphes, transitions, budgets, réservations, tentatives, reçus, résultats et preuves. Conserver un seul composant, binding, connexion et client cellulaire ; ne pas ajouter de store ou worker.
+8. READY n'est pas ADMITTED. Le lecteur READY peut reconstruire les candidats, mais le plan d'admission doit être calculé depuis les politiques réellement résolues et confirmé par le commit SQL atomique.
+9. Tant que les dix politiques timeout, dix retry, neuf profils de ressources, charges de budget et providers réels ne sont pas résolus, garder handler_admission.enabled=false et execution_components vide. Ne pas inventer de valeurs ou remplir avec des adaptateurs factices.
+10. Chaque handler doit avoir un provider concret et un contrat d'entrée/sortie vérifiable, une politique d'idempotence, un mécanisme de clôture et une preuve adaptée à sa frontière d'exécution.
+11. Une identité de processus Scheduler ne prouve que l'incarnation du Scheduler pour une tentative in_process. Les frontières local_process et remote_service exigent leurs propres preuves provider ; UNKNOWN ne libère jamais une réservation.
+12. Un résultat n'est considéré durable qu'après reçu terminal SQL et readback. Une projection Qdrant est reconstructible depuis SQL et ne devient jamais autorité.
+13. La publication GitHub exige une approbation explicite liée au digest exact du plan, une mutation via les ports autorisés, une relecture distante exacte et une preuve SQL de fermeture. Un crash entre mutation et preuve doit être réconciliable sans doublon.
+14. Ne pas introduire de Scheduler, EventBus, Dispatcher, queue, registry, manager, connexion PostgreSQL, store ou transport général parallèle. Réutiliser les composants, proxies, EventBus, DataHandle/memfd et transactions existants.
+15. La composition de production doit utiliser le Scheduler B canonique construit par build_autonomous_scheduler(). Une composition tool-bounded ou CLI ne doit pas créer une autorité concurrente ni être présentée comme preuve du service OpenRC.
+16. La validation globale exige un même cycle corrélé couvrant entrée, autorisation, graphe, admission, exécution, clôture, résultat, projection, publication, readback, reprise après crash et preuve runtime installé.
+17. Avant toute tranche runtime, relire les sources actives, les architectures, la roadmap et les règles concernées ; actualiser les documents et tests de règle avec toute modification de frontière ou de statut.
