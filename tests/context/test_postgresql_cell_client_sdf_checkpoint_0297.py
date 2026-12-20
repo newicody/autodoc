@@ -57,6 +57,9 @@ class _MemoryAuthorityClient(PostgreSqlCellClient):
                 raise RuntimeError("revision conflict")
             self.revisions[revision_ref] = item
             return {"entity_ref": revision_ref}
+        if operation == "context.revision.get":
+            revision_ref = str(arguments["revision_ref"])
+            return {"revision": self.revisions.get(revision_ref)}
         if operation == "context.revision.bundle.read":
             revision_ref = str(arguments["revision_ref"])
             revision = self.revisions.get(revision_ref)
