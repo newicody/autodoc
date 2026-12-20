@@ -283,8 +283,14 @@ class SchedulerHandlerRecoveryCandidate:
         ):
             if not isinstance(value, str):
                 raise TypeError(f"{name} doit être une chaîne")
-        if self.claimed_by:
-            _require_typed_ref("claimed_by", self.claimed_by, "scheduler:")
+        if self.task_state != "running":
+            raise TypeError("un candidat de reprise exige une tâche running")
+        if self.reservation_status != "active":
+            raise TypeError("un candidat de reprise exige une réservation active")
+        if self.command_state != "running":
+            raise TypeError("un candidat de reprise exige une commande running")
+        if self.claimed_by != self.scheduler_ref:
+            raise TypeError("un candidat de reprise doit appartenir au Scheduler propriétaire")
 
     def to_mapping(self) -> dict[str, object]:
         return {
