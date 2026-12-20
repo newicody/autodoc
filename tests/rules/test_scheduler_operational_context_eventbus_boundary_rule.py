@@ -29,7 +29,7 @@ def test_operational_context_boundary_is_documented_consistently() -> None:
 
     for marker in (
         "le contexte opérationnel courant appartient au composant",
-        "ne doit pas être interrogé pour découvrir l'état opérationnel vivant",
+        "sans interroger PostgreSQL pour découvrir à chaque cycle",
         "get_command()",
         "load_snapshot()",
         "load_task_admission_inputs()",
