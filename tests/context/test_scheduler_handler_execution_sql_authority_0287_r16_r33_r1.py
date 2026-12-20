@@ -229,7 +229,13 @@ def _execution_fixture(
     attempt_before = SimpleNamespace(
         attempt_ref="scheduler-attempt:x",
         task_ref="scheduler-task:x",
+        number=1,
         state=SchedulerTaskAttemptState.RUNNING,
+        handler_ref="handler:sql-test",
+        capability_ref="capability:sql-test",
+        contract_version=1,
+        started_at="2026-07-19T10:00:00Z",
+        deadline_at="2026-07-19T10:05:00Z",
         finished_at="",
         result_ref="",
         failure_ref="",
