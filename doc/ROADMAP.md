@@ -19,6 +19,8 @@ Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'
 
 Le seul composant spécialiste à terminer dans la tranche courante est SDF (`research-scientist:sdf`). Les contrats et le moteur d'exploration bornée existent ; la passerelle cellulaire réelle, son raccord à la composition Scheduler B, la persistance/readback spécifique et la validation OpenRC ne sont pas encore démontrés. Le plan 0297 fixe l'audit préalable, les étapes de raccordement et les critères de sortie. Les neuf autres handlers restent hors périmètre. L'échange Copilot existant est fonctionnel et doit être préservé.
 
+L'audit détaillé [SDF_SPECIALIST_WIRING_AUDIT_0297.md](architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md) confirme : moteur et contrats présents, mais gateway de production absent, laboratoires configurés non exécutables, aucune composition SDF dans `build_autonomous_scheduler()`, et aucune persistance métier SDF dédiée. Les primitives cellulaires et SQL génériques existent et doivent être réutilisées.
+
 ## Invariants d'architecture
 
 ### Configuration runtime verrouillée
