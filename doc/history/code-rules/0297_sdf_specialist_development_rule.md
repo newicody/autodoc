@@ -25,3 +25,12 @@
 22. Les objets SDF n'ont pas encore de sérialisation canonique ni de fonctions métier persist/load/readback ; les primitives génériques SQL ne suffisent pas à déclarer le rapport durable.
 23. Le raccordement doit utiliser le Scheduler B et les composants/proxies cellulaires existants ; le runtime tool-bounded de `love_installed_runtime_factory` n'est pas un substitut à la composition OpenRC.
 24. Aucun développement runtime SDF ne commence avant validation des entrées/provenances, cibles cellulaires, modèle d'évaluation/variation et contrat de persistance/rejeu.
+
+25. Le contrat SDF est pré-admission. Le runner transactionnel READY ne peut être utilisé qu'après sélection, admission et réservation ; le point d'appel SDF doit être un hook pré-admission appartenant à Scheduler B.
+26. `SCHEDULER_RESEARCH_PROPOSAL` reste une proposition non exécutable conservée par le Scheduler ; ne jamais en dériver directement un candidat ou une tâche. L'entrée SDF provient d'une commande `GitHubResearchSchedulerCommand` typée et autorisée, corrélée au work package, au contexte et aux preuves relus.
+27. Les bindings historiques `LABORATORY_VISIT_REQUEST` via `Scheduler.emit()`/Dispatcher et `Request.reply` ne remplacent pas le runner transactionnel durable Scheduler B.
+28. `SpecialistLaboratoryMessageV2` est un contrat de données ; aucune route SDF n'est considérée présente sans composant destinataire, consommateur réel, protocole accepté et preuve de réponse corrélée.
+29. Réutiliser les opérations PostgreSQL génériques `context.object`, `context.relation`, `context.revision` et `context.artifact` avant tout nouveau schéma. Les objets/artefacts sont écrits séparément ; le commit de révision regroupe révision, parents et memberships, mais ne rend pas atomique l'ensemble du cycle SDF ni le CAS. Définir un readback et un rejeu qui détectent les écritures partielles.
+30. Le bootstrap groupé existant exige exactement dix handlers. Ne pas y ajouter un onzième handler pour SDF ; respecter son rôle distinct de spécialiste pré-admission.
+31. `SDFResearchSpecialist.analyze()` conserve ses candidats, consultations et évaluations en mémoire. Aucun checkpoint ni reprise persistante du front d'exploration n'est présent ; cette garantie doit être conçue et testée.
+32. Les `SpecialistTaskPlan` et tâches spécialistes disposent déjà de mappings ; les dataclasses SDF ne disposent pas encore d'une sérialisation canonique complète. Ne pas confondre sérialisation imbriquée existante et persistance SDF.
