@@ -28,7 +28,7 @@ EventBus/CELL_MESSAGE et DataHandle/memfd. Les portées communes de projet et
 partagées, leurs membres et leurs politiques explicites, ainsi que la recherche
 fédérée multi-profils, sont généralisées en phase 2.
 
-L'audit SDF [SDF_SPECIALIST_WIRING_AUDIT_0297.md](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md), le plan SDF détaillé et les documents LLM/E5 restent des références techniques de l'existant. Ils ne doivent pas retarder la première tranche par une généralisation préalable : l'audit et la validation portent d'abord sur le seul chemin retenu. Les adapters, contrats, checkpoints, modèles configurés et sondes ne prouvent pas à eux seuls un gateway, un modèle ou une composition de production actifs. L'échange Copilot existant reste consultatif et doit être préservé.
+L'audit SDF [SDF_SPECIALIST_WIRING_AUDIT_0297.md](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md) et le [plan de développement SDF](architecture/SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md) restent les références techniques de ce spécialiste. Le graphe d'exécution vivant et son front en mémoire portent les objets enfants, les échanges et les résultats intermédiaires ; seuls les checkpoints cohérents nécessaires à la reprise sont persistés. Ces documents ne doivent pas retarder la première tranche par une généralisation préalable : l'audit et la validation portent d'abord sur le seul chemin retenu. Les adapters, contrats, checkpoints, modèles configurés et sondes ne prouvent pas à eux seuls un gateway, un modèle ou une composition de production actifs. L'échange Copilot existant reste consultatif et doit être préservé.
 
 ## Invariants d'architecture
 
