@@ -34,7 +34,7 @@ SPECIALIST_MEMORY_QDRANT_RESULT_SCHEMA = "missipy.qdrant.specialist_memory_resul
 SPECIALIST_MEMORY_QDRANT_VECTOR_F32_SCHEMA = (
     "missipy.qdrant.specialist_memory_vector.float32le.v1"
 )
-SPECIALIST_MEMORY_RECALL_RESULT_SCHEMA = "missipy.qdrant.specialist_memory_recall.v1"
+SPECIALIST_MEMORY_QDRANT_RECALL_RESULT_SCHEMA = "missipy.qdrant.specialist_memory_recall.v1"
 SPECIALIST_MEMORY_PROJECTION_RESULT_SCHEMA = (
     "missipy.qdrant.specialist_memory_projection.v1"
 )
@@ -247,7 +247,7 @@ class SpecialistMemoryQdrantComponent(Component):
             str(operation), arguments, metadata, access_context, vector
         )
         result_schema = (
-            SPECIALIST_MEMORY_RECALL_RESULT_SCHEMA
+            SPECIALIST_MEMORY_QDRANT_RECALL_RESULT_SCHEMA
             if operation == "recall"
             else SPECIALIST_MEMORY_PROJECTION_RESULT_SCHEMA
         )
@@ -370,7 +370,7 @@ class SpecialistMemoryQdrantComponent(Component):
             if not isinstance(recalled, QdrantRecallResult):
                 raise TypeError("Qdrant executor returned an invalid recall result")
             return {
-                "schema": SPECIALIST_MEMORY_RECALL_RESULT_SCHEMA,
+                "schema": SPECIALIST_MEMORY_QDRANT_RECALL_RESULT_SCHEMA,
                 "embedding_space_ref": self._embedding_space_ref,
                 "memory_metadata": dict(memory_metadata),
                 "recall_filters": {
@@ -672,7 +672,7 @@ def _validated_ref_sequence(
     allow_empty: bool = False,
 ) -> tuple[str, ...]:
     if not isinstance(value, (list, tuple)):
-        raise ValueError(f"{name} must be a sequence of typed references")
+        raise TypeError(f"{name} must be a sequence of typed references")
     refs: list[str] = []
     for item in value:
         if not isinstance(item, str) or not any(
@@ -710,6 +710,8 @@ __all__ = (
     "SPECIALIST_MEMORY_QDRANT_COMMAND_SCHEMA",
     "SPECIALIST_MEMORY_QDRANT_COMPONENT_REF",
     "SPECIALIST_MEMORY_QDRANT_RESULT_SCHEMA",
+    "SPECIALIST_MEMORY_QDRANT_RECALL_RESULT_SCHEMA",
+    "SPECIALIST_MEMORY_PROJECTION_RESULT_SCHEMA",
     "SPECIALIST_MEMORY_QDRANT_VECTOR_F32_SCHEMA",
     "SpecialistMemoryQdrantBinding",
     "SpecialistMemoryQdrantComponent",
