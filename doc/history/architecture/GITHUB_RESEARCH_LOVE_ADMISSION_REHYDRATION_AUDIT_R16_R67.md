@@ -26,8 +26,10 @@ Scheduler B / EventBus canonique
   -> lecture du snapshot PostgreSQL
   -> SchedulerDurableContinuationPlanner
   -> promotion des tâches dont les dépendances/barrières sont satisfaites
-  -> sélection de next_ready_task_ref selon effective_priority persistée
-  -> GitHubResearchLoveTransactionalStepRunner
+  -> transmission de l'ensemble des références READY au sélecteur du runner
+  -> reconstruction des candidats depuis PostgreSQL + manifeste/politiques
+  -> SchedulerTaskAdmissionPlanner (fairness, max_admissions=1)
+  -> zéro ou une sélection ADMITTED vers le runner transactionnel
   -> GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider
   -> commande typée + GitHubResearchLoveReadyTaskAdmissionReader (protocole)
   -> SchedulerTaskLaunchPreparationService
@@ -36,16 +38,18 @@ Scheduler B / EventBus canonique
   -> commit SQL du résultat
 ```
 
-Le cycle promeut les tâches prêtes, puis choisit une seule tâche par itération.
-Il ne fait pas appel à `SchedulerTaskAdmissionPlanner`. La priorité de cette
-sélection est `SchedulerTask.effective_priority`, déjà persistée ; le calcul
-de vieillissement de `SchedulerFairnessPolicy` n'est pas exécuté à cette
-frontière.
+Le cycle promeut les tâches prêtes puis transmet **toutes** les références
+READY au sélecteur injecté du runner transactionnel. Le lecteur PostgreSQL
+reconstruit les candidats correspondant aux handlers, lit une seule fois le
+budget et l'inventaire, puis appelle `SchedulerTaskAdmissionPlanner` sur
+l'ensemble. La politique fairness calcule l'ordre des candidats ; le planner
+retient au plus une admission. Si aucun candidat n'est admis, le cycle reste
+inactif pour ce tick.
 
-Le runner transactionnel ne choisit ni la tâche ni le handler. Le provider
-canonique réhydrate les entrées et délègue le candidat/plan au lecteur
-d'admission. Le lancement résout ensuite le binding dans le catalogue déjà
-construit et passe par le commit SQL atomique.
+Le runner ne recalcule pas l'admission : le provider canonique transporte le
+plan et l'objet `GitHubResearchLoveReadyTaskAdmission` retenu jusqu'au lancement.
+Le binding du handler reste résolu dans le catalogue déjà construit, et le
+commit SQL atomique demeure l'autorité qui applique le budget et la réservation.
 
 ## Ce que PostgreSQL conserve effectivement
 
@@ -113,14 +117,16 @@ fournit que les capacités disponibles, pas les besoins du profil.
 
 ### Retry et fairness dans le graphe
 
-Le planner pur sait calculer retry et fairness. Depuis le 19 décembre
-2026, le graphe durable conserve `retry_not_before` et bloque la promotion
-jusqu'à l'échéance. Le cycle utilise encore la priorité persistée de la tâche ;
-il ne recalcule pas l'aging avant sa sélection.
+Depuis le 19 décembre 2026, le graphe durable conserve
+`retry_not_before` et bloque la promotion jusqu'à l'échéance. Le planner
+d'admission recalcule maintenant la fairness sur l'ensemble READY fourni au
+sélecteur, en tenant compte des politiques résolues et des informations SQL.
 
-Le paramètre `max_admissions_per_cycle` est chargé depuis `scheduler.ini`,
-mais n'est pas transmis au cycle durable courant. `max_task_steps` borne le
-nombre d'étapes du cycle ; ce n'est pas le même contrôle.
+`max_task_steps` et `max_admissions_per_cycle` restent deux limites distinctes.
+La configuration charge ce dernier paramètre, le transmet explicitement via
+`OpenRcSchedulerServiceSettings` à `SchedulerCanonicalCycleBound` et verrouille
+sa valeur à `1`. Le lecteur applique la même borne (`max_admissions=1`) au
+planner ; aucune admission groupée n'est permise.
 
 ## Contrat sync/async
 
@@ -177,10 +183,12 @@ client cellulaire, relue par le snapshot et prise en compte dans
 `SchedulerTaskGraph.promote_ready(occurred_at=...)`. Les tâches en attente
 ne sont promues qu'à l'échéance ou après ; une tâche promue perd son échéance.
 
-Ce correctif ne résout pas le reste de l'admission : le planner pur n'est pas
-encore raccordé au cycle durable B, les limites d'admission et fairness ne
-sont pas appliquées, et les politiques timeout/profils ressources des handlers
-ne sont pas encore toutes résolues. `execution_components` reste vide.
+Les corrections ultérieures, documentées ci-dessous, ont raccordé le
+planner pur au cycle durable B, introduit la sélection sur l'ensemble READY et
+fait appliquer fairness ainsi que la limite d'une admission. Les politiques
+numériques timeout/retry, les exigences concrètes des profils et les charges de
+budget des dix handlers restent toutefois à renseigner ;
+`execution_components` reste vide.
 
 ## Inventaire exhaustif des politiques des dix handlers — 19 décembre 2026
 
@@ -216,10 +224,12 @@ handlers. La vérification du ticket de lancement exige une égalité exacte
 entre la référence retry du candidat et celle du handler : la politique
 globale ne peut donc pas servir de substitut implicite.
 
-La même configuration charge `max_admissions_per_cycle`, mais le paramètre
-n'est pas injecté dans `SchedulerCanonicalBoundedCycle` ni transmis à
-`SchedulerTaskAdmissionPlanner`. Le cycle durable demeure borné par
-`max_task_steps`, qui représente une autre limite.
+La configuration charge `max_admissions_per_cycle` et le transmet
+maintenant explicitement depuis `SchedulerRuntimeSettings` vers
+`OpenRcSchedulerServiceSettings`, puis `SchedulerCanonicalCycleBound`. La
+valeur reste strictement `1`. Le lecteur PostgreSQL appelle le planner avec
+`max_admissions=1`, conformément à cette limite ; `max_task_steps` demeure une
+borne distincte sur les étapes du cycle.
 
 `components.ini` décrit les neuf laboratoires et les composants/services.
 Ces déclarations de laboratoire ne constituent pas des
@@ -238,9 +248,10 @@ correspond exactement au handler. La photographie
 `load_task_admission_inputs()` fournit seulement le budget de commande et
 l'inventaire réel ; elle ne crée ni ne résout ces autres valeurs.
 
-Le protocole `GitHubResearchLoveReadyTaskAdmissionReader` accepte désormais
-un lecteur sync ou async, mais cette compatibilité de contrat n'est pas une
-implémentation PostgreSQL concrète. `execution_components` reste donc vide.
+Le lecteur READY PostgreSQL concret est maintenant implémenté et testé sur
+l'ensemble des références READY. Cette avancée n'autorise pas encore à remplir
+`execution_components` : les valeurs numériques des dix politiques handler
+et les providers d'exécution métier doivent d'abord être configurés et validés.
 
 ### Ordre de réalisation sans valeurs inventées
 
@@ -252,15 +263,15 @@ implémentation PostgreSQL concrète. `execution_components` reste donc vide.
    doublons et la correspondance stricte des références avec les descripteurs
    du catalogue. Aucune valeur par défaut ne doit masquer une référence
    manquante.
-3. Construire les candidats depuis le snapshot PostgreSQL, le catalogue de
-   handlers et ces politiques validées ; exécuter le planner pur une seule
-   fois par fenêtre d'admission.
-4. Appliquer fairness et `max_admissions_per_cycle` dans le cycle Scheduler B,
-   distinguer `DEFERRED` de `REJECTED`, puis appeler le runner uniquement
-   pour les décisions `ADMITTED`. Le cycle doit exclure les tâches différées
-   de sa sélection courante afin d'éviter une boucle sur le même candidat.
-5. Implémenter le lecteur READY cellulaire PostgreSQL et composer les dix
-   providers réels ; seulement après cela renseigner
+3. **Réalisé côté mécanisme :** reconstruire les candidats depuis le snapshot
+   PostgreSQL, le catalogue et les politiques résolues, puis calculer un plan
+   unique sur l'ensemble READY.
+4. **Réalisé côté cycle :** appliquer fairness et la limite d'une admission,
+   distinguer les candidats différés/rejetés et ne transmettre au runner que
+   la sélection admise ; un tick sans candidat admis reste inactif.
+5. **Encore ouvert côté production :** composer les dix providers métiers
+   réels, leurs politiques numériques et leurs charges/profils validés ;
+   seulement après cela renseigner
    `github_research_love_service.factories.execution_components`.
 
 Aucun délai, montant de ressource ou coût de tâche n'est déduit des noms de
@@ -351,21 +362,19 @@ client cellulaire PostgreSQL existant, le catalogue des dix handlers, les dix
 politiques et neuf profils déjà résolus, la politique fairness et l'horloge du
 Scheduler. Il n'ouvre aucune connexion et n'ajoute aucune table.
 
-Pour la tâche READY déjà sélectionnée par le Scheduler, le lecteur :
-- vérifie le snapshot, la commande typée et leur corrélation avec la tâche ;
-- résout la capacité et la version exactes dans le catalogue des handlers ;
-- vérifie que les références timeout/retry/profil correspondent au descripteur ;
-- appelle `PostgreSqlCellClient.load_task_admission_inputs()` pour lire le
-  budget de commande durable et l'inventaire réel ;
-- compare les maximums SQL au budget signé dans la commande ;
-- dérive l'échéance globale à partir de `started_at` et
-  `max_wall_time_seconds` ;
-- construit `SchedulerCommandExecutionBudget`,
-  `SchedulerTaskExecutionBudget` et
-  `SchedulerTaskAdmissionCandidate`, puis utilise le
-  `SchedulerTaskAdmissionPlanner` pur pour produire le plan d'une tâche ;
-- retourne le contrat READY existant uniquement si la décision est
-  `ADMITTED`.
+Pour toutes les tâches READY d'une commande, le lecteur :
+- vérifie que la liste reçue correspond exactement à l'ensemble READY du snapshot ;
+- résout chaque capacité/version dans le catalogue des handlers et vérifie
+  l'égalité stricte des références timeout/retry/profil au descripteur ;
+- appelle une seule fois `PostgreSqlCellClient.load_task_admission_inputs()`
+  pour lire le budget durable et l'inventaire réel ;
+- compare les maximums SQL au budget signé de la commande et dérive l'échéance
+  globale depuis `started_at` et `max_wall_time_seconds` ;
+- construit les candidats, leurs budgets/charges/profils et leur fairness ;
+- appelle une seule fois `SchedulerTaskAdmissionPlanner` avec
+  `max_admissions=1` ;
+- retourne l'objet d'admission sélectionné et le plan complet, ou une sélection
+  vide avec un motif de report/rejet si aucun candidat n'est admis.
 
 Le candidat et le plan ne sont pas lus d'une table SQL préexistante : ils sont
 reconstruits en mémoire depuis les faits SQL et le graphe déjà sélectionné. La
@@ -375,22 +384,19 @@ différée ou rejetée est refusée avant le runner et ne produit aucune mutatio
 
 ### Limite avant composition runtime
 
-Cette tranche ne raccorde pas encore le lecteur au runtime actif. Le cycle
-`SchedulerCanonicalBoundedCycle` sélectionne aujourd'hui une seule tâche
-READY selon sa priorité persistée, puis appelle le runner. Il ne sait pas
-encore recevoir une décision `DEFERRED`, exclure temporairement cette tâche
-et essayer le candidat READY suivant. Il ne calcule pas non plus un ordre
-fairness sur l'ensemble des candidats et n'applique pas
-`max_admissions_per_cycle` sur la totalité du tick.
+Le mécanisme de sélection multi-candidats est maintenant implémenté et couvert
+par les tests : le cycle transmet l'ensemble READY, le lecteur évalue les
+candidats avec fairness et le planner, le candidat retenu et son plan traversent
+le runner sans recalcul ; aucune exécution n'a lieu si tous les candidats sont
+différés ou rejetés. `max_admissions_per_cycle` est transmis explicitement de
+`scheduler.ini` à `SchedulerCanonicalCycleBound` et reste égal à `1`.
 
-Le lecteur reconstruit donc le plan d'une seule tâche sélectionnée avec une
-borne locale d'une admission. Une tâche non admise déclenche une erreur
-explicite au lieu d'être exécutée. Cette conduite est fail-closed, mais ne
-suffit pas au cycle opérationnel. Le lecteur ne doit pas être composé dans
-`execution_components` avant l'évolution du cycle qui saura traiter les
-décisions différées et rejetées, ordonner l'ensemble READY par fairness,
-respecter le plafond d'admissions du tick et transmettre au runner le plan
-retenu sans recalcul incohérent.
+Cette couverture des mécanismes n'est pas encore une preuve de mise en service
+complète. La fabrique `execution_components` reste vide : les dix politiques
+numériques, exigences de ressources et charges budgétaires doivent être
+renseignées avec des valeurs validées, puis les providers métier réels doivent
+être composés dans la fabrique. Le flag `handler_admission.enabled` reste
+`false` et le démarrage doit continuer à échouer fermé si on tente de l'activer.
 
 Aucune valeur opérationnelle de timeout, retry, ressource ou charge n'a été
 ajoutée à `scheduler.ini`. Les nombres des tests sont synthétiques. Le flag
