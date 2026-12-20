@@ -376,6 +376,8 @@ dans le service.
 
 ## 7. Persistance SQL et autorisation personnelle — état d'implémentation
 
+La règle de code associée est [0298 — Persistance SQL et autorisation des mémoires spécialisées](../history/code-rules/0298_specialist_semantic_memory_sql_authorization_rule.md).
+
 Le client cellulaire PostgreSQL expose maintenant
 `put_specialist_memory_space()` et `get_specialist_memory_space()`. Ils
 réutilisent exclusivement les opérations génériques existantes
