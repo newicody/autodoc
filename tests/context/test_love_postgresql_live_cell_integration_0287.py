@@ -320,7 +320,7 @@ async def test_live_project_campaign_experiment_via_openrc_scheduler_b() -> None
             created_at="2026-12-15T00:01:00Z",
         )
         campaign_relation = ResearchHierarchyRelation(
-            relation_ref="context-relation:postgresql-live-project-campaign-v1",
+            relation_ref="context-relation:postgresql-live-project-campaign-v2",
             source_ref=project_receipt.project_ref,
             target_ref=campaign.campaign_ref,
             relation_kind="project_contains_campaign",
@@ -358,7 +358,7 @@ async def test_live_project_campaign_experiment_via_openrc_scheduler_b() -> None
             created_at="2026-12-15T00:02:00Z",
         )
         experiment_relation = ResearchHierarchyRelation(
-            relation_ref="context-relation:postgresql-live-campaign-experiment-v1",
+            relation_ref="context-relation:postgresql-live-campaign-experiment-v2",
             source_ref=campaign.campaign_ref,
             target_ref=experiment.experiment_ref,
             relation_kind="campaign_contains_experiment",
