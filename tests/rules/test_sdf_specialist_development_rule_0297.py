@@ -67,7 +67,7 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "context.revision.bundle.read",
         "ContextRevisionMembership.object_ref",
         "checkpoint",
-        "clés d'idempotence stables",
+        "clé contractuelle stable",
     ):
         assert token in plan
     for token in (
