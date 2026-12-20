@@ -302,7 +302,7 @@ Si un crash survient avant la révision, les objets/descripteurs isolés sont in
 
 Dans `analyze()`, la deque de candidats, les dictionnaires de candidats/évaluations/consultations, les compteurs et le motif d'arrêt restent seulement en RAM. Les contrats et codecs de checkpoint, décrits dans l'audit A5 §12, sérialisent maintenant un front ordonné et des reçus typés ; ils ne sont toutefois pas intégrés à `analyze()`. Il n'existe toujours pas de loader de reprise ni de reçu durable effectivement relu auprès d'un provider pour les opérations `consult()`, `assess()` et `propose_variants()`.
 
-Un checkpoint complet doit conserver l'ordre du front, les éléments déjà évalués et leurs références, le budget/version, les consommations et les opérations gateway acquittées. Les requêtes gateway doivent transporter une clé stable dérivée du cycle de commande, du candidat, de l'opération et de son destinataire ; le consommateur doit dédupliquer et pouvoir relire le reçu après une perte de réponse. À défaut, l'état d'un appel interrompu est inconnu et ne peut pas être répété sans risque de double consultation ou de double consommation du budget.
+Le contrat de checkpoint livré conserve l'ordre du front, les candidats traités/en attente, les consultations et évaluations, le budget/version, les consommations et les opérations gateway acquittées. Les requêtes gateway disposent maintenant d'une clé contractuelle stable dérivée du cycle de commande, du candidat, de l'opération et de son destinataire ; le consommateur réel doit encore dédupliquer et pouvoir relire le reçu après une perte de réponse. À défaut, l'état d'un appel interrompu est inconnu et ne peut pas être répété sans risque de double consultation ou de double consommation du budget.
 
 Le dernier checkpoint relu constitue le seul point de reprise. Un rapport final doit être un état distinct, créé après épuisement/arrêt autorisé de l'exploration et après readback exact ; ni un checkpoint ni un simple objet `SDFSearchReport` en mémoire ne vaut clôture.
 
@@ -338,13 +338,13 @@ Un checkpoint avec un reçu ambiguous expose requires_gateway_receipt_reconcilia
 
 ### 12.3 Exhaustivité et cohérence du checkpoint
 
-SDFSearchCheckpoint fixe la séquence et la lignée précédente, le ref de révision précédent, la version d'algorithme, le budget/digest, l'étape, l'ordre du front, l'ensemble des candidats, le candidat actif, les candidats terminés, toutes les consultations/évaluations, les reçus et les compteurs. finished exige un rapport final référencé et aucun candidat actif. En cas d'arrêt sur budget, le front ordonné peut conserver des candidats non traités ; seuls les arrêts frontier_exhausted et depth_budget exigent un front vide. Le rapport final reste limité aux candidats effectivement évalués ; les états intermédiaires ne peuvent pas prétendre avoir un rapport final.
+SDFSearchCheckpoint fixe la séquence et la lignée précédente, le ref de révision précédent, la version d'algorithme, le budget/digest, l'étape, l'ordre du front, l'ensemble des candidats, le candidat actif, les candidats terminés, toutes les consultations/évaluations, les reçus et les compteurs. finished exige un rapport final référencé et aucun candidat actif. En cas d'arrêt sur budget, le front ordonné peut conserver des candidats non traités ; seuls les arrêts frontier_exhausted et depth_budget exigent un front vide. Les évaluations et consultations ne peuvent appartenir qu'aux candidats traités ou actifs. Le rapport final reste limité aux candidats effectivement évalués ; les états intermédiaires ne peuvent pas prétendre avoir un rapport final.
 
 Les validations recoupent les quatre ensembles :
-- chaque candidat appartient exactement à la file ordonnée, à l'état actif ou à l'ensemble terminé ;
-- chaque consultation et chaque évaluation présente possède un reçu gateway acknowledged correspondant ;
+- chaque candidat appartient exactement à la file ordonnée, à l'état actif ou à l'ensemble terminé, et chaque variante descend d'un parent déjà traité ou actif ;
+- les consultations et évaluations ne peuvent appartenir qu'aux candidats traités ou actifs, et chaque résultat présent possède un reçu gateway acknowledged correspondant ;
 - chaque candidat non racine doit être justifié par un reçu acknowledged de propose_variants avec la filiation parent/profondeur exacte ;
-- les compteurs enregistrés égalent les compteurs des reçus acknowledged, et le nombre de consultations égale les consultations conservées.
+- les compteurs enregistrés égalent les compteurs des reçus acknowledged, le nombre de consultations égale les consultations conservées, et les plafonds explicites du budget sont respectés.
 
 Le ref du checkpoint est stable pour une paire run/sequence. Le digest du mapping complet reste calculable par le codec ; l'autorité SQL doit considérer le même ref avec un autre payload comme une collision immuable. Le codec vérifie les champs du niveau courant et l'égalité après réhydratation, et expose l'encodage JSON déterministe ainsi que le SHA-256 du mapping.
 
