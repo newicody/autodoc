@@ -282,6 +282,9 @@ def test_relative_cell_lens_journal_uses_application_repository_root(
     assert runtime.passive_observers[0].journal_path == (
         application_root / ".var/state/cell-lens/cells.jsonl"
     ).resolve()
+    assert runtime.passive_observers[0]._transport_writer.path == (
+        application_root / ".var/state/cell-lens/cell-transport.jsonl"
+    ).resolve()
 
 
 def test_composition_rejects_an_existing_tick_handler() -> None:
