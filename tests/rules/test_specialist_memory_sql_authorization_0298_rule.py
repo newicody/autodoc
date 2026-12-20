@@ -46,7 +46,7 @@ def test_memory_space_persistence_reuses_sql_objects_and_revision_readback() -> 
     ):
         assert token in client
     for token in (
-        "immutable",
+        "immuables",
         "context.object.put",
         "context.revision.put",
         "context.revision.bundle.read",
