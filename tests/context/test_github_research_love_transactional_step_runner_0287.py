@@ -377,3 +377,52 @@ def test_runner_does_not_mutate_or_reload_active_or_unknown_provider_attempts(st
     assert transaction.scan_calls
     assert transaction.commit_calls == []
     assert store.loads == 0
+
+
+def test_runner_reuses_recovery_inventory_and_rechecks_provider_without_sql_scan() -> None:
+    _started, snapshot, candidate = _running_recovery_snapshot()
+    reconciliation = _recovery_reconciliation(
+        candidate,
+        SchedulerHandlerRecoveryStatus.ACTIVE,
+    )
+    store = RecoveryStore(snapshot)
+    transaction = RecoveryTransaction(candidate, reconciliation)
+    provider = RecoveryInputProvider(reconciliation)
+    runner = build_github_research_love_transactional_step_runner(
+        scheduler_ref="scheduler:canonical",
+        continuation_store=store,
+        task_launch_transaction=LaunchTransaction(),
+        handler_execution_transaction=transaction,
+        ready_task_input_provider=provider,
+    )
+
+    first = asyncio.run(
+        runner.reconcile_running_attempts(
+            snapshot=snapshot,
+            occurred_at="2026-07-19T20:00:01Z",
+            actor_ref="actor:scheduler",
+        )
+    )
+    second = asyncio.run(
+        runner.reconcile_running_attempts(
+            snapshot=snapshot,
+            occurred_at="2026-07-19T20:00:02Z",
+            actor_ref="actor:scheduler",
+        )
+    )
+
+    assert first is snapshot
+    assert second is snapshot
+    assert len(transaction.scan_calls) == 1
+    assert len(provider.reconciled) == 2
+    assert transaction.commit_calls == []
+
+    runner.invalidate_recovery_scan()
+    asyncio.run(
+        runner.reconcile_running_attempts(
+            snapshot=snapshot,
+            occurred_at="2026-07-19T20:00:03Z",
+            actor_ref="actor:scheduler",
+        )
+    )
+    assert len(transaction.scan_calls) == 2
