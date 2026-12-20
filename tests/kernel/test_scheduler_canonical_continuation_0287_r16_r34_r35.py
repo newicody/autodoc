@@ -16,6 +16,7 @@ from kernel.scheduler_canonical_continuation import (
 )
 from kernel.scheduler_task_graph import SchedulerTaskGraph
 from kernel.scheduler_task_model import (
+    SchedulerExecutionBoundary,
     SchedulerTask,
     SchedulerTaskResult,
     SchedulerTaskState,
@@ -511,9 +512,7 @@ def test_cycle_reconciles_running_attempts_before_planning_new_work() -> None:
         actor_ref="actor:scheduler",
         cause_ref="cause:launch",
         provider_ref="provider:worker",
-        execution_boundary=__import__(
-            "kernel.scheduler_task_model", fromlist=["SchedulerExecutionBoundary"]
-        ).SchedulerExecutionBoundary.REMOTE_SERVICE,
+        execution_boundary=SchedulerExecutionBoundary.REMOTE_SERVICE,
     )
     store = _Store(_snapshot(_graph(started.task)))
 
