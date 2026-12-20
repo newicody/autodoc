@@ -5062,7 +5062,7 @@ et preuves séparément pour chaque tâche. Il charge chaque famille de relation
 en une requête groupée, de même que les membres des barrières et les règles des
 portes de branche. Le résumé des transactions de promotion, lancement et
 clôture est obtenu par une seule lecture agrégée. Le nombre de SELECT ne croît
-donc plus avec le nombre de tâches, barrières ou portes : au plus dix lectures
+donc plus avec le nombre de tâches, barrières ou portes : au plus neuf lectures
 pour reconstruire un snapshot complet lorsque ces relations sont présentes.
 
 Cette optimisation ne change ni les tables ni les opérations SQL durables.
@@ -5111,3 +5111,23 @@ préparer l'admission d'un ensemble de candidats ; le commit de lancement
 continue de vérifier durablement budget, version et réservation. Il s'agit
 donc de réduire les allers-retours inutiles, pas de supprimer les responsabilités
 de l'autorité SQL ni de faire de PostgreSQL le moteur de scheduling.
+
+### Troisième réduction livrée — contexte de snapshot en une requête
+
+L'enregistrement du graphe et le résumé des transactions de promotion,
+lancement et clôture sont maintenant obtenus par une seule requête SQL.
+Une CTE classe les événements selon le même ordre qu'auparavant :
+horodatage décroissant, puis référence de transaction décroissante. Le nombre
+d'événements, la référence source et son horodatage restent ainsi calculés
+ensemble, sans seconde lecture de l'enregistrement.
+
+Le budget maximal d'une reconstruction complète avec dépendances, contextes,
+preuves, barrières et portes de branche passe de dix à neuf SELECT. Les tests
+vérifient également le départage lorsque plusieurs transactions partagent le
+même horodatage, ainsi que le coût de la promotion et de son rejeu.
+
+Cette réduction ne supprime aucune frontière de réconciliation : la lecture
+complète avant promotion conserve le contrôle de version/digest et la lecture
+complète après commit vérifie le graphe réellement durable. Elle regroupe
+uniquement deux lectures qui appartenaient à la même photographie.
+
