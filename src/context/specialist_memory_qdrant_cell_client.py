@@ -156,7 +156,7 @@ class SpecialistMemoryQdrantCellClient:
             content_schema=SPECIALIST_MEMORY_QDRANT_VECTOR_F32_SCHEMA,
             zone="specialist-memory-vector",
         )
-        output_handle: DataHandle | None = None
+        output_handles: tuple[DataHandle, ...] = ()
         try:
             response = await self._cell_access.request_cell(
                 SPECIALIST_MEMORY_QDRANT_COMPONENT_REF,
@@ -177,9 +177,13 @@ class SpecialistMemoryQdrantCellClient:
                 },
                 data_handles=(input_handle,),
             )
+            if not isinstance(response, Event):
+                raise SpecialistMemoryQdrantCellClientError(
+                    "Qdrant cellular response is not an Event"
+                )
+            output_handles = tuple(response.data_handles)
             if (
-                not isinstance(response, Event)
-                or response.type is not EventType.CELL_MESSAGE
+                response.type is not EventType.CELL_MESSAGE
                 or response.source != SPECIALIST_MEMORY_QDRANT_COMPONENT_REF
                 or not isinstance(response.payload, Mapping)
             ):
@@ -199,11 +203,11 @@ class SpecialistMemoryQdrantCellClient:
                 raise SpecialistMemoryQdrantCellClientError(
                     "Qdrant cellular response kind, schema or operation is invalid"
                 )
-            if len(response.data_handles) != 1:
+            if len(output_handles) != 1:
                 raise SpecialistMemoryQdrantCellClientError(
                     "Qdrant cellular response must contain exactly one result block"
                 )
-            output_handle = response.data_handles[0]
+            output_handle = output_handles[0]
             if (
                 output_handle.storage != "memfd"
                 or output_handle.content_schema != expected_result_schema
@@ -244,8 +248,8 @@ class SpecialistMemoryQdrantCellClient:
             return dict(result)
         finally:
             self._cell_access.data_blocks.release(input_handle.handle_id)
-            if output_handle is not None:
-                self._cell_access.data_blocks.release(output_handle.handle_id)
+            for handle in output_handles:
+                self._cell_access.data_blocks.release(handle.handle_id)
 
     @staticmethod
     def _metadata(
