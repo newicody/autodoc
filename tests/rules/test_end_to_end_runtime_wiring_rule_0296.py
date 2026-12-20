@@ -40,3 +40,4 @@ def test_end_to_end_wiring_plan_preserves_single_authority_and_fail_closed_gates
     assert "AUTODOC_END_TO_END_RUNTIME_WIRING_PLAN_0296.md" in laboratories
     assert "config/love_installed_runtime.ini" in kernel
     assert "config/config.ini" not in kernel
+    assert ".var/config/" not in kernel
