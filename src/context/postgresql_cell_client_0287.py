@@ -11,13 +11,6 @@ import json
 from collections.abc import Iterator, Mapping
 from typing import Any, Protocol
 
-from context.github_research_scheduler_command_0287 import (
-    GitHubResearchSchedulerCommand,
-    decode_github_research_scheduler_command,
-)
-from context.scheduler_task_launch_sql_authority_0287 import (
-    SchedulerTaskAdmissionSqlSnapshot,
-)
 from context.context_revision_sql_authority_0287 import (
     CONTEXT_AUTHORITY_OBJECT_SCHEMA,
     CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
@@ -26,6 +19,15 @@ from context.context_revision_sql_authority_0287 import (
     ContextRevision,
     ContextRevisionMembership,
 )
+from context.github_research_scheduler_command_0287 import (
+    GitHubResearchSchedulerCommand,
+    decode_github_research_scheduler_command,
+)
+from context.scheduler_task_launch_sql_authority_0287 import (
+    SchedulerTaskAdmissionSqlSnapshot,
+)
+from contracts.data_handle import DataHandle
+from contracts.event import Event
 from contracts.sdf_specialist_recovery import SDFSearchCheckpoint
 from contracts.sdf_specialist_recovery_codec import (
     sdf_canonical_json_bytes,
@@ -33,8 +35,6 @@ from contracts.sdf_specialist_recovery_codec import (
     sdf_search_checkpoint_from_mapping,
     sdf_search_checkpoint_to_mapping,
 )
-from contracts.data_handle import DataHandle
-from contracts.event import Event
 from kernel.linux_process_identity import LinuxProcessIdentity
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
 from kernel.scheduler_handler_execution import (
@@ -690,7 +690,10 @@ class PostgreSqlCellClient:
             object_kind="sdf_search_checkpoint",
             content_schema_ref=checkpoint.schema,
             content_digest=payload_digest,
-            title=f"SDF checkpoint {checkpoint.run_identity.run_ref} #{checkpoint.sequence}",
+            title=(
+                f"SDF checkpoint {checkpoint.run_identity.run_ref} "
+                f"#{checkpoint.sequence}"
+            ),
             body=payload_bytes.decode("utf-8"),
             media_type="application/json",
             byte_count=len(payload_bytes),
@@ -756,7 +759,9 @@ class PostgreSqlCellClient:
             if isinstance(item, Mapping) and item.get("object_ref") == object_ref
         ]
         if len(matching) != 1 or dict(matching[0]) != object_value.to_mapping():
-            raise PostgreSqlCellClientError("readback SQL de l'objet checkpoint SDF divergent")
+            raise PostgreSqlCellClientError(
+                "readback SQL de l'objet checkpoint SDF divergent"
+            )
         if dict(raw_revision) != revision.to_mapping():
             raise PostgreSqlCellClientError("readback SQL de la révision SDF divergent")
         body = matching[0].get("body")
