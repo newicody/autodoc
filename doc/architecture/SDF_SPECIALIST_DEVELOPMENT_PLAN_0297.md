@@ -286,7 +286,7 @@ L'identité du rapport actuel n'est pas une clé de rejeu : `report_ref` est cal
 
 `SDFSearchBudget` ne borne que les nombres de candidats, profondeurs, appels modèle, consultations et appels outils. Les plafonds codés dans ses validations sont des maxima de contrat, pas des valeurs opérationnelles. Le rapport enregistre les consommations, mais pas la définition/version du budget qui les a autorisées. Les délais, retry, ressources, coûts et paramètres opérationnels restent donc des données à faire valider ; ils ne sont pas déductibles de ces classes.
 
-**Sortie A4 :** l'inventaire de sérialisation et d'identité est clos. Le codec SDF, sa compatibilité versionnée et les tests round-trip restent à implémenter avant toute persistance runtime.
+**Sortie A4 — première tranche de code :** `src/contracts/sdf_specialist_codec.py` fournit maintenant les mappings et réhydratations validantes pour les six contrats SDF : candidat, score, évaluation, consultation, budget et rapport. Le codec imbriqué existant `specialist_task_plan_from_mapping()` est réutilisé. `tests/test_sdf_specialist_codec.py` couvre les aller-retours de mapping et le rejet d'un schéma erroné et de booléens utilisés comme nombres. Cette tranche ne fournit pas encore d'encodage JSON canonique/digest, ni de mapping pour `SDFVariantBatch` et `SDFResearchResult`, ni d'identité de run/idempotence. Ces éléments restent requis avant toute persistance runtime.
 
 ## 12. Résultat A5 — persistance générique disponible et contrat de reprise manquant
 
