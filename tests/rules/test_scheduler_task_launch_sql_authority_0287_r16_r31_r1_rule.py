@@ -47,4 +47,16 @@ def test_admission_snapshot_query_groups_command_budget_and_consumption() -> Non
     assert "FROM scheduler_resource_inventory ORDER BY resource_ref LIMIT" in source
     assert "assert probe.select_count == 2" in tests
     assert "test_admission_sql_snapshot_rejects_a_missing_command_budget" in tests
+    rule = (
+        ROOT
+        / "doc/history/code-rules/0287_r16_r31_r1_scheduler_task_launch_sql_authority_rule.md"
+    ).read_text(encoding="utf-8")
+    architecture = (
+        ROOT
+        / "doc/history/architecture/"
+        "SCHEDULER_TASK_LAUNCH_SQL_AUTHORITY_0287_R16_R31_R1.md"
+    ).read_text(encoding="utf-8")
+    assert "une seule lecture SQL" in rule
+    assert "une jointure SQL unique" in architecture
+    assert "Aucun cache inter-ticks" in architecture
 
