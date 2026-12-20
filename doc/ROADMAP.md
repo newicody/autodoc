@@ -1,5 +1,13 @@
 # Roadmap de développement — parcours d'une requête GitHub jusqu'au retour Git
 
+> **Plan de câblage complet 0296 :** le parcours fonctionnel entrée → sortie,
+> les statuts vérifiables, les phases de raccordement et la porte d'acceptation
+> sont consolidés dans
+> [AUTODOC_END_TO_END_RUNTIME_WIRING_PLAN_0296.md](architecture/AUTODOC_END_TO_END_RUNTIME_WIRING_PLAN_0296.md).
+> Ce plan est désormais la référence de séquencement avant toute reprise du
+> développement runtime.
+
+
 Cette roadmap est l'axe de développement de MissiPy. Elle décrit un seul parcours fonctionnel, depuis une nouvelle entrée sur un board GitHub jusqu'à la livraison finale dans Git. Les rapports opérationnels périodiques constituent un second flux Git permanent, distinct du livrable de la requête.
 
 Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'est déclarée terminée qu'après raccordement et validation du parcours concerné. Le manuel UNIX reste une seule page, mise à jour pour décrire le code réellement présent ; il ne raconte pas l'historique des patches.
@@ -5350,3 +5358,34 @@ La migration de ces colonnes est exécutée par le point d'entrée explicite
 `install_love_postgresql_schema()`. Le runbook du point 5 impose cette
 commande avant le démarrage du nouveau runtime. L'ouverture normale du binding
 continue de vérifier le schéma sans effectuer de DDL.
+
+
+## État de reprise global — 20 décembre 2026
+
+Le point de reprise validé après la tranche Linux Scheduler process identity
+est : **123 tests ciblés passés** sur les suites runtime, contexte PostgreSQL,
+runner transactionnel et règles associées. Ce résultat valide cette tranche,
+pas le cycle global entrée/sortie en exploitation.
+
+Les derniers raccordements d'entrée à prendre en compte sont les règles 0294
+et 0295 : relecture autoritative de l'Issue humaine, validation du
+`request_artifact_ref`, parsing du template de recherche, persistance du
+paquet Love et du texte dans le CAS, puis proposition cellulaire non exécutable
+au Scheduler. La proposition reste `proposed`, sans admission ni lancement ;
+l'approbation explicite et la décision Scheduler demeurent requises.
+
+Le plan 0296 remplace toute lecture fragmentaire de la roadmap par un ordre
+de réalisation couvrant entrée, autorisation, graphe, admission, composition
+des providers, exécution, persistance, projection, publication, readback,
+reprise et validation OpenRC/cgroups. Les blocages d'admission restent
+inchangés : `handler_admission.enabled=false`,
+`max_admissions_per_cycle=1`, dix politiques timeout, dix politiques retry,
+neuf profils de ressources, charges de budget et providers réels à résoudre.
+`execution_components` reste vide tant que cette composition n'est pas
+réelle et testée. Aucun chiffre métier ne doit être inventé.
+
+La tranche suivante est documentaire et d'inventaire : relire la composition
+serveur réelle, les dix handlers et leurs factories/providers, puis établir
+la matrice des ports d'entrée/sortie et preuves. Aucun développement runtime
+ne doit reprendre avant cette revue et la validation des valeurs métier
+manquantes.
