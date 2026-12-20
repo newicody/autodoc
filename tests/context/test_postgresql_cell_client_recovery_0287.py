@@ -318,5 +318,3 @@ def test_launch_commit_codec_preserves_scheduler_process_incarnation() -> None:
     assert encoded["scheduler_process_start_time_ticks"] == (
         identity.start_time_ticks
     )
-
-
