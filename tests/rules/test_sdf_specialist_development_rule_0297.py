@@ -13,7 +13,9 @@ EXPERT_CODEC = ROOT / "src/experts/sdf_research_specialist_codec.py"
 RECOVERY = ROOT / "src/contracts/sdf_specialist_recovery.py"
 RECOVERY_CODEC = ROOT / "src/contracts/sdf_specialist_recovery_codec.py"
 POSTGRESQL_CLIENT = ROOT / "src/context/postgresql_cell_client_0287.py"
-PERSISTENCE_TESTS = ROOT / "tests/context/test_postgresql_cell_client_sdf_checkpoint_0297.py"
+PERSISTENCE_TESTS = (
+    ROOT / "tests/context/test_postgresql_cell_client_sdf_checkpoint_0297.py"
+)
 
 
 def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
