@@ -74,6 +74,10 @@ class _CountingCursor:
     def fetchall(self) -> list[Any]:
         return self._cursor.fetchall()
 
+    @property
+    def rowcount(self) -> int:
+        return self._cursor.rowcount
+
     def close(self) -> None:
         self._cursor.close()
 
