@@ -120,6 +120,58 @@ def test_wrapper_filters_foreign_and_legacy_hits() -> None:
     assert result.capped is True
 
 
+def test_wrapper_combines_sql_authority_with_memory_scope_filters() -> None:
+    delegate = FakeExecutor()
+    scope = derive_sqlite_authority_scope(".var/local/context.sqlite3")
+    scope = type(scope)(
+        authority_ref="sql-authority:sqlite:local",
+        store_kind="sqlite",
+        namespace=scope.namespace,
+    )
+    wrapper = SqlAuthorityScopedQdrantExecutor(delegate, scope)
+    target = QdrantProjectionTarget(vector_dimension=2)
+
+    wrapper.search_vector(
+        (1.0, 0.0),
+        target=target,
+        policy=QdrantProjectionPolicy(max_recall_hits=8),
+        query=QdrantRecallQuery(
+            query_ref="embedding:query:personal",
+            limit=2,
+            payload_filters=(("memory_space_ref", "specialist-memory-space:sdf"),),
+        ),
+    )
+
+    assert delegate.search_query is not None
+    assert dict(delegate.search_query.payload_filters) == {
+        "memory_space_ref": "specialist-memory-space:sdf",
+        "sql_authority_ref": "sql-authority:sqlite:local",
+    }
+
+
+def test_wrapper_rejects_conflicting_sql_authority_filter() -> None:
+    delegate = FakeExecutor()
+    scope = derive_sqlite_authority_scope(".var/local/context.sqlite3")
+    wrapper = SqlAuthorityScopedQdrantExecutor(delegate, scope)
+
+    try:
+        wrapper.search_vector(
+            (1.0, 0.0),
+            target=QdrantProjectionTarget(vector_dimension=2),
+            policy=QdrantProjectionPolicy(),
+            query=QdrantRecallQuery(
+                query_ref="embedding:query:foreign",
+                payload_filters=(
+                    ("sql_authority_ref", "sql-authority:sqlite:foreign"),
+                ),
+            ),
+        )
+    except ValueError as exc:
+        assert "conflicts with SQL authority" in str(exc)
+    else:
+        raise AssertionError("expected SQL authority filter conflict")
+
+
 def test_wrapper_scopes_upserts_and_closes_delegate() -> None:
     delegate = FakeExecutor()
     scope = derive_sqlite_authority_scope(".var/local/context.sqlite3")
