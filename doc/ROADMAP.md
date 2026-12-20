@@ -5036,9 +5036,10 @@ les changements significatifs et les décisions qui consomment un budget ou
 réservent une ressource doivent toujours être validés transactionnellement.
 La mémoire est un état opérationnel réhydratable, pas une seconde autorité.
 
-Les huit premières réductions sont livrées. Il reste à traiter dans l'ordre :
-reprise/réconciliation après interruption, puis mesure complète des appels
-cellulaires et des SELECT par tick et par transition.
+Les neuf premières réductions sont maintenant livrées, y compris la reprise
+après interruption avec preuve provider et commit SQL atomique. Il reste à
+mesurer complètement les appels cellulaires et les SELECT par tick et par
+transition.
 
 Chaque point commence par tracer les appels cellulaires et les SELECT
 effectivement exécutés. Une lecture ne sera regroupée ou supprimée que si son
@@ -5222,19 +5223,23 @@ active, si la commande n'est plus RUNNING ou si son claim appartient à un
 autre Scheduler. Un test multi-tentatives protège le coût d'un seul SELECT.
 Cette photographie reste strictement en lecture seule.
 
-Cette première tranche ne reprend ni ne clôt automatiquement les handlers.
-Il reste à raccorder le retour de réconciliation du provider propriétaire,
-à définir les chemins sûrs selon la frontière d'exécution, puis à vérifier
-les reçus terminaux et la libération éventuelle dans la transaction Scheduler.
-Les ressources restent réservées tant qu'une preuve de fermeture n'a pas été
-validée.
+Le scan SQL reste strictement en lecture seule et ne relance ni ne clôt un
+handler. Le binding dispose d'un contrat typé `active` / `closed` / `unknown`,
+corrélé à la tentative, au provider et à la frontière d'exécution. Une
+fermeture exige une preuve durable (référence et digest) ; l'absence de méthode
+de réconciliation auprès du closer laisse le retour à `unknown`.
 
-
-La réconciliation du provider propriétaire dispose maintenant d'un contrat
-typé `active` / `closed` / `unknown`, corrélé à la tentative, au provider
-et à la frontière d'exécution. Une fermeture externe exige une preuve durable
-(référence et digest). Le binding réutilise le closer déjà injecté ; si celui-ci
-ne sait pas réconcilier, le résultat reste `unknown`. Cette interrogation ne
-modifie aucun état durable et ne libère rien. Le prochain sous-point doit
-consommer ce retour dans une transition terminale et une transaction SQL
-atomique, sans inventer de résultat métier après interruption.
+**Raccordement achevé le 20 décembre 2026 :** le cycle Scheduler B exécute le
+scan borné, filtré sur la commande active, avant de calculer les admissions.
+Le runner réutilise le closer existant. Les retours `active` et `unknown`, les
+frontières inconnues, les échéances et les timeouts ne mutent aucun état et ne
+libèrent aucune réservation. Un retour `closed` prouvé et corrélé sur une
+frontière connue est persisté par la transaction SQL existante : tentative
+`interrupted`, tâche `interrupted` non terminale, transition et preuve
+provider durables, puis libération atomique de la réservation. Aucun résultat
+ni échec métier n'est inventé ; aucun identifiant d'exécution synthétique
+n'est créé. La tâche interrompue n'est pas promouvable en `READY` et attend
+une décision explicite du Scheduler. Après une ou plusieurs clôtures, le
+snapshot est rechargé une seule fois avant la planification. Le point 9 de la
+réduction SQL est ainsi achevé ; le point 10 reste la mesure exhaustive des
+appels cellulaires et des SELECT.
