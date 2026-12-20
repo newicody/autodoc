@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 import hashlib
 import json
 import struct
@@ -87,8 +88,24 @@ class _ScopeAuthorizer:
         self.allowed = allowed
         self.calls: list[dict[str, object]] = []
 
-    def authorize_memory_scope(self, **kwargs: object) -> bool:
-        self.calls.append(kwargs)
+    def authorize_memory_scope(
+        self,
+        *,
+        caller_component_ref: str,
+        operation: str,
+        memory_metadata: Mapping[str, str],
+        memory_access_context: Mapping[str, object],
+        message_metadata: Mapping[str, object],
+    ) -> bool:
+        self.calls.append(
+            {
+                "caller_component_ref": caller_component_ref,
+                "operation": operation,
+                "memory_metadata": memory_metadata,
+                "memory_access_context": memory_access_context,
+                "message_metadata": message_metadata,
+            }
+        )
         return self.allowed
 
 
