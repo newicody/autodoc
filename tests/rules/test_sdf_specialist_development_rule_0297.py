@@ -7,6 +7,8 @@ AUDIT = ROOT / "doc/history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md"
 ROADMAP = ROOT / "doc/ROADMAP.md"
 KERNEL = ROOT / "doc/architecture/KERNEL_AND_SCHEDULER.md"
 LABORATORIES = ROOT / "doc/architecture/LABORATORIES_AND_RESEARCH_EXECUTION.md"
+CODEC = ROOT / "src/contracts/sdf_specialist_codec.py"
+CODEC_TESTS = ROOT / "tests/test_sdf_specialist_codec.py"
 
 
 def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
@@ -157,3 +159,20 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
     assert "A4" in plan and "A5" in plan
     assert "Audit A4" in audit and "Audit A5" in audit
     assert "65." in rule
+
+    codec = CODEC.read_text(encoding="utf-8")
+    codec_tests = CODEC_TESTS.read_text(encoding="utf-8")
+    for token in (
+        "sdf_plan_candidate_to_mapping",
+        "sdf_plan_candidate_from_mapping",
+        "sdf_metric_score_to_mapping",
+        "sdf_metric_score_from_mapping",
+        "sdf_candidate_assessment_to_mapping",
+        "sdf_consultation_from_mapping",
+        "sdf_search_budget_from_mapping",
+        "sdf_search_report_from_mapping",
+        "specialist_task_plan_from_mapping",
+    ):
+        assert token in codec
+    assert "test_sdf_contract_codecs_round_trip_canonically" in codec_tests
+    assert "test_sdf_codecs_reject_wrong_schema_and_boolean_numeric_values" in codec_tests
