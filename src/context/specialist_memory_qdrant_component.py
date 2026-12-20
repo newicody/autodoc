@@ -23,9 +23,9 @@ from inference.qdrant_projection_adapter import (
     QdrantProjectionPoint,
     QdrantProjectionPolicy,
     QdrantProjectionTarget,
+    QdrantProjectionWriteResult,
     QdrantRecallQuery,
     QdrantRecallResult,
-    QdrantProjectionWriteResult,
 )
 
 SPECIALIST_MEMORY_QDRANT_COMPONENT_REF = "component:qdrant-specialist-memory"
