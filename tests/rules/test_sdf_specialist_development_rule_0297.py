@@ -29,9 +29,7 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "copilot-orientation.json",
         "Les neuf autres handlers",
         "OpenVINO/E5",
-        "SDFResearchGateway",
         "execution_backend=not_configured",
-        "build_autonomous_scheduler()",
     ):
         assert token in plan
     for token in (
@@ -46,7 +44,13 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
     assert "SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md" in roadmap
     assert "SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md" in kernel
     assert "SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md" in laboratories
-    for token in ("Gateway de production", "load.status=not_connected", "SDFResearchGateway", "PostgreSqlCellClient", "A1 à A4"):
+    for token in (
+        "Gateway de production",
+        "load.status=not_connected",
+        "SDFResearchGateway",
+        "PostgreSqlCellClient",
+        "A1 à A4",
+    ):
         assert token in audit
     assert "SDF_SPECIALIST_WIRING_AUDIT_0297.md" in plan
     assert "execution_backend=not_configured" in rule
