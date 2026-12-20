@@ -10,6 +10,8 @@ LABORATORIES = ROOT / "doc/architecture/LABORATORIES_AND_RESEARCH_EXECUTION.md"
 CODEC = ROOT / "src/contracts/sdf_specialist_codec.py"
 CODEC_TESTS = ROOT / "tests/test_sdf_specialist_codec.py"
 EXPERT_CODEC = ROOT / "src/experts/sdf_research_specialist_codec.py"
+RECOVERY = ROOT / "src/contracts/sdf_specialist_recovery.py"
+RECOVERY_CODEC = ROOT / "src/contracts/sdf_specialist_recovery_codec.py"
 
 
 def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
@@ -194,3 +196,79 @@ def test_sdf_expert_result_codec_is_versioned_and_round_tripped() -> None:
         assert token in expert_codec
     assert "test_sdf_variant_batch_and_research_result_round_trip" in expert_tests
     assert "test_sdf_result_codecs_reject_unknown_schema_and_noncanonical_scientist" in expert_tests
+
+
+
+def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
+    recovery = RECOVERY.read_text(encoding="utf-8")
+    recovery_codec = RECOVERY_CODEC.read_text(encoding="utf-8")
+    codec_tests = CODEC_TESTS.read_text(encoding="utf-8")
+    plan = PLAN.read_text(encoding="utf-8")
+    rule = RULE.read_text(encoding="utf-8")
+    audit = AUDIT.read_text(encoding="utf-8")
+    roadmap = ROADMAP.read_text(encoding="utf-8")
+
+    for token in (
+        "SDFRunIdentity",
+        "scheduler_command_ref",
+        "work_package_ref",
+        "source_proposal_ref",
+        "provenance_root_digest",
+        "build_sdf_run_identity",
+        "SDFGatewayOperationReceipt",
+        "build_sdf_gateway_idempotency_key",
+        "prepared",
+        "ambiguous",
+        "acknowledged",
+        "SDFSearchCheckpoint",
+        "frontier_candidate_refs",
+        "previous_revision_ref",
+        "budget_digest",
+        "requires_gateway_receipt_reconciliation",
+    ):
+        assert token in recovery
+    for token in (
+        "sdf_canonical_json_bytes",
+        "sdf_canonical_mapping_digest",
+        "sdf_run_identity_to_mapping",
+        "sdf_gateway_operation_receipt_to_mapping",
+        "sdf_search_checkpoint_to_mapping",
+        "sdf_search_checkpoint_from_mapping",
+    ):
+        assert token in recovery_codec
+    for token in (
+        "test_sdf_run_identity_is_stable_and_bound_to_reloaded_provenance",
+        "test_sdf_gateway_idempotency_key_is_recipient_scoped_and_reversible",
+        "test_sdf_checkpoint_round_trip_preserves_frontier_order_and_usage",
+        "test_sdf_ambiguous_gateway_operation_blocks_automatic_resume",
+        "test_sdf_checkpoint_rejects_mismatched_budget_and_noncanonical_fields",
+    ):
+        assert token in codec_tests
+    for token in (
+        "SDFRunIdentity",
+        "SDFGatewayOperationReceipt",
+        "SDFSearchCheckpoint",
+        "run_ref",
+        "ambiguous",
+        "checkpoint_ref",
+        "readback",
+    ):
+        assert token in plan
+    for token in (
+        "source_proposal_ref",
+        "clé d'idempotence",
+        "checkpoint complet",
+        "collision immuable",
+        "reçu",
+    ):
+        assert token in rule
+    for token in (
+        "Audit A5",
+        "SDFRunIdentity",
+        "SDFGatewayOperationReceipt",
+        "SDFSearchCheckpoint",
+        "requires_gateway_receipt_reconciliation",
+        "n'écrit aucun objet/révision/artefact",
+    ):
+        assert token in audit
+    assert "front en mémoire" in roadmap
