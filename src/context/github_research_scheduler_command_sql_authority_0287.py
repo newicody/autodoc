@@ -521,11 +521,12 @@ class DbApiGitHubResearchSchedulerCommandStore(
                     )
                 self._commit_if_needed()
                 return command_ref
-            claim = self.claim_next_pending(
+            command_ref = self._claim_next_pending_reference(
                 scheduler_ref=scheduler_ref,
                 claimed_at=claimed_at,
             )
-            return None if claim is None else claim.command.command_ref
+            self._commit_if_needed()
+            return command_ref
         except GitHubResearchSchedulerCommandSqlAuthorityError:
             self._rollback_if_possible()
             raise
@@ -649,6 +650,42 @@ class DbApiGitHubResearchSchedulerCommandStore(
                 "pending",
             ),
         )
+
+    def _claim_next_pending_reference(
+        self,
+        *,
+        scheduler_ref: str,
+        claimed_at: str,
+    ) -> str | None:
+        """Atomically claim a pending command and return only its reference."""
+        row = (
+            self._claim_next_pending_qmark(
+                scheduler_ref=scheduler_ref,
+                claimed_at=claimed_at,
+            )
+            if self._policy.paramstyle == "qmark"
+            else self._claim_next_pending_postgresql(
+                scheduler_ref=scheduler_ref,
+                claimed_at=claimed_at,
+            )
+        )
+        if row is None:
+            return None
+        if len(row) != 2:
+            raise GitHubResearchSchedulerCommandSqlAuthorityError(
+                "claimed Scheduler command reference row is malformed"
+            )
+        command_ref = row[0]
+        if (
+            not isinstance(command_ref, str)
+            or not command_ref.startswith("scheduler-command:")
+            or not command_ref[len("scheduler-command:") :].strip()
+        ):
+            raise GitHubResearchSchedulerCommandSqlAuthorityError(
+                "claimed Scheduler command reference is malformed"
+            )
+        self._sql_integer(row[1], "state_version")
+        return command_ref
 
     def list_pending_command_refs(self, *, limit: int = 100) -> tuple[str, ...]:
         if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
