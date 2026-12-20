@@ -129,7 +129,7 @@ class GitHubResearchLoveReadyTaskExecutionInput:
 
 @runtime_checkable
 class GitHubResearchLoveReadyTaskExecutionInputProvider(Protocol):
-    """Réhydrate les objets d'une tâche déjà choisie par le Scheduler."""
+    """Arbitre les READY puis réhydrate l'entrée de la tâche admise."""
 
     async def select_ready_task_admission(
         self,
@@ -175,7 +175,7 @@ class GitHubResearchLoveTransactionalStepCommit:
 
 
 class GitHubResearchLoveTransactionalStepRunner:
-    """Exécute une tâche ``ready`` sans prendre de décision d'orchestration."""
+    """Délègue l'arbitrage au provider puis exécute le plan admis."""
 
     def __init__(
         self,
