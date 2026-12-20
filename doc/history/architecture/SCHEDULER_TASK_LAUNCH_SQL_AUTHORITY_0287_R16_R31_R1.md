@@ -30,3 +30,19 @@ PassiveSupervisor et VisPy restent observation-only.
 L’inventaire SQL de ressources est une photographie autoritative utilisée pour
 la comparaison transactionnelle. Le helper d’amorçage ne constitue ni un
 ResourceManager ni une nouvelle boucle d’orchestration.
+
+## Lecture bornée des entrées d'admission
+
+L'arbitrage de l'ensemble des tâches READY utilise un seul échange cellulaire
+`scheduler.task.admission.inputs.read` pour le tick. Dans cette opération,
+l'état de claim de la commande, le budget configuré et le budget déjà consommé
+sont chargés par une jointure SQL unique. L'inventaire des ressources est lu
+dans une seconde requête bornée à 257 lignes (256 autorisées, une ligne
+supplémentaire servant à détecter le dépassement).
+
+Cette photographie reste volontairement fraîche à chaque arbitrage : les
+consommations de budget et les réservations changent avec les lancements.
+Aucun cache inter-ticks n'est appliqué à ces valeurs. Le commit de lancement
+revalide leur état dans sa transaction atomique avant toute consommation ou
+réservation durable.
+
