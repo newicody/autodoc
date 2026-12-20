@@ -47,6 +47,36 @@ Le choix du spécialiste, du laboratoire et du provider de la première tranche 
 | Hiérarchie des composants | `ComponentHierarchy`, `ComponentPlacement`, `ComponentResourceBudget` | intégration runtime à la Registry/ComponentProxy et preuve d'application |
 | Collaboration multi-laboratoires | agrégation, provenance, déduplication, contradictions et pondération opérateur en contrats/modules | orchestration réelle de plusieurs laboratoires et intégration des décisions dans un parcours durable |
 
+### Mise à jour après validation locale du premier moteur génératif
+
+Le 20 décembre 2026, l'installation `bareaux` a validé séparément le pipeline
+E5 réel et une première génération OpenVINO GenAI locale :
+
+- OpenVINO `2026.2.1` et OpenVINO GenAI `2026.2.1.0` sont présents ; CPU et
+  GPU Intel sont détectés.
+- Le dépôt `OpenVINO/Qwen3-1.7B-int4-ov` a été téléchargé localement dans
+  `/home/eric/model/openvino/Qwen3-1.7B-int4-ov`. Le modèle se charge sur CPU
+  et produit une sortie ; cette preuve valide le chargement et l'appel GenAI,
+  pas la qualité métier du modèle.
+- Les essais de dialogue ont produit une sortie `<think>` en anglais et une
+  interprétation erronée d'une question technique française, y compris avec
+  `enable_thinking=False`. Ce modèle est donc un candidat expérimental, pas
+  un modèle SDF qualifié.
+- Le modèle BF16 Qwen3-Coder-Next local représente environ 159,4 Go logiques ;
+  Optimum Intel 2.0.0 installé ne déclare pas Qwen3Next dans son sous-module
+  OpenVINO. Aucun export de ce modèle n'est autorisé par cette étape.
+- Le pipeline E5 multilingual-e5-small reste validé indépendamment ; il ne
+  partage ni profil, ni tâche, ni sémantique de sortie avec la génération.
+
+Le backend GenAI ajouté dans cette tranche est paresseux et lié à un seul
+profil. Plusieurs profils seront sélectionnables via le `BackendRegistry`
+existant ; aucun registre, manager ou chargement global de modèles n'est
+ajouté. Un seul modèle est résident par instance de backend, et sa fermeture
+libère les références au pipeline. Le chemin de génération conserve la sortie
+brute et ses métadonnées ; le parseur métier SDF devra valider séparément le
+résultat structuré, les références de preuve et la provenance. Une sortie
+`<think>` n'est jamais implicitement une réponse métier valide.
+
 ### Conclusions de l'audit source initial
 
 Les constats suivants bornent la suite ; ils évitent de réintroduire des chemins parallèles :

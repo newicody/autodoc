@@ -362,3 +362,26 @@ Le codec contracts.sdf_specialist_recovery_codec fournit les mappings stricts de
 ### 13.4 Suite de réalisation
 
 A6 ajoute une première frontière SQL de checkpoint au `PostgreSqlCellClient` existant : objet immuable, révision manifeste, readback exact et réhydratation. Cette tranche reste à valider localement puis contre PostgreSQL installé ; elle n'est pas encore appelée par `analyze()`. Il reste à couvrir les collisions, l'interruption entre objet et révision et les bundles absents/incomplets. Le loader de reprise, la restauration de boucle, les reçus provider réels, le gateway cellulaire et le hook pré-admission Scheduler B restent ouverts. Aucun appel de `analyze()` ne sera activé tant que ces frontières ne sont pas raccordées.
+
+## Mise à jour — premier moteur génératif local
+
+La machine `bareaux` dispose maintenant d'OpenVINO GenAI 2026.2.1 et a
+exécuté une génération réelle avec le modèle quantifié Qwen3-1.7B. Le chargement
+CPU et la génération fonctionnent, mais les essais de dialogue ont exposé une
+sortie de raisonnement `<think>` non souhaitée et une qualité insuffisante sur
+une question technique française. Ce modèle ne peut donc pas être qualifié pour
+le cadrage SDF sur cette seule preuve.
+
+Le backend génératif est distinct de `RealOpenVINORuntime`, qui reste dédié
+aux entrées tensorielles brutes du chemin embedding. Le nouveau raccord GenAI
+est paresseux et lié à un profil explicite ; plusieurs profils passent par le
+`BackendRegistry` existant, sans charger tous les modèles ni créer un registre
+parallèle. Le backend restitue la sortie brute et des métadonnées de génération.
+Il ne fabrique pas de candidat SDF, de preuve ou de confiance métier. Le
+`LLMSpecialistAdapter` existant et ses validations restent la membrane métier
+qui devra recevoir un parseur structuré et strict, testé contre les sorties
+réelles.
+
+Le chemin SDF n'est pas encore raccordé à ce backend. Le hook pré-admission
+Scheduler B, le gateway cellulaire, les appels E5/Qdrant/SQL et la reprise
+A5/A6 restent des travaux distincts ; aucune admission n'est déléguée au LLM.
