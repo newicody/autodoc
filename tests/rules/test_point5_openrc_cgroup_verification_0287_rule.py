@@ -69,3 +69,20 @@ def test_point5_runbook_preserves_real_evidence_and_resource_boundaries() -> Non
     assert "Aucun quota absolu" in rule
     assert "Aucun cgroup par tâche" in rule
     assert "aucun effacement manuel" in rule
+
+
+
+def test_point5_runbook_requires_explicit_postgresql_schema_migration() -> None:
+    document = (
+        ROOT
+        / "doc/history/architecture/POINT5_OPENRC_CGROUP_VERIFICATION_0287.md"
+    ).read_text(encoding="utf-8")
+    binding = (
+        ROOT / "src/context/love_postgresql_authority_binding_0287.py"
+    ).read_text(encoding="utf-8")
+
+    assert "tools/install_postgresql_schema_0287.py" in document
+    assert "install_love_postgresql_schema()" in document
+    assert "n'exécute aucun DDL" in document
+    assert "def install_love_postgresql_schema(" in binding
+    assert "task_launch_store.initialize_schema()" in binding
