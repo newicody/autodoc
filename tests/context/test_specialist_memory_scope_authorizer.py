@@ -3,9 +3,15 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-from typing import cast
 from types import SimpleNamespace
+from typing import cast
 
+from context.context_revision_sql_authority_0287 import (
+    CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
+    CONTEXT_REVISION_SCHEMA,
+    ContextRevision,
+    ContextRevisionMembership,
+)
 from context.postgresql_cell_client_0287 import SpecialistMemorySpaceSqlSnapshot
 from context.specialist_memory_scope_authorizer import (
     PostgreSqlSpecialistMemoryScopeAuthorizer,
@@ -13,12 +19,6 @@ from context.specialist_memory_scope_authorizer import (
 from contracts.component_hierarchy import ComponentHierarchy
 from contracts.specialist_e5_profile import E5EmbeddingSpace, SpecialistE5Profile
 from contracts.specialist_memory_space import SpecialistMemorySpace
-from context.context_revision_sql_authority_0287 import (
-    CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
-    CONTEXT_REVISION_SCHEMA,
-    ContextRevision,
-    ContextRevisionMembership,
-)
 from kernel.registry import Registry
 from runtime.component import ComponentProxy
 
@@ -130,7 +130,7 @@ class _Proxy:
 
 class _CellAccess:
     def __init__(self, registry: Registry, component_ref: str) -> None:
-        self.component_ref = "component:qdrant-specialist-memory"
+        self.component_ref = component_ref
         self.component_hierarchy: ComponentHierarchy = registry.hierarchy
         self._registry = registry
 
@@ -199,7 +199,7 @@ def test_owner_specialist_child_is_authorized_from_durable_scope_and_ancestry() 
     space = _space(profile)
     reader = _Reader(_snapshot(space, profile))
     registry = _registry()
-    access = _CellAccess(registry, "component:sdf-e5-query")
+    access = _CellAccess(registry, "component:qdrant-specialist-memory")
     authorizer = PostgreSqlSpecialistMemoryScopeAuthorizer(
         memory_space_reader=reader
     )
@@ -218,7 +218,7 @@ def test_another_specialist_is_denied_even_with_owner_scope_claims() -> None:
     space = _space(profile)
     reader = _Reader(_snapshot(space, profile))
     registry = _registry()
-    access = _CellAccess(registry, "component:other-e5-query")
+    access = _CellAccess(registry, "component:qdrant-specialist-memory")
     authorizer = PostgreSqlSpecialistMemoryScopeAuthorizer(
         memory_space_reader=reader
     )
@@ -239,7 +239,7 @@ def test_personal_memory_authorization_rejects_tampered_scope_claims() -> None:
         memory_space_reader=reader
     )
     authorizer.bind_cell_access(
-        _CellAccess(_registry(), "component:sdf-e5-query")
+        _CellAccess(_registry(), "component:qdrant-specialist-memory")
     )
     values = _request_values(space, profile)
     metadata = dict(values["memory_metadata"])
