@@ -773,7 +773,7 @@ def _scheduler_process_disappearance_proof_digest(
     )
     digest = hashlib.sha256()
     for name, value in fields:
-        raw = f"{name}={value}".encode("utf-8")
+        raw = f"{name}={value}".encode()
         digest.update(len(raw).to_bytes(8, "big"))
         digest.update(raw)
     return f"sha256:{digest.hexdigest()}"
