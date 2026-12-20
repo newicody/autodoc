@@ -52,6 +52,11 @@ Trois portées sont distinguées :
 - **`shared`** : mémoire commune hors d'un projet unique. Elle déclare ses
   spécialistes membres et les références de politique qui encadrent son accès.
 
+Le contrat expose ces références via `profile_refs`,
+`member_specialist_refs` et `access_policy_refs`. Elles définissent les
+profils attachés, les membres déclarés et les politiques à résoudre ; elles
+ne constituent pas à elles seules une autorisation effective.
+
 Un espace mémoire référence un ou plusieurs `SpecialistE5Profile`. Chaque
 profil garde son propre `E5EmbeddingSpace` complet. Par conséquent, **un
 espace mémoire logique peut être projeté dans plusieurs collections Qdrant** :
@@ -62,7 +67,7 @@ et leurs scores bruts ne sont pas fusionnés comme s'ils étaient calibrés.
 
 Chaque point Qdrant conserve au minimum `memory_space_ref`,
 `memory_scope`, `profile_ref`, `specialist_ref`, `memory_type` et
-`embedding_space_ref), avec `project_ref` lorsque pertinent. Ces champs
+`embedding_space_ref`, avec `project_ref` lorsque pertinent. Ces champs
 décrivent la provenance du point. Les filtres de rappel sont calculés
 différemment selon la portée :
 
