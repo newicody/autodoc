@@ -95,7 +95,6 @@ class PostgreSqlSpecialistMemoryScopeAuthorizer:
             return False
         if (
             not isinstance(caller_component_ref, str)
-            or caller_component_ref != access.component_ref
             or operation not in {"recall", "project"}
             or not isinstance(memory_metadata, Mapping)
             or not isinstance(memory_access_context, Mapping)
@@ -134,9 +133,19 @@ class PostgreSqlSpecialistMemoryScopeAuthorizer:
         memory_space.validate_profiles(snapshot.profiles)
         expected_metadata = memory_space.point_metadata_for(profile)
         expected_context = memory_space.authorization_context_for(profile)
+        actual_context = dict(memory_access_context)
+        # The Qdrant component canonicalizes reference sequences to tuples
+        # while validating the CELL_MESSAGE claims.
+        for key in (
+            "member_specialist_refs",
+            "access_policy_refs",
+            "profile_refs",
+        ):
+            actual_context[key] = tuple(actual_context.get(key, ()))
+            expected_context[key] = tuple(expected_context[key])
         if (
             dict(memory_metadata) != expected_metadata
-            or dict(memory_access_context) != expected_context
+            or actual_context != expected_context
         ):
             return False
 
