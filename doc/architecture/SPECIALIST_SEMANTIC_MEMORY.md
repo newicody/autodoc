@@ -462,11 +462,11 @@ personnelle comme active de bout en bout sur `bareaux`.
 
 La vue Cell Lens réutilise le journal EventBus existant pour rendre lisible
 l'association entre une cellule d'embedding E5 et les blocs transportés vers
-Qdrant. L'état E5 publie uniquement les métadonnées publiques issues de
-`SpecialistMemorySpace.point_metadata_for(profile)` : référence d'espace,
-portée, profil, spécialiste, rôle mémoire, espace vectoriel et références de
-projet/scientifique éventuelles. Il porte le `query_ref` utilisé pour
-l'opération de recherche.
+Qdrant. Lorsque l'appelant transmet à l'adaptateur E5 la projection publique
+`SpecialistMemorySpace.point_metadata_for(profile)`, l'état E5 publie
+uniquement cette identité : référence d'espace, portée, profil, spécialiste,
+rôle mémoire, espace vectoriel et références de projet/scientifique
+éventuelles. Il porte le `query_ref` utilisé pour l'opération de recherche.
 
 Le client cellulaire Qdrant propage cette même référence de requête et les
 mêmes champs d'identité sur le message de transport. Les champs sont des
