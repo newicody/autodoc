@@ -642,13 +642,6 @@ class DbApiSchedulerHandlerExecutionTransaction:
                 "frontière provider inconnue"
             ) from exc
         if (
-            candidate.scheduler_ref != task_before.command_ref.split(":", 1)[0] + ":"
-            and candidate.scheduler_ref == ""
-        ):
-            raise SchedulerHandlerExecutionSqlAuthorityError(
-                "identité Scheduler de candidate invalide"
-            )
-        if (
             task_before.task_ref != candidate.task_ref
             or task_before.command_ref != candidate.command_ref
             or task_before.state is not SchedulerTaskState.RUNNING
