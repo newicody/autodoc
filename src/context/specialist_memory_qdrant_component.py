@@ -70,6 +70,7 @@ class SpecialistMemoryScopeAuthorizer(Protocol):
         caller_component_ref: str,
         operation: str,
         memory_metadata: Mapping[str, str],
+        memory_access_context: Mapping[str, object],
         message_metadata: Mapping[str, object],
     ) -> bool: ...
 
@@ -206,10 +207,15 @@ class SpecialistMemoryQdrantComponent(Component):
             handle = self._single_input_handle(event, payload)
             vector = self._read_vector(handle)
             metadata = self._memory_metadata(arguments.get("memory_metadata"))
+            access_context = self._memory_access_context(
+                event.metadata.get("memory_space_access"),
+                metadata,
+            )
             if not self._scope_authorizer.authorize_memory_scope(
                 caller_component_ref=event.source,
                 operation=operation,
                 memory_metadata=metadata,
+                memory_access_context=access_context,
                 message_metadata=event.metadata,
             ):
                 raise PermissionError(
@@ -422,6 +428,85 @@ class SpecialistMemoryQdrantComponent(Component):
         if metadata.get("scientist_ref") and not metadata["scientist_ref"].startswith("research-scientist:"):
             raise ValueError("scientist_ref must identify a ResearchScientist")
         return metadata
+
+    def _memory_access_context(
+        self,
+        raw: object,
+        memory_metadata: Mapping[str, str],
+    ) -> dict[str, object]:
+        if not isinstance(raw, Mapping):
+            raise TypeError("CELL_MESSAGE memory_space_access metadata is required")
+        context = dict(raw)
+        expected = {
+            "memory_space_ref": memory_metadata["memory_space_ref"],
+            "memory_scope": memory_metadata["memory_scope"],
+            "profile_ref": memory_metadata["profile_ref"],
+            "specialist_ref": memory_metadata["specialist_ref"],
+            "memory_type": memory_metadata["memory_type"],
+            "embedding_space_ref": memory_metadata["embedding_space_ref"],
+            "point_metadata": dict(memory_metadata),
+        }
+        for key, value in expected.items():
+            if context.get(key) != value:
+                raise ValueError(
+                    f"memory-space access context conflicts with {key}"
+                )
+
+        owner = context.get("owner_specialist_ref")
+        scientist = context.get("owner_scientist_ref")
+        project_ref = context.get("project_ref")
+        members = context.get("member_specialist_refs")
+        policies = context.get("access_policy_refs")
+        if members is None:
+            members = []
+        if policies is None:
+            policies = []
+        if (
+            not isinstance(members, (list, tuple))
+            or any(not isinstance(item, str) or not _typed_ref(item, "specialist:") for item in members)
+        ):
+            raise ValueError("memory-space member references are invalid")
+        if (
+            not isinstance(policies, (list, tuple))
+            or any(
+                not isinstance(item, str)
+                or not _typed_ref(item)
+                or not item.startswith(("policy:", "access-policy:"))
+                for item in policies
+            )
+        ):
+            raise ValueError("memory-space access-policy references are invalid")
+        if len(members) != len(set(members)) or len(policies) != len(set(policies)):
+            raise ValueError("memory-space members and policies must be unique")
+        if owner is not None and not _typed_ref(owner, "specialist:"):
+            raise ValueError("memory-space owner specialist reference is invalid")
+        if scientist is not None and not _typed_ref(
+            scientist, "research-scientist:"
+        ):
+            raise ValueError("memory-space owner scientist reference is invalid")
+        if project_ref is not None and not _typed_ref(
+            project_ref
+        ):
+            raise ValueError("memory-space project reference is invalid")
+        scope = memory_metadata["memory_scope"]
+        specialist_ref = memory_metadata["specialist_ref"]
+        if scope == "personal":
+            if owner != specialist_ref or members or policies:
+                raise ValueError("personal memory-space ownership context is incoherent")
+        elif scope == "project":
+            if (
+                owner is not None
+                or project_ref != memory_metadata.get("project_ref")
+                or specialist_ref not in members
+                or not policies
+            ):
+                raise ValueError("project memory-space access context is incomplete")
+        elif scope == "shared":
+            if owner is not None or project_ref is not None or specialist_ref not in members or not policies:
+                raise ValueError("shared memory-space access context is incomplete")
+        else:
+            raise ValueError("unsupported memory-space access scope")
+        return context
 
     async def context(self) -> dict[str, Any]:
         binding = self._binding
