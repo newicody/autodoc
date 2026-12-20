@@ -1,0 +1,153 @@
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Mapping
+from typing import Any
+
+import pytest
+
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from contracts.sdf_specialist import SDF_CANDIDATE_SCHEMA, SDF_SEARCH_BUDGET_SCHEMA
+from contracts.sdf_specialist_recovery import (
+    SDFRunIdentity,
+    SDFSearchBudget,
+    build_sdf_run_identity,
+    build_sdf_search_checkpoint,
+)
+from contracts.sdf_specialist_codec import SDFPlanCandidate
+
+
+STAMP = "2026-12-20T10:00:00Z"
+
+
+class _MemoryAuthorityClient(PostgreSqlCellClient):
+    def __init__(self) -> None:
+        self.objects: dict[str, dict[str, object]] = {}
+        self.revisions: dict[str, dict[str, object]] = {}
+
+    async def execute(
+        self,
+        operation: str,
+        arguments: Mapping[str, Any],
+        *,
+        data_handles: tuple[object, ...] = (),
+    ) -> dict[str, Any]:
+        if operation == "context.object.put":
+            item = dict(arguments)
+            object_ref = str(item["object_ref"])
+            previous = self.objects.get(object_ref)
+            if previous is not None and previous != item:
+                raise RuntimeError("object conflict")
+            self.objects[object_ref] = item
+            return {"object_ref": object_ref}
+        if operation == "context.revision.put":
+            item = dict(arguments)
+            revision_ref = str(item["revision_ref"])
+            previous = self.revisions.get(revision_ref)
+            if previous is not None and previous != item:
+                raise RuntimeError("revision conflict")
+            self.revisions[revision_ref] = item
+            return {"revision_ref": revision_ref}
+        if operation == "context.revision.bundle.read":
+            revision_ref = str(arguments["revision_ref"])
+            revision = self.revisions.get(revision_ref)
+            if revision is None:
+                return {"revision": None, "objects": []}
+            memberships = revision["memberships"]
+            refs = {
+                str(item["object_ref"])
+                for item in memberships
+                if isinstance(item, Mapping)
+            }
+            return {
+                "revision": revision,
+                "objects": [
+                    item for ref, item in self.objects.items() if ref in refs
+                ],
+                "artifacts": [],
+                "relations": [],
+                "projections": [],
+            }
+        raise AssertionError(f"unexpected PostgreSQL operation: {operation}")
+
+
+def _checkpoint():
+    identity: SDFRunIdentity = build_sdf_run_identity(
+        scheduler_command_ref="scheduler-command:sdf-persist",
+        work_package_ref="research-work-package:persist",
+        source_proposal_ref="copilot-proposal:persist",
+        provenance_root_digest="a" * 64,
+        scientist_ref="research-scientist:sdf",
+    )
+    candidate = SDFPlanCandidate(
+        schema=SDF_CANDIDATE_SCHEMA,
+        candidate_ref="sdf-candidate:persist-root",
+        source_proposal_ref=identity.source_proposal_ref,
+        work_package_ref=identity.work_package_ref,
+        created_at=STAMP,
+        depth=0,
+        plans=(),
+        rationale="Racine de test.",
+        context_refs=("context:accepted",),
+        evidence_refs=("artifact:source",),
+    )
+    budget = SDFSearchBudget(
+        schema=SDF_SEARCH_BUDGET_SCHEMA,
+        max_candidates=2,
+        max_depth=1,
+        max_model_calls=2,
+        max_consultations=2,
+        max_tool_calls=2,
+    )
+    return build_sdf_search_checkpoint(
+        run_identity=identity,
+        sequence=1,
+        previous_revision_ref=None,
+        budget=budget,
+        stage="ready",
+        frontier_candidate_refs=(candidate.candidate_ref,),
+        candidates=(candidate,),
+        completed_candidate_refs=(),
+        consultations=(),
+        assessments=(),
+        operation_receipts=(),
+        model_calls_used=0,
+        consultations_used=0,
+        tool_calls_used=0,
+    )
+
+
+def test_sdf_checkpoint_persists_reads_back_and_replays_idempotently() -> None:
+    client = _MemoryAuthorityClient()
+    checkpoint = _checkpoint()
+
+    receipt = asyncio.run(client.put_sdf_checkpoint(checkpoint))
+    replay = asyncio.run(client.put_sdf_checkpoint(checkpoint))
+    restored = asyncio.run(
+        client.get_sdf_checkpoint(
+            run_ref=checkpoint.run_identity.run_ref,
+            sequence=checkpoint.sequence,
+        )
+    )
+
+    assert receipt == replay
+    assert receipt["idempotent_readback"] is True
+    assert restored == checkpoint
+    assert len(client.objects) == 1
+    assert len(client.revisions) == 1
+
+
+def test_sdf_checkpoint_read_rejects_tampered_sql_object_body() -> None:
+    client = _MemoryAuthorityClient()
+    checkpoint = _checkpoint()
+    asyncio.run(client.put_sdf_checkpoint(checkpoint))
+    object_ref = next(iter(client.objects))
+    client.objects[object_ref]["body"] = "{}"
+
+    with pytest.raises(RuntimeError, match="checkpoint SDF SQL invalide"):
+        asyncio.run(
+            client.get_sdf_checkpoint(
+                run_ref=checkpoint.run_identity.run_ref,
+                sequence=checkpoint.sequence,
+            )
+        )
