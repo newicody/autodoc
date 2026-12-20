@@ -12,7 +12,10 @@ from context.context_revision_sql_authority_0287 import (
     ContextRevision,
     ContextRevisionMembership,
 )
-from context.postgresql_cell_client_0287 import SpecialistMemorySpaceSqlSnapshot
+from context.postgresql_cell_client_0287 import (
+    PostgreSqlCellClient,
+    SpecialistMemorySpaceSqlSnapshot,
+)
 from context.specialist_memory_scope_authorizer import (
     PostgreSqlSpecialistMemoryScopeAuthorizer,
 )
@@ -191,6 +194,20 @@ def _request_values(
             "data_operation": f"qdrant.specialist_memory.{operation}",
         },
     }
+
+
+def test_authorizer_uses_the_existing_postgresql_cell_client_after_binding() -> None:
+    authorizer = PostgreSqlSpecialistMemoryScopeAuthorizer()
+    access = _CellAccess(
+        _registry(),
+        "component:qdrant-specialist-memory",
+    )
+
+    authorizer.bind_cell_access(access)
+
+    assert isinstance(authorizer._memory_space_reader, PostgreSqlCellClient)
+    assert authorizer._memory_space_reader._access is access
+    assert authorizer._cell_access is access
 
 
 def test_owner_specialist_child_is_authorized_from_durable_scope_and_ancestry() -> None:
