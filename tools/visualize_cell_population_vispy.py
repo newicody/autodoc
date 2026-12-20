@@ -69,7 +69,10 @@ def _memory_observation_lines(activity: Any) -> tuple[str, ...]:
 
 def _transport_event_tooltip(event: CellTransportEvent) -> str:
     """Describe the observed transport edge using handle and safe scope metadata."""
-    lines = [f"{event.event_type} · {event.source} → {event.destination}"]
+    lines = [
+        f"{event.event_type} · {event.source} → {event.destination}",
+        f"OBSERVÉ · {event.observed_at}",
+    ]
     if event.data_handle_ids:
         for index, handle_id in enumerate(event.data_handle_ids[:3]):
             storage = (
