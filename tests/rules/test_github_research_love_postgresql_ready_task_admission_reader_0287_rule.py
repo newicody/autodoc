@@ -57,6 +57,7 @@ def test_ready_reader_does_not_open_or_mutate_postgresql_directly() -> None:
 
 def test_ready_reader_keeps_deferral_out_of_the_execution_path() -> None:
     reader = READER.read_text(encoding="utf-8")
+    rule = RULE.read_text(encoding="utf-8")
     audit = AUDIT.read_text(encoding="utf-8")
 
     assert "load_ready_task_admission_selection_for_candidates" in reader
