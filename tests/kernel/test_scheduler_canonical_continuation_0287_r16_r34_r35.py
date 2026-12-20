@@ -317,7 +317,7 @@ def test_cycle_uses_the_admitted_candidate_and_stops_after_one_admission() -> No
         task_kind_ref="task-kind:test",
         capability_ref="capability:test",
         contract_version=1,
-        priority=80,
+        priority=60,
         max_attempts=2,
         created_at="2026-07-19T19:59:00Z",
     )
