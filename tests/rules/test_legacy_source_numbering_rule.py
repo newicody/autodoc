@@ -81,7 +81,7 @@ def test_specialist_inference_layers_and_context_ownership_remain_distinct() -> 
         "**multilingual-e5-small**",
         "`SpecialistE5Profile`",
         "`RealOpenVINORuntime`",
-        "ne doivent pas être comparés directement",
+        "ne sont pas comparés directement",
         "ne déclenche pas une admission Scheduler",
     ):
         assert token in inference
@@ -104,6 +104,6 @@ def test_specialist_inference_layers_and_context_ownership_remain_distinct() -> 
         "### Capacités d'inférence et responsabilité des spécialistes",
         "ne deviennent ni des spécialistes, ni des laboratoires",
         "opérations distinctes d'embedding et de génération",
-        "le spécialiste conserve la responsabilité métier",
+        "Le spécialiste conserve la responsabilité métier",
     ):
         assert token in component_model
