@@ -23,3 +23,15 @@
   d'exception et ne répète pas la même tâche en boucle.
 - Relire PostgreSQL après l'unique exécution et conserver le digest du plan
   d'admission dans le rapport de cycle.
+
+
+- Regrouper les lectures de dépendances, contextes et preuves pour toutes les
+  tâches du graphe ; ne pas effectuer trois SELECT par tâche.
+- Charger en une fois les membres des barrières et les règles des portes de
+  branche ; le nombre de lectures ne doit pas croître avec leur cardinalité.
+- Agréger en une lecture les transactions de promotion, lancement et clôture.
+- Conserver sans changement le contrôle de version/digest avant promotion,
+  les mutations conditionnelles, le reçu transactionnel et le readback après
+  commit. Une réduction des SELECT ne justifie pas de relâcher le CAS.
+- Couvrir le coût de lecture par un test de comptage qui vérifie un nombre
+  constant de SELECT pour un graphe avec plusieurs tâches et relations.

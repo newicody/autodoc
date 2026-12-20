@@ -28,6 +28,8 @@ def test_r16_r34_r35_lock_grouped_canonical_scheduler_boundary() -> None:
         "Examiner l'ensemble des tâches READY",
         "Autoriser exactement une admission par tick",
         "Une sélection sans tâche admise termine le tick au repos",
+        "Regrouper les lectures de dépendances, contextes et preuves",
+        "Conserver sans changement le contrôle de version/digest",
     ):
         assert token in rule
 
@@ -43,3 +45,11 @@ def test_r16_r34_r35_lock_grouped_canonical_scheduler_boundary() -> None:
     assert "json.loads" not in source
     assert "**values" not in source
     assert "command_ref=command_ref" in source
+    store = (
+        ROOT
+        / "src/context/github_research_love_postgresql_continuation_store_0287.py"
+    ).read_text(encoding="utf-8")
+    assert "ORDER BY task_ref, ordinal" in store
+    assert "ORDER BY barrier_ref, ordinal" in store
+    assert "ORDER BY gate_ref, ordinal" in store
+    assert "UNION ALL SELECT transaction_ref, committed_at" in store

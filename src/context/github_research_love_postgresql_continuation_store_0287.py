@@ -685,37 +685,57 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
             raise GitHubResearchLovePostgreSqlContinuationStoreError(
                 "le graphe durable ne contient aucune tâche"
             )
+
+        task_refs = tuple(str(row[0]) for row in rows)
+        placeholders = ", ".join(self._p for _ in task_refs)
+        dependencies_by_task: dict[str, list[SchedulerTaskDependency]] = {
+            task_ref: [] for task_ref in task_refs
+        }
+        context_refs_by_task: dict[str, list[str]] = {
+            task_ref: [] for task_ref in task_refs
+        }
+        evidence_refs_by_task: dict[str, list[str]] = {
+            task_ref: [] for task_ref in task_refs
+        }
+
+        dependency_rows = self._fetchall(
+            "SELECT task_ref, dependency_task_ref, dependency_kind "
+            "FROM scheduler_task_dependencies WHERE task_ref IN ("
+            + placeholders
+            + ") ORDER BY task_ref, ordinal",
+            task_refs,
+        )
+        for item in dependency_rows:
+            dependencies_by_task[str(item[0])].append(
+                SchedulerTaskDependency(
+                    task_ref=str(item[1]),
+                    kind=SchedulerTaskDependencyKind(str(item[2])),
+                )
+            )
+
+        context_rows = self._fetchall(
+            "SELECT task_ref, context_ref FROM scheduler_task_context_refs "
+            "WHERE task_ref IN ("
+            + placeholders
+            + ") ORDER BY task_ref, ordinal",
+            task_refs,
+        )
+        for item in context_rows:
+            context_refs_by_task[str(item[0])].append(str(item[1]))
+
+        evidence_rows = self._fetchall(
+            "SELECT task_ref, evidence_ref FROM scheduler_task_evidence_refs "
+            "WHERE task_ref IN ("
+            + placeholders
+            + ") ORDER BY task_ref, ordinal",
+            task_refs,
+        )
+        for item in evidence_rows:
+            evidence_refs_by_task[str(item[0])].append(str(item[1]))
+
         tasks: list[SchedulerTask] = []
         for row in rows:
             task_ref = str(row[0])
-            dependencies = tuple(
-                SchedulerTaskDependency(
-                    task_ref=str(item[0]),
-                    kind=SchedulerTaskDependencyKind(str(item[1])),
-                )
-                for item in self._fetchall(
-                    "SELECT dependency_task_ref, dependency_kind "
-                    "FROM scheduler_task_dependencies WHERE task_ref = "
-                    f"{self._p} ORDER BY ordinal",
-                    (task_ref,),
-                )
-            )
-            context_refs = tuple(
-                str(item[0])
-                for item in self._fetchall(
-                    "SELECT context_ref FROM scheduler_task_context_refs "
-                    f"WHERE task_ref = {self._p} ORDER BY ordinal",
-                    (task_ref,),
-                )
-            )
-            evidence_refs = tuple(
-                str(item[0])
-                for item in self._fetchall(
-                    "SELECT evidence_ref FROM scheduler_task_evidence_refs "
-                    f"WHERE task_ref = {self._p} ORDER BY ordinal",
-                    (task_ref,),
-                )
-            )
             tasks.append(
                 SchedulerTask(
                     task_ref=task_ref,
@@ -732,9 +752,9 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
                     created_at=str(row[11]),
                     updated_at=str(row[12]),
                     parent_task_ref=str(row[13]),
-                    dependencies=dependencies,
-                    context_refs=context_refs,
-                    evidence_refs=evidence_refs,
+                    dependencies=tuple(dependencies_by_task[task_ref]),
+                    context_refs=tuple(context_refs_by_task[task_ref]),
+                    evidence_refs=tuple(evidence_refs_by_task[task_ref]),
                     task_digest=str(row[15]),
                     retry_not_before=str(row[14]),
                 )
@@ -748,19 +768,29 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
             f"{self._p} ORDER BY ordinal",
             (command_ref,),
         )
+        if not rows:
+            return ()
+
+        barrier_refs = tuple(str(row[0]) for row in rows)
+        placeholders = ", ".join(self._p for _ in barrier_refs)
+        members_by_barrier: dict[str, list[str]] = {
+            barrier_ref: [] for barrier_ref in barrier_refs
+        }
+        member_rows = self._fetchall(
+            "SELECT barrier_ref, member_task_ref "
+            "FROM scheduler_task_graph_barrier_members WHERE barrier_ref IN ("
+            + placeholders
+            + ") ORDER BY barrier_ref, ordinal",
+            barrier_refs,
+        )
+        for item in member_rows:
+            members_by_barrier[str(item[0])].append(str(item[1]))
+
         return tuple(
             SchedulerTaskBarrier(
                 barrier_ref=str(row[0]),
                 target_task_ref=str(row[1]),
-                member_task_refs=tuple(
-                    str(member[0])
-                    for member in self._fetchall(
-                        "SELECT member_task_ref "
-                        "FROM scheduler_task_graph_barrier_members "
-                        f"WHERE barrier_ref = {self._p} ORDER BY ordinal",
-                        (str(row[0]),),
-                    )
-                ),
+                member_task_refs=tuple(members_by_barrier[str(row[0])]),
                 kind=SchedulerTaskBarrierKind(str(row[2])),
             )
             for row in rows
@@ -773,23 +803,35 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
             f"{self._p} ORDER BY ordinal",
             (command_ref,),
         )
+        if not rows:
+            return ()
+
+        gate_refs = tuple(str(row[0]) for row in rows)
+        placeholders = ", ".join(self._p for _ in gate_refs)
+        rules_by_gate: dict[str, list[SchedulerTaskBranchRule]] = {
+            gate_ref: [] for gate_ref in gate_refs
+        }
+        rule_rows = self._fetchall(
+            "SELECT gate_ref, source_task_ref, branch_condition "
+            "FROM scheduler_task_graph_branch_rules WHERE gate_ref IN ("
+            + placeholders
+            + ") ORDER BY gate_ref, ordinal",
+            gate_refs,
+        )
+        for item in rule_rows:
+            rules_by_gate[str(item[0])].append(
+                SchedulerTaskBranchRule(
+                    source_task_ref=str(item[1]),
+                    condition=SchedulerTaskBranchCondition(str(item[2])),
+                )
+            )
+
         return tuple(
             SchedulerTaskBranchGate(
                 gate_ref=str(row[0]),
                 target_task_ref=str(row[1]),
                 mode=SchedulerTaskBranchMode(str(row[2])),
-                rules=tuple(
-                    SchedulerTaskBranchRule(
-                        source_task_ref=str(rule[0]),
-                        condition=SchedulerTaskBranchCondition(str(rule[1])),
-                    )
-                    for rule in self._fetchall(
-                        "SELECT source_task_ref, branch_condition "
-                        "FROM scheduler_task_graph_branch_rules WHERE gate_ref = "
-                        f"{self._p} ORDER BY ordinal",
-                        (str(row[0]),),
-                    )
-                ),
+                rules=tuple(rules_by_gate[str(row[0])]),
             )
             for row in rows
         )
@@ -799,36 +841,24 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
         command_ref: str,
         registration: SchedulerGraphRegistration,
     ) -> tuple[int, str, str]:
+        rows = self._fetchall(
+            "SELECT transaction_ref, committed_at "
+            "FROM scheduler_task_graph_promotion_transactions WHERE command_ref = "
+            + self._p
+            + " UNION ALL SELECT transaction_ref, committed_at "
+            "FROM scheduler_task_launch_transactions WHERE command_ref = "
+            + self._p
+            + " UNION ALL SELECT transaction_ref, released_at "
+            "FROM scheduler_handler_execution_transactions WHERE command_ref = "
+            + self._p,
+            (command_ref, command_ref, command_ref),
+        )
         events: list[tuple[str, str]] = [
             (registration.registered_at, registration.source_transaction_ref)
         ]
-        sources = (
-            (
-                "SELECT transaction_ref, committed_at " +
-                "FROM scheduler_task_graph_promotion_transactions "
-                f"WHERE command_ref = {self._p}",
-                (command_ref,),
-            ),
-            (
-                "SELECT transaction_ref, committed_at " +
-                "FROM scheduler_task_launch_transactions "
-                f"WHERE command_ref = {self._p}",
-                (command_ref,),
-            ),
-            (
-                "SELECT transaction_ref, released_at " +
-                "FROM scheduler_handler_execution_transactions "
-                f"WHERE command_ref = {self._p}",
-                (command_ref,),
-            ),
-        )
-        event_count = 0
-        for sql, parameters in sources:
-            rows = self._fetchall(sql, parameters)
-            event_count += len(rows)
-            events.extend((str(row[1]), str(row[0])) for row in rows)
+        events.extend((str(row[1]), str(row[0])) for row in rows)
         latest_at, latest_ref = max(events, key=lambda item: (item[0], item[1]))
-        return event_count, latest_ref, latest_at
+        return len(rows), latest_ref, latest_at
 
     def _insert_task(self, task: SchedulerTask) -> None:
         existing = self._fetchone(

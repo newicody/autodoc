@@ -5055,6 +5055,24 @@ existantes restent le périmètre de référence jusqu'à ce qu'un audit démont
 qu'une opération peut être supprimée ou regroupée sans affaiblir l'atomicité,
 la reprise ou la concurrence.
 
+### Première réduction livrée — lectures groupées du graphe
+
+Le store de continuation ne relit plus les dépendances, références de contexte
+et preuves séparément pour chaque tâche. Il charge chaque famille de relations
+en une requête groupée, de même que les membres des barrières et les règles des
+portes de branche. Le résumé des transactions de promotion, lancement et
+clôture est obtenu par une seule lecture agrégée. Le nombre de SELECT ne croît
+donc plus avec le nombre de tâches, barrières ou portes : au plus dix lectures
+pour reconstruire un snapshot complet lorsque ces relations sont présentes.
+
+Cette optimisation ne change ni les tables ni les opérations SQL durables.
+Elle conserve la vérification transactionnelle du snapshot avant promotion,
+les mises à jour conditionnelles par état/version/digest, l'écriture du reçu,
+le commit et la relecture de contrôle après commit. La relecture du graphe
+après l'exécution d'un handler reste également en place à ce stade. La
+prochaine optimisation devra traiter ces relectures complètes avec un état
+Scheduler versionné et des frontières de réconciliation explicites, sans
+affaiblir la reprise ni la concurrence.
 
 Cette réduction ne déplace pas les responsabilités SQL vers EventBus ou vers
 une mémoire statistique. PostgreSQL conserve les opérations qui lui

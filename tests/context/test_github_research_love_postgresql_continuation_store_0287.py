@@ -11,8 +11,21 @@ from context.github_research_love_postgresql_continuation_store_0287 import (
     build_github_research_love_postgresql_continuation_store,
 )
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
-from kernel.scheduler_task_graph import SchedulerTaskGraph
-from kernel.scheduler_task_model import SchedulerTask, SchedulerTaskState
+from kernel.scheduler_task_graph import (
+    SchedulerTaskBarrier,
+    SchedulerTaskBarrierKind,
+    SchedulerTaskBranchCondition,
+    SchedulerTaskBranchGate,
+    SchedulerTaskBranchMode,
+    SchedulerTaskBranchRule,
+    SchedulerTaskGraph,
+)
+from kernel.scheduler_task_model import (
+    SchedulerTask,
+    SchedulerTaskDependency,
+    SchedulerTaskDependencyKind,
+    SchedulerTaskState,
+)
 
 NOW = "2026-07-20T12:00:00Z"
 PROMOTED = "2026-07-20T12:00:01Z"
@@ -23,9 +36,10 @@ class _TransactionProbe:
         self.connection = connection
         self.commits = 0
         self.rollbacks = 0
+        self.select_count = 0
 
-    def cursor(self) -> sqlite3.Cursor:
-        return self.connection.cursor()
+    def cursor(self) -> _CountingCursor:
+        return _CountingCursor(self.connection.cursor(), self)
 
     def commit(self) -> None:
         self.commits += 1
@@ -34,6 +48,34 @@ class _TransactionProbe:
     def rollback(self) -> None:
         self.rollbacks += 1
         self.connection.rollback()
+
+
+class _CountingCursor:
+    def __init__(
+        self,
+        cursor: sqlite3.Cursor,
+        probe: _TransactionProbe,
+    ) -> None:
+        self._cursor = cursor
+        self._probe = probe
+
+    def execute(
+        self,
+        statement: str,
+        parameters: tuple[object, ...] = (),
+    ) -> sqlite3.Cursor:
+        if statement.lstrip().upper().startswith("SELECT"):
+            self._probe.select_count += 1
+        return self._cursor.execute(statement, parameters)
+
+    def fetchone(self) -> Any:
+        return self._cursor.fetchone()
+
+    def fetchall(self) -> list[Any]:
+        return self._cursor.fetchall()
+
+    def close(self) -> None:
+        self._cursor.close()
 
 
 def _shared_tables(connection: sqlite3.Connection) -> None:
@@ -294,3 +336,137 @@ def test_factory_rejects_non_string_authority_reference() -> None:
             scheduler_ref="scheduler:canonical",
             authority_ref=object(),
         )
+
+
+
+def test_snapshot_batches_task_and_graph_relationship_reads() -> None:
+    connection = sqlite3.connect(":memory:")
+    _shared_tables(connection)
+    store = DbApiGitHubResearchLovePostgreSqlContinuationStore(
+        cast(Any, connection),
+        scheduler_ref="scheduler:canonical",
+        paramstyle="qmark",
+    )
+    store.initialize_schema()
+
+    root = SchedulerTask.plan(
+        task_ref="scheduler-task:batch-root",
+        command_ref="scheduler-command:batch",
+        task_kind_ref="task-kind:batch-root",
+        capability_ref="capability:batch",
+        contract_version=1,
+        priority=80,
+        max_attempts=2,
+        created_at=NOW,
+        context_refs=("context:root",),
+        evidence_refs=("evidence:root",),
+    )
+    left = SchedulerTask.plan(
+        task_ref="scheduler-task:batch-left",
+        command_ref=root.command_ref,
+        task_kind_ref="task-kind:batch-left",
+        capability_ref="capability:batch",
+        contract_version=1,
+        priority=60,
+        max_attempts=2,
+        created_at=NOW,
+        parent_task_ref=root.task_ref,
+        dependencies=(
+            SchedulerTaskDependency(
+                task_ref=root.task_ref,
+                kind=SchedulerTaskDependencyKind.SUCCEEDED,
+            ),
+        ),
+        context_refs=("context:left",),
+        evidence_refs=("evidence:left",),
+    )
+    right = SchedulerTask.plan(
+        task_ref="scheduler-task:batch-right",
+        command_ref=root.command_ref,
+        task_kind_ref="task-kind:batch-right",
+        capability_ref="capability:batch",
+        contract_version=1,
+        priority=60,
+        max_attempts=2,
+        created_at=NOW,
+        parent_task_ref=root.task_ref,
+        dependencies=(
+            SchedulerTaskDependency(
+                task_ref=root.task_ref,
+                kind=SchedulerTaskDependencyKind.SUCCEEDED,
+            ),
+        ),
+        context_refs=("context:right",),
+        evidence_refs=("evidence:right",),
+    )
+    final = SchedulerTask.plan(
+        task_ref="scheduler-task:batch-final",
+        command_ref=root.command_ref,
+        task_kind_ref="task-kind:batch-final",
+        capability_ref="capability:batch",
+        contract_version=1,
+        priority=40,
+        max_attempts=2,
+        created_at=NOW,
+        parent_task_ref=root.task_ref,
+        dependencies=(
+            SchedulerTaskDependency(
+                task_ref=left.task_ref,
+                kind=SchedulerTaskDependencyKind.SUCCEEDED,
+            ),
+            SchedulerTaskDependency(
+                task_ref=right.task_ref,
+                kind=SchedulerTaskDependencyKind.SUCCEEDED,
+            ),
+        ),
+        context_refs=("context:final",),
+        evidence_refs=("evidence:final",),
+    )
+    barrier = SchedulerTaskBarrier(
+        barrier_ref="scheduler-barrier:batch-final",
+        target_task_ref=final.task_ref,
+        member_task_refs=(left.task_ref, right.task_ref),
+        kind=SchedulerTaskBarrierKind.ALL_TERMINAL,
+    )
+    gate = SchedulerTaskBranchGate(
+        gate_ref="scheduler-branch-gate:batch-final",
+        target_task_ref=final.task_ref,
+        mode=SchedulerTaskBranchMode.ANY,
+        rules=(
+            SchedulerTaskBranchRule(
+                source_task_ref=left.task_ref,
+                condition=SchedulerTaskBranchCondition.TERMINAL,
+            ),
+            SchedulerTaskBranchRule(
+                source_task_ref=right.task_ref,
+                condition=SchedulerTaskBranchCondition.TERMINAL,
+            ),
+        ),
+    )
+    graph = SchedulerTaskGraph.create(
+        graph_ref="scheduler-task-graph:batch",
+        command_ref=root.command_ref,
+        created_at=NOW,
+        tasks=(root, left, right, final),
+        barriers=(barrier,),
+        branch_gates=(gate,),
+    )
+    store.put_initial_graph(
+        graph=graph,
+        scheduler_ref="scheduler:canonical",
+        source_transaction_ref="scheduler-graph-bootstrap:batch",
+    )
+
+    probe = _TransactionProbe(connection)
+    store._connection = cast(Any, probe)
+    snapshot = store.load_snapshot(
+        command_ref=root.command_ref,
+        scheduler_ref="scheduler:canonical",
+        loaded_at=NOW,
+    )
+
+    assert snapshot.graph.graph_digest == graph.graph_digest
+    assert snapshot.graph.tasks == graph.tasks
+    assert snapshot.graph.barriers == (barrier,)
+    assert snapshot.graph.branch_gates == (gate,)
+    assert probe.select_count == 10
