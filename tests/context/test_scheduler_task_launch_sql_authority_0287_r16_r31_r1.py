@@ -89,6 +89,14 @@ class DummyResearchHandler(SchedulerHandler[DummyCommand, DummyResult]):
 class DummyRemoteResearchHandler(DummyResearchHandler):
     ABSTRACT_HANDLER = False
     HANDLER_REF = "handler:dummy-research-remote"
+    CAPABILITY_REF = DummyResearchHandler.CAPABILITY_REF
+    COMMAND_TYPE = DummyCommand
+    RESULT_TYPE = DummyResult
+    CONTRACT_VERSION = 1
+    INFORMATION = HandlerInformation(
+        title="Analyse distante factice",
+        summary="Handler distant jamais instancié par l’autorité SQL.",
+    )
     EXECUTION_POLICY = HandlerExecutionPolicy(
         idempotency=HandlerIdempotencyKind.DEDUPLICATED,
         timeout_policy_ref="timeout-policy:bounded-600s",
