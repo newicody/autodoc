@@ -72,6 +72,43 @@ def test_personal_memory_space_binds_profiles_to_one_specialist() -> None:
     }
 
 
+def test_memory_space_authorization_context_preserves_owner_and_policy_scope() -> None:
+    personal_profile = _profile()
+    personal = SpecialistMemorySpace(
+        memory_space_ref="specialist-memory-space:sdf-personal",
+        scope="personal",
+        profile_refs=(personal_profile.profile_ref,),
+        owner_specialist_ref="specialist:sdf",
+        owner_scientist_ref="research-scientist:sdf",
+    )
+    personal_context = personal.authorization_context_for(personal_profile)
+
+    assert personal_context["owner_specialist_ref"] == "specialist:sdf"
+    assert personal_context["owner_scientist_ref"] == "research-scientist:sdf"
+    assert personal_context["member_specialist_refs"] == []
+    assert personal_context["access_policy_refs"] == []
+
+    project_profile = _profile()
+    project = SpecialistMemorySpace(
+        memory_space_ref="specialist-memory-space:project-research",
+        scope="project",
+        profile_refs=(project_profile.profile_ref,),
+        project_ref="research-work-package:issue-79",
+        member_specialist_refs=("specialist:sdf", "specialist:mechanics"),
+        access_policy_refs=("access-policy:research-members",),
+    )
+    project_context = project.authorization_context_for(project_profile)
+
+    assert project_context["project_ref"] == "research-work-package:issue-79"
+    assert project_context["member_specialist_refs"] == [
+        "specialist:sdf",
+        "specialist:mechanics",
+    ]
+    assert project_context["access_policy_refs"] == [
+        "access-policy:research-members"
+    ]
+
+
 def test_personal_memory_space_provides_exact_qdrant_recall_filters() -> None:
     profile = _profile()
     space = SpecialistMemorySpace(
