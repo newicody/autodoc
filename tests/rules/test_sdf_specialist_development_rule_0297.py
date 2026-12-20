@@ -60,9 +60,9 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "report_ref",
         "context.artifact.get",
         "context.revision.bundle.read",
-        "ContextRevisionMembership",
+        "ContextRevisionMembership.object_ref",
         "checkpoint",
-        "clé stable",
+        "clés d'idempotence stables",
     ):
         assert token in plan
     for token in (
@@ -147,7 +147,7 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "context.artifact.put/get",
         "context.revision.bundle.read",
         "ContextRevisionMembership.object_ref",
-        "CAS non référencé",
+        "objets non référencés",
         "deque de candidats",
         "propose_variants()",
     ):
