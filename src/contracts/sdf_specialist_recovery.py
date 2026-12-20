@@ -387,6 +387,8 @@ class SDFSearchCheckpoint:
         root_candidates = tuple(item for item in candidates if item.depth == 0)
         if len(root_candidates) != 1:
             raise SDFRecoveryContractError("checkpoint must retain exactly one root candidate")
+        if len(candidates) > self.budget.max_candidates:
+            raise SDFRecoveryContractError("checkpoint exceeds the candidate budget")
         for candidate in candidates:
             if (
                 candidate.work_package_ref != self.run_identity.work_package_ref
@@ -395,6 +397,8 @@ class SDFSearchCheckpoint:
                 raise SDFRecoveryContractError(
                     "checkpoint candidate changed the run's source or work package"
                 )
+            if candidate.depth > self.budget.max_depth:
+                raise SDFRecoveryContractError("checkpoint exceeds the depth budget")
             if (
                 candidate.parent_candidate_ref is not None
                 and candidate.parent_candidate_ref not in candidate_by_ref
@@ -620,6 +624,12 @@ class SDFSearchCheckpoint:
             raise SDFRecoveryContractError(
                 "consultation counter must equal the persisted consultation count"
             )
+        if (
+            self.model_calls_used > self.budget.max_model_calls
+            or self.consultations_used > self.budget.max_consultations
+            or self.tool_calls_used > self.budget.max_tool_calls
+        ):
+            raise SDFRecoveryContractError("checkpoint exceeds its declared usage budget")
         if self.stage == "finished" and any(
             item.state != "acknowledged" for item in receipts
         ):
