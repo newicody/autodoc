@@ -8,3 +8,4 @@
 6. L'arrêt OpenRC doit démontrer la disparition de l'arbre réservé : `cgroup.kill` si nécessaire, attente de `populated=0`, puis retrait des feuilles et du parent. Une anomalie bloque le nettoyage ; aucun effacement manuel d'un cgroup peuplé.
 7. Aucun quota absolu CPU/mémoire/I/O/PIDs n'est inventé. Aucun cgroup par tâche, tentative, opération ou PID n'est créé.
 8. Cette validation système ne clôt pas à elle seule le point 5 global : admission READY, fabrique installée, persistance/réhydratation, reprise et transport interprocessus restent des critères séparés.
+9. Toute migration additive du schéma PostgreSQL (notamment les colonnes d'identité du Scheduler) est exécutée explicitement par `tools/install_postgresql_schema_0287.py` avant le démarrage du runtime. L'ouverture normale vérifie le schéma mais ne réalise aucun DDL.
