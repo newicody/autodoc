@@ -42,3 +42,68 @@ def test_minimum_service_plan_precedes_functional_expansion() -> None:
     )
     assert "FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md" in roadmap
     assert "une requête complète basique" in roadmap
+
+
+def test_specialist_inference_layers_and_context_ownership_remain_distinct() -> None:
+    plan = (
+        REPOSITORY_ROOT
+        / "doc/architecture/FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md"
+    ).read_text(encoding="utf-8")
+    inference = (
+        REPOSITORY_ROOT / "doc/architecture/SPECIALIST_SEMANTIC_MEMORY.md"
+    ).read_text(encoding="utf-8")
+    workspace = (
+        REPOSITORY_ROOT
+        / "doc/architecture/WORKSPACE_SERIALIZATION_AND_CONTEXT_FLOW.md"
+    ).read_text(encoding="utf-8")
+    component_model = (
+        REPOSITORY_ROOT
+        / "doc/architecture/COMPONENT_LABORATORY_SPECIALIST_MODEL.md"
+    ).read_text(encoding="utf-8")
+
+    for token in (
+        "OpenVINO Runtime exécute les modèles E5 compatibles",
+        "OpenVINO GenAI fournit",
+        "multilingual-e5-small reste un modèle",
+        "`RealOpenVINORuntime`",
+        "`BackendRegistry`",
+        "`ComponentProxy`",
+        "CELL_MESSAGE",
+        "DataHandle/memfd",
+        "sans boucle asyncio imbriquée",
+    ):
+        assert token in plan
+
+    for token in (
+        "### Séparation des couches d'inférence",
+        "**OpenVINO Runtime**",
+        "**OpenVINO GenAI**",
+        "**multilingual-e5-small**",
+        "`SpecialistE5Profile`",
+        "`RealOpenVINORuntime`",
+        "ne doivent pas être comparés directement",
+        "ne déclenche pas une admission Scheduler",
+    ):
+        assert token in inference
+
+    for token in (
+        "### Articulation des cinq contextes",
+        "**contexte projet**",
+        "**contexte de travail**",
+        "**mémoire scientifique**",
+        "**contexte de communication**",
+        "**contexte d'exécution**",
+        "`work_package_ref`",
+        "`PortableSpecialistDescriptor.specialist_ref`",
+        "`ResearchScientist.scientist_ref`",
+        "leur association doit être fournie et vérifiée explicitement",
+    ):
+        assert token in workspace
+
+    for token in (
+        "### Capacités d'inférence et responsabilité des spécialistes",
+        "ne deviennent ni des spécialistes, ni des laboratoires",
+        "opérations distinctes d'embedding et de génération",
+        "le spécialiste conserve la responsabilité métier",
+    ):
+        assert token in component_model
