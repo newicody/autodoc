@@ -12,6 +12,7 @@ from context.postgresql_cell_client_0287 import (
     POSTGRESQL_RESULT_KIND,
     PostgreSqlCellClient,
     encode_scheduler_execution_commit,
+    encode_scheduler_task,
 )
 from kernel.scheduler_handler_execution import (
     SchedulerExecutionBoundary,
@@ -207,27 +208,7 @@ def test_postgresql_component_dispatches_typed_recovery_to_existing_sql_owner() 
         "schema": COMMIT_SCHEMA,
         "candidate": candidate.to_mapping(),
         "reconciliation": reconciliation.to_mapping(),
-        "task_before": {
-            "task_ref": task.task_ref,
-            "command_ref": task.command_ref,
-            "task_kind_ref": task.task_kind_ref,
-            "capability_ref": task.capability_ref,
-            "contract_version": task.contract_version,
-            "state": task.state.value,
-            "state_version": task.state_version,
-            "initial_priority": task.initial_priority,
-            "effective_priority": task.effective_priority,
-            "max_attempts": task.max_attempts,
-            "attempt_count": task.attempt_count,
-            "created_at": task.created_at,
-            "updated_at": task.updated_at,
-            "parent_task_ref": task.parent_task_ref,
-            "retry_not_before": task.retry_not_before,
-            "dependencies": [],
-            "context_refs": list(task.context_refs),
-            "evidence_refs": list(task.evidence_refs),
-            "task_digest": task.task_digest,
-        },
+        "task_before": encode_scheduler_task(task),
         "occurred_at": commit.released_at,
         "actor_ref": candidate.scheduler_ref,
     }
@@ -243,3 +224,46 @@ def test_postgresql_component_dispatches_typed_recovery_to_existing_sql_owner() 
     assert transaction.arguments["reconciliation"] == reconciliation
     assert transaction.arguments["task_before"] == task
     assert result["commit"]["commit_digest"] == commit.commit_digest
+
+
+
+def test_postgresql_component_forwards_command_filter_to_sql_inventory() -> None:
+    _task, candidate, _reconciliation, _commit = _recovery_objects()
+
+    class TransactionProbe:
+        def __init__(self) -> None:
+            self.arguments = None
+
+        def scan_running_attempts(self, **kwargs):
+            self.arguments = kwargs
+            return (candidate,)
+
+    transaction = TransactionProbe()
+    component = object.__new__(LovePostgreSqlAuthorityComponent)
+    object.__setattr__(
+        component,
+        "_binding",
+        SimpleNamespace(
+            closed=False,
+            authority_store=object(),
+            scheduler_handler_execution_transaction=transaction,
+        ),
+    )
+    result = component._execute_operation(
+        "scheduler.handler_execution.recovery.scan",
+        {
+            "schema": SCAN_SCHEMA,
+            "scheduler_ref": candidate.scheduler_ref,
+            "command_ref": candidate.command_ref,
+            "limit": 16,
+        },
+        SimpleNamespace(data_handles=()),
+    )
+
+    assert transaction.arguments == {
+        "scheduler_ref": candidate.scheduler_ref,
+        "command_ref": candidate.command_ref,
+        "limit": 16,
+    }
+    assert result["schema"] == SCAN_SCHEMA
+    assert result["candidates"] == [candidate.to_mapping()]
