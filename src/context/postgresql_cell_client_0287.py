@@ -751,9 +751,9 @@ class PostgreSqlCellClient:
             item for item in raw_objects
             if isinstance(item, Mapping) and item.get("object_ref") == object_ref
         ]
-        if len(matching) != 1 or matching[0].get("content_digest") != payload_digest:
-            raise PostgreSqlCellClientError("readback SQL du checkpoint SDF divergent")
-        if raw_revision.get("revision_ref") != revision_ref:
+        if len(matching) != 1 or dict(matching[0]) != object_value.to_mapping():
+            raise PostgreSqlCellClientError("readback SQL de l'objet checkpoint SDF divergent")
+        if dict(raw_revision) != revision.to_mapping():
             raise PostgreSqlCellClientError("readback SQL de la révision SDF divergent")
         body = matching[0].get("body")
         if not isinstance(body, str) or body.encode("utf-8") != payload_bytes:
@@ -820,11 +820,21 @@ class PostgreSqlCellClient:
             raise PostgreSqlCellClientError(
                 f"checkpoint SDF SQL invalide ({type(exc).__name__})"
             ) from exc
+        memberships = raw_revision.get("memberships")
+        expected_membership = {
+            "schema": "missipy.context.revision_membership.v1",
+            "object_ref": expected_ref,
+            "state": "active",
+            "replacement_ref": None,
+        }
         if (
             checkpoint.run_identity.run_ref != run_ref
             or checkpoint.sequence != sequence
             or metadata.get("checkpoint_ref") != checkpoint.checkpoint_ref
+            or metadata.get("checkpoint_digest") != digest
             or raw_revision.get("revision_ref") != revision_ref
+            or raw_revision.get("context_ref") != f"context:sdf-run-{run_digest}"
+            or memberships != [expected_membership]
         ):
             raise PostgreSqlCellClientError("identité du checkpoint SDF divergente")
         return checkpoint
