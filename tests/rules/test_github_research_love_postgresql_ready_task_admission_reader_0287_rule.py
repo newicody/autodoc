@@ -64,6 +64,6 @@ def test_ready_reader_keeps_deferral_out_of_the_execution_path() -> None:
     assert "if not admitted:" in reader
     assert "task_ref=None" in reader
     assert "admission=None" in reader
-    assert "Le lecteur ne doit pas être composé dans" in audit
-    assert "exclure temporairement cette tâche" in audit
+    assert "La fabrique `execution_components` reste vide" in audit
+    assert "différés ou rejetés" in audit
     assert "max_admissions_per_cycle" in audit
