@@ -51,3 +51,20 @@ Le scan de plusieurs tentatives conserve un coût d'une lecture SQL, indépendan
 du nombre de candidates dans la limite configurée. Cette étape ne décide ni
 d'une reprise, ni d'une clôture, ni d'une libération : ces décisions nécessitent
 encore le retour du provider propriétaire et l'autorité atomique du Scheduler.
+
+
+## Contrat de retour du provider propriétaire
+
+Le binding canonique expose une interrogation facultative du propriétaire via
+le closer déjà injecté. Le retour est typé et corrélé à la référence de
+tentative, au provider et à la frontière d'exécution. Les états possibles sont
+`active`, `closed` et `unknown`. L'absence de capacité de réconciliation,
+notamment pour les anciennes frontières `unknown`, produit `unknown` ; elle
+n'est jamais interprétée comme une fermeture.
+
+Un retour `closed` exige une référence et un digest de preuve durable du
+provider. Les états `active` et `unknown` ne peuvent porter de preuve de
+fermeture. Cette interrogation est strictement en lecture seule : elle ne
+termine pas la tâche, ne modifie pas la tentative et ne libère aucune ressource.
+Le raccordement du résultat prouvé à une transition terminale et à la
+transaction SQL atomique reste l'étape suivante.
