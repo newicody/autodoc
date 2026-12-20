@@ -49,9 +49,9 @@ def test_cell_lens_specialist_memory_flow_rule_is_explicit_and_documented() -> N
         "handle.content_schema",
         "handle.zone",
         "handle.storage",
-        "memory_space_access",
     ):
         assert token in bridge
+    assert "memory_space_access" not in bridge
 
     for token in (
         "_validated_memory_observation_metadata",
@@ -76,5 +76,5 @@ def test_cell_lens_specialist_memory_flow_rule_is_explicit_and_documented() -> N
     ):
         assert token in viewer
 
-    assert "le texte d'entrée ne traverse pas encore" in architecture
+    assert "Le texte d'entrée ne traverse pas encore" in architecture
     assert "vecteur float32 E5 est effectivement placé" in architecture
