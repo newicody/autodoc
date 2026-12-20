@@ -46,3 +46,11 @@
 40. `DbApiGitHubResearchLovePostgreSqlContinuationStore.put_initial_graph()` existe sur le store DB-API déjà construit par le port d'adaptateur PostgreSQL partagé. Le `PostgreSqlCellClient` déployé n'expose pas cette opération et le composant PostgreSQL n'a pas d'opération CELL_MESSAGE correspondante.
 41. L'inscription initiale doit être exposée par le composant/client PostgreSQL existant et déléguer au store DB-API déjà attaché au binding sur la même connexion ; aucune connexion, aucun store, aucun worker et aucun Scheduler parallèle.
 42. Le readback du graphe initial doit vérifier `command_ref`, `scheduler_ref`, `graph_digest` et `durable_revision=1` avant que `SchedulerCanonicalBoundedCycle.run()` ne charge le snapshot et poursuive l'admission.
+
+43. Les `ConfiguredLaboratoryComponent` ne répondent qu'aux demandes de contexte, capacités, probes logiciels et notifications de contexte. Une lecture de métadonnées n'est pas une visite, une recommandation scientifique ou une `SDFConsultation`.
+44. Les neuf laboratoires de `config/components.ini` restent `load.status=not_connected` et `execution_backend=not_configured`. `enabled=true` et un probe logiciel positif ne prouvent aucun provider de production.
+45. Les cellules `component:specialist-love-concept-affect` et `component:specialist-love-relational-dynamics` n'exécutent que leurs contrats Love ; elles exigent `scheduler_admission_status=admitted` et une réservation. Elles ne sont pas des cibles SDF pré-admission.
+46. `SpecialistLaboratoryMessageV2` est contract-only : ne pas inférer transport, route Scheduler, handler ou écriture durable de ses classes de données.
+47. `specialist_laboratory_request_codec_0289.py` réhydrate les contrats de visite/tâche existants, pas les messages v2 et pas les objets SDF.
+48. SDF peut lire les métadonnées déclarées via `laboratory.context.request`, `laboratory.capabilities.request` et `laboratory.software.request` sur la voie cellulaire Scheduler. Ces lectures ne doivent pas être comptabilisées comme consultations expertes ni transformées en avis/scores inventés.
+49. Toute future cible de `SDFResearchGateway.consult()` doit fournir un destinataire cellulaire actif, le contrat accepté, la corrélation/idempotence, les preuves, la provenance, la règle d'autorisation et le reçu de réponse ; aucun appel direct composant-à-composant.
