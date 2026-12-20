@@ -902,3 +902,9 @@ Les contrats `SpecialistLaboratoryMessageV2` sont des enveloppes réutilisables,
 ### Précision sur le modèle SDF
 
 Le dépôt possède une membrane générique `LLMSpecialistAdapter`, mais aucun `LLMSpecialistExecutor` de production identifié ; son test utilise un faux exécuteur. Le runtime OpenVINO réel traite des tenseurs bruts, tandis que le seul profil configuré est E5 pour l'embedding. Aucun composant testé ne fournit encore le scoring multidimensionnel ou la génération de variantes SDF. L'échange Copilot déjà opérationnel reste consultatif et non autoritaire ; il n'est pas détourné en gateway SDF.
+
+### Câblage des plans SDF vers le premier graphe
+
+Les plans SDF contiennent déjà des `SpecialistTaskPlan`, compatibles avec le projecteur générique Scheduler. Il faut encore relier chaque plan à son laboratoire, à une capability/version et à un handler actif ayant les contrats I/O attendus. Le SDF peut fournir plusieurs candidats Pareto ; seul Scheduler B choisit explicitement ce qui devient le graphe.
+
+Le tick OpenRC revendique d'abord la commande ; le cycle canonique charge ensuite un graphe déjà durable. Le SDF doit donc s'exécuter entre ces deux opérations. Le store de continuation possède déjà le mécanisme DB-API d'inscription initiale, mais cette opération doit être exposée par le composant/client cellulaire existant avant d'être appelée depuis le runtime.
