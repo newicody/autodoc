@@ -70,8 +70,8 @@ def test_current_cell_state_publication_is_observation_only() -> None:
 
 def test_documentation_does_not_claim_automatic_telemetry_broadcasts() -> None:
     roadmap = read(ROADMAP)
-    assert "ne publie pas automatiquement ses états ou lots" in roadmap
-    assert "ne diffuse pas automatiquement un état CellState" in roadmap
+    assert "ne publie pas automatiquement ses états ou ses lots" in roadmap
+    assert "ne diffuse pas automatiquement un état de CellState" in roadmap
     assert "publication autonome sur EventBus reste à raccorder" in roadmap
 
 
