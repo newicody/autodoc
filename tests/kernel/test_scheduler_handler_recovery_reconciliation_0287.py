@@ -57,3 +57,15 @@ def test_unknown_execution_boundary_cannot_be_closed_without_provider_proof() ->
             execution_boundary="unknown",
             status=SchedulerHandlerRecoveryStatus.CLOSED,
         )
+
+
+def test_unknown_execution_boundary_cannot_be_closed_even_with_a_proof() -> None:
+    with pytest.raises(TypeError, match="frontière unknown"):
+        SchedulerHandlerRecoveryReconciliation(
+            attempt_ref="scheduler-attempt:attempt-1",
+            provider_ref="provider:legacy",
+            execution_boundary="unknown",
+            status=SchedulerHandlerRecoveryStatus.CLOSED,
+            provider_proof_ref="provider-closure:proof-legacy",
+            provider_proof_digest="sha256:" + "b" * 64,
+        )
