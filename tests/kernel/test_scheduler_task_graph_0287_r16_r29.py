@@ -290,3 +290,42 @@ def test_duplicate_task_ref_is_rejected() -> None:
     duplicated = task("same")
     with pytest.raises(SchedulerTaskGraphError, match="dupliquée"):
         graph(duplicated, duplicated)
+
+
+def test_provider_reconciled_interruption_is_not_promoted_to_ready() -> None:
+    ready = task("recovered").mark_ready(
+        dependency_states={},
+        occurred_at="2026-07-19T12:01:00Z",
+        actor_ref="scheduler:canonical",
+        cause_ref="scheduler-cause:ready",
+    ).task
+    started = ready.start_attempt(
+        handler_ref="handler:recovery",
+        contract_version=1,
+        started_at="2026-07-19T12:02:00Z",
+        deadline_at="2026-07-19T12:12:00Z",
+        actor_ref="scheduler:canonical",
+        cause_ref="scheduler-cause:launch",
+        provider_ref="provider:recovery",
+        execution_boundary=__import__(
+            "kernel.scheduler_task_model", fromlist=["SchedulerExecutionBoundary"]
+        ).SchedulerExecutionBoundary.REMOTE_SERVICE,
+    )
+    interrupted = started.task.interrupt_attempt(
+        attempt=started.attempt,
+        occurred_at="2026-07-19T12:03:00Z",
+        actor_ref="scheduler:canonical",
+        cause_ref="provider-closure:recovery-proof",
+    ).task
+    current = graph(interrupted)
+
+    plan = current.readiness_plan()
+    promotion = current.promote_ready(
+        occurred_at="2026-07-19T12:04:00Z",
+        actor_ref="scheduler:canonical",
+        cause_ref="scheduler-cause:continuation",
+    )
+
+    assert plan.ready_task_refs == ()
+    assert promotion.changed is False
+    assert promotion.graph.task(interrupted.task_ref).state is SchedulerTaskState.INTERRUPTED
