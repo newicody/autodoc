@@ -230,5 +230,3 @@ def test_in_process_recovery_does_not_close_when_observer_identity_is_unavailabl
 
     assert result.status is SchedulerHandlerRecoveryStatus.UNKNOWN
     assert result.provider_proof_ref == ""
-
-
