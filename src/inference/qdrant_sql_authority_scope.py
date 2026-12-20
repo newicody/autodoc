@@ -226,6 +226,7 @@ class SqlAuthorityScopedQdrantExecutor:
             limit=expanded_limit,
             role=query.role,
             payload_filters=tuple(sorted(payload_filters.items())),
+            payload_any_filters=query.payload_any_filters,
         )
         result = self._delegate.search_vector(
             vector,
