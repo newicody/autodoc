@@ -214,7 +214,9 @@ def test_adapter_publishes_running_and_completed_cells_on_injected_event_bus() -
 
     result, events, adapter = asyncio.run(scenario())
     assert result.dimension == 384
-    assert [event.payload.activity["status"] for event in events] == ["running", "completed"]
+    assert [
+        event.payload.activity["status"] for event in events
+    ] == ["running", "completed"]
     assert all(event.type is EventType.CELL_MESSAGE for event in events)
     assert all(isinstance(event.payload, CellState) for event in events)
     assert all(event.source == "openvino:e5-async-query" for event in events)
