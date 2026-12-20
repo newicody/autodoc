@@ -789,14 +789,22 @@ class PostgreSqlCellClient:
             raise PostgreSqlCellClientError("sequence SDF doit être un entier positif")
         run_digest = run_ref.removeprefix("sdf-run:")
         revision_ref = f"context-revision:sdf-run-{run_digest}:{sequence}"
+        revision_result = await self.execute(
+            "context.revision.get", {"revision_ref": revision_ref}
+        )
+        raw_revision_record = revision_result.get("revision")
+        if raw_revision_record is None:
+            return None
+        if not isinstance(raw_revision_record, Mapping):
+            raise PostgreSqlCellClientError("révision SQL SDF mal formée")
         bundle = await self.execute(
             "context.revision.bundle.read", {"revision_ref": revision_ref}
         )
         raw_revision = bundle.get("revision")
-        if raw_revision is None:
-            return None
-        if not isinstance(raw_revision, Mapping):
-            raise PostgreSqlCellClientError("révision SQL SDF mal formée")
+        if not isinstance(raw_revision, Mapping) or dict(raw_revision) != dict(
+            raw_revision_record
+        ):
+            raise PostgreSqlCellClientError("révision et bundle SQL SDF divergents")
         metadata = raw_revision.get("metadata")
         if not isinstance(metadata, Mapping) or metadata.get("run_ref") != run_ref:
             raise PostgreSqlCellClientError("lignée de révision SDF incohérente")
