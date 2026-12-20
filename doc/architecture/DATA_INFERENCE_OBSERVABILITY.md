@@ -82,3 +82,47 @@ sélectionnés. Les gros contenus restent hors des payloads EventBus et utilisen
 les DataHandle et le transport memfd existants. Toute transmission passe par
 le Scheduler et son PolicyEngine. Les contrats de sécurité spécifiques aux
 artefacts ne sont pas détournés pour les observations internes.
+
+## Observation du trajet mémoire E5 vers Qdrant
+
+Cell Lens enrichit le même journal de transport, sans second observateur ni
+nouveau bus. Pour chaque DataHandle effectivement porté par un événement, il
+conserve en plus de l'identifiant les métadonnées descriptives déjà présentes
+sur le handle : type de stockage, schéma de contenu et zone. Pour les échanges
+de mémoire spécialisée, il conserve une liste blanche de références et de
+qualifications : opération, `query_ref`, `embedding_ref`,
+`memory_space_ref`, portée (`personal`, `project`, `shared`),
+`profile_ref`, `specialist_ref`, `memory_type`,
+`embedding_space_ref`, et les références projet/scientifique lorsqu'elles
+existent.
+
+Ces métadonnées n'autorisent rien. L'objet SQL et
+`PostgreSqlSpecialistMemoryScopeAuthorizer` restent les autorités de portée.
+Le champ `memory_space_access` complet n'est pas écrit dans le journal.
+Aucun payload EventBus, texte de requête, vecteur brut, URI, hash ou descripteur
+de fichier n'est persisté par cette observation.
+
+L'adaptateur E5 publie son état `CellState` avec le même `query_ref` et les
+métadonnées publiques de `SpecialistMemorySpace.point_metadata_for(profile)`.
+Le message Qdrant expose ce `query_ref` dans les métadonnées de transport ; sa
+requête réelle conserve son propre `correlation_id` EventBus pour relier
+demande et réponse. Ces identifiants ont des rôles distincts : le premier
+relie sémantiquement l'étape E5 à l'étape Qdrant, le second corrèle un échange
+de transport précis.
+
+Dans le raccordement actuel, le vecteur float32 E5 est effectivement placé
+dans un DataHandle/memfd et envoyé au composant Qdrant par
+`CELL_MESSAGE`. Le résultat de rappel est également retourné par DataHandle.
+Cell Lens peut donc montrer le type de bloc, sa zone
+(`specialist-memory-vector` ou `qdrant-memory-result`), son destinataire,
+l'opération Qdrant, la portée et le profil E5. L'état E5 apparaît comme une
+cellule d'observation reliée au même `query_ref`.
+
+**Limite à ne pas masquer :** l'appel actuel à
+`LoveOpenVinoE5AsyncQueryEmbedder.embed_query()` exécute le pipeline injecté
+dans le processus appelant. Le texte d'entrée ne traverse pas encore une
+requête cellulaire ni un DataHandle vers un composant d'inférence. La vue ne
+doit donc pas dessiner de faux transfert memfd du texte vers OpenVINO. Le
+raccordement d'une capacité d'inférence cellulaire unique, réutilisant le
+pipeline E5 et `BackendRegistry` existants, reste nécessaire pour rendre ce
+trajet texte UTF-8 observable comme transport réel.
