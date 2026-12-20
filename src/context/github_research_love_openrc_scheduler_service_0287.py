@@ -76,6 +76,7 @@ class OpenRcSchedulerServiceSettings:
     cause_ref: str = "cause:openrc-service-tick"
     poll_interval_seconds: float = 1.0
     max_task_steps: int = 16
+    max_admissions_per_cycle: int = 1
     startup_yield_limit: int = 128
 
     def __post_init__(self) -> None:
@@ -99,6 +100,14 @@ class OpenRcSchedulerServiceSettings:
                 "max_task_steps doit être compris entre 1 et 64"
             )
         if (
+            isinstance(self.max_admissions_per_cycle, bool)
+            or not isinstance(self.max_admissions_per_cycle, int)
+            or self.max_admissions_per_cycle != 1
+        ):
+            raise GitHubResearchLoveOpenRcSchedulerServiceError(
+                "une seule admission par cycle est actuellement autorisée"
+            )
+        if (
             isinstance(self.startup_yield_limit, bool)
             or not 1 <= self.startup_yield_limit <= 4096
         ):
@@ -116,6 +125,7 @@ class OpenRcSchedulerServiceSettings:
                 "cause_ref": self.cause_ref,
                 "poll_interval_seconds": self.poll_interval_seconds,
                 "max_task_steps": self.max_task_steps,
+                "max_admissions_per_cycle": self.max_admissions_per_cycle,
                 "startup_yield_limit": self.startup_yield_limit,
             }
         )
