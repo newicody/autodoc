@@ -47,6 +47,21 @@ Le choix du spécialiste, du laboratoire et du provider de la première tranche 
 | Hiérarchie des composants | `ComponentHierarchy`, `ComponentPlacement`, `ComponentResourceBudget` | intégration runtime à la Registry/ComponentProxy et preuve d'application |
 | Collaboration multi-laboratoires | agrégation, provenance, déduplication, contradictions et pondération opérateur en contrats/modules | orchestration réelle de plusieurs laboratoires et intégration des décisions dans un parcours durable |
 
+### Conclusions de l'audit source initial
+
+Les constats suivants bornent la suite ; ils évitent de réintroduire des chemins parallèles :
+
+- `LLMSpecialistAdapter` définit une membrane et un protocole `LLMSpecialistExecutor` injecté. Aucun exécuteur génératif de production n'a été identifié dans le dépôt ; le catalogue `language_models.ini` ne déclare actuellement que multilingual-e5-small pour l'embedding.
+- `RealOpenVINORuntime` exécute un modèle OpenVINO à partir d'entrées tensorielles brutes ; il ne constitue pas un backend GenAI de génération de texte.
+- `MultilingualE5SmallPipelineFactory` sait assembler le vrai pipeline E5 avec `TransformersAutoTokenizer` et `RealOpenVINORuntime`. Le test `tests/integration/test_openvino_e5_local.py` est le contrôle local réel, explicitement activable avec `MISSIPY_RUN_OPENVINO_LOCAL=1`.
+- `LoveOpenVinoE5AsyncQueryEmbedder` adapte un pipeline préconstruit ; il ne le charge pas et ne prouve pas sa composition cellulaire dans Scheduler B.
+- Le compositeur historique tool-bounded assemble E5/Qdrant, mais construit son propre Scheduler. Il ne peut pas être repris tel quel dans le service canonique ; seul le pipeline E5 réutilisable doit être intégré au chemin cellulaire de Scheduler B.
+- Les composants spécialistes Love existants exécutent aujourd'hui `stdlib_lexical_v1`, déclarent `openvino_used=false` et exigent une tâche déjà admise avec réservation Scheduler. Ils ne constituent donc ni le gateway SDF pré-admission ni une preuve d'usage E5.
+- `config/components.ini` laisse `execution_components` vide pour la composition durable du service Love. Les neuf laboratoires génériques restent des déclarations et des sondes, pas des providers de visite.
+- `requirements.txt` ne rend pas OpenVINO ni Transformers obligatoires ; leur disponibilité réelle est une preuve d'installation, distincte de la présence du pipeline dans le code.
+
+**Conséquence de mise en œuvre :** réutiliser le builder E5 et ses contrats, mais raccorder son cycle de vie au composant/runtime canonique existant. Le backend LLM et le premier provider de laboratoire doivent être identifiés et validés séparément avant leur implémentation ; aucun serveur, modèle, package, provider ou runtime n'est supposé installé sur la seule base d'un nom de configuration.
+
 Les références techniques détaillées sont conservées dans :
 - [Espace de travail, sérialisation et circulation des contextes](WORKSPACE_SERIALIZATION_AND_CONTEXT_FLOW.md) ;
 - [Mémoire sémantique spécialisée — E5, PostgreSQL et Qdrant](SPECIALIST_SEMANTIC_MEMORY.md) ;
@@ -77,7 +92,7 @@ Les suffixes de certains noms de ces sources sont conservés comme références 
 - Utiliser le LLM pour analyser, consulter, comparer et proposer des variantes structurées, en conservant modèle, version, protocole, contexte et provenance.
 - Utiliser E5 pour l'encodage et le rappel sémantique, pas comme moteur génératif ni comme autorité de validation.
 - Composer au minimum un profil E5 adapté au spécialiste retenu, avec espace vectoriel versionné, tokenizer, préfixes, pooling, dimension et normalisation cohérents.
-- Relier ce profil au pipeline OpenVINO réel, à Qdrant pour le rappel, puis à PostgreSQL pour réhydrater et vérifier les sources.
+- Relier ce profil au pipeline OpenVINO réel, à Qdrant pour le rappel, puis à PostgreSQL pour réhydrater et vérifier les sources. Réutiliser `MultilingualE5SmallPipelineFactory` et son test d'intégration local ; ne pas réutiliser le compositeur tool-bounded qui crée un Scheduler distinct.
 - Terminer les évaluations multidimensionnelles SDF, les critères explicites, les budgets, l'ordre du front, les reçus idempotents, la sélection Pareto et le rapport typé.
 - Faire utiliser au moteur les checkpoints A5/A6, avec readback exact et reprise de son exploration.
 - Garder le résultat SDF consultatif : Scheduler B seul transforme une proposition acceptée en graphe de tâches, décide de l'admission et lance l'exécution.
