@@ -10,9 +10,9 @@ from typing import Any, cast
 from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
 from context.github_research_love_externally_managed_installed_composition_0287 import (
     EXTERNALLY_MANAGED_COMPONENTS_SCHEMA,
-    _service_settings,
     GitHubResearchLoveExternallyManagedInstalledComponents,
     GitHubResearchLoveExternallyManagedInstalledCompositionError,
+    _service_settings,
     compose_github_research_love_externally_managed_service,
 )
 from context.github_research_love_externally_managed_runtime_0287 import (
