@@ -408,8 +408,24 @@ def test_sdf_run_identity_is_stable_and_bound_to_reloaded_provenance() -> None:
         provenance_root_digest="a" * 64,
         scientist_ref="research-scientist:sdf",
     )
+    changed_source = build_sdf_run_identity(
+        scheduler_command_ref="scheduler-command:sdf-test",
+        work_package_ref="research-work-package:root",
+        source_proposal_ref="copilot-proposal:other",
+        provenance_root_digest="a" * 64,
+        scientist_ref="research-scientist:sdf",
+    )
+    changed_work_package = build_sdf_run_identity(
+        scheduler_command_ref="scheduler-command:sdf-test",
+        work_package_ref="research-work-package:other",
+        source_proposal_ref="copilot-proposal:root",
+        provenance_root_digest="a" * 64,
+        scientist_ref="research-scientist:sdf",
+    )
     assert changed_root.run_ref != identity.run_ref
     assert changed_command.run_ref != identity.run_ref
+    assert changed_source.run_ref != identity.run_ref
+    assert changed_work_package.run_ref != identity.run_ref
 
     mapping = sdf_run_identity_to_mapping(identity)
     assert sdf_run_identity_from_mapping(mapping) == identity
@@ -434,6 +450,18 @@ def test_sdf_gateway_idempotency_key_is_recipient_scoped_and_reversible() -> Non
         recipient_ref="laboratory:mathematics",
     )
     assert key != other_recipient_key
+    assert key != build_sdf_gateway_idempotency_key(
+        run_ref=identity.run_ref,
+        operation="assess",
+        candidate_ref="sdf-candidate:root",
+        recipient_ref="laboratory:physics",
+    )
+    assert key != build_sdf_gateway_idempotency_key(
+        run_ref=identity.run_ref,
+        operation="consult",
+        candidate_ref="sdf-candidate:other",
+        recipient_ref="laboratory:physics",
+    )
 
     receipt = _gateway_receipt(
         identity,
@@ -627,6 +655,13 @@ def test_sdf_ambiguous_gateway_operation_blocks_automatic_resume() -> None:
         SDFRecoveryContractError, match="match the checkpoint stage"
     ):
         replace(checkpoint, stage="assess")
+
+
+def test_sdf_canonical_json_digest_rejects_non_finite_numbers() -> None:
+    with pytest.raises(ValueError):
+        sdf_canonical_mapping_digest({"score": float("nan")})
+    with pytest.raises(ValueError):
+        sdf_canonical_mapping_digest({"score": float("inf")})
 
 
 def test_sdf_checkpoint_rejects_mismatched_budget_and_noncanonical_fields() -> None:
