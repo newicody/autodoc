@@ -13,7 +13,6 @@ from typing import Literal
 
 from contracts.sdf_specialist import (
     SDF_SEARCH_BUDGET_SCHEMA,
-    SDF_SEARCH_REPORT_SCHEMA,
     SDFCandidateAssessment,
     SDFConsultation,
     SDFPlanCandidate,
