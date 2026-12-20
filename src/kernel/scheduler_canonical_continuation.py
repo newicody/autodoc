@@ -80,6 +80,14 @@ class SchedulerCanonicalTaskAdmissionSelection:
             raise SchedulerCanonicalContinuationError(
                 "une sélection admise exige task_ref et admission ensemble"
             )
+        if self.task_ref is None and self.reason == "admitted":
+            raise SchedulerCanonicalContinuationError(
+                "une sélection sans tâche ne peut être marquée admitted"
+            )
+        if self.task_ref is not None and self.reason != "admitted":
+            raise SchedulerCanonicalContinuationError(
+                "une tâche sélectionnée doit être marquée admitted"
+            )
         if self.task_ref is not None:
             _require_typed_ref("task_ref", self.task_ref, "scheduler-task:")
 
