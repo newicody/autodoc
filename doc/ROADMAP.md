@@ -34,7 +34,8 @@ révisions SQL génériques existants ; l'écriture vérifie que l'appelant appa
 `PostgreSqlSpecialistMemoryScopeAuthorizer` qui vérifie la définition SQL et
 l'ascendance du composant appelant dans le `ComponentHierarchy` ; il refuse
 encore les portées projet/partagée et tout `owner_scientist_ref` sans binding
-d'identité explicite et vérifié. Ces primitives restent à valider sur le
+d'identité explicite et vérifié ; l'écriture SQL de cette première tranche est
+elle aussi limitée aux espaces personnels. Ces primitives restent à valider sur le
 PostgreSQL installé et à composer avec le binding Qdrant et l'arbre SDF dans
 le service OpenRC avant toute déclaration de parcours opérationnel complet.
 La règle de mise en œuvre est suivie dans
