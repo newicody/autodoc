@@ -6,6 +6,7 @@ import pytest
 
 from contracts.specialist_e5_profile import (
     E5EmbeddingSpace,
+    E5MemoryType,
     SpecialistE5Profile,
 )
 from contracts.specialist_memory_space import (
@@ -36,7 +37,7 @@ def _profile(
     profile_ref: str = "specialist-e5-profile:sdf-methods-v1",
     specialist_ref: str = "specialist:sdf",
     instance_ref: str = "e5-instance:sdf-methods-1",
-    memory_type: str = "methods",
+    memory_type: E5MemoryType = "methods",
     embedding_space: E5EmbeddingSpace | None = None,
 ) -> SpecialistE5Profile:
     return SpecialistE5Profile(
