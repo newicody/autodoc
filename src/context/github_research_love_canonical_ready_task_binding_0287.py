@@ -12,6 +12,7 @@ processus, stockage JSON ou file JSONL n'est créé ici.
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from inspect import isawaitable
@@ -44,6 +45,7 @@ from kernel.scheduler_canonical_continuation import (
     SchedulerCanonicalTaskAdmissionSelection,
     SchedulerDurableGraphSnapshot,
 )
+from kernel.linux_process_identity import LinuxProcessIdentity
 from kernel.scheduler_handler_contract import HandlerInformationSink
 from kernel.scheduler_handler_execution import (
     SchedulerCancellationSignal,
@@ -59,7 +61,15 @@ from kernel.scheduler_task_admission import (
     SchedulerTaskAdmissionCandidate,
     SchedulerTaskAdmissionPlan,
 )
-from kernel.scheduler_task_model import SchedulerTask, SchedulerTaskState
+from kernel.scheduler_task_model import (
+    SchedulerExecutionBoundary,
+    SchedulerTask,
+    SchedulerTaskState,
+)
+from runtime.linux_process_identity import (
+    capture_linux_process_identity,
+    linux_process_identity_is_alive,
+)
 
 
 class LaboratoryContextCellAccess(Protocol):
@@ -432,6 +442,60 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
 
         if not isinstance(candidate, SchedulerHandlerRecoveryCandidate):
             raise TypeError("candidate doit être SchedulerHandlerRecoveryCandidate")
+        if candidate.execution_boundary == SchedulerExecutionBoundary.IN_PROCESS.value:
+            if (
+                not candidate.scheduler_process_boot_id
+                or candidate.scheduler_process_pid < 1
+                or candidate.scheduler_process_start_time_ticks < 1
+            ):
+                return SchedulerHandlerRecoveryReconciliation(
+                    attempt_ref=candidate.attempt_ref,
+                    provider_ref=candidate.provider_ref,
+                    execution_boundary=candidate.execution_boundary,
+                    status=SchedulerHandlerRecoveryStatus.UNKNOWN,
+                )
+            recorded_identity = LinuxProcessIdentity(
+                boot_id=candidate.scheduler_process_boot_id,
+                pid=candidate.scheduler_process_pid,
+                start_time_ticks=candidate.scheduler_process_start_time_ticks,
+            )
+            alive = linux_process_identity_is_alive(recorded_identity)
+            if alive is True:
+                status = SchedulerHandlerRecoveryStatus.ACTIVE
+            elif alive is None:
+                status = SchedulerHandlerRecoveryStatus.UNKNOWN
+            else:
+                try:
+                    observing_identity = capture_linux_process_identity()
+                except RuntimeError:
+                    return SchedulerHandlerRecoveryReconciliation(
+                        attempt_ref=candidate.attempt_ref,
+                        provider_ref=candidate.provider_ref,
+                        execution_boundary=candidate.execution_boundary,
+                        status=SchedulerHandlerRecoveryStatus.UNKNOWN,
+                    )
+                observed_at = self.utc_now()
+                proof_digest = _scheduler_process_disappearance_proof_digest(
+                    candidate=candidate,
+                    observing_identity=observing_identity,
+                    observed_at=observed_at,
+                )
+                return SchedulerHandlerRecoveryReconciliation(
+                    attempt_ref=candidate.attempt_ref,
+                    provider_ref=candidate.provider_ref,
+                    execution_boundary=candidate.execution_boundary,
+                    status=SchedulerHandlerRecoveryStatus.CLOSED,
+                    provider_proof_ref=(
+                        "provider-closure:scheduler-process-" + proof_digest[7:31]
+                    ),
+                    provider_proof_digest=proof_digest,
+                )
+            return SchedulerHandlerRecoveryReconciliation(
+                attempt_ref=candidate.attempt_ref,
+                provider_ref=candidate.provider_ref,
+                execution_boundary=candidate.execution_boundary,
+                status=status,
+            )
         reconciler = getattr(self.closer, "reconcile", None)
         if not callable(reconciler):
             return SchedulerHandlerRecoveryReconciliation(
@@ -681,6 +745,40 @@ def build_github_research_love_canonical_ready_task_execution_input_provider(
         require_research_context=require_research_context,
         evidence_refs=evidence_refs,
     )
+
+
+
+
+def _scheduler_process_disappearance_proof_digest(
+    *,
+    candidate: SchedulerHandlerRecoveryCandidate,
+    observing_identity: LinuxProcessIdentity,
+    observed_at: str,
+) -> str:
+    fields = (
+        ("schema", "missipy.scheduler.in_process_disappearance_proof.v1"),
+        ("scheduler_ref", candidate.scheduler_ref),
+        ("attempt_ref", candidate.attempt_ref),
+        ("provider_ref", candidate.provider_ref),
+        ("execution_boundary", candidate.execution_boundary),
+        ("recorded_boot_id", candidate.scheduler_process_boot_id),
+        ("recorded_pid", candidate.scheduler_process_pid),
+        (
+            "recorded_start_time_ticks",
+            candidate.scheduler_process_start_time_ticks,
+        ),
+        ("observing_boot_id", observing_identity.boot_id),
+        ("observing_pid", observing_identity.pid),
+        ("observing_start_time_ticks", observing_identity.start_time_ticks),
+        ("observed_at", observed_at),
+        ("kernel_probe", "previous_incarnation_not_alive"),
+    )
+    digest = hashlib.sha256()
+    for name, value in fields:
+        raw = f"{name}={value}".encode("utf-8")
+        digest.update(len(raw).to_bytes(8, "big"))
+        digest.update(raw)
+    return f"sha256:{digest.hexdigest()}"
 
 
 def _unique_typed_refs(name: str, values: tuple[str, ...]) -> tuple[str, ...]:
