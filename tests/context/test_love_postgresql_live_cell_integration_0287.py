@@ -526,6 +526,7 @@ async def test_live_scientist_qualification_history_via_openrc_scheduler_b() -> 
         stop_event.set()
         await asyncio.wait_for(service_task, timeout=5)
 
+
 @pytest.mark.asyncio
 async def test_live_specialist_memory_space_and_e5_profiles_via_postgresql() -> None:
     """Persist and verify a personal space and its complete E5 profile via SQL."""
