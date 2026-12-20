@@ -41,11 +41,11 @@ from contracts.research_task_context import (
     LaboratoryAvailability,
     ResearchTaskContextManifest,
 )
+from kernel.linux_process_identity import LinuxProcessIdentity
 from kernel.scheduler_canonical_continuation import (
     SchedulerCanonicalTaskAdmissionSelection,
     SchedulerDurableGraphSnapshot,
 )
-from kernel.linux_process_identity import LinuxProcessIdentity
 from kernel.scheduler_handler_contract import HandlerInformationSink
 from kernel.scheduler_handler_execution import (
     SchedulerCancellationSignal,
@@ -745,8 +745,6 @@ def build_github_research_love_canonical_ready_task_execution_input_provider(
         require_research_context=require_research_context,
         evidence_refs=evidence_refs,
     )
-
-
 
 
 def _scheduler_process_disappearance_proof_digest(
