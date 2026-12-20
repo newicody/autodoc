@@ -30,7 +30,7 @@ from inference.qdrant_projection_adapter import (
 SPECIALIST_MEMORY_QDRANT_COMPONENT_REF = "component:qdrant-specialist-memory"
 SPECIALIST_MEMORY_QDRANT_COMMAND_SCHEMA = "missipy.qdrant.specialist_memory_command.v1"
 SPECIALIST_MEMORY_QDRANT_RESULT_SCHEMA = "missipy.qdrant.specialist_memory_result.v1"
-SPECIALIST_MEMORY_VECTOR_F32_SCHEMA = "missipy.qdrant.specialist_memory_vector.float32le.v1"
+SPECIALIST_MEMORY_QDRANT_VECTOR_F32_SCHEMA = "missipy.qdrant.specialist_memory_vector.float32le.v1"
 SPECIALIST_MEMORY_RECALL_RESULT_SCHEMA = "missipy.qdrant.specialist_memory_recall.v1"
 SPECIALIST_MEMORY_PROJECTION_RESULT_SCHEMA = "missipy.qdrant.specialist_memory_projection.v1"
 
@@ -107,40 +107,53 @@ class SpecialistMemoryQdrantComponent(Component):
         if self._binding is not None:
             raise RuntimeError("Qdrant specialist-memory component is already initialized")
         binding = self._binding_factory()
-        configuration = getattr(binding, "configuration", None)
-        executor = getattr(binding, "executor", None)
         close = getattr(binding, "close", None)
-        if not callable(close):
-            raise TypeError("Qdrant binding must expose close()")
-        if configuration is None or executor is None:
-            raise TypeError("Qdrant binding must expose configuration and executor")
-        if getattr(configuration, "valid", False) is not True:
-            raise SpecialistMemoryQdrantComponentError(
-                "Qdrant binding configuration is not valid"
-            )
-        target = getattr(configuration, "target", None)
-        policy = getattr(configuration, "projection_policy", None)
-        operations = set(getattr(configuration, "requested_operations", ()))
-        if not isinstance(target, QdrantProjectionTarget):
-            raise TypeError("Qdrant binding target is invalid")
-        if not isinstance(policy, QdrantProjectionPolicy):
-            raise TypeError("Qdrant binding projection policy is invalid")
-        if target.vector_dimension <= 0:
-            raise SpecialistMemoryQdrantComponentError(
-                "Qdrant target dimension must be positive"
-            )
-        if "recall" not in operations or not callable(
-            getattr(executor, "search_vector", None)
-        ):
-            raise SpecialistMemoryQdrantComponentError(
-                "Qdrant binding must authorize the recall operation"
-            )
-        if "projection" in operations and not callable(
-            getattr(executor, "upsert_points", None)
-        ):
-            raise SpecialistMemoryQdrantComponentError(
-                "Qdrant binding projection operation is unavailable"
-            )
+        try:
+            configuration = getattr(binding, "configuration", None)
+            executor = getattr(binding, "executor", None)
+            if not callable(close):
+                raise TypeError("Qdrant binding must expose close()")
+            if configuration is None or executor is None:
+                raise TypeError("Qdrant binding must expose configuration and executor")
+            if getattr(configuration, "valid", False) is not True:
+                raise SpecialistMemoryQdrantComponentError(
+                    "Qdrant binding configuration is not valid"
+                )
+            target = getattr(configuration, "target", None)
+            policy = getattr(configuration, "projection_policy", None)
+            operations = set(getattr(configuration, "requested_operations", ()))
+            gate = getattr(configuration, "effect_gate", None)
+            if not isinstance(target, QdrantProjectionTarget):
+                raise TypeError("Qdrant binding target is invalid")
+            if not isinstance(policy, QdrantProjectionPolicy):
+                raise TypeError("Qdrant binding projection policy is invalid")
+            if target.vector_dimension <= 0:
+                raise SpecialistMemoryQdrantComponentError(
+                    "Qdrant target dimension must be positive"
+                )
+            if "recall" not in operations or not callable(
+                getattr(executor, "search_vector", None)
+            ):
+                raise SpecialistMemoryQdrantComponentError(
+                    "Qdrant binding must authorize the recall operation"
+                )
+            if getattr(gate, "allow_search", False) is not True:
+                raise SpecialistMemoryQdrantComponentError(
+                    "Qdrant recall effect gate is not enabled"
+                )
+            if "projection" in operations:
+                if not callable(getattr(executor, "upsert_points", None)):
+                    raise SpecialistMemoryQdrantComponentError(
+                        "Qdrant binding projection operation is unavailable"
+                    )
+                if getattr(gate, "allow_write", False) is not True:
+                    raise SpecialistMemoryQdrantComponentError(
+                        "Qdrant projection effect gate is not enabled"
+                    )
+        except Exception:
+            if callable(close):
+                close()
+            raise
         self._binding = binding
 
     async def tick(self) -> AsyncGenerator[Event, Any]:
@@ -154,30 +167,31 @@ class SpecialistMemoryQdrantComponent(Component):
             raise SpecialistMemoryQdrantComponentError(
                 "Qdrant memfd transport is not bound"
             )
-        if event.type is not EventType.CELL_MESSAGE:
-            raise ValueError("Qdrant accepts CELL_MESSAGE requests only")
-        if event.dest != self.name:
-            raise ValueError("Qdrant request must target the shared memory component")
-        if not isinstance(event.payload, Mapping):
-            raise TypeError("Qdrant command must be a mapping")
-        payload = event.payload
-        if payload.get("kind") != "qdrant.specialist_memory.command":
-            raise ValueError("unsupported Qdrant command kind")
-        if payload.get("schema") != SPECIALIST_MEMORY_QDRANT_COMMAND_SCHEMA:
-            raise ValueError("unsupported Qdrant command schema")
-        operation = payload.get("operation")
-        if operation not in {"recall", "project"}:
-            raise ValueError("unsupported specialist-memory Qdrant operation")
-        arguments = payload.get("arguments", {})
-        if not isinstance(arguments, Mapping):
-            raise TypeError("Qdrant arguments must be a mapping")
-        handle = self._single_input_handle(event, payload)
+        input_handles = tuple(event.data_handles)
         try:
+            if event.type is not EventType.CELL_MESSAGE:
+                raise ValueError("Qdrant accepts CELL_MESSAGE requests only")
+            if event.dest != self.name:
+                raise ValueError("Qdrant request must target the shared memory component")
+            if not isinstance(event.payload, Mapping):
+                raise TypeError("Qdrant command must be a mapping")
+            payload = event.payload
+            if payload.get("kind") != "qdrant.specialist_memory.command":
+                raise ValueError("unsupported Qdrant command kind")
+            if payload.get("schema") != SPECIALIST_MEMORY_QDRANT_COMMAND_SCHEMA:
+                raise ValueError("unsupported Qdrant command schema")
+            operation = payload.get("operation")
+            if not isinstance(operation, str) or operation not in {"recall", "project"}:
+                raise ValueError("unsupported specialist-memory Qdrant operation")
+            arguments = payload.get("arguments", {})
+            if not isinstance(arguments, Mapping):
+                raise TypeError("Qdrant arguments must be a mapping")
+            handle = self._single_input_handle(event, payload)
             vector = self._read_vector(handle)
+            metadata = self._memory_metadata(arguments.get("memory_metadata"))
         finally:
-            self._data_blocks.release(handle.handle_id)
-
-        metadata = self._memory_metadata(arguments.get("memory_metadata"))
+            for input_handle in input_handles:
+                self._data_blocks.release(input_handle.handle_id)
         result = await self._execute_without_abandoning_worker(
             str(operation), arguments, metadata, vector
         )
@@ -316,7 +330,7 @@ class SpecialistMemoryQdrantComponent(Component):
         handle = event.data_handles[0]
         if handle.storage != "memfd":
             raise ValueError("specialist-memory Qdrant vectors must use memfd")
-        if handle.content_schema != SPECIALIST_MEMORY_VECTOR_F32_SCHEMA:
+        if handle.content_schema != SPECIALIST_MEMORY_QDRANT_VECTOR_F32_SCHEMA:
             raise ValueError("unsupported specialist-memory vector block schema")
         expected_id = payload.get("input_handle_id")
         if not isinstance(expected_id, str) or handle.handle_id != expected_id:
