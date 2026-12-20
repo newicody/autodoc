@@ -5448,3 +5448,8 @@ Les opérations cellulaires génériques d'objets, relations, révisions et arti
 Le moteur SDF garde aujourd'hui son front d'exploration en RAM. Aucun checkpoint ni reprise n'est présent. Le futur checkpoint devra préserver l'ordre du front, l'ensemble des résultats traités, le budget et les consommations, les digests d'entrée et les reçus gateway. Les appels `consult()`, `assess()` et `propose_variants()` ne seront rejouables qu'avec une clé stable et un reçu dédupliqué par le destinataire ; un appel ambigu bloque la reprise. Voir les sections A4/A5 de [l'audit de câblage SDF 0297](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md).
 
 **Statut :** audit A4–A5 documenté ; aucun code runtime SDF n'a été modifié. Le codec, le hook pré-admission, les destinataires cellulaires experts, le moteur d'évaluation/génération, le checkpoint et le readback final restent à réaliser et valider. Le périmètre demeure le seul spécialiste SDF, sans création des neuf autres composants.
+
+
+### Tranche A4 — codecs des résultats experts SDF
+
+La roadmap distingue désormais les codecs des six contrats de `contracts.sdf_specialist` et ceux des valeurs d'exécution `SDFVariantBatch` / `SDFResearchResult`, définis dans `experts.sdf_research_specialist.py`. Un codec expert versionné compose les codecs contractuels et le mapping portable du scientifique. Les tests de round-trip et de rejet des schémas/identités non canoniques sont ajoutés. Cette étape ne vaut pas persistance, reprise, digest stable ou intégration runtime.
