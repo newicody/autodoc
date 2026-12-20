@@ -681,7 +681,8 @@ class PostgreSqlCellClient:
         )
         if checkpoint.previous_revision_ref != expected_previous_revision:
             raise PostgreSqlCellClientError(
-                "la révision précédente du checkpoint SDF n'est pas la séquence attendue"
+                "la révision précédente du checkpoint SDF "
+                "n'est pas la séquence attendue"
             )
         context_ref = f"context:sdf-run-{run_digest}"
         object_value = ContextAuthorityObject(
