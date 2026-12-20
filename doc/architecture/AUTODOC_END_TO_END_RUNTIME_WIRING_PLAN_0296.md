@@ -2,6 +2,14 @@
 
 ## Objet et règle de lecture
 
+L'ordre prioritaire de livraison est fixé par
+[FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md](FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md) :
+phase 1, une requête complète basique sur un seul spécialiste/laboratoire réel
+avec LLM/E5 ; phase 2, extension des capacités. Le présent document conserve
+la description détaillée des frontières et preuves du parcours complet ; ses
+phases techniques ne constituent pas une séquence de livraison concurrente.
+
+
 Ce document fixe le plan de raccordement fonctionnel complet de MissiPy, depuis une demande humaine GitHub jusqu'à la restitution vérifiée du résultat, sa persistance et sa reprise. Il est fondé sur les sources de la branche `docs/unification-027x`, les architectures actuelles, la roadmap et les règles 0290 à 0295.
 
 Les statuts sont stricts :
