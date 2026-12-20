@@ -549,11 +549,35 @@ Composants :
 
 ### 06.0 Espace de travail, sérialisation et reprise — décision d’architecture
 
-Le modèle de référence est désormais : (1) espace de travail vivant en Python pour les instances de spécialistes/composants, leurs objets enfants, données intermédiaires et contexte de travail ; (2) PostgreSQL pour les autorités Scheduler B, les checkpoints cohérents, les reçus d'effets externes et les résultats/provenances durables ; (3) mémoire scientifique et contexte projet pour les expériences/connaissances sélectionnées et les révisions validées. Un objet Python n'est pas persisté du seul fait de son existence. Les objets internes peuvent être inclus dans un snapshot racine ; les références SQL individuelles sont réservées aux objets partageables, auditables ou reprenables indépendamment.
+Le modèle de référence reste : (1) espace de travail vivant en Python pour
+les instances de spécialistes/composants, leurs objets enfants, données
+intermédiaires et contexte de travail ; (2) PostgreSQL pour les autorités
+Scheduler B, les checkpoints cohérents, les reçus d'effets externes et les
+résultats/provenances durables ; (3) mémoire scientifique et contexte projet
+pour les expériences/connaissances sélectionnées et les révisions validées.
+Un objet Python n'est pas persisté du seul fait de son existence. Les objets
+internes peuvent être inclus dans un snapshot racine ; les références SQL
+individuelles sont réservées aux objets partageables, auditables ou
+reprenables indépendamment.
 
-Les contrats disposent déjà de plusieurs mappings et codecs : `ResearchScientist`, ses enregistrements append-only, `SpecialistTaskRequest`, `SpecialistTaskPlan`, les contrats SDF et les checkpoints A5. Cela ne prouve pas la sérialisation de toutes les instances runtime. Les instances de spécialistes en visite et les composants utilisés doivent être réhydratables par les factories/compositions existantes ; les gateways, proxies, EventBus, connexions, modèles, processus et handles natifs sont réinjectés, jamais sérialisés comme objets Python bruts.
+Les contrats disposent déjà de plusieurs mappings et codecs :
+`ResearchScientist`, ses enregistrements append-only,
+`SpecialistTaskRequest`, `SpecialistTaskPlan`, les contrats SDF et les
+checkpoints. Cela ne prouve pas la sérialisation de toutes les instances
+runtime. Les instances de spécialistes en visite et les composants utilisés
+doivent être réhydratables par les factories/compositions existantes ; les
+gateways, proxies, EventBus, connexions, modèles, processus et handles natifs
+sont réinjectés, jamais sérialisés comme objets Python bruts.
 
-L'ordre de réalisation est celui des étapes A à G du plan dédié : audit des codecs/factories ; contrat de snapshot ; sérialisation/réhydratation spécialistes et composants ; graphe et circulation des contextes ; frontières minimales de persistance ; intégration de la reprise au SDF ; capitalisation et validation multi-spécialistes/multi-laboratoires. Cette priorité remplace l'approche consistant à persister systématiquement chaque candidat ou sous-objet. Les étapes du plan de développement SDF restent la référence de son gateway et de son invocation Scheduler, mais sont subordonnées à cette séparation.
+La mise en œuvre de cette décision est subordonnée au plan directeur
+[FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md](architecture/FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md) :
+en phase 1, auditer et sérialiser uniquement les éléments indispensables au
+snapshot/reprise d'une requête complète basique ; en phase 2, généraliser aux
+instances multiples, aux graphes multi-spécialistes et multi-laboratoires et
+aux contextes étendus. Les enfants internes restent dans le snapshot racine
+sauf besoin démontré de partage, audit, provenance ou reprise indépendante.
+Cette priorité évite de faire de la sérialisation générique un préalable au
+premier service fonctionnel.
 
 ### 06.1 Modèle commun des spécialistes et SDF
 
