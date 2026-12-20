@@ -6,12 +6,11 @@ from dataclasses import replace
 import pytest
 
 import context.github_research_love_canonical_ready_task_binding_0287 as binding_module
-from kernel.linux_process_identity import LinuxProcessIdentity
-
 from context.github_research_love_canonical_ready_task_binding_0287 import (
     GitHubResearchLoveCanonicalReadyTaskBindingError,
     GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider,
 )
+from kernel.linux_process_identity import LinuxProcessIdentity
 from kernel.scheduler_handler_execution import (
     SchedulerHandlerRecoveryCandidate,
     SchedulerHandlerRecoveryReconciliation,
