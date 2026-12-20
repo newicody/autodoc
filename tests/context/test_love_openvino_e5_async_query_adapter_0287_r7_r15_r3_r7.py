@@ -12,6 +12,14 @@ from context.love_openvino_e5_async_query_adapter_0287 import (
     LoveOpenVinoE5AsyncQueryAdapterSettings,
     build_love_openvino_e5_async_query_embedder,
 )
+from contracts.specialist_e5_profile import (
+    E5EmbeddingSpace,
+    SpecialistE5Profile,
+)
+from contracts.specialist_memory_space import (
+    SpecialistMemorySpace,
+    SpecialistMemorySpaceContractError,
+)
 from inference.embedding_pipeline import OpenVINOEmbeddingPipelineResult
 
 
@@ -52,6 +60,36 @@ def _settings() -> LoveOpenVinoE5AsyncQueryAdapterSettings:
 
 def _unit_vector() -> tuple[float, ...]:
     return (1.0,) + (0.0,) * 383
+
+
+def _memory_profile() -> tuple[SpecialistMemorySpace, SpecialistE5Profile]:
+    profile = SpecialistE5Profile(
+        profile_ref="specialist-e5-profile:sdf-methods",
+        specialist_ref="specialist:sdf",
+        instance_ref="e5-instance:sdf-methods",
+        memory_type="methods",
+        embedding_space=E5EmbeddingSpace(
+            embedding_space_ref="embedding-space:e5-small-v1",
+            model_id="intfloat/multilingual-e5-small",
+            model_revision="sha256:model-revision",
+            tokenizer_id="intfloat/multilingual-e5-small",
+            tokenizer_revision="sha256:tokenizer-revision",
+            preprocessing_revision="missipy-e5-preprocess-v1",
+            pooling="mean",
+            dimension=384,
+            normalized=True,
+            query_prefix="query:",
+            passage_prefix="passage:",
+            max_sequence_length=128,
+        ),
+    )
+    memory_space = SpecialistMemorySpace(
+        memory_space_ref="specialist-memory-space:sdf-personal",
+        scope="personal",
+        profile_refs=(profile.profile_ref,),
+        owner_specialist_ref=profile.specialist_ref,
+    )
+    return memory_space, profile
 
 
 def test_adapter_prefixes_query_and_returns_locked_dense_embedding() -> None:
@@ -161,19 +199,13 @@ def test_adapter_publishes_running_and_completed_cells_on_injected_event_bus() -
             settings=_settings(),
             event_bus=bus,
         )
-        memory_metadata = {
-            "memory_space_ref": "specialist-memory-space:sdf-personal",
-            "memory_scope": "personal",
-            "profile_ref": "specialist-e5-profile:sdf-methods",
-            "specialist_ref": "specialist:sdf",
-            "memory_type": "methods",
-            "embedding_space_ref": "embedding-space:e5-small-v1",
-        }
+        memory_space, profile = _memory_profile()
         result = await adapter.embed_query(
             "relation durable",
             query_ref="qdrant-query:sdf-methods",
             vector_name="dense_e5_v1",
-            memory_metadata=memory_metadata,
+            memory_space=memory_space,
+            profile=profile,
         )
         events = (queue.get_nowait(), queue.get_nowait())
         queue.task_done()
@@ -203,29 +235,55 @@ def test_adapter_publishes_running_and_completed_cells_on_injected_event_bus() -
 
 
 
-def test_adapter_rejects_full_authorization_context_as_observation_metadata() -> None:
+def test_adapter_rejects_a_profile_outside_the_memory_owner_scope() -> None:
     pipeline = _Pipeline(_Vector(_unit_vector()))
     adapter = build_love_openvino_e5_async_query_embedder(
         pipeline=pipeline,
         settings=_settings(),
     )
+    _valid_space, profile = _memory_profile()
+    wrong_owner_space = SpecialistMemorySpace(
+        memory_space_ref="specialist-memory-space:other-personal",
+        scope="personal",
+        profile_refs=(profile.profile_ref,),
+        owner_specialist_ref="specialist:other",
+    )
 
-    with pytest.raises(LoveOpenVinoE5AsyncQueryAdapterError, match="public memory identity"):
+    with pytest.raises(
+        SpecialistMemorySpaceContractError,
+        match="personal memory profile",
+    ):
         asyncio.run(
             adapter.embed_query(
                 "relation durable",
-                query_ref="retrieval-query:private-context",
+                query_ref="qdrant-query:wrong-owner",
                 vector_name="dense_e5_v1",
-                memory_metadata={
-                    "memory_space_ref": "specialist-memory-space:sdf-personal",
-                    "memory_scope": "personal",
-                    "profile_ref": "specialist-e5-profile:sdf-methods",
-                    "specialist_ref": "specialist:sdf",
-                    "memory_type": "methods",
-                    "embedding_space_ref": "embedding-space:e5-small-v1",
-                    "owner_specialist_ref": "specialist:sdf",
-                    "access_policy_refs": (),
-                },
+                memory_space=wrong_owner_space,
+                profile=profile,
+            )
+        )
+
+    assert pipeline.texts == []
+
+
+def test_adapter_requires_memory_space_and_profile_together() -> None:
+    pipeline = _Pipeline(_Vector(_unit_vector()))
+    adapter = build_love_openvino_e5_async_query_embedder(
+        pipeline=pipeline,
+        settings=_settings(),
+    )
+    _memory_space, profile = _memory_profile()
+
+    with pytest.raises(
+        LoveOpenVinoE5AsyncQueryAdapterError,
+        match="supplied together",
+    ):
+        asyncio.run(
+            adapter.embed_query(
+                "relation durable",
+                query_ref="qdrant-query:incomplete-memory",
+                vector_name="dense_e5_v1",
+                profile=profile,
             )
         )
 
