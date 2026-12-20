@@ -88,11 +88,21 @@ Livrable obligatoire : matrice `SDF → port → composant concret → protocole
 
 **Sortie :** aucune hypothèse de provider ; toutes les dépendances SDF sont reliées à des sources et fichiers précis.
 
+### Décision d'architecture issue de l'audit A — pré-admission
+
+Le contrat `SDFSearchReport` décrit explicitement un résultat de recherche pré-admission. En parallèle, le binding canonique READY exige une tâche déjà choisie, `ADMITTED` et réservée ; le runner transactionnel n'est donc pas le point d'appel de `SDFResearchSpecialist.analyze()`. Le hook pré-admission qui déclenche SDF sous l'autorité de Scheduler B n'a pas encore été trouvé. Il faut le définir avant toute composition runtime.
+
+La proposition `SCHEDULER_RESEARCH_PROPOSAL` est conservée comme proposition non exécutable par le Scheduler ; elle ne crée ni candidat SDF ni tâche. L'entrée SDF doit être dérivée d'une `GitHubResearchSchedulerCommand` typée et autorisée, construite depuis l'intake vérifié, puis corrélée au `research.work_package_ref`, au contexte accepté et aux références de preuve. L'orientation Copilot seule ne constitue jamais une autorisation.
+
+Les bindings `LABORATORY_VISIT_REQUEST` historiques empruntent `Scheduler.emit()` et Dispatcher avec un reçu `Request.reply` ; ils ne remplacent pas le runner durable Scheduler B. De même, `SpecialistLaboratoryMessageV2` est un contrat de message réutilisable, pas la preuve qu'une route ou un consommateur SDF existe.
+
+Le bootstrap groupé du pipeline existant attend exactement dix handlers. Ne pas lui ajouter un onzième handler ni déformer cet invariant pour raccorder SDF : son invocation pré-admission doit être traitée comme une frontière distincte, sous l'autorité de Scheduler B.
+
 ### Étape B — Verrouiller le contrat d'entrée et la décision d'invocation
 
-- Définir comment les références de proposition, Issue racine/source, contexte, contraintes et preuves sont transformées en candidat racine SDF.
+- Construire le candidat racine uniquement depuis la commande Scheduler typée autorisée relue, le work package durable et son contexte/évidence validés. Définir les règles exactes de mapping vers `source_proposal_ref`, `work_package_ref`, `plans`, `context_refs` et `evidence_refs`.
 - Définir le lien durable entre proposition, work package, scientifique SDF, candidat initial et cycle.
-- Choisir et documenter le point exact où Scheduler B autorise l'instruction SDF. Si cela nécessite une admission, respecter le mécanisme existant et ses politiques ; ne pas contourner `handler_admission.enabled=false`.
+- Identifier le hook pré-admission détenu par Scheduler B qui invoque SDF après la commande autorisée et avant la création/admission des tâches de travail. Ne pas utiliser le runner READY post-admission ni le handler mémoire `SCHEDULER_RESEARCH_PROPOSAL` comme raccourci ; ne pas contourner `handler_admission.enabled=false`.
 - Définir le refus explicite des propositions invalides, non filées, non approuvées ou sans contexte suffisant.
 - Ne pas traiter une orientation Copilot comme une approbation.
 
@@ -100,7 +110,7 @@ Livrable obligatoire : matrice `SDF → port → composant concret → protocole
 
 ### Étape C — Implémenter la passerelle cellulaire SDF réelle
 
-- Implémenter le protocole `SDFResearchGateway` à partir des composants/proxies existants identifiés à l'étape A.
+- Implémenter le protocole `SDFResearchGateway` à partir de consommateurs cellulaires réellement identifiés. Le contrat `SpecialistLaboratoryMessageV2` ne suffit pas sans route, destinataire et handler réels.
 - `consult()` interroge uniquement les spécialistes/laboratoires disponibles et autorisés ; chaque réponse doit identifier sa source, sa méthode, ses contraintes et ses preuves.
 - `assess()` utilise le modèle réel retenu et retourne des scores par dimension, direction, confiance, méthode et preuves.
 - `propose_variants()` produit des candidats liés au parent et à la même proposition source.
@@ -112,9 +122,9 @@ Livrable obligatoire : matrice `SDF → port → composant concret → protocole
 
 ### Étape D — Persistance, idempotence et reprise
 
-- Réutiliser d'abord les contrats et tables de recherche/scientifique existants après audit ; n'ajouter un schéma que si l'absence est démontrée.
+- Réutiliser les opérations génériques `context.object`, `context.relation`, `context.revision` et `context.artifact` exposées par la même autorité PostgreSQL et le même `PostgreSqlCellClient`. N'ajouter tables ou schémas que si un besoin transactionnel ou de lecture non couvert est démontré.
 - Persister le candidat, les consultations, évaluations, scores, rapport et leurs références/digests de façon append-only.
-- Établir la clé d'idempotence du cycle SDF et le comportement de rejeu exact.
+- Établir les identifiants déterministes et le comportement de rejeu exact. Les objets/artifacts sont écrits séparément ; la révision finale doit servir de point de commit relu, et les écritures partielles doivent rester détectables/réparables. Définir également comment reprendre le front d'exploration conservé en mémoire par `analyze()`.
 - Relire les objets depuis PostgreSQL par le même composant et le même `PostgreSqlCellClient`.
 - Garantir qu'une interruption ne transforme pas un résultat incomplet en rapport final et ne libère aucune ressource sans preuve.
 - Ne pas persister Qdrant comme autorité ; toute projection doit pouvoir être reconstruite depuis SQL.
@@ -191,3 +201,14 @@ Couvrir au minimum :
 Le développement runtime ne reprend qu'après clôture de l'étape A et validation de la matrice des dépendances SDF. Aucun provider ne doit être écrit avant d'avoir identifié son composant cible, son protocole d'appel réel, le modèle utilisé, le chemin SQL de persistance et la preuve de clôture attendue.
 
 Les valeurs métier manquantes sont demandées/validées explicitement. Les paramètres de test ne deviennent jamais des paramètres de production par copie. `handler_admission.enabled=false` reste inchangé tant que les critères globaux d'admission ne sont pas satisfaits.
+
+## 8. Résultats complémentaires de l'audit des sources — 20 décembre 2026
+
+- `GitHubResearchSchedulerCommand` est le candidat d'entrée autoritatif : il porte un objet `SchedulerAuthorization` approuvé, la corrélation GitHub, le paquet de recherche, le contexte et les preuves. L'intake initial reste proposal-only et ne confère pas d'autorisation d'exécution.
+- `Scheduler._SchedulerResearchProposalHandler` valide et conserve une proposition, mais ne la transforme pas en tâche. La rétention de cette proposition dans le Scheduler est mémoire ; la commande typée et durable est une frontière différente.
+- `SDFSearchReport` est pré-admission. Le binding READY exige au contraire une tâche déjà admise et une réservation. Aucun appel SDF n'a été retrouvé dans le hook pré-admission de Scheduler B.
+- Les bindings de visite laboratoire par `Scheduler.emit()`/Dispatcher ne sont pas des substituts au lancement transactionnel B.
+- `SpecialistLaboratoryMessageV2` et ses contrats de conversation sont réutilisables ; aucun consommateur cellulaire SDF opérationnel n'a été établi.
+- Les primitives PostgreSQL génériques suffisent à envisager une persistance SDF sans nouvelle connexion ni nouvelle table : objets/relation/révisions immuables, CAS/memfd pour les contenus et `read_revision_bundle()` pour le readback d'un bundle. Elles ne forment toutefois pas une transaction atomique globale couvrant tous les objets, artefacts et le calcul SDF.
+- `SDFResearchSpecialist.analyze()` garde son front d'exploration en mémoire. La reprise après interruption est donc un contrat à concevoir, pas une capacité existante.
+- Le bootstrap groupé du pipeline reste strictement à dix handlers ; SDF ne doit pas être ajouté comme onzième handler pour contourner l'absence de hook pré-admission.
