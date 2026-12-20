@@ -13,6 +13,10 @@ from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBri
 from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
 from contracts.event import Event, EventType
 from kernel.event_bus import EventBus
+from tools.visualize_cell_population_vispy import (
+    _memory_observation_lines,
+    _transport_event_tooltip,
+)
 
 
 def test_transport_event_round_trip_keeps_only_handle_metadata() -> None:
@@ -35,6 +39,17 @@ def test_transport_event_round_trip_keeps_only_handle_metadata() -> None:
         data_handle_ids=("block-1",),
         data_handle_count=1,
         data_bytes=128,
+        data_handle_content_schemas=("missipy.qdrant.specialist_memory_vector.float32le.v1",),
+        data_handle_zones=("specialist-memory-vector",),
+        data_handle_storages=("memfd",),
+        data_operation="qdrant.specialist_memory.recall",
+        query_ref="qdrant-query:sdf-methods",
+        memory_space_ref="specialist-memory-space:sdf-personal",
+        memory_scope="personal",
+        profile_ref="specialist-e5-profile:sdf-methods",
+        specialist_ref="specialist:sdf",
+        memory_type="methods",
+        embedding_space_ref="embedding-space:e5-small-v1",
     )
 
     restored = CellTransportEvent.from_json_line(event.to_json_line())
@@ -48,8 +63,17 @@ def test_transport_event_round_trip_keeps_only_handle_metadata() -> None:
     assert restored.issue_title == "Improve Cell Lens GitHub issue context"
     assert restored.repository == "newicody/projects"
     assert restored.component_refs == ("component:scheduler", "component:openvino-runtime")
+    assert restored.data_handle_content_schemas == (
+        "missipy.qdrant.specialist_memory_vector.float32le.v1",
+    )
+    assert restored.data_handle_zones == ("specialist-memory-vector",)
+    assert restored.data_handle_storages == ("memfd",)
+    assert restored.memory_scope == "personal"
+    assert restored.profile_ref == "specialist-e5-profile:sdf-methods"
+    assert restored.query_ref == "qdrant-query:sdf-methods"
     assert "payload" not in restored.to_json_dict()
     assert "uri" not in restored.to_json_dict()
+    assert "hash" not in restored.to_json_dict()
 
 
 def test_transport_journal_tail_does_not_consume_partial_line(tmp_path: Path) -> None:
@@ -102,7 +126,18 @@ def test_live_bridge_records_cell_message_transport_separately(tmp_path: Path) -
                 source="component:a",
                 dest="component:b",
                 correlation_id="corr-1",
-                payload={"kind": "embedding-request"},
+                payload={"kind": "embedding-request", "query_text": "private text must not be journaled"},
+                metadata={
+                    "data_operation": "qdrant.specialist_memory.recall",
+                    "query_ref": "qdrant-query:sdf-methods",
+                    "memory_space_ref": "specialist-memory-space:sdf-personal",
+                    "memory_scope": "personal",
+                    "profile_ref": "specialist-e5-profile:sdf-methods",
+                    "specialist_ref": "specialist:sdf",
+                    "memory_type": "methods",
+                    "embedding_space_ref": "embedding-space:e5-small-v1",
+                    "memory_space_access": {"owner_specialist_ref": "specialist:sdf"},
+                },
                 data_handles=(handle,),
             )
         )
@@ -121,8 +156,19 @@ def test_live_bridge_records_cell_message_transport_separately(tmp_path: Path) -
     assert row["data_handle_ids"] == ["block-1"]
     assert row["data_handle_count"] == 1
     assert row["data_bytes"] == 128
+    assert row["data_handle_content_schemas"] == ["missipy.embedding.v1"]
+    assert row["data_handle_zones"] == ["local"]
+    assert row["data_handle_storages"] == ["memfd"]
+    assert row["data_operation"] == "qdrant.specialist_memory.recall"
+    assert row["query_ref"] == "qdrant-query:sdf-methods"
+    assert row["memory_scope"] == "personal"
+    assert row["profile_ref"] == "specialist-e5-profile:sdf-methods"
+    assert row["memory_type"] == "methods"
     assert "payload" not in row
+    assert "query_text" not in row
+    assert "memory_space_access" not in row
     assert "uri" not in row
+    assert "hash" not in row
     assert bridge.stats.transport_written_count == 1
 
 
@@ -185,3 +231,50 @@ def test_transport_reader_recent_retains_only_last_events(tmp_path: Path) -> Non
 
     assert [event.event_id for event in result.events] == ["event-2", "event-3"]
     assert result.next_offset == path.stat().st_size
+
+
+
+def test_cell_lens_formats_personal_e5_memfd_flow_without_content() -> None:
+    event = CellTransportEvent(
+        event_id="event-memory-flow",
+        source="component:specialist-child",
+        destination="component:qdrant-specialist-memory",
+        observed_at="2026-12-20T00:00:00Z",
+        timestamp_ns=42,
+        correlation_id="transport-correlation",
+        data_handle_ids=("block:vector",),
+        data_handle_count=1,
+        data_bytes=384 * 4,
+        data_handle_content_schemas=(
+            "missipy.qdrant.specialist_memory_vector.float32le.v1",
+        ),
+        data_handle_zones=("specialist-memory-vector",),
+        data_handle_storages=("memfd",),
+        data_operation="qdrant.specialist_memory.recall",
+        query_ref="qdrant-query:sdf-methods",
+        memory_space_ref="specialist-memory-space:sdf-personal",
+        memory_scope="personal",
+        profile_ref="specialist-e5-profile:sdf-methods",
+        specialist_ref="specialist:sdf",
+        memory_type="methods",
+        embedding_space_ref="embedding-space:e5-small-v1",
+    )
+
+    tooltip = _transport_event_tooltip(event)
+    memory_lines = _memory_observation_lines({
+        "memory_space_ref": event.memory_space_ref,
+        "memory_scope": event.memory_scope,
+        "profile_ref": event.profile_ref,
+        "specialist_ref": event.specialist_ref,
+        "memory_type": event.memory_type,
+        "embedding_space_ref": event.embedding_space_ref,
+        "query_ref": event.query_ref,
+    })
+
+    assert "PERSONNEL" in tooltip
+    assert "specialist-memory-vector" in tooltip
+    assert "float32le" in tooltip
+    assert "qdrant.specialist_memory.recall" in tooltip
+    assert "qdrant-query:sdf-methods" in tooltip
+    assert any("PROFIL E5" in line for line in memory_lines)
+    assert not any("vector" in line.casefold() and "valeurs" in line.casefold() for line in memory_lines)
