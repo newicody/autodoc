@@ -13,7 +13,11 @@ from context.event_bus_cell_lens_live_bridge_0284 import (
 from contracts.cell import CellState
 from contracts.event import Event, EventType
 from kernel.event_bus import EventBus
-from runtime.component_proxy_base import JSON_MESSAGE_SCHEMA
+from runtime.component_proxy_base import (
+    JSON_MESSAGE_ENVELOPE,
+    JSON_MESSAGE_SCHEMA,
+)
+from runtime.memfd_data_block import MemfdDataBlock
 
 
 def test_event_projection_reuses_existing_cell_contract() -> None:
@@ -123,11 +127,31 @@ def test_live_bridge_observes_correlated_request_and_reply_round_trip(tmp_path: 
                     "kind": "ping",
                     "probe": "cell-lens",
                 }
-                await event_bus.reply(
-                    request,
-                    source="component:echo",
-                    payload={"kind": "pong", "received": "ping"},
+                reply_payload = {
+                    "kind": "pong",
+                    "received": "ping",
+                }
+                reply_block = MemfdDataBlock.create(
+                    json.dumps(
+                        reply_payload,
+                        ensure_ascii=False,
+                        separators=(",", ":"),
+                    ).encode("utf-8"),
+                    handle_id="block:echo-response",
+                    content_schema=JSON_MESSAGE_SCHEMA,
+                    producer="component:echo",
+                    zone="component",
                 )
+                try:
+                    await event_bus.reply(
+                        request,
+                        source="component:echo",
+                        payload={"kind": JSON_MESSAGE_ENVELOPE},
+                        data_handles=(reply_block.handle,),
+                        data_blocks=(reply_block,),
+                    )
+                finally:
+                    reply_block.close()
             finally:
                 inbox.task_done()
 
