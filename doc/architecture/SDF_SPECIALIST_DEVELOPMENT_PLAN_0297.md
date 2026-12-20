@@ -10,6 +10,8 @@ Le SDF instruit une proposition, explore et compare des plans, consulte des capa
 
 ## 2. État de départ constaté dans les sources
 
+L'audit source détaillé est maintenu dans [SDF_SPECIALIST_WIRING_AUDIT_0297.md](SDF_SPECIALIST_WIRING_AUDIT_0297.md). Il confirme que le moteur et les contrats sont présents, mais qu'aucun gateway concret SDF n'est trouvé, que les laboratoires génériques restent déclaratifs et que Scheduler B ne compose pas SDF.
+
 ### 2.1 Déjà présent
 
 - `src/contracts/sdf_specialist.py` définit les contrats immuables de candidats, scores multidimensionnels, évaluations, consultations, budgets de recherche et rapports.
@@ -23,6 +25,8 @@ Le SDF instruit une proposition, explore et compare des plans, consulte des capa
 - Le transport Copilot existant utilise `autodoc-controlled-research.yml`, `autodoc-copilot-orientation.yml`, `server-context.json` et `copilot-orientation.json`, puis le polling Git Exchange. Cet échange est consultatif et ne vaut pas autorisation d'exécution.
 
 ### 2.2 Non démontré / bloquant
+
+L'audit précis distingue les mécanismes génériques déjà disponibles des raccordements SDF absents. Les composants déclaratifs des laboratoires annoncent explicitement `load.status=not_connected` et `execution_backend=not_configured`. Les providers natifs identifiés sont spécialisés Love et ne satisfont pas le protocole SDF.
 
 - Aucun `SDFResearchGateway` de production n'a été identifié dans les fichiers de composition inspectés ; le protocole abstrait seul ne permet pas de consulter les laboratoires ou modèles.
 - Aucun raccord SDF n'apparaît dans le corps inspecté de `build_autonomous_scheduler()`.
