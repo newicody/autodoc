@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from typing import cast
 
@@ -114,17 +115,19 @@ def test_runner_delegates_ready_candidate_arbitration_to_its_input_provider() ->
         ready_task_input_provider=provider,
     )
 
-    selection = __import__("asyncio").run(
+    snapshot = cast(SchedulerDurableGraphSnapshot, object())
+    selection = asyncio.run(
         runner.select_ready_task_admission(
-            snapshot=cast(SchedulerDurableGraphSnapshot, object()),
+            snapshot=snapshot,
             ready_task_refs=("scheduler-task:first", "scheduler-task:selected"),
             occurred_at="2026-07-19T20:00:00Z",
         )
     )
 
     assert selection is provider.selection
-    assert provider.selection_request == {
-        "snapshot": selection and provider.selection_request["snapshot"],
-        "ready_task_refs": ("scheduler-task:first", "scheduler-task:selected"),
-        "occurred_at": "2026-07-19T20:00:00Z",
-    }
+    assert provider.selection_request["snapshot"] is snapshot
+    assert provider.selection_request["ready_task_refs"] == (
+        "scheduler-task:first",
+        "scheduler-task:selected",
+    )
+    assert provider.selection_request["occurred_at"] == "2026-07-19T20:00:00Z"
