@@ -47,6 +47,13 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "source_proposal_ref",
         "Pareto",
         "14 étapes Love",
+        "laboratory.context.request",
+        "component:specialist-love-concept-affect",
+        "component:specialist-love-relational-dynamics",
+        "load.status=not_connected",
+        "SDFConsultation",
+        "SpecialistLaboratoryMessageV2",
+        "contract-only",
     ):
         assert token in plan
     for token in (
@@ -71,6 +78,10 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "Pareto",
         "source_proposal_ref",
         "ResearchSpecialistPlanBinding",
+        "laboratory.context.request",
+        "scheduler_admission_status=admitted",
+        "contract-only",
+        "SDFConsultation",
     ):
         assert token in rule
     assert "SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md" in roadmap
@@ -97,6 +108,12 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "put_initial_graph()",
         "ResearchSpecialistPlanBinding",
         "14 étapes Love",
+        "laboratory.context.request",
+        "component:specialist-love-concept-affect",
+        "component:specialist-love-relational-dynamics",
+        "scheduler_admission_status",
+        "contract-only",
+        "laboratory.capabilities.request",
     ):
         assert token in audit
     assert "SDF_SPECIALIST_WIRING_AUDIT_0297.md" in plan
