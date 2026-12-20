@@ -12,6 +12,7 @@
 10. L'autoriseur relit l'espace et ses profils à travers le `PostgreSqlCellClient` et le `ComponentCellAccess` injectés. Il ne lit pas directement PostgreSQL et ne crée pas de connexion.
 11. Les métadonnées `CELL_MESSAGE` sont des déclarations à comparer aux objets SQL relus, jamais un jeton ni une preuve d'identité.
 12. L'identité de la source est établie par le composant réellement enregistré dans le `Registry` et son `ComponentHierarchy`. L'accès personnel exige que le composant appelant ou un de ses ancêtres porte l'identité `specialist_ref` propriétaire.
+13. Ne jamais assimiler `specialist:` et `research-scientist:` par suffixe ou convention de nommage. En l'absence d'un binding explicite et vérifié entre ces identités, refuser une mémoire portant `owner_scientist_ref`.
 13. Les composants qui ne sont pas enregistrés, les descendants d'un autre spécialiste, les profils détachés, les portées incohérentes et les opérations inattendues sont refusés avant tout appel à l'exécuteur Qdrant.
 14. Pendant la finalisation du service minimum, seul le scope `personal` est autorisé. Les scopes `project` et `shared` sont refusés jusqu'à l'implémentation et la validation de leurs politiques/membres en phase 2.
 15. Le composant Qdrant attend les vérificateurs asynchrones avant d'invoquer l'exécuteur. Un refus ou une erreur d'autorisation ne doit produire ni recherche ni projection ; les handles memfd d'entrée sont libérés dans tous les cas.
