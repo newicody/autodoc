@@ -383,7 +383,12 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
         self._require_scheduler(scheduler_ref)
         _typed_ref("command_ref", command_ref, "scheduler-command:")
         _utc("loaded_at", loaded_at)
-        registration = self._load_registration(command_ref)
+        (
+            registration,
+            event_count,
+            source_transaction_ref,
+            latest_at,
+        ) = self._load_registration_and_event_summary(command_ref)
         if registration is None:
             raise GitHubResearchLovePostgreSqlContinuationStoreError(
                 f"graphe durable absent pour {command_ref}"
@@ -396,10 +401,6 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
         tasks = self._load_tasks(command_ref)
         barriers = self._load_barriers(command_ref)
         branch_gates = self._load_branch_gates(command_ref)
-        event_count, source_transaction_ref, latest_at = self._event_summary(
-            command_ref,
-            registration,
-        )
         durable_revision = 1 + event_count
         updated_at = max(
             (registration.registered_at, latest_at, *(task.updated_at for task in tasks))
@@ -843,29 +844,48 @@ class DbApiGitHubResearchLovePostgreSqlContinuationStore:
             for row in rows
         )
 
-    def _event_summary(
+    def _load_registration_and_event_summary(
         self,
         command_ref: str,
-        registration: SchedulerGraphRegistration,
-    ) -> tuple[int, str, str]:
-        rows = self._fetchall(
-            "SELECT transaction_ref, committed_at "
+    ) -> tuple[SchedulerGraphRegistration | None, int, str, str]:
+        """Load graph registration and transaction summary in one SQL statement."""
+        row = self._fetchone(
+            "WITH events AS ("
+            "SELECT transaction_ref, committed_at AS occurred_at "
             "FROM scheduler_task_graph_promotion_transactions WHERE command_ref = "
             + self._p
-            + " UNION ALL SELECT transaction_ref, committed_at "
+            + " UNION ALL SELECT transaction_ref, committed_at AS occurred_at "
             "FROM scheduler_task_launch_transactions WHERE command_ref = "
             + self._p
-            + " UNION ALL SELECT transaction_ref, released_at "
+            + " UNION ALL SELECT transaction_ref, released_at AS occurred_at "
             "FROM scheduler_handler_execution_transactions WHERE command_ref = "
+            + self._p
+            + "), ranked_events AS ("
+            "SELECT transaction_ref, occurred_at, COUNT(*) OVER () AS event_count, "
+            "ROW_NUMBER() OVER (ORDER BY occurred_at DESC, transaction_ref DESC) "
+            "AS event_rank FROM events"
+            ") SELECT r.graph_ref, r.command_ref, r.scheduler_ref, r.registered_at, "
+            "r.source_transaction_ref, r.initial_graph_digest, "
+            "COALESCE(e.event_count, 0), "
+            "COALESCE(e.transaction_ref, r.source_transaction_ref), "
+            "COALESCE(e.occurred_at, r.registered_at) "
+            "FROM scheduler_task_graph_registrations AS r "
+            "LEFT JOIN ranked_events AS e ON e.event_rank = 1 "
+            "WHERE r.command_ref = "
             + self._p,
-            (command_ref, command_ref, command_ref),
+            (command_ref, command_ref, command_ref, command_ref),
         )
-        events: list[tuple[str, str]] = [
-            (registration.registered_at, registration.source_transaction_ref)
-        ]
-        events.extend((str(row[1]), str(row[0])) for row in rows)
-        latest_at, latest_ref = max(events, key=lambda item: (item[0], item[1]))
-        return len(rows), latest_ref, latest_at
+        if row is None:
+            return None, 0, "", ""
+        registration = SchedulerGraphRegistration(
+            *(str(value) for value in row[:6])
+        )
+        return (
+            registration,
+            _sql_integer("event_count", row[6]),
+            str(row[7]),
+            str(row[8]),
+        )
 
     def _insert_task(self, task: SchedulerTask) -> None:
         existing = self._fetchone(
