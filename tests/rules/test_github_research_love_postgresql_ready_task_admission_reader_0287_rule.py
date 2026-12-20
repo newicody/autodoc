@@ -59,7 +59,11 @@ def test_ready_reader_keeps_deferral_out_of_the_execution_path() -> None:
     reader = READER.read_text(encoding="utf-8")
     audit = AUDIT.read_text(encoding="utf-8")
 
-    assert "decision.status is not SchedulerAdmissionStatus.ADMITTED" in reader
+    assert "load_ready_task_admission_selection_for_candidates" in reader
+    assert "max_admissions=1" in reader
+    assert "if not admitted:" in reader
+    assert "task_ref=None" in reader
+    assert "admission=None" in reader
     assert "Le lecteur ne doit pas être composé dans" in audit
     assert "exclure temporairement cette tâche" in audit
     assert "max_admissions_per_cycle" in audit
