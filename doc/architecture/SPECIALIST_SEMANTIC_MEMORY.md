@@ -406,10 +406,12 @@ réutilisent exclusivement les opérations génériques existantes
 
 - la définition `SpecialistMemorySpace` et chaque mapping complet
   `SpecialistE5Profile` sont conservés comme objets SQL immuables ;
-- l'écriture d'un espace personnel est permise uniquement à un composant
-  lui-même ou descendant du spécialiste propriétaire, vérifié via le
-  `Registry`/`ComponentHierarchy` ; le client refuse également toute
-  association `owner_scientist_ref` qui n'est pas explicitement vérifiée ;
+- l'écriture de cette première tranche est limitée à la portée
+  `personal` et permise uniquement à un composant lui-même ou descendant du
+  spécialiste propriétaire, vérifié via le `Registry`/`ComponentHierarchy` ;
+  les portées `project` et `shared` restent à la phase 2 ; le client refuse
+  également toute association `owner_scientist_ref` qui n'est pas
+  explicitement vérifiée ;
 - une révision-manifeste regroupe l'espace, ses profils, leur provenance et
   leur statut de validation ;
 - les objets sont écrits avant la révision ; la révision est le marqueur de
