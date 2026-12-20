@@ -413,6 +413,52 @@ def test_launch_commit_uses_five_selects_for_multiple_resources() -> None:
     }
 
 
+def test_legacy_launch_receipt_preserves_pre_identity_digest() -> None:
+    arguments = {
+        "scheduler_ref": "scheduler:canonical",
+        "command_ref": "scheduler-command:legacy",
+        "task_ref": "scheduler-task:legacy",
+        "attempt_ref": "scheduler-attempt:legacy",
+        "reservation_ref": "scheduler-reservation:legacy",
+        "admission_plan_digest": "sha256:" + "1" * 64,
+        "task_state_version": 1,
+        "scheduler_steps_after": 2,
+        "specialist_visits_after": 3,
+        "committed_at": "2026-07-19T12:00:00Z",
+    }
+    legacy = SchedulerTaskLaunchCommit.create(**arguments)
+    with_process_identity = SchedulerTaskLaunchCommit.create(
+        **arguments,
+        scheduler_process_identity=LinuxProcessIdentity(
+            boot_id="boot-identity-a",
+            pid=1234,
+            start_time_ticks=987654,
+        ),
+    )
+
+    assert legacy.commit_digest == (
+        "sha256:4d45ee089fab6f086932ab4726d3ac8ba7c91cfbd367f76185c802baddd095d0"
+    )
+    assert legacy.transaction_ref == (
+        "scheduler-launch-transaction:4d45ee089fab6f086932ab47"
+    )
+    assert legacy.scheduler_process_boot_id == ""
+    assert legacy.scheduler_process_pid == 0
+    assert with_process_identity.commit_digest != legacy.commit_digest
+    assert with_process_identity.transaction_ref != legacy.transaction_ref
+
+
+def test_launch_receipt_rejects_boolean_process_identity_fields() -> None:
+    _connection, transaction = _database()
+    receipt = _apply(transaction).launch_commit
+
+    with pytest.raises(
+        SchedulerTaskLaunchSqlAuthorityError,
+        match="scheduler_process_pid",
+    ):
+        replace(receipt, scheduler_process_pid=False)
+
+
 def test_launch_receipt_persists_scheduler_process_incarnation_and_replay() -> None:
     _connection, transaction = _database()
     identity = LinuxProcessIdentity(
