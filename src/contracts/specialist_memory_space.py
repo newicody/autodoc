@@ -254,6 +254,13 @@ class SpecialistMemorySpace:
                 "shared memory profile must belong to a declared member specialist"
             )
 
+    def recall_filter_items_for(
+        self, profile: SpecialistE5Profile
+    ) -> tuple[tuple[str, str], ...]:
+        """Return exact Qdrant payload filters for this profile and scope."""
+
+        return tuple(sorted(self.point_metadata_for(profile).items()))
+
     def to_mapping(self) -> dict[str, object]:
         return {
             "schema": self.schema,
