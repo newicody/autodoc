@@ -8,7 +8,7 @@ Le principe directeur est simple : **un Scheduler canonique, plusieurs laboratoi
 
 ## Périmètre de développement SDF
 
-L'audit source détaillé est dans [SDF_SPECIALIST_WIRING_AUDIT_0297.md](../history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md). Les composants `ConfiguredLaboratoryComponent` exposent actuellement des métadonnées et probes ; leur état est `not_connected` / `not_configured`, sans exécution de visite. Le premier spécialiste à terminer est SDF (`research-scientist:sdf`), sans matérialiser les neuf autres handlers. Les contrats et le moteur d'exploration existent ; le gateway réel, les ports de consultation, le modèle d'évaluation, la persistance relue et la composition Scheduler B doivent être audités avant toute implémentation. SDF instruit et remet un rapport ; Scheduler B seul décide du graphe, de l'admission et du lancement. L'échange Copilot déjà fonctionnel reste inchangé. Le plan de réalisation est [SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md](SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md).
+L'audit source détaillé est dans [SDF_SPECIALIST_WIRING_AUDIT_0297.md](../history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md). Les composants `ConfiguredLaboratoryComponent` exposent actuellement des métadonnées et probes ; leur état est `not_connected` / `not_configured`, sans exécution de visite. Le seul spécialiste à terminer est SDF (`research-scientist:sdf`), sans ajouter un onzième handler au bootstrap groupé de dix. Ses contrats décrivent une instruction pré-admission ; le runner READY existant est post-admission et ne sert donc pas de point d'appel. Le SDF doit recevoir une commande Scheduler typée et autorisée issue de l'intake vérifié, pas l'événement Copilot proposal-only. Le hook pré-admission détenu par Scheduler B, le gateway et ses consommateurs cellulaires, le moteur d'évaluation, la persistance/readback et la reprise restent à raccorder. L'échange Copilot déjà fonctionnel reste inchangé. Le plan de réalisation est [SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md](SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md).
 
 ## 0. Identité du projet de recherche dans GitHub
 
@@ -322,7 +322,7 @@ Le modèle commun réutilisé par tous les spécialistes comprend :
 - SpecialistLaboratoryMessageV2 et les contrats de transfert pour les échanges et la coopération ;
 - ResearchSpecialistSchedulerGraphProjection pour convertir les plans en un seul graphe du Scheduler.
 
-Le SDF est le premier spécialiste construit sur ce modèle. Il ne possède aucun laboratoire. Sa mission unique est le cadrage initial d'un nouveau processus de recherche : recevoir la proposition Copilot et le contexte serveur, consulter les capacités et avis des laboratoires/spécialistes pertinents, comparer les évaluations, produire plusieurs variantes si nécessaire, améliorer le plan par exploration récursive bornée, puis retourner un plan consolidé.
+Le SDF est le premier spécialiste construit sur ce modèle. Il ne possède aucun laboratoire. Sa mission unique est le cadrage initial d'un nouveau processus de recherche : à partir d'un work package issu de l'intake vérifié et d'une commande Scheduler typée et autorisée, il reçoit les références de contexte et de preuve associées, consulte les capacités et avis des laboratoires/spécialistes réellement joignables, compare les évaluations, produit plusieurs variantes si nécessaire, améliore le plan par exploration récursive bornée, puis retourne un plan consolidé. L'échange Copilot fournit un contexte consultatif utile, mais son orientation ne constitue pas à elle seule une autorisation d'exécution ni une commande SDF.
 
 Le SDF peut solliciter plusieurs modèles d'IA, des méthodes scientifiques, des outils logiciels, des recherches arborescentes, des simulations Monte-Carlo et des optimisations multiobjectifs. Le choix de méthode dépend du problème et du budget explicite ; aucun modèle ou logiciel n'est supposé installé ni disponible sans vérification. Les évaluations conservent leurs dimensions, preuves, provenance, méthode, date, confiance et incertitudes. Les scores ne sont pas fusionnés en une valeur opaque et un avis généré ne se présente pas comme une validation expérimentale.
 
@@ -891,3 +891,10 @@ de `components.ini` ne prouve ni son installation ni son intégration.
 Aucune nouvelle couche de gestion de laboratoire n'est prévue : le Scheduler
 B reste l'unique autorité et les laboratoires restent des capacités invoquées
 par ses handlers.
+
+
+## Précision de câblage SDF — audit 0297 du 20 décembre 2026
+
+Le rapport SDF est pré-admission. Le runner transactionnel READY ne peut recevoir qu'une tâche déjà choisie, admise et réservée ; il n'est pas le point d'invocation du SDF. L'audit n'a pas identifié de hook pré-admission dans la composition Scheduler B. La commande d'entrée attendue est une `GitHubResearchSchedulerCommand` typée et autorisée, reliée au work package, au contexte et aux preuves persistés. L'événement `SCHEDULER_RESEARCH_PROPOSAL` reste consultatif et ne crée aucune tâche.
+
+Les contrats `SpecialistLaboratoryMessageV2` sont des enveloppes réutilisables, pas des routes d'exécution démontrées. Les bindings de visite par Dispatcher et `Request.reply` ne remplacent pas le chemin de lancement/fermeture SQL. Les primitives génériques du composant PostgreSQL et de `PostgreSqlCellClient` sont réutilisables, mais la sérialisation, le point de commit versionné, la gestion des écritures partielles et le checkpoint de l'exploration doivent être conçus pour SDF. Le détail est dans [l'audit de câblage SDF](../history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md).
