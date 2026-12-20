@@ -65,6 +65,30 @@ def test_linux_process_identity_mapping_is_typed_and_immutable() -> None:
         )
 
 
+@pytest.mark.parametrize(
+    ("field", "value"),
+    (
+        ("boot_id", 1),
+        ("pid", True),
+        ("start_time_ticks", False),
+    ),
+)
+def test_linux_process_identity_mapping_rejects_malformed_field_types(
+    field: str,
+    value: object,
+) -> None:
+    raw: dict[str, object] = {
+        "schema": LINUX_PROCESS_IDENTITY_SCHEMA,
+        "boot_id": "boot-a",
+        "pid": 123,
+        "start_time_ticks": 456,
+    }
+    raw[field] = value
+
+    with pytest.raises(LinuxProcessIdentityError):
+        LinuxProcessIdentity.from_mapping(raw)
+
+
 def test_capture_linux_process_identity_reads_boot_pid_and_start_time(
     tmp_path: Path,
 ) -> None:
