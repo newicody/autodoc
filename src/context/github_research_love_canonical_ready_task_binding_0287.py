@@ -450,19 +450,25 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
                 command=command,
             )
         else:
+            selected_admission = admission_selection.admission
             if (
                 admission_selection.task_ref != task_ref
                 or not isinstance(
-                    admission_selection.admission,
+                    selected_admission,
                     GitHubResearchLoveReadyTaskAdmission,
                 )
-                or admission_selection.plan_digest
-                != admission_selection.admission.plan.plan_digest
             ):
                 raise GitHubResearchLoveCanonicalReadyTaskBindingError(
                     "la sélection d'admission ne correspond pas à la tâche demandée"
                 )
-            admission = admission_selection.admission
+            if (
+                admission_selection.plan_digest
+                != selected_admission.plan.plan_digest
+            ):
+                raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+                    "le digest du plan transmis diverge de l'admission sélectionnée"
+                )
+            admission = selected_admission
         if not isinstance(admission, GitHubResearchLoveReadyTaskAdmission):
             raise TypeError(
                 "admission_reader doit retourner le contrat typé r16-r66"
