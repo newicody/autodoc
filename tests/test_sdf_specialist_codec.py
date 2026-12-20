@@ -8,7 +8,8 @@ from context.specialist_multitask_model_0287 import (
     SpecialistTaskPlan,
     SpecialistTaskRequest,
 )
-from contracts.research_scientist import ResearchScientist\nfrom contracts.sdf_specialist import (
+from contracts.research_scientist import ResearchScientist
+from contracts.sdf_specialist import (
     SDF_ASSESSMENT_SCHEMA,
     SDF_CANDIDATE_SCHEMA,
     SDF_CONSULTATION_SCHEMA,
@@ -22,7 +23,7 @@ from contracts.research_scientist import ResearchScientist\nfrom contracts.sdf_s
     SDFSearchBudget,
     SDFSearchReport,
 )
-from experts.sdf_research_specialist import SDFResearchResult, SDFVariantBatch\nfrom experts.sdf_research_specialist_codec import (\n    sdf_research_result_from_mapping,\n    sdf_research_result_to_mapping,\n    sdf_variant_batch_from_mapping,\n    sdf_variant_batch_to_mapping,\n)\nfrom contracts.sdf_specialist_codec import (
+from contracts.sdf_specialist_codec import (
     sdf_candidate_assessment_from_mapping,
     sdf_candidate_assessment_to_mapping,
     sdf_consultation_from_mapping,
@@ -36,7 +37,6 @@ from experts.sdf_research_specialist import SDFResearchResult, SDFVariantBatch\n
     sdf_search_report_from_mapping,
     sdf_search_report_to_mapping,
 )
-
 from experts.sdf_research_specialist import SDFResearchResult, SDFVariantBatch
 from experts.sdf_research_specialist_codec import (
     sdf_research_result_from_mapping,
