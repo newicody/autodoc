@@ -5453,3 +5453,11 @@ Le moteur SDF garde aujourd'hui son front d'exploration en RAM. Aucun checkpoint
 ### Tranche A4 — codecs des résultats experts SDF
 
 La roadmap distingue désormais les codecs des six contrats de `contracts.sdf_specialist` et ceux des valeurs d'exécution `SDFVariantBatch` / `SDFResearchResult`, définis dans `experts.sdf_research_specialist.py`. Un codec expert versionné compose les codecs contractuels et le mapping portable du scientifique. Les tests de round-trip et de rejet des schémas/identités non canoniques sont ajoutés. Cette étape ne vaut pas persistance, reprise, digest stable ou intégration runtime.
+ 
+### A6 — première persistance SQL des checkpoints SDF — 20 décembre 2026
+
+Le `PostgreSqlCellClient` existant expose maintenant `put_sdf_checkpoint()` et `get_sdf_checkpoint()`. La sauvegarde encode un checkpoint en JSON canonique, écrit un objet de contexte immuable, puis une révision SQL déterministe qui référence cet objet et la révision précédente. Cette révision sert de marqueur de commit. La méthode relit le bundle par `context.revision.bundle.read` et vérifie le contenu UTF-8 et les digests avant de confirmer l'écriture. La lecture recharge et réhydrate le contrat complet.
+
+Le rejeu exact réutilise les mêmes références ; une référence occupée par un autre contenu reste une collision bloquante. La frontière utilise les opérations génériques du composant PostgreSQL déjà présent, sans nouvelle table, connexion, store ou worker. Deux tests ciblés couvrent le readback/idempotence et le rejet d'un corps altéré.
+
+**Limites :** la primitive n'est pas encore appelée par `SDFResearchSpecialist.analyze()` ; le front reste en mémoire et le loader de reprise n'est pas raccordé. Les reçus gateway, rapports/artefacts finaux, les pannes entre écritures, le test PostgreSQL live et le hook pré-snapshot Scheduler B restent ouverts. Ne pas annoncer la reprise runtime comme acquise avant ces preuves.
