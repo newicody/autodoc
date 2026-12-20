@@ -506,6 +506,7 @@ class SchedulerTaskLaunchPreparationService:
             attempt_start=attempt_start,
             commit=commit,
             applied_at=applied_at,
+            scheduler_process_identity=scheduler_process_identity,
         )
 
     async def apply_async(
@@ -644,6 +645,7 @@ class SchedulerTaskLaunchPreparationService:
         attempt_start: SchedulerTaskAttemptStart,
         commit: SchedulerTaskLaunchCommit,
         applied_at: str,
+        scheduler_process_identity: LinuxProcessIdentity | None,
     ) -> SchedulerHandlerLaunchTicket[CommandT]:
         _validate_commit(
             commit=commit,
@@ -653,6 +655,7 @@ class SchedulerTaskLaunchPreparationService:
             reservation=reservation,
             budget_mutation=budget_mutation,
             applied_at=applied_at,
+            scheduler_process_identity=scheduler_process_identity,
         )
         return SchedulerHandlerLaunchTicket.create(
             scheduler_ref=scheduler_ref,
@@ -725,7 +728,32 @@ def _validate_commit(
     reservation: SchedulerResourceReservation,
     budget_mutation: SchedulerCommandBudgetMutation,
     applied_at: str,
+    scheduler_process_identity: LinuxProcessIdentity | None,
 ) -> None:
+    if scheduler_process_identity is not None and not isinstance(
+        scheduler_process_identity, LinuxProcessIdentity
+    ):
+        raise SchedulerTaskLaunchPreparationError(
+            "scheduler_process_identity doit être LinuxProcessIdentity"
+        )
+    expected_process_identity = (
+        scheduler_process_identity.boot_id if scheduler_process_identity else "",
+        scheduler_process_identity.pid if scheduler_process_identity else 0,
+        (
+            scheduler_process_identity.start_time_ticks
+            if scheduler_process_identity
+            else 0
+        ),
+    )
+    actual_process_identity = (
+        commit.scheduler_process_boot_id,
+        commit.scheduler_process_pid,
+        commit.scheduler_process_start_time_ticks,
+    )
+    if actual_process_identity != expected_process_identity:
+        raise SchedulerTaskLaunchPreparationError(
+            "le reçu transactionnel diverge pour scheduler_process_identity"
+        )
     expected = (
         (commit.scheduler_ref, scheduler_ref, "scheduler_ref"),
         (commit.command_ref, attempt_start.task.command_ref, "command_ref"),
