@@ -564,4 +564,7 @@ def test_cycle_reconciles_running_attempts_before_planning_new_work() -> None:
     assert runner.calls == []
     assert report.completed_task_steps == 0
     assert report.final_status is SchedulerContinuationStatus.BLOCKED
-    assert store.snapshot.graph.task("scheduler-task:root").state is SchedulerTaskState.INTERRUPTED
+    assert (
+        store.snapshot.graph.task("scheduler-task:root").state
+        is SchedulerTaskState.INTERRUPTED
+    )
