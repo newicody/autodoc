@@ -1052,3 +1052,82 @@ def test_provider_unknown_reconciliation_does_not_mutate_or_release() -> None:
     assert connection.execute(
         "SELECT reserved FROM scheduler_resource_inventory"
     ).fetchone() == (1,)
+
+
+def test_running_attempt_scan_filters_active_command_in_one_select() -> None:
+    connection, transaction, _outcome = _execution_fixture()
+    connection.execute(
+        "INSERT INTO scheduler_command_states VALUES (?,?,?,?)",
+        (
+            "scheduler-command:y",
+            "running",
+            "scheduler:canonical",
+            "2026-07-19T10:00:01Z",
+        ),
+    )
+    connection.execute(
+        "INSERT INTO scheduler_task_launch_transactions VALUES (?,?,?,?,?,?)",
+        (
+            "scheduler-launch-transaction:y",
+            "scheduler:canonical",
+            "scheduler-command:y",
+            "scheduler-task:y",
+            "scheduler-attempt:y",
+            "scheduler-reservation:y",
+        ),
+    )
+    connection.execute(
+        "INSERT INTO scheduler_task_attempts VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (
+            "scheduler-attempt:y",
+            "scheduler-task:y",
+            1,
+            "running",
+            "handler:sql-test",
+            "capability:sql-test",
+            1,
+            "provider:sql-test",
+            "in_process",
+            "2026-07-19T10:00:01Z",
+            "2026-07-19T10:05:01Z",
+            "",
+            "",
+            "",
+        ),
+    )
+    connection.execute(
+        "INSERT INTO scheduler_tasks VALUES (?,?,?,?,?,?)",
+        (
+            "scheduler-task:y",
+            "running",
+            2,
+            "2026-07-19T10:00:01Z",
+            "",
+            "sha256:" + "b" * 64,
+        ),
+    )
+    connection.execute(
+        "INSERT INTO scheduler_resource_reservations VALUES (?,?)",
+        ("scheduler-reservation:y", "active"),
+    )
+    connection.commit()
+
+    statements = []
+    fetchall = transaction._fetchall
+
+    def counted_fetchall(sql: str, parameters=()):
+        statements.append(sql)
+        return fetchall(sql, parameters)
+
+    transaction._fetchall = counted_fetchall
+    candidates = transaction.scan_running_attempts(
+        scheduler_ref="scheduler:canonical",
+        command_ref="scheduler-command:x",
+    )
+
+    assert tuple(candidate.command_ref for candidate in candidates) == (
+        "scheduler-command:x",
+    )
+    assert len(statements) == 1
+    assert "AND launch.command_ref = ?" in statements[0]
+    assert connection.in_transaction is False
