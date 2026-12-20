@@ -19,6 +19,10 @@ from context.configured_laboratory_component_0289 import (
 from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
 )
+from context.specialist_memory_qdrant_component import (
+    SPECIALIST_MEMORY_QDRANT_COMPONENT_REF,
+    SpecialistMemoryQdrantComponent,
+)
 from contracts.component import Component
 from contracts.component_hierarchy import ComponentResourceBudget
 from kernel.dispatcher import Dispatcher
@@ -71,6 +75,7 @@ class AutonomousSchedulerReceipt:
 def build_autonomous_scheduler(
     *,
     postgresql_component: LovePostgreSqlAuthorityComponent | None = None,
+    specialist_memory_qdrant_component: SpecialistMemoryQdrantComponent | None = None,
     git_exchange_repository: str | None = None,
     git_exchange_branch: str | None = None,
     git_exchange_interval_seconds: float = 30.0,
@@ -144,6 +149,16 @@ def build_autonomous_scheduler(
         if not isinstance(postgresql_component, LovePostgreSqlAuthorityComponent):
             raise TypeError("postgresql_component doit être LovePostgreSqlAuthorityComponent")
         components.append(postgresql_component)
+    if specialist_memory_qdrant_component is not None:
+        if not isinstance(
+            specialist_memory_qdrant_component,
+            SpecialistMemoryQdrantComponent,
+        ):
+            raise TypeError(
+                "specialist_memory_qdrant_component doit être "
+                "SpecialistMemoryQdrantComponent"
+            )
+        components.append(specialist_memory_qdrant_component)
     if (git_exchange_repository is None) != (git_exchange_branch is None):
         raise ValueError("git_exchange_repository et git_exchange_branch doivent être fournis ensemble")
     if git_exchange_repository is not None and postgresql_component is None:
