@@ -143,14 +143,46 @@ Le Scheduler B demeure l'autorité d'admission et d'exécution ; il n'est ni un 
 
 ## 7. Ordre de réalisation
 
-Le plan directeur détaillé de clôture du point 5 est défini dans doc/ROADMAP.md. Son ordre est désormais :
+La mémoire sémantique est livrée d'abord dans le service minimum, puis étendue.
+Le plan directeur est
+[FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md](FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md).
 
-1. **5.0 — Audit des raccords cellulaires** : inventorier les ports directs et exécuteurs injectés ; définir propriétaires, destinataires, contrats, corrélations, transports, ACK et cycle de vie memfd ; réutiliser exclusivement les mécanismes existants.
-2. **5.1 — Modèle commun et SDF** : raccorder le gateway SDF à des consultations cellulaires réelles, persister les propositions et évaluations, conserver le SDF comme spécialiste consultatif.
-3. **5.2 — Git Exchange et admission** : transformer les demandes en objectifs et graphes proposés ; le Scheduler B reste seul à admettre et lancer.
-4. **5.3 — Graphe et cycle de vie** : terminer l'affectation spécialiste/laboratoire, les tentatives, réservations, annulations, clôtures et reprises.
-5. **5.4 — Laboratoires** : raccorder les entrées/sorties par EventBus et DataHandle/memfd et prouver l'exécution réelle de chaque backend.
-6. **5.5 — Inférence, E5 et Qdrant** : séparer E5 et GenAI ; câbler les profils E5 indépendants par spécialiste, la projection/reprise Qdrant et le rappel/réhydratation PostgreSQL par le réseau cellulaire.
-7. **5.6 — Évaluation et évolution** : intégrer validation des connaissances, jeux d'évaluation E5, évolution réversible, rafraîchissement du contexte, checkpoints et validation de bout en bout.
+### Phase 1 — Un parcours LLM/E5 réel et limité
 
-Chaque étape doit être validée sur le Scheduler B canonique. La présence d'un contrat, d'un adapter, d'une configuration ou d'un test de readiness ne prouve pas à elle seule qu'un modèle est chargé ou qu'un parcours complet est opérationnel. Le point 5 reste ouvert tant que les sorties attendues de 5.0 à 5.6 ne sont pas validées.
+1. Finaliser le gateway SDF et son raccord au `LLMSpecialistAdapter` avec un
+   exécuteur LLM réellement disponible dans l'installation. Copilot demeure
+   consultatif et distinct de ce gateway métier.
+2. Charger le pipeline OpenVINO multilingual-e5-small réel et raccorder au
+   moins un profil E5 utile au spécialiste retenu.
+3. Démontrer l'encodage query/passage, les préfixes, pooling, normalisation,
+   dimension et identité exacte de l'espace vectoriel.
+4. Raccorder le rappel Qdrant au réseau cellulaire, puis réhydrater et vérifier
+   les contenus depuis PostgreSQL.
+5. Persister les sources avant projection, vérifier readback, reçus,
+   idempotence et reprise.
+6. Utiliser les éléments rappelés dans une requête SDF complète et conserver
+   références et provenances dans le plan et le livrable.
+
+Cette phase n'impose ni six profils chargés simultanément, ni entraînement de
+poids E5. Elle doit prouver un profil réellement utile dans le parcours de
+référence. Le profil génératif LLM reste distinct du profil E5 d'embedding.
+
+### Phase 2 — Profils, mémoire et évolution étendus
+
+1. Déployer progressivement les profils concepts, méthodes, preuves,
+   expériences, problèmes et évaluations nécessaires à chaque spécialiste.
+2. Ajouter la recherche fédérée entre profils explicitement autorisés et
+   vectoriellement compatibles.
+3. Renforcer reconstruction/réconciliation des projections Qdrant et les jeux
+   de validation indépendants par profil.
+4. Conserver les propositions LLM de nouvelles connaissances, méthodes,
+   expériences et jeux d'évaluation avec provenance et statut de validation.
+5. Séparer enrichissement de mémoire, validation scientifique et
+   entraînement/adaptation des poids E5.
+6. N'autoriser un changement de poids qu'après corpus autorisé, métriques
+   indépendantes, comparaison au modèle de référence, versionnement complet
+   et déploiement réversible.
+
+Chaque avancée reste validée sur Scheduler B. Un adapter, un profil configuré
+ou un test de readiness ne prouve pas qu'un modèle réel est chargé et utilisé
+dans le service.
