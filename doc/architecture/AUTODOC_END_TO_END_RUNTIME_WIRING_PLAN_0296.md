@@ -219,3 +219,30 @@ L'acceptation ne peut pas être remplacée par une somme de tests unitaires non 
 - `doc/history/architecture/GITHUB_RESEARCH_LOVE_COMPLETE_CLOSED_LOOP_0287.md`
 - `doc/history/architecture/POINT5_OPENRC_CGROUP_VERIFICATION_0287.md`
 - règles 0290 à 0295 et `linux_process_identity_rule.md`.
+
+
+## 7. Carte des sources relues pour préparer la reprise
+
+Cette carte identifie les implémentations à suivre lors de la prochaine revue
+de raccordement. Elle ne transforme pas leur présence en preuve de composition
+ou d'exploitation.
+
+| Segment | Sources de référence |
+|---|---|
+| Composition Scheduler B / OpenRC | `src/context/autonomous_scheduler_openrc_service_0289.py`, `src/context/github_research_love_openrc_scheduler_service_0287.py`, `src/kernel/scheduler.py` |
+| Entrée Git Exchange / Issue | `src/context/git_exchange_server_plan_project_cellular_intake_0289.py`, `src/context/github_research_love_intake_persistence_0287.py`, `src/context/git_exchange_component_0289.py` |
+| Commande, proposition et admission | `src/context/github_research_scheduler_command_0287.py`, `src/context/scheduler_handler_admission_manifest_0287.py`, `src/context/scheduler_handler_admission_policy_resolver_0287.py`, `src/kernel/scheduler_task_admission.py` |
+| Graphe et continuation | `src/kernel/scheduler_task_graph.py`, `src/kernel/scheduler_canonical_continuation.py`, `src/context/github_research_love_canonical_ready_task_binding_0287.py` |
+| Lancement, exécution et clôture | `src/kernel/scheduler_task_launch_preparation.py`, `src/kernel/scheduler_handler_execution.py`, `src/context/github_research_love_transactional_step_runner_0287.py`, `src/context/github_research_love_grouped_publication_closure_0287.py` |
+| Autorité SQL cellulaire | `src/context/love_postgresql_authority_component_0287.py`, `src/context/love_postgresql_authority_binding_0287.py`, `src/context/postgresql_cell_client_0287.py` |
+| Composition runtime Love | `src/context/love_installed_runtime_factory_0287.py`, `src/context/love_manual_installed_runtime_provider_0287.py`, `src/context/love_tool_bounded_installed_runtime_composer_0287.py` |
+| Configuration canonique | `config/components.ini`, `config/love_installed_runtime.ini`, `config/scheduler.ini`, `config/language_models.ini`, `config/paths.ini` |
+
+La prochaine revue de code doit parcourir les fonctions de construction et les
+injections effectives, pas seulement les noms de fichiers : notamment le corps
+de `build_autonomous_scheduler()`, le bootstrap OpenRC installé, le
+raccordement du receiver de proposition, le constructeur du graphe, la
+construction des dix handlers et la valeur effective de
+`github_research_love_service.factories.execution_components`. Les ports
+d'entrée/sortie de chaque provider doivent être suivis jusqu'à leur
+consommateur et leur reçu durable.
