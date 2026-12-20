@@ -28,6 +28,15 @@ Sources principales relues :
 - `src/context/love_postgresql_authority_component_0287.py`
 - `src/context/love_postgresql_authority_binding_0287.py`
 - `src/context/postgresql_cell_client_0287.py`
+- `src/inference/llm_specialist_adapter.py`
+- `src/inference/model_profile.py`
+- `src/inference/openvino_backend.py`
+- `src/inference/openvino_factory.py`
+- `src/inference/openvino_runtime.py`
+- `src/inference/registry.py`
+- `tests/runtime/test_llm_specialist_adapter.py`
+- `doc/history/architecture/LLM_SPECIALIST_ADAPTER_0120.md`
+- `src/contracts/copilot_scientific_framing.py`
 - `src/kernel/scheduler.py`
 - `src/kernel/scheduler_handler_contract.py`
 - `src/kernel/scheduler_handler_catalog.py`
@@ -66,7 +75,7 @@ Une correction importante de séquencement ressort de l'audit : `SDFSearchReport
 | Messages spécialistes | `SpecialistLaboratoryMessageV2`, conversations, idempotency key, corrélation, route retour, artefacts et provenance | Contrats de messages présents | Le contrat n'est pas à lui seul une route active ; aucun adaptateur SDF ni couple cible/consommateur compatible avec les trois méthodes gateway n'a été identifié |
 | Codec spécialiste | `specialist_laboratory_request_codec_0289.py` décode visites, résultats, études Love et tâches spécialistes | Codec de contrats existants | Pas de conversion SDF des opérations `consult`, `assess` et `propose_variants` |
 | Fournisseurs natifs | Providers et handlers natifs Love première/deuxième spécialité | Implémentations concrètes pour Love | Ils sont liés aux contrats et au domaine Love ; ils ne sont pas des providers SDF génériques |
-| Modèle d'évaluation | `language_models.ini` déclare `multilingual-e5-small`, tâche `embedding`, 384 dimensions | Embedding E5 configuré | Aucun modèle génératif/évaluateur SDF concret n'est déclaré dans les configurations auditées ; E5 ne réalise ni scoring SDF ni génération de variantes |
+| Adaptateurs et runtime IA | `LLMSpecialistAdapter` construit un prompt borné depuis `InferenceContextDraft` et des fragments SQL, puis délègue à `LLMSpecialistExecutor` injecté ; `OpenVINOModelProfile` accepte `generation` ; `RealOpenVINORuntime` exécute des tenseurs bruts fournis dans `InferenceRequest` | Membranes et runtime OpenVINO générique présents | Aucun `LLMSpecialistExecutor` de production n'a été trouvé ; ses tests utilisent `FakeLLMExecutor`. `language_models.ini` ne déclare que E5/embedding. Le runtime OpenVINO brut ne fournit pas à lui seul tokenizer, décodage de génération textuelle ni contrat d'évaluation SDF |
 | Persistance générique | `PostgreSqlCellClient.execute()` et les opérations `context.object`, `context.relation`, `context.revision`, `context.artifact` | Primitives SQL/cellulaires présentes sur l'autorité existante | Pas de sérialiseurs SDF, de fonctions métier persist/load/readback, de reçu SDF ou de politique de reprise SDF |
 | Transaction de révision | `put_revision()` écrit la révision, ses parents et memberships dans une transaction ; `read_revision_bundle()` relit un bundle | Primitive de filiation/versionnement présente | Les objets/artifacts sont écrits séparément avant la révision ; le protocole SDF doit gérer les écritures partielles et publier sa révision finale comme point de commit vérifiable |
 | Artefacts volumineux | `context.artifact.put/get`, CAS et DataHandle/memfd | Transport et stockage de contenu présents | Le SDF doit définir les schémas de contenu, digests, références et liens de provenance qui lui sont propres |
@@ -82,7 +91,7 @@ Le trajet d'entrée SDF doit partir d'une commande de recherche typée et autori
 3. Le candidat racine devra être dérivé de la `GitHubResearchSchedulerCommand` autorisée et relue, du `research.work_package_ref`, du contexte accepté et des références d'évidence. La corrélation entre proposition source, paquet et commande doit être vérifiée avant construction.
 4. Scheduler B doit appeler le SDF dans une phase pré-admission explicitement définie. Le `GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider` ne convient pas : il exige une tâche déjà choisie, admise et réservée.
 5. Les consultations devront employer les messages v2 et le transport cellulaire existants, mais seulement après identification de cibles actives et de consommateurs qui acceptent réellement les contrats SDF. Un objet message n'est pas la preuve qu'une route existe.
-6. `assess()` et `propose_variants()` devront utiliser un moteur concret configuré et attesté. À défaut, le cycle échoue fermé. E5 reste réservé à l'embedding.
+6. `assess()` et `propose_variants()` devront utiliser un moteur concret configuré et attesté. `LLMSpecialistAdapter` est une membrane réutilisable uniquement si un vrai `LLMSpecialistExecutor` est fourni et adapté aux contrats SDF ; l'exécuteur audité est un protocole, et le test utilise `FakeLLMExecutor`. `OpenVINOModelProfile` sait déclarer une tâche `generation`, mais aucun profil de ce type n'est configuré ; `RealOpenVINORuntime` n'exécute que des entrées brutes et ne constitue pas un pipeline de génération textuelle/évaluation SDF. À défaut de backend complet, le cycle échoue fermé. E5 reste réservé à l'embedding.
 7. Le résultat SDF devra être sérialisé canoniquement et persisté comme objets/révisions/relations/artefacts via le même `PostgreSqlCellClient`. Les écritures d'objets et d'artefacts étant distinctes de la transaction de révision, la révision finale doit jouer le rôle de point de commit vérifiable ; un rejeu doit détecter les collisions et réparer ou signaler les écritures partielles sans inventer une atomicité globale.
 8. Le readback SQL doit reconstruire le rapport, ses candidats, scores, consultations, plans et preuves ; seule cette relecture vérifiée permet de remettre le résultat au Scheduler B pour décider de la suite.
 
@@ -93,7 +102,7 @@ Aucun nouvel EventBus, Scheduler, Dispatcher, queue, registry, manager, worker S
 1. **Adaptation de la commande :** quels champs du paquet de recherche et du contexte accepté construisent exactement le candidat racine, son plan initial, sa profondeur et son parent nul ? Définir les règles de conversion et leurs tests.
 2. **Point d'appel pré-admission :** où, dans le cycle d'autorisation/claim de Scheduler B, le SDF est-il invoqué avant la création/admission des tâches ? Le handler de proposition mémoire et le runner READY post-admission ne répondent pas à cette question.
 3. **Cibles de consultation :** quels composants réellement actifs acceptent une demande spécialiste v2, quelles capacités exposent-ils et comment leurs réponses sont-elles corrélées/relues ?
-4. **Évaluation et variantes :** quel moteur concret produit les scores multidimensionnels et les variantes ? Aucun modèle convenable n'est identifié dans `language_models.ini`.
+4. **Évaluation et variantes :** quel moteur concret produit les scores multidimensionnels et les variantes ? Le dépôt possède `LLMSpecialistAdapter`, un `OpenVINOBackend` et `RealOpenVINORuntime`, mais le premier délègue à un `LLMSpecialistExecutor` injecté non implémenté dans les sources auditées (seul `FakeLLMExecutor` est testé), le profil configuré reste E5/embedding et le runtime OpenVINO expose une inférence brute sans tokenizer/décodage SDF. Aucun backend de production SDF n'est donc établi.
 5. **Budgets :** quelles valeurs validées couvrent candidats, profondeur, appels modèle, outils et consultations ? Les fixtures de tests ne sont pas des valeurs de production.
 6. **Persistance/reprise :** définir identifiants déterministes, sérialisation, graphe de révisions, reçu, comportement sur écriture partielle et stratégie de reprise du front d'exploration après interruption.
 7. **Composition :** confirmer comment la phase SDF pré-admission est composée dans la seule autorité Scheduler B, sans ajouter un onzième handler au bootstrap groupé ni détourner le runner READY.
@@ -120,7 +129,7 @@ Aucun patch runtime ne commence tant que A1 à A5 ne sont pas documentées et va
 - Proposition Copilot : **fonctionnelle comme échange consultatif**, mais non exécutable et non suffisante pour construire seule le candidat.
 - Hook d'invocation pré-admission SDF de Scheduler B : **non identifié**.
 - Gateway de production et routes de consultation SDF : **absents de l'arbre source audité**.
-- Backend réel d'évaluation/génération : **non identifié dans les INI audités**.
+- Membrane LLM et moteur OpenVINO brut : **présents** ; exécuteur LLM de production, profil de génération configuré et décodage adapté au SDF : **non identifiés**.
 - Primitives PostgreSQL génériques : **présentes** ; sérialisation, checkpoint, reçu et readback métier SDF : **absents**.
 - Composition et cycle SDF OpenRC : **non démontrés**.
 - Échange Copilot de contexte plateforme : **fonctionnel et préservé**, hors reconstruction.
