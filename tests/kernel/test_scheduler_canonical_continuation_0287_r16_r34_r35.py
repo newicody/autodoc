@@ -299,6 +299,7 @@ def test_cycle_refuses_to_start_a_scheduler_it_does_not_own() -> None:
             )
         )
 
+
 def test_cycle_uses_the_admitted_candidate_and_stops_after_one_admission() -> None:
     global TIMES
     TIMES = iter(
