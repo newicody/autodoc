@@ -6,7 +6,7 @@
 - ProjectV2 est une association de pilotage facultative. Le board, son ID et
   ses colonnes ne remplacent pas l'identité métier du projet.
 - Distinguer l'objet durable `ResearchProject` de
-  `ResearchProjectSnapshot` : un projet est stable ; ses snapshots et
+  `ResearchProjectSnapshot` : le projet est distinct du snapshot et reste stable ; ses snapshots et
   révisions sont immuables et versionnés. Un snapshot de cycle ne constitue
   pas à lui seul l'objet projet.
 - Réutiliser l'autorité générique SQL existante :

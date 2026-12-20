@@ -41,7 +41,7 @@ def test_projectv2_remains_a_control_binding_not_project_identity() -> None:
     lineage = read(LINEAGE)
     model = read(MODEL)
     assert "ProjectV2 is optional control metadata" in lineage
-    assert "ProjectV2 est une association facultative" in model
+    assert "ProjectV2/Kanban est une association de pilotage facultative" in model
     assert "project_id" in model
 
 
@@ -53,7 +53,7 @@ def test_eventbus_task_proposals_do_not_bypass_scheduler_or_sql_authority() -> N
 
     assert "proposition d'une nouvelle tâche" in roadmap
     assert "seul le Scheduler crée/admet" in sql_rule
-    assert "seul Scheduler B" in rule
+    assert "Seul Scheduler B" in rule
     assert "_BROADCAST_DESTINATIONS" in bus
 
 
