@@ -21,7 +21,7 @@ from context.specialist_memory_qdrant_component import (
     SPECIALIST_MEMORY_QDRANT_COMPONENT_REF,
     SPECIALIST_MEMORY_QDRANT_RESULT_SCHEMA,
     SPECIALIST_MEMORY_QDRANT_VECTOR_F32_SCHEMA,
-    SPECIALIST_MEMORY_RECALL_RESULT_SCHEMA,
+    SPECIALIST_MEMORY_QDRANT_RECALL_RESULT_SCHEMA,
 )
 from contracts.data_handle import DataHandle
 from contracts.event import Event, EventType
@@ -104,7 +104,7 @@ class SpecialistMemoryQdrantCellClient:
                 "limit": limit,
                 "memory_metadata": metadata,
             },
-            expected_result_schema=SPECIALIST_MEMORY_RECALL_RESULT_SCHEMA,
+            expected_result_schema=SPECIALIST_MEMORY_QDRANT_RECALL_RESULT_SCHEMA,
         )
 
     async def project(
