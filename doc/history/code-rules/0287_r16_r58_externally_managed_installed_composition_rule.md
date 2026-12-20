@@ -15,3 +15,4 @@
 12. La composition n'instancie pas de collecteur matériel parallèle et ne greffe aucun attribut opérationnel dynamique au Scheduler.
 13. Les producteurs conservent leurs observations localement ; les lots matériels et eBPF ne sont sélectionnés et transmis que sur requête explicite, avec acquittement explicite.
 14. Dans la composition installée, `scheduler.ini` est la source de `max_admissions_per_cycle` ; la valeur traverse explicitement `SchedulerRuntimeSettings`, `OpenRcSchedulerServiceSettings` et `SchedulerCanonicalCycleBound`. La valeur autorisée reste strictement `1` ; ne pas s'appuyer sur la valeur par défaut du contrat de borne.
+15. Le pont Cell Lens reçoit explicitement depuis `paths.ini` les chemins distincts `cell_lens_journal` et `cell_lens_transport_journal`. Les deux chemins relatifs sont ancrés sur `repository_root` ; aucun nom de journal de transport n'est déduit implicitement.
