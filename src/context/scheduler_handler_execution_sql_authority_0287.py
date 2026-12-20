@@ -562,38 +562,44 @@ class DbApiSchedulerHandlerExecutionTransaction:
             ) from None
 
     def _release_resources(self, reservation_ref: str, released_at: str) -> None:
-        row = self._fetchone(
-            "SELECT status FROM scheduler_resource_reservations "
-            "WHERE reservation_ref=" + self._p,
+        rows = self._fetchall(
+            "SELECT reservation.status, requirement.resource_ref, "
+            "requirement.amount, inventory.reserved, inventory.state_version "
+            "FROM scheduler_resource_reservations AS reservation "
+            "LEFT JOIN scheduler_resource_reservation_requirements AS requirement "
+            "ON requirement.reservation_ref = reservation.reservation_ref "
+            "LEFT JOIN scheduler_resource_inventory AS inventory "
+            "ON inventory.resource_ref = requirement.resource_ref "
+            "WHERE reservation.reservation_ref=" + self._p
+            + " ORDER BY requirement.ordinal",
             (reservation_ref,),
         )
-        if row is None or str(row[0]) != "active":
+        if not rows or any(str(row[0]) != "active" for row in rows):
             raise SchedulerHandlerExecutionSqlAuthorityError(
                 "réservation non active"
             )
-        requirements = self._fetchall(
-            "SELECT resource_ref, amount "
-            "FROM scheduler_resource_reservation_requirements "
-            "WHERE reservation_ref=" + self._p + " ORDER BY ordinal",
-            (reservation_ref,),
-        )
-        for resource_ref, amount in requirements:
-            current = self._fetchone(
-                "SELECT reserved, state_version FROM scheduler_resource_inventory "
-                "WHERE resource_ref=" + self._p,
-                (resource_ref,),
-            )
-            if current is None:
+        resources: list[tuple[str, int, int, int]] = []
+        for row in rows:
+            if row[1] is None:
+                if any(value is not None for value in row[2:]):
+                    raise SchedulerHandlerExecutionSqlAuthorityError(
+                        "inventaire incohérent"
+                    )
+                continue
+            if row[3] is None or row[4] is None:
                 raise SchedulerHandlerExecutionSqlAuthorityError(
                     "inventaire incohérent"
                 )
-            reserved = self._sql_integer(current[0], "reserved")
-            required = self._sql_integer(amount, "amount")
-            version = self._sql_integer(current[1], "state_version")
+            resource_ref = _sql_text(row, 1, "resource_ref")
+            required = self._sql_integer(row[2], "amount")
+            reserved = self._sql_integer(row[3], "reserved")
+            version = self._sql_integer(row[4], "state_version")
             if reserved < required:
                 raise SchedulerHandlerExecutionSqlAuthorityError(
                     "inventaire incohérent"
                 )
+            resources.append((resource_ref, required, reserved, version))
+        for resource_ref, required, reserved, version in resources:
             changed = self._count(
                 "UPDATE scheduler_resource_inventory SET reserved=" + self._p
                 + ", state_version=state_version+1, updated_at=" + self._p
