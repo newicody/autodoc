@@ -261,18 +261,22 @@ et le schéma du résultat, puis libère ses blocs d'entrée et de sortie.
 Le composant exige un `SpecialistMemoryScopeAuthorizer` injecté et
 refuse le démarrage sans ce vérificateur. Le client transmet dans les
 métadonnées de contrôle (`CELL_MESSAGE`), jamais dans le vecteur memfd,
-le contexte de propriété : propriétaire spécialiste/scientifique, projet,
-membres, références de politique et profil visé. Ces valeurs sont des
-déclarations à vérifier, pas un jeton d'autorisation. Le vérificateur reçoit
-également le `component_ref` appelant et l'opération ; il doit relier l'enfant
-au spécialiste parent dans la hiérarchie runtime, vérifier le propriétaire
-personnel ou l'appartenance projet/commune et résoudre les politiques
-déclarées. Le `PolicyEngine` générique du kernel vérifie seulement la
+le contexte de propriété et le profil visé. Ces valeurs sont des déclarations
+à vérifier, pas un jeton d'autorisation. Le vérificateur concret
+`PostgreSqlSpecialistMemoryScopeAuthorizer` est maintenant implémenté :
+le proxy Qdrant lui injecte son `ComponentCellAccess`, il relit l'espace et
+ses profils via le `PostgreSqlCellClient` existant, puis vérifie que le
+composant appelant est enregistré et descend d'un composant portant
+l'identité `specialist_ref` propriétaire dans `ComponentHierarchy`. Les
+métadonnées `CELL_MESSAGE` sont comparées aux objets SQL relus ; elles ne
+font pas autorité. Le `PolicyEngine` générique du kernel vérifie seulement la
 destination cellulaire enregistrée et ne suffit pas à cette décision. Les
-filtres Qdrant ne sont jamais une autorisation. **Le contrat du vérificateur
-et son point d'injection existent, mais le vérificateur métier connecté à la
-hiérarchie et aux politiques durables reste à composer : le service ne doit
-pas être activé en production avant cette preuve.** Les contenus restent
+filtres Qdrant ne sont jamais une autorisation. **Seule la portée personnelle
+est actuellement autorisée par le vérificateur ; les portées projet et
+partagée sont refusées jusqu'à la phase 2. Le code n'est pas encore composé
+avec le binding Qdrant réel et l'arbre d'enfants SDF dans le service OpenRC :
+la mémoire personnelle ne doit donc pas être annoncée comme opérationnelle
+de bout en bout sur l'installation.** Les contenus restent
 ensuite à réhydrater et vérifier sous autorité PostgreSQL. L'exécuteur ajoute
 également le filtre `sql_authority_ref` imposé par son wrapper d'autorité SQL.
 
