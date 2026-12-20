@@ -28,6 +28,7 @@ from context.context_revision_sql_authority_0287 import (
 )
 from contracts.sdf_specialist_recovery import SDFSearchCheckpoint
 from contracts.sdf_specialist_recovery_codec import (
+    sdf_canonical_json_bytes,
     sdf_canonical_mapping_digest,
     sdf_search_checkpoint_from_mapping,
     sdf_search_checkpoint_to_mapping,
@@ -666,19 +667,22 @@ class PostgreSqlCellClient:
             )
         payload = sdf_search_checkpoint_to_mapping(checkpoint)
         payload_digest = "sha256:" + sdf_canonical_mapping_digest(payload)
-        payload_bytes = json.dumps(
-            payload,
-            ensure_ascii=False,
-            sort_keys=True,
-            separators=(",", ":"),
-            allow_nan=False,
-        ).encode("utf-8")
+        payload_bytes = sdf_canonical_json_bytes(payload)
         if "sha256:" + hashlib.sha256(payload_bytes).hexdigest() != payload_digest:
             raise PostgreSqlCellClientError("digest canonique du checkpoint incohérent")
 
         run_digest = checkpoint.run_identity.run_ref.removeprefix("sdf-run:")
         object_ref = f"sdf-checkpoint-object:{run_digest}:{checkpoint.sequence}"
         revision_ref = f"context-revision:sdf-run-{run_digest}:{checkpoint.sequence}"
+        expected_previous_revision = (
+            f"context-revision:sdf-run-{run_digest}:{checkpoint.sequence - 1}"
+            if checkpoint.sequence > 1
+            else None
+        )
+        if checkpoint.previous_revision_ref != expected_previous_revision:
+            raise PostgreSqlCellClientError(
+                "la révision précédente du checkpoint SDF n'est pas la séquence attendue"
+            )
         context_ref = f"context:sdf-run-{run_digest}"
         object_value = ContextAuthorityObject(
             schema=CONTEXT_AUTHORITY_OBJECT_SCHEMA,
@@ -834,6 +838,12 @@ class PostgreSqlCellClient:
             or metadata.get("checkpoint_digest") != digest
             or raw_revision.get("revision_ref") != revision_ref
             or raw_revision.get("context_ref") != f"context:sdf-run-{run_digest}"
+            or raw_revision.get("parent_revision_refs")
+            != (
+                [f"context-revision:sdf-run-{run_digest}:{sequence - 1}"]
+                if sequence > 1
+                else []
+            )
             or memberships != [expected_membership]
         ):
             raise PostgreSqlCellClientError("identité du checkpoint SDF divergente")
