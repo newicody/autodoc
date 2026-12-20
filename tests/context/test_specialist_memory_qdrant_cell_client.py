@@ -187,7 +187,9 @@ class _QdrantExecutor:
                     sql_context_ref="sql:context:experience-1",
                     score=0.91,
                     source_ref="scientist-experience:sdf-1",
-                    payload=(("memory_space_ref", "specialist-memory-space:sdf-personal"),),
+                    payload=(
+                        ("memory_space_ref", "specialist-memory-space:sdf-personal"),
+                    ),
                 ),
             ),
         )
