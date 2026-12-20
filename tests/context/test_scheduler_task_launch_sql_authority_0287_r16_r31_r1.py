@@ -460,7 +460,12 @@ def test_launch_receipt_rejects_boolean_process_identity_fields() -> None:
         SchedulerTaskLaunchPreparationError,
         match="scheduler_process_pid",
     ):
-        replace(receipt, scheduler_process_pid=False)
+        replace(
+            receipt,
+            scheduler_process_boot_id="boot-identity",
+            scheduler_process_pid=False,
+            scheduler_process_start_time_ticks=987654,
+        )
 
 
 def test_launch_receipt_persists_scheduler_process_incarnation_and_replay() -> None:
