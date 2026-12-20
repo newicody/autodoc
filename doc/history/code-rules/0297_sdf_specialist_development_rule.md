@@ -56,10 +56,10 @@
 49. Toute future cible de `SDFResearchGateway.consult()` doit fournir un destinataire cellulaire actif, le contrat accepté, la corrélation/idempotence, les preuves, la provenance, la règle d'autorisation et le reçu de réponse ; aucun appel direct composant-à-composant.
 
 
-50. Les contrats SDF `SDFPlanCandidate`, `SDFMetricScore`, `SDFCandidateAssessment`, `SDFConsultation`, `SDFSearchBudget` et `SDFSearchReport` ne possèdent pas de codec métier canonique ; leur validation de construction ne prouve pas leur réhydratation.
-51. `SDFVariantBatch` et `SDFResearchResult` sont également des structures en mémoire sans mapping complet. Le codec futur couvre toute la sortie imbriquée, pas uniquement le rapport.
+50. `src/contracts/sdf_specialist_codec.py` fournit maintenant des fonctions `*_to_mapping()` et `*_from_mapping()` pour `SDFPlanCandidate`, `SDFMetricScore`, `SDFCandidateAssessment`, `SDFConsultation`, `SDFSearchBudget` et `SDFSearchReport`. Les fonctions de lecture reconstruisent les contrats et réexécutent leurs validations.
+51. `SDFVariantBatch` et `SDFResearchResult` restent des structures en mémoire sans mapping complet ; leur codec n'est pas inclus dans cette première tranche.
 52. Réutiliser `SpecialistTaskPlan.to_mapping()` et `specialist_task_plan_from_mapping()` pour les plans imbriqués. Ne pas dupliquer le codec canonique des tâches spécialistes.
-53. Tout mapping SDF doit préserver les schémas versionnés, la validation complète, les digests et un aller-retour canonique déterministe ; rejeter les types, schémas et références incohérents.
+53. Les six codecs livrés préservent les schémas versionnés, réhydratent les contrats imbriqués et permettent un aller-retour déterministe du mapping. Le digest de contenu, l'encodage JSON canonique et le rejet systématique des champs inconnus restent à ajouter avant de qualifier le format de stockage canonique complet.
 54. Le `report_ref` actuel dépend des timestamps de début/fin et n'est pas une clé d'idempotence de cycle. L'identité durable doit être liée à la commande Scheduler autorisée, au work package relu et au digest de l'entrée ; la provenance `source_proposal_ref` doit être établie avant d'en dériver les clés.
 55. `SDFSearchBudget` ne définit que cinq plafonds de compteurs. Les constantes maximales des contrats ne sont pas des budgets opérationnels ; délais, retry, ressources, coûts et règles de facturation doivent être validés séparément.
 56. Réutiliser les opérations cellulaires génériques `context.object`, `context.relation`, `context.revision`, `context.artifact` et `context.revision.bundle.read` via le même composant PostgreSQL et le même `PostgreSqlCellClient`. Aucun nouveau store, table, worker ou lien DB direct sans preuve d'un besoin non couvert.
