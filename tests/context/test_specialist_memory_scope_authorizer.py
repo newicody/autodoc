@@ -4,7 +4,6 @@ import asyncio
 import hashlib
 import json
 from dataclasses import replace
-from types import SimpleNamespace
 from typing import cast
 
 from context.context_revision_sql_authority_0287 import (
@@ -278,7 +277,7 @@ def test_personal_memory_authorization_rejects_unexpected_qdrant_operation() -> 
         memory_space_reader=_Reader(_snapshot(space, profile))
     )
     authorizer.bind_cell_access(
-        _CellAccess(_registry(), "component:sdf-e5-query")
+        _CellAccess(_registry(), "component:qdrant-specialist-memory")
     )
     values = _request_values(space, profile)
     message_metadata = dict(values["message_metadata"])
