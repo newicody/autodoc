@@ -32,3 +32,8 @@
 25. Réutiliser l'inventaire SQL de reprise en mémoire pendant le cycle actif de la commande ; conserver les candidates ACTIVE/UNKNOWN pour interroger le provider sans SELECT répété. Invalider ensemble snapshot et inventaire à l'arrêt, à l'erreur ou au changement de commande.
 
 26. Le scan filtré et le commit de reprise doivent traverser le PostgreSqlCellClient et le CELL_MESSAGE PostgreSQL existants ; le composant délègue à la transaction SQL unique. Ne jamais injecter une connexion DB-API au runner ni créer un worker, une connexion, un EventBus ou un store parallèle.
+
+26. Pour une tentative `in_process`, persister dans le reçu de lancement SQL l'identité Linux du processus Scheduler (boot ID, PID, `starttime`) et l'inclure dans son digest immuable. Le scan joint ces valeurs sans lecture SQL supplémentaire.
+27. Ne transmettre l'identité Scheduler qu'après résolution du binding et uniquement à la frontière `in_process`. Les frontières `local_process` et `remote_service` exigent une preuve de leur propriétaire ; l'identité du processus Scheduler ne prouve pas leur fermeture.
+28. Après redémarrage, utiliser l'observation noyau partagée boot ID/PID/`starttime`. Seule une disparition certaine peut produire CLOSED ; une identité absente, une erreur procfs, une permission insuffisante ou une observation ambiguë restent UNKNOWN et ne libèrent rien.
+29. Les migrations historiques ajoutent les colonnes avec valeurs vides/zéro. Ne jamais reconstituer une identité passée à partir du PID courant ; les tentatives historiques sans identité restent UNKNOWN.
