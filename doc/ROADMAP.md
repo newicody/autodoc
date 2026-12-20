@@ -5242,6 +5242,11 @@ preuve, puis libère atomiquement la réservation. Aucun résultat ni échec
 métier n'est inventé ; aucun identifiant d'exécution synthétique n'est créé.
 La tâche interrompue n'est pas promouvable en `READY`.
 
+Le scan filtré et le commit de reprise passent désormais par
+le `PostgreSqlCellClient` et le `CELL_MESSAGE` existants ; le composant
+PostgreSQL délègue à son unique transaction DB-API et retourne le reçu typé.
+Aucune connexion ni voie de transport parallèle n'est créée.
+
 Ce raccordement ne fabrique pas lui-même la preuve provider. Le closer
 historique peut ne pas exposer `reconcile` ; dans ce cas, le binding retourne
 `unknown` et la réservation reste active. Il reste à raccorder et tester la
