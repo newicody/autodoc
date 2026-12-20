@@ -13,6 +13,7 @@ from kernel.scheduler_task_graph import (
     SchedulerTaskGraphError,
 )
 from kernel.scheduler_task_model import (
+    SchedulerExecutionBoundary,
     SchedulerTask,
     SchedulerTaskDependency,
     SchedulerTaskDependencyKind,
@@ -307,9 +308,7 @@ def test_provider_reconciled_interruption_is_not_promoted_to_ready() -> None:
         actor_ref="scheduler:canonical",
         cause_ref="scheduler-cause:launch",
         provider_ref="provider:recovery",
-        execution_boundary=__import__(
-            "kernel.scheduler_task_model", fromlist=["SchedulerExecutionBoundary"]
-        ).SchedulerExecutionBoundary.REMOTE_SERVICE,
+        execution_boundary=SchedulerExecutionBoundary.REMOTE_SERVICE,
     )
     interrupted = started.task.interrupt_attempt(
         attempt=started.attempt,
