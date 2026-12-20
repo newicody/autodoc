@@ -722,7 +722,6 @@ def test_running_attempt_scan_is_read_only_and_excludes_terminal_commits() -> No
     ).fetchone() == (0,)
 
 
-@pytest.mark.parametrize("limit", [True, 0, 257, "10"])
 def test_running_attempt_scan_returns_durable_scheduler_process_identity() -> None:
     _connection, transaction, _outcome = _execution_fixture()
 
@@ -739,6 +738,9 @@ def test_running_attempt_scan_returns_durable_scheduler_process_identity() -> No
         candidate.scheduler_process_start_time_ticks,
     ) == ("boot-sql-test", 4321, 987654)
     assert candidate.to_mapping()["scheduler_process_boot_id"] == "boot-sql-test"
+
+
+@pytest.mark.parametrize("limit", [True, 0, 257, "10"])
 def test_running_attempt_scan_rejects_invalid_or_unbounded_limits(
     limit: object,
 ) -> None:
