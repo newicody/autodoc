@@ -267,7 +267,11 @@ le contexte de propriété et le profil visé. Ces valeurs sont des déclaration
 le proxy Qdrant lui injecte son `ComponentCellAccess`, il relit l'espace et
 ses profils via le `PostgreSqlCellClient` existant, puis vérifie que le
 composant appelant est enregistré et descend d'un composant portant
-l'identité `specialist_ref` propriétaire dans `ComponentHierarchy`. Les
+l'identité `specialist_ref` propriétaire dans `ComponentHierarchy`. Tant
+qu'aucun binding explicite et vérifié entre `specialist_ref` et
+`owner_scientist_ref` n'existe, le vérificateur refuse ce dernier champ ;
+aucune équivalence de suffixe entre `specialist:` et
+`research-scientist:` n'est admise. Les
 métadonnées `CELL_MESSAGE` sont comparées aux objets SQL relus ; elles ne
 font pas autorité. Le `PolicyEngine` générique du kernel vérifie seulement la
 destination cellulaire enregistrée et ne suffit pas à cette décision. Les
