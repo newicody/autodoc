@@ -17,3 +17,8 @@
 13. Un candidat de reprise doit présenter simultanément une tentative RUNNING, une tâche RUNNING, une réservation active et une commande RUNNING revendiquée par le même Scheduler propriétaire ; toute divergence fait échouer l'inventaire.
 14. L'inventaire des tentatives actives est borné, en lecture seule et groupé dans un SELECT indépendant du nombre de candidates. Il ne relance rien, ne clôt rien et ne libère aucune ressource.
 15. Une frontière provider `unknown`, une échéance dépassée ou un timeout ne prouvent jamais que l'exécution externe est fermée.
+
+16. Interroger le propriétaire d'une tentative retrouvée uniquement via le closer déjà injecté ; ne créer aucun registre ou canal parallèle.
+17. Corréler tout retour à la tentative, au provider et à la frontière d'exécution SQL. Les états admis sont active, closed et unknown.
+18. N'accepter closed que si le provider fournit une référence et un digest de preuve durable. Active, unknown, absence de méthode et échéance dépassée ne prouvent jamais la fermeture.
+19. La réconciliation provider reste en lecture seule ; aucune tâche, tentative ou réservation ne change avant une décision et une transaction SQL atomique dédiées.
