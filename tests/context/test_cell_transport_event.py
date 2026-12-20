@@ -107,6 +107,7 @@ def test_live_bridge_records_cell_message_transport_separately(tmp_path: Path) -
         bridge = EventBusCellLensLiveBridge(
             bus,
             tmp_path / "cells.jsonl",
+            transport_journal_path=tmp_path / "cell-transport.jsonl",
             clock=lambda: "2026-12-01T04:00:00Z",
         )
         await bridge.start()
@@ -182,7 +183,9 @@ def test_live_bridge_preserves_git_exchange_stage_and_issue_metadata(tmp_path: P
     async def scenario() -> None:
         bus = EventBus()
         bridge = EventBusCellLensLiveBridge(
-            bus, tmp_path / "cells.jsonl",
+            bus,
+            tmp_path / "cells.jsonl",
+            transport_journal_path=tmp_path / "cell-transport.jsonl",
             clock=lambda: "2026-12-01T04:00:00Z",
         )
         await bridge.start()
