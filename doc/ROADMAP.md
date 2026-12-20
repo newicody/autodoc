@@ -5131,3 +5131,19 @@ complète avant promotion conserve le contrôle de version/digest et la lecture
 complète après commit vérifie le graphe réellement durable. Elle regroupe
 uniquement deux lectures qui appartenaient à la même photographie.
 
+### Quatrième réduction livrée — lecture groupée des entrées d'admission
+
+L'arbitrage de toutes les tâches READY continue de ne faire qu'un seul appel
+cellulaire PostgreSQL par tick, quel que soit le nombre de candidates. À
+l'intérieur de cet appel, l'état de claim, le budget configuré et la
+consommation durable sont maintenant lus par une seule jointure SQL. La
+photographie d'inventaire demeure une seconde lecture bornée ; le coût de
+l'opération passe ainsi de quatre à deux SELECT.
+
+Le budget et l'inventaire ne sont pas mis en cache entre les ticks : leurs
+valeurs reflètent les consommations et réservations qui peuvent évoluer. La
+transaction atomique de lancement conserve ses propres vérifications et
+revalide les budgets, versions et capacités avant d'enregistrer une tentative,
+une réservation et le passage à RUNNING. Aucun contrôle transactionnel
+n'est remplacé par la photographie d'admission.
+
