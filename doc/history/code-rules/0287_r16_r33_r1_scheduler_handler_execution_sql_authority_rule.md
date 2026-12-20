@@ -13,3 +13,7 @@
 
 11. Charger en une lecture groupée la réservation, ses exigences et les lignes d'inventaire ; conserver la validation de chaque ligne et les UPDATE conditionnels atomiques.
 12. Le nombre de SELECT de préparation de libération ne doit pas croître avec le nombre de ressources réservées.
+
+13. Un candidat de reprise doit présenter simultanément une tentative RUNNING, une tâche RUNNING, une réservation active et une commande RUNNING revendiquée par le même Scheduler propriétaire ; toute divergence fait échouer l'inventaire.
+14. L'inventaire des tentatives actives est borné, en lecture seule et groupé dans un SELECT indépendant du nombre de candidates. Il ne relance rien, ne clôt rien et ne libère aucune ressource.
+15. Une frontière provider `unknown`, une échéance dépassée ou un timeout ne prouvent jamais que l'exécution externe est fermée.
