@@ -126,6 +126,7 @@ class _SqlClient:
         self.calls.append((command_ref, scheduler_ref))
         return self.snapshot
 
+
 def _command(command_ref: str = COMMAND_REF) -> _Command:
     return _Command(
         command_ref=command_ref,
