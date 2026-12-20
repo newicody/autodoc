@@ -82,6 +82,16 @@ class _DataBlocks:
         self.handles.pop(handle_id)
 
 
+class _ScopeAuthorizer:
+    def __init__(self, allowed: bool = True) -> None:
+        self.allowed = allowed
+        self.calls: list[dict[str, object]] = []
+
+    def authorize_memory_scope(self, **kwargs: object) -> bool:
+        self.calls.append(kwargs)
+        return self.allowed
+
+
 class _QdrantExecutor:
     def __init__(self) -> None:
         self.recall_calls: list[dict[str, Any]] = []
@@ -191,6 +201,7 @@ async def test_recall_uses_memfd_vector_and_filters_to_personal_memory_space() -
     component = SpecialistMemoryQdrantComponent(
         lambda: binding,
         embedding_space_ref="embedding-space:e5-small-v1",
+        scope_authorizer=_ScopeAuthorizer(),
     )
     component.bind_data_blocks_access(blocks)
     await component.initialize()
@@ -291,6 +302,36 @@ async def test_wrong_embedding_space_is_rejected_and_input_memfd_is_released() -
 
     assert input_handle.handle_id not in blocks.blocks
     assert binding.executor.recall_calls == []
+    await component.finalize()
+
+
+@pytest.mark.asyncio
+async def test_recall_rejects_unauthorized_caller_before_qdrant_and_releases_memfd() -> None:
+    binding = _Binding()
+    blocks = _DataBlocks()
+    component = SpecialistMemoryQdrantComponent(
+        lambda: binding,
+        embedding_space_ref="embedding-space:e5-small-v1",
+        scope_authorizer=_ScopeAuthorizer(allowed=False),
+    )
+    component.bind_data_blocks_access(blocks)
+    await component.initialize()
+    input_handle = blocks.add_input(_vector_bytes())
+
+    with pytest.raises(PermissionError, match="not authorized"):
+        await component.on_cell_message(
+            _event(
+                input_handle,
+                operation="recall",
+                arguments={
+                    "query_ref": "qdrant-query:unauthorized",
+                    "memory_metadata": _memory_metadata(),
+                },
+            )
+        )
+
+    assert binding.executor.recall_calls == []
+    assert input_handle.handle_id not in blocks.blocks
     await component.finalize()
 
 
