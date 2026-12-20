@@ -29,7 +29,8 @@ partagées, leurs membres et leurs politiques explicites, ainsi que la recherche
 fédérée multi-profils, sont généralisées en phase 2. Le client
 `PostgreSqlCellClient` dispose maintenant d'une écriture immuable et d'un
 readback de l'espace personnel et de ses profils, fondés sur les objets et
-révisions SQL génériques existants. Le service Qdrant peut recevoir un
+révisions SQL génériques existants ; l'écriture vérifie que l'appelant appartient
+à l'ascendance du spécialiste propriétaire. Le service Qdrant peut recevoir un
 `PostgreSqlSpecialistMemoryScopeAuthorizer` qui vérifie la définition SQL et
 l'ascendance du composant appelant dans le `ComponentHierarchy` ; il refuse
 encore les portées projet/partagée et tout `owner_scientist_ref` sans binding
