@@ -167,13 +167,13 @@ class SpecialistMemorySpace:
                     "personal memory space cannot declare shared members or policies"
                 )
         elif self.scope == "project":
-            if self.owner_specialist_ref is not None:
-                raise SpecialistMemorySpaceContractError(
-                    "project memory space is not owned by one specialist"
-                )
             if self.project_ref is None:
                 raise SpecialistMemorySpaceContractError(
                     "project memory space requires project_ref"
+                )
+            if self.owner_specialist_ref is not None:
+                raise SpecialistMemorySpaceContractError(
+                    "project memory space is not owned by one specialist"
                 )
         else:
             if self.owner_specialist_ref is not None or self.project_ref is not None:
@@ -240,10 +240,6 @@ class SpecialistMemorySpace:
         return metadata
 
     def _validate_profile_scope(self, profile: SpecialistE5Profile) -> None:
-        if profile.profile_ref not in self.profile_refs:
-            raise SpecialistMemorySpaceContractError(
-                "profile is not attached to this memory space"
-            )
         if self.scope == "personal":
             if profile.specialist_ref != self.owner_specialist_ref:
                 raise SpecialistMemorySpaceContractError(
@@ -252,6 +248,10 @@ class SpecialistMemorySpace:
         elif profile.specialist_ref not in self.member_specialist_refs:
             raise SpecialistMemorySpaceContractError(
                 "shared memory profile must belong to a declared member specialist"
+            )
+        if profile.profile_ref not in self.profile_refs:
+            raise SpecialistMemorySpaceContractError(
+                "profile is not attached to this memory space"
             )
 
     def recall_filter_items_for(
