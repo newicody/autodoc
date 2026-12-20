@@ -18,6 +18,10 @@ def test_documents_lock_boundary() -> None:
         ROOT
         / "src/context/scheduler_handler_execution_sql_authority_0287.py"
     ).read_text()
+    client = (ROOT / "src/context/postgresql_cell_client_0287.py").read_text()
+    component = (
+        ROOT / "src/context/love_postgresql_authority_component_0287.py"
+    ).read_text()
 
     for token in (
         "PostgreSQL reste l’autorité durable",
@@ -44,4 +48,8 @@ def test_documents_lock_boundary() -> None:
     assert 'interruption_kind="provider-reconciled-closed"' in source
     assert 'outcome_status == "interrupted"' in source
     assert "close_receipt.execution_ref" in source
+    assert "commit_reconciled_interruption" in client
+    assert '"scheduler.handler_execution.recovery.commit"' in client
+    assert '"scheduler.handler_execution.recovery.commit"' in component
+    assert "PostgreSqlCellClient" in client
     assert "json.loads" not in source and "Dispatcher" not in source
