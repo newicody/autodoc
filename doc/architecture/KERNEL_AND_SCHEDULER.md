@@ -363,3 +363,7 @@ exploitation.
 ### Frontière du premier graphe SDF
 
 Le tick externe revendique la commande avant l'appel au cycle canonique, lequel lit un snapshot existant dès son entrée. Le hook SDF pré-admission devra donc être inséré après le claim et avant ce premier snapshot. Les projecteurs de plans spécialistes sont présents, mais aucun appel de production SDF n'est raccordé. L'inscription initiale doit être exposée à travers le même composant PostgreSQL et le même `PostgreSqlCellClient` ; le store DB-API sous-jacent est déjà construit sur la connexion partagée. Aucune connexion parallèle n'est nécessaire.
+
+### Cibles de consultation du spécialiste SDF — état vérifié
+
+Les neuf laboratoires déclarés ne répondent qu'aux demandes cellulaires de contexte, de capacités et de probes ; aucun provider de visite n'est configuré. Les deux spécialistes actifs sont les spécialistes Love, dont les commandes exigent une tâche déjà admise et une réservation Scheduler. Le contrat `SpecialistLaboratoryMessageV2` n'est pas un transport. Le gateway SDF peut interroger les métadonnées par les cellules existantes, mais aucune consultation experte de production n'est actuellement raccordée.
