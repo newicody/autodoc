@@ -124,7 +124,7 @@ def test_specialist_memory_spaces_keep_ownership_and_projection_boundaries() -> 
         assert token in workspace
 
     assert "un `SpecialistMemorySpace` de portée" in plan
-    assert "Les portées `project` et `shared`" in plan
+    assert "aux portées `project` et `shared`" in plan
 
 
 def test_specialist_inference_layers_and_context_ownership_remain_distinct() -> None:
