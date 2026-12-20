@@ -200,6 +200,11 @@ def test_in_process_recovery_emits_proof_only_after_kernel_proves_disappearance(
     assert len(result.provider_proof_digest.removeprefix("sha256:")) == 64
 
 
+def test_recovery_candidate_rejects_boolean_process_identity_fields() -> None:
+    with pytest.raises(TypeError, match="scheduler_process_pid"):
+        replace(_in_process_candidate(), scheduler_process_pid=False)
+
+
 def test_in_process_recovery_does_not_close_when_observer_identity_is_unavailable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
