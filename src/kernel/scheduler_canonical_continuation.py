@@ -40,6 +40,7 @@ class SchedulerCanonicalCycleBound:
     """Borne explicite d'un tick du Scheduler canonique."""
 
     max_task_steps: int
+    max_admissions_per_cycle: int = 1
 
     def __post_init__(self) -> None:
         if (
@@ -50,6 +51,31 @@ class SchedulerCanonicalCycleBound:
             raise SchedulerCanonicalContinuationError(
                 "max_task_steps doit être compris entre 1 et 64"
             )
+        if (
+            isinstance(self.max_admissions_per_cycle, bool)
+            or self.max_admissions_per_cycle != 1
+        ):
+            raise SchedulerCanonicalContinuationError(
+                "une seule admission par cycle est actuellement autorisée"
+            )
+
+
+@dataclass(frozen=True, slots=True)
+class SchedulerCanonicalTaskAdmissionSelection:
+    """Arbitrage d'un ensemble READY ; au plus une tâche est admise."""
+
+    task_ref: str | None
+    admission: object | None
+    plan_digest: str
+
+    def __post_init__(self) -> None:
+        _require_sha256("plan_digest", self.plan_digest)
+        if (self.task_ref is None) != (self.admission is None):
+            raise SchedulerCanonicalContinuationError(
+                "une sélection admise exige task_ref et admission ensemble"
+            )
+        if self.task_ref is not None:
+            _require_typed_ref("task_ref", self.task_ref, "scheduler-task:")
 
 
 @dataclass(frozen=True, slots=True)
@@ -219,13 +245,22 @@ class SchedulerDurableContinuationStore(Protocol):
 
 
 class SchedulerReadyTaskStepRunner(Protocol):
-    """Pipeline injecté admission→lancement→exécution→commit de fin."""
+    """Arbitre les READY puis exécute la seule admission retenue."""
+
+    async def select_ready_task_admission(
+        self,
+        *,
+        snapshot: SchedulerDurableGraphSnapshot,
+        ready_task_refs: tuple[str, ...],
+        occurred_at: str,
+    ) -> SchedulerCanonicalTaskAdmissionSelection: ...
 
     async def run_ready_task(
         self,
         *,
         snapshot: SchedulerDurableGraphSnapshot,
         task_ref: str,
+        admission_selection: SchedulerCanonicalTaskAdmissionSelection,
     ) -> Any: ...
 
 
@@ -287,7 +322,9 @@ class SchedulerCanonicalCycleReport:
     started_at: str
     finished_at: str
     max_task_steps: int
+    max_admissions_per_cycle: int
     completed_task_steps: int
+    admission_plan_digests: tuple[str, ...]
     stopped_cooperatively: bool
     bound_exhausted: bool
     final_status: SchedulerContinuationStatus
@@ -303,10 +340,16 @@ class SchedulerCanonicalCycleReport:
         _require_utc("started_at", self.started_at)
         _require_utc("finished_at", self.finished_at)
         _require_positive_int("max_task_steps", self.max_task_steps)
+        if self.max_admissions_per_cycle != 1:
+            raise SchedulerCanonicalContinuationError(
+                "max_admissions_per_cycle doit être égal à 1"
+            )
         if (
             isinstance(self.completed_task_steps, bool)
             or not isinstance(self.completed_task_steps, int)
-            or not 0 <= self.completed_task_steps <= self.max_task_steps
+            or not 0 <= self.completed_task_steps <= min(
+                self.max_task_steps, self.max_admissions_per_cycle
+            )
         ):
             raise SchedulerCanonicalContinuationError(
                 "completed_task_steps hors borne"
@@ -323,6 +366,12 @@ class SchedulerCanonicalCycleReport:
             raise SchedulerCanonicalContinuationError(
                 "outcome_refs diverge du nombre d'étapes"
             )
+        if len(self.admission_plan_digests) > self.max_admissions_per_cycle:
+            raise SchedulerCanonicalContinuationError(
+                "le nombre de plans d'admission dépasse la borne du cycle"
+            )
+        for digest in self.admission_plan_digests:
+            _require_sha256("admission_plan_digest", digest)
         _require_unique_refs("decision_refs", self.decision_refs)
         _require_unique_refs("outcome_refs", self.outcome_refs)
         _require_sha256("final_snapshot_digest", self.final_snapshot_digest)
@@ -333,7 +382,9 @@ class SchedulerCanonicalCycleReport:
             started_at=self.started_at,
             finished_at=self.finished_at,
             max_task_steps=self.max_task_steps,
+            max_admissions_per_cycle=self.max_admissions_per_cycle,
             completed_task_steps=self.completed_task_steps,
+            admission_plan_digests=self.admission_plan_digests,
             stopped_cooperatively=self.stopped_cooperatively,
             bound_exhausted=self.bound_exhausted,
             final_status=self.final_status,
@@ -396,6 +447,7 @@ class SchedulerCanonicalBoundedCycle:
         )
         decisions: list[str] = []
         outcomes: list[str] = []
+        admission_plan_digests: list[str] = []
         final_status = _continuation_status(snapshot.graph)
         stopped = False
 
@@ -428,10 +480,36 @@ class SchedulerCanonicalBoundedCycle:
             if decision.status is not SchedulerContinuationStatus.READY:
                 break
 
-            task_ref = decision.next_ready_task_ref
+            selection_result = self._step_runner.select_ready_task_admission(
+                snapshot=snapshot,
+                ready_task_refs=decision.ready_task_refs,
+                occurred_at=decided_at,
+            )
+            selection = (
+                await selection_result
+                if isawaitable(selection_result)
+                else selection_result
+            )
+            if not isinstance(selection, SchedulerCanonicalTaskAdmissionSelection):
+                raise SchedulerCanonicalContinuationError(
+                    "le sélecteur doit retourner SchedulerCanonicalTaskAdmissionSelection"
+                )
+            admission_plan_digests.append(selection.plan_digest)
+            if selection.task_ref is None:
+                if selection.admission is not None:
+                    raise SchedulerCanonicalContinuationError(
+                        "une sélection différée ne peut transmettre une admission"
+                    )
+                break
+            task_ref = selection.task_ref
+            if task_ref not in decision.ready_task_refs:
+                raise SchedulerCanonicalContinuationError(
+                    "la sélection d'admission ne correspond pas à une tâche READY"
+                )
             outcome = await self._step_runner.run_ready_task(
                 snapshot=snapshot,
                 task_ref=task_ref,
+                admission_selection=selection,
             )
             outcome_ref = str(getattr(outcome, "outcome_ref", ""))
             _require_typed_ref(
@@ -456,6 +534,8 @@ class SchedulerCanonicalBoundedCycle:
                     "le pipeline d'étape n'a pas avancé durablement la tâche"
                 )
             final_status = _continuation_status(snapshot.graph)
+            if len(outcomes) >= bound.max_admissions_per_cycle:
+                break
 
         bound_exhausted = (
             not stopped
@@ -475,7 +555,9 @@ class SchedulerCanonicalBoundedCycle:
             started_at=started_at,
             finished_at=finished_at,
             max_task_steps=bound.max_task_steps,
+            max_admissions_per_cycle=bound.max_admissions_per_cycle,
             completed_task_steps=len(outcomes),
+            admission_plan_digests=tuple(admission_plan_digests),
             stopped_cooperatively=stopped,
             bound_exhausted=bound_exhausted,
             final_status=final_status,
@@ -490,7 +572,9 @@ class SchedulerCanonicalBoundedCycle:
             started_at=started_at,
             finished_at=finished_at,
             max_task_steps=bound.max_task_steps,
+            max_admissions_per_cycle=bound.max_admissions_per_cycle,
             completed_task_steps=len(outcomes),
+            admission_plan_digests=tuple(admission_plan_digests),
             stopped_cooperatively=stopped,
             bound_exhausted=bound_exhausted,
             final_status=final_status,
@@ -617,7 +701,9 @@ def _cycle_digest(
     started_at: str,
     finished_at: str,
     max_task_steps: int,
+    max_admissions_per_cycle: int,
     completed_task_steps: int,
+    admission_plan_digests: tuple[str, ...],
     stopped_cooperatively: bool,
     bound_exhausted: bool,
     final_status: SchedulerContinuationStatus,
@@ -631,6 +717,7 @@ def _cycle_digest(
         ("started_at", started_at),
         ("finished_at", finished_at),
         ("max_task_steps", max_task_steps),
+        ("max_admissions_per_cycle", max_admissions_per_cycle),
         ("completed_task_steps", completed_task_steps),
         ("stopped_cooperatively", stopped_cooperatively),
         ("bound_exhausted", bound_exhausted),
@@ -638,6 +725,9 @@ def _cycle_digest(
         ("final_snapshot_digest", final_snapshot_digest),
     ]
     parts.extend(("decision_ref", value) for value in decision_refs)
+    parts.extend(
+        ("admission_plan_digest", value) for value in admission_plan_digests
+    )
     parts.extend(("outcome_ref", value) for value in outcome_refs)
     return "sha256:" + _length_prefixed_digest(tuple(parts))
 
@@ -719,6 +809,7 @@ def _require_unique_refs(name: str, refs: tuple[str, ...]) -> None:
 
 __all__ = (
     "SchedulerCanonicalBoundedCycle",
+    "SchedulerCanonicalTaskAdmissionSelection",
     "SchedulerCanonicalContinuationError",
     "SchedulerCanonicalCycleBound",
     "SchedulerCanonicalCycleReport",
