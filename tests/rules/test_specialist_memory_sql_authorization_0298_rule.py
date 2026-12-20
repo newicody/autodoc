@@ -60,6 +60,7 @@ def test_memory_space_persistence_reuses_sql_objects_and_revision_readback() -> 
         "test_memory_space_read_rejects_missing_declared_profile",
         "test_memory_space_definition_cannot_be_replayed_with_changed_provenance",
         "test_memory_space_write_rejects_a_foreign_specialist_caller",
+        "test_memory_space_write_rejects_unverified_scientist_identity_link",
     ):
         assert token in tests
 
