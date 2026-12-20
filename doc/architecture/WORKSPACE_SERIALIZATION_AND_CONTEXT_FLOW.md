@@ -123,69 +123,54 @@ Réutiliser le composant PostgreSQL, son unique connexion, `PostgreSqlCellClient
 
 Des contrats possèdent déjà des `to_mapping()` et des codecs de réhydratation. Cela ne signifie pas que toutes les instances runtime de spécialistes ou de composants sont sérialisables. L'audit doit inventorier les codecs par type, vérifier les aller-retours et identifier les dépendances runtime à réinjecter.
 
-## 8. Étapes de réalisation et portes de sortie
+## 8. Place de la sérialisation dans les deux phases
 
-### Étape A — Audit des codecs et des factories (sans changement runtime)
+La sérialisation de l'espace de travail est un moyen de rendre le service
+reprenable ; elle n'est pas une fin autonome qui doit retarder la première
+requête complète. Le plan prioritaire est
+[FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md](FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md).
+Les travaux de ce document se répartissent comme suit.
 
-- Inventorier tous les contrats de spécialiste, visite, tâche, plan, message, conversation, contexte, composant, laboratoire, résultat et artefact.
-- Pour chaque type, relever `to_mapping`, `from_mapping`, schema/version, tests round-trip et persistance existante.
-- Identifier les objets runtime réellement instanciés par les factories/compositions et les dépendances non sérialisables (gateway, executor, proxy, modèle, ressources).
-- Tracer un cycle réel : identité scientifique → instance de visite → contexte → spécialiste/composants utilisés → livrables → enrichissement scientifique/projet.
-- Sortie : matrice présence/raccordement/tests ; liste minimale des codecs manquants, sans inventer d'instance générique avant preuve.
+### Phase 1 — Snapshot et reprise du parcours minimum
 
-### Étape B — Définir le snapshot de l'espace de travail
+- Auditer les codecs et factories uniquement pour le spécialiste, le
+  laboratoire, le provider et les composants retenus dans le service minimum.
+- Définir l'identité d'intervention distincte de `specialist_ref`,
+  `scientist_ref`, `laboratory_ref` et `task_ref`.
+- Définir une enveloppe racine versionnée : identité du run, contexte source,
+  références de composants/capacités, état métier utile, résultats retenus,
+  reçus, budgets consommés et checkpoint précédent.
+- Réutiliser les `to_mapping()/from_mapping()`, codecs, factories et mappings
+  existants. Ajouter uniquement les codecs stricts qui manquent sur ce parcours.
+- Restaurer le contexte exact et l'instance d'intervention. Réinjecter
+  gateways, proxies, EventBus, clients, modèles et ressources runtime ; ne pas
+  sérialiser ces objets bruts.
+- Utiliser le client PostgreSQL cellulaire existant, les checkpoints immuables
+  et le readback exact. Ne pas enregistrer chaque enfant interne en SQL.
+- Tester une interruption et une reprise du parcours minimum, avec
+  réconciliation des reçus ambigus avant rejeu.
+- **Sortie :** une requête de référence dont le travail utile est restaurable
+  sans double effet externe.
 
-- Définir l'enveloppe versionnée du run et ses références stables.
-- Définir l'identité d'une instance d'intervention distincte de `specialist_ref`, `scientist_ref`, `laboratory_ref` et `task_ref`.
-- Définir la représentation des nœuds enfants : inclusion dans le snapshot par défaut ; références propres seulement quand partage, reprise indépendante ou provenance l'exige.
-- Définir les références de composants/capacités et leur rebind par les factories existantes.
-- Définir la capture du contexte projet/travail et les règles de fraîcheur/immutabilité.
-- Sortie : contrats et codecs versionnés, déterministes, stricts et round-trip, sans persistance SQL supplémentaire.
+### Phase 2 — Généralisation multi-spécialistes et multi-laboratoires
 
-### Étape C — Raccorder la sérialisation des spécialistes et composants
+- Étendre l'audit à toutes les familles de spécialistes, composants,
+  laboratoires, messages, contextes, artefacts et résultats effectivement activés.
+- Tester plusieurs instances de la même identité scientifique dans des visites
+  et laboratoires distincts.
+- Restaurer graphes enfants, liens partagés, dépendances, ordres significatifs
+  et contextes multiples lorsque les cas métier le requièrent.
+- Raccorder consultations croisées, transferts, changements de contexte,
+  agrégation des livrables et capitalisation scientifique/projet.
+- Étendre snapshots et codecs sans construire de sérialiseur universel et sans
+  persister systématiquement chaque objet Python.
+- **Sortie :** une mission multi-spécialistes/multi-laboratoires traçable,
+  partageable et reprenable.
 
-- Adapter les contrats et mappings existants au lieu de créer une hiérarchie parallèle.
-- Sérialiser l'identité, l'état métier utile, la mission/visite, le contexte et les références d'artefacts.
-- Réhydrater via les factories/compositions et composants déjà déclarés ; réinjecter gateways, proxies, EventBus, clients et backends actifs.
-- Refuser une reprise si le type/version ou une capacité indispensable n'est pas disponible ; ne jamais substituer un faux provider.
-- Tester plusieurs instances du même spécialiste dans des visites/laboratoires distincts, et le même composant utilisé par plusieurs nœuds.
-- Sortie : round-trip instance → snapshot → nouvelle instance équivalente, sans conserver les objets Python originaux.
-
-### Étape D — Raccorder le graphe de travail et les flux de contexte
-
-- Construire/hydrater le graphe Python racine, enfants et relations utiles.
-- Tester partage d'un même enfant par plusieurs parents si le contrat l'autorise, détection de cycles et ordre stable.
-- Raccorder hydratation du contexte, consultations/messages, livrables, notifications de changement et intégration à un checkpoint.
-- Conserver les snapshots d'entrée immuables et intégrer les nouvelles révisions uniquement aux frontières sûres décidées par Scheduler B.
-- Distinguer résultat temporaire, résultat durable, expérience, connaissance candidate/validée et révision projet.
-- Sortie : circulation de données et communication démontrées dans une mission multi-spécialistes/multi-laboratoires.
-
-### Étape E — Réduire les écritures PostgreSQL au strict nécessaire
-
-- Définir les frontières de checkpoint en fonction du coût de reprise et des effets externes, sans inventer de cadence ou de timeout.
-- Inclure dans un checkpoint les états Python utiles et références CAS, pas les handles natifs.
-- Persister avant/après les effets externes selon leur sémantique et réconcilier les reçus ambigus.
-- Utiliser les primitives génériques et le client cellulaire PostgreSQL existants ; le manifeste/revision reste le marqueur de commit.
-- Tester interruption avant/pendant/après écriture, lecture exacte, rejeu identique, collision immuable et restauration d'un graphe enfant.
-- Sortie : reprise sans double effet, double libération ni perte de résultat confirmé.
-
-### Étape F — Raccorder le moteur SDF
-
-- Faire utiliser au moteur les codecs, l'identité de run et les checkpoints A5/A6.
-- Remplacer la dépendance au seul front en mémoire par une boucle capable de reprendre depuis le dernier checkpoint validé.
-- Reprendre l'ordre exact du front, les budgets consommés, les consultations/évaluations et les reçus gateway.
-- Réconcilier tout appel ambigu avant de poursuivre ; interdire les consultations dupliquées.
-- Ne pas appeler `analyze()` dans la composition tant que le gateway cellulaire réel et le hook pré-admission Scheduler B ne sont pas raccordés.
-- Sortie : SDF interruptible/reprenable avec preuve SQL/readback.
-
-### Étape G — Capitalisation et validation bout-en-bout
-
-- Relier les livrables au projet et à l'instance d'intervention qui les a produits.
-- Ajouter les expériences au scientifique de manière append-only ; promouvoir une connaissance seulement avec validation/provenance.
-- Créer une nouvelle révision projet uniquement pour un enrichissement retenu.
-- Reconstituer les projections Qdrant/E5 à partir des sources SQL validées.
-- Valider les tests unitaires/contrats, cellules, PostgreSQL live et cycle OpenRC installé, y compris panne et reprise.
-- Sortie : un cycle multi-spécialistes/multi-laboratoires traçable, reprenable et capitalisant uniquement les résultats retenus.
+Les ressources natives, processus, connexions, EventBus, sockets, modèles
+chargés et handles memfd restent toujours réinjectés ou recréés par leurs
+propriétaires runtime. Les règles de cohérence, d'idempotence, de réconciliation
+et de provenance s'appliquent aux deux phases.
 
 ## 9. Critères d'acceptation globaux
 
