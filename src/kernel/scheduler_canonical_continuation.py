@@ -484,6 +484,9 @@ class SchedulerCanonicalBoundedCycle:
 
     def _invalidate_snapshot(self) -> None:
         self._snapshot_cache = None
+        invalidator = getattr(self._step_runner, "invalidate_recovery_scan", None)
+        if callable(invalidator):
+            invalidator()
 
     async def run(
         self,
