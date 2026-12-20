@@ -22,6 +22,7 @@ from kernel.scheduler_canonical_continuation import (
     SchedulerCanonicalTaskAdmissionSelection,
     SchedulerDurableGraphSnapshot,
 )
+from kernel.linux_process_identity import LinuxProcessIdentity
 from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_handler_contract import HandlerInformationSink
 from kernel.scheduler_handler_execution import (
@@ -52,6 +53,7 @@ from kernel.scheduler_task_launch_preparation import (
     SchedulerTaskLaunchTransaction,
 )
 from kernel.scheduler_task_model import SchedulerTaskState
+from runtime.linux_process_identity import capture_linux_process_identity
 
 TRANSACTIONAL_STEP_RUNNER_VERSION = "0287.r16.r65"
 
@@ -188,6 +190,7 @@ class GitHubResearchLoveTransactionalStepRunner:
         task_launch_transaction: SchedulerTaskLaunchTransaction,
         handler_execution_transaction: SchedulerHandlerExecutionTransaction,
         ready_task_input_provider: GitHubResearchLoveReadyTaskExecutionInputProvider,
+        scheduler_process_identity: LinuxProcessIdentity | None = None,
         launch_service: SchedulerTaskLaunchPreparationService | None = None,
         lifecycle_service: SchedulerHandlerInstanceLifecycleService | None = None,
         execution_service: SchedulerHandlerExecutionService | None = None,
@@ -222,6 +225,11 @@ class GitHubResearchLoveTransactionalStepRunner:
         self._task_launch_transaction = task_launch_transaction
         self._handler_execution_transaction = handler_execution_transaction
         self._ready_task_input_provider = ready_task_input_provider
+        if scheduler_process_identity is None:
+            scheduler_process_identity = capture_linux_process_identity()
+        if not isinstance(scheduler_process_identity, LinuxProcessIdentity):
+            raise TypeError("scheduler_process_identity doit être LinuxProcessIdentity")
+        self._scheduler_process_identity = scheduler_process_identity
         self._launch_service = launch_service or SchedulerTaskLaunchPreparationService()
         self._lifecycle_service = (
             lifecycle_service or SchedulerHandlerInstanceLifecycleService()
@@ -518,6 +526,7 @@ class GitHubResearchLoveTransactionalStepRunner:
             catalog=runtime_input.catalog,
             transaction=self._task_launch_transaction,
             applied_at=applied_at,
+            scheduler_process_identity=self._scheduler_process_identity,
         )
         created = self._lifecycle_service.create(
             ticket=ticket,
@@ -598,6 +607,7 @@ def build_github_research_love_transactional_step_runner(
     task_launch_transaction: SchedulerTaskLaunchTransaction,
     handler_execution_transaction: SchedulerHandlerExecutionTransaction,
     ready_task_input_provider: GitHubResearchLoveReadyTaskExecutionInputProvider,
+    scheduler_process_identity: LinuxProcessIdentity | None = None,
     launch_service: SchedulerTaskLaunchPreparationService | None = None,
     lifecycle_service: SchedulerHandlerInstanceLifecycleService | None = None,
     execution_service: SchedulerHandlerExecutionService | None = None,
@@ -611,6 +621,7 @@ def build_github_research_love_transactional_step_runner(
         task_launch_transaction=task_launch_transaction,
         handler_execution_transaction=handler_execution_transaction,
         ready_task_input_provider=ready_task_input_provider,
+        scheduler_process_identity=scheduler_process_identity,
         launch_service=launch_service,
         lifecycle_service=lifecycle_service,
         execution_service=execution_service,
