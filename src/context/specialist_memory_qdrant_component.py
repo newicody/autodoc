@@ -244,7 +244,7 @@ class SpecialistMemoryQdrantComponent(Component):
             for input_handle in input_handles:
                 self._data_blocks.release(input_handle.handle_id)
         result = await self._execute_without_abandoning_worker(
-            str(operation), arguments, metadata, vector
+            str(operation), arguments, metadata, access_context, vector
         )
         result_schema = (
             SPECIALIST_MEMORY_RECALL_RESULT_SCHEMA
@@ -281,6 +281,7 @@ class SpecialistMemoryQdrantComponent(Component):
         operation: str,
         arguments: Mapping[str, Any],
         memory_metadata: Mapping[str, str],
+        memory_access_context: Mapping[str, object],
         vector: tuple[float, ...],
     ) -> dict[str, object]:
         worker = asyncio.create_task(
@@ -289,6 +290,7 @@ class SpecialistMemoryQdrantComponent(Component):
                 operation,
                 arguments,
                 memory_metadata,
+                memory_access_context,
                 vector,
             )
         )
@@ -308,6 +310,7 @@ class SpecialistMemoryQdrantComponent(Component):
         operation: str,
         arguments: Mapping[str, Any],
         memory_metadata: Mapping[str, str],
+        memory_access_context: Mapping[str, object],
         vector: tuple[float, ...],
     ) -> dict[str, object]:
         binding = self.binding
@@ -325,11 +328,32 @@ class SpecialistMemoryQdrantComponent(Component):
                 raise ValueError("limit must be a positive integer")
             if limit > policy.max_recall_hits:
                 raise ValueError("limit exceeds the configured Qdrant recall policy")
+            exact_filters = {
+                "memory_space_ref": memory_metadata["memory_space_ref"],
+                "memory_scope": memory_metadata["memory_scope"],
+                "memory_type": memory_metadata["memory_type"],
+                "embedding_space_ref": memory_metadata["embedding_space_ref"],
+            }
+            if memory_metadata["memory_scope"] == "personal":
+                exact_filters["specialist_ref"] = memory_metadata["specialist_ref"]
+            elif memory_metadata["memory_scope"] == "project":
+                exact_filters["project_ref"] = memory_metadata["project_ref"]
+
+            profile_refs = tuple(memory_access_context["profile_refs"])
+            any_filters: dict[str, tuple[str, ...]] = {
+                "profile_ref": profile_refs,
+            }
+            if memory_metadata["memory_scope"] in {"project", "shared"}:
+                any_filters["specialist_ref"] = tuple(
+                    memory_access_context["member_specialist_refs"]
+                )
+
             query = QdrantRecallQuery(
                 query_ref=query_ref,
                 limit=limit,
                 role="query",
-                payload_filters=tuple(sorted(memory_metadata.items())),
+                payload_filters=tuple(sorted(exact_filters.items())),
+                payload_any_filters=tuple(sorted(any_filters.items())),
             )
             recalled = binding.executor.search_vector(
                 vector,
@@ -343,6 +367,13 @@ class SpecialistMemoryQdrantComponent(Component):
                 "schema": SPECIALIST_MEMORY_RECALL_RESULT_SCHEMA,
                 "embedding_space_ref": self._embedding_space_ref,
                 "memory_metadata": dict(memory_metadata),
+                "recall_filters": {
+                    "exact": dict(query.payload_filters),
+                    "any": {
+                        key: list(values)
+                        for key, values in query.payload_any_filters
+                    },
+                },
                 "recall": recalled.to_mapping(),
                 "authoritative_content_included": False,
                 "requires_postgresql_hydration": True,
@@ -493,6 +524,7 @@ class SpecialistMemoryQdrantComponent(Component):
             "project_ref",
             "member_specialist_refs",
             "access_policy_refs",
+            "profile_refs",
             "profile_ref",
             "specialist_ref",
             "memory_type",
@@ -546,6 +578,21 @@ class SpecialistMemoryQdrantComponent(Component):
             )
         ):
             raise ValueError("memory-space access-policy references are invalid")
+        profile_refs = context.get("profile_refs")
+        if (
+            not isinstance(profile_refs, (list, tuple))
+            or not profile_refs
+            or any(
+                not isinstance(item, str)
+                or not _typed_ref(item, "specialist-e5-profile:")
+                for item in profile_refs
+            )
+        ):
+            raise ValueError("memory-space profile references are invalid")
+        if len(profile_refs) != len(set(profile_refs)):
+            raise ValueError("memory-space profile references must be unique")
+        if memory_metadata["profile_ref"] not in profile_refs:
+            raise ValueError("active profile is not attached to this memory space")
         if len(members) != len(set(members)) or len(policies) != len(set(policies)):
             raise ValueError("memory-space members and policies must be unique")
         if owner is not None and not _typed_ref(owner, "specialist:"):
