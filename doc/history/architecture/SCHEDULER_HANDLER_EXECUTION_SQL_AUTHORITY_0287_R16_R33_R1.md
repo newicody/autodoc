@@ -96,3 +96,14 @@ jusqu'à une décision explicite ultérieure du Scheduler ; aucune relance
 automatique n'est déduite de la preuve de fermeture physique. Le commit est
 rejouable à l'identique et le snapshot n'est rechargé qu'après au moins une
 réconciliation effectivement commitée.
+
+
+### Conservation de l'inventaire pendant le cycle actif
+
+Le résultat du scan initial est conservé dans le runner actif pour la commande
+courante. Les providers encore `active` ou `unknown` peuvent être interrogés
+aux ticks suivants sans refaire la lecture SQL. Une invalidation du snapshot
+du cycle (arrêt, erreur ou changement de commande) invalide aussi cet
+inventaire ; le prochain cycle réhydrate alors les candidates depuis
+PostgreSQL. Le scan SQL ne devient donc pas une lecture périodique
+supplémentaire par tick.
