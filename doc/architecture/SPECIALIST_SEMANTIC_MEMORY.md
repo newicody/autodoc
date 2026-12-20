@@ -31,6 +31,89 @@ Un spécialiste peut posséder plusieurs profils et plusieurs instances E5 pour 
 
 La mémoire de travail d'une tâche peut rester temporaire et bornée. Elle ne devient pas un septième magasin durable : les éléments à conserver sont persistés par PostgreSQL selon les contrats métier, puis projetés vers Qdrant.
 
+### Espaces mémoire personnels et communs
+
+Le contrat `SpecialistMemorySpace` (`missipy.specialist.memory_space.v1`)
+décrit une **frontière logique de propriété et de portée**. Il ne représente
+ni un modèle E5, ni un runtime OpenVINO, ni une collection Qdrant, ni un
+stockage PostgreSQL, ni un composant autonome.
+
+Trois portées sont distinguées :
+
+- **`personal`** : espace personnel appartenant à un
+  `owner_specialist_ref`. Les profils qui y sont attachés doivent appartenir
+  à ce spécialiste. Un `owner_scientist_ref` peut être associé uniquement
+  lorsqu'un binding explicite et vérifié relie l'identité scientifique à
+  l'identité spécialiste ; aucune équivalence de suffixe n'est admise.
+- **`project`** : mémoire commune d'un projet, identifiée par
+  `project_ref` (pour un échange GitHub entrant, conserver le
+  `work_package_ref` vérifié comme identité du projet de travail). Les
+  spécialistes membres et les références de politique d'accès sont explicites.
+- **`shared`** : mémoire commune hors d'un projet unique. Elle déclare ses
+  spécialistes membres et les références de politique qui encadrent son accès.
+
+Un espace mémoire référence un ou plusieurs `SpecialistE5Profile`. Chaque
+profil garde son propre `E5EmbeddingSpace` complet. Par conséquent, **un
+espace mémoire logique peut être projeté dans plusieurs collections Qdrant** :
+la collection physique est sélectionnée par l'identité vectorielle exacte du
+profil, pas par le propriétaire de la mémoire. Deux profils incompatibles ne
+partagent jamais une collection simplement parce que leur dimension est égale,
+et leurs scores bruts ne sont pas fusionnés comme s'ils étaient calibrés.
+
+Les points Qdrant portent au minimum `memory_space_ref`,
+`memory_scope`, `profile_ref`, `specialist_ref`, `memory_type` et
+`embedding_space_ref), avec `project_ref` lorsque pertinent. Ces champs
+permettent de filtrer la projection et de retrouver la portée d'origine.
+**Ils ne constituent pas une frontière d'autorisation** : la politique est
+vérifiée par la frontière cellulaire, puis PostgreSQL réhydrate le contenu,
+le statut, les relations et les preuves avant restitution.
+
+L'espace mémoire ne devient pas propriétaire du modèle ou du runtime :
+
+- le profil E5 désigne la capacité d'encodage autorisée ;
+- OpenVINO Runtime exécute le pipeline E5 exact ;
+- le composant Qdrant recherche les projections compatibles ;
+- PostgreSQL reste l'autorité sur les objets mémoire et leur provenance.
+
+### Composition du spécialiste et échanges des blocs
+
+Le spécialiste peut posséder dans son graphe d'exécution des instances enfants
+visibles pour les responsabilités qui ont une identité, un état ou une
+frontière cellulaire : encodage E5, rappel Qdrant, hydratation SQL et
+consultation LLM. Les espaces mémoire et les profils restent des contrats de
+données ; ils ne deviennent pas automatiquement des composants. Les enfants
+s'adressent aux composants de service partagés et ne recréent ni moteur E5,
+ni Qdrant, ni PostgreSQL par spécialiste.
+
+Le parcours de rappel suit les échanges cellulaires existants :
+
+1. L'enfant E5 envoie un `CELL_MESSAGE` `embedding.query` à la capacité
+   d'inférence. Le message porte le destinataire, l'opération, le profil et la
+   corrélation ; un `DataHandle` référence le memfd contenant le texte UTF-8.
+2. L'InferenceCell exécute le modèle E5 via OpenVINO Runtime et retourne un
+   `DataHandle` vers le bloc du vecteur, avec sa dimension et l'identité
+   d'espace vectoriel.
+3. L'enfant de rappel adresse Qdrant avec le vecteur dans un memfd et les
+   références légères de portée : `memory_space_ref`, `profile_ref`,
+   spécialiste, rôle mémoire et filtres de projet/membres autorisés.
+4. Qdrant retourne les références candidates et leurs scores dans le contexte
+   de leur profil. Les références et lots volumineux sont transmis par
+   `DataHandle`/memfd, pas recopiés dans l'enveloppe JSON.
+5. L'enfant SQL transmet les références candidates au composant PostgreSQL ;
+   celui-ci retourne les objets réhydratés et leurs preuves par le chemin
+   cellulaire. La politique et la cohérence des relations sont vérifiées avant
+   que le contexte soit présenté au LLM.
+6. L'enfant LLM transmet le prompt et le contexte vérifié à l'InferenceCell ;
+   le modèle génératif est distinct d'E5 et retourne son résultat par un bloc
+   corrélé.
+
+`EventBus/CELL_MESSAGE` porte contrôle, routage, corrélation et références
+`DataHandle`. memfd transporte les corps texte, vecteurs, lots de candidats,
+documents ou résultats. Les règles existantes de duplication, propriété,
+ACK, fermeture et annulation restent applicables. Un appel entre deux
+composants ne devient jamais un appel Python direct au motif qu'ils sont
+enfants du même spécialiste.
+
 ## 2. Spécialistes connus et missions
 
 ### Spécialistes Love déjà déclarés
