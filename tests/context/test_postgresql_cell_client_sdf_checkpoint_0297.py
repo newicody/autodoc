@@ -7,17 +7,17 @@ from typing import Any
 import pytest
 
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
-from contracts.sdf_specialist import (
-    SDF_CANDIDATE_SCHEMA,
-    SDF_SEARCH_BUDGET_SCHEMA,
-    SDFPlanCandidate,
-    SDFSearchBudget,
-)
 from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_PLAN_SCHEMA,
     SPECIALIST_TASK_REQUEST_SCHEMA,
     SpecialistTaskPlan,
     SpecialistTaskRequest,
+)
+from contracts.sdf_specialist import (
+    SDF_CANDIDATE_SCHEMA,
+    SDF_SEARCH_BUDGET_SCHEMA,
+    SDFPlanCandidate,
+    SDFSearchBudget,
 )
 from contracts.sdf_specialist_recovery import (
     SDFRunIdentity,
