@@ -74,6 +74,22 @@ Le parcours a deux frontières humaines explicites : l'autorisation de transform
 - le readback CAS, digest et taille à l'entrée ;
 - la réception de la proposition par le Scheduler B et son rattachement au mécanisme d'approbation/qualification autorisé.
 
+### 3.1 bis Échange Copilot de contexte plateforme et raffinement
+
+Cet échange est un circuit distinct de l'intake d'une demande de recherche humaine. Il fournit à Copilot un état factuel de la plateforme afin qu'il puisse reformuler une proposition de refactorisation ; il ne constitue jamais une autorisation d'exécution.
+
+Cycle fonctionnel attendu :
+
+1. Copilot publie la demande initiale corrélée au dépôt, à l'Issue et au cycle.
+2. Le serveur produit `server-response.json` à partir de l'état réel : composants, laboratoires, capacités, ressources, interfaces, données, contraintes et disponibilités.
+3. Copilot produit `copilot-refined.json`, qui reformule l'objectif, les données/connaissances utiles, la structuration générale attendue et les contraintes.
+4. Le serveur vérifie la provenance, la signature/intégrité et la filiation des artefacts, réévalue le contexte, puis remet la proposition au Scheduler B.
+5. Le Scheduler décide seul de la qualification, de la création du graphe, de l'admission et de l'exécution. La préparation anticipée de modèles, index ou données ne vaut pas lancement.
+
+**État de raccordement à ne pas surestimer :** les contrats `missipy.git_artifact_exchange_envelope.v1` et `missipy.server.component_state_snapshot.v1` ainsi que des artefacts d'état existent. Un cycle antérieur dans `newicody/projects` (Issue #84) a publié `server-context.json`, puis une orientation Copilot consultative. Cela ne démontre pas la production de `server-response.json`, de `copilot-refined.json`, d'un plan serveur final, ni son ingestion par Scheduler B. Le workflow de raffinement connu attend `server-response.json`, alors que le cycle observé publie `server-context.json`; le workflow `autodoc-copilot-server-plan.yml` et le raccordement effectif de `on_server_plan_context` au Scheduler restent à vérifier/réaliser. La présence de `GitExchangeServerPlanProjectIntake` et de son stockage ne prouve pas que le service OpenRC appelle ce chemin.
+
+Le prochain audit doit donc comparer les schémas et noms d'artefacts, les workflows du dépôt `newicody/projects`, le producteur de snapshot, le receiver, la persistance et le consommateur Scheduler. Il doit établir la matrice `copilot_initial → server_response → copilot_refined → server_plan → Scheduler`, sans assimiler `copilot-orientation.json` à un plan exécutable. Aucun dispatch automatique ne découle de la publication Git seule.
+
 ### 3.2 Admission et graphe Scheduler
 
 **Présent / testé dans son périmètre :**
@@ -96,7 +112,9 @@ La résolution pure du manifeste/policy resolver ne fournit pas les valeurs mét
 
 Le runner transactionnel, le catalogue des dix handlers, le lancement SQL, le commit terminal, le scan des tentatives orphelines et la preuve d'identité du processus Scheduler pour les tentatives `in_process` sont présents et testés dans leur périmètre.
 
-La factory installée attend des ports déjà composés et enregistrés ; elle ne construit pas les providers métier. La configuration du service Love conserve `execution_components` vide. Il manque donc la composition effective des dix providers avec leurs dépendances métier réelles, leurs contrats d'entrée/sortie et leurs fermetures.
+La factory installée attend des ports déjà composés et enregistrés ; elle ne construit pas les providers métier. La configuration du service Love conserve `execution_components` vide.
+
+**Périmètre de réalisation courant : terminer le spécialiste SDF uniquement.** Le catalogue expose dix handlers pour décrire le pipeline cible, mais cela ne constitue ni une demande ni une autorisation de créer dix composants ou dix providers maintenant. Les neuf autres capacités restent hors du périmètre d'implémentation courant ; elles ne doivent pas être matérialisées par des adaptateurs factices, ni utilisées pour élargir la tranche SDF. L'audit doit seulement identifier les dépendances réellement nécessaires au spécialiste SDF, réutiliser les composants déjà présents et prouver son chemin entrée → sortie → persistance → clôture.
 
 La frontière `in_process` ne prouve pas l'exécution d'un processus enfant. Les frontières `local_process` et `remote_service` ne doivent pas recevoir artificiellement l'identité du Scheduler : elles nécessitent leurs propres preuves de fermeture provider si elles sont réellement activées.
 
@@ -118,11 +136,11 @@ Cette validation ne prouve pas le démarrage installé OpenRC, l'appartenance r�
 
 ### Phase A — Réconciliation documentaire et inventaire (avant toute nouvelle implémentation)
 
-- Relire les constructeurs réels, la composition OpenRC, les factories, les dix descriptors, les providers, les ports et les tests.
-- Maintenir une matrice unique `entrée/sortie → composant → source → contrat → preuve → statut`.
+- Relire les constructeurs réels, la composition OpenRC, les factories, le circuit Copilot/Git Exchange, le spécialiste SDF et les ports réellement consommés.
+- Maintenir une matrice ciblée `entrée/sortie → composant → source → contrat → preuve → statut`, en séparant le pipeline cible des capacités effectivement développées.
 - Corriger les pages d'architecture contradictoires, notamment toute référence résiduelle à `config.ini`.
 - Distinguer composition tool-bounded de commande, composition serveur OpenRC et runtime installé ; aucune ne doit construire une seconde autorité Scheduler.
-- Sortie de phase : plan et dépendances validés ; aucun changement de runtime.
+- Sortie de phase : échange Copilot et dépendances SDF audités ; aucun changement de runtime.
 
 ### Phase B — Fermer l'entrée autoritative
 
@@ -148,14 +166,14 @@ Cette validation ne prouve pas le démarrage installé OpenRC, l'appartenance r�
 - Ne pas activer `handler_admission.enabled` tant que les valeurs et leur validation ne sont pas complètes.
 - Tester plusieurs READY simultanées, fairness, ressources indisponibles, retry avant/après échéance, conflit de version, admission différée et plafond à un lancement.
 
-### Phase E — Composer les dix providers réels
+### Phase E — Terminer et raccorder le spécialiste SDF
 
-- Pour chaque handler, identifier le provider concret, ses ports d'entrée, ses ports de sortie, ses effets, son idempotence, son closer et ses preuves.
-- Réutiliser les composants déjà enregistrés dans le Scheduler B et les clients cellulaires existants.
-- Construire les instances via les factories déjà prévues ; vérifier qu'aucune connexion, queue, registry ou boucle n'est recréée.
-- Renseigner `execution_components` uniquement lorsque les dix liaisons sont réelles, complètes et testées.
-- Garder le flag d'admission désactivé jusqu'à la fin de cette phase.
-- Critère : chaque handler du catalogue est résolu vers un provider non factice, avec contrat d'entrée/sortie et test d'intégration de sa capacité.
+- Délimiter le contrat réel du spécialiste SDF : demande reçue, contexte et données nécessaires, capacités appelées, résultat typé, références/digests, persistance et clôture.
+- Identifier uniquement les ports et composants déjà présents qui sont indispensables à ce spécialiste ; ne pas créer les neuf autres composants du pipeline.
+- Construire/raccorder le spécialiste dans la composition Scheduler B existante, sans seconde autorité, connexion, queue, registry ou boucle.
+- Vérifier l'aller-retour complet et la reprise/idempotence du résultat SDF dans PostgreSQL via le client cellulaire existant.
+- Ne renseigner que les entrées de composition réellement nécessaires au spécialiste SDF ; ne pas activer globalement l'admission ni remplir artificiellement `execution_components`.
+- Critère : le spécialiste SDF fonctionne de bout en bout avec preuve de résultat durable et de clôture. Les autres handlers restent des capacités du pipeline cible, hors réalisation courante.
 
 ### Phase F — Prouver chaque frontière d'exécution
 
@@ -218,7 +236,8 @@ L'acceptation ne peut pas être remplacée par une somme de tests unitaires non 
 - `doc/history/architecture/GITHUB_RESEARCH_LOVE_POSTGRESQL_CELLULAR_SCHEDULER_TRANSACTIONS_0287_R16_R68.md`
 - `doc/history/architecture/GITHUB_RESEARCH_LOVE_COMPLETE_CLOSED_LOOP_0287.md`
 - `doc/history/architecture/POINT5_OPENRC_CGROUP_VERIFICATION_0287.md`
-- règles 0290 à 0295 et `linux_process_identity_rule.md`.
+- règles 0290 à 0296 et `linux_process_identity_rule.md` ;
+- contrats et artefacts d'échange Copilot/Git Exchange, workflows du dépôt `newicody/projects` et sources `GitExchangeServerPlanProjectIntake`.
 
 
 ## 7. Carte des sources relues pour préparer la reprise
