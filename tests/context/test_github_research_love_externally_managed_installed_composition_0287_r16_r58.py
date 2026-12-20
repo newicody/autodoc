@@ -10,6 +10,7 @@ from typing import Any, cast
 from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
 from context.github_research_love_externally_managed_installed_composition_0287 import (
     EXTERNALLY_MANAGED_COMPONENTS_SCHEMA,
+    _service_settings,
     GitHubResearchLoveExternallyManagedInstalledComponents,
     GitHubResearchLoveExternallyManagedInstalledCompositionError,
     compose_github_research_love_externally_managed_service,
@@ -24,6 +25,9 @@ from context.github_research_love_openrc_scheduler_service_0287 import (
 from context.love_installed_runtime_factory_0287 import (
     INSTALLED_RUNTIME_FACTORY_SCHEMA,
     InstalledRuntimeFactorySettings,
+)
+from context.scheduler_runtime_configuration_0287 import (
+    load_scheduler_runtime_settings,
 )
 from contracts.cell import CellState
 from contracts.event import Event, EventType
@@ -228,6 +232,7 @@ def test_composition_builds_one_service_with_ten_handlers() -> None:
     assert runtime.actor_ref == "actor:openrc-autodoc-scheduler"
     assert runtime.cause_ref == "cause:openrc-service-tick"
     assert runtime.cycle_bound.max_task_steps == 16
+    assert runtime.cycle_bound.max_admissions_per_cycle == 1
     assert len(runtime.bootstrap.handler_refs) == 10
     assert len(runtime.bootstrap.capability_refs) == 10
     assert cast(ObservationStore, components.observation_store).initialized is True
@@ -235,6 +240,16 @@ def test_composition_builds_one_service_with_ten_handlers() -> None:
         "evidence:installed-runtime",
         "evidence:externally-managed-components",
     )
+
+
+def test_scheduler_ini_admission_bound_reaches_openrc_settings() -> None:
+    settings = _service_settings(
+        settings=_settings(),
+        application_configuration=SimpleNamespace(components={}),
+        scheduler_settings=load_scheduler_runtime_settings(),
+    )
+
+    assert settings.max_admissions_per_cycle == 1
 
 
 def test_relative_cell_lens_journal_uses_application_repository_root(
