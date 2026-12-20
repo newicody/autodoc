@@ -359,3 +359,7 @@ exploitation.
 ### Backend IA du spécialiste SDF — statut vérifié
 
 `LLMSpecialistAdapter` construit un prompt borné, mais délègue à un `LLMSpecialistExecutor` injecté absent des implémentations de production auditées ; les tests utilisent `FakeLLMExecutor`. `RealOpenVINORuntime` est réel pour l'inférence brute, pas un pipeline génératif textuel SDF. Le seul modèle catalogué dans `language_models.ini` est E5/embedding. Aucun évaluateur/générateur SDF n'est donc disponible sur la seule base de ces composants. Voir l'audit 0297 avant de choisir un backend.
+
+### Frontière du premier graphe SDF
+
+Le tick externe revendique la commande avant l'appel au cycle canonique, lequel lit un snapshot existant dès son entrée. Le hook SDF pré-admission devra donc être inséré après le claim et avant ce premier snapshot. Les projecteurs de plans spécialistes sont présents, mais aucun appel de production SDF n'est raccordé. L'inscription initiale doit être exposée à travers le même composant PostgreSQL et le même `PostgreSqlCellClient` ; le store DB-API sous-jacent est déjà construit sur la connexion partagée. Aucune connexion parallèle n'est nécessaire.
