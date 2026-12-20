@@ -281,7 +281,7 @@ L'identité du rapport actuel n'est toujours pas une clé de rejeu : `report_ref
 
 **Sortie A4 :** les six contrats métier et les deux valeurs experts `SDFVariantBatch` / `SDFResearchResult` disposent maintenant de codecs distincts et versionnés. Les tests de round-trip, de stabilité de mapping et de rejet des schémas/identités incompatibles sont présents. L'encodage JSON canonique/digest et les contrats d'identité/reprise sont traités dans la tranche A5 décrite à la section 13.
 
-## 12. Résultat A5 — primitives de persistance disponibles et contrat de reprise défini, persistance non raccordée
+## 12. Résultat A5 — contrat de reprise défini et A6 — première persistance SQL du checkpoint
 
 L'autorité PostgreSQL expose déjà, à travers le composant et le même `PostgreSqlCellClient`, les opérations `context.object.put/get`, `context.relation.put/get`, `context.revision.put/get/list`, `context.revision.bundle.read` et `context.artifact.put/get`. Aucune nouvelle connexion, table ou instance de store n'est justifiée par l'inventaire actuel.
 
@@ -299,7 +299,7 @@ Le précédent `research_scientist_durable_0287.py` confirme ce pattern d'écrit
 
 ### 12.1 Checkpoint du front d'exploration
 
-`SDFResearchSpecialist.analyze()` conserve encore localement sa deque de candidats, ses dictionnaires, les compteurs et la décision d'arrêt. Les contrats d'identité, de reçu et de checkpoint sont désormais définis à la section 13, mais ils ne sont pas encore intégrés au moteur : aucun checkpoint n'est écrit ou relu par PostgreSQL, et aucun loader ne restaure la boucle après interruption. Un rapport construit uniquement à la fin de `analyze()` ne permet donc toujours pas de reprendre une exploration interrompue.
+`SDFResearchSpecialist.analyze()` conserve encore localement sa deque de candidats, ses dictionnaires, les compteurs et la décision d'arrêt. A6 ajoute maintenant une primitive explicite de sauvegarde/relecture d'un checkpoint via le `PostgreSqlCellClient` existant ; elle n'est pas encore appelée par le moteur et aucun loader ne restaure encore la boucle après interruption. Un rapport construit uniquement à la fin de `analyze()` ne permet donc toujours pas de reprendre une exploration interrompue.
 
 Le contrat `SDFSearchCheckpoint` livré à la section 13 fige maintenant ces éléments : identité de commande/work package/provenance, version d'algorithme, budget et digest, séquence et révision précédente, front restant ordonné, candidats traités et actif, consultations, évaluations, reçus gateway et compteurs. Il distingue les étapes intermédiaires de l'état final et valide la cohérence des références, de la filiation et des consommations.
 
@@ -307,7 +307,7 @@ Le futur loader repartira du dernier checkpoint dont le bundle a été relu et v
 
 Aucune cadence ou valeur de checkpoint, aucun timeout, retry ou coût n'est fixé ici : ils dépendent du budget métier validé et du contrat réel de la future passerelle.
 
-**Sortie A5 — contrats :** les primitives SQL/CAS et leurs limites transactionnelles sont inventoriées ; les contrats d'identité stable, de reçu/idempotence et de checkpoint complet, avec leurs codecs canoniques et tests ciblés, sont maintenant présents. Restent à implémenter : les écritures ordonnées, le manifeste de révision, le readback exact, le loader de reprise, les tests de pannes/readback, puis le branchement du hook et d'un gateway réel. Aucun runtime n'a été modifié dans cette tranche A4–A5.
+**Sortie A5 — contrats :** identité stable, reçus idempotents, checkpoint complet et codecs canoniques sont validés. **Sortie A6 — première primitive SQL :** `PostgreSqlCellClient.put_sdf_checkpoint()` écrit un objet immuable puis une révision-manifeste déterministe, et relit le bundle pour comparer l'objet, son corps et son digest ; `get_sdf_checkpoint()` recharge et réhydrate le checkpoint depuis cette révision. L'objet écrit avant une interruption peut être réutilisé par un rejeu exact ; une collision de contenu est bloquante. Les tests de cette primitive sont ajoutés, mais restent à exécuter localement et sur PostgreSQL réel.
 
 
 ### Étape A4 — codecs des valeurs de résultat SDF
@@ -351,8 +351,8 @@ Le checkpoint_ref est déterministe par run et séquence. La même référence a
 
 Le codec contracts.sdf_specialist_recovery_codec fournit les mappings stricts de l'identité, des reçus et des checkpoints, un encodage JSON canonique UTF-8 et le digest SHA-256 d'un mapping. Les réhydratations reconstruisent les contrats et réexécutent leurs validations. Le checkpoint distingue les états préparé, ambigu et acquitté ; requires_gateway_receipt_reconciliation signale un appel ambigu qui doit être relu avant toute reprise.
 
-**Statut exact après cette tranche :** identité, formats de reçus, modèle de checkpoint, canonicalisation et validations de cohérence sont présents. Les codecs ne constituent pas une persistance. SDFResearchSpecialist.analyze() garde encore son front en mémoire et son report_ref actuel reste dépendant des timestamps tant que le moteur ne reçoit pas l'identité du run. Aucun objet/révision/artefact SDF n'est encore écrit dans PostgreSQL ; aucun readback de checkpoint, aucune récupération de panne, aucun reçu provider réel ni hook pré-snapshot du Scheduler B n'est raccordé.
+**Statut après A6 :** les codecs A5 et une première frontière SQL de checkpoint sont présents dans le client cellulaire existant. Le moteur `analyze()` n'injecte toujours pas l'identité du run et n'appelle pas encore cette primitive ; le front reste donc en mémoire dans le chemin courant. Le readback exact d'un checkpoint est implémenté, mais le loader de reprise du moteur, la restauration de boucle, la récupération après chaque point de panne, les reçus provider réels et le hook pré-snapshot Scheduler B restent ouverts. La primitive doit encore être validée localement puis contre PostgreSQL installé.
 
 ### 13.4 Suite de réalisation
 
-La tranche suivante implémentera l'écriture et le readback des checkpoints par les opérations génériques déjà exposées sur le même PostgreSqlCellClient : objets et descripteurs immuables, manifeste context.revision, relecture exacte du bundle et relecture/vérification des octets d'artefacts. Les écritures partielles, collisions et reprises doivent avoir des tests dédiés. Elle n'ajoutera ni connexion, ni table, ni store, ni worker parallèle. Le hook SDF restera après le claim de la commande et avant le premier load_snapshot(), sous l'autorité unique de Scheduler B, et ne sera raccordé qu'avec un gateway/provider réel.
+La suite A6 doit ajouter les tests de collisions, interruption entre objet et révision, bundle absent/incomplet et relecture SQL live. La persistance des rapports/artefacts et reçus gateway devra être définie sur les mêmes primitives sans faire passer un checkpoint intermédiaire pour un résultat final. Aucun appel de `analyze()` ne sera activé tant que l'identité, la reprise et un gateway/provider réel ne sont pas raccordés. Le hook SDF restera après le claim de la commande et avant le premier `load_snapshot()`, sous l'autorité unique de Scheduler B.
