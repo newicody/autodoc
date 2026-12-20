@@ -12,7 +12,7 @@ import hashlib
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta
 from types import MappingProxyType
-from typing import Protocol
+from typing import Protocol, cast
 
 from context.github_research_love_canonical_ready_task_binding_0287 import (
     GitHubResearchLoveReadyTaskAdmission,
@@ -30,7 +30,10 @@ from context.scheduler_handler_admission_policy_resolver_0287 import (
 from context.scheduler_task_launch_sql_authority_0287 import (
     SchedulerTaskAdmissionSqlSnapshot,
 )
-from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
+from kernel.scheduler_canonical_continuation import (
+    SchedulerCanonicalTaskAdmissionSelection,
+    SchedulerDurableGraphSnapshot,
+)
 from kernel.scheduler_task_admission import (
     SchedulerAdmissionStatus,
     SchedulerCommandExecutionBudget,
@@ -164,8 +167,40 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
         task_ref: str,
         command: GitHubResearchSchedulerCommand,
     ) -> GitHubResearchLoveReadyTaskAdmission:
-        """Relit les faits SQL, résout le handler, puis calcule le plan pur."""
+        """Compatibilité unitaire pour les appels ciblant une seule tâche."""
+        selection = await self.load_ready_task_admission_selection_for_candidates(
+            snapshot=snapshot,
+            ready_task_refs=(task_ref,),
+            command=command,
+            occurred_at=self._utc_now(),
+        )
+        if selection.task_ref != task_ref or not isinstance(
+            selection.admission, GitHubResearchLoveReadyTaskAdmission
+        ):
+            decision = next(
+                item
+                for item in self._last_plan_decisions(selection.plan_digest)
+                if item.task_ref == task_ref
+            )
+            raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
+                "la tâche READY n'est pas admise: " + decision.reason.value
+            )
+        return selection.admission
 
+    async def load_ready_task_admission_selection_for_candidates(
+        self,
+        *,
+        snapshot: SchedulerDurableGraphSnapshot,
+        ready_task_refs: tuple[str, ...],
+        command: GitHubResearchSchedulerCommand,
+        occurred_at: str,
+    ) -> SchedulerCanonicalTaskAdmissionSelection:
+        """Arbitre les READY d'une commande en un seul plan et une admission.
+
+        Le budget et l'inventaire SQL sont lus une seule fois. Le planner
+        compare tous les candidats READY avec la fairness réelle, mais son
+        plafond reste strictement un lancement pour ce cycle.
+        """
         if not isinstance(snapshot, SchedulerDurableGraphSnapshot):
             raise TypeError("snapshot doit être SchedulerDurableGraphSnapshot")
         command_ref = getattr(command, "command_ref", None)
@@ -179,45 +214,56 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
             raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
                 "la commande ne correspond pas au snapshot durable"
             )
-        try:
-            task = snapshot.graph.task(task_ref)
-        except KeyError as exc:
+        task_refs = tuple(ready_task_refs)
+        if not task_refs or len(set(task_refs)) != len(task_refs):
             raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
-                "la tâche demandée est absente du graphe durable"
-            ) from exc
-        if task.state is not SchedulerTaskState.READY:
-            raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
-                "seule une tâche READY peut être admise"
-            )
-        if task.command_ref != command_ref:
-            raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
-                "la tâche et la commande ne sont pas corrélées"
+                "les références READY doivent être non vides et uniques"
             )
 
-        try:
-            binding = self._catalog.resolve_for(
-                command,
-                capability_ref=task.capability_ref,
-                contract_version=task.contract_version,
-            )
-        except LookupError as exc:
-            raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
-                "aucun handler du catalogue ne correspond à la capacité READY"
-            ) from exc
-        resolved = self._policies.get(binding.handler_ref)
-        if resolved is None:
-            raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
-                "le handler résolu ne possède aucune politique d'admission"
-            )
-        declared = binding.descriptor.execution_policy
-        if (
-            declared.timeout_policy_ref != resolved.refs.timeout_policy_ref
-            or declared.retry_policy_ref != resolved.refs.retry_policy_ref
-            or declared.resource_profile_ref != resolved.refs.resource_profile_ref
-        ):
-            raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
-                "la politique résolue diverge du descripteur Handler"
-            )
+        candidate_inputs: list[
+            tuple[object, SchedulerResolvedHandlerAdmissionPolicy]
+        ] = []
+        for task_ref in task_refs:
+            try:
+                task = snapshot.graph.task(task_ref)
+            except KeyError as exc:
+                raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
+                    "une tâche READY proposée est absente du graphe durable"
+                ) from exc
+            if task.state is not SchedulerTaskState.READY:
+                raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
+                    "toutes les tâches proposées doivent être READY"
+                )
+            if task.command_ref != command_ref:
+                raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
+                    "une tâche READY appartient à une autre commande"
+                )
+            try:
+                binding = self._catalog.resolve_for(
+                    command,
+                    capability_ref=task.capability_ref,
+                    contract_version=task.contract_version,
+                )
+            except LookupError as exc:
+                raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
+                    "aucun handler du catalogue ne correspond à une capacité READY"
+                ) from exc
+            resolved = self._policies.get(binding.handler_ref)
+            if resolved is None:
+                raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
+                    "le handler résolu ne possède aucune politique d'admission"
+                )
+            declared = binding.descriptor.execution_policy
+            if (
+                declared.timeout_policy_ref != resolved.refs.timeout_policy_ref
+                or declared.retry_policy_ref != resolved.refs.retry_policy_ref
+                or declared.resource_profile_ref
+                != resolved.refs.resource_profile_ref
+            ):
+                raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
+                    "la politique résolue diverge du descripteur Handler"
+                )
+            candidate_inputs.append((task, resolved))
 
         sql_snapshot = await self._postgresql_client.load_task_admission_inputs(
             command_ref=command_ref,
@@ -253,7 +299,6 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
                 "le budget durable SQL diverge du budget signé de la commande"
             )
 
-        now = self._utc_now()
         command_budget = SchedulerCommandExecutionBudget(
             budget_ref=sql_snapshot.budget_ref,
             command_ref=sql_snapshot.command_ref,
@@ -264,36 +309,57 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
             started_at=sql_snapshot.started_at,
             deadline_at=_command_deadline_at(sql_snapshot),
         )
-        task_budget = SchedulerTaskExecutionBudget(
-            budget_ref=_task_budget_ref(task.task_ref),
-            task_ref=task.task_ref,
-            max_attempts=task.max_attempts,
-            timeout_seconds=resolved.timeout_seconds,
-        )
-        candidate = SchedulerTaskAdmissionCandidate(
-            task=task,
-            command_budget=command_budget,
-            task_budget=task_budget,
-            budget_charge=resolved.budget_charge,
-            resource_profile=resolved.resource_profile,
-            fairness_policy=self._fairness_policy,
-            retry_policy=resolved.retry_policy,
-            retry_not_before=task.retry_not_before,
+        candidates = tuple(
+            SchedulerTaskAdmissionCandidate(
+                task=task,
+                command_budget=command_budget,
+                task_budget=SchedulerTaskExecutionBudget(
+                    budget_ref=_task_budget_ref(task.task_ref),
+                    task_ref=task.task_ref,
+                    max_attempts=task.max_attempts,
+                    timeout_seconds=resolved.timeout_seconds,
+                ),
+                budget_charge=resolved.budget_charge,
+                resource_profile=resolved.resource_profile,
+                fairness_policy=self._fairness_policy,
+                retry_policy=resolved.retry_policy,
+                retry_not_before=task.retry_not_before,
+            )
+            for task, resolved in candidate_inputs
         )
         plan = self._planner.plan(
-            candidates=(candidate,),
+            candidates=candidates,
             inventory=sql_snapshot.resource_inventory,
-            now=now,
+            now=occurred_at,
             max_admissions=1,
         )
-        decision = plan.decisions[0]
-        if decision.status is not SchedulerAdmissionStatus.ADMITTED:
+        admitted = tuple(
+            decision
+            for decision in plan.decisions
+            if decision.status is SchedulerAdmissionStatus.ADMITTED
+        )
+        if len(admitted) > 1:
             raise SchedulerPostgreSqlReadyTaskAdmissionReaderError(
-                "la tâche READY n'est pas admise: " + decision.reason.value
+                "le planner a dépassé la limite d'une admission"
             )
-        return GitHubResearchLoveReadyTaskAdmission(
-            candidate=candidate,
+        if not admitted:
+            return SchedulerCanonicalTaskAdmissionSelection(
+                task_ref=None,
+                admission=None,
+                plan_digest=plan.plan_digest,
+            )
+        selected_ref = admitted[0].task_ref
+        selected_candidate = next(
+            item for item in candidates if item.task.task_ref == selected_ref
+        )
+        admission = GitHubResearchLoveReadyTaskAdmission(
+            candidate=selected_candidate,
             plan=plan,
+        )
+        return SchedulerCanonicalTaskAdmissionSelection(
+            task_ref=selected_ref,
+            admission=admission,
+            plan_digest=plan.plan_digest,
         )
 
 
