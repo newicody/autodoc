@@ -39,6 +39,14 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "LLMSpecialistAdapter",
         "FakeLLMExecutor",
         "RealOpenVINORuntime",
+        "SchedulerCanonicalBoundedCycle.run()",
+        "run_tick()",
+        "register_research_specialist_scheduler_graph()",
+        "ResearchSpecialistPlanBinding",
+        "put_initial_graph()",
+        "source_proposal_ref",
+        "Pareto",
+        "14 étapes Love",
     ):
         assert token in plan
     for token in (
@@ -56,6 +64,13 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "LLMSpecialistExecutor",
         "FakeLLMExecutor",
         "RealOpenVINORuntime",
+        "SchedulerCanonicalBoundedCycle.run()",
+        "run_tick()",
+        "register_research_specialist_scheduler_graph()",
+        "put_initial_graph()",
+        "Pareto",
+        "source_proposal_ref",
+        "ResearchSpecialistPlanBinding",
     ):
         assert token in rule
     assert "SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md" in roadmap
@@ -75,6 +90,13 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "FakeLLMExecutor",
         "OpenVINOModelProfile",
         "RealOpenVINORuntime",
+        "SchedulerCanonicalBoundedCycle.run()",
+        "run_tick()",
+        "register_research_specialist_scheduler_graph()",
+        "PostgreSqlCellClient",
+        "put_initial_graph()",
+        "ResearchSpecialistPlanBinding",
+        "14 étapes Love",
     ):
         assert token in audit
     assert "SDF_SPECIALIST_WIRING_AUDIT_0297.md" in plan
