@@ -24,6 +24,8 @@ from context.hybrid_retrieval_sql_rehydration_0287 import (
 )
 from contracts.cell import CellState
 from contracts.event import Event, EventType
+from contracts.specialist_e5_profile import SpecialistE5Profile
+from contracts.specialist_memory_space import SpecialistMemorySpace
 from inference.embedding_pipeline import OpenVINOEmbeddingPipelineResult
 from kernel.event_bus import EventBus
 
@@ -162,12 +164,13 @@ class LoveOpenVinoE5AsyncQueryEmbedder:
         *,
         query_ref: str,
         vector_name: str,
-        memory_metadata: Mapping[str, str] | None = None,
+        memory_space: SpecialistMemorySpace | None = None,
+        profile: SpecialistE5Profile | None = None,
     ) -> DenseQueryEmbedding:
-        """Embed a query and pass only its safe memory identity to Cell Lens."""
+        """Embed a query and expose its validated memory identity to Cell Lens."""
 
         text = _prefixed_query(query_text, self._settings.query_prefix)
-        observed_memory = _validated_memory_observation_metadata(memory_metadata)
+        observed_memory = _memory_observation_metadata(memory_space, profile)
         started_ns = time.monotonic_ns()
         self._in_flight += 1
         await self._publish_state(
@@ -294,14 +297,30 @@ def build_love_openvino_e5_async_query_embedder(
     )
 
 
+def _memory_observation_metadata(
+    memory_space: SpecialistMemorySpace | None,
+    profile: SpecialistE5Profile | None,
+) -> Mapping[str, str]:
+    """Read the public identity only from a validated space/profile pair."""
+    if memory_space is None and profile is None:
+        return {}
+    if not isinstance(memory_space, SpecialistMemorySpace) or not isinstance(
+        profile, SpecialistE5Profile
+    ):
+        raise LoveOpenVinoE5AsyncQueryAdapterError(
+            "memory_space and profile must be supplied together"
+        )
+    return _validated_memory_observation_metadata(
+        memory_space.point_metadata_for(profile)
+    )
+
+
 def _validated_memory_observation_metadata(
-    value: Mapping[str, str] | None,
+    value: Mapping[str, str],
 ) -> Mapping[str, str]:
     """Accept only the public memory-space/profile projection metadata."""
-    if value is None:
-        return {}
     if not isinstance(value, Mapping):
-        raise TypeError("memory_metadata must be a mapping")
+        raise TypeError("memory metadata projection must be a mapping")
     keys = set(value)
     required = _MEMORY_OBSERVATION_REQUIRED_KEYS
     allowed = required | _MEMORY_OBSERVATION_OPTIONAL_KEYS
