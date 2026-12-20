@@ -48,3 +48,34 @@ L'ajout des colonnes `provider_ref` et `execution_boundary` à `scheduler_task_a
 - Une fermeture non confirmée persiste l'issue sans libérer la réservation ni le compteur de ressource ; le reçu d'échec est lui aussi conservé.
 - Un ancien commit terminal sans ligne de reçu durable ne constitue pas une preuve de fermeture. Son rejeu est refusé sans mutation ; aucune preuve provider manquante n'est reconstruite ou inférée.
 - Le client cellulaire transmet le reçu au composant PostgreSQL par le schéma versionné `missipy.scheduler.handler_execution_commit_request.v2`. La connexion DB-API et les objets SQL restent confinés au composant.
+
+
+## Projet, propositions de tâches et cadence des accès
+
+- L'identité durable d'un projet de recherche est le couple dépôt + Issue
+  racine vérifiée, représenté par `research-project:<digest>`. Le ProjectV2
+  reste une liaison facultative de pilotage, pas l'identité métier.
+- Un `ResearchProject` durable doit exister distinctement de ses
+  `ResearchProjectSnapshot`. Les snapshots décrivent les cycles/révisions ;
+  ils ne remplacent pas l'objet projet racine.
+- Réutiliser d'abord `ContextAuthorityObject`, `ContextRelation` et
+  `ContextRevision` ainsi que les tables génériques déjà installées. Ne créer
+  aucune table dédiée au projet sans besoin démontré.
+- Les composants peuvent échanger des demandes, capacités, propositions de
+  nouvelles tâches et résultats sur l'EventBus / `CELL_MESSAGE` existant.
+  Les messages portent `project_ref`, la révision de contexte et les
+  références de corrélation nécessaires.
+- Un composant peut proposer une tâche, mais seul le Scheduler crée/admet la
+  tâche dans le graphe canonique, choisit son ordre et son lancement. EventBus
+  transporte les propositions ; il n'est ni le Scheduler ni l'autorité SQL.
+- PostgreSQL conserve les commandes, graphes et transitions durables, budgets,
+  réservations, tentatives, résultats, reçus et objets du modèle de recherche.
+  Ne pas transférer ces responsabilités au bus ni au moteur de mémoire.
+- Ne pas multiplier les lectures SQL dans un tick, ni faire un appel par
+  composant ou candidat. Réutiliser le snapshot déjà hydraté pour le cycle ;
+  rafraîchir uniquement au démarrage, à la reprise ou lors d'une réconciliation
+  justifiée. Les commits significatifs restent transactionnels.
+- Au lancement et à la clôture, conserver les vérifications atomiques SQL de
+  budget, version de tâche, réservation et preuve de fermeture. La réduction
+  du nombre de lectures ne doit jamais affaiblir concurrence, idempotence,
+  durabilité ou reprise.

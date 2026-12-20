@@ -72,9 +72,9 @@ Python actives. `pytest.ini` reste la configuration de tests indépendante.
 - Les informations communicables comprennent la disponibilité, les capacités, les réservations, les compétences, les interfaces, l'état des communications et les statistiques d'utilisation.
 - Les statistiques décrivent séparément l'utilisation des composants et l'évolution des recherches/cellules.
 - Les mécanismes de sécurité et de politique prévus doivent encadrer les demandes, les communications, l'admission et les mutations. Ils sont réutilisés ; aucun système de sécurité parallèle n'est créé.
-- PostgreSQL est l'autorité des données durables et validées, des budgets engagés, des réservations confirmées et des reçus transactionnels ; il n'est pas le canal de communication ni la source à interroger pour connaître l'état opérationnel vivant d'un composant. EventBus transporte les changements et demandes cellulaires, les composants propriétaires détiennent leur contexte courant et le Scheduler maintient sa vue opérationnelle en mémoire. Qdrant est un index de rappel sémantique et une projection reconstructible, jamais une autorité. L'ordre SQL puis Qdrant concerne la projection durable des connaissances validées, pas les lectures : le Scheduler peut rechercher dans Qdrant avant de réhydrater les sources SQL. Les contenus provisoires éventuellement indexés restent explicitement isolés, qualifiés et bornés.
+- PostgreSQL est l'autorité des données durables et validées. Qdrant est un index de rappel sémantique et une projection reconstructible, jamais une autorité. L'ordre SQL puis Qdrant concerne la projection durable des connaissances validées, pas les lectures : le Scheduler peut rechercher dans Qdrant avant de réhydrater les sources SQL. Les contenus provisoires éventuellement indexés restent explicitement isolés, qualifiés et bornés.
 - Les laboratoires et spécialistes sont des capacités appelées par les handlers sous l'autorité du Scheduler. Ils ne possèdent pas de Scheduler, queue, bus, registre ou orchestrateur parallèle.
-- Les laboratoires collaborent en échangeant leur contexte opérationnel et leurs changements utiles par EventBus. PostgreSQL sert à lire les résultats, preuves, révisions et autres faits durables ; une donnée SQL ne doit pas être utilisée comme substitut à l'état vivant d'un autre laboratoire. Toute donnée durable réutilisée conserve sa date, sa version et sa provenance.
+- Les laboratoires peuvent collaborer en échangeant des résultats et en lisant les données persistées dans PostgreSQL. Ces données peuvent être moins fraîches que l'état courant d'un autre laboratoire ; leur date, version et provenance doivent rester explicites.
 - EventBus transporte les messages cellulaires adressés ou diffusés ainsi que les événements destinés à l'observation. Il ne décide ni de l'admission ni de l'exécution. Cell Lens, PassiveSupervisor et VisPy restent des mécanismes d'observation/représentation, sans autorité de décision. KernelTelemetry est un composant consommateur parmi les autres, jamais un passage obligatoire.
 - La charge physique et la capacité logique du Scheduler restent distinctes. Une mesure CPU/GPU/RAM ne permet pas de déduire une capacité d'admission.
 - La présence d'un module, d'un contrat ou d'un adaptateur ne prouve pas que le flux complet est raccordé ou exploitable.
@@ -221,67 +221,52 @@ autorisations avant toute exécution.
 
 ## 02. Communication à la demande et état propre des composants
 
-Le contrat missipy.cell_state.v1, les proxies cellulaires et le transport
-EventBus existent. Ils ne constituent pas encore un mécanisme général de
-synchronisation du contexte opérationnel : les états publiés par le Scheduler
-sont dirigés vers observer:cell-lens, tandis que les producteurs
-KernelTelemetry et LinuxHardwareCollector conservent leurs observations en
-mémoire et répondent à des demandes ciblées. Il manque le raccordement
-général entre la publication des changements par leur composant propriétaire
-et la mise à jour des vues opérationnelles des composants consommateurs.
+Des contrats d'instantané et un agrégateur d'évaluation scientifique sont présents. Le contrat `missipy.cell_state.v1` et le pont EventBus → Cell Lens acceptent maintenant les publications cellulaires riches en plus des observations historiques `missipy.cell.v1`. Les messages ordinaires `CELL_MESSAGE` ne sont pas interprétés comme des états cellulaires. Cette première intégration ne prouve pas encore que les composants métiers publient effectivement leur état. Le modèle cible combine les réponses à la demande et les publications autonomes des composants. Chaque composant reste propriétaire de ses informations et peut les transmettre à un destinataire précis, à KernelTelemetry ou en diffusion générale. La collecte réelle et son intégration au traitement serveur restent à démontrer.
 
-**Objectif :** permettre aux composants et au Scheduler de connaître
-l'évolution utile du système par les échanges cellulaires, sans interroger
-PostgreSQL pour découvrir l'état courant d'un autre composant.
-
-Chaque composant reste propriétaire de son contexte opérationnel : activité,
-disponibilité, capacités, besoins, réservations locales observées, tâches en
-cours, résultats provisoires et fraîcheur. Il conserve cet état dans sa mémoire
-pendant son exécution et publie les changements significatifs sur l'EventBus
-canonique. Il répond également à une demande de snapshot lorsqu'un consommateur
-rejoint le flux, redémarre ou détecte une lacune.
-
-Le Scheduler maintient une vue opérationnelle dérivée des messages reçus. Il
-l'utilise pour la sélection, la planification et la coordination, sans devenir
-propriétaire des faits internes aux composants. Les composants consommateurs
-échangent par contrats cellulaires dirigés ou diffusés ; ils ne s'appellent pas
-directement. La diffusion concerne les abonnés utiles et ne signifie pas que
-chaque opération interne doit être publiée.
-
-Les messages d'état doivent permettre d'identifier le producteur, le composant,
-la révision de son état, l'heure d'observation, la fraîcheur, les données
-présentes et leur provenance. Une révision plus ancienne ne doit pas écraser
-une révision plus récente. Une information absente, inconnue ou périmée reste
-explicitement inconnue ou périmée ; elle n'est jamais convertie en zéro ou en
-disponibilité implicite.
+**Objectif :** permettre au Scheduler d'interroger les composants sans leur imposer un registre central omniscient.
 
 Composants :
-- Scheduler B et ses ComponentProxy existants ;
-- composants propriétaires des informations ;
-- EventBus et contrats cellulaires versionnés ;
-- KernelTelemetry, comme consommateur ou fournisseur spécialisé lorsqu'il est
-  explicitement sollicité ;
-- Cell Lens et autres observateurs, uniquement en aval et sans autorité.
+- Scheduler
+- Composants interrogés
+- Interfaces de communication
+- ControlProxy, lorsque le transport l'exige
+- Message Journal, lorsque la traçabilité du transport l'exige
 
-Le transport réutilise CELL_MESSAGE, les inbox des ComponentProxy et
-l'EventBus existant. Les petits messages de contrôle passent dans l'enveloppe
-cellulaire ; les gros contenus utilisent les blocs memfd séparés référencés par
-DataHandle. Aucun second bus, registre, manager de contexte ou mécanisme de
-communication parallèle n'est créé.
+Chaque composant peut publier de sa propre initiative ou répondre à une demande les informations qu'il détient sur son fonctionnement. Les destinataires possibles sont un composant précis, KernelTelemetry ou l'ensemble des abonnés concernés :
 
-PostgreSQL conserve les faits durables, les résultats validés, l'historique,
-les budgets et les transactions nécessaires à la reprise. Il ne sert pas à
-diffuser les changements d'état opérationnels ni à fournir à chaque tick le
-contexte courant des composants. Lorsqu'un calcul a besoin d'une information
-vivante, il la reçoit du composant propriétaire par EventBus ou lui adresse
-une demande cellulaire ; une lecture SQL reste réservée à une donnée durable
-qui n'est pas disponible par ce flux.
+- disponibilité et état de préparation ;
+- capacités et limites ;
+- capacités déjà réservées ou engagées ;
+- compétences et types de traitement supportés ;
+- interfaces et modes de communication ;
+- état des échanges, erreurs, délais et fraîcheur des informations ;
+- statistiques d'utilisation et résultats opérationnels.
 
-**Résultat attendu :** les composants publient leurs changements utiles, le
-Scheduler actualise sa vue en mémoire, et les consommateurs obtiennent un
-snapshot initial ou une mise à jour par le réseau cellulaire. La collecte
-périodique par requêtes SQL des états opérationnels ne doit plus être le
-mécanisme de coordination.
+Le Scheduler ne suppose pas qu'une information est connue si le composant ne l'a pas fournie. Une information absente, inconnue ou périmée reste explicitement inconnue ou périmée.
+
+Le serveur peut agréger les informations reçues pour ses rapports opérationnels et pour sa réponse unique de cohérence au cadrage initial Copilot, sans transformer cette agrégation en autorité concurrente du Scheduler. Cette réponse doit distinguer les capacités vérifiées, les limites, les données manquantes et les représentations scientifiques réalisables ; elle ne déclenche pas l'exécution.
+
+Les échanges internes ne nécessitent pas un nouveau canal de contrôle par défaut. Le noyau possède déjà un chemin de requête/réponse corrélée ; les échanges de travail s'appuient sur les contrats de commandes et de routes, les trames en zones `/dev/shm`, ainsi que les notifications et mécanismes de drainage existants. Pour les gros volumes, la cible est `memfd`, à raccorder au cycle de vie des routes et aux modules qui contrôlent les accès. `AF_UNIX / SOCK_SEQPACKET` et `SCM_RIGHTS` ne seront ajoutés que si un transfert de descripteur entre processus l'exige explicitement. Voir [Communication locale et espaces mémoire partagés](architecture/LOCAL_COMMUNICATION_AND_SHARED_MEMORY.md).
+
+Le dépôt possède déjà le raccord ControlProxy génération-aware au Scheduler B : `SCHEDULER_ROUTE_REQUEST` passe par le handler dédié et l'unique `RouteRuntimeManager`, avec leases et références par génération. Le transport local des composants reste EventBus + `DataHandle`/`MemfdDataBlock`. Le transport interprocessus `SCM_RIGHTS` n'est pas encore raccordé à un endpoint/worker installé. Le démarrage OpenRC lance le processus Python principal ; il ne supervise pas les composants.
+
+**Résultat attendu :** chaque composant expose une interface de réponse exploitable ; le Scheduler peut demander les informations nécessaires au moment où il en a besoin, et les données volumineuses disposent de points d'entrée/sortie partagés sous contrôle.
+
+
+
+Le même réseau cellulaire sert aussi aux échanges applicatifs qui font évoluer
+le travail : demande de capacité à un autre composant, proposition d'une
+nouvelle tâche, transmission d'un résultat ou demande de continuation. Ces
+messages peuvent être adressés à un composant précis ou diffusés aux
+destinataires concernés. Ils doivent porter l'identité du projet, sa révision
+de contexte et leur corrélation.
+
+Un composant peut proposer du travail ; il ne crée pas lui-même une tâche
+exécutable et ne lance pas un autre composant en contournant le Scheduler. Le
+Scheduler reçoit la proposition, vérifie les politiques, les dépendances, les
+capacités et les budgets, puis décide de créer ou non la tâche dans le graphe
+canonique. EventBus transporte la conversation et les références ; il ne
+devient ni un ordonnanceur ni une autorité durable.
 
 ## 03. Sécurité, politiques et autorisations
 
@@ -676,7 +661,7 @@ Le rapport opérationnel doit notamment présenter :
 
 **Cadence cible :** le serveur pousse dans le dépôt Git un nouvel état de rapport toutes les 30 secondes. Ce flux périodique est indépendant des branches, commits et pull requests utilisés pour livrer le résultat d'une requête.
 
-Les contrats HardwareSample et HardwareCell sont alimentés par LinuxHardwareCollector. L'audit du code montre que KernelTelemetry conserve les événements eBPF dans sa mémoire bornée et les expose par demandes cellulaires ciblées ; il ne publie pas automatiquement ses états ou ses lots. LinuxHardwareCollector collecte périodiquement dans sa mémoire locale et répond lui aussi aux demandes de snapshot, métriques ou historique ; son tick ne diffuse pas automatiquement de CellState. Les deux producteurs sont démarrés et arrêtés par le Scheduler, mais leur publication autonome sur EventBus reste à raccorder. Le rapport opérationnel peut réutiliser leurs snapshots demandés afin d'éviter une seconde collecte matérielle au même cycle. Les cellules CPU et mémoire gardent la capacité Scheduler explicitement inconnue.
+Les contrats HardwareSample et HardwareCell sont alimentés par LinuxHardwareCollector. KernelTelemetry et LinuxHardwareCollector produisent désormais chacun des états `missipy.cell_state.v1` et les publient en broadcast sur EventBus, sous leur propre identité. Le Scheduler ne fabrique pas ces états : il démarre et arrête les producteurs dans le cycle de vie du processus. LinuxHardwareCollector conserve son dernier échantillon ; le rapport opérationnel lit ce snapshot pour éviter une seconde collecte matérielle au même cycle. Les cellules CPU et mémoire gardent la capacité Scheduler explicitement inconnue.
 
 **Résultat attendu :** un historique Git périodique du fonctionnement et de l'utilisation du serveur, sans transformer les outils d'observation en contrôleurs.
 
@@ -2467,6 +2452,34 @@ Suite : lot 1B, migration de la lecture/écriture des snapshots projet vers
 `PostgreSqlCellClient`, création idempotente des objets/relations/révisions
 via le composant PostgreSQL du Scheduler B, et test du câblage OpenRC.
 
+
+### Lacune à combler — objet durable ResearchProject
+
+L'identité du projet existe déjà : elle est calculée depuis le dépôt et
+l'Issue racine vérifiée, sous la référence `research-project:<digest>`.
+ProjectV2 reste une association facultative de pilotage ; le board n'est pas
+l'identité du projet. Une Issue racine utilisée comme entrée de recherche
+représente un projet. Les Issues enfants restent rattachées à ce projet et
+portent les échanges, travaux ou résultats détaillés.
+
+Il manque toutefois l'objet métier durable `ResearchProject` lui-même. Le
+code persiste actuellement des objets `research_project_snapshot` par cycle
+et place leur `project_ref` dans les métadonnées et dans
+`ContextRevision.context_ref`. Cela établit l'identité et l'historique des
+snapshots, mais ne crée pas l'objet racine `research_project`. Les campagnes
+et expériences possèdent déjà leurs contrats et leurs écritures ; elles
+référencent donc une identité de projet qui n'a pas encore son objet durable
+de base.
+
+La tranche à réaliser doit ajouter le contrat `ResearchProject` et son objet
+SQL immuable de référence, créé idempotemment lors de l'intake de l'Issue
+racine. Les snapshots de projet/cycle, les triggers ProjectV2, les campagnes,
+les expériences et les tâches doivent ensuite référencer cet objet. La
+persistance doit réutiliser l'autorité SQL de contexte existante
+(`ContextAuthorityObject`, `ContextRelation`, `ContextRevision`) et ses
+tables génériques ; aucune table dédiée ne sera ajoutée sans besoin démontré.
+Le ProjectV2 ID, l'item et le champ Status restent des métadonnées de contrôle
+facultatives, distinctes de l'identité métier.
 
 ## Tranche 1B — persistance cellulaire du snapshot projet
 
@@ -5016,80 +5029,49 @@ automatique ne sont introduits dans la tranche actuelle.
 
 ### Réduction des accès PostgreSQL du chemin opérationnel Scheduler
 
-L'audit distingue deux problèmes qui ne doivent pas être confondus. Les
-opérations SQL du Scheduler traversent déjà le composant PostgreSQL par
-PostgreSqlCellClient, CELL_MESSAGE, EventBus et memfd : le transport
-cellulaire est donc présent. En revanche, plusieurs lectures SQL servent
-encore à redécouvrir l'état courant du graphe, du budget ou de l'inventaire.
-Ces informations de fonctionnement doivent être détenues ou observées par
-leurs composants propriétaires, puis communiquées par EventBus.
-
 Le graphe de tâches, ses états courants, les échéances de retry et les données
-de continuation nécessaires au cycle doivent rester dans la mémoire du
-Scheduler pendant la vie du processus. La vue courante des composants doit,
-elle, être alimentée par leurs messages d'état et de changement. Cette mémoire
-n'est pas une seconde autorité durable : PostgreSQL conserve les faits de
-reprise, les résultats validés, les budgets, les réservations et les reçus
-transactionnels. Les validations atomiques de budget, de tâche et de capacité
-restent obligatoires au lancement.
+de travail nécessaires au cycle peuvent être conservés dans l'état mémoire du
+Scheduler pendant la vie du processus. PostgreSQL reste l'autorité durable :
+les changements significatifs et les décisions qui consomment un budget ou
+réservent une ressource doivent toujours être validés transactionnellement.
+La mémoire est un état opérationnel réhydratable, pas une seconde autorité.
 
-Le chemin actuel confirme une relecture excessive du graphe :
-SchedulerCanonicalBoundedCycle.run() appelle load_snapshot() au début de
-chaque cycle puis de nouveau après l'exécution d'une tâche. Le store de
-continuation recharge également un snapshot complet après commit_promotion(),
-en plus de sa lecture de version nécessaire dans la transaction de promotion.
-Le chargement reconstruit tâches, dépendances, références de contexte, preuves,
-barrières, portes de branche et résumé des transactions. Ces lectures ne
-doivent pas être le mécanisme de propagation des changements déjà connus du
-Scheduler.
+La prochaine tranche doit mesurer et réduire les relectures redondantes du
+chemin actuel, en priorité la relecture complète du snapshot après une
+exécution et les relectures de vérification effectuées pendant une promotion.
+Elle doit également examiner la photographie budget/inventaire utilisée par
+l'admission. Les données relativement stables peuvent être mises en cache
+dans le processus et rafraîchies à une frontière explicite ; les budgets,
+réservations et mutations concurrentes doivent être revalidés dans la
+transaction PostgreSQL qui engage le lancement ou clôture l'exécution.
 
-Les opérations cellulaires actuellement exposées sont les suivantes :
-- get_command() : hydratation de la commande ; à conserver comme lecture
-  d'initialisation, puis réutiliser l'objet en mémoire.
-- claim_or_resume_active() : claim ou reprise durable de la commande active ;
-  à conserver au démarrage et lors d'une vraie reprise.
-- load_snapshot() : réhydratation du graphe ; cible prioritaire de réduction
-  entre cycles, à conserver pour l'initialisation et la réconciliation après
-  redémarrage ou perte de cohérence.
-- commit_promotion() : validation durable d'une promotion du graphe ; garder
-  le contrôle de version/CAS, mais étudier le retour de l'état commis sans
-  recharger ensuite tout le graphe.
-- load_task_admission_inputs() : lecture du budget de commande et de
-  l'inventaire de ressources ; distinguer les limites durables des informations
-  vivantes de disponibilité/charge qui doivent venir des composants par
-  EventBus.
-- commit_launch() : transaction atomique de lancement, consommation de
-  budget, transition de tâche et réservation ; à conserver comme frontière
-  d'autorité durable.
-- scan_running_attempts() : lecture bornée pour la récupération des
-  tentatives ; à réserver au démarrage ou à un parcours explicite de reprise,
-  jamais à une interrogation de l'état à chaque tick. Son point d'appel exact
-  doit rester vérifié avant toute modification.
-- commit_outcome() : persistance du résultat ou de l'échec, transition
-  terminale et libération conditionnelle des ressources ; à conserver comme
-  frontière transactionnelle, puis propager le reçu et l'état actualisé par
-  EventBus.
+Le travail commence par un comptage précis des requêtes SQL par tick et par
+transition, puis par une proposition de cache mémoire borné à la commande
+active, avec invalidation/versionnement après chaque commit et
+réhydratation au démarrage ou après perte de cohérence. Il ne crée ni second
+client SQL, ni worker SQL, ni connexion injectée dans les handlers, ni
+nouvelle table ou migration par défaut. Les sept opérations durables
+existantes restent le périmètre de référence jusqu'à ce qu'un audit démontre
+qu'une opération peut être supprimée ou regroupée sans affaiblir l'atomicité,
+la reprise ou la concurrence.
 
-La prochaine tranche doit d'abord raccorder les producteurs et consommateurs
-d'état opérationnel au réseau cellulaire existant. Ensuite, le cycle
-Scheduler pourra conserver son snapshot de graphe entre les ticks et appliquer
-en mémoire les résultats confirmés de promotion, lancement et clôture. Les
-budgets et réservations pourront être représentés en mémoire pour guider le
-planner, mais la transaction PostgreSQL restera seule habilitée à confirmer
-leur consommation ou leur disponibilité réelle. Une mise à jour reçue sur
-EventBus ne remplace jamais cette validation transactionnelle.
 
-L'ordre de réalisation est donc : (1) définir et tester le contrat minimal de
-publication d'état/version par les composants propriétaires ; (2) raccorder la
-vue événementielle du Scheduler et les demandes initiales de snapshot ;
-(3) réduire les relectures du graphe entre les ticks ; (4) alimenter les vues
-de capacités vivantes par EventBus tout en conservant les contrôles atomiques
-du budget et des réservations ; (5) mesurer les requêtes SQL par tick,
-promotion, lancement, clôture et reprise.
+Cette réduction ne déplace pas les responsabilités SQL vers EventBus ou vers
+une mémoire statistique. PostgreSQL conserve les opérations qui lui
+appartiennent : claim/reprise des commandes, état durable du graphe et de ses
+transitions, budgets consommés, réservations, tentatives, reçus de lancement
+et de clôture, résultats et objets de projet/campagne/expérience. Le Scheduler
+reste responsable du tick, de la priorité, de la sélection, de l'admission et
+de l'orchestration ; PostgreSQL ne choisit pas la prochaine tâche.
 
-Aucune nouvelle connexion, worker, queue, EventBus, registre, manager
-autonome, table ou migration SQL n'est introduit par défaut. Les structures
-durables existantes ne sont pas supprimées avant preuve que leur rôle de
-reprise, d'idempotence, d'audit ou de concurrence est couvert autrement.
-Voir doc/architecture/SCHEDULER_OPERATIONAL_CONTEXT_EVENTBUS_BOUNDARY.md.
-
+La règle de cadence porte sur les lectures répétitives : ne pas recharger le
+graphe complet plusieurs fois dans un tick, ni interroger PostgreSQL une fois
+par composant, tâche candidate ou échange applicatif. Le Scheduler réutilise
+l'état déjà hydraté pour son cycle courant et rafraîchit à une frontière
+explicite (démarrage, reprise ou réconciliation nécessaire). Les opérations
+d'écriture restent déclenchées par les transitions réelles et gardent leurs
+transactions atomiques. Une photographie budget/ressources peut être lue pour
+préparer l'admission d'un ensemble de candidats ; le commit de lancement
+continue de vérifier durablement budget, version et réservation. Il s'agit
+donc de réduire les allers-retours inutiles, pas de supprimer les responsabilités
+de l'autorité SQL ni de faire de PostgreSQL le moteur de scheduling.

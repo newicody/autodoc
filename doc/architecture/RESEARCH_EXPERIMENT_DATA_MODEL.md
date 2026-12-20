@@ -28,6 +28,44 @@ identité. La création d'une Issue de réponse serveur ne remplace jamais
 l'Issue source et ne se réduit pas à une mise à jour de son corps.
 
 
+
+
+## 1 ter. L'Issue racine comme objet ResearchProject durable
+
+Le projet métier est identifié par le couple dépôt + Issue racine vérifiée.
+La fonction `project_ref(repository, root_issue_ref)` calcule déjà sa
+référence stable `research-project:<digest>`. Une Issue racine utilisée
+comme entrée de recherche est donc le projet. Un ProjectV2 est le board de
+pilotage facultatif qui peut contenir cette Issue ; son ID et son item ne
+remplacent pas l'identité du projet. Les Issues enfants restent des éléments
+de travail, de discussion ou de résultat rattachés au même projet.
+
+L'état actuel de la persistance ne matérialise cependant pas encore l'objet
+racine. `ResearchProjectSnapshot` crée un objet de type
+`research_project_snapshot` pour chaque snapshot/cycle. Son
+`project_ref` est conservé dans les métadonnées et devient le
+`ContextRevision.context_ref`. Les observations de trigger ProjectV2
+emploient elles aussi ce contexte. Il existe donc une identité et des
+révisions de projet, mais aucun contrat `ResearchProject` ni objet de base
+`object_kind=research_project` distinct du snapshot.
+
+La correction attendue est de créer une entité `ResearchProject` stable,
+indexée par `project_ref`, avec la référence du dépôt et de l'Issue racine,
+et les métadonnées d'Issue nécessaires à l'intake. Sa première création est
+idempotente. Les cycles deviennent des snapshots/révisions de cet objet ; les
+campagnes et expériences s'y rattachent par les relations hiérarchiques
+existantes ; les tâches Scheduler portent sa référence dans leur contexte et
+leurs preuves.
+
+Cette entité doit d'abord réutiliser les tables génériques existantes
+`context_authority_objects`, `context_revisions` et
+`context_relations`, via `ContextAuthorityObject`,
+`ContextRevision` et `ContextRelation`. L'absence d'une table
+`research_projects` dédiée ne justifie pas à elle seule une migration :
+une table supplémentaire ne sera envisagée que si les besoins de recherche,
+d'unicité ou de requête ne sont pas correctement couverts par l'autorité
+générique existante.
+
 ## Composant PostgreSQL autonome et transport des données
 
 PostgreSQL est exposé comme un composant MissiPy autonome, adressable par les messages cellulaires existants. Les requêtes utilisent un contrat typé `missipy.postgresql.command.v1` et une liste fermée d'opérations métier ; aucun SQL arbitraire ni connexion DB-API n'est exposé aux composants appelants. Les réponses de contrôle et de corrélation transitent par EventBus. Les résultats structurés ou volumineux sont matérialisés dans des blocs memfd et référencés par `DataHandle` dans la réponse. Les blocs entrants servant à enregistrer un artefact sont vérifiés par digest et taille ; PostgreSQL ne conserve que le descripteur et la référence vers le stockage durable externe, pas une copie des octets lourds. Le composant reste propriétaire de sa connexion et de ses transactions. Le Scheduler reste l'autorité d'orchestration et n'est pas un proxy SQL obligatoire.
