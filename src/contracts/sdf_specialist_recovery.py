@@ -61,7 +61,7 @@ def _canonical_digest(payload: dict[str, object]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
-def _validate_ref(name: str, value: str, prefix: str | None = None) -> None:
+def _validate_ref(name: str, value: object, prefix: str | None = None) -> None:
     if (
         not isinstance(value, str)
         or not _TYPED_REF_RE.fullmatch(value)
@@ -71,7 +71,7 @@ def _validate_ref(name: str, value: str, prefix: str | None = None) -> None:
         raise SDFRecoveryContractError(f"{name} must be a typed reference{suffix}")
 
 
-def _validate_digest(name: str, value: str) -> None:
+def _validate_digest(name: str, value: object) -> None:
     if not isinstance(value, str) or not _SHA256_RE.fullmatch(value):
         raise SDFRecoveryContractError(f"{name} must be a lowercase SHA-256 digest")
 
@@ -129,7 +129,9 @@ class SDFRunIdentity:
         if self.schema != SDF_RUN_IDENTITY_SCHEMA:
             raise SDFRecoveryContractError("unsupported SDF run identity schema")
         _validate_ref("scheduler_command_ref", self.scheduler_command_ref)
-        _validate_ref("work_package_ref", self.work_package_ref, "research-work-package:")
+        _validate_ref(
+            "work_package_ref", self.work_package_ref, "research-work-package:"
+        )
         _validate_ref("source_proposal_ref", self.source_proposal_ref)
         _validate_digest("provenance_root_digest", self.provenance_root_digest)
         _validate_ref("scientist_ref", self.scientist_ref, "research-scientist:")
@@ -280,7 +282,8 @@ class SDFGatewayOperationReceipt:
             )
         if self.operation == "assess" and len(results) != 1:
             raise SDFRecoveryContractError(
-                "an acknowledged assessment operation must return exactly one assessment"
+                "an acknowledged assessment operation must return exactly "
+                "one assessment"
             )
 
 
@@ -341,16 +344,28 @@ class SDFSearchCheckpoint:
             raise TypeError("run_identity must be SDFRunIdentity")
         if not isinstance(self.budget, SDFSearchBudget):
             raise TypeError("budget must be SDFSearchBudget")
-        if isinstance(self.sequence, bool) or not isinstance(self.sequence, int) or self.sequence < 1:
-            raise SDFRecoveryContractError("checkpoint sequence must be a positive integer")
-        if self.checkpoint_ref != _checkpoint_ref(self.run_identity.run_ref, self.sequence):
+        if (
+            isinstance(self.sequence, bool)
+            or not isinstance(self.sequence, int)
+            or self.sequence < 1
+        ):
+            raise SDFRecoveryContractError(
+                "checkpoint sequence must be a positive integer"
+            )
+        if self.checkpoint_ref != _checkpoint_ref(
+            self.run_identity.run_ref, self.sequence
+        ):
             raise SDFRecoveryContractError(
                 "checkpoint_ref must be deterministic for its run and sequence"
             )
         if self.sequence == 1:
-            if self.previous_checkpoint_ref is not None or self.previous_revision_ref is not None:
+            if (
+                self.previous_checkpoint_ref is not None
+                or self.previous_revision_ref is not None
+            ):
                 raise SDFRecoveryContractError(
-                    "the first checkpoint cannot identify a previous checkpoint or revision"
+                    "the first checkpoint cannot identify a previous "
+                    "checkpoint or revision"
                 )
         else:
             expected_parent = _checkpoint_ref(
@@ -358,7 +373,8 @@ class SDFSearchCheckpoint:
             )
             if self.previous_checkpoint_ref != expected_parent:
                 raise SDFRecoveryContractError(
-                    "checkpoint lineage must reference the previous sequence in the same run"
+                    "checkpoint lineage must reference the previous sequence "
+                    "in the same run"
                 )
             _validate_ref(
                 "previous_revision_ref",
@@ -370,7 +386,9 @@ class SDFSearchCheckpoint:
         if self.budget.schema != SDF_SEARCH_BUDGET_SCHEMA:
             raise SDFRecoveryContractError("unsupported checkpoint budget schema")
         if self.budget_digest != sdf_search_budget_digest(self.budget):
-            raise SDFRecoveryContractError("budget_digest does not match the budget mapping")
+            raise SDFRecoveryContractError(
+                "budget_digest does not match the budget mapping"
+            )
         if self.stage not in SDF_SEARCH_STAGES:
             raise SDFRecoveryContractError("unsupported SDF checkpoint stage")
 
@@ -383,16 +401,21 @@ class SDFSearchCheckpoint:
             )
         candidate_by_ref = {item.candidate_ref: item for item in candidates}
         if len(candidate_by_ref) != len(candidates):
-            raise SDFRecoveryContractError("checkpoint candidate references must be unique")
+            raise SDFRecoveryContractError(
+                "checkpoint candidate references must be unique"
+            )
         root_candidates = tuple(item for item in candidates if item.depth == 0)
         if len(root_candidates) != 1:
-            raise SDFRecoveryContractError("checkpoint must retain exactly one root candidate")
+            raise SDFRecoveryContractError(
+                "checkpoint must retain exactly one root candidate"
+            )
         if len(candidates) > self.budget.max_candidates:
             raise SDFRecoveryContractError("checkpoint exceeds the candidate budget")
         for candidate in candidates:
             if (
                 candidate.work_package_ref != self.run_identity.work_package_ref
-                or candidate.source_proposal_ref != self.run_identity.source_proposal_ref
+                or candidate.source_proposal_ref
+                != self.run_identity.source_proposal_ref
             ):
                 raise SDFRecoveryContractError(
                     "checkpoint candidate changed the run's source or work package"
@@ -418,7 +441,9 @@ class SDFSearchCheckpoint:
         if not set(frontier).issubset(candidate_refs):
             raise SDFRecoveryContractError("frontier contains an unknown candidate")
         if not set(completed).issubset(candidate_refs):
-            raise SDFRecoveryContractError("completed set contains an unknown candidate")
+            raise SDFRecoveryContractError(
+                "completed set contains an unknown candidate"
+            )
         if self.active_candidate_ref is not None:
             _validate_ref(
                 "active_candidate_ref",
@@ -426,7 +451,9 @@ class SDFSearchCheckpoint:
                 "sdf-candidate:",
             )
             if self.active_candidate_ref not in candidate_refs:
-                raise SDFRecoveryContractError("active candidate is not in the checkpoint")
+                raise SDFRecoveryContractError(
+                    "active candidate is not in the checkpoint"
+                )
         partitions = set(frontier) | set(completed)
         if self.active_candidate_ref is not None:
             if self.active_candidate_ref in partitions:
@@ -446,33 +473,45 @@ class SDFSearchCheckpoint:
 
         consultations = tuple(self.consultations)
         if not all(isinstance(item, SDFConsultation) for item in consultations):
-            raise SDFRecoveryContractError("consultations must be typed SDFConsultation values")
+            raise SDFRecoveryContractError(
+                "consultations must be typed SDFConsultation values"
+            )
         consultation_by_ref = {item.consultation_ref: item for item in consultations}
         if len(consultation_by_ref) != len(consultations):
             raise SDFRecoveryContractError("consultation references must be unique")
         if any(item.candidate_ref not in candidate_refs for item in consultations):
-            raise SDFRecoveryContractError("consultation references an unknown candidate")
+            raise SDFRecoveryContractError(
+                "consultation references an unknown candidate"
+            )
         object.__setattr__(self, "consultations", consultations)
 
         assessments = tuple(self.assessments)
         if not all(isinstance(item, SDFCandidateAssessment) for item in assessments):
-            raise SDFRecoveryContractError("assessments must be typed SDFCandidateAssessment values")
+            raise SDFRecoveryContractError(
+                "assessments must be typed SDFCandidateAssessment values"
+            )
         assessment_by_ref = {item.assessment_ref: item for item in assessments}
         assessment_by_candidate = {item.candidate_ref: item for item in assessments}
-        if len(assessment_by_ref) != len(assessments) or len(assessment_by_candidate) != len(assessments):
+        if (
+            len(assessment_by_ref) != len(assessments)
+            or len(assessment_by_candidate) != len(assessments)
+        ):
             raise SDFRecoveryContractError(
                 "assessment references and candidate ownership must be unique"
             )
         if any(item.candidate_ref not in candidate_refs for item in assessments):
             raise SDFRecoveryContractError("assessment references an unknown candidate")
         if not set(completed).issubset(assessment_by_candidate):
-            raise SDFRecoveryContractError("completed candidates must have an assessment")
+            raise SDFRecoveryContractError(
+                "completed candidates must have an assessment"
+            )
         object.__setattr__(self, "assessments", assessments)
 
         if self.stage == "ready":
             if self.active_candidate_ref is not None or not frontier:
                 raise SDFRecoveryContractError(
-                    "ready checkpoints require a non-empty frontier and no active candidate"
+                    "ready checkpoints require a non-empty frontier and "
+                    "no active candidate"
                 )
         elif self.stage == "finished":
             if (
@@ -481,11 +520,16 @@ class SDFSearchCheckpoint:
                 or set(completed) != candidate_refs
             ):
                 raise SDFRecoveryContractError(
-                    "finished checkpoints require every candidate completed and no frontier"
+                    "finished checkpoints require every candidate completed "
+                    "and no frontier"
                 )
-            _validate_ref("final_report_ref", self.final_report_ref, "sdf-search-report:")
+            _validate_ref(
+                "final_report_ref", self.final_report_ref, "sdf-search-report:"
+            )
             if self.stop_reason not in SDF_STOP_REASONS:
-                raise SDFRecoveryContractError("finished checkpoint requires a valid stop reason")
+                raise SDFRecoveryContractError(
+                    "finished checkpoint requires a valid stop reason"
+                )
         else:
             if self.active_candidate_ref is None:
                 raise SDFRecoveryContractError(
@@ -542,7 +586,8 @@ class SDFSearchCheckpoint:
                         or consultation.candidate_ref != receipt.candidate_ref
                     ):
                         raise SDFRecoveryContractError(
-                            "consultation receipt result is absent from checkpoint state"
+                            "consultation receipt result is absent from "
+                            "checkpoint state"
                         )
                     acknowledged_consultations.append(result_ref)
             elif receipt.operation == "assess":
@@ -629,7 +674,9 @@ class SDFSearchCheckpoint:
             or self.consultations_used > self.budget.max_consultations
             or self.tool_calls_used > self.budget.max_tool_calls
         ):
-            raise SDFRecoveryContractError("checkpoint exceeds its declared usage budget")
+            raise SDFRecoveryContractError(
+                "checkpoint exceeds its declared usage budget"
+            )
         if self.stage == "finished" and any(
             item.state != "acknowledged" for item in receipts
         ):
