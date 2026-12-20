@@ -396,6 +396,9 @@ installés. Il ne modifie aucun INI, ne crée aucune connexion SQL parallèle,
 n'invoque pas `SDFResearchSpecialist.analyze()` et ne prouve pas encore la
 reprise d'un moteur interrompu.
 
+
+
+La révision-manifeste ne renseigne pas `producer_specialist_ref` à partir de `scientist_ref` : l'identité `research-scientist:` est distincte de l'identité `specialist:` et aucun binding vérifié n'est supposé. L'identité scientifique reste portée par le checkpoint ; le producteur spécialiste reste absent tant qu'un binding explicite n'est pas établi.
 **Statut :** test ajouté au dépôt, exécution locale et preuve sur le PostgreSQL
 installé encore attendues. La fermeture A6 dépend de ces résultats. Le loader,
 la restauration de la boucle, les reçus gateway réels, le gateway cellulaire
