@@ -367,3 +367,12 @@ Le tick externe revendique la commande avant l'appel au cycle canonique, lequel 
 ### Cibles de consultation du spécialiste SDF — état vérifié
 
 Les neuf laboratoires déclarés ne répondent qu'aux demandes cellulaires de contexte, de capacités et de probes ; aucun provider de visite n'est configuré. Les deux spécialistes actifs sont les spécialistes Love, dont les commandes exigent une tâche déjà admise et une réservation Scheduler. Le contrat `SpecialistLaboratoryMessageV2` n'est pas un transport. Le gateway SDF peut interroger les métadonnées par les cellules existantes, mais aucune consultation experte de production n'est actuellement raccordée.
+
+
+### Persistance et reprise du spécialiste SDF — audit A4–A5
+
+Les dataclasses SDF n'ont pas encore de codec canonique complet. Les mappings des `SpecialistTaskPlan` doivent être réutilisés via `specialist_task_plan_from_mapping()`. Le `report_ref` dépend actuellement des timestamps ; il ne remplace pas une identité idempotente ancrée dans la commande Scheduler, le work package et le digest d'entrée.
+
+La persistance doit passer par les opérations `context.object`, `context.relation`, `context.revision` et `context.artifact` du composant/client PostgreSQL existant. Une révision regroupe atomiquement ses parents et memberships après que les objets/artifacts existent ; elle n'englobe ni le CAS, ni les relations séparées. Le readback de bundle et la relecture des artifacts via memfd doivent vérifier exactement les références et digests attendus.
+
+Le front d'exploration de `analyze()` est aujourd'hui uniquement en mémoire. La reprise exige un checkpoint SQL complet et des appels gateway dédupliqués par clés stables et reçus relisibles. Un état ambigu d'appel externe ne peut pas être rejoué à l'aveugle. Voir l'audit A4–A5 SDF 0297.
