@@ -5147,3 +5147,21 @@ revalide les budgets, versions et capacités avant d'enregistrer une tentative,
 une réservation et le passage à RUNNING. Aucun contrôle transactionnel
 n'est remplacé par la photographie d'admission.
 
+### Cinquième réduction livrée — claim runtime par référence
+
+Le runtime utilise le résultat du claim uniquement comme référence de commande.
+Le chemin `claim_or_resume_active()` ne reconstruit donc plus les huit
+relations du payload et l'état de la commande après le CTE atomique : il lit
+la référence renvoyée par `RETURNING` et valide sa forme. Le premier claim
+passe de onze à deux SELECT ; la reprise d'une commande active reste à un
+SELECT. La méthode `claim_next_pending()` conserve son contrat de retour
+typé pour les autres consommateurs.
+
+L'ordre reste inchangé : recherche prioritaire d'une commande déjà active pour
+ce Scheduler, puis claim atomique de la commande pending la plus prioritaire.
+Le CTE conserve le tri par priorité/date/référence, le verrou PostgreSQL
+`FOR UPDATE SKIP LOCKED`, la mise à jour conditionnelle de l'état et
+`RETURNING`. La reprise après perte de réponse ou redémarrage ne consomme
+donc pas une seconde commande. La reconstruction du payload n'est faite que
+lorsqu'un consommateur appelle réellement `get_command()`.
+
