@@ -83,6 +83,7 @@ def test_point5_runbook_requires_explicit_postgresql_schema_migration() -> None:
 
     assert "tools/install_postgresql_schema_0287.py" in document
     assert "install_love_postgresql_schema()" in document
-    assert "n'exécute aucun DDL" in document
+    normalized = " ".join(document.split())
+    assert "n'exécute aucun DDL" in normalized
     assert "def install_love_postgresql_schema(" in binding
     assert "task_launch_store.initialize_schema()" in binding
