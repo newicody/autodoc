@@ -1,4 +1,4 @@
-# Espace de travail, sérialisation et circulation des contextes — 0298
+# Espace de travail, sérialisation et circulation des contextes
 
 ## 1. Décision d'architecture verrouillée
 
@@ -125,7 +125,7 @@ Des contrats possèdent déjà des `to_mapping()` et des codecs de réhydratatio
 
 ## 8. Étapes de réalisation et portes de sortie
 
-### 0298-A — Audit des codecs et des factories (sans changement runtime)
+### Étape A — Audit des codecs et des factories (sans changement runtime)
 
 - Inventorier tous les contrats de spécialiste, visite, tâche, plan, message, conversation, contexte, composant, laboratoire, résultat et artefact.
 - Pour chaque type, relever `to_mapping`, `from_mapping`, schema/version, tests round-trip et persistance existante.
@@ -133,7 +133,7 @@ Des contrats possèdent déjà des `to_mapping()` et des codecs de réhydratatio
 - Tracer un cycle réel : identité scientifique → instance de visite → contexte → spécialiste/composants utilisés → livrables → enrichissement scientifique/projet.
 - Sortie : matrice présence/raccordement/tests ; liste minimale des codecs manquants, sans inventer d'instance générique avant preuve.
 
-### 0298-B — Définir le snapshot de l'espace de travail
+### Étape B — Définir le snapshot de l'espace de travail
 
 - Définir l'enveloppe versionnée du run et ses références stables.
 - Définir l'identité d'une instance d'intervention distincte de `specialist_ref`, `scientist_ref`, `laboratory_ref` et `task_ref`.
@@ -142,7 +142,7 @@ Des contrats possèdent déjà des `to_mapping()` et des codecs de réhydratatio
 - Définir la capture du contexte projet/travail et les règles de fraîcheur/immutabilité.
 - Sortie : contrats et codecs versionnés, déterministes, stricts et round-trip, sans persistance SQL supplémentaire.
 
-### 0298-C — Raccorder la sérialisation des spécialistes et composants
+### Étape C — Raccorder la sérialisation des spécialistes et composants
 
 - Adapter les contrats et mappings existants au lieu de créer une hiérarchie parallèle.
 - Sérialiser l'identité, l'état métier utile, la mission/visite, le contexte et les références d'artefacts.
@@ -151,7 +151,7 @@ Des contrats possèdent déjà des `to_mapping()` et des codecs de réhydratatio
 - Tester plusieurs instances du même spécialiste dans des visites/laboratoires distincts, et le même composant utilisé par plusieurs nœuds.
 - Sortie : round-trip instance → snapshot → nouvelle instance équivalente, sans conserver les objets Python originaux.
 
-### 0298-D — Raccorder le graphe de travail et les flux de contexte
+### Étape D — Raccorder le graphe de travail et les flux de contexte
 
 - Construire/hydrater le graphe Python racine, enfants et relations utiles.
 - Tester partage d'un même enfant par plusieurs parents si le contrat l'autorise, détection de cycles et ordre stable.
@@ -160,7 +160,7 @@ Des contrats possèdent déjà des `to_mapping()` et des codecs de réhydratatio
 - Distinguer résultat temporaire, résultat durable, expérience, connaissance candidate/validée et révision projet.
 - Sortie : circulation de données et communication démontrées dans une mission multi-spécialistes/multi-laboratoires.
 
-### 0298-E — Réduire les écritures PostgreSQL au strict nécessaire
+### Étape E — Réduire les écritures PostgreSQL au strict nécessaire
 
 - Définir les frontières de checkpoint en fonction du coût de reprise et des effets externes, sans inventer de cadence ou de timeout.
 - Inclure dans un checkpoint les états Python utiles et références CAS, pas les handles natifs.
@@ -169,7 +169,7 @@ Des contrats possèdent déjà des `to_mapping()` et des codecs de réhydratatio
 - Tester interruption avant/pendant/après écriture, lecture exacte, rejeu identique, collision immuable et restauration d'un graphe enfant.
 - Sortie : reprise sans double effet, double libération ni perte de résultat confirmé.
 
-### 0298-F — Raccorder le moteur SDF
+### Étape F — Raccorder le moteur SDF
 
 - Faire utiliser au moteur les codecs, l'identité de run et les checkpoints A5/A6.
 - Remplacer la dépendance au seul front en mémoire par une boucle capable de reprendre depuis le dernier checkpoint validé.
@@ -178,7 +178,7 @@ Des contrats possèdent déjà des `to_mapping()` et des codecs de réhydratatio
 - Ne pas appeler `analyze()` dans la composition tant que le gateway cellulaire réel et le hook pré-admission Scheduler B ne sont pas raccordés.
 - Sortie : SDF interruptible/reprenable avec preuve SQL/readback.
 
-### 0298-G — Capitalisation et validation bout-en-bout
+### Étape G — Capitalisation et validation bout-en-bout
 
 - Relier les livrables au projet et à l'instance d'intervention qui les a produits.
 - Ajouter les expériences au scientifique de manière append-only ; promouvoir une connaissance seulement avec validation/provenance.

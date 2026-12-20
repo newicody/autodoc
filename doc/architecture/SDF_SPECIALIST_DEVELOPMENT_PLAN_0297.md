@@ -122,7 +122,7 @@ Le bootstrap groupé du pipeline existant attend exactement dix handlers. Ne pas
 
 ### Étape D — Checkpoints, idempotence et reprise dans l'espace de travail
 
-- Appliquer le modèle 0298 : le graphe vivant des spécialistes, composants et enfants reste en mémoire ; un snapshot racine versionné capture uniquement l'état métier nécessaire à la reprise.
+- Appliquer le modèle d’espace de travail et de durabilité : le graphe vivant des spécialistes, composants et enfants reste en mémoire ; un snapshot racine versionné capture uniquement l'état métier nécessaire à la reprise.
 - Utiliser les codecs stricts SDF A4/A5 et les méthodes A6 `put_sdf_checkpoint()` / `get_sdf_checkpoint()` sur le même `PostgreSqlCellClient`. A6 doit d'abord être corrigée/validée localement, puis sur PostgreSQL réel.
 - Ne pas persister chaque candidat, consultation ou objet enfant dans une ligne SQL séparée par défaut. Les inclure dans le checkpoint ordonné ; créer des références autonomes uniquement si partage, audit, provenance ou reprise indépendante le justifie.
 - Conserver les reçus d'effets externes et clés d'idempotence aux frontières où un crash pourrait rendre l'appel ambigu. Un appel ambigu doit être réconcilié avant tout rejeu.

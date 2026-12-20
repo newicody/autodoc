@@ -27,9 +27,9 @@ La présence d'une classe, d'un port, d'une factory, d'un test isolé ou d'une c
 9. Les cinq INI canoniques restent `components.ini`, `love_installed_runtime.ini`, `scheduler.ini`, `language_models.ini` et `paths.ini`. Aucun retour de `config.ini` ou de l'ancien `.var/config/`. Les secrets restent externes.
 10. Les décisions de timeout, retry, ressources et charges de budget sont des données métier à valider ; elles ne sont jamais déduites d'un nom de handler ou d'une fixture.
 
-### Décision transversale 0298 — espace de travail et durabilité
+### Décision transversale — espace de travail et durabilité
 
-Le modèle de travail détaillé est défini dans [WORKSPACE_SERIALIZATION_AND_CONTEXT_FLOW_0298.md](WORKSPACE_SERIALIZATION_AND_CONTEXT_FLOW_0298.md) et repris dans la roadmap. Le graphe d'instances Python, spécialistes, composants et objets enfants reste l'espace d'exécution vivant. Les contrats métier sérialisables portent l'état utile ; les ressources runtime (proxies, EventBus, clients, connexions, modèles, sockets, handles natifs) sont réinjectées par les compositions/factories existantes après réhydratation.
+Le modèle de travail détaillé est défini dans [WORKSPACE_SERIALIZATION_AND_CONTEXT_FLOW.md](WORKSPACE_SERIALIZATION_AND_CONTEXT_FLOW.md) et repris dans la roadmap. Le graphe d'instances Python, spécialistes, composants et objets enfants reste l'espace d'exécution vivant. Les contrats métier sérialisables portent l'état utile ; les ressources runtime (proxies, EventBus, clients, connexions, modèles, sockets, handles natifs) sont réinjectées par les compositions/factories existantes après réhydratation.
 
 PostgreSQL ne reçoit pas une écriture pour chaque instance ou mutation. Il conserve l'autorité Scheduler B, les transitions opérationnelles, les reçus d'effets externes, les checkpoints cohérents nécessaires à la reprise et les résultats/provenances durables. Un snapshot racine peut contenir plusieurs nœuds enfants ; une identité SQL distincte n'est exigée pour un enfant que si son partage, sa provenance, son audit ou sa reprise indépendante le justifie. Les artefacts volumineux utilisent le CAS/DataHandle/memfd existant.
 
@@ -174,7 +174,7 @@ Cette validation ne prouve pas le démarrage installé OpenRC, l'appartenance r�
 
 ### Phase E — Espace de travail, sérialisation et reprise des spécialistes
 
-- Suivre les étapes 0298-A à 0298-G du plan dédié avant de généraliser l'invocation des spécialistes.
+- Suivre les étapes A à G du plan dédié avant de généraliser l'invocation des spécialistes.
 - Auditer les mappings/codecs existants et les factories ; distinguer identité scientifique, instance d'intervention, instance de composant et exécution Scheduler.
 - Définir un snapshot racine versionné qui contient l'état métier utile, le contexte exact, les enfants nécessaires, les références d'artefacts et les reçus ; réinjecter les ressources runtime à la réhydratation.
 - Tester plusieurs instances d'une même identité scientifique dans des laboratoires/contextes distincts et les composants partagés, sans sérialiser les objets Python bruts.

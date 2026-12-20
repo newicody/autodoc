@@ -1513,3 +1513,11 @@ puis transmet le contexte applicatif aux fabriques et composants.
 
 
 - Les outils de diagnostic de la hiérarchie cgroup lisent `scheduler_cgroup_path` et `proc_mount_point` depuis `paths.ini`. Les chemins de montage noyau ne doivent pas être lus dans une variable AUTODOC.
+
+
+## Règle — lecture des identifiants documentaires historiques
+
+- Les suffixes `029x` présents dans les anciens noms de fichiers, règles, tests ou références sont des identifiants historiques ; ils ne constituent pas une nomenclature active des étapes de développement.
+- Ne pas attribuer un suffixe `029x` à un nouveau document, une nouvelle étape ou une décision de roadmap.
+- Lorsqu'une source historique doit être citée, conserver son chemin exact et la présenter comme une référence de l'existant ; ne pas propager son suffixe à de nouvelles sources ni à une séquence de travail actuelle.
+- Les étapes actives utilisent leur intitulé fonctionnel et leur séquencement propre, sans amalgamer la notation historique et la roadmap courante.

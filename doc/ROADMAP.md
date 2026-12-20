@@ -1,13 +1,13 @@
 # Roadmap de développement — parcours d'une requête GitHub jusqu'au retour Git
 
-> **Plan de câblage complet 0296 :** le parcours fonctionnel entrée → sortie,
+> **Plan de câblage complet :** le parcours fonctionnel entrée → sortie,
 > les statuts vérifiables, les phases de raccordement et la porte d'acceptation
 > sont consolidés dans
-> [AUTODOC_END_TO_END_RUNTIME_WIRING_PLAN_0296.md](architecture/AUTODOC_END_TO_END_RUNTIME_WIRING_PLAN_0296.md).
+> [plan de câblage runtime de bout en bout](architecture/AUTODOC_END_TO_END_RUNTIME_WIRING_PLAN_0296.md).
 > Ce plan est désormais la référence de séquencement avant toute reprise du
 > développement runtime.
 > Le plan de développement prioritaire du spécialiste SDF est désormais
-> [SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md](architecture/SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md) ;
+> [plan de développement du spécialiste SDF](architecture/SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md) ;
 > aucune implémentation runtime ne reprend avant l'inventaire complet de ses ports.
 
 
@@ -17,9 +17,9 @@ Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'
 
 ## Priorité de développement — spécialiste SDF
 
-Le développement est réorienté selon la décision 0298 : le graphe vivant des spécialistes, composants et objets enfants reste en mémoire Python ; PostgreSQL conserve les autorités Scheduler B, les checkpoints cohérents, les reçus d'effets externes et les résultats/provenances qui doivent survivre ; les contextes projet et scientifiques ne reçoivent que les enrichissements retenus. Le plan [WORKSPACE_SERIALIZATION_AND_CONTEXT_FLOW_0298.md](architecture/WORKSPACE_SERIALIZATION_AND_CONTEXT_FLOW_0298.md) devient la référence pour auditer les codecs existants, sérialiser/réhydrater les spécialistes intervenant en laboratoire et les composants qu'ils utilisent, reconstruire le contexte de travail et réduire les écritures SQL à des frontières de reprise justifiées. Les contrats et codecs SDF A4/A5 ainsi que la première primitive SQL A6 existent ; A6 n'est pas encore validée localement ni sur PostgreSQL installé, et le moteur n'utilise pas encore le checkpoint. Le gateway cellulaire réel et le hook pré-admission Scheduler B restent ouverts. Les neuf autres handlers restent hors périmètre. L'échange Copilot existant est fonctionnel et doit être préservé.
+Le développement est réorienté selon la décision d’architecture sur l’espace de travail : le graphe vivant des spécialistes, composants et objets enfants reste en mémoire Python ; PostgreSQL conserve les autorités Scheduler B, les checkpoints cohérents, les reçus d'effets externes et les résultats/provenances qui doivent survivre ; les contextes projet et scientifiques ne reçoivent que les enrichissements retenus. Le plan [WORKSPACE_SERIALIZATION_AND_CONTEXT_FLOW.md](architecture/WORKSPACE_SERIALIZATION_AND_CONTEXT_FLOW.md) devient la référence pour auditer les codecs existants, sérialiser/réhydrater les spécialistes intervenant en laboratoire et les composants qu'ils utilisent, reconstruire le contexte de travail et réduire les écritures SQL à des frontières de reprise justifiées. Les contrats et codecs SDF A4/A5 ainsi que la première primitive SQL A6 existent ; A6 n'est pas encore validée localement ni sur PostgreSQL installé, et le moteur n'utilise pas encore le checkpoint. Le gateway cellulaire réel et le hook pré-admission Scheduler B restent ouverts. Les neuf autres handlers restent hors périmètre. L'échange Copilot existant est fonctionnel et doit être préservé.
 
-L'audit détaillé [SDF_SPECIALIST_WIRING_AUDIT_0297.md](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md) confirme : moteur et contrats présents, mais gateway de production absent, laboratoires configurés non exécutables, aucune composition SDF dans `build_autonomous_scheduler()`, et aucune persistance métier SDF dédiée. Les primitives cellulaires et SQL génériques existent et doivent être réutilisées.
+L'audit détaillé [audit de câblage du spécialiste SDF](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md) confirme : moteur et contrats présents, mais gateway de production absent, laboratoires configurés non exécutables, aucune composition SDF dans `build_autonomous_scheduler()`, et aucune persistance métier SDF dédiée. Les primitives cellulaires et SQL génériques existent et doivent être réutilisées.
 
 ## Invariants d'architecture
 
@@ -547,13 +547,13 @@ Composants :
 - ResearchSpecialistSchedulerGraphProjection
 - ResearchProbabilityAssessment et ResearchPortfolioPolicy
 
-### 06.0 Espace de travail, sérialisation et reprise — décision 0298
+### 06.0 Espace de travail, sérialisation et reprise — décision d’architecture
 
 Le modèle de référence est désormais : (1) espace de travail vivant en Python pour les instances de spécialistes/composants, leurs objets enfants, données intermédiaires et contexte de travail ; (2) PostgreSQL pour les autorités Scheduler B, les checkpoints cohérents, les reçus d'effets externes et les résultats/provenances durables ; (3) mémoire scientifique et contexte projet pour les expériences/connaissances sélectionnées et les révisions validées. Un objet Python n'est pas persisté du seul fait de son existence. Les objets internes peuvent être inclus dans un snapshot racine ; les références SQL individuelles sont réservées aux objets partageables, auditables ou reprenables indépendamment.
 
 Les contrats disposent déjà de plusieurs mappings et codecs : `ResearchScientist`, ses enregistrements append-only, `SpecialistTaskRequest`, `SpecialistTaskPlan`, les contrats SDF et les checkpoints A5. Cela ne prouve pas la sérialisation de toutes les instances runtime. Les instances de spécialistes en visite et les composants utilisés doivent être réhydratables par les factories/compositions existantes ; les gateways, proxies, EventBus, connexions, modèles, processus et handles natifs sont réinjectés, jamais sérialisés comme objets Python bruts.
 
-L'ordre de réalisation est celui des étapes 0298-A à 0298-G du plan dédié : audit des codecs/factories ; contrat de snapshot ; sérialisation/réhydratation spécialistes et composants ; graphe et circulation des contextes ; frontières minimales de persistance ; intégration de la reprise au SDF ; capitalisation et validation multi-spécialistes/multi-laboratoires. Cette priorité remplace l'approche consistant à persister systématiquement chaque candidat ou sous-objet. Les étapes SDF 0297 restent la référence de son gateway et de son invocation Scheduler, mais sont subordonnées à cette séparation.
+L'ordre de réalisation est celui des étapes A à G du plan dédié : audit des codecs/factories ; contrat de snapshot ; sérialisation/réhydratation spécialistes et composants ; graphe et circulation des contextes ; frontières minimales de persistance ; intégration de la reprise au SDF ; capitalisation et validation multi-spécialistes/multi-laboratoires. Cette priorité remplace l'approche consistant à persister systématiquement chaque candidat ou sous-objet. Les étapes du plan de développement SDF restent la référence de son gateway et de son invocation Scheduler, mais sont subordonnées à cette séparation.
 
 ### 06.1 Modèle commun des spécialistes et SDF
 
@@ -5391,7 +5391,7 @@ paquet Love et du texte dans le CAS, puis proposition cellulaire non exécutable
 au Scheduler. La proposition reste `proposed`, sans admission ni lancement ;
 l'approbation explicite et la décision Scheduler demeurent requises.
 
-Le plan 0296 remplace toute lecture fragmentaire de la roadmap par un ordre
+Le plan directeur de câblage runtime remplace toute lecture fragmentaire de la roadmap par un ordre
 de réalisation couvrant entrée, autorisation, graphe, admission, composition
 des providers, exécution, persistance, projection, publication, readback,
 reprise et validation OpenRC/cgroups. Les blocages d'admission restent
@@ -5424,7 +5424,7 @@ L'entrée SDF doit provenir d'une `GitHubResearchSchedulerCommand` typée et aut
 
 Les primitives `context.object/relation/revision/artifact` du composant PostgreSQL et du `PostgreSqlCellClient` existants permettent d'envisager la persistance métier SDF sans nouvelle connexion ni nouveau store. Les objets et artefacts sont néanmoins écrits séparément ; la transaction de révision regroupe la révision, ses parents et memberships, sans rendre atomique tout le cycle SDF/CAS. La conception doit donc inclure un point de commit versionné, le readback, la détection des écritures partielles et le rejeu.
 
-Enfin, le moteur SDF garde son front d'exploration en mémoire, sans checkpoint/reprise. Le bootstrap groupé de dix handlers conserve son cardinal invariant : SDF ne sera pas ajouté comme onzième handler pour masquer l'absence d'un point d'appel pré-admission. Aucun runtime n'a été modifié dans cet audit. Voir [l'audit détaillé SDF 0297](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md).
+Enfin, le moteur SDF garde son front d'exploration en mémoire, sans checkpoint/reprise. Le bootstrap groupé de dix handlers conserve son cardinal invariant : SDF ne sera pas ajouté comme onzième handler pour masquer l'absence d'un point d'appel pré-admission. Aucun runtime n'a été modifié dans cet audit. Voir [l'audit détaillé du spécialiste SDF](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md).
 
 ### Backend d'évaluation du SDF — distinction après inventaire IA du 20 décembre 2026
 
@@ -5453,7 +5453,7 @@ L'audit complet confirme que les contrats SDF sont validés à la construction m
 
 Les opérations cellulaires génériques d'objets, relations, révisions et artifacts suffisent à construire une persistance sans nouvelle connexion ni table. La révision SQL peut servir de manifeste append-only après écriture des objets/descripteurs, mais elle n'inclut pas les écritures CAS ou les relations séparées. Le readback doit comparer exactement les memberships et références attendus ; les octets artifacts repassent par DataHandle/memfd et sont vérifiés par digest, taille et schéma.
 
-Le moteur SDF garde aujourd'hui son front d'exploration en RAM. Aucun checkpoint ni reprise n'est présent. Le futur checkpoint devra préserver l'ordre du front, l'ensemble des résultats traités, le budget et les consommations, les digests d'entrée et les reçus gateway. Les appels `consult()`, `assess()` et `propose_variants()` ne seront rejouables qu'avec une clé stable et un reçu dédupliqué par le destinataire ; un appel ambigu bloque la reprise. Voir les sections A4/A5 de [l'audit de câblage SDF 0297](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md).
+Le moteur SDF garde aujourd'hui son front d'exploration en RAM. Aucun checkpoint ni reprise n'est présent. Le futur checkpoint devra préserver l'ordre du front, l'ensemble des résultats traités, le budget et les consommations, les digests d'entrée et les reçus gateway. Les appels `consult()`, `assess()` et `propose_variants()` ne seront rejouables qu'avec une clé stable et un reçu dédupliqué par le destinataire ; un appel ambigu bloque la reprise. Voir les sections A4/A5 de [l'audit de câblage du spécialiste SDF](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md).
 
 **Statut :** audit A4–A5 documenté ; aucun code runtime SDF n'a été modifié. Le codec, le hook pré-admission, les destinataires cellulaires experts, le moteur d'évaluation/génération, le checkpoint et le readback final restent à réaliser et valider. Le périmètre demeure le seul spécialiste SDF, sans création des neuf autres composants.
 
