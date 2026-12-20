@@ -213,10 +213,19 @@ class SqlAuthorityScopedQdrantExecutor:
             policy.max_recall_hits,
             max(query.limit, query.limit * self._recall_oversample_factor),
         )
+        payload_filters = dict(query.payload_filters)
+        existing_authority = payload_filters.get("sql_authority_ref")
+        if (
+            existing_authority is not None
+            and existing_authority != self._scope.authority_ref
+        ):
+            raise ValueError("recall filter conflicts with SQL authority scope")
+        payload_filters["sql_authority_ref"] = self._scope.authority_ref
         expanded_query = QdrantRecallQuery(
             query_ref=query.query_ref,
             limit=expanded_limit,
             role=query.role,
+            payload_filters=tuple(sorted(payload_filters.items())),
         )
         result = self._delegate.search_vector(
             vector,
