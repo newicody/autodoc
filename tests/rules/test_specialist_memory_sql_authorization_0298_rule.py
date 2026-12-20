@@ -99,6 +99,7 @@ def test_personal_scope_authorization_uses_sql_and_registered_ancestry() -> None
         "test_owner_specialist_child_is_authorized_from_durable_scope_and_ancestry",
         "test_another_specialist_is_denied_even_with_owner_scope_claims",
         "test_personal_memory_authorization_rejects_tampered_scope_claims",
+        "test_unverified_scientist_specialist_identity_link_is_denied",
         "test_project_and_shared_memory_are_closed_in_minimum_service",
     ):
         assert token in tests
