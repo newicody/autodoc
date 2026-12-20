@@ -142,7 +142,16 @@ def test_search_passes_exact_memory_scope_filters_to_qdrant() -> None:
             payload_filters=(
                 ("memory_scope", "personal"),
                 ("memory_space_ref", "specialist-memory-space:sdf"),
-                ("profile_ref", "specialist-e5-profile:sdf-methods"),
+            ),
+            payload_any_filters=(
+                (
+                    "profile_ref",
+                    (
+                        "specialist-e5-profile:sdf-methods",
+                        "specialist-e5-profile:mechanics-methods",
+                    ),
+                ),
+                ("specialist_ref", ("specialist:mechanics", "specialist:sdf")),
             ),
         ),
     )
@@ -159,7 +168,16 @@ def test_search_passes_exact_memory_scope_filters_to_qdrant() -> None:
             },
             {
                 "key": "profile_ref",
-                "match": {"value": "specialist-e5-profile:sdf-methods"},
+                "match": {
+                    "any": [
+                        "specialist-e5-profile:mechanics-methods",
+                        "specialist-e5-profile:sdf-methods",
+                    ]
+                },
+            },
+            {
+                "key": "specialist_ref",
+                "match": {"any": ["specialist:mechanics", "specialist:sdf"]},
             },
         ]
     }
