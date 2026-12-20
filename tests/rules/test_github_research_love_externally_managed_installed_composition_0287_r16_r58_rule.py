@@ -63,6 +63,8 @@ def test_installed_composition_uses_components_ini_and_scheduler_ini() -> None:
     assert "scheduler_settings: SchedulerRuntimeSettings" in source
     assert "poll_interval_seconds=scheduler_settings.poll_interval_seconds" in source
     assert "max_task_steps=scheduler_settings.max_task_steps" in source
+    assert "max_admissions_per_cycle=scheduler_settings.max_admissions_per_cycle" in source
+    assert "max_admissions_per_cycle=service_settings.max_admissions_per_cycle" in source
     assert "config/config.ini" not in source
 
 
