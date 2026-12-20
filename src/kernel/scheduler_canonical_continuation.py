@@ -53,6 +53,7 @@ class SchedulerCanonicalCycleBound:
             )
         if (
             isinstance(self.max_admissions_per_cycle, bool)
+            or not isinstance(self.max_admissions_per_cycle, int)
             or self.max_admissions_per_cycle != 1
         ):
             raise SchedulerCanonicalContinuationError(
