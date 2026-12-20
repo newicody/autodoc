@@ -408,6 +408,7 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
                 task_ref=ready_task_refs[0],
                 admission=admission,
                 plan_digest=admission.plan.plan_digest,
+                reason="admitted",
             )
         else:
             raise GitHubResearchLoveCanonicalReadyTaskBindingError(
