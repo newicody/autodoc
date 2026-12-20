@@ -61,6 +61,19 @@ class SpecialistMemoryQdrantBinding(Protocol):
     def close(self) -> None: ...
 
 
+class SpecialistMemoryScopeAuthorizer(Protocol):
+    """Verify caller identity and policy for one logical memory-space operation."""
+
+    def authorize_memory_scope(
+        self,
+        *,
+        caller_component_ref: str,
+        operation: str,
+        memory_metadata: Mapping[str, str],
+        message_metadata: Mapping[str, object],
+    ) -> bool: ...
+
+
 class SpecialistMemoryQdrantComponentError(RuntimeError):
     """Raised when a cellular specialist-memory Qdrant request is invalid."""
 
@@ -75,16 +88,20 @@ class SpecialistMemoryQdrantComponent(Component):
         binding_factory: Callable[[], SpecialistMemoryQdrantBinding],
         *,
         embedding_space_ref: str,
+        scope_authorizer: SpecialistMemoryScopeAuthorizer,
         idle_interval_seconds: float = 30.0,
     ) -> None:
         if not callable(binding_factory):
             raise TypeError("binding_factory must be callable")
         if not _typed_ref(embedding_space_ref, "embedding-space:"):
             raise ValueError("embedding_space_ref must be a typed embedding-space reference")
+        if not callable(getattr(scope_authorizer, "authorize_memory_scope", None)):
+            raise TypeError("scope_authorizer must expose authorize_memory_scope()")
         if idle_interval_seconds <= 0:
             raise ValueError("idle_interval_seconds must be positive")
         self._binding_factory = binding_factory
         self._embedding_space_ref = embedding_space_ref
+        self._scope_authorizer = scope_authorizer
         self._idle_interval_seconds = idle_interval_seconds
         self._binding: SpecialistMemoryQdrantBinding | None = None
         self._data_blocks: Any | None = None
@@ -189,6 +206,15 @@ class SpecialistMemoryQdrantComponent(Component):
             handle = self._single_input_handle(event, payload)
             vector = self._read_vector(handle)
             metadata = self._memory_metadata(arguments.get("memory_metadata"))
+            if not self._scope_authorizer.authorize_memory_scope(
+                caller_component_ref=event.source,
+                operation=operation,
+                memory_metadata=metadata,
+                message_metadata=event.metadata,
+            ):
+                raise PermissionError(
+                    "caller is not authorized for this specialist memory space"
+                )
         finally:
             for input_handle in input_handles:
                 self._data_blocks.release(input_handle.handle_id)
@@ -413,6 +439,9 @@ class SpecialistMemoryQdrantComponent(Component):
                 else []
             ),
             "cellular_memfd_transport_bound": self._data_blocks is not None,
+            "scope_authorizer_bound": callable(
+                getattr(self._scope_authorizer, "authorize_memory_scope", None)
+            ),
             "sql_authority_ref": (
                 configuration.sql_authority_scope.authority_ref
                 if configuration is not None
@@ -458,4 +487,5 @@ __all__ = (
     "SpecialistMemoryQdrantBinding",
     "SpecialistMemoryQdrantComponent",
     "SpecialistMemoryQdrantComponentError",
+    "SpecialistMemoryScopeAuthorizer",
 )
