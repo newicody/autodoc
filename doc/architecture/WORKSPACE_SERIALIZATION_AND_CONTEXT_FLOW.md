@@ -102,9 +102,21 @@ collection Qdrant compatible par son identité vectorielle complète. Les
 points Qdrant gardent `memory_space_ref`, `memory_scope`,
 `profile_ref`, `specialist_ref`, `memory_type`, `embedding_space_ref`
 et, lorsque pertinent, `project_ref`. Une collection ne mélange que des
-vecteurs réellement compatibles. Les filtres Qdrant ne sont pas une
-autorisation : les règles d'accès sont vérifiées avant restitution et les
-objets sont réhydratés depuis PostgreSQL.
+vecteurs réellement compatibles.
+
+Au rappel, les filtres exacts comprennent l'espace, la portée, le rôle
+mémoire et l'espace vectoriel ; le projet est ajouté pour une portée projet,
+et le spécialiste propriétaire pour une portée personnelle. Les filtres
+`match.any` limitent les points aux `profile_refs` déclarés et, pour les
+espaces projet/partagés, aux spécialistes membres. Les points gardent leurs
+références `profile_ref` et `specialist_ref` individuelles pour la
+provenance. Cela permet à un membre d'un espace commun de retrouver les
+souvenirs des autres membres sans rendre les mémoires personnelles visibles.
+
+Les filtres Qdrant ne sont pas une autorisation : les déclarations de
+propriété, de membres et de politiques du contexte EventBus sont vérifiées
+par `SpecialistMemoryScopeAuthorizer`; les objets sont ensuite réhydratés
+depuis PostgreSQL.
 
 #### Chemin réel d'une recherche E5
 
