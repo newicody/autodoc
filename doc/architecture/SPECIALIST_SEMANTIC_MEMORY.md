@@ -60,13 +60,32 @@ profil, pas par le propriétaire de la mémoire. Deux profils incompatibles ne
 partagent jamais une collection simplement parce que leur dimension est égale,
 et leurs scores bruts ne sont pas fusionnés comme s'ils étaient calibrés.
 
-Les points Qdrant portent au minimum `memory_space_ref`,
+Chaque point Qdrant conserve au minimum `memory_space_ref`,
 `memory_scope`, `profile_ref`, `specialist_ref`, `memory_type` et
 `embedding_space_ref), avec `project_ref` lorsque pertinent. Ces champs
-permettent de filtrer la projection et de retrouver la portée d'origine.
-**Ils ne constituent pas une frontière d'autorisation** : la politique est
-vérifiée par la frontière cellulaire, puis PostgreSQL réhydrate le contenu,
-le statut, les relations et les preuves avant restitution.
+décrivent la provenance du point. Les filtres de rappel sont calculés
+différemment selon la portée :
+
+- **Personnel** : égalité sur l'espace, la portée, le rôle mémoire,
+  l'espace vectoriel compatible et le spécialiste propriétaire ; appartenance
+  à la liste des profils déclarés dans cet espace.
+- **Projet** : égalité sur l'espace, la portée, le projet, le rôle mémoire
+  et l'espace vectoriel ; appartenance à la liste des profils déclarés et à la
+  liste des spécialistes membres.
+- **Partagé** : égalité sur l'espace, la portée, le rôle mémoire et l'espace
+  vectoriel ; appartenance à la liste des profils et des spécialistes membres.
+
+Les filtres d'appartenance utilisent le mécanisme Qdrant `match.any`.
+Les champs `profile_ref` et `specialist_ref` restent conservés sur chaque
+point pour la provenance, même lorsqu'ils sont filtrés par appartenance plutôt
+que par égalité. Ainsi, un membre peut retrouver les souvenirs déposés par
+les autres membres du même espace, sans mélanger les rôles mémoire ou les
+espaces vectoriels incompatibles.
+
+**Ces filtres ne constituent pas une frontière d'autorisation** : le
+`SpecialistMemoryScopeAuthorizer` vérifie le composant appelant, l'identité,
+les membres et les politiques durables ; PostgreSQL réhydrate ensuite le
+contenu, le statut, les relations et les preuves avant restitution.
 
 L'espace mémoire ne devient pas propriétaire du modèle ou du runtime :
 
