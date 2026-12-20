@@ -56,6 +56,15 @@ def test_r16_r34_r35_lock_grouped_canonical_scheduler_boundary() -> None:
     assert "ORDER BY b.ordinal, m.ordinal" in store
     assert "ORDER BY g.ordinal, r.ordinal" in store
     assert "UNION ALL SELECT transaction_ref, committed_at" in store
+    assert "ROW_NUMBER() OVER (ORDER BY occurred_at DESC, transaction_ref DESC)" in store
+    assert "_load_registration_and_event_summary(command_ref)" in store
+    store_tests = (
+        ROOT
+        / "tests/context/test_github_research_love_postgresql_continuation_store_0287.py"
+    ).read_text(encoding="utf-8")
+    assert "statement.lstrip().upper().startswith((\"SELECT\", \"WITH\"))" in store_tests
+    assert "assert probe.select_count == 9" in store_tests
+    assert "test_snapshot_registration_and_event_summary_share_one_query" in store_tests
     cycle_tests = (
         ROOT
         / "tests/kernel/test_scheduler_canonical_continuation_0287_r16_r34_r35.py"
