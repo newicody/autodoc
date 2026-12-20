@@ -30,3 +30,24 @@ une réservation sans exigence ou avec plusieurs ressources. Une exigence sans
 ligne d'inventaire reste une incohérence bloquante. Les mises à jour
 conditionnelles de chaque ressource et le changement d'état de la réservation
 restent distincts et atomiques dans la transaction de clôture.
+
+
+## Reprise après interruption — inventaire cohérent des tentatives actives
+
+L'inventaire SQL des tentatives RUNNING est une photographie en lecture seule,
+bornée et groupée : une seule requête joint le reçu de lancement, la tentative,
+la tâche, la réservation et la commande. Il ne modifie aucun état et ne libère
+aucune ressource.
+
+Un candidat n'est exploitable pour la reprise que si les cinq identités
+concordent : la tentative et la tâche sont toutes deux RUNNING, la réservation
+est toujours active, la commande est RUNNING et son claim appartient au
+Scheduler propriétaire. Toute divergence ferme l'inventaire au lieu de
+masquer la ligne ou de proposer une relance. Les anciennes frontières
+d'exécution `unknown` restent visibles pour permettre une réconciliation
+explicite du provider ; elles ne constituent jamais une preuve de fermeture.
+
+Le scan de plusieurs tentatives conserve un coût d'une lecture SQL, indépendant
+du nombre de candidates dans la limite configurée. Cette étape ne décide ni
+d'une reprise, ni d'une clôture, ni d'une libération : ces décisions nécessitent
+encore le retour du provider propriétaire et l'autorité atomique du Scheduler.
