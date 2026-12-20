@@ -287,17 +287,39 @@ class EventBusCellLensLiveBridge:
                                 data_handle_storages=tuple(
                                     handle.storage for handle in handles
                                 ),
-                                data_operation=_safe_event_metadata_text(_metadata(event), "data_operation"),
-                                query_ref=_safe_event_metadata_text(_metadata(event), "query_ref"),
-                                embedding_ref=_safe_event_metadata_text(_metadata(event), "embedding_ref"),
-                                memory_space_ref=_safe_event_metadata_text(_metadata(event), "memory_space_ref"),
-                                memory_scope=_safe_event_metadata_text(_metadata(event), "memory_scope"),
-                                profile_ref=_safe_event_metadata_text(_metadata(event), "profile_ref"),
-                                specialist_ref=_safe_event_metadata_text(_metadata(event), "specialist_ref"),
-                                memory_type=_safe_event_metadata_text(_metadata(event), "memory_type"),
-                                embedding_space_ref=_safe_event_metadata_text(_metadata(event), "embedding_space_ref"),
-                                project_ref=_safe_event_metadata_text(_metadata(event), "project_ref"),
-                                scientist_ref=_safe_event_metadata_text(_metadata(event), "scientist_ref"),
+                                data_operation=_safe_event_metadata_text(
+                                    _metadata(event), "data_operation"
+                                ),
+                                query_ref=_safe_event_metadata_text(
+                                    _metadata(event), "query_ref"
+                                ),
+                                embedding_ref=_safe_event_metadata_text(
+                                    _metadata(event), "embedding_ref"
+                                ),
+                                memory_space_ref=_safe_event_metadata_text(
+                                    _metadata(event), "memory_space_ref"
+                                ),
+                                memory_scope=_safe_event_metadata_text(
+                                    _metadata(event), "memory_scope"
+                                ),
+                                profile_ref=_safe_event_metadata_text(
+                                    _metadata(event), "profile_ref"
+                                ),
+                                specialist_ref=_safe_event_metadata_text(
+                                    _metadata(event), "specialist_ref"
+                                ),
+                                memory_type=_safe_event_metadata_text(
+                                    _metadata(event), "memory_type"
+                                ),
+                                embedding_space_ref=_safe_event_metadata_text(
+                                    _metadata(event), "embedding_space_ref"
+                                ),
+                                project_ref=_safe_event_metadata_text(
+                                    _metadata(event), "project_ref"
+                                ),
+                                scientist_ref=_safe_event_metadata_text(
+                                    _metadata(event), "scientist_ref"
+                                ),
                             ),
                         )
                         self._transport_written_count += 1
