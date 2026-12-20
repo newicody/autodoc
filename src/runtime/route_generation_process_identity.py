@@ -157,7 +157,8 @@ def _validate_consumer_id(value: str) -> None:
         or not value
         or len(value) > 128
         or any(
-            char not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.:-"
+            char
+            not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.:-"
             for char in value
         )
     ):
