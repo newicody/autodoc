@@ -15,7 +15,9 @@
 7. SIGTERM et SIGINT demandent un arrêt coopératif. Le service appelle
    `Scheduler.shutdown()` puis rejoint la tâche `Scheduler.run()` avant la
    fermeture des backends.
-8. Les secrets restent dans un fichier d'environnement local non versionné.
+8. Les valeurs de secret restent vides dans les INI versionnés ; les secrets
+   actifs sont fournis par les mécanismes locaux prévus. OpenRC ne charge
+   aucun fichier d'environnement applicatif.
 9. VisPy, PassiveSupervisor et EventBus restent observation-only.
 10. Le PID file de service et son répertoire restent root-owned ; le compte Scheduler ne peut ni remplacer le fichier ni contrôler le PID cible de l'arrêt root. Les répertoires de journaux et d'état utilisés par le Scheduler sont distincts et peuvent lui appartenir.
 11. Tout chemin relatif lu depuis `paths.ini` et utilisé par la composition
