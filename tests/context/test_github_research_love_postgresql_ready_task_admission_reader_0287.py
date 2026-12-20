@@ -429,3 +429,25 @@ def test_reader_returns_idle_selection_when_no_ready_candidate_is_admissible() -
     assert client.calls == [(COMMAND_REF, SCHEDULER_REF)]
 
 
+
+def test_reader_rejects_a_partial_ready_candidate_set_before_sql_read() -> None:
+    first = _task(task_ref="scheduler-task:first-ready", priority=70)
+    second = _task(task_ref="scheduler-task:second-ready", priority=60)
+    client = _SqlClient(_sql_snapshot())
+    reader = _reader(client)
+
+    with pytest.raises(
+        SchedulerPostgreSqlReadyTaskAdmissionReaderError,
+        match="toutes les tâches READY",
+    ):
+        asyncio.run(
+            reader.load_ready_task_admission_selection_for_candidates(
+                snapshot=_graph_snapshot((first, second)),
+                ready_task_refs=(first.task_ref,),
+                command=cast(GitHubResearchSchedulerCommand, _command()),
+                occurred_at=NOW,
+            )
+        )
+
+    assert client.calls == []
+
