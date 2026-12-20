@@ -274,7 +274,7 @@ Le `report_ref` de `SDFResearchSpecialist.analyze()` est dérivé de la source, 
 
 Le budget porte cinq limites de compteurs. Les constantes maximales de validation des contrats ne représentent pas les valeurs de production. Le rapport persiste uniquement les compteurs consommés et le motif d'arrêt, pas le mapping/version du budget. Les politiques de temps, retry, ressources et coûts demeurent hors contrat et doivent être validées séparément.
 
-**Conclusion A4 :** aucun codec complet SDF ou contrat d'identité de rejeu n'existe. La présence de mappings imbriqués pour `SpecialistTaskPlan` ne suffit pas à rendre `SDFResearchResult` réhydratable.
+**Conclusion A4 — mise à jour après la première tranche :** `src/contracts/sdf_specialist_codec.py` fournit les mappings et réhydratations validantes des six contrats SDF et réutilise le codec `SpecialistTaskPlan`. `SDFVariantBatch` et `SDFResearchResult` restent sans mapping. Il manque encore l'encodage JSON canonique avec digest, l'identité de cycle liée à la commande autorisée et les tests de rejeu ; cette livraison ne rend donc pas encore le résultat SDF durable.
 
 ## 11. Audit A5 — opérations SQL/CAS et limites de commit
 
