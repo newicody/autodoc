@@ -204,7 +204,6 @@ def test_sdf_expert_result_codec_is_versioned_and_round_tripped() -> None:
     )
 
 
-
 def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
     recovery = RECOVERY.read_text(encoding="utf-8")
     recovery_codec = RECOVERY_CODEC.read_text(encoding="utf-8")
