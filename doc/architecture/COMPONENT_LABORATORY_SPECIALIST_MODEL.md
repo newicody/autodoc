@@ -54,6 +54,26 @@ Le modèle commun porte le cycle de vie et le transport. Les spécialisations re
 
 Un spécialiste peut être hébergé par un composant spécialisé ou participer à une visite d'un laboratoire selon la composition réelle. Dans les deux cas, toute frontière entre composants est une requête cellulaire adressée et corrélée. Un appel de fonction interne à un même composant reste autorisé ; un appel direct à la méthode d'un autre composant ne l'est pas.
 
+
+### Capacités d'inférence et responsabilité des spécialistes
+
+Les modèles et leurs runtimes sont des capacités techniques consommées par un spécialiste ; ils ne deviennent ni des spécialistes, ni des laboratoires, ni des identités scientifiques.
+
+Il faut distinguer strictement :
+
+- **OpenVINO Runtime** : technologie qui charge, compile et exécute des modèles compatibles sur les périphériques disponibles.
+- **OpenVINO GenAI** : API/runtime de génération de séquences, avec ses propres pipelines et paramètres de génération. Ce n'est pas un modèle.
+- **multilingual-e5-small** : modèle d'embeddings. Il transforme des textes tokenisés en représentations vectorielles ; il ne génère ni raisonnement ni propositions.
+- **Modèle génératif LLM** : modèle d'instruction exécuté par OpenVINO GenAI, distinct du modèle E5 et de son espace vectoriel.
+- **Pipeline E5** : composition du tokenizer, des préfixes query/passage, de l'inférence OpenVINO, du pooling, de la normalisation et des validations de dimension.
+- **Profil E5 spécialiste** : association métier entre une identité spécialiste, un rôle mémoire et un espace vectoriel versionné. Ce profil ne constitue ni une instance de composant, ni un moteur, ni un magasin de données.
+
+La frontière runtime cible est une capacité d'inférence cellulaire possédée par la composition canonique de Scheduler B. Elle expose des opérations distinctes d'embedding et de génération, et réutilise le `BackendRegistry`, les contrats d'inférence, les runtimes et les pipelines existants. Un seul composant technique peut héberger plusieurs profils chargés paresseusement ; il ne faut créer ni un composant par modèle, ni un composant par profil E5, ni un registre parallèle. Cette cible ne doit pas être décrite comme déjà raccordée tant que son enregistrement par `ComponentProxy` et ses échanges CELL_MESSAGE/memfd ne sont pas prouvés.
+
+Le spécialiste conserve la responsabilité métier : il choisit le profil E5 autorisé pour son besoin, transmet les références du contexte de travail exact, interprète le rappel, puis valide les propositions générées contre ses contrats, preuves et contraintes. Le composant d'inférence ne possède pas sa mémoire scientifique, ne choisit pas son contexte projet, ne crée pas de tâche et ne décide pas de la validité scientifique. Son état persistant se limite aux références/versionnements nécessaires à la reconstruction ; les modèles chargés, tokenizers, pipelines et handles natifs sont réinjectés au démarrage.
+
+Le moteur SDF reste un moteur métier pur derrière son gateway. Son raccord doit respecter son interface asynchrone et passer par la frontière cellulaire disponible dans sa composition ; il ne doit ni appeler directement un composant d'inférence, ni imbriquer une boucle `asyncio.run()`. Il n'est pas nécessaire de transformer automatiquement chaque `ResearchScientist` ou chaque fonction métier en `Component` : une frontière autonome n'est extraite que lorsqu'un cycle de vie ou un échange inter-composants réel le justifie.
+
 ## Règles d'accès memfd à appliquer sans variante
 
 ### Même processus / EventBus
