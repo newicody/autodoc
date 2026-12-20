@@ -270,10 +270,8 @@ class SpecialistMemorySpace:
             owner = self.owner_specialist_ref
             assert owner is not None
             filters["specialist_ref"] = owner
-        elif self.scope == "project":
-            project = self.project_ref
-            assert project is not None
-            filters["project_ref"] = project
+        elif self.project_ref is not None:
+            filters["project_ref"] = self.project_ref
         return tuple(sorted(filters.items()))
 
     def recall_filter_any_items_for(
