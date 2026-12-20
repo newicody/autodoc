@@ -306,7 +306,8 @@ def compose_github_research_love_externally_managed_service(
         actor_ref=service_settings.actor_ref,
         cause_ref=service_settings.cause_ref,
         cycle_bound=SchedulerCanonicalCycleBound(
-            max_task_steps=service_settings.max_task_steps
+            max_task_steps=service_settings.max_task_steps,
+            max_admissions_per_cycle=service_settings.max_admissions_per_cycle,
         ),
         command_store=components.command_store,
         bootstrap=bootstrap,
@@ -509,6 +510,7 @@ def _service_settings(
         ).strip(),
         poll_interval_seconds=scheduler_settings.poll_interval_seconds,
         max_task_steps=scheduler_settings.max_task_steps,
+        max_admissions_per_cycle=scheduler_settings.max_admissions_per_cycle,
         startup_yield_limit=int(service.get("startup_yield_limit", 128)),
     )
 
