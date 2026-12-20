@@ -5435,6 +5435,10 @@ Le store DB-API sous-jacent possède `put_initial_graph()` sur la connexion part
 Les neuf laboratoires de `components.ini` sont des composants cellulaires de métadonnées : contexte, capacités et probes logiciels, sans provider de visite (`load.status=not_connected`, `execution_backend=not_configured`). Les deux spécialistes exécutables sont des cellules Love avec contrats spécifiques et admission Scheduler obligatoire ; ils ne sont pas des consulteurs génériques pré-admission. Les contrats `SpecialistLaboratoryMessageV2` ne constituent pas une route opérationnelle. Aucune cible de production compatible avec `SDFResearchGateway.consult()` n'est actuellement prouvée. Les lectures de capacités peuvent alimenter le contexte SDF mais ne sont pas des consultations scientifiques.
 
 
+### Première implémentation A4 du spécialiste SDF — codecs de contrats — 20 décembre 2026
+
+Le module `src/contracts/sdf_specialist_codec.py` ajoute les codecs aller-retour des six contrats SDF et délègue les plans imbriqués au codec spécialiste existant. Les tests `tests/test_sdf_specialist_codec.py` vérifient l'égalité après réhydratation, la stabilité du mapping réémis, le schéma et le typage numérique. `SDFVariantBatch`, `SDFResearchResult`, le digest JSON canonique et l'identité idempotente du cycle ne sont pas encore couverts. Cette première tranche ne modifie pas le runtime.
+
 ### Audit A4–A5 du spécialiste SDF — contrats et reprise — 20 décembre 2026
 
 L'audit complet confirme que les contrats SDF sont validés à la construction mais ne disposent pas de codec canonique complet. Les plans spécialistes imbriqués ont déjà `SpecialistTaskPlan.to_mapping()` et `specialist_task_plan_from_mapping()` ; ils doivent être réutilisés. Le rapport SDF actuel calcule sa référence à partir des timestamps et ne fournit donc pas une clé de rejeu stable liée à la commande Scheduler. Le budget rapporte les consommations, sans enregistrer le mapping/version du budget autorisé.
