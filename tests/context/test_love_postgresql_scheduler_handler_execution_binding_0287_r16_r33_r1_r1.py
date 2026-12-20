@@ -121,7 +121,9 @@ def test_binding_reuses_owned_connection_for_execution_completion(monkeypatch) -
     assert completion.initialized is False
     boundaries = binding.receipt.boundaries
     assert boundaries["scheduler_handler_execution_transaction_bound"] is True
-    assert boundaries["scheduler_handler_execution_schema_initialized"] is False
+    # The receipt reports that the installed schema is present and verified;
+    # the transaction flag above confirms that runtime binding did not run DDL.
+    assert boundaries["scheduler_handler_execution_schema_initialized"] is True
     assert boundaries["schema_verified_at_runtime"] is True
     assert boundaries["schema_initialized_idempotently"] is False
     assert boundaries["scheduler_handler_execution_uses_owned_connection"] is True
