@@ -396,3 +396,28 @@ Aucune valeur opérationnelle de timeout, retry, ressource ou charge n'a été
 ajoutée à `scheduler.ini`. Les nombres des tests sont synthétiques. Le flag
 `handler_admission.enabled` reste `false`, il n'y a pas de migration SQL
 et `execution_components` reste vide.
+
+
+## Arbitrage READY canonique avec une seule admission — 20 décembre 2026
+
+La limite identifiée à la livraison du lecteur READY est maintenant traitée
+sans admission groupée. Le cycle transmet toutes ses références READY au
+sélecteur injecté dans le runner transactionnel. Le lecteur PostgreSQL relit
+une seule fois le budget de commande et l'inventaire, construit les candidats
+typiquement résolus pour les bindings correspondants, puis appelle le planner
+pur avec max_admissions=1.
+
+La fairness du planner détermine le candidat retenu parmi les tâches
+admissibles. Les tâches indisponibles, en backoff ou hors budget restent
+différées/rejetées et ne sont pas exécutées. Le candidat choisi et le plan
+complet (y compris les décisions des autres candidats) sont transmis au runner
+sans recalcul. Une sélection ne contenant aucun candidat admis produit un tick
+au repos, sans exception ni boucle immédiate.
+
+Le cycle exécute au plus une tâche par invocation, même si max_task_steps
+autorise une borne supérieure. max_admissions_per_cycle est strictement
+verrouillé à 1 dans le chargeur ConfigObj et le contrat de borne ; une valeur
+plus élevée est refusée. Le rapport du cycle contient le digest du plan
+d'admission. Il n'y a ni lancement parallèle, ni réservation collective, ni
+nouvelle autorité : PostgreSQL valide toujours atomiquement le lancement,
+le budget et la réservation réelle.
