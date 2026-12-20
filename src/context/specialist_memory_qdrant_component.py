@@ -95,7 +95,9 @@ class SpecialistMemoryQdrantComponent(Component):
         if not callable(binding_factory):
             raise TypeError("binding_factory must be callable")
         if not _typed_ref(embedding_space_ref, "embedding-space:"):
-            raise ValueError("embedding_space_ref must be a typed embedding-space reference")
+            raise ValueError(
+                "embedding_space_ref must be a typed embedding-space reference"
+            )
         if not callable(getattr(scope_authorizer, "authorize_memory_scope", None)):
             raise TypeError("scope_authorizer must expose authorize_memory_scope()")
         if idle_interval_seconds <= 0:
@@ -123,7 +125,9 @@ class SpecialistMemoryQdrantComponent(Component):
 
     async def initialize(self) -> None:
         if self._binding is not None:
-            raise RuntimeError("Qdrant specialist-memory component is already initialized")
+            raise RuntimeError(
+                "Qdrant specialist-memory component is already initialized"
+            )
         binding = self._binding_factory()
         close = getattr(binding, "close", None)
         try:
@@ -190,7 +194,9 @@ class SpecialistMemoryQdrantComponent(Component):
             if event.type is not EventType.CELL_MESSAGE:
                 raise ValueError("Qdrant accepts CELL_MESSAGE requests only")
             if event.dest != self.name:
-                raise ValueError("Qdrant request must target the shared memory component")
+                raise ValueError(
+                    "Qdrant request must target the shared memory component"
+                )
             if not isinstance(event.payload, Mapping):
                 raise TypeError("Qdrant command must be a mapping")
             payload = event.payload
@@ -356,9 +362,13 @@ class SpecialistMemoryQdrantComponent(Component):
             "authoritative_content_included": False,
         }
 
-    def _single_input_handle(self, event: Event, payload: Mapping[str, Any]) -> DataHandle:
+    def _single_input_handle(
+        self, event: Event, payload: Mapping[str, Any]
+    ) -> DataHandle:
         if len(event.data_handles) != 1:
-            raise ValueError("specialist-memory Qdrant requests require one memfd vector block")
+            raise ValueError(
+                "specialist-memory Qdrant requests require one memfd vector block"
+            )
         handle = event.data_handles[0]
         if handle.storage != "memfd":
             raise ValueError("specialist-memory Qdrant vectors must use memfd")
@@ -374,13 +384,19 @@ class SpecialistMemoryQdrantComponent(Component):
         dimension = self.binding.configuration.target.vector_dimension
         expected_size = dimension * 4
         if handle.size_bytes != expected_size or len(raw) != expected_size:
-            raise ValueError("memfd vector size does not match the configured dimension")
+            raise ValueError(
+                "memfd vector size does not match the configured dimension"
+            )
         vector = tuple(value[0] for value in struct.iter_unpack("<f", raw))
-        if len(vector) != dimension or any(not math.isfinite(value) for value in vector):
+        if len(vector) != dimension or any(
+            not math.isfinite(value) for value in vector
+        ):
             raise ValueError("memfd vector contains invalid values or dimension")
         if self.binding.configuration.projection_policy.require_normalized_vectors:
             norm = math.sqrt(sum(value * value for value in vector))
-            tolerance = self.binding.configuration.projection_policy.normalization_tolerance
+            tolerance = (
+                self.binding.configuration.projection_policy.normalization_tolerance
+            )
             if not math.isclose(norm, 1.0, rel_tol=tolerance, abs_tol=tolerance):
                 raise ValueError("memfd E5 vector must be L2-normalized")
         return vector
@@ -388,16 +404,29 @@ class SpecialistMemoryQdrantComponent(Component):
     def _memory_metadata(self, raw: object) -> dict[str, str]:
         if not isinstance(raw, Mapping):
             raise TypeError("memory_metadata must be a mapping")
-        if any(not isinstance(key, str) or not isinstance(value, str) for key, value in raw.items()):
+        if any(
+            not isinstance(key, str) or not isinstance(value, str)
+            for key, value in raw.items()
+        ):
             raise TypeError("memory_metadata keys and values must be strings")
         metadata = dict(raw)
         missing = _REQUIRED_MEMORY_METADATA.difference(metadata)
         unknown = set(metadata).difference(_ALLOWED_MEMORY_METADATA)
         if missing:
-            raise ValueError("memory_metadata is missing: " + ", ".join(sorted(missing)))
+            raise ValueError(
+                "memory_metadata is missing: " + ", ".join(sorted(missing))
+            )
         if unknown:
-            raise ValueError("memory_metadata contains unsupported fields: " + ", ".join(sorted(unknown)))
-        for key in ("memory_space_ref", "profile_ref", "specialist_ref", "embedding_space_ref"):
+            raise ValueError(
+                "memory_metadata contains unsupported fields: "
+                + ", ".join(sorted(unknown))
+            )
+        for key in (
+            "memory_space_ref",
+            "profile_ref",
+            "specialist_ref",
+            "embedding_space_ref",
+        ):
             if not _typed_ref(metadata[key]):
                 raise ValueError(f"{key} must be a typed reference")
         if not metadata["memory_space_ref"].startswith("specialist-memory-space:"):
@@ -407,7 +436,9 @@ class SpecialistMemoryQdrantComponent(Component):
         if not metadata["specialist_ref"].startswith("specialist:"):
             raise ValueError("specialist_ref must identify a specialist")
         if metadata["embedding_space_ref"] != self._embedding_space_ref:
-            raise ValueError("embedding_space_ref does not match this Qdrant collection binding")
+            raise ValueError(
+                "embedding_space_ref does not match this Qdrant collection binding"
+            )
         if metadata["memory_scope"] not in {"personal", "project", "shared"}:
             raise ValueError("memory_scope must be personal, project, or shared")
         if metadata["memory_type"] not in _ALLOWED_MEMORY_TYPES:
@@ -425,8 +456,12 @@ class SpecialistMemoryQdrantComponent(Component):
                 raise ValueError("project_ref must be a typed project reference")
             if metadata["memory_scope"] == "shared":
                 raise ValueError("shared memory space cannot carry project_ref")
-        if metadata.get("scientist_ref") and not metadata["scientist_ref"].startswith("research-scientist:"):
-            raise ValueError("scientist_ref must identify a ResearchScientist")
+        scientist_ref = metadata.get("scientist_ref")
+        if scientist_ref is not None:
+            if not scientist_ref.startswith("research-scientist:"):
+                raise ValueError("scientist_ref must identify a ResearchScientist")
+            if metadata["memory_scope"] != "personal":
+                raise ValueError("scientist_ref is only valid for personal memory")
         return metadata
 
     def _memory_access_context(
@@ -482,7 +517,10 @@ class SpecialistMemoryQdrantComponent(Component):
         policies = context.get("access_policy_refs")
         if (
             not isinstance(members, (list, tuple))
-            or any(not isinstance(item, str) or not _typed_ref(item, "specialist:") for item in members)
+            or any(
+                not isinstance(item, str) or not _typed_ref(item, "specialist:")
+                for item in members
+            )
         ):
             raise ValueError("memory-space member references are invalid")
         if (
@@ -511,7 +549,9 @@ class SpecialistMemoryQdrantComponent(Component):
         specialist_ref = memory_metadata["specialist_ref"]
         if scope == "personal":
             if owner != specialist_ref or members or policies:
-                raise ValueError("personal memory-space ownership context is incoherent")
+                raise ValueError(
+                    "personal memory-space ownership context is incoherent"
+                )
         elif scope == "project":
             if (
                 owner is not None
@@ -521,7 +561,12 @@ class SpecialistMemoryQdrantComponent(Component):
             ):
                 raise ValueError("project memory-space access context is incomplete")
         elif scope == "shared":
-            if owner is not None or project_ref is not None or specialist_ref not in members or not policies:
+            if (
+                owner is not None
+                or project_ref is not None
+                or specialist_ref not in members
+                or not policies
+            ):
                 raise ValueError("shared memory-space access context is incomplete")
         else:
             raise ValueError("unsupported memory-space access scope")
