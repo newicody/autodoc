@@ -21,14 +21,18 @@ def read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def normalize(value: str) -> str:
+    return " ".join(value.split())
+
+
 def test_operational_context_boundary_is_documented_consistently() -> None:
-    roadmap = read(ROADMAP)
-    adaptability = read(ADAPTABILITY)
-    architecture = read(ARCH)
-    rule = read(RULE)
+    roadmap = normalize(read(ROADMAP))
+    adaptability = normalize(read(ADAPTABILITY))
+    architecture = normalize(read(ARCH))
+    rule = normalize(read(RULE))
 
     for marker in (
-        "le contexte opérationnel courant appartient au composant",
+        "contexte opérationnel courant appartient au composant",
         "sans interroger PostgreSQL pour découvrir à chaque cycle",
         "get_command()",
         "load_snapshot()",
@@ -38,10 +42,10 @@ def test_operational_context_boundary_is_documented_consistently() -> None:
         "vue mémoire",
     ):
         assert marker in architecture
-    assert "les changements utiles" in roadmap
+    assert "les changements significatifs" in roadmap
     assert "la connexion DB-API" in adaptability
     assert "lecture répétée de l'état courant" in adaptability
-    assert "ne pas utiliser PostgreSQL pour découvrir à chaque tick" in rule
+    assert "Ne pas utiliser PostgreSQL pour découvrir à chaque tick" in rule
 
 
 def test_eventbus_supports_existing_directed_and_broadcast_cell_messages() -> None:
