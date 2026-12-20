@@ -851,7 +851,10 @@ class PostgreSqlCellClient:
             if not isinstance(payload, Mapping):
                 raise TypeError("checkpoint payload must be an object")
             actual_digest = "sha256:" + sdf_canonical_mapping_digest(payload)
-            if "sha256:" + hashlib.sha256(body.encode("utf-8")).hexdigest() != digest:
+            if (
+                "sha256:" + hashlib.sha256(body.encode("utf-8")).hexdigest()
+                != digest
+            ):
                 raise ValueError("stored body digest mismatch")
             if actual_digest != digest:
                 raise ValueError("stored canonical digest mismatch")
@@ -874,6 +877,15 @@ class PostgreSqlCellClient:
             or metadata.get("checkpoint_digest") != digest
             or raw_revision.get("revision_ref") != revision_ref
             or raw_revision.get("context_ref") != f"context:sdf-run-{run_digest}"
+            or checkpoint.previous_revision_ref
+            != (
+                f"context-revision:sdf-run-{run_digest}:{sequence - 1}"
+                if sequence > 1
+                else None
+            )
+            or item.get("content_schema_ref") != checkpoint.schema
+            or item.get("object_kind") != "sdf_search_checkpoint"
+            or item.get("byte_count") != len(body.encode("utf-8"))
             or raw_revision.get("parent_revision_refs")
             != (
                 [f"context-revision:sdf-run-{run_digest}:{sequence - 1}"]
