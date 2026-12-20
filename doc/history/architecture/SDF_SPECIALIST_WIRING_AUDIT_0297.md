@@ -399,8 +399,6 @@ reprise d'un moteur interrompu.
 
 
 La révision-manifeste ne renseigne pas `producer_specialist_ref` à partir de `scientist_ref` : l'identité `research-scientist:` est distincte de l'identité `specialist:` et aucun binding vérifié n'est supposé. L'identité scientifique reste portée par le checkpoint ; le producteur spécialiste reste absent tant qu'un binding explicite n'est pas établi.
-**Statut :** test ajouté au dépôt, exécution locale et preuve sur le PostgreSQL
-installé encore attendues. La fermeture A6 dépend de ces résultats. Le loader,
+**Statut :** test exécuté localement avec Ruff et pytest, puis validé sur le PostgreSQL installé via OpenRC et Scheduler B. Le round-trip, le rejeu idempotent et le readback exact du checkpoint sont confirmés. A6 est validée pour cette primitive ; elle ne vaut pas encore reprise fonctionnelle du moteur. Le loader,
 la restauration de la boucle, les reçus gateway réels, le gateway cellulaire
 et le hook pré-admission Scheduler B restent ouverts.
-
