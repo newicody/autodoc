@@ -1228,7 +1228,10 @@ class DbApiSchedulerTaskLaunchTransaction(SchedulerTaskLaunchTransaction):
                     source="inventaire de ressource",
                     column="resource_ref",
                 )
-                if resource_ref not in resource_refs or resource_ref in inventory_by_ref:
+                if (
+                    resource_ref not in resource_refs
+                    or resource_ref in inventory_by_ref
+                ):
                     raise SchedulerTaskLaunchSqlAuthorityError(
                         "ligne SQL inattendue dans l'inventaire de ressources"
                     )

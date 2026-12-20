@@ -5036,10 +5036,10 @@ les changements significatifs et les décisions qui consomment un budget ou
 réservent une ressource doivent toujours être validés transactionnellement.
 La mémoire est un état opérationnel réhydratable, pas une seconde autorité.
 
-Les six premières réductions sont livrées. Le chantier se poursuit dans l'ordre
-des points restants : réhydratation de la commande typée, préparation et
-transaction de lancement, clôture/résultats, reprise/réconciliation, puis
-mesure de bout en bout par tick et transition.
+Les sept premières réductions sont livrées. Il reste à traiter dans l'ordre :
+clôture et enregistrement des résultats, reprise/réconciliation après
+interruption, puis mesure complète des appels cellulaires et des SELECT par
+tick et par transition.
 
 Chaque point commence par tracer les appels cellulaires et les SELECT
 effectivement exécutés. Une lecture ne sera regroupée ou supprimée que si son

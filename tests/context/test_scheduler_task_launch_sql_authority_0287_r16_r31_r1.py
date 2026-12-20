@@ -350,6 +350,23 @@ def test_launch_commit_uses_five_selects_for_multiple_resources() -> None:
     assert probe.select_count == 5
     assert probe.commits == 1
     assert probe.rollbacks == 0
+    assert dict(
+        connection.execute(
+            "SELECT resource_ref, reserved FROM scheduler_resource_inventory "
+            "WHERE resource_ref IN (?, ?, ?, ?)",
+            (
+                "resource:cpu-slot",
+                "resource:postgres-connection",
+                "resource:gpu-slot",
+                "resource:memory-slot",
+            ),
+        ).fetchall()
+    ) == {
+        "resource:cpu-slot": 1,
+        "resource:postgres-connection": 1,
+        "resource:gpu-slot": 1,
+        "resource:memory-slot": 1,
+    }
 
 
 def test_launch_commit_is_atomic_and_relational() -> None:
@@ -541,6 +558,7 @@ def test_malformed_resource_row_rolls_back_prior_launch_mutations(
     assert connection.execute(
         "SELECT SUM(reserved) FROM scheduler_resource_inventory"
     ).fetchone() == (0,)
+
 
 def test_legacy_attempt_rows_are_migrated_as_unknown_not_guessed() -> None:
     connection = sqlite3.connect(":memory:")

@@ -62,6 +62,7 @@ def test_admission_snapshot_query_groups_command_budget_and_consumption() -> Non
     assert "une jointure SQL unique" in architecture
     assert "Aucun cache inter-ticks" in architecture
 
+
 def test_launch_commit_groups_budget_and_resource_reads() -> None:
     source = SOURCE.read_text(encoding="utf-8")
     tests = (
