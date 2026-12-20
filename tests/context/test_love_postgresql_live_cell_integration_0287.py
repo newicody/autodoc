@@ -17,8 +17,8 @@ from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
 )
-from context.love_manual_runtime_configuration_0287 import (
-    load_manual_installed_runtime_settings,
+from context.application_configuration_0293 import (
+    load_application_configuration,
 )
 from context.love_postgresql_authority_binding_0287 import (
     open_love_postgresql_authority,
@@ -87,6 +87,11 @@ pytestmark = pytest.mark.skipif(
 )
 
 
+def _installed_runtime_settings():
+    """Load the canonical five-file application configuration for live tests."""
+    return load_application_configuration().manual_runtime_settings
+
+
 class _LiveCellRequester(Component):
     name = "component:postgresql-live-integration-requester"
 
@@ -109,7 +114,7 @@ class _LiveCellRequester(Component):
 
 @pytest.mark.asyncio
 async def test_live_postgresql_read_and_cas_memfd_roundtrip() -> None:
-    settings = load_manual_installed_runtime_settings()
+    settings = _installed_runtime_settings()
     registry = Registry()
     bus = EventBus()
     dispatcher = Dispatcher(bus)
@@ -226,7 +231,7 @@ async def test_live_postgresql_read_and_cas_memfd_roundtrip() -> None:
 @pytest.mark.asyncio
 async def test_live_project_campaign_experiment_via_openrc_scheduler_b() -> None:
     """Persist the complete research hierarchy through the canonical Scheduler B."""
-    settings = load_manual_installed_runtime_settings()
+    settings = _installed_runtime_settings()
     postgresql_component = LovePostgreSqlAuthorityComponent(
         lambda: open_love_postgresql_authority(settings)
     )
@@ -440,7 +445,7 @@ async def test_live_project_campaign_experiment_via_openrc_scheduler_b() -> None
 @pytest.mark.asyncio
 async def test_live_scientist_qualification_history_via_openrc_scheduler_b() -> None:
     """Persist and reload task-scoped qualification history through Scheduler B."""
-    settings = load_manual_installed_runtime_settings()
+    settings = _installed_runtime_settings()
     postgresql_component = LovePostgreSqlAuthorityComponent(
         lambda: open_love_postgresql_authority(settings)
     )
@@ -530,7 +535,7 @@ async def test_live_scientist_qualification_history_via_openrc_scheduler_b() -> 
 @pytest.mark.asyncio
 async def test_live_specialist_memory_space_and_e5_profiles_via_postgresql() -> None:
     """Persist and verify a personal space and its complete E5 profile via SQL."""
-    settings = load_manual_installed_runtime_settings()
+    settings = _installed_runtime_settings()
     postgresql_component = LovePostgreSqlAuthorityComponent(
         lambda: open_love_postgresql_authority(settings)
     )
