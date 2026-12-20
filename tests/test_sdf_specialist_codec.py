@@ -40,14 +40,6 @@ from contracts.sdf_specialist_codec import (
     sdf_search_report_from_mapping,
     sdf_search_report_to_mapping,
 )
-from experts.sdf_research_specialist import SDFResearchResult, SDFVariantBatch
-from experts.sdf_research_specialist_codec import (
-    sdf_research_result_from_mapping,
-    sdf_research_result_to_mapping,
-    sdf_variant_batch_from_mapping,
-    sdf_variant_batch_to_mapping,
-)
-
 from contracts.sdf_specialist_recovery import (
     SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA,
     SDFGatewayOperationReceipt,
@@ -65,6 +57,13 @@ from contracts.sdf_specialist_recovery_codec import (
     sdf_run_identity_to_mapping,
     sdf_search_checkpoint_from_mapping,
     sdf_search_checkpoint_to_mapping,
+)
+from experts.sdf_research_specialist import SDFResearchResult, SDFVariantBatch
+from experts.sdf_research_specialist_codec import (
+    sdf_research_result_from_mapping,
+    sdf_research_result_to_mapping,
+    sdf_variant_batch_from_mapping,
+    sdf_variant_batch_to_mapping,
 )
 
 STAMP = "2026-12-20T10:00:00Z"
@@ -327,7 +326,6 @@ def test_sdf_result_codecs_reject_unknown_schema_and_noncanonical_scientist() ->
         sdf_research_result_from_mapping(
             {**result_mapping, "scientist": invalid_scientist}
         )
-
 
 
 def _run_identity() -> SDFRunIdentity:
