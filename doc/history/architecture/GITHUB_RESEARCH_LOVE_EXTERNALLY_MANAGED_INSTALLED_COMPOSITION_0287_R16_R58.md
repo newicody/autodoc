@@ -20,10 +20,14 @@ process-local typée provenant de l'installation puis relie :
 ## Observation Cell Lens
 
 La composition peut raccorder le pont JSONL et l'observateur passif au seul
-EventBus déjà exposé par le Scheduler. L'observateur ne reçoit aucun collecteur,
-ne lit aucun état interne du Scheduler et ne publie aucune cellule. Les faits
-matériels restent produits et stockés par le composant matériel propriétaire,
-puis transmis uniquement sur requête explicite via les contrats cellulaires.
+EventBus déjà exposé par le Scheduler. Le pont reçoit deux chemins explicites
+issus de `paths.ini` : `cell_lens_journal` pour les états cellulaires et
+`cell_lens_transport_journal` pour les événements de transport. Les deux journaux
+restent distincts et leurs chemins relatifs sont résolus depuis
+`repository_root`. L'observateur ne reçoit aucun collecteur, ne lit aucun état
+interne du Scheduler et ne publie aucune cellule. Les faits matériels restent
+produits et stockés par le composant matériel propriétaire, puis transmis
+uniquement sur requête explicite via les contrats cellulaires.
 La composition ne crée pas de collecteur matériel parallèle et ne greffe pas
 d'attributs opérationnels dynamiques au Scheduler : ses ports restent ceux de
 son contrat d'exécution canonique.
