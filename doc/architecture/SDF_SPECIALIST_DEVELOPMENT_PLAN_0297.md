@@ -254,3 +254,4 @@ La fondation OpenRC construit `DbApiGitHubResearchLovePostgreSqlContinuationStor
 
 Il faut ajouter cette opération au composant et à son client typé, en déléguant au store de continuation déjà attaché au binding et en conservant la même connexion. Aucun nouveau store DB-API, worker ou Scheduler n'est requis. L'inscription doit retourner un readback exact du graphe initial avant de laisser le cycle canonique démarrer.
 
+Le constructeur `build_github_research_love_task_graph()` produit un graphe fixe de **14 étapes Love** ; il reste strictement spécifique à ce pipeline et ne doit pas servir de graphe SDF.
