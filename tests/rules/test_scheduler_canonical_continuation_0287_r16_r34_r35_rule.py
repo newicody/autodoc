@@ -25,10 +25,16 @@ def test_r16_r34_r35_lock_grouped_canonical_scheduler_boundary() -> None:
         "Borner chaque tick",
         "ne pas ajouter de manager, daemon",
         "Refuser une étape qui ne fait pas avancer durablement",
+        "Examiner l'ensemble des tâches READY",
+        "Autoriser exactement une admission par tick",
+        "Une sélection sans tâche admise termine le tick au repos",
     ):
         assert token in rule
 
     assert "for _step_index in range(bound.max_task_steps)" in source
+    assert "select_ready_task_admission" in source
+    assert "max_admissions_per_cycle" in source
+    assert "admission_plan_digests" in source
     assert "while True" not in source
     assert "Dispatcher(" not in source
     assert "EventBus(" not in source
