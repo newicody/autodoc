@@ -81,8 +81,8 @@ def test_specialist_inference_layers_and_context_ownership_remain_distinct() -> 
         "**multilingual-e5-small**",
         "`SpecialistE5Profile`",
         "`RealOpenVINORuntime`",
-        "ne sont pas comparés directement",
-        "ne déclenche pas une admission Scheduler",
+        "ne sont pas comparés comme s'ils étaient calibrés",
+        "ne déclenche une admission Scheduler",
     ):
         assert token in inference
 
