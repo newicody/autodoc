@@ -498,6 +498,7 @@ class QdrantClientProjectionExecutor:
             response = self._client.query_points(
                 collection_name=target.collection_name,
                 query=list(values),
+                query_filter=_sdk_filter(self._models, query.filter_mapping),
                 limit=limit,
                 with_payload=True,
                 with_vectors=False,
