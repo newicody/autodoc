@@ -748,7 +748,6 @@ class PostgreSqlCellClient:
                 checkpoint.run_identity.work_package_ref,
                 checkpoint.run_identity.source_proposal_ref,
             ),
-            producer_specialist_ref=checkpoint.run_identity.scientist_ref,
             created_at=root_candidate.created_at,
             metadata={
                 "run_ref": checkpoint.run_identity.run_ref,
