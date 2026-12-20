@@ -20,7 +20,6 @@ from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
 )
 from context.specialist_memory_qdrant_component import (
-    SPECIALIST_MEMORY_QDRANT_COMPONENT_REF,
     SpecialistMemoryQdrantComponent,
 )
 from contracts.component import Component
