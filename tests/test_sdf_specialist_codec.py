@@ -520,6 +520,39 @@ def test_sdf_checkpoint_round_trip_preserves_frontier_order_and_usage() -> None:
     assert sdf_canonical_mapping_digest(mapping) == sdf_canonical_mapping_digest(
         sdf_search_checkpoint_to_mapping(restored)
     )
+    budget_stopped = build_sdf_search_checkpoint(
+        run_identity=identity,
+        sequence=1,
+        previous_revision_ref=None,
+        budget=budget,
+        stage="finished",
+        frontier_candidate_refs=(second.candidate_ref, first.candidate_ref),
+        candidates=(root, first, second),
+        completed_candidate_refs=(root.candidate_ref,),
+        consultations=(consultation,),
+        assessments=(assessment,),
+        operation_receipts=receipts,
+        model_calls_used=3,
+        consultations_used=1,
+        tool_calls_used=3,
+        final_report_ref="sdf-search-report:budget-stopped",
+        stop_reason="model_budget",
+    )
+    assert sdf_search_checkpoint_from_mapping(
+        sdf_search_checkpoint_to_mapping(budget_stopped)
+    ) == budget_stopped
+    with pytest.raises(SDFRecoveryContractError, match="cannot retain a frontier"):
+        replace(budget_stopped, stop_reason="frontier_exhausted")
+    with pytest.raises(SDFRecoveryContractError, match="assessments must match"):
+        replace(
+            checkpoint,
+            frontier_candidate_refs=(
+                root.candidate_ref,
+                second.candidate_ref,
+                first.candidate_ref,
+            ),
+            completed_candidate_refs=(),
+        )
     smaller_budget = SDFSearchBudget(
         schema=SDF_SEARCH_BUDGET_SCHEMA,
         max_candidates=7,
