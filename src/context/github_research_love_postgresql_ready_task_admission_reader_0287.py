@@ -350,7 +350,7 @@ class GitHubResearchLovePostgreSqlReadyTaskAdmissionReader:
             reason = (
                 plan.decisions[0].reason.value
                 if len(plan.decisions) == 1
-                else "no-candidate-admitted"
+                else ",".join(sorted({item.reason.value for item in plan.decisions}))
             )
             return SchedulerCanonicalTaskAdmissionSelection(
                 task_ref=None,
