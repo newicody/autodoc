@@ -308,7 +308,10 @@ class SchedulerHandlerRecoveryCandidate:
             self.scheduler_process_start_time_ticks,
         )
         if identity_values != ("", 0, 0):
-            if not isinstance(self.scheduler_process_boot_id, str) or not self.scheduler_process_boot_id.strip():
+            if (
+                not isinstance(self.scheduler_process_boot_id, str)
+                or not self.scheduler_process_boot_id.strip()
+            ):
                 raise TypeError("scheduler_process_boot_id doit être renseigné")
             if (
                 isinstance(self.scheduler_process_pid, bool)
