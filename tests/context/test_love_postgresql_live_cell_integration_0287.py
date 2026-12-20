@@ -567,6 +567,14 @@ async def test_live_specialist_memory_space_and_e5_profiles_via_postgresql() -> 
             ComponentState.RUNNING,
         }, f"PostgreSQL component did not start: {postgresql_proxy.last_error!r}"
 
+        for _ in range(500):
+            if writer_proxy.state in {
+                ComponentState.STARTED,
+                ComponentState.RUNNING,
+                ComponentState.ERROR,
+            }:
+                break
+            await asyncio.sleep(0.01)
         assert writer_proxy.state in {
             ComponentState.STARTED,
             ComponentState.RUNNING,
