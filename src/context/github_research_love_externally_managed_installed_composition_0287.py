@@ -345,8 +345,18 @@ def compose_github_research_love_externally_managed_service(
             raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
                 "cell_lens_journal doit être configuré dans paths.ini"
             )
+        transport_journal_value = (
+            str(paths.get("cell_lens_transport_journal", "")).strip()
+            if isinstance(paths, Mapping)
+            else ""
+        )
+        if not transport_journal_value:
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "cell_lens_transport_journal doit être configuré dans paths.ini"
+            )
         journal_path = Path(journal_value).expanduser()
-        if not journal_path.is_absolute():
+        transport_journal_path = Path(transport_journal_value).expanduser()
+        if not journal_path.is_absolute() or not transport_journal_path.is_absolute():
             repository_root_value = (
                 str(paths.get("repository_root", "")).strip()
                 if isinstance(paths, Mapping)
@@ -354,10 +364,8 @@ def compose_github_research_love_externally_managed_service(
             )
             if not repository_root_value:
                 raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
-                    (
-                        "repository_root doit être configuré dans paths.ini "
-                        "pour résoudre cell_lens_journal"
-                    )
+                    "repository_root doit être configuré dans paths.ini "
+                    "pour résoudre les journaux Cell Lens"
                 )
             repository_root = Path(repository_root_value).expanduser()
             if not repository_root.is_absolute():
@@ -372,9 +380,17 @@ def compose_github_research_love_externally_managed_service(
                     Path(config_root_value).expanduser().resolve().parent
                     / repository_root
                 )
-            journal_path = repository_root.resolve() / journal_path
+            repository_root = repository_root.resolve()
+            if not journal_path.is_absolute():
+                journal_path = repository_root / journal_path
+            if not transport_journal_path.is_absolute():
+                transport_journal_path = repository_root / transport_journal_path
         observers = (
-            EventBusCellLensLiveBridge(event_bus, journal_path),
+            EventBusCellLensLiveBridge(
+                event_bus,
+                journal_path,
+                transport_journal_path=transport_journal_path,
+            ),
             CellLensLinuxRuntimeObserver(event_bus),
         )
     runtime.passive_observers = observers
@@ -440,10 +456,8 @@ def build_github_research_love_openrc_service_bundle(
     )
     if not factory_ref:
         raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
-            (
-                "fabrique de composants absente dans "
-                "[github_research_love_service] [factories] components de components.ini"
-            )
+            "fabrique de composants absente dans "
+            "[github_research_love_service] [factories] components de components.ini"
         )
     env = os.environ if environment is None else environment
     component_factory = _load_factory(factory_ref)
