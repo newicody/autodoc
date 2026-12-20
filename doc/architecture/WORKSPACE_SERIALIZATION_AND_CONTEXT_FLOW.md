@@ -62,6 +62,85 @@ dans ses bindings/contexte ; une égalité de suffixe ou de nom ne prouve pas
 leur identité. Ils ne sont pas non plus des références de composants
 `component:` ni des identités d'instances d'intervention.
 
+### Composition des enfants et espaces mémoire E5
+
+Le graphe d'exécution d'un spécialiste est un **arbre de possession**, auquel
+se superpose un réseau de communications cellulaires. Les références
+`component:` et `ComponentHierarchy` décrivent les instances runtime et
+leur parenté ; les identités `specialist:`, `research-scientist:`, les
+profils E5 et les espaces mémoire restent des contrats distincts.
+
+Lorsqu'un spécialiste est composé comme composant runtime, sa racine porte
+l'instance d'intervention et ses enfants visibles correspondent aux
+responsabilités qui justifient un état, un cycle de vie ou une frontière
+cellulaire. Pour le parcours sémantique, cela peut inclure :
+
+- un enfant d'accès E5, qui adresse l'InferenceCell pour encoder une requête
+  ou un passage ;
+- un enfant de rappel, qui adresse Qdrant dans une portée mémoire explicite ;
+- un enfant d'hydratation, qui adresse l'autorité PostgreSQL ;
+- un enfant de consultation LLM, qui adresse l'opération générative distincte.
+
+Ces enfants sont des instances d'intervention et ne sont pas des copies des
+services. Les moteurs E5/LLM, le composant d'inférence, le service Qdrant et
+l'autorité PostgreSQL restent partagés selon leur composition réelle. Un
+profil E5 ou un rôle mémoire ne devient pas automatiquement un composant.
+
+`SpecialistMemorySpace` est la frontière logique de propriété et de portée
+des souvenirs ; il référence des profils E5 et définit `personal`,
+`project` ou `shared`. Un espace personnel exige son
+`owner_specialist_ref`. Un espace projet exige un `project_ref`, des
+membres spécialistes et des références de politique. Un espace partagé
+exige également des membres et une politique explicites. L'association
+optionnelle à `ResearchScientist.scientist_ref` doit être fournie et
+vérifiée explicitement : le suffixe des références n'établit jamais leur
+équivalence.
+
+Un espace mémoire logique peut référencer plusieurs profils dont les
+`E5EmbeddingSpace` sont différents. Chaque profil détermine séparément la
+collection Qdrant compatible par son identité vectorielle complète. Les
+points Qdrant gardent `memory_space_ref`, `memory_scope`,
+`profile_ref`, `specialist_ref`, `memory_type`, `embedding_space_ref`
+et, lorsque pertinent, `project_ref`. Une collection ne mélange que des
+vecteurs réellement compatibles. Les filtres Qdrant ne sont pas une
+autorisation : les règles d'accès sont vérifiées avant restitution et les
+objets sont réhydratés depuis PostgreSQL.
+
+#### Chemin réel d'une recherche E5
+
+| Étape | Message cellulaire | Bloc DataHandle/memfd | Destinataire |
+|---|---|---|---|
+| Encodage requête | `embedding.query`, profil et corrélation | Texte UTF-8 préfixé `query:` par le pipeline E5 | InferenceCell / OpenVINO Runtime |
+| Retour E5 | Réponse corrélée | Vecteur normalisé, dimension et provenance | Enfant E5 du spécialiste |
+| Rappel | `vector.search`, portée et filtres | Vecteur E5 | Composant Qdrant |
+| Retour Qdrant | Réponse corrélée | Références candidates, scores et métadonnées | Enfant de rappel |
+| Hydratation | `memory.hydrate_verify` | Références candidates | Autorité PostgreSQL |
+| Retour SQL | Réponse corrélée | Contenus, statuts, relations et preuves vérifiés | Enfant d'hydratation |
+| Génération | `generation.complete`, modèle et corrélation | Prompt et contexte vérifié | InferenceCell / OpenVINO GenAI |
+| Retour LLM | Réponse corrélée | Texte ou résultat structuré et provenance | Enfant LLM puis spécialiste |
+
+Le message EventBus transporte la commande, le destinataire, la corrélation,
+les métadonnées et les références `DataHandle`. Le bloc memfd transporte le
+corps de données correspondant ; le contenu n'est pas recopié dans
+l'enveloppe JSON. Les réponses et leurs blocs sont reçus et libérés selon les
+règles de propriété, duplication, ACK, annulation et fermeture de
+`ComponentProxyBase`. Le transfert interprocessus SCM_RIGHTS n'est utilisé
+que si la frontière réelle devient interprocessus.
+
+Les `DataHandle`, descripteurs memfd, proxies, EventBus, clients, modèles
+chargés, tokenizers, pipelines, sockets, verrous et tâches asyncio sont des
+ressources d'exécution : ils sont recréés ou réinjectés après reprise, jamais
+sérialisés dans un checkpoint. Le checkpoint conserve les identités, les
+références, les résultats métier et l'état cohérent nécessaires à la
+reconstruction.
+
+État à ne pas surestimer : le contrat `SpecialistMemorySpace` et ses
+métadonnées sont désormais définis ; le composant PostgreSQL cellulaire et
+le transport EventBus/memfd existent. Le raccord runtime de la recherche
+Qdrant et l'enregistrement de la composition spécialisée complète doivent
+encore être réalisés et prouvés. Les bindings Qdrant injectés dans des
+usages contrôlés ne prouvent pas à eux seuls ce raccord cellulaire.
+
 ## 4. Invocation et livrables
 
 Une invocation de spécialiste est une participation située, portée par les contrats de mission/visite ou de tâche spécialiste. Elle reçoit un contexte explicite, des références de preuves et d'artefacts, des contraintes et un contrat de sortie.
