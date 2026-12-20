@@ -307,3 +307,10 @@ Un checkpoint complet doit conserver l'ordre du front, les éléments déjà év
 Le dernier checkpoint relu constitue le seul point de reprise. Un rapport final doit être un état distinct, créé après épuisement/arrêt autorisé de l'exploration et après readback exact ; ni un checkpoint ni un simple objet `SDFSearchReport` en mémoire ne vaut clôture.
 
 **Conclusion A5 :** les mécanismes génériques nécessaires à une persistance SDF sont disponibles sur le client cellulaire existant, mais aucun chemin SDF de persistance, manifeste final, checkpoint ou reprise n'est implémenté. L'identité stable de cycle dépend encore de la fermeture A1 sur la provenance exacte du work package et de la commande.
+
+
+## Complément A4 — codecs des résultats experts
+
+Le codec de contrats `src/contracts/sdf_specialist_codec.py` couvre les six dataclasses du module de contrats. Les deux valeurs de l'exécution, `SDFVariantBatch` et `SDFResearchResult`, sont définies dans `src/experts/sdf_research_specialist.py` et disposent maintenant d'un codec distinct : `src/experts/sdf_research_specialist_codec.py`. Les enveloppes sont versionnées (`missipy.research.sdf_variant_batch.v1` et `missipy.research.sdf_research_result.v1`). Le résultat réhydrate le scientifique par `ResearchScientist` et réutilise les codecs des candidats, évaluations, consultations et rapport.
+
+Les tests ajoutés protègent l'égalité après réhydratation, la stabilité du mapping réémis et le rejet d'un schéma ou d'une identité scientifique non canonique. Cela complète la sérialisation des valeurs actuellement définies, mais ne constitue pas encore une canonicalisation JSON octet-à-octet, un digest, une identité de cycle, une clé d'idempotence ou une preuve durable. Aucun checkpoint, gateway cellulaire ou raccord Scheduler n'est livré par cette tranche.
