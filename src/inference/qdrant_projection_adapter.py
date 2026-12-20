@@ -256,6 +256,8 @@ class QdrantRecallQuery:
             _require_non_empty("payload any-filter key", key)
             if key in seen:
                 raise ValueError("Qdrant filter keys must be unique across match types")
+            if not isinstance(values, Sequence) or isinstance(values, (str, bytes)):
+                raise TypeError("payload any-filter values must be a sequence")
             if not values:
                 raise ValueError("payload any-filter values must not be empty")
             normalized_values = tuple(values)
