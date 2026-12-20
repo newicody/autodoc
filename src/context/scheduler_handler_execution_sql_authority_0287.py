@@ -132,7 +132,9 @@ class DbApiSchedulerHandlerExecutionTransaction:
             "attempt.handler_ref, attempt.capability_ref, attempt.contract_version, "
             "attempt.started_at, attempt.deadline_at, attempt.state, task.state, "
             "task.state_version, task.task_digest, COALESCE(reservation.status, ''), "
-            "COALESCE(command_row.state, ''), COALESCE(command_row.claimed_by, '') "
+            "COALESCE(command_row.state, ''), COALESCE(command_row.claimed_by, ''), "
+            "launch.scheduler_process_boot_id, launch.scheduler_process_pid, "
+            "launch.scheduler_process_start_time_ticks "
             "FROM scheduler_task_launch_transactions AS launch "
             "JOIN scheduler_task_attempts AS attempt "
             "ON attempt.attempt_ref = launch.attempt_ref "
@@ -157,7 +159,7 @@ class DbApiSchedulerHandlerExecutionTransaction:
                 if (
                     isinstance(row, (str, bytes, bytearray))
                     or not isinstance(row, Sequence)
-                    or len(row) != 21
+                    or len(row) != 24
                 ):
                     raise SchedulerHandlerExecutionSqlAuthorityError(
                         "ligne SQL mal formée pour l'inventaire des tentatives RUNNING"
@@ -188,6 +190,15 @@ class DbApiSchedulerHandlerExecutionTransaction:
                         reservation_status=_sql_text(row, 18, "reservation_status"),
                         command_state=_sql_text(row, 19, "command_state"),
                         claimed_by=_sql_text(row, 20, "claimed_by"),
+                        scheduler_process_boot_id=_sql_text(
+                            row, 21, "scheduler_process_boot_id"
+                        ),
+                        scheduler_process_pid=self._sql_integer(
+                            row[22], "scheduler_process_pid"
+                        ),
+                        scheduler_process_start_time_ticks=self._sql_integer(
+                            row[23], "scheduler_process_start_time_ticks"
+                        ),
                     )
                 )
             self._connection.commit()
