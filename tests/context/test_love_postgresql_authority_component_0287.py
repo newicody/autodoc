@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -28,6 +29,31 @@ class _CloseProbe:
 
     def close(self) -> None:
         self.close_count += 1
+
+
+def _application_configuration() -> SimpleNamespace:
+    root = Path(__file__).resolve().parents[2]
+    laboratory_ids = (
+        "mechanical-analytical",
+        "physics",
+        "technical-drawing",
+        "mathematics",
+        "rendering-production",
+        "drawing",
+        "video",
+        "schematics",
+        "music",
+    )
+    return SimpleNamespace(
+        scheduler=SimpleNamespace(poll_interval_seconds=60.0),
+        paths={
+            "repository_root": str(root),
+            "controlfs_root": str(root / ".var" / "controlfs"),
+        },
+        components={"laboratories": {item: {} for item in laboratory_ids}},
+        components_digest="test-components-digest",
+        config_root=root / "config",
+    )
 
 
 def _binding() -> tuple[LovePostgreSqlAuthorityBinding, _CloseProbe]:
@@ -73,7 +99,10 @@ async def test_postgresql_component_owns_binding_until_proxy_finalization() -> N
 async def test_postgresql_component_is_registered_by_canonical_scheduler_builder() -> None:
     binding, close_probe = _binding()
     component = LovePostgreSqlAuthorityComponent(lambda: binding)
-    scheduler = build_autonomous_scheduler(postgresql_component=component)
+    scheduler = build_autonomous_scheduler(
+        postgresql_component=component,
+        application_configuration=_application_configuration(),
+    )
     proxy = scheduler.registry.get(LOVE_POSTGRESQL_AUTHORITY_COMPONENT_REF)
 
     assert isinstance(proxy, ComponentProxy)
@@ -92,6 +121,8 @@ async def test_postgresql_component_is_registered_by_canonical_scheduler_builder
 
 
 def test_canonical_scheduler_does_not_require_postgresql_component() -> None:
-    scheduler = build_autonomous_scheduler()
+    scheduler = build_autonomous_scheduler(
+        application_configuration=_application_configuration(),
+    )
 
     assert LOVE_POSTGRESQL_AUTHORITY_COMPONENT_REF not in scheduler.registry.all()
