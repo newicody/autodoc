@@ -710,6 +710,9 @@ class PostgreSqlCellClient:
         if object_result.get("entity_ref") != object_ref:
             raise PostgreSqlCellClientError("objet SQL SDF non confirmé")
 
+        root_candidate = next(
+            candidate for candidate in checkpoint.candidates if candidate.depth == 0
+        )
         revision = ContextRevision(
             schema=CONTEXT_REVISION_SCHEMA,
             revision_ref=revision_ref,
@@ -734,6 +737,7 @@ class PostgreSqlCellClient:
                 checkpoint.run_identity.source_proposal_ref,
             ),
             producer_specialist_ref=checkpoint.run_identity.scientist_ref,
+            created_at=root_candidate.created_at,
             metadata={
                 "run_ref": checkpoint.run_identity.run_ref,
                 "checkpoint_ref": checkpoint.checkpoint_ref,
