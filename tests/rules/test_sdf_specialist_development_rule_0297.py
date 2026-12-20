@@ -259,6 +259,8 @@ def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
         "ambiguous",
         "checkpoint_ref",
         "readback",
+        "put_sdf_checkpoint",
+        "get_sdf_checkpoint",
     ):
         assert token in plan
     for token in (
@@ -267,10 +269,15 @@ def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
         "checkpoint complet",
         "collision immuable",
         "reçu",
+        "put_sdf_checkpoint",
+        "get_sdf_checkpoint",
     ):
         assert token in rule
     for token in (
         "Audit A5",
+        "Première livraison A6",
+        "put_sdf_checkpoint",
+        "get_sdf_checkpoint",
         "SDFRunIdentity",
         "SDFGatewayOperationReceipt",
         "SDFSearchCheckpoint",
@@ -279,3 +286,4 @@ def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
     ):
         assert token in audit
     assert "front en mémoire" in roadmap
+    assert "put_sdf_checkpoint" in roadmap
