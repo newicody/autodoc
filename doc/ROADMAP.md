@@ -26,7 +26,15 @@ depuis PostgreSQL avant utilisation. La composition des enfants du spécialiste
 est visible dans l'arbre de composants, tandis que leurs échanges traversent
 EventBus/CELL_MESSAGE et DataHandle/memfd. Les portées communes de projet et
 partagées, leurs membres et leurs politiques explicites, ainsi que la recherche
-fédérée multi-profils, sont généralisées en phase 2.
+fédérée multi-profils, sont généralisées en phase 2. Le client
+`PostgreSqlCellClient` dispose maintenant d'une écriture immuable et d'un
+readback de l'espace personnel et de ses profils, fondés sur les objets et
+révisions SQL génériques existants. Le service Qdrant peut recevoir un
+`PostgreSqlSpecialistMemoryScopeAuthorizer` qui vérifie la définition SQL et
+l'ascendance du composant appelant dans le `ComponentHierarchy` ; il refuse
+encore les portées projet/partagée. Ces primitives restent à valider sur le
+PostgreSQL installé et à composer avec le binding Qdrant et l'arbre SDF dans
+le service OpenRC avant toute déclaration de parcours opérationnel complet.
 
 L'audit SDF [SDF_SPECIALIST_WIRING_AUDIT_0297.md](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md) et le [plan de développement SDF](architecture/SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md) restent les références techniques de ce spécialiste. Le graphe d'exécution vivant et son front en mémoire portent les objets enfants, les échanges et les résultats intermédiaires ; seuls les checkpoints cohérents nécessaires à la reprise sont persistés. Ces documents ne doivent pas retarder la première tranche par une généralisation préalable : l'audit et la validation portent d'abord sur le seul chemin retenu. Les adapters, contrats, checkpoints, modèles configurés et sondes ne prouvent pas à eux seuls un gateway, un modèle ou une composition de production actifs. L'échange Copilot existant reste consultatif et doit être préservé.
 
