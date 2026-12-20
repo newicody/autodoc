@@ -48,6 +48,9 @@ from kernel.scheduler_handler_contract import HandlerInformationSink
 from kernel.scheduler_handler_execution import (
     SchedulerCancellationSignal,
     SchedulerHandlerCloser,
+    SchedulerHandlerRecoveryCandidate,
+    SchedulerHandlerRecoveryReconciliation,
+    SchedulerHandlerRecoveryStatus,
     SchedulerHandlerFailureClassifier,
     SchedulerHandlerResultProjector,
 )
@@ -419,6 +422,39 @@ class GitHubResearchLoveCanonicalReadyTaskExecutionInputProvider:
                 "admission_reader doit retourner SchedulerCanonicalTaskAdmissionSelection"
             )
         return selection
+
+    async def reconcile_running_attempt(
+        self,
+        *,
+        candidate: SchedulerHandlerRecoveryCandidate,
+    ) -> SchedulerHandlerRecoveryReconciliation:
+        """Interroge le propriétaire sans déduire une fermeture de l'échéance."""
+
+        if not isinstance(candidate, SchedulerHandlerRecoveryCandidate):
+            raise TypeError("candidate doit être SchedulerHandlerRecoveryCandidate")
+        reconciler = getattr(self.closer, "reconcile", None)
+        if not callable(reconciler):
+            return SchedulerHandlerRecoveryReconciliation(
+                attempt_ref=candidate.attempt_ref,
+                provider_ref=candidate.provider_ref,
+                execution_boundary=candidate.execution_boundary,
+                status=SchedulerHandlerRecoveryStatus.UNKNOWN,
+            )
+        result = reconciler(candidate=candidate)
+        reconciliation = await result if isawaitable(result) else result
+        if not isinstance(result if not isawaitable(result) else reconciliation, SchedulerHandlerRecoveryReconciliation):
+            raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+                "le propriétaire doit retourner SchedulerHandlerRecoveryReconciliation"
+            )
+        if (
+            reconciliation.attempt_ref != candidate.attempt_ref
+            or reconciliation.provider_ref != candidate.provider_ref
+            or reconciliation.execution_boundary != candidate.execution_boundary
+        ):
+            raise GitHubResearchLoveCanonicalReadyTaskBindingError(
+                "la réconciliation provider ne correspond pas à la tentative SQL"
+            )
+        return reconciliation
 
     async def load_ready_task_execution_input(
         self,
