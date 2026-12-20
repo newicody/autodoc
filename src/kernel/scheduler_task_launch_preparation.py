@@ -507,7 +507,7 @@ class SchedulerTaskLaunchPreparationService:
             attempt_start=attempt_start,
             commit=commit,
             applied_at=applied_at,
-            scheduler_process_identity=scheduler_process_identity,
+            scheduler_process_identity=launch_process_identity,
         )
 
     async def apply_async(
@@ -533,6 +533,10 @@ class SchedulerTaskLaunchPreparationService:
             applied_at=applied_at,
         )
         decision, reservation, binding, budget_mutation, attempt_start = prepared
+        launch_process_identity = _process_identity_for_binding(
+            scheduler_process_identity,
+            binding,
+        )
         commit_result = transaction.commit_launch(
             scheduler_ref=scheduler_ref,
             plan=plan,
@@ -543,7 +547,7 @@ class SchedulerTaskLaunchPreparationService:
             reservation=reservation,
             handler_binding=binding,
             committed_at=applied_at,
-            scheduler_process_identity=scheduler_process_identity,
+            scheduler_process_identity=launch_process_identity,
         )
         commit = (
             await commit_result if isawaitable(commit_result) else commit_result
