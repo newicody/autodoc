@@ -114,7 +114,9 @@ class CellTransportEvent:
         ):
             if not isinstance(getattr(self, name), str):
                 raise TypeError(f"{name} must be a string")
-        if self.memory_scope and self.memory_scope not in {"personal", "project", "shared"}:
+        if self.memory_scope and self.memory_scope not in {
+            "personal", "project", "shared"
+        }:
             raise ValueError("memory_scope must be personal, project, or shared")
         if self.memory_type and self.memory_type not in {
             "concepts", "methods", "evidence", "experiences", "problems", "evaluation"
