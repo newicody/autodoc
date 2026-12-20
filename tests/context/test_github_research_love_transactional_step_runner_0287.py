@@ -14,7 +14,19 @@ from kernel.scheduler_canonical_continuation import (
     SchedulerCanonicalTaskAdmissionSelection,
     SchedulerDurableGraphSnapshot,
 )
-from kernel.scheduler_handler_execution import SchedulerHandlerExecutionService
+from kernel.scheduler_handler_execution import (
+    SchedulerExecutionBoundary,
+    SchedulerHandlerCloseReceipt,
+    SchedulerHandlerExecutionService,
+    SchedulerHandlerRecoveryCandidate,
+    SchedulerHandlerRecoveryReconciliation,
+    SchedulerHandlerRecoveryStatus,
+)
+from kernel.scheduler_handler_execution_completion import (
+    SchedulerHandlerExecutionCommit,
+)
+from kernel.scheduler_task_graph import SchedulerTaskGraph
+from kernel.scheduler_task_model import SchedulerTask, SchedulerTaskState
 from kernel.scheduler_handler_instance_lifecycle import (
     SchedulerHandlerInstanceLifecycleService,
 )
@@ -134,3 +146,234 @@ def test_runner_delegates_ready_candidate_arbitration_to_its_input_provider() ->
         "scheduler-task:selected",
     )
     assert provider.selection_request["occurred_at"] == "2026-07-19T20:00:00Z"
+
+
+def _running_recovery_snapshot():
+    planned = SchedulerTask.plan(
+        task_ref="scheduler-task:recovery",
+        command_ref="scheduler-command:recovery",
+        task_kind_ref="task-kind:recovery",
+        capability_ref="capability:recovery",
+        contract_version=1,
+        priority=60,
+        max_attempts=2,
+        created_at="2026-07-19T19:59:00Z",
+    )
+    ready = planned.mark_ready(
+        dependency_states={},
+        occurred_at="2026-07-19T19:59:30Z",
+        actor_ref="actor:scheduler",
+        cause_ref="cause:ready",
+    ).task
+    started = ready.start_attempt(
+        handler_ref="handler:recovery",
+        contract_version=1,
+        started_at="2026-07-19T19:59:40Z",
+        deadline_at="2026-07-19T20:10:00Z",
+        actor_ref="actor:scheduler",
+        cause_ref="cause:launch",
+        provider_ref="provider:worker",
+        execution_boundary=SchedulerExecutionBoundary.REMOTE_SERVICE,
+    )
+    graph = SchedulerTaskGraph.create(
+        graph_ref="scheduler-task-graph:recovery",
+        command_ref=started.task.command_ref,
+        created_at=started.task.created_at,
+        tasks=(started.task,),
+    )
+    snapshot = SchedulerDurableGraphSnapshot.create(
+        command_ref=graph.command_ref,
+        scheduler_ref="scheduler:canonical",
+        durable_revision=4,
+        loaded_at="2026-07-19T20:00:00Z",
+        graph=graph,
+    )
+    candidate = SchedulerHandlerRecoveryCandidate(
+        launch_transaction_ref="scheduler-launch-transaction:recovery",
+        scheduler_ref="scheduler:canonical",
+        command_ref=graph.command_ref,
+        task_ref=started.task.task_ref,
+        attempt_ref=started.attempt.attempt_ref,
+        reservation_ref="scheduler-reservation:recovery",
+        provider_ref="provider:worker",
+        execution_boundary=SchedulerExecutionBoundary.REMOTE_SERVICE.value,
+        attempt_number=started.attempt.number,
+        handler_ref=started.attempt.handler_ref,
+        capability_ref=started.attempt.capability_ref,
+        contract_version=started.attempt.contract_version,
+        started_at=started.attempt.started_at,
+        deadline_at=started.attempt.deadline_at,
+        attempt_state="running",
+        task_state="running",
+        task_state_version=started.task.state_version,
+        task_digest=started.task.task_digest,
+        reservation_status="active",
+        command_state="running",
+        claimed_by="scheduler:canonical",
+    )
+    return started, snapshot, candidate
+
+
+class RecoveryStore:
+    def __init__(self, snapshot: SchedulerDurableGraphSnapshot) -> None:
+        self.snapshot = snapshot
+        self.loads = 0
+
+    def load_snapshot(self, **_kwargs):
+        self.loads += 1
+        return self.snapshot
+
+
+class RecoveryTransaction(CompletionTransaction):
+    def __init__(self, candidate, reconciliation) -> None:
+        self.candidate = candidate
+        self.reconciliation = reconciliation
+        self.scan_calls = []
+        self.commit_calls = []
+
+    def scan_running_attempts(self, **kwargs):
+        self.scan_calls.append(kwargs)
+        return (self.candidate,)
+
+    def commit_reconciled_interruption(self, **kwargs):
+        self.commit_calls.append(kwargs)
+        close_receipt = SchedulerHandlerCloseReceipt(
+            attempted=True,
+            closed=True,
+            provider_ref=self.candidate.provider_ref,
+            execution_boundary=SchedulerExecutionBoundary(
+                self.candidate.execution_boundary
+            ),
+            attempt_ref=self.candidate.attempt_ref,
+            execution_ref="",
+            provider_proof_ref=self.reconciliation.provider_proof_ref,
+            provider_proof_digest=self.reconciliation.provider_proof_digest,
+        )
+        return SchedulerHandlerExecutionCommit.create(
+            scheduler_ref=self.candidate.scheduler_ref,
+            command_ref=self.candidate.command_ref,
+            task_ref=self.candidate.task_ref,
+            attempt_ref=self.candidate.attempt_ref,
+            reservation_ref=self.candidate.reservation_ref,
+            outcome_ref="handler-outcome:reconciled",
+            task_state="interrupted",
+            task_state_version=kwargs["task_before"].state_version + 1,
+            released_at=kwargs["occurred_at"],
+            close_receipt=close_receipt,
+        )
+
+
+class RecoveryInputProvider(InputProvider):
+    def __init__(self, reconciliation) -> None:
+        super().__init__()
+        self.reconciliation = reconciliation
+        self.reconciled = []
+
+    def reconcile_running_attempt(self, *, candidate):
+        self.reconciled.append(candidate)
+        return self.reconciliation
+
+
+def _recovery_reconciliation(candidate, status):
+    proof = status is SchedulerHandlerRecoveryStatus.CLOSED
+    return SchedulerHandlerRecoveryReconciliation(
+        attempt_ref=candidate.attempt_ref,
+        provider_ref=candidate.provider_ref,
+        execution_boundary=candidate.execution_boundary,
+        status=status,
+        provider_proof_ref="provider-closure:recovery"
+        if proof
+        else "",
+        provider_proof_digest="sha256:" + "d" * 64 if proof else "",
+    )
+
+
+def test_runner_commits_closed_provider_reconciliation_and_reloads_once() -> None:
+    started, snapshot, candidate = _running_recovery_snapshot()
+    reconciliation = _recovery_reconciliation(
+        candidate,
+        SchedulerHandlerRecoveryStatus.CLOSED,
+    )
+    refreshed_task = started.task.interrupt_attempt(
+        attempt=started.attempt,
+        occurred_at="2026-07-19T20:00:01Z",
+        actor_ref="actor:scheduler",
+        cause_ref=reconciliation.provider_proof_ref,
+    ).task
+    refreshed_graph = SchedulerTaskGraph.create(
+        graph_ref=snapshot.graph.graph_ref,
+        command_ref=snapshot.command_ref,
+        created_at=snapshot.graph.created_at,
+        tasks=(refreshed_task,),
+    )
+    refreshed = SchedulerDurableGraphSnapshot.create(
+        command_ref=snapshot.command_ref,
+        scheduler_ref=snapshot.scheduler_ref,
+        durable_revision=snapshot.durable_revision + 1,
+        loaded_at="2026-07-19T20:00:01Z",
+        graph=refreshed_graph,
+        source_transaction_ref="scheduler-execution-transaction:recovery",
+    )
+    store = RecoveryStore(refreshed)
+    transaction = RecoveryTransaction(candidate, reconciliation)
+    provider = RecoveryInputProvider(reconciliation)
+    runner = build_github_research_love_transactional_step_runner(
+        scheduler_ref="scheduler:canonical",
+        continuation_store=store,
+        task_launch_transaction=LaunchTransaction(),
+        handler_execution_transaction=transaction,
+        ready_task_input_provider=provider,
+    )
+
+    actual = asyncio.run(
+        runner.reconcile_running_attempts(
+            snapshot=snapshot,
+            occurred_at="2026-07-19T20:00:01Z",
+            actor_ref="actor:scheduler",
+        )
+    )
+
+    assert actual == refreshed
+    assert transaction.scan_calls == [
+        {
+            "scheduler_ref": "scheduler:canonical",
+            "command_ref": "scheduler-command:recovery",
+        }
+    ]
+    assert len(provider.reconciled) == 1
+    assert len(transaction.commit_calls) == 1
+    assert transaction.commit_calls[0]["task_before"] is started.task
+    assert store.loads == 1
+    assert actual.graph.task(candidate.task_ref).state is SchedulerTaskState.INTERRUPTED
+
+
+@pytest.mark.parametrize(
+    "status",
+    (SchedulerHandlerRecoveryStatus.ACTIVE, SchedulerHandlerRecoveryStatus.UNKNOWN),
+)
+def test_runner_does_not_mutate_or_reload_active_or_unknown_provider_attempts(status):
+    _started, snapshot, candidate = _running_recovery_snapshot()
+    reconciliation = _recovery_reconciliation(candidate, status)
+    store = RecoveryStore(snapshot)
+    transaction = RecoveryTransaction(candidate, reconciliation)
+    provider = RecoveryInputProvider(reconciliation)
+    runner = build_github_research_love_transactional_step_runner(
+        scheduler_ref="scheduler:canonical",
+        continuation_store=store,
+        task_launch_transaction=LaunchTransaction(),
+        handler_execution_transaction=transaction,
+        ready_task_input_provider=provider,
+    )
+
+    actual = asyncio.run(
+        runner.reconcile_running_attempts(
+            snapshot=snapshot,
+            occurred_at="2026-07-19T20:00:01Z",
+            actor_ref="actor:scheduler",
+        )
+    )
+
+    assert actual is snapshot
+    assert transaction.scan_calls
+    assert transaction.commit_calls == []
+    assert store.loads == 0
