@@ -244,6 +244,7 @@ async def test_projection_writes_one_reference_only_point_with_personal_metadata
     component = SpecialistMemoryQdrantComponent(
         lambda: binding,
         embedding_space_ref="embedding-space:e5-small-v1",
+        scope_authorizer=_ScopeAuthorizer(),
     )
     component.bind_data_blocks_access(blocks)
     await component.initialize()
@@ -281,6 +282,7 @@ async def test_wrong_embedding_space_is_rejected_and_input_memfd_is_released() -
     component = SpecialistMemoryQdrantComponent(
         lambda: binding,
         embedding_space_ref="embedding-space:e5-small-v1",
+        scope_authorizer=_ScopeAuthorizer(),
     )
     component.bind_data_blocks_access(blocks)
     await component.initialize()
@@ -342,6 +344,7 @@ async def test_initialization_releases_binding_when_recall_gate_is_disabled() ->
     component = SpecialistMemoryQdrantComponent(
         lambda: binding,
         embedding_space_ref="embedding-space:e5-small-v1",
+        scope_authorizer=_ScopeAuthorizer(),
     )
 
     with pytest.raises(RuntimeError, match="effect gate"):
