@@ -21,7 +21,6 @@ from inspect import isawaitable
 from typing import Generic, Protocol, TypeVar, runtime_checkable
 
 from .linux_process_identity import LinuxProcessIdentity
-
 from .scheduler_handler_catalog import (
     SchedulerHandlerBinding,
     SchedulerHandlerCatalog,
