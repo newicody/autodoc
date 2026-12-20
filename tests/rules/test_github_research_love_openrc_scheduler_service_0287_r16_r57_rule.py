@@ -24,7 +24,7 @@ def test_r16_r61_locks_scheduler_owned_love_cycle_boundaries() -> None:
     conf = CONF.read_text(encoding="utf-8")
     combined = (
         ARCHITECTURE.read_text(encoding="utf-8")
-        + "\\n"
+        + "\n"
         + RULE.read_text(encoding="utf-8")
     )
 
