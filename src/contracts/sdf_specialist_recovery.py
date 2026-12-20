@@ -23,8 +23,9 @@ SDF_RUN_IDENTITY_SCHEMA = "missipy.research.sdf_run_identity.v1"
 SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA = (
     "missipy.research.sdf_gateway_operation_receipt.v1"
 )
-SDF_SEARCH_CHECKPOINT_SCHEMA = "missipy.research.sdf_search_checkpoint.v1"
-SDF_SEARCH_ALGORITHM_VERSION = "missipy.research.sdf_search_algorithm.v1"
+SDF_SEARCH_CHECKPOINT_SCHEMA_V1 = "missipy.research.sdf_search_checkpoint.v1"
+SDF_SEARCH_CHECKPOINT_SCHEMA = "missipy.research.sdf_search_checkpoint.v2"
+SDF_SEARCH_ALGORITHM_VERSION = "missipy.research.sdf_search_algorithm.v2"
 
 SDF_GATEWAY_OPERATIONS = frozenset({"consult", "assess", "propose_variants"})
 SDF_GATEWAY_OPERATION_STATES = frozenset({"prepared", "ambiguous", "acknowledged"})
@@ -339,9 +340,14 @@ class SDFSearchCheckpoint:
     active_candidate_ref: str | None = None
     final_report_ref: str | None = None
     stop_reason: str | None = None
+    started_at: str | None = None
+    finished_at: str | None = None
 
     def __post_init__(self) -> None:
-        if self.schema != SDF_SEARCH_CHECKPOINT_SCHEMA:
+        if self.schema not in {
+            SDF_SEARCH_CHECKPOINT_SCHEMA_V1,
+            SDF_SEARCH_CHECKPOINT_SCHEMA,
+        }:
             raise SDFRecoveryContractError("unsupported SDF checkpoint schema")
         if not isinstance(self.run_identity, SDFRunIdentity):
             raise TypeError("run_identity must be SDFRunIdentity")
@@ -411,6 +417,22 @@ class SDFSearchCheckpoint:
         if len(root_candidates) != 1:
             raise SDFRecoveryContractError(
                 "checkpoint must retain exactly one root candidate"
+            )
+        if self.started_at is None and self.schema == SDF_SEARCH_CHECKPOINT_SCHEMA_V1:
+            object.__setattr__(self, "started_at", root_candidates[0].created_at)
+        elif (
+            not isinstance(self.started_at, str)
+            or not self.started_at.endswith("Z")
+        ):
+            raise SDFRecoveryContractError(
+                "started_at must be an explicit UTC timestamp"
+            )
+        if self.finished_at is not None and (
+            not isinstance(self.finished_at, str)
+            or not self.finished_at.endswith("Z")
+        ):
+            raise SDFRecoveryContractError(
+                "finished_at must be an explicit UTC timestamp"
             )
         if len(candidates) > self.budget.max_candidates:
             raise SDFRecoveryContractError("checkpoint exceeds the candidate budget")
@@ -543,11 +565,23 @@ class SDFSearchCheckpoint:
                     "ready checkpoints require a non-empty frontier and "
                     "no active candidate"
                 )
-            if self.final_report_ref is not None or self.stop_reason is not None:
+            if (
+                self.final_report_ref is not None
+                or self.stop_reason is not None
+                or self.finished_at is not None
+            ):
                 raise SDFRecoveryContractError(
-                    "ready checkpoints cannot claim a final report or stop reason"
+                    "ready checkpoints cannot claim final report, stop reason "
+                    "or finish time"
                 )
         elif self.stage == "finished":
+            if (
+                self.finished_at is None
+                and self.schema != SDF_SEARCH_CHECKPOINT_SCHEMA_V1
+            ):
+                raise SDFRecoveryContractError(
+                    "finished checkpoint requires a finished_at timestamp"
+                )
             if self.active_candidate_ref is not None:
                 raise SDFRecoveryContractError(
                     "finished checkpoints cannot retain an active candidate"
@@ -611,6 +645,10 @@ class SDFSearchCheckpoint:
                     "depth budget stop requires a completed candidate at max_depth"
                 )
         else:
+            if self.finished_at is not None:
+                raise SDFRecoveryContractError(
+                    "in-progress checkpoints cannot claim finished_at"
+                )
             if self.active_candidate_ref is None:
                 raise SDFRecoveryContractError(
                     "an in-progress stage requires an active candidate"
@@ -779,7 +817,10 @@ class SDFSearchCheckpoint:
     @property
     def requires_gateway_receipt_reconciliation(self) -> bool:
         """True when a possibly-sent operation must be looked up before resuming."""
-        return any(item.state == "ambiguous" for item in self.operation_receipts)
+        return any(
+            item.state in {"prepared", "ambiguous"}
+            for item in self.operation_receipts
+        )
 
 
 def build_sdf_search_checkpoint(
@@ -801,6 +842,8 @@ def build_sdf_search_checkpoint(
     active_candidate_ref: str | None = None,
     final_report_ref: str | None = None,
     stop_reason: str | None = None,
+    started_at: str | None = None,
+    finished_at: str | None = None,
     algorithm_version: str = SDF_SEARCH_ALGORITHM_VERSION,
 ) -> SDFSearchCheckpoint:
     """Build a checkpoint with stable sequence and budget identities."""
@@ -832,6 +875,12 @@ def build_sdf_search_checkpoint(
         active_candidate_ref=active_candidate_ref,
         final_report_ref=final_report_ref,
         stop_reason=stop_reason,
+        started_at=(
+            started_at
+            if started_at is not None
+            else next(item.created_at for item in candidates if item.depth == 0)
+        ),
+        finished_at=finished_at,
     )
 
 
@@ -842,6 +891,7 @@ __all__ = (
     "SDF_RUN_IDENTITY_SCHEMA",
     "SDF_SEARCH_ALGORITHM_VERSION",
     "SDF_SEARCH_CHECKPOINT_SCHEMA",
+    "SDF_SEARCH_CHECKPOINT_SCHEMA_V1",
     "SDF_SEARCH_STAGES",
     "SDF_STOP_REASONS",
     "SDFGatewayOperationReceipt",

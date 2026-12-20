@@ -45,6 +45,7 @@ from contracts.sdf_specialist_recovery import (
     SDFGatewayOperationReceipt,
     SDFRecoveryContractError,
     SDFRunIdentity,
+    SDF_SEARCH_CHECKPOINT_SCHEMA_V1,
     build_sdf_gateway_idempotency_key,
     build_sdf_run_identity,
     build_sdf_search_checkpoint,
@@ -551,6 +552,18 @@ def test_sdf_checkpoint_round_trip_preserves_frontier_order_and_usage() -> None:
     assert sdf_canonical_mapping_digest(mapping) == sdf_canonical_mapping_digest(
         sdf_search_checkpoint_to_mapping(restored)
     )
+    with pytest.raises(SDFRecoveryContractError, match="started_at"):
+        replace(checkpoint, started_at=None)
+    legacy_mapping = dict(mapping)
+    legacy_mapping["schema"] = SDF_SEARCH_CHECKPOINT_SCHEMA_V1
+    legacy_mapping["algorithm_version"] = (
+        "missipy.research.sdf_search_algorithm.v1"
+    )
+    legacy_mapping.pop("started_at")
+    legacy_mapping.pop("finished_at")
+    legacy_checkpoint = sdf_search_checkpoint_from_mapping(legacy_mapping)
+    assert legacy_checkpoint.schema == SDF_SEARCH_CHECKPOINT_SCHEMA_V1
+    assert legacy_checkpoint.started_at == root.created_at
     with pytest.raises(SDFRecoveryContractError, match="cannot claim"):
         replace(checkpoint, stop_reason="model_budget")
     candidate_stop_budget = SDFSearchBudget(
@@ -578,10 +591,26 @@ def test_sdf_checkpoint_round_trip_preserves_frontier_order_and_usage() -> None:
         tool_calls_used=3,
         final_report_ref="sdf-search-report:budget-stopped",
         stop_reason="candidate_budget",
+        finished_at=STAMP,
     )
     assert sdf_search_checkpoint_from_mapping(
         sdf_search_checkpoint_to_mapping(budget_stopped)
     ) == budget_stopped
+    with pytest.raises(SDFRecoveryContractError, match="finished_at"):
+        replace(budget_stopped, finished_at=None)
+    legacy_finished_mapping = sdf_search_checkpoint_to_mapping(budget_stopped)
+    legacy_finished_mapping["schema"] = SDF_SEARCH_CHECKPOINT_SCHEMA_V1
+    legacy_finished_mapping["algorithm_version"] = (
+        "missipy.research.sdf_search_algorithm.v1"
+    )
+    legacy_finished_mapping.pop("started_at")
+    legacy_finished_mapping.pop("finished_at")
+    legacy_finished = sdf_search_checkpoint_from_mapping(
+        legacy_finished_mapping
+    )
+    assert legacy_finished.stage == "finished"
+    assert legacy_finished.finished_at is None
+    assert legacy_finished.started_at == root.created_at
     with pytest.raises(SDFRecoveryContractError, match="cannot retain a frontier"):
         replace(budget_stopped, stop_reason="frontier_exhausted")
     with pytest.raises(

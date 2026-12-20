@@ -16,6 +16,7 @@ POSTGRESQL_CLIENT = ROOT / "src/context/postgresql_cell_client_0287.py"
 PERSISTENCE_TESTS = (
     ROOT / "tests/context/test_postgresql_cell_client_sdf_checkpoint_0297.py"
 )
+ENGINE_TESTS = ROOT / "tests/test_sdf_research_specialist.py"
 
 
 def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
@@ -67,6 +68,9 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "SDFVariantBatch",
         "SDFResearchResult",
         "report_ref",
+        "get_latest_sdf_checkpoint",
+        "checkpoint_writer",
+        "resume_checkpoint",
         "context.artifact.get",
         "context.revision.bundle.read",
         "ContextRevisionMembership.object_ref",
@@ -212,6 +216,7 @@ def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
     recovery = RECOVERY.read_text(encoding="utf-8")
     recovery_codec = RECOVERY_CODEC.read_text(encoding="utf-8")
     codec_tests = CODEC_TESTS.read_text(encoding="utf-8")
+    engine_tests = ENGINE_TESTS.read_text(encoding="utf-8")
     plan = PLAN.read_text(encoding="utf-8")
     rule = RULE.read_text(encoding="utf-8")
     audit = AUDIT.read_text(encoding="utf-8")
@@ -256,6 +261,16 @@ def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
         assert token in codec_tests
     assert "budget_stopped" in codec_tests
     for token in (
+        "test_sdf_search_consults_and_returns_pareto_frontier",
+        "test_sdf_checkpoint_writer_must_confirm_readback_before_gateway_calls",
+        "test_sdf_final_checkpoint_is_identical_after_uncommitted_object",
+        "test_sdf_budget_final_checkpoint_replay_does_not_consume_pending_frontier",
+        "test_sdf_resume_reconciles_committed_gateway_receipt_after_lost_reply",
+        "test_sdf_resume_rejects_receipt_digest_that_does_not_match_saved_result",
+        "test_sdf_finished_resume_returns_same_report_without_gateway_calls",
+    ):
+        assert token in engine_tests
+    for token in (
         "SDFRunIdentity",
         "SDFGatewayOperationReceipt",
         "SDFSearchCheckpoint",
@@ -265,6 +280,9 @@ def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
         "readback",
         "put_sdf_checkpoint",
         "get_sdf_checkpoint",
+        "get_latest_sdf_checkpoint",
+        "checkpoint_writer",
+        "resume_checkpoint",
     ):
         assert token in plan
     for token in (
@@ -291,6 +309,9 @@ def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
         assert token in audit
     assert "front en mémoire" in roadmap
     assert "put_sdf_checkpoint" in roadmap
+    assert "## 14. A7" in plan
+    assert "## 16. A7" in audit
+    assert "79." in rule
 
 
 def test_sdf_checkpoint_persistence_uses_existing_postgresql_cell_authority() -> None:
@@ -303,6 +324,8 @@ def test_sdf_checkpoint_persistence_uses_existing_postgresql_cell_authority() ->
         "context.revision.put",
         "context.revision.get",
         "context.revision.bundle.read",
+        "context.revision.list",
+        "get_latest_sdf_checkpoint",
         "sdf_search_checkpoint_from_mapping",
         "sdf_canonical_mapping_digest",
     ):
@@ -310,6 +333,8 @@ def test_sdf_checkpoint_persistence_uses_existing_postgresql_cell_authority() ->
     for token in (
         "test_sdf_checkpoint_persists_reads_back_and_replays_idempotently",
         "test_sdf_checkpoint_read_rejects_tampered_sql_object_body",
+        "test_sdf_latest_checkpoint_loads_highest_contiguous_sequence",
+        "test_sdf_latest_checkpoint_rejects_a_missing_sequence",
         "context.revision.get",
         "idempotent_readback",
     ):

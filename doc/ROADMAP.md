@@ -5499,19 +5499,29 @@ L'audit complet confirme que les contrats SDF sont validés à la construction m
 
 Les opérations cellulaires génériques d'objets, relations, révisions et artifacts suffisent à construire une persistance sans nouvelle connexion ni table. La révision SQL peut servir de manifeste append-only après écriture des objets/descripteurs, mais elle n'inclut pas les écritures CAS ou les relations séparées. Le readback doit comparer exactement les memberships et références attendus ; les octets artifacts repassent par DataHandle/memfd et sont vérifiés par digest, taille et schéma.
 
-Le moteur SDF garde aujourd'hui son front d'exploration en RAM. Aucun checkpoint ni reprise n'est présent. Le futur checkpoint devra préserver l'ordre du front, l'ensemble des résultats traités, le budget et les consommations, les digests d'entrée et les reçus gateway. Les appels `consult()`, `assess()` et `propose_variants()` ne seront rejouables qu'avec une clé stable et un reçu dédupliqué par le destinataire ; un appel ambigu bloque la reprise. Voir les sections A4/A5 de [l'audit de câblage du spécialiste SDF](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md).
+À la date de l'audit A4–A5, le moteur SDF gardait son front d'exploration en RAM et aucun checkpoint ni reprise runtime n'était présent. Le checkpoint à réaliser devait préserver l'ordre du front, l'ensemble des résultats traités, le budget et les consommations, les digests d'entrée et les reçus gateway. Les appels `consult()`, `assess()` et `propose_variants()` ne seront rejouables qu'avec une clé stable et un reçu dédupliqué par le destinataire ; un appel ambigu bloque la reprise. Voir les sections A4/A5 de [l'audit de câblage du spécialiste SDF](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md).
 
-**Statut :** audit A4–A5 documenté ; aucun code runtime SDF n'a été modifié. Le codec, le hook pré-admission, les destinataires cellulaires experts, le moteur d'évaluation/génération, le checkpoint et le readback final restent à réaliser et valider. Le périmètre demeure le seul spécialiste SDF, sans création des neuf autres composants.
+**État à la clôture A4–A5 :** audit documenté ; aucun code runtime SDF n'avait alors été modifié. Le codec, le hook pré-admission, les destinataires cellulaires experts, le moteur d'évaluation/génération, le checkpoint et le readback final restaient à réaliser et valider. Le périmètre demeure le seul spécialiste SDF, sans création des neuf autres composants.
 
 
 ### Tranche A4 — codecs des résultats experts SDF
 
 La roadmap distingue désormais les codecs des six contrats de `contracts.sdf_specialist` et ceux des valeurs d'exécution `SDFVariantBatch` / `SDFResearchResult`, définis dans `experts.sdf_research_specialist.py`. Un codec expert versionné compose les codecs contractuels et le mapping portable du scientifique. Les tests de round-trip et de rejet des schémas/identités non canoniques sont ajoutés. Cette étape ne vaut pas persistance, reprise, digest stable ou intégration runtime.
- 
+
 ### A6 — première persistance SQL des checkpoints SDF — 20 décembre 2026
 
 Le `PostgreSqlCellClient` existant expose maintenant `put_sdf_checkpoint()` et `get_sdf_checkpoint()`. La sauvegarde encode un checkpoint en JSON canonique, écrit un objet de contexte immuable, puis une révision SQL déterministe qui référence cet objet et la révision précédente. Cette révision sert de marqueur de commit. La méthode relit le bundle par `context.revision.bundle.read` et vérifie le contenu UTF-8 et les digests avant de confirmer l'écriture. La lecture recharge et réhydrate le contrat complet.
 
 Le rejeu exact réutilise les mêmes références ; une référence occupée par un autre contenu reste une collision bloquante. La frontière utilise les opérations génériques du composant PostgreSQL déjà présent, sans nouvelle table, connexion, store ou worker. Deux tests ciblés couvrent le readback/idempotence et le rejet d'un corps altéré.
 
-**Limites :** la primitive n'est pas encore appelée par `SDFResearchSpecialist.analyze()` ; le front reste en mémoire et le loader de reprise n'est pas raccordé. Les reçus gateway, rapports/artefacts finaux, les pannes entre écritures, le test PostgreSQL live et le hook pré-snapshot Scheduler B restent ouverts. Ne pas annoncer la reprise runtime comme acquise avant ces preuves.
+**État à la clôture A6 :** la primitive n'était pas encore appelée par `SDFResearchSpecialist.analyze()` ; le front restait en mémoire et le loader de reprise n'était pas raccordé. Les reçus gateway, rapports/artefacts finaux, les pannes entre écritures et le hook pré-snapshot Scheduler B restaient ouverts. La validation PostgreSQL installée via OpenRC/Scheduler B a depuis confirmé la persistance, le rejeu idempotent et le readback exact. Ne pas annoncer la reprise runtime comme acquise avant ces preuves.
+
+
+
+### A7 — boucle SDF reprenable et réconciliation des reçus — 20 décembre 2026
+
+Le moteur SDF accepte désormais une identité stable de run, un writer de checkpoint injecté et, en reprise, le checkpoint le plus récent relu par le client PostgreSQL. Il restaure la deque dans son ordre, les candidats et leurs filiations, le candidat actif, les évaluations, consultations, reçus et compteurs. Chaque frontière d'état et chaque étape d'appel gateway est checkpointée. Les opérations préparées ou ambiguës imposent un lookup durable par destinataire, clé d'idempotence et digest de requête ; les résultats retrouvés sont réappliqués une seule fois, et les répétitions utilisent la même clé.
+
+Le client PostgreSQL expose get_latest_sdf_checkpoint() : il vérifie la chaîne de révisions et relit le bundle exact du dernier checkpoint. Les tests ajoutés couvrent la récupération d'une réponse perdue après effet provider, le retour d'un résultat terminé sans réexécution, et le rejet d'une chaîne SQL avec séquence manquante. Le test opt-in sur PostgreSQL installé via OpenRC/Scheduler B exerce aussi la sélection du dernier checkpoint.
+
+**Limites actuelles :** le moteur reste un port injectable, pas un service SDF de production. Aucun gateway cellulaire SDF actif ni provider réel de consultation/LLM n'est encore démontré. Le hook pré-admission dans la composition Scheduler B, l'injection réelle du writer et du checkpoint lu à ce point d'entrée, ainsi que la persistance du livrable final restent à raccorder. Cette tranche ne déclenche aucune admission et ne ferme pas la porte d'acceptation de phase 1.

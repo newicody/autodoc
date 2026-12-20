@@ -38,12 +38,12 @@ Le choix du spécialiste, du laboratoire et du provider de la première tranche 
 |---|---|---|
 | Scheduler B | admission, graphe, lancement, tentatives, réservations, continuation et reprise génériques | terminer et prouver le parcours d'une tâche métier réelle dans la composition canonique |
 | Entrée GitHub / Git Exchange / Copilot | échange d'artefacts et intake vérifié déjà largement construits ; Copilot reste consultatif | raccorder l'entrée autoritative au work package, au cadrage et au résultat final |
-| SDF | moteur pur, contrats, codecs, identité, reçus et première primitive de checkpoint SQL | gateway réel, hook pré-admission Scheduler B, évaluations réelles, utilisation du checkpoint et reprise du moteur |
+| SDF | moteur borné, contrats/codecs, identité, reçus, checkpoint SQL, restauration de boucle et réconciliation par ports injectés (A7) | gateway et destinataires cellulaires réels, hook pré-admission Scheduler B, injection du writer/dernier checkpoint dans la composition, évaluations/consultations réelles et preuve de bout en bout |
 | LLM | `LLMSpecialistAdapter` et ses contrats de prompt/résultat | aucun `LLMSpecialistExecutor` de production n'est encore établi dans l'audit ; sélectionner et composer le backend réel |
 | E5 / OpenVINO | pipeline multilingual-e5-small, dimension 384, adaptateurs et contrats de profils spécialisés | prouver le chargement effectif, l'usage par le spécialiste retenu et le chemin cellulaire complet |
 | Qdrant / PostgreSQL | stockage SQL, CAS, révisions, exécuteur Qdrant réel, filtres de portée, cellule Qdrant CELL_MESSAGE/memfd et client enfant | composer l'autoriseur de portée réel, raccorder l'hydratation SQL cellulaire, prouver projection/rappel/readback/reprise avec services réels |
 | Laboratoires | neuf laboratoires configurés ; composants spécialistes Love et contrats de visite existants | choisir une capacité réelle, valider son provider, ses E/S, son cycle de vie, son idempotence et sa preuve de fin |
-| Espace de travail | contrats métier et plusieurs codecs ; checkpoint SDF A6 | sérialiser/réhydrater le strict nécessaire au parcours retenu et prouver la restauration |
+| Espace de travail | contrats métier et codecs ; checkpoint SDF A7 avec lecture SQL de la dernière séquence contiguë | injecter les ports dans le point d'entrée Scheduler B, restaurer le work context et le graphe métier retenu, puis prouver la reprise sur provider réel |
 | Hiérarchie des composants | `ComponentHierarchy`, `ComponentPlacement`, `ComponentResourceBudget` | intégration runtime à la Registry/ComponentProxy et preuve d'application |
 | Collaboration multi-laboratoires | agrégation, provenance, déduplication, contradictions et pondération opérateur en contrats/modules | orchestration réelle de plusieurs laboratoires et intégration des décisions dans un parcours durable |
 
@@ -149,7 +149,7 @@ Les suffixes de certains noms de ces sources sont conservés comme références 
   vérificateur doit maintenir le service fermé.
 - Relier ce profil au pipeline OpenVINO réel, à Qdrant pour le rappel, puis à PostgreSQL pour réhydrater et vérifier les sources. Réutiliser `MultilingualE5SmallPipelineFactory` et son test d'intégration local ; ne pas réutiliser le compositeur tool-bounded qui crée un Scheduler distinct.
 - Terminer les évaluations multidimensionnelles SDF, les critères explicites, les budgets, l'ordre du front, les reçus idempotents, la sélection Pareto et le rapport typé.
-- Faire utiliser au moteur les checkpoints A5/A6, avec readback exact et reprise de son exploration.
+- Les checkpoints A5/A6 et la reprise de boucle A7 sont implémentés dans le moteur pur ; raccorder maintenant le writer et le dernier checkpoint relu par PostgreSQL au hook pré-admission Scheduler B, puis éprouver la réconciliation sur un gateway réel.
 - Garder le résultat SDF consultatif : Scheduler B seul transforme une proposition acceptée en graphe de tâches, décide de l'admission et lance l'exécution.
 
 Le socle logiciel de persistance et de vérification personnelle est

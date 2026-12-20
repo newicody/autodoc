@@ -718,7 +718,7 @@ async def test_live_sdf_checkpoint_roundtrip_via_openrc_scheduler_b() -> None:
         client = PostgreSqlCellClient(scheduler)
         identity = build_sdf_run_identity(
             scheduler_command_ref=(
-                "scheduler-command:postgresql-live-sdf-checkpoint"
+                "scheduler-command:postgresql-live-sdf-checkpoint-v2"
             ),
             work_package_ref=(
                 "research-work-package:postgresql-live-sdf-checkpoint"
@@ -806,6 +806,10 @@ async def test_live_sdf_checkpoint_roundtrip_via_openrc_scheduler_b() -> None:
         assert replay == first
         assert first["idempotent_readback"] is True
         assert restored == checkpoint
+        latest = await client.get_latest_sdf_checkpoint(
+            run_ref=identity.run_ref
+        )
+        assert latest == checkpoint
         revision_result = await client.execute(
             "context.revision.get",
             {"revision_ref": first["revision_ref"]},

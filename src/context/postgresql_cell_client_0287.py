@@ -907,6 +907,92 @@ class PostgreSqlCellClient:
             raise PostgreSqlCellClientError("identité du checkpoint SDF divergente")
         return checkpoint
 
+    async def get_latest_sdf_checkpoint(
+        self,
+        *,
+        run_ref: str,
+    ) -> SDFSearchCheckpoint | None:
+        """Find the highest contiguous, committed checkpoint for one SDF run."""
+        if not isinstance(run_ref, str) or not run_ref.startswith("sdf-run:"):
+            raise PostgreSqlCellClientError("run_ref SDF mal formé")
+        run_digest = run_ref.removeprefix("sdf-run:")
+        context_ref = f"context:sdf-run-{run_digest}"
+        listed = await self.execute(
+            "context.revision.list", {"context_ref": context_ref}
+        )
+        raw_revisions = listed.get("revisions")
+        if not isinstance(raw_revisions, list):
+            raise PostgreSqlCellClientError("liste des révisions SDF mal formée")
+
+        revisions_by_sequence: dict[int, Mapping[str, object]] = {}
+        for raw_revision in raw_revisions:
+            if not isinstance(raw_revision, Mapping):
+                raise PostgreSqlCellClientError("révision listée SDF mal formée")
+            metadata = raw_revision.get("metadata")
+            if not isinstance(metadata, Mapping) or metadata.get("run_ref") != run_ref:
+                raise PostgreSqlCellClientError(
+                    "la liste contient une révision SDF étrangère"
+                )
+            sequence = metadata.get("sequence")
+            if (
+                isinstance(sequence, bool)
+                or not isinstance(sequence, int)
+                or sequence < 1
+            ):
+                raise PostgreSqlCellClientError("séquence de révision SDF invalide")
+            expected_revision_ref = (
+                f"context-revision:sdf-run-{run_digest}:{sequence}"
+            )
+            if (
+                raw_revision.get("revision_ref") != expected_revision_ref
+                or raw_revision.get("context_ref") != context_ref
+                or metadata.get("checkpoint_ref")
+                != f"sdf-search-checkpoint:{run_digest}:{sequence}"
+                or not isinstance(metadata.get("checkpoint_digest"), str)
+            ):
+                raise PostgreSqlCellClientError("lignée de révision SDF divergente")
+            previous_ref = (
+                f"context-revision:sdf-run-{run_digest}:{sequence - 1}"
+                if sequence > 1
+                else None
+            )
+            if raw_revision.get("parent_revision_refs") != (
+                [previous_ref] if previous_ref is not None else []
+            ):
+                raise PostgreSqlCellClientError(
+                    "chaîne des révisions SDF non contiguë"
+                )
+            if sequence in revisions_by_sequence:
+                raise PostgreSqlCellClientError(
+                    "séquence de révision SDF dupliquée"
+                )
+            revisions_by_sequence[sequence] = raw_revision
+
+        if not revisions_by_sequence:
+            return None
+        latest_sequence = max(revisions_by_sequence)
+        if set(revisions_by_sequence) != set(range(1, latest_sequence + 1)):
+            raise PostgreSqlCellClientError(
+                "la chaîne des checkpoints SDF contient une séquence manquante"
+            )
+        checkpoint = await self.get_sdf_checkpoint(
+            run_ref=run_ref,
+            sequence=latest_sequence,
+        )
+        if checkpoint is None:
+            raise PostgreSqlCellClientError(
+                "la dernière révision SDF ne possède pas de checkpoint lisible"
+            )
+        latest_metadata = revisions_by_sequence[latest_sequence]["metadata"]
+        if (
+            not isinstance(latest_metadata, Mapping)
+            or latest_metadata.get("checkpoint_ref") != checkpoint.checkpoint_ref
+        ):
+            raise PostgreSqlCellClientError(
+                "le dernier checkpoint SDF ne correspond pas à sa révision"
+            )
+        return checkpoint
+
     async def put_specialist_memory_space(
         self,
         memory_space: SpecialistMemorySpace,

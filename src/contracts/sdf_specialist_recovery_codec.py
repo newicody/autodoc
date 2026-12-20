@@ -17,6 +17,7 @@ from contracts.sdf_specialist_codec import (
     sdf_search_budget_to_mapping,
 )
 from contracts.sdf_specialist_recovery import (
+    SDF_SEARCH_CHECKPOINT_SCHEMA_V1,
     SDFGatewayOperationReceipt,
     SDFRunIdentity,
     SDFSearchCheckpoint,
@@ -28,12 +29,13 @@ def _mapping(
     *,
     name: str,
     keys: frozenset[str],
+    optional_keys: frozenset[str] = frozenset(),
 ) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
         raise TypeError(f"{name} must be a mapping")
     actual = frozenset(value)
-    missing = keys - actual
-    unexpected = actual - keys
+    missing = keys - actual - optional_keys
+    unexpected = actual - keys - optional_keys
     if missing or unexpected:
         details = []
         if missing:
@@ -217,6 +219,8 @@ def sdf_search_checkpoint_to_mapping(
         "active_candidate_ref": value.active_candidate_ref,
         "final_report_ref": value.final_report_ref,
         "stop_reason": value.stop_reason,
+        "started_at": value.started_at,
+        "finished_at": value.finished_at,
     }
 
 
@@ -249,7 +253,12 @@ def sdf_search_checkpoint_from_mapping(
             "stop_reason",
         }
     )
-    item = _mapping(value, name="SDF search checkpoint", keys=keys)
+    item = _mapping(
+        value,
+        name="SDF search checkpoint",
+        keys=keys,
+        optional_keys=frozenset({"started_at", "finished_at"}),
+    )
     restored = SDFSearchCheckpoint(
         schema=item["schema"],
         checkpoint_ref=item["checkpoint_ref"],
@@ -291,8 +300,13 @@ def sdf_search_checkpoint_from_mapping(
         active_candidate_ref=item["active_candidate_ref"],
         final_report_ref=item["final_report_ref"],
         stop_reason=item["stop_reason"],
+        started_at=item.get("started_at"),
+        finished_at=item.get("finished_at"),
     )
-    if sdf_search_checkpoint_to_mapping(restored) != dict(item):
+    if (
+        item.get("schema") != SDF_SEARCH_CHECKPOINT_SCHEMA_V1
+        and sdf_search_checkpoint_to_mapping(restored) != dict(item)
+    ):
         raise ValueError("SDF search checkpoint mapping is not canonical")
     return restored
 

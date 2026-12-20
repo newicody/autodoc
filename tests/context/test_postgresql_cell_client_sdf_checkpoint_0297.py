@@ -6,7 +6,10 @@ from typing import Any
 
 import pytest
 
-from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from context.postgresql_cell_client_0287 import (
+    PostgreSqlCellClient,
+    PostgreSqlCellClientError,
+)
 from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_PLAN_SCHEMA,
     SPECIALIST_TASK_REQUEST_SCHEMA,
@@ -59,6 +62,15 @@ class _MemoryAuthorityClient(PostgreSqlCellClient):
         if operation == "context.revision.get":
             revision_ref = str(arguments["revision_ref"])
             return {"revision": self.revisions.get(revision_ref)}
+        if operation == "context.revision.list":
+            context_ref = str(arguments["context_ref"])
+            return {
+                "revisions": [
+                    item
+                    for item in self.revisions.values()
+                    if item.get("context_ref") == context_ref
+                ]
+            }
         if operation == "context.revision.bundle.read":
             revision_ref = str(arguments["revision_ref"])
             revision = self.revisions.get(revision_ref)
@@ -111,7 +123,7 @@ def _plan() -> SpecialistTaskPlan:
     )
 
 
-def _checkpoint():
+def _checkpoint(*, sequence: int = 1):
     identity: SDFRunIdentity = build_sdf_run_identity(
         scheduler_command_ref="scheduler-command:sdf-persist",
         work_package_ref="research-work-package:persist",
@@ -139,10 +151,16 @@ def _checkpoint():
         max_consultations=2,
         max_tool_calls=2,
     )
+    run_digest = identity.run_ref.removeprefix("sdf-run:")
+    previous_revision_ref = (
+        f"context-revision:sdf-run-{run_digest}:{sequence - 1}"
+        if sequence > 1
+        else None
+    )
     return build_sdf_search_checkpoint(
         run_identity=identity,
-        sequence=1,
-        previous_revision_ref=None,
+        sequence=sequence,
+        previous_revision_ref=previous_revision_ref,
         budget=budget,
         stage="ready",
         frontier_candidate_refs=(candidate.candidate_ref,),
@@ -192,4 +210,41 @@ def test_sdf_checkpoint_read_rejects_tampered_sql_object_body() -> None:
                 run_ref=checkpoint.run_identity.run_ref,
                 sequence=checkpoint.sequence,
             )
+        )
+
+
+
+def test_sdf_latest_checkpoint_loads_highest_contiguous_sequence() -> None:
+    client = _MemoryAuthorityClient()
+    first = _checkpoint()
+    second = _checkpoint(sequence=2)
+
+    asyncio.run(client.put_sdf_checkpoint(first))
+    asyncio.run(client.put_sdf_checkpoint(second))
+
+    restored = asyncio.run(
+        client.get_latest_sdf_checkpoint(run_ref=first.run_identity.run_ref)
+    )
+
+    assert restored == second
+
+
+def test_sdf_latest_checkpoint_rejects_a_missing_sequence() -> None:
+    client = _MemoryAuthorityClient()
+    first = _checkpoint()
+    second = _checkpoint(sequence=2)
+    asyncio.run(client.put_sdf_checkpoint(first))
+    asyncio.run(client.put_sdf_checkpoint(second))
+    first_revision_ref = next(
+        ref for ref, item in client.revisions.items()
+        if item["metadata"]["sequence"] == 1
+    )
+    del client.revisions[first_revision_ref]
+
+    with pytest.raises(
+        PostgreSqlCellClientError,
+        match="séquence manquante",
+    ):
+        asyncio.run(
+            client.get_latest_sdf_checkpoint(run_ref=first.run_identity.run_ref)
         )
