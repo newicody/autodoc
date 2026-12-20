@@ -25,11 +25,12 @@ def test_end_to_end_wiring_plan_preserves_single_authority_and_fail_closed_gates
         "UNKNOWN",
         "relecture distante exacte",
         "Porte d'acceptation globale",
-        "server-response.json",
-        "copilot-refined.json",
+        "server-context.json",
         "copilot-orientation.json",
+        "autodoc-controlled-research.yml",
+        "autodoc-copilot-orientation.yml",
         "spécialiste SDF uniquement",
-        "les dix handlers décrivent le pipeline cible",
+        "Les dix handlers du catalogue",
     ):
         assert token in plan
     for token in (
@@ -39,8 +40,9 @@ def test_end_to_end_wiring_plan_preserves_single_authority_and_fail_closed_gates
         "build_autonomous_scheduler()",
         "même cycle corrélé",
         "spécialiste SDF",
-        "server-response.json",
-        "copilot-refined.json",
+        "server-context.json",
+        "copilot-orientation.json",
+        "autodoc-copilot-orientation.yml",
         "plan serveur",
     ):
         assert token in rule
