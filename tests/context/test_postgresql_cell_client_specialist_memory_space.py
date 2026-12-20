@@ -138,7 +138,6 @@ def _memory_space(profile: SpecialistE5Profile) -> SpecialistMemorySpace:
         scope="personal",
         profile_refs=(profile.profile_ref,),
         owner_specialist_ref="specialist:sdf",
-        owner_scientist_ref="research-scientist:sdf",
     )
 
 
