@@ -193,3 +193,61 @@ Le raccord manquant n'est donc pas une nouvelle connexion ou un autre store : il
 | Appel de production au projecteur/registre | Non trouvé dans les sources/outils ciblés | Raccorder après validation de A1–A5 |
 
 Aucun runtime n'a été modifié dans ce suivi. A1 et A2 sont précisés, mais non clôturés : mapping de provenance, hook de tick et opération CELL_MESSAGE de graphe initial restent à concevoir et tester.
+
+## 9. Inventaire A3 — cibles cellulaires effectivement joignables — 20 décembre 2026
+
+### 9.1 Neuf laboratoires configurés : lecture de métadonnées seulement
+
+`build_autonomous_scheduler()` enregistre neuf `ConfiguredLaboratoryComponent` derrière les `ComponentProxy` canoniques :
+
+| Laboratoire | Capacités déclarées |
+|---|---|
+| `laboratory:drawing` | `drawing.raster`, `drawing.vector`, `drawing.illustration`, `drawing.image-editing`, `drawing.asset-production` |
+| `laboratory:mathematics` | `mathematics.symbolic`, `mathematics.numeric`, `mathematics.optimization`, `mathematics.statistics`, `mathematics.probability`, `mathematics.geometry`, `mathematics.solver-comparison` |
+| `laboratory:mechanical-analytical` | `mechanics.analytical`, `mechanics.kinematics`, `mechanics.dynamics`, `mechanics.structural-analysis`, `mechanics.mesh-preparation` |
+| `laboratory:music` | `music.audio-editing`, `music.daw`, `music.midi`, `music.synthesis`, `music.score-notation`, `music.mastering` |
+| `laboratory:physics` | `physics.classical`, `physics.thermodynamics`, `physics.electromagnetism`, `physics.fluid-dynamics`, `physics.particle-transport`, `physics.multiphysics` |
+| `laboratory:rendering-production` | `rendering.3d`, `rendering.physically-based`, `rendering.ray-tracing`, `rendering.scientific-visualization`, `rendering.batch-production` |
+| `laboratory:schematics` | `schematics.electronic`, `schematics.block-diagram`, `schematics.architecture`, `schematics.graph`, `schematics.technical-documentation` |
+| `laboratory:technical-drawing` | `drafting.2d`, `drafting.3d`, `drafting.dimensioning`, `drafting.technical-documentation`, `cad.exchange` |
+| `laboratory:video` | `video.editing`, `video.encoding`, `video.transcoding`, `video.compositing`, `video.audio-processing` |
+
+Ces listes sont les valeurs exactes de `config/components.ini`. Les neuf entrées sont déclarées `enabled=true`, mais `ConfiguredLaboratoryComponent` publie `load.status=not_connected`, `active_visits=null`, `queued_visits=null` et `execution_backend=not_configured`. Les probes `shutil.which` / `find_spec` signalent la présence éventuelle d'un exécutable ou module ; ils ne chargent pas un provider et ne lancent aucun logiciel.
+
+Leurs seules requêtes cellulaires métier sont :
+- `laboratory.context.request` ;
+- `laboratory.capabilities.request` ;
+- `laboratory.software.request` ;
+- `laboratory.context.update`.
+
+**Usage SDF possible :** lire via le Scheduler l'inventaire déclaré, les probes et la fraîcheur du contexte. **Usage non démontré :** faire exécuter une tâche, demander une recommandation scientifique, obtenir un score ou produire une `SDFConsultation`. Une réponse de métadonnées ne doit pas être convertie en avis expert.
+
+### 9.2 Deux composants spécialistes Love réellement actifs
+
+Les deux composants spécialistes présents dans la composition B sont :
+- `component:specialist-love-concept-affect`, capacités de contexte `love.evidence_extraction`, `love.concept_analysis`, `love.affect_mapping`, `analysis.local_synthesis` ;
+- `component:specialist-love-relational-dynamics`, capacités `love.relational_dynamics` et `love.source_analysis_validation`.
+
+Ils possèdent de vrais handlers CELL_MESSAGE et exécutent leurs providers natifs Love. Cependant :
+- leurs commandes acceptées sont spécifiques au domaine Love et à leurs schémas propres ;
+- l'exécution exige `event.source == "scheduler:main"`, `scheduler_admission_status == "admitted"`, une référence de réservation et une référence de tâche Scheduler ;
+- leur backend est `stdlib_lexical_v1`, avec `openvino_used=false` ;
+- ils ne fournissent aucune opération générique `consult(candidate)` pour le SDF.
+
+Ces composants sont donc des cellules spécialistes exécutables **après admission pour leurs contrats Love**, pas des cibles de consultation SDF pré-admission. Les appeler en contournant la réservation serait contraire à leur contrôle d'accès.
+
+### 9.3 Message spécialiste v2 : contrat, pas transport
+
+`SpecialistLaboratoryMessageV2` décrit les types `demand`, `analysis`, `context_request`, `specialist_request`, `laboratory_request`, `artifact_delivery`, `acknowledgement`, `completion` et `error`, avec conversation, séquence, corrélation, idempotence, route retour, digests, artefacts et provenance.
+
+Le module précise explicitement qu'il est contract-only : il ne crée ni transport, ni route Scheduler, ni commande EventBus, ni écriture durable, ni appel d'inférence. Le codec `specialist_laboratory_request_codec_0289.py` réhydrate des `LaboratoryVisitRequest`, `LaboratoryVisitResult`, `LoveStudyRequest` et `SpecialistTaskRequest` ; il ne fournit pas de codec de message v2 ni d'adaptateur SDF.
+
+### 9.4 Conclusion A3
+
+| Cible | Cellule joignable | Opération constatée | Éligible à `SDFResearchGateway.consult()` aujourd'hui |
+|---|---|---|---|
+| Neuf laboratoires configurés | Oui | Contexte, capacités, probes, notification de contexte | Non : métadonnées seulement, aucun provider de visite |
+| Deux spécialistes Love | Oui | Exécution d'une visite Love après admission Scheduler | Non : schémas Love et admission obligatoire |
+| Message spécialiste v2 | Sans destinataire/route générique identifiée | Contrat de conversation et de provenance | Non : aucune infrastructure de transport ou de dispatch dans ce module |
+
+**Conclusion : aucun destinataire cellulaire de production compatible avec `SDFResearchGateway.consult()` n'est identifié à ce jour.** Le SDF pourra lire les métadonnées de laboratoire par la voie cellulaire existante, mais il lui manque encore une capacité de consultation substantielle, avec contrat d'entrée/sortie, méthode, provenance, preuve et mode d'autorisation explicites. Aucun accès direct composant-à-composant et aucune consultation fictive ne sont acceptables.
