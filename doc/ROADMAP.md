@@ -5209,3 +5209,22 @@ de rollback, de ligne SQL mal formée, de capacité insuffisante, de claim
 d'admission garde ses deux lectures fraîches et n'est pas réutilisée comme
 substitut aux contrôles transactionnels.
 
+
+
+### Reprise après interruption — première tranche de réconciliation
+
+L'inventaire SQL des tentatives RUNNING vérifie maintenant en une lecture
+groupée la cohérence du lancement, de la tentative, de la tâche, de la
+réservation et du claim de commande. Il refuse toute divergence entre états
+ou propriétaire : une tentative RUNNING ne peut être présentée comme
+récupérable si la tâche n'est plus RUNNING, si la réservation n'est plus
+active, si la commande n'est plus RUNNING ou si son claim appartient à un
+autre Scheduler. Un test multi-tentatives protège le coût d'un seul SELECT.
+Cette photographie reste strictement en lecture seule.
+
+Cette première tranche ne reprend ni ne clôt automatiquement les handlers.
+Il reste à raccorder le retour de réconciliation du provider propriétaire,
+à définir les chemins sûrs selon la frontière d'exécution, puis à vérifier
+les reçus terminaux et la libération éventuelle dans la transaction Scheduler.
+Les ressources restent réservées tant qu'une preuve de fermeture n'a pas été
+validée.
