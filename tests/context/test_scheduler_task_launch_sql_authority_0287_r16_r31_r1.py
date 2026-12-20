@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import sqlite3
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -436,6 +437,36 @@ def test_launch_receipt_persists_scheduler_process_incarnation_and_replay() -> N
         replay.scheduler_process_pid,
         replay.scheduler_process_start_time_ticks,
     ) == ("boot-identity-a", 1234, 987654)
+
+
+def test_async_launch_preparation_preserves_scheduler_process_identity() -> None:
+    _connection, transaction = _database()
+    identity = LinuxProcessIdentity(
+        boot_id="boot-async-launch",
+        pid=2468,
+        start_time_ticks=13579,
+    )
+    candidate = _candidate()
+
+    async def execute():
+        return await SchedulerTaskLaunchPreparationService().apply_async(
+            scheduler_ref="scheduler:canonical",
+            command=DummyCommand(candidate.task.command_ref),
+            candidate=candidate,
+            plan=_plan(candidate),
+            catalog=SchedulerHandlerCatalog((DummyResearchHandler,)),
+            transaction=transaction,
+            applied_at=APPLIED_AT,
+            scheduler_process_identity=identity,
+        )
+
+    ticket = asyncio.run(execute())
+
+    assert (
+        ticket.launch_commit.scheduler_process_boot_id,
+        ticket.launch_commit.scheduler_process_pid,
+        ticket.launch_commit.scheduler_process_start_time_ticks,
+    ) == ("boot-async-launch", 2468, 13579)
 
 
 def test_launch_receipt_rejects_a_partial_legacy_process_identity() -> None:
