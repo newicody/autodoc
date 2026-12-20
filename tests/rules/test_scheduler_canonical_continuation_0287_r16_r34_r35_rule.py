@@ -35,6 +35,7 @@ def test_r16_r34_r35_lock_grouped_canonical_scheduler_boundary() -> None:
     assert "select_ready_task_admission" in source
     assert "max_admissions_per_cycle" in source
     assert "admission_plan_digests" in source
+    assert "admission_reasons" in source
     assert "while True" not in source
     assert "Dispatcher(" not in source
     assert "EventBus(" not in source
