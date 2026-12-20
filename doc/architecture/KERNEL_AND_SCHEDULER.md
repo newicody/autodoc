@@ -1,5 +1,9 @@
 # Noyau et Scheduler
 
+## Développement SDF — périmètre courant
+
+Le spécialiste `research-scientist:sdf` est le seul spécialiste à terminer dans la tranche courante. Ses contrats et son moteur d'exploration bornée existent, mais le gateway réel et son raccordement à la composition canonique `build_autonomous_scheduler()` restent à auditer et à réaliser. Scheduler B conserve l'autorité exclusive ; SDF ne crée ni n'admet de tâches et ne lance pas les travaux. Le plan ordonné et ses critères sont dans [SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md](SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md). L'échange Copilot de contexte plateforme déjà fonctionnel est préservé, non reconstruit.
+
 ## Configuration runtime canonique
 
 La configuration applicative utilise ConfigObj et exactement cinq fichiers
