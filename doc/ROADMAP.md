@@ -5036,10 +5036,12 @@ les changements significatifs et les décisions qui consomment un budget ou
 réservent une ressource doivent toujours être validés transactionnellement.
 La mémoire est un état opérationnel réhydratable, pas une seconde autorité.
 
-Les neuf premières réductions sont maintenant livrées, y compris la reprise
-après interruption avec preuve provider et commit SQL atomique. Il reste à
-mesurer complètement les appels cellulaires et les SELECT par tick et par
-transition.
+Les huit premières réductions SQL sont livrées. La neuvième est en cours :
+le chemin générique de scan, de réconciliation typée et de commit atomique
+est raccordé, mais les preuves durables des providers réellement utilisés
+(OpenRC/LocalProcess et service distant) restent à produire. La mesure
+exhaustive des appels cellulaires et des SELECT par tick et par transition
+constitue ensuite le dixième point.
 
 Chaque point commence par tracer les appels cellulaires et les SELECT
 effectivement exécutés. Une lecture ne sera regroupée ou supprimée que si son
@@ -5214,35 +5216,37 @@ substitut aux contrôles transactionnels.
 
 ### Reprise après interruption — première tranche de réconciliation
 
-L'inventaire SQL des tentatives RUNNING vérifie maintenant en une lecture
-groupée la cohérence du lancement, de la tentative, de la tâche, de la
-réservation et du claim de commande. Il refuse toute divergence entre états
-ou propriétaire : une tentative RUNNING ne peut être présentée comme
-récupérable si la tâche n'est plus RUNNING, si la réservation n'est plus
-active, si la commande n'est plus RUNNING ou si son claim appartient à un
-autre Scheduler. Un test multi-tentatives protège le coût d'un seul SELECT.
-Cette photographie reste strictement en lecture seule.
+L'inventaire SQL des tentatives RUNNING vérifie en une lecture groupée la
+cohérence du lancement, de la tentative, de la tâche, de la réservation et
+du claim de commande. Il refuse toute divergence entre états ou propriétaire.
+La lecture reste bornée et strictement en lecture seule ; elle ne relance ni
+ne clôt un handler.
 
-Le scan SQL reste strictement en lecture seule et ne relance ni ne clôt un
-handler. Le binding dispose d'un contrat typé `active` / `closed` / `unknown`,
-corrélé à la tentative, au provider et à la frontière d'exécution. Une
-fermeture exige une preuve durable (référence et digest) ; l'absence de méthode
-de réconciliation auprès du closer laisse le retour à `unknown`.
+Le binding dispose d'un contrat typé `active` / `closed` / `unknown`, corrélé
+à la tentative, au provider et à la frontière d'exécution. Une fermeture
+exige une preuve durable (référence et digest) ; l'absence de méthode de
+réconciliation auprès du closer laisse le retour à `unknown`.
 
-**Raccordement achevé le 20 décembre 2026 :** le cycle Scheduler B exécute le
-scan borné et filtré sur la commande active lors de la réhydratation du
-snapshot. Son inventaire reste en mémoire pendant le cycle actif : les
-candidates `active` et `unknown` sont reconsultées auprès du closer sans
-SELECT supplémentaire à chaque tick. L'invalidation du snapshot invalide
-aussi cet inventaire. Les frontières inconnues, les échéances et les timeouts
-ne mutent aucun état et ne libèrent aucune réservation.
-libèrent aucune réservation. Un retour `closed` prouvé et corrélé sur une
-frontière connue est persisté par la transaction SQL existante : tentative
-`interrupted`, tâche `interrupted` non terminale, transition et preuve
-provider durables, puis libération atomique de la réservation. Aucun résultat
-ni échec métier n'est inventé ; aucun identifiant d'exécution synthétique
-n'est créé. La tâche interrompue n'est pas promouvable en `READY` et attend
-une décision explicite du Scheduler. Après une ou plusieurs clôtures, le
-snapshot est rechargé une seule fois avant la planification. Le point 9 de la
-réduction SQL est ainsi achevé ; le point 10 reste la mesure exhaustive des
-appels cellulaires et des SELECT.
+**Raccordement générique livré le 20 décembre 2026 :** le cycle Scheduler B
+exécute le scan borné et filtré sur la commande active lors de la première
+réhydratation du snapshot. L'inventaire reste en mémoire pendant le cycle
+actif ; les candidates `active` et `unknown` sont reconsultées auprès du
+closer sans SELECT supplémentaire à chaque tick. L'invalidation du snapshot
+invalide aussi cet inventaire. Les frontières inconnues, les échéances et
+les timeouts ne mutent aucun état et ne libèrent aucune réservation.
+
+Lorsqu'un closer concret retourne `closed` avec une preuve durable corrélée
+sur une frontière connue, la transaction SQL existante persiste la tentative
+`interrupted`, la tâche `interrupted` non terminale, la transition et la
+preuve, puis libère atomiquement la réservation. Aucun résultat ni échec
+métier n'est inventé ; aucun identifiant d'exécution synthétique n'est créé.
+La tâche interrompue n'est pas promouvable en `READY`.
+
+Ce raccordement ne fabrique pas lui-même la preuve provider. Le closer
+historique peut ne pas exposer `reconcile` ; dans ce cas, le binding retourne
+`unknown` et la réservation reste active. Il reste à raccorder et tester la
+preuve de fermeture propre au propriétaire LocalProcess/OpenRC (en réutilisant
+l'identité PID/cgroup et le nettoyage déjà existants) ainsi que le protocole
+du provider `remote_service`. Le point 9 ne sera complet qu'après cette
+intégration concrète. Le point 10 reste la mesure exhaustive des appels
+cellulaires et des SELECT.
