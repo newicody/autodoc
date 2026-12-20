@@ -123,3 +123,43 @@ Le scan filtré par `command_ref` et le commit
 contrats typés puis délègue à la même transaction SQL de fin d'exécution ;
 le reçu repasse par la réponse cellulaire. Aucune connexion, session, file,
 worker, EventBus ou autorité supplémentaire n'est introduit.
+
+
+## Preuve d'incarnation du Scheduler pour les handlers in_process — 20 décembre 2026
+
+Le runtime capture une seule fois l'identité Linux du processus Scheduler :
+boot ID du noyau, PID et champ `starttime` de `/proc/<pid>/stat`. Cette
+identité est transmise par `SchedulerTaskLaunchPreparationService` uniquement
+lorsque le binding résolu porte la frontière `in_process`. Une frontière
+`local_process` ou `remote_service` ne reçoit jamais cette identité comme
+preuve de son exécution externe ; elle conserve son closer propriétaire.
+
+La transaction `scheduler.task.launch.commit` persiste les trois valeurs dans
+`scheduler_task_launch_transactions`, dans le même commit que la tentative,
+le passage de tâche à RUNNING, le budget et la réservation. Le digest
+immuable du reçu inclut les valeurs. La migration additive est réalisée par
+l'initialisation explicite du schéma ; l'ouverture runtime du binding ne réalise
+aucun DDL. Les lignes historiques reçoivent des champs vides/zéro et restent
+sans preuve exploitable.
+
+Le scan de récupération réutilise sa jointure existante et retourne ces trois
+champs sans SELECT supplémentaire. Pour une tentative `in_process`, le
+binding compare l'incarnation enregistrée aux informations du noyau au
+redémarrage :
+- la même incarnation encore vivante donne `active` ;
+- une lecture impossible ou ambiguë donne `unknown` ;
+- le changement de boot ID, la réutilisation du PID avec un autre
+  `starttime`, un état zombie/sorti, ou une absence procfs confirmée par
+  `ESRCH` donne une preuve `closed` corrélée à la tentative.
+
+L'observation est faite par la primitive partagée
+`runtime.linux_process_identity`, également utilisée par ControlProxy. Une
+permission insuffisante ou une entrée procfs masquée ne prouve jamais la mort
+du processus. Un ancien reçu sans identité reste `unknown`, sans libération
+de réservation. Seul le commit transactionnel de reprise déjà existant peut
+ensuite persister l'interruption et libérer les ressources.
+
+Ce raccord ferme la preuve d'incarnation des tentatives `in_process` produites
+avec le nouveau reçu. Il ne prouve pas l'arrêt des descendants possédés par
+LocalProcess ni celui d'un service distant ; ces deux frontières nécessitent
+toujours leurs propres preuves propriétaires avant activation/récupération.
