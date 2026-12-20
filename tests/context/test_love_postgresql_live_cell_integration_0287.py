@@ -233,11 +233,6 @@ async def test_live_project_campaign_experiment_via_openrc_scheduler_b() -> None
     scheduler = build_autonomous_scheduler(
         postgresql_component=postgresql_component
     )
-    writer_component = _LiveCellRequester(
-        specialist_ref="specialist:postgresql-live-memory-owner"
-    )
-    writer_proxy = ComponentProxy(writer_component, scheduler)
-    scheduler.registry.register(writer_proxy.name, writer_proxy)
     service = AutonomousSchedulerOpenRcService(scheduler)
     stop_event = asyncio.Event()
     service_task = asyncio.create_task(service.run(stop_event))
@@ -541,6 +536,11 @@ async def test_live_specialist_memory_space_and_e5_profiles_via_postgresql() -> 
     scheduler = build_autonomous_scheduler(
         postgresql_component=postgresql_component
     )
+    writer_component = _LiveCellRequester(
+        specialist_ref="specialist:postgresql-live-memory-owner"
+    )
+    writer_proxy = ComponentProxy(writer_component, scheduler)
+    scheduler.registry.register(writer_proxy.name, writer_proxy)
     service = AutonomousSchedulerOpenRcService(scheduler)
     stop_event = asyncio.Event()
     service_task = asyncio.create_task(service.run(stop_event))
