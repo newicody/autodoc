@@ -166,6 +166,11 @@ class _FakeCellAccess:
         )
 
 
+class _AllowMemoryScope:
+    def authorize_memory_scope(self, **kwargs: object) -> bool:
+        return True
+
+
 class _QdrantExecutor:
     def __init__(self) -> None:
         self.queries: list[Any] = []
@@ -313,6 +318,7 @@ async def test_specialist_proxy_memfd_round_trip_to_shared_qdrant_component() ->
     qdrant = SpecialistMemoryQdrantComponent(
         lambda: binding,
         embedding_space_ref=profile.embedding_space_ref,
+        scope_authorizer=_AllowMemoryScope(),
     )
     specialist = _SpecialistChild(profile, space)
     scheduler, bus = _scheduler()
