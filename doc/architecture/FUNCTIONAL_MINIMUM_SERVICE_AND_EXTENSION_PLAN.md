@@ -293,6 +293,10 @@ La phase 2 commence après la porte d'acceptation de la phase 1. Chaque extensio
 - Enrichir codecs/factories sans créer de sérialiseur universel ni persister chaque objet Python.
 - Faire circuler plusieurs contextes projet, de travail, scientifique, communication et exécution sans les fusionner.
 - Raccorder consultations croisées, transferts, changements de contexte, checkpoints et reprises aux frontières sûres.
+- Étendre Cell Lens pour relier l'état E5 et les messages Qdrant par le même
+  `query_ref`, et exposer pour chaque DataHandle son stockage, son schéma de
+  contenu et sa zone. Distinguer ce lien sémantique du `correlation_id`
+  EventBus et ne dessiner que les transports réellement observés.
 
 ### 2.2 Intégrer l'arbre hiérarchique et la pondération des composants
 
@@ -343,6 +347,9 @@ Les neuf laboratoires configurés constituent un catalogue de capacités déclar
   les autorisations sont revérifiées et les contenus relus dans PostgreSQL.
 - Autoriser la recherche fédérée uniquement entre profils explicitement autorisés et vectoriellement compatibles.
 - Reconstruire les projections Qdrant depuis les sources PostgreSQL et traiter les reçus/reprises de projection.
+- Relier visuellement le profil E5 et l'espace mémoire personnel/projet/partagé
+  aux projections Qdrant, sans journaliser les payloads, textes, vecteurs,
+  URI/hash memfd ou contextes d'autorisation.
 - Étendre les jeux de validation E5, la comparaison des versions et la détection de dérive.
 - Conserver les propositions LLM avec modèles, versions, prompts, protocoles, sources et statuts de validation.
 - Séparer l'enrichissement des mémoires, la validation des connaissances et l'entraînement/adaptation des poids E5.
