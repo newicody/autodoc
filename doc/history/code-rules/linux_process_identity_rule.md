@@ -6,3 +6,4 @@
 4. Une erreur de lecture procfs, un boot ID indisponible, une restriction de permission ou toute réponse noyau ambiguë produit `None` (inconnu), jamais une preuve de disparition. L'inconnu ne libère aucune réservation.
 5. Le modèle typé vit dans le noyau et les fonctions d'observation dans le runtime. ControlProxy et la reprise Scheduler réutilisent cette même primitive ; aucune seconde identité, table de sessions, heartbeat ou ProcessManager n'est créé.
 6. Le reçu de lancement Scheduler conserve l'identité uniquement pour les handlers `in_process`. Les frontières `local_process` et `remote_service` doivent être prouvées par leurs propriétaires respectifs.
+7. Un reçu historique sans identité conserve son digest et son `transaction_ref` antérieurs. Le digest n'ajoute boot ID/PID/`starttime` que lorsqu'une identité complète est présente ; une identité partielle est refusée.
