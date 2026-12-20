@@ -138,14 +138,33 @@ def test_wrapper_combines_sql_authority_with_memory_scope_filters() -> None:
         query=QdrantRecallQuery(
             query_ref="embedding:query:personal",
             limit=2,
-            payload_filters=(("memory_space_ref", "specialist-memory-space:sdf"),),
+            payload_filters=(
+                ("memory_space_ref", "specialist-memory-space:project"),
+            ),
+            payload_any_filters=(
+                (
+                    "profile_ref",
+                    (
+                        "specialist-e5-profile:mechanics-methods",
+                        "specialist-e5-profile:sdf-methods",
+                    ),
+                ),
+                ("specialist_ref", ("specialist:mechanics", "specialist:sdf")),
+            ),
         ),
     )
 
     assert delegate.search_query is not None
     assert dict(delegate.search_query.payload_filters) == {
-        "memory_space_ref": "specialist-memory-space:sdf",
+        "memory_space_ref": "specialist-memory-space:project",
         "sql_authority_ref": "sql-authority:sqlite:local",
+    }
+    assert dict(delegate.search_query.payload_any_filters) == {
+        "profile_ref": (
+            "specialist-e5-profile:mechanics-methods",
+            "specialist-e5-profile:sdf-methods",
+        ),
+        "specialist_ref": ("specialist:mechanics", "specialist:sdf"),
     }
 
 
