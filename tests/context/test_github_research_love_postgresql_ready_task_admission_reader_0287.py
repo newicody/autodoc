@@ -209,7 +209,7 @@ def _graph_snapshot(
         tasks=tasks,
     )
     return SchedulerDurableGraphSnapshot.create(
-        command_ref=task.command_ref,
+        command_ref=tasks[0].command_ref,
         scheduler_ref=SCHEDULER_REF,
         durable_revision=1,
         loaded_at=NOW,
@@ -381,6 +381,7 @@ def test_reader_refuses_handler_policy_drift_before_cellular_read() -> None:
 
     assert client.calls == []
 
+
 def test_reader_arbitrates_all_ready_candidates_with_one_sql_snapshot() -> None:
     lower = _task(task_ref="scheduler-task:lower-priority", priority=20)
     higher = _task(task_ref="scheduler-task:higher-priority", priority=90)
@@ -427,7 +428,6 @@ def test_reader_returns_idle_selection_when_no_ready_candidate_is_admissible() -
     assert selection.reason == "resource-unavailable"
     assert selection.plan_digest.startswith("sha256:")
     assert client.calls == [(COMMAND_REF, SCHEDULER_REF)]
-
 
 
 def test_reader_rejects_a_partial_ready_candidate_set_before_sql_read() -> None:
