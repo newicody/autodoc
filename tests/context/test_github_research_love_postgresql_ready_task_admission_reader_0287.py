@@ -424,6 +424,7 @@ def test_reader_returns_idle_selection_when_no_ready_candidate_is_admissible() -
 
     assert selection.task_ref is None
     assert selection.admission is None
+    assert selection.reason == "resource-unavailable"
     assert selection.plan_digest.startswith("sha256:")
     assert client.calls == [(COMMAND_REF, SCHEDULER_REF)]
 
