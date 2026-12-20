@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-
 LINUX_PROCESS_IDENTITY_SCHEMA = "missipy.linux.process_identity.v1"
 
 
