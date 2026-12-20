@@ -67,8 +67,9 @@ décrivent la provenance du point. Les filtres de rappel sont calculés
 différemment selon la portée :
 
 - **Personnel** : égalité sur l'espace, la portée, le rôle mémoire,
-  l'espace vectoriel compatible et le spécialiste propriétaire ; appartenance
-  à la liste des profils déclarés dans cet espace.
+  l'espace vectoriel compatible et le spécialiste propriétaire ; égalité
+  supplémentaire sur le projet si cet espace personnel est explicitement
+  rattaché à un projet ; appartenance à la liste des profils déclarés.
 - **Projet** : égalité sur l'espace, la portée, le projet, le rôle mémoire
   et l'espace vectoriel ; appartenance à la liste des profils déclarés et à la
   liste des spécialistes membres.
