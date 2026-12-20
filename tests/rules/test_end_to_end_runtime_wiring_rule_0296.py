@@ -30,7 +30,7 @@ def test_end_to_end_wiring_plan_preserves_single_authority_and_fail_closed_gates
         "autodoc-controlled-research.yml",
         "autodoc-copilot-orientation.yml",
         "spécialiste SDF uniquement",
-        "Les dix handlers du catalogue",
+        "Les dix handlers décrivent le pipeline cible",
     ):
         assert token in plan
     for token in (
