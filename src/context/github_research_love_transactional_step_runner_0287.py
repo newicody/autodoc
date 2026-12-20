@@ -312,7 +312,8 @@ class GitHubResearchLoveTransactionalStepRunner:
                 or candidate.command_ref != snapshot.command_ref
             ):
                 raise GitHubResearchLoveTransactionalStepRunnerError(
-                    "la candidate RUNNING appartient à une autre commande ou au mauvais Scheduler"
+                    "la candidate RUNNING appartient à une autre commande "
+                    "ou au mauvais Scheduler"
                 )
             try:
                 task = snapshot.graph.task(candidate.task_ref)
@@ -359,7 +360,11 @@ class GitHubResearchLoveTransactionalStepRunner:
                 occurred_at=occurred_at,
                 actor_ref=actor_ref,
             )
-            commit = await commit_result if isawaitable(commit_result) else commit_result
+            commit = (
+                await commit_result
+                if isawaitable(commit_result)
+                else commit_result
+            )
             if not isinstance(commit, SchedulerHandlerExecutionCommit):
                 raise GitHubResearchLoveTransactionalStepRunnerError(
                     "la réconciliation SQL doit retourner un reçu terminal typé"
@@ -381,7 +386,8 @@ class GitHubResearchLoveTransactionalStepRunner:
                 or commit.provider_proof_digest != reconciliation.provider_proof_digest
             ):
                 raise GitHubResearchLoveTransactionalStepRunnerError(
-                    "le reçu SQL ne confirme pas la transition et la preuve de réconciliation"
+                    "le reçu SQL ne confirme pas la transition et la preuve "
+                    "de réconciliation"
                 )
             recovered.append(candidate)
         self._recovery_candidates = tuple(pending)
@@ -406,7 +412,8 @@ class GitHubResearchLoveTransactionalStepRunner:
             or refreshed.scheduler_ref != self._scheduler_ref
         ):
             raise GitHubResearchLoveTransactionalStepRunnerError(
-                "le snapshot rechargé appartient à une autre commande ou au mauvais Scheduler"
+                "le snapshot rechargé appartient à une autre commande "
+                "ou au mauvais Scheduler"
             )
         for candidate in recovered:
             task = refreshed.graph.task(candidate.task_ref)
@@ -415,7 +422,8 @@ class GitHubResearchLoveTransactionalStepRunner:
                 or task.state_version != candidate.task_state_version + 1
             ):
                 raise GitHubResearchLoveTransactionalStepRunnerError(
-                    "le snapshot SQL rechargé ne confirme pas l'interruption réconciliée"
+                    "le snapshot SQL rechargé ne confirme pas "
+                    "l'interruption réconciliée"
                 )
         return refreshed
 
