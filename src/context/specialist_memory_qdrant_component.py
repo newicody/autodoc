@@ -437,6 +437,27 @@ class SpecialistMemoryQdrantComponent(Component):
         if not isinstance(raw, Mapping):
             raise TypeError("CELL_MESSAGE memory_space_access metadata is required")
         context = dict(raw)
+        required = {
+            "memory_space_ref",
+            "memory_scope",
+            "owner_specialist_ref",
+            "owner_scientist_ref",
+            "project_ref",
+            "member_specialist_refs",
+            "access_policy_refs",
+            "profile_ref",
+            "specialist_ref",
+            "memory_type",
+            "embedding_space_ref",
+            "point_metadata",
+        }
+        missing = required.difference(context)
+        unknown = set(context).difference(required)
+        if missing or unknown:
+            raise ValueError(
+                "memory-space access context fields are invalid; "
+                f"missing={sorted(missing)}, unknown={sorted(unknown)}"
+            )
         expected = {
             "memory_space_ref": memory_metadata["memory_space_ref"],
             "memory_scope": memory_metadata["memory_scope"],
@@ -444,6 +465,8 @@ class SpecialistMemoryQdrantComponent(Component):
             "specialist_ref": memory_metadata["specialist_ref"],
             "memory_type": memory_metadata["memory_type"],
             "embedding_space_ref": memory_metadata["embedding_space_ref"],
+            "project_ref": memory_metadata.get("project_ref"),
+            "owner_scientist_ref": memory_metadata.get("scientist_ref"),
             "point_metadata": dict(memory_metadata),
         }
         for key, value in expected.items():
@@ -457,10 +480,6 @@ class SpecialistMemoryQdrantComponent(Component):
         project_ref = context.get("project_ref")
         members = context.get("member_specialist_refs")
         policies = context.get("access_policy_refs")
-        if members is None:
-            members = []
-        if policies is None:
-            policies = []
         if (
             not isinstance(members, (list, tuple))
             or any(not isinstance(item, str) or not _typed_ref(item, "specialist:") for item in members)
