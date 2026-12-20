@@ -68,9 +68,14 @@ class SchedulerCanonicalTaskAdmissionSelection:
     task_ref: str | None
     admission: object | None
     plan_digest: str
+    reason: str = "not-admitted"
 
     def __post_init__(self) -> None:
         _require_sha256("plan_digest", self.plan_digest)
+        if not isinstance(self.reason, str) or not self.reason.strip():
+            raise SchedulerCanonicalContinuationError(
+                "reason doit être une chaîne non vide"
+            )
         if (self.task_ref is None) != (self.admission is None):
             raise SchedulerCanonicalContinuationError(
                 "une sélection admise exige task_ref et admission ensemble"
@@ -341,7 +346,11 @@ class SchedulerCanonicalCycleReport:
         _require_utc("started_at", self.started_at)
         _require_utc("finished_at", self.finished_at)
         _require_positive_int("max_task_steps", self.max_task_steps)
-        if self.max_admissions_per_cycle != 1:
+        if (
+            isinstance(self.max_admissions_per_cycle, bool)
+            or not isinstance(self.max_admissions_per_cycle, int)
+            or self.max_admissions_per_cycle != 1
+        ):
             raise SchedulerCanonicalContinuationError(
                 "max_admissions_per_cycle doit être égal à 1"
             )
