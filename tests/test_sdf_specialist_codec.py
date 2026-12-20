@@ -8,7 +8,7 @@ from context.specialist_multitask_model_0287 import (
     SpecialistTaskPlan,
     SpecialistTaskRequest,
 )
-from contracts.sdf_specialist import (
+from contracts.research_scientist import ResearchScientist\nfrom contracts.sdf_specialist import (
     SDF_ASSESSMENT_SCHEMA,
     SDF_CANDIDATE_SCHEMA,
     SDF_CONSULTATION_SCHEMA,
@@ -22,7 +22,7 @@ from contracts.sdf_specialist import (
     SDFSearchBudget,
     SDFSearchReport,
 )
-from contracts.sdf_specialist_codec import (
+from experts.sdf_research_specialist import SDFResearchResult, SDFVariantBatch\nfrom experts.sdf_research_specialist_codec import (\n    sdf_research_result_from_mapping,\n    sdf_research_result_to_mapping,\n    sdf_variant_batch_from_mapping,\n    sdf_variant_batch_to_mapping,\n)\nfrom contracts.sdf_specialist_codec import (
     sdf_candidate_assessment_from_mapping,
     sdf_candidate_assessment_to_mapping,
     sdf_consultation_from_mapping,
@@ -201,3 +201,99 @@ def test_sdf_codecs_reject_wrong_schema_and_boolean_numeric_values() -> None:
     score = sdf_metric_score_to_mapping(_score())
     with pytest.raises(ValueError, match="value"):
         sdf_metric_score_from_mapping({**score, "value": True})
+
+
+
+def test_sdf_variant_batch_and_research_result_round_trip() -> None:
+    candidate = _candidate()
+    batch = SDFVariantBatch(
+        candidates=(candidate,),
+        model_calls_used=2,
+        tool_calls_used=1,
+    )
+    batch_mapping = sdf_variant_batch_to_mapping(batch)
+    assert sdf_variant_batch_from_mapping(batch_mapping) == batch
+    assert sdf_variant_batch_to_mapping(
+        sdf_variant_batch_from_mapping(batch_mapping)
+    ) == batch_mapping
+
+    scientist = ResearchScientist(
+        scientist_ref="research-scientist:sdf",
+        display_name="SDF",
+        created_at=STAMP,
+    )
+    report = SDFSearchReport(
+        schema=SDF_SEARCH_REPORT_SCHEMA,
+        report_ref="sdf-search-report:root",
+        source_proposal_ref="copilot-proposal:root",
+        scientist_ref=scientist.scientist_ref,
+        started_at=STAMP,
+        finished_at=STAMP,
+        candidate_refs=(candidate.candidate_ref,),
+        assessment_refs=(_assessment().assessment_ref,),
+        consultation_refs=(_consultation().consultation_ref,),
+        pareto_candidate_refs=(candidate.candidate_ref,),
+        model_calls_used=1,
+        consultations_used=1,
+        tool_calls_used=2,
+        stop_reason="frontier_exhausted",
+    )
+    result = SDFResearchResult(
+        scientist=scientist,
+        report=report,
+        pareto_candidates=(candidate,),
+        candidates=(candidate,),
+        assessments=(_assessment(),),
+        consultations=(_consultation(),),
+    )
+    mapping = sdf_research_result_to_mapping(result)
+    restored = sdf_research_result_from_mapping(mapping)
+    assert restored == result
+    assert sdf_research_result_to_mapping(restored) == mapping
+
+
+def test_sdf_result_codecs_reject_unknown_schema_and_noncanonical_scientist() -> None:
+    batch = sdf_variant_batch_to_mapping(SDFVariantBatch(candidates=()))
+    with pytest.raises(ValueError, match="schema"):
+        sdf_variant_batch_from_mapping({**batch, "schema": "missipy.invalid"})
+
+    candidate = _candidate()
+    scientist = ResearchScientist(
+        scientist_ref="research-scientist:sdf",
+        display_name="SDF",
+        created_at=STAMP,
+    )
+    report = SDFSearchReport(
+        schema=SDF_SEARCH_REPORT_SCHEMA,
+        report_ref="sdf-search-report:root",
+        source_proposal_ref="copilot-proposal:root",
+        scientist_ref=scientist.scientist_ref,
+        started_at=STAMP,
+        finished_at=STAMP,
+        candidate_refs=(candidate.candidate_ref,),
+        assessment_refs=(_assessment().assessment_ref,),
+        consultation_refs=(),
+        pareto_candidate_refs=(candidate.candidate_ref,),
+        model_calls_used=1,
+        consultations_used=0,
+        tool_calls_used=0,
+        stop_reason="frontier_exhausted",
+    )
+    result_mapping = sdf_research_result_to_mapping(
+        SDFResearchResult(
+            scientist=scientist,
+            report=report,
+            pareto_candidates=(candidate,),
+            candidates=(candidate,),
+            assessments=(_assessment(),),
+            consultations=(),
+        )
+    )
+    invalid_scientist = {
+        **result_mapping["scientist"],
+        "laboratory_owner_ref": "laboratory:physics",
+    }
+    with pytest.raises(ValueError, match="laboratory owner"):
+        sdf_research_result_from_mapping(
+            {**result_mapping, "scientist": invalid_scientist}
+        )
