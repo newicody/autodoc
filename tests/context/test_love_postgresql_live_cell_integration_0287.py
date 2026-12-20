@@ -816,4 +816,3 @@ async def test_live_sdf_checkpoint_roundtrip_via_openrc_scheduler_b() -> None:
     finally:
         stop_event.set()
         await asyncio.wait_for(service_task, timeout=5)
-
