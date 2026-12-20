@@ -244,7 +244,7 @@ class SchedulerTaskAttempt:
                 raise SchedulerTaskModelError("une tentative échouée ne porte pas result_ref")
         elif self.result_ref or self.failure_ref:
             raise SchedulerTaskModelError(
-                "une tentative annulée ou expirée ne porte ni résultat ni échec métier"
+                "une tentative annulée, expirée ou interrompue ne porte ni résultat ni échec métier"
             )
 
     @classmethod
