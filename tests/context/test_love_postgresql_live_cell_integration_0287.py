@@ -806,6 +806,13 @@ async def test_live_sdf_checkpoint_roundtrip_via_openrc_scheduler_b() -> None:
         assert replay == first
         assert first["idempotent_readback"] is True
         assert restored == checkpoint
+        revision_result = await client.execute(
+            "context.revision.get",
+            {"revision_ref": first["revision_ref"]},
+        )
+        revision = revision_result.get("revision")
+        assert isinstance(revision, dict)
+        assert revision.get("producer_specialist_ref") is None
     finally:
         stop_event.set()
         await asyncio.wait_for(service_task, timeout=5)
