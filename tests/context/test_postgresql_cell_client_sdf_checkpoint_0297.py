@@ -11,6 +11,7 @@ from contracts.sdf_specialist import (
     SDF_CANDIDATE_SCHEMA,
     SDF_SEARCH_BUDGET_SCHEMA,
     SDFPlanCandidate,
+    SDFSearchBudget,
 )
 from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_PLAN_SCHEMA,
@@ -20,7 +21,6 @@ from context.specialist_multitask_model_0287 import (
 )
 from contracts.sdf_specialist_recovery import (
     SDFRunIdentity,
-    SDFSearchBudget,
     build_sdf_run_identity,
     build_sdf_search_checkpoint,
 )
@@ -48,7 +48,7 @@ class _MemoryAuthorityClient(PostgreSqlCellClient):
             if previous is not None and previous != item:
                 raise RuntimeError("object conflict")
             self.objects[object_ref] = item
-            return {"object_ref": object_ref}
+            return {"entity_ref": object_ref}
         if operation == "context.revision.put":
             item = dict(arguments)
             revision_ref = str(item["revision_ref"])
@@ -56,7 +56,7 @@ class _MemoryAuthorityClient(PostgreSqlCellClient):
             if previous is not None and previous != item:
                 raise RuntimeError("revision conflict")
             self.revisions[revision_ref] = item
-            return {"revision_ref": revision_ref}
+            return {"entity_ref": revision_ref}
         if operation == "context.revision.bundle.read":
             revision_ref = str(arguments["revision_ref"])
             revision = self.revisions.get(revision_ref)
