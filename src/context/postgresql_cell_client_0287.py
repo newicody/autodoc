@@ -29,8 +29,8 @@ from context.context_revision_sql_authority_0287 import (
 from contracts.sdf_specialist_recovery import SDFSearchCheckpoint
 from contracts.sdf_specialist_recovery_codec import (
     sdf_canonical_mapping_digest,
-    sdf_checkpoint_from_mapping,
-    sdf_checkpoint_to_mapping,
+    sdf_search_checkpoint_from_mapping,
+    sdf_search_checkpoint_to_mapping,
 )
 from contracts.data_handle import DataHandle
 from contracts.event import Event
@@ -664,8 +664,8 @@ class PostgreSqlCellClient:
             raise PostgreSqlCellClientError(
                 "checkpoint doit être SDFSearchCheckpoint"
             )
-        payload = sdf_checkpoint_to_mapping(checkpoint)
-        payload_digest = sdf_canonical_mapping_digest(payload)
+        payload = sdf_search_checkpoint_to_mapping(checkpoint)
+        payload_digest = "sha256:" + sdf_canonical_mapping_digest(payload)
         payload_bytes = json.dumps(
             payload,
             ensure_ascii=False,
@@ -810,12 +810,12 @@ class PostgreSqlCellClient:
             payload = json.loads(body)
             if not isinstance(payload, Mapping):
                 raise TypeError("checkpoint payload must be an object")
-            actual_digest = sdf_canonical_mapping_digest(payload)
+            actual_digest = "sha256:" + sdf_canonical_mapping_digest(payload)
             if "sha256:" + hashlib.sha256(body.encode("utf-8")).hexdigest() != digest:
                 raise ValueError("stored body digest mismatch")
             if actual_digest != digest:
                 raise ValueError("stored canonical digest mismatch")
-            checkpoint = sdf_checkpoint_from_mapping(payload)
+            checkpoint = sdf_search_checkpoint_from_mapping(payload)
         except (TypeError, ValueError, KeyError) as exc:
             raise PostgreSqlCellClientError(
                 f"checkpoint SDF SQL invalide ({type(exc).__name__})"
