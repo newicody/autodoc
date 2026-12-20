@@ -19,6 +19,15 @@ Le plan directeur [FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md](architectur
 
 La seconde phase étend ce socle : plusieurs spécialistes et laboratoires, sérialisation des interventions et contextes, arbre hiérarchique et pondération des ressources des composants, statistiques des EventCells, nouveaux providers, mémoire sémantique enrichie et recherche multi-laboratoires/probabiliste. Les neuf laboratoires déclarés restent un catalogue, pas neuf capacités prêtes à l'emploi.
 
+Pour la mémoire sémantique, la première tranche rattache un `SpecialistMemorySpace`
+personnel à un spécialiste et à ses profils E5 ; les vecteurs sont exécutés par
+OpenVINO Runtime, indexés dans la projection Qdrant compatible et réhydratés
+depuis PostgreSQL avant utilisation. La composition des enfants du spécialiste
+est visible dans l'arbre de composants, tandis que leurs échanges traversent
+EventBus/CELL_MESSAGE et DataHandle/memfd. Les portées communes de projet et
+partagées, leurs membres et leurs politiques explicites, ainsi que la recherche
+fédérée multi-profils, sont généralisées en phase 2.
+
 L'audit SDF [SDF_SPECIALIST_WIRING_AUDIT_0297.md](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md), le plan SDF détaillé et les documents LLM/E5 restent des références techniques de l'existant. Ils ne doivent pas retarder la première tranche par une généralisation préalable : l'audit et la validation portent d'abord sur le seul chemin retenu. Les adapters, contrats, checkpoints, modèles configurés et sondes ne prouvent pas à eux seuls un gateway, un modèle ou une composition de production actifs. L'échange Copilot existant reste consultatif et doit être préservé.
 
 ## Invariants d'architecture
