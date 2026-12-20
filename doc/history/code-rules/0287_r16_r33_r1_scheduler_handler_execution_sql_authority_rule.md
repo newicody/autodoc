@@ -30,3 +30,5 @@
 24. Le rejeu exact restitue le même reçu sans seconde libération. Après une ou plusieurs réconciliations commitée(s), recharger une seule fois le snapshot durable avant la planification.
 
 25. Réutiliser l'inventaire SQL de reprise en mémoire pendant le cycle actif de la commande ; conserver les candidates ACTIVE/UNKNOWN pour interroger le provider sans SELECT répété. Invalider ensemble snapshot et inventaire à l'arrêt, à l'erreur ou au changement de commande.
+
+26. Le scan filtré et le commit de reprise doivent traverser le PostgreSqlCellClient et le CELL_MESSAGE PostgreSQL existants ; le composant délègue à la transaction SQL unique. Ne jamais injecter une connexion DB-API au runner ni créer un worker, une connexion, un EventBus ou un store parallèle.
