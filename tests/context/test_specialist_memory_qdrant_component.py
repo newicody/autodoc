@@ -216,10 +216,11 @@ def _event(
 async def test_recall_uses_memfd_vector_and_filters_to_personal_memory_space() -> None:
     binding = _Binding()
     blocks = _DataBlocks()
+    scope_authorizer = _ScopeAuthorizer()
     component = SpecialistMemoryQdrantComponent(
         lambda: binding,
         embedding_space_ref="embedding-space:e5-small-v1",
-        scope_authorizer=_ScopeAuthorizer(),
+        scope_authorizer=scope_authorizer,
     )
     component.bind_data_blocks_access(blocks)
     await component.initialize()
@@ -243,6 +244,13 @@ async def test_recall_uses_memfd_vector_and_filters_to_personal_memory_space() -
     query = binding.executor.recall_calls[0]["query"]
     assert dict(query.payload_filters) == _memory_metadata()
     assert binding.executor.recall_calls[0]["vector"] == (1.0, *([0.0] * 383))
+    assert scope_authorizer.calls[0]["caller_component_ref"] == (
+        "component:sdf-e5-query-child"
+    )
+    assert scope_authorizer.calls[0]["operation"] == "recall"
+    assert scope_authorizer.calls[0]["memory_access_context"]["owner_specialist_ref"] == (
+        "specialist:sdf"
+    )
     assert input_handle.handle_id not in blocks.blocks
 
     result_handle = response.data_handles[0]
@@ -322,6 +330,47 @@ async def test_wrong_embedding_space_is_rejected_and_input_memfd_is_released() -
 
     assert input_handle.handle_id not in blocks.blocks
     assert binding.executor.recall_calls == []
+    await component.finalize()
+
+
+@pytest.mark.asyncio
+async def test_incoherent_memory_owner_claim_is_rejected_before_authorizer() -> None:
+    binding = _Binding()
+    blocks = _DataBlocks()
+    scope_authorizer = _ScopeAuthorizer()
+    component = SpecialistMemoryQdrantComponent(
+        lambda: binding,
+        embedding_space_ref="embedding-space:e5-small-v1",
+        scope_authorizer=scope_authorizer,
+    )
+    component.bind_data_blocks_access(blocks)
+    await component.initialize()
+    input_handle = blocks.add_input(_vector_bytes())
+    request = _event(
+        input_handle,
+        operation="recall",
+        arguments={
+            "query_ref": "qdrant-query:forged-owner",
+            "memory_metadata": _memory_metadata(),
+        },
+    )
+    access_context = dict(request.metadata["memory_space_access"])
+    access_context["owner_specialist_ref"] = "specialist:other"
+    request = Event(
+        type=request.type,
+        source=request.source,
+        dest=request.dest,
+        payload=request.payload,
+        metadata={"memory_space_access": access_context},
+        data_handles=request.data_handles,
+    )
+
+    with pytest.raises(ValueError, match="ownership context is incoherent"):
+        await component.on_cell_message(request)
+
+    assert scope_authorizer.calls == []
+    assert binding.executor.recall_calls == []
+    assert input_handle.handle_id not in blocks.blocks
     await component.finalize()
 
 
