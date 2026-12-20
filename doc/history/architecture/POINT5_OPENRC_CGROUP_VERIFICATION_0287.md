@@ -68,9 +68,8 @@ Le bootstrap Python appelle `load_application_configuration()` et charge les
 cinq fichiers canoniques avant de composer le runtime.
 
 OpenRC construit uniquement l'arbre réservé
-`/sys/fs/cgroup/missiPy.autodoc` ? Non : le chemin canonique exact est
-`/sys/fs/cgroup/missipy.autodoc`, avec les deux feuilles
-`scheduler` et `local-process`. Il place le Scheduler dans sa feuille avant
+`/sys/fs/cgroup/missipy.autodoc`, avec les deux feuilles `scheduler` et
+`local-process`. Il place le Scheduler dans sa feuille avant
 de perdre les privilèges root. Il ne configure aucun quota absolu implicite.
 
 Après une première validation réussie, l'ajout au runlevel peut être effectué
