@@ -116,22 +116,7 @@ class ComponentCellAccess:
             proxy = self._proxy.scheduler.registry.get(component_ref)
         except KeyError:
             return None
-        real = proxy.real_component
-        specialist_ref = getattr(real, "specialist_ref", None)
-        if specialist_ref is None:
-            for descriptor_name in (
-                "descriptor",
-                "portable_specialist_descriptor",
-                "specialist_descriptor",
-            ):
-                descriptor = getattr(real, descriptor_name, None)
-                specialist_ref = getattr(descriptor, "specialist_ref", None)
-                if specialist_ref is not None:
-                    break
-        if not isinstance(specialist_ref, str) or not specialist_ref.startswith(
-            "specialist:"
-        ):
-            return None
+        specialist_ref = proxy.portable_specialist_ref
         return specialist_ref
 
     async def request_cell(
@@ -192,9 +177,24 @@ class ComponentProxyBase(ABC):
         self._received_data_blocks: dict[str, MemfdDataBlock] = {}
 
     @property
-    def real_component(self) -> Component:
-        """Expose the component behind this proxy without exposing its lifecycle."""
-        return self._real
+    def portable_specialist_ref(self) -> str | None:
+        """Return only the declared portable specialist identity, if present."""
+        specialist_ref = getattr(self._real, "specialist_ref", None)
+        if specialist_ref is None:
+            for descriptor_name in (
+                "descriptor",
+                "portable_specialist_descriptor",
+                "specialist_descriptor",
+            ):
+                descriptor = getattr(self._real, descriptor_name, None)
+                specialist_ref = getattr(descriptor, "specialist_ref", None)
+                if specialist_ref is not None:
+                    break
+        if not isinstance(specialist_ref, str) or not specialist_ref.startswith(
+            "specialist:"
+        ):
+            return None
+        return specialist_ref
 
     def _start_cell_inbox(self) -> None:
         """Attach this proxy's inbox to the canonical EventBus exactly once."""
