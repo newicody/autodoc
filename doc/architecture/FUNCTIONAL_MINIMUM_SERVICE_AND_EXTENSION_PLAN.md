@@ -159,7 +159,9 @@ maintenant matérialisé par les méthodes `put_specialist_memory_space()` et
 objets/révisions SQL génériques et leur readback vérifie les profils E5 et
 leurs digests. Le vérificateur consulte l'ascendance réelle du composant
 appelant dans `ComponentHierarchy`; il refuse encore les portées projet et
-partagée. Cette tranche de code n'est pas encore une preuve de PostgreSQL
+partagée. Aucun `owner_scientist_ref` n'est autorisé tant qu'un binding
+explicite et vérifié avec `owner_specialist_ref` n'est pas disponible ; les
+deux types d'identité ne sont jamais rapprochés par suffixe. Cette tranche de code n'est pas encore une preuve de PostgreSQL
 réel ni de composition OpenRC : le test d'intégration opt-in, le binding
 Qdrant réel et l'arbre d'enfants SDF restent à valider/raccorder.
 La règle de mise en œuvre est [0298 — persistance SQL et autorisation des mémoires spécialisées](../history/code-rules/0298_specialist_semantic_memory_sql_authorization_rule.md).
