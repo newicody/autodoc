@@ -331,7 +331,10 @@ def test_launch_receipt_does_not_bind_scheduler_identity_to_remote_provider() ->
         handler_type=DummyRemoteResearchHandler,
     )
 
-    assert ticket.attempt.execution_boundary is SchedulerExecutionBoundary.REMOTE_SERVICE
+    assert (
+        ticket.attempt.execution_boundary
+        is SchedulerExecutionBoundary.REMOTE_SERVICE
+    )
     assert (
         ticket.launch_commit.scheduler_process_boot_id,
         ticket.launch_commit.scheduler_process_pid,
@@ -755,9 +758,12 @@ def test_legacy_attempt_rows_are_migrated_as_unknown_not_guessed() -> None:
         "scheduler_ref TEXT NOT NULL, command_ref TEXT NOT NULL, "
         "task_ref TEXT NOT NULL UNIQUE, attempt_ref TEXT NOT NULL UNIQUE, "
         "reservation_ref TEXT NOT NULL UNIQUE, admission_plan_digest TEXT NOT NULL, "
-        "task_state_version INTEGER NOT NULL, scheduler_steps_before INTEGER NOT NULL, "
-        "scheduler_steps_after INTEGER NOT NULL, specialist_visits_before INTEGER NOT NULL, "
-        "specialist_visits_after INTEGER NOT NULL, budget_mutation_digest TEXT NOT NULL UNIQUE, "
+        "task_state_version INTEGER NOT NULL, "
+        "scheduler_steps_before INTEGER NOT NULL, "
+        "scheduler_steps_after INTEGER NOT NULL, "
+        "specialist_visits_before INTEGER NOT NULL, "
+        "specialist_visits_after INTEGER NOT NULL, "
+        "budget_mutation_digest TEXT NOT NULL UNIQUE, "
         "committed_at TEXT NOT NULL, commit_digest TEXT NOT NULL UNIQUE)"
     )
     connection.execute(
@@ -871,7 +877,8 @@ def test_autocommit_connection_is_rejected() -> None:
         autocommit = True
 
     with pytest.raises(SchedulerTaskLaunchSqlAuthorityError, match="autocommit"):
-        DbApiSchedulerTaskLaunchTransaction(AutocommitConnection())  # type: ignore[arg-type]
+        connection = cast(_Connection, AutocommitConnection())
+        DbApiSchedulerTaskLaunchTransaction(connection)
 
 
 def test_source_has_no_json_dispatcher_or_handler_execution() -> None:
