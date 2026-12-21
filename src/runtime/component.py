@@ -849,7 +849,7 @@ class ComponentProxy(ComponentProxyBase):
             function_ref=f"{type(self._real).__qualname__}.context",
         ):
             context = await observed_function(self._real.context)()
-        return {
+        result = {
             "proxy_state": self.state.name,
             "component": context,
             "usage_statistics": {
@@ -873,3 +873,7 @@ class ComponentProxy(ComponentProxyBase):
                 else None
             ),
         }
+        descriptor = self.portable_specialist_descriptor
+        if descriptor is not None:
+            result["portable_specialist_descriptor"] = descriptor
+        return result

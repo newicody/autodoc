@@ -11,6 +11,7 @@ from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
     build_specialist_station_components,
+    build_specialist_station_descriptors,
 )
 from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
@@ -23,6 +24,48 @@ from kernel.scheduler import Scheduler
 from runtime.controlproxy_scheduler_handler import (
     ControlProxySchedulerRouteRequestHandler,
 )
+
+
+def test_specialist_station_describes_all_live_specialists_without_claiming_unavailable_backends():
+    descriptors = build_specialist_station_descriptors()
+
+    assert set(descriptors) == {
+        "component:specialist-love-concept-affect",
+        "component:specialist-love-relational-dynamics",
+        "component:sdf-research-specialist",
+    }
+    concept = descriptors["component:specialist-love-concept-affect"]
+    relational = descriptors["component:specialist-love-relational-dynamics"]
+    sdf = descriptors["component:sdf-research-specialist"]
+
+    assert {item.capability for item in concept.capabilities} == {
+        "love.evidence_extraction",
+        "love.concept_analysis",
+        "love.affect_mapping",
+        "analysis.local_synthesis",
+    }
+    assert {item.capability for item in relational.capabilities} == {
+        "love.relational_dynamics",
+        "love.source_analysis_validation",
+    }
+    assert {item.capability for item in sdf.capabilities} == {
+        "sdf.intake.validate",
+        "sdf.invocation.persist",
+    }
+    assert concept.execution_profile.preferred_execution_boundaries == (
+        "in_process",
+    )
+    assert relational.execution_profile.max_parallel_visits == 1
+    assert sdf.laboratory_bindings == ()
+    assert sdf.availability == "declared"
+    assert dict(sdf.metadata)["gateway"] == "not_configured"
+    assert dict(sdf.metadata)["e5_profile"] == "not_configured"
+
+    station = build_specialist_station_components(descriptors=descriptors)
+    assert all(
+        getattr(component, "specialist_descriptor", None) is descriptors[component.name]
+        for component in station
+    )
 
 
 def test_specialist_station_composes_non_sdf_specialists_separately():
@@ -179,6 +222,15 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         sdf_context = await sdf_proxy.context()
         assert sdf_context["component"]["status"] == "ready"
         assert sdf_context["component"]["sdf_engine"] == "not_started"
+        assert sdf_proxy.portable_specialist_ref == "specialist:sdf"
+        assert sdf_context["portable_specialist_descriptor"]["specialist_ref"] == (
+            "specialist:sdf"
+        )
+        assert {
+            item["capability"]
+            for item in sdf_context["portable_specialist_descriptor"]["capabilities"]
+        } == {"sdf.intake.validate", "sdf.invocation.persist"}
+        assert sdf_context["portable_specialist_descriptor"]["laboratory_bindings"] == []
         history = None
         loop = asyncio.get_running_loop()
         deadline = loop.time() + 3.0

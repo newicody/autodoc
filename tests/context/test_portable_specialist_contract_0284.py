@@ -1,4 +1,4 @@
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, replace
 from typing import Any, cast
 
 import pytest
@@ -135,6 +135,20 @@ def test_visit_contract_bridge_reports_incompatible_route_or_laboratory() -> Non
         "output_contract_ref is not produced by specialist",
         "laboratory_ref is not declared for specialist",
     )
+
+
+def test_descriptor_can_exist_before_any_laboratory_is_bound() -> None:
+    descriptor = replace(_descriptor(), laboratory_bindings=())
+
+    assert descriptor.laboratory_bindings == ()
+    assert validate_portable_specialist_visit_contract(
+        descriptor,
+        specialist_ref=descriptor.specialist_ref,
+        laboratory_ref="laboratory:not-yet-configured",
+        input_contract_ref="contract:research-request.v1",
+        output_contract_ref="contract:specialist-opinion.v1",
+        visit_mode="visitor",
+    ) == ("laboratory_ref is not declared for specialist",)
 
 
 def test_descriptor_rejects_binding_for_another_specialist() -> None:

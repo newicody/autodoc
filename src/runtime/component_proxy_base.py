@@ -177,19 +177,29 @@ class ComponentProxyBase(ABC):
         self._received_data_blocks: dict[str, MemfdDataBlock] = {}
 
     @property
+    def portable_specialist_descriptor(self) -> dict[str, object] | None:
+        """Return the specialist's declared profile as a serializable mapping."""
+        for descriptor_name in (
+            "descriptor",
+            "portable_specialist_descriptor",
+            "specialist_descriptor",
+        ):
+            descriptor = getattr(self._real, descriptor_name, None)
+            to_mapping = getattr(descriptor, "to_mapping", None)
+            if callable(to_mapping):
+                mapping = to_mapping()
+                if isinstance(mapping, dict):
+                    return mapping
+        return None
+
+    @property
     def portable_specialist_ref(self) -> str | None:
         """Return only the declared portable specialist identity, if present."""
         specialist_ref = getattr(self._real, "specialist_ref", None)
         if specialist_ref is None:
-            for descriptor_name in (
-                "descriptor",
-                "portable_specialist_descriptor",
-                "specialist_descriptor",
-            ):
-                descriptor = getattr(self._real, descriptor_name, None)
-                specialist_ref = getattr(descriptor, "specialist_ref", None)
-                if specialist_ref is not None:
-                    break
+            descriptor = self.portable_specialist_descriptor
+            if descriptor is not None:
+                specialist_ref = descriptor.get("specialist_ref")
         if (
             not isinstance(specialist_ref, str)
             or not specialist_ref.startswith("specialist:")

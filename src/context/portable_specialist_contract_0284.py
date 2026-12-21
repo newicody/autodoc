@@ -267,7 +267,11 @@ class SpecialistLaboratoryBinding:
 
 @dataclass(frozen=True, slots=True)
 class PortableSpecialistDescriptor:
-    """Stable specialist identity portable across declared laboratories."""
+    """Stable specialist identity with optional declared laboratory bindings.
+
+    A specialist can be declared before a laboratory provider or consultation
+    target is available; an empty binding tuple represents that explicit state.
+    """
 
     schema: str
     specialist_ref: str
@@ -327,8 +331,10 @@ class PortableSpecialistDescriptor:
             raise PortableSpecialistContractError(
                 "execution_profile must be a SpecialistExecutionProfile"
             )
+        # An empty set explicitly means no laboratory is declared yet. It does
+        # not imply that the specialist is laboratory-ready or executable.
         bindings = tuple(self.laboratory_bindings)
-        if not bindings or not all(
+        if not all(
             isinstance(item, SpecialistLaboratoryBinding) for item in bindings
         ):
             raise PortableSpecialistContractError(
