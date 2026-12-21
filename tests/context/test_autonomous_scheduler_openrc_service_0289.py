@@ -130,6 +130,47 @@ def test_gare_composes_each_specialist_root_with_its_existing_executors():
     assert sdf.specialist_descriptor.specialist_ref == "specialist:sdf"
 
 
+def test_canonical_scheduler_injects_and_resolves_exact_handler_catalog():
+    from context.scheduler_handler_admission_manifest_0287 import HANDLER_TYPES
+    from context.scheduler_runtime_configuration_0287 import (
+        load_scheduler_runtime_settings,
+    )
+
+    scheduler = _build_scheduler()
+    catalog = scheduler.handler_catalog
+
+    assert len(catalog) == 10
+    assert tuple(binding.handler_type for binding in catalog.snapshot()) == HANDLER_TYPES
+    assert not hasattr(catalog, "register")
+
+    for handler_type in HANDLER_TYPES:
+        descriptor = handler_type.descriptor()
+        binding = scheduler.resolve_handler_binding(
+            command_type=descriptor.command_type,
+            capability_ref=descriptor.capability_ref,
+            contract_version=descriptor.contract_version,
+        )
+        assert binding.handler_type is handler_type
+        assert binding.descriptor is descriptor
+
+    descriptor = HANDLER_TYPES[0].descriptor()
+    with pytest.raises(LookupError):
+        scheduler.resolve_handler_binding(
+            command_type=descriptor.command_type,
+            capability_ref=descriptor.capability_ref,
+            contract_version=descriptor.contract_version + 1,
+        )
+    with pytest.raises(LookupError):
+        scheduler.resolve_handler_binding(
+            command_type=object,
+            capability_ref=descriptor.capability_ref,
+            contract_version=descriptor.contract_version,
+        )
+
+    # Catalogue composition is static; admission remains separately disabled.
+    assert load_scheduler_runtime_settings().handler_admission_enabled is False
+
+
 def test_scheduler_registers_sdf_owned_components_as_hierarchical_children():
     scheduler = _build_scheduler()
     children = scheduler.registry.hierarchy.children_of(
