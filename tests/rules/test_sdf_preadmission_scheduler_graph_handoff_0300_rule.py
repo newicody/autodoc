@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 RULE = (
     ROOT
@@ -78,8 +77,9 @@ def test_pareto_selection_and_graph_projection_fail_closed_before_admission() ->
     assert "async def register_research_specialist_scheduler_graph(" in graph
     client = POSTGRESQL_CLIENT.read_text(encoding="utf-8")
     component = POSTGRESQL_COMPONENT.read_text(encoding="utf-8")
+    assert "async def put_initial_graph(" in client
+    assert "PostgreSqlCellClient.put_initial_graph()" in rule
     for token in (
-        "async def put_initial_graph(",
         "scheduler.continuation.graph.initial.put",
         "missipy.scheduler.continuation_graph_initial_put.v1",
     ):
