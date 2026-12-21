@@ -142,6 +142,7 @@ class _CellClient:
             parent["revision_ref"]: parent,
         }
         self.calls: list[str] = []
+        self.supports_artifact_streams = True
         self.subject_bytes = b"Texte source autoritaire."
         self.subject_handle: DataHandle | None = None
 
@@ -277,6 +278,24 @@ async def test_cellular_persistence_writes_cas_before_revision_and_reads_back() 
         "context.artifact.descriptor.get",
         "context.artifact.get",
     ]
+
+
+@pytest.mark.asyncio
+async def test_cellular_loader_rejects_scheduler_scoped_client_before_sql_read() -> None:
+    bundle, parent, _ = _bundle()
+    client = _CellClient(parent)
+    client.supports_artifact_streams = False
+
+    with pytest.raises(
+        GitHubResearchLoveIntakePersistenceError,
+        match="component-scoped PostgreSQL memfd access",
+    ):
+        await load_github_research_love_intake_cellular(
+            client,
+            bundle.work_package_ref,
+        )
+
+    assert client.calls == []
 
 
 @pytest.mark.asyncio
