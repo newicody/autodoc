@@ -409,15 +409,49 @@ async def load_github_research_love_intake_cellular(
         raise GitHubResearchLoveIntakePersistenceError(
             "durable research intake bundle is malformed"
         )
+    try:
+        raw_memberships = raw_revision.get("memberships")
+        if not isinstance(raw_memberships, (list, tuple)) or not all(
+            isinstance(item, Mapping) for item in raw_memberships
+        ):
+            raise TypeError("revision memberships are malformed")
+        typed_revision = ContextRevision(
+            schema=_required_text(raw_revision, "schema"),
+            revision_ref=_required_text(raw_revision, "revision_ref"),
+            context_ref=_required_text(raw_revision, "context_ref"),
+            parent_revision_refs=tuple(raw_revision.get("parent_revision_refs", ())),
+            memberships=tuple(
+                ContextRevisionMembership(**dict(item))
+                for item in raw_memberships
+            ),
+            validation_status=_required_text(raw_revision, "validation_status"),
+            significance=_required_text(raw_revision, "significance"),
+            evidence_refs=tuple(raw_revision.get("evidence_refs", ())),
+            producer_task_ref=raw_revision.get("producer_task_ref"),
+            producer_specialist_ref=raw_revision.get("producer_specialist_ref"),
+            producer_laboratory_ref=raw_revision.get("producer_laboratory_ref"),
+            created_at=_required_text(raw_revision, "created_at"),
+            metadata=(
+                dict(raw_revision.get("metadata", {}))
+                if isinstance(raw_revision.get("metadata"), Mapping)
+                else {}
+            ),
+        )
+    except (TypeError, ValueError) as exc:
+        raise GitHubResearchLoveIntakePersistenceError(
+            "PostgreSQL returned an invalid intake context revision"
+        ) from exc
     if (
-        raw_revision.get("revision_ref") != revision_ref
-        or raw_revision.get("validation_status") != "accepted"
+        typed_revision.revision_ref != revision_ref
+        or typed_revision.validation_status != "accepted"
+        or typed_revision.to_mapping() != dict(raw_revision)
+        or len(typed_revision.parent_revision_refs) != 1
     ):
         raise GitHubResearchLoveIntakePersistenceError(
-            "durable research intake revision is not accepted or has another identity"
+            "durable research intake revision is not exact, accepted or correctly parented"
         )
-    context_ref = _required_text(raw_revision, "context_ref")
-    revision_metadata = raw_revision.get("metadata")
+    context_ref = typed_revision.context_ref
+    revision_metadata = typed_revision.metadata
     if not isinstance(revision_metadata, Mapping) or (
         revision_metadata.get("intake_ref") != intake_ref
         or revision_metadata.get("work_package_ref") != work_package_ref
@@ -427,15 +461,9 @@ async def load_github_research_love_intake_cellular(
         raise GitHubResearchLoveIntakePersistenceError(
             "durable intake revision metadata does not match the claimed work package"
         )
-    memberships = raw_revision.get("memberships")
-    if not isinstance(memberships, (list, tuple)):
-        raise GitHubResearchLoveIntakePersistenceError(
-            "durable intake revision memberships are malformed"
-        )
+    memberships = typed_revision.memberships
     membership_pairs = {
-        (item.get("object_ref"), item.get("state"))
-        for item in memberships
-        if isinstance(item, Mapping)
+        (item.object_ref, item.state) for item in memberships
     }
     if membership_pairs != {
         (object_ref, "active"),
