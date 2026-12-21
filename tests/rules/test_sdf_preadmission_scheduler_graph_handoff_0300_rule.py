@@ -25,9 +25,10 @@ def test_rule_locks_immediate_sdf_invocation_to_durable_intake() -> None:
     scheduler = SCHEDULER.read_text(encoding="utf-8")
     component = SDF_COMPONENT.read_text(encoding="utf-8")
 
-    assert "run_tick()" not in rule.split("2.", 1)[0]
+    assert "Aucun `run_tick()`" in rule
     assert "accept_orientation()" in rule
     orientation_intake = intake[intake.index("async def accept_orientation("):]
+    assert "run_tick()" not in orientation_intake
     assert "await persist_sdf_intake_invocation_cellular(" in orientation_intake
     assert "await self.cell_access.request_cell(" in orientation_intake
     assert "await self.receiver(" in orientation_intake
