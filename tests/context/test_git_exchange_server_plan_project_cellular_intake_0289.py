@@ -63,6 +63,7 @@ class _Scheduler:
         self.objects: dict[str, dict[str, object]] = {}
         self.revisions: dict[str, dict[str, object]] = {}
         self.artifacts: dict[str, tuple[dict[str, object], bytes]] = {}
+        self.sdf_requests: list[dict[str, object]] = []
         self.data_blocks = _TestDataBlocks()
 
     async def request_cell(
@@ -74,7 +75,19 @@ class _Scheduler:
         metadata: dict[str, object] | None = None,
         data_handles: tuple[DataHandle, ...] = (),
     ) -> dict[str, object]:
-        del timeout, metadata
+        del timeout
+        if payload.get("kind") == "sdf.intake.invoke":
+            self.sdf_requests.append(dict(payload))
+            return {
+                "payload": {
+                    "kind": "sdf.intake.invocation.result",
+                    "schema": "missipy.research.sdf_intake_invocation_result.v1",
+                    "invocation_ref": payload["invocation_ref"],
+                    "status": "blocked",
+                    "reason": "sdf_gateway_not_composed",
+                }
+            }
+        del metadata
         operation = str(payload["operation"])
         arguments = payload["arguments"]
         assert isinstance(arguments, Mapping)
@@ -530,6 +543,21 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert provenance["copilot_orientation"]["proposal_only"] is True
     assert provenance["copilot_orientation"]["usable_as_authority"] is False
     assert received[0][1]["source_proposal_ref"] == intake_payload["source_proposal_ref"]
+    assert intake.last_sdf_invocation_receipt is not None
+    assert intake.last_sdf_invocation_receipt["status"] == "requested"
+    assert intake.last_sdf_invocation_receipt["dispatch_result"]["status"] == "blocked"
+    sdf_request = scheduler.sdf_requests[0]["request"]
+    assert sdf_request["intake_ref"] == intake_payload["intake_ref"]
+    assert sdf_request["intake_revision_ref"] == (
+        intake_payload["intake_ref"].replace("github-research-intake:", "context-revision:github-research-intake-")
+    )
+    assert sdf_request["authoritative_request_ref"] == (
+        _authoritative_issue()["request_artifact_ref"]
+    )
+    assert sdf_request["authoritative_request_digest"] == hashlib.sha256(
+        _authoritative_issue()["body"].encode("utf-8")
+    ).hexdigest()
+    assert sdf_request["source_proposal_ref"] == intake_payload["source_proposal_ref"]
     manifest = provenance["correlation_manifest"]
     source_snapshot_ref = manifest["source_issue_snapshot_artifact_ref"]
     source_snapshot_descriptor, source_snapshot_bytes = scheduler.artifacts[
@@ -546,9 +574,10 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert source_snapshot["updated_at"] == _authoritative_issue()["created_at"]
 
     asyncio.run(intake.accept_orientation(context))
-    assert len(scheduler.objects) == 2
-    assert len(scheduler.revisions) == 2
+    assert len(scheduler.objects) == 3
+    assert len(scheduler.revisions) == 3
     assert len(scheduler.artifacts) == 2
+    assert len(scheduler.sdf_requests) == 1
     assert intake.last_love_intake_receipt["action"] == "replay"
     intake_objects = [
         item for item in scheduler.objects.values()
