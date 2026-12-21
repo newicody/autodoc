@@ -363,7 +363,7 @@ def test_sdf_intake_run_identity_is_anchored_in_human_request_and_intake() -> No
         authoritative_request_digest="f" * 64,
         work_package_ref="research-work-package:root",
         source_proposal_ref="copilot-proposal:orientation",
-        provenance_root_digest="d" * 64,
+        provenance_root_digest="a" * 64,
         scientist_ref="research-scientist:sdf",
     )
     changed_revision = build_sdf_intake_run_identity(
