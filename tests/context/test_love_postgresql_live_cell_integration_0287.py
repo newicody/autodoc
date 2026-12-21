@@ -16,6 +16,10 @@ import pytest
 from context.application_configuration_0293 import (
     load_application_configuration,
 )
+from context.autonomous_scheduler_openrc_service_0289 import (
+    AutonomousSchedulerOpenRcService,
+    build_autonomous_scheduler,
+)
 from context.correlated_research_work_package_0287 import (
     build_copilot_source_proposal_ref,
 )
@@ -24,10 +28,6 @@ from context.github_research_love_intake_persistence_0287 import (
     build_github_research_love_intake_bundle,
     load_github_research_love_intake_cellular,
     persist_github_research_love_intake_cellular,
-)
-from context.autonomous_scheduler_openrc_service_0289 import (
-    AutonomousSchedulerOpenRcService,
-    build_autonomous_scheduler,
 )
 from context.love_manual_runtime_configuration_0287 import (
     ManualInstalledRuntimeSettings,
