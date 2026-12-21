@@ -37,7 +37,7 @@ def test_gare_composes_specialist_roots_with_their_existing_executors() -> None:
     assert "owned_components" in sdf
     assert "specialist_descriptor" not in first
     assert "specialist_descriptor" not in second
-    assert "Gare est le réceptacle générique" in rule
+    assert "La Gare est le réceptacle des spécialistes racines" in rule
     assert "le SDF instancie les deux composants Love" in rule
     assert "deux intakes successifs" in rule
     assert "SpecialistCapabilityContract" in rule

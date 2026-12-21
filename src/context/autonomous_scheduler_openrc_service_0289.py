@@ -198,12 +198,13 @@ class SpecialistGare:
         entries: list[tuple[Component, str | None]] = []
         registered_refs: set[str] = set()
         for specialist in self.specialists:
-            entries.append((specialist, None))
             owned_components = getattr(specialist, "owned_components", ())
             if not isinstance(owned_components, tuple):
                 raise TypeError("specialist owned_components must be a tuple")
-            for component in owned_components:
-                parent_ref = specialist.name
+            owned_entries = tuple(
+                (component, specialist.name) for component in owned_components
+            )
+            for component, parent_ref in ((specialist, None), *owned_entries):
                 if not isinstance(component, Component):
                     raise TypeError("Gare-owned runtime entries must be Components")
                 component_ref = component.name
@@ -214,7 +215,9 @@ class SpecialistGare:
                 ):
                     raise ValueError("Gare components need valid component references")
                 if component_ref in registered_refs:
-                    raise ValueError(f"Gare component is declared more than once: {component_ref}")
+                    raise ValueError(
+                        f"Gare component is declared more than once: {component_ref}"
+                    )
                 registered_refs.add(component_ref)
                 entries.append((component, parent_ref))
         return tuple(entries)
