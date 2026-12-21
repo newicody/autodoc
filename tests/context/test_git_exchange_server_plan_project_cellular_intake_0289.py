@@ -478,6 +478,20 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert scheduler.objects[intake_objects[0]["object_ref"]]["metadata"]["request_authoritative"] is True
     assert intake_payload["study"]["constraints"] == []
     assert intake_payload["study"]["metadata"]["context_level"] == "Complet"
+    assert intake_payload["source_proposal_ref"].startswith("copilot-proposal:")
+    provenance = intake_payload["provenance"]
+    assert provenance["schema"] == (
+        "missipy.github.orientation_work_package.v1"
+    )
+    assert provenance["source_proposal_ref"] == intake_payload["source_proposal_ref"]
+    assert provenance["orientation_used_as_hint_only"] is True
+    assert provenance["authoritative_request"]["body_sha256"] == (
+        hashlib.sha256(_authoritative_issue()["body"].encode("utf-8")).hexdigest()
+    )
+    assert "body" not in provenance["authoritative_request"]
+    assert provenance["copilot_orientation"]["proposal_only"] is True
+    assert provenance["copilot_orientation"]["usable_as_authority"] is False
+    assert received[0][1]["source_proposal_ref"] == intake_payload["source_proposal_ref"]
 
     asyncio.run(intake.accept_orientation(context))
     assert len(scheduler.objects) == 2
