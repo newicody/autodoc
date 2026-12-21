@@ -44,9 +44,11 @@ from contracts.sdf_specialist_recovery import (
     SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA,
     SDF_SEARCH_CHECKPOINT_SCHEMA_V1,
     SDFGatewayOperationReceipt,
+    SDFIntakeRunIdentity,
     SDFRecoveryContractError,
     SDFRunIdentity,
     build_sdf_gateway_idempotency_key,
+    build_sdf_intake_run_identity,
     build_sdf_run_identity,
     build_sdf_search_checkpoint,
     sdf_search_budget_digest,
@@ -341,6 +343,59 @@ def _run_identity() -> SDFRunIdentity:
         provenance_root_digest="a" * 64,
         scientist_ref="research-scientist:sdf",
     )
+
+
+def test_sdf_intake_run_identity_is_anchored_in_human_request_and_intake() -> None:
+    identity = build_sdf_intake_run_identity(
+        intake_ref="github-research-intake:root",
+        intake_revision_ref="context-revision:github-research-intake-root",
+        authoritative_request_ref="github-request:issue-42",
+        work_package_ref="research-work-package:root",
+        source_proposal_ref="copilot-proposal:orientation",
+        provenance_root_digest="a" * 64,
+        scientist_ref="research-scientist:sdf",
+    )
+    changed_request = build_sdf_intake_run_identity(
+        intake_ref="github-research-intake:root",
+        intake_revision_ref="context-revision:github-research-intake-root",
+        authoritative_request_ref="github-request:issue-42",
+        work_package_ref="research-work-package:root",
+        source_proposal_ref="copilot-proposal:orientation",
+        provenance_root_digest="d" * 64,
+        scientist_ref="research-scientist:sdf",
+    )
+    changed_revision = build_sdf_intake_run_identity(
+        intake_ref="github-research-intake:root",
+        intake_revision_ref="context-revision:github-research-intake-root-v2",
+        authoritative_request_ref="github-request:issue-42",
+        work_package_ref="research-work-package:root",
+        source_proposal_ref="copilot-proposal:orientation",
+        provenance_root_digest="a" * 64,
+        scientist_ref="research-scientist:sdf",
+    )
+    assert isinstance(identity, SDFIntakeRunIdentity)
+    assert identity == build_sdf_intake_run_identity(
+        intake_ref="github-research-intake:root",
+        intake_revision_ref="context-revision:github-research-intake-root",
+        authoritative_request_ref="github-request:issue-42",
+        work_package_ref="research-work-package:root",
+        source_proposal_ref="copilot-proposal:orientation",
+        provenance_root_digest="a" * 64,
+        scientist_ref="research-scientist:sdf",
+    )
+    assert identity.run_ref != changed_request.run_ref
+    assert identity.run_ref != changed_revision.run_ref
+    assert identity.evidence_refs == (
+        "github-research-intake:root",
+        "context-revision:github-research-intake-root",
+        "github-request:issue-42",
+        "research-work-package:root",
+        "copilot-proposal:orientation",
+    )
+    mapping = sdf_run_identity_to_mapping(identity)
+    assert sdf_run_identity_from_mapping(mapping) == identity
+    with pytest.raises(ValueError, match="non-canonical"):
+        sdf_run_identity_from_mapping({**mapping, "scheduler_command_ref": "scheduler-command:fake"})
 
 
 def _variant(candidate_ref: str) -> SDFPlanCandidate:
