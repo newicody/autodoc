@@ -167,6 +167,11 @@ class PostgreSqlCellClient:
         self._destination = destination
         self._timeout = timeout
 
+    @property
+    def supports_artifact_streams(self) -> bool:
+        """Whether this client has component-scoped memfd data-block access."""
+        return hasattr(self._access, "data_blocks")
+
     async def execute(
         self,
         operation: str,
