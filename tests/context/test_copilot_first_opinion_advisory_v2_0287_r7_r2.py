@@ -27,6 +27,7 @@ def _request() -> dict[str, object]:
         "origin_frame_id": "frame:0287-r7-r2",
         "ticket_revision_id": "ticket-revision:42",
         "artifact_ref": "github-request:42",
+        "request_revision_timestamp": "2026-12-01T10:00:00Z",
         "title": "Brancher le premier avis Copilot",
         "body": "Produire quatre résultats observables sans ajouter de route.",
         "labels": ["research", "copilot"],
@@ -151,6 +152,7 @@ def test_main_wires_issue_content_and_writes_v2_artifact(
     assert payload["usable_as_hint"] is True
     assert payload["usable_as_authority"] is False
     assert payload["request_artifact_ref"] == "github-request:42"
+    assert payload["request_revision_timestamp"] == "2026-12-01T10:00:00Z"
 
 
 def test_invalid_v2_response_fails_closed(
