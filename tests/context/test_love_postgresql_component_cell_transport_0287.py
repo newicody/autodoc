@@ -302,7 +302,8 @@ def _initial_scheduler_graph() -> SchedulerTaskGraph:
 
 
 @pytest.mark.asyncio
-async def test_scheduler_cell_client_registers_initial_graph_through_cell_operation() -> None:
+async def test_scheduler_cell_client_registers_initial_graph_through_cell_operation(
+) -> None:
     graph = _initial_scheduler_graph()
     expected_snapshot = SchedulerDurableGraphSnapshot.create(
         command_ref=graph.command_ref,
