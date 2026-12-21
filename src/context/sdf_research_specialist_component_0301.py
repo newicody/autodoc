@@ -12,16 +12,16 @@ from context.github_research_love_intake_persistence_0287 import (
     load_github_research_love_intake_cellular,
 )
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from context.sdf_intake_invocation_persistence_0301 import (
+    load_sdf_intake_invocation_cellular,
+    persist_sdf_intake_invocation_status_cellular,
+)
 from context.specialist_laboratory_request_codec_0289 import (
     specialist_task_request_from_mapping,
 )
 from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_PLAN_SCHEMA,
     SpecialistTaskPlan,
-)
-from context.sdf_intake_invocation_persistence_0301 import (
-    load_sdf_intake_invocation_cellular,
-    persist_sdf_intake_invocation_status_cellular,
 )
 from contracts.component import Component
 from contracts.event import CellMessageResponse, Event, EventType
