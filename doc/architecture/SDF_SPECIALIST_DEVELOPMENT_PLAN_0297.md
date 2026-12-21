@@ -251,7 +251,7 @@ La commande porte `work_package_ref`, `route_candidate_ref`, la corrélation Iss
 
 `GitHubResearchLoveExternallyManagedRuntime.run_tick()` revendique/reprend la commande, puis appelle `SchedulerCanonicalBoundedCycle.run()`. Le cycle commence par `load_snapshot()` et suppose donc que le graphe initial existe déjà.
 
-Le point d'insertion SDF est localisé **après le claim et avant l'entrée dans `SchedulerCanonicalBoundedCycle.run()` / le premier snapshot**. Le hook n'existe pas encore. Le choix final de son propriétaire (tick externe ou entrée pré-snapshot du cycle) doit préserver l'autorité du Scheduler B et le chemin cellulaire existant.
+Le point d'insertion SDF est localisé **dans `run_tick()`, après le claim réussi et immédiatement avant l'appel à `SchedulerCanonicalBoundedCycle.run()`**. Ce choix évite de placer l'analyse dans le cycle READY après le chargement du graphe, et conserve le tick du runtime canonique comme propriétaire du handoff. Le hook n'existe pas encore. Sa réalisation doit réutiliser les ports cellulaires existants et laisser au cycle la promotion READY, la sélection et l'admission.
 
 ### 9.3 Transformer les plans SDF en graphe
 
