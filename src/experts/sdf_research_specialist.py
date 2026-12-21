@@ -1061,7 +1061,7 @@ class SDFResearchSpecialist:
         self,
         writer: SDFCheckpointWriter,
         *,
-        run_identity: SDFRunIdentity,
+        run_identity: SDFRunIdentity | SDFIntakeRunIdentity,
         budget: SDFSearchBudget,
         sequence: int,
         previous_revision_ref: str | None,
@@ -1120,7 +1120,7 @@ class SDFResearchSpecialist:
     @staticmethod
     def _report_ref(
         *,
-        run_identity: SDFRunIdentity,
+        run_identity: SDFRunIdentity | SDFIntakeRunIdentity,
         candidates: Sequence[SDFPlanCandidate],
         assessments: Sequence[SDFCandidateAssessment],
         consultations: Sequence[SDFConsultation],
@@ -1162,7 +1162,7 @@ class SDFResearchSpecialist:
     @staticmethod
     def _result_from_state(
         *,
-        run_identity: SDFRunIdentity,
+        run_identity: SDFRunIdentity | SDFIntakeRunIdentity,
         scientist: ResearchScientist,
         started_at: str,
         finished_at: str | None,
