@@ -17,7 +17,7 @@ def test_specialist_station_rule_preserves_the_canonical_scheduler_boundaries() 
     scheduler = (
         ROOT / "src/context/autonomous_scheduler_openrc_service_0289.py"
     ).read_text(encoding="utf-8")
-    assert "un unique Scheduler B" in rule
+    assert "l'unique Scheduler B" in rule
     assert "ComponentHierarchy" in rule
     assert "ComponentCellAccess.request_cell()" in rule
     assert "SPECIALIST_STATION_COMPONENT_REF" in station

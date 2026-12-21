@@ -84,7 +84,7 @@ def test_station_initializes_from_the_existing_component_hierarchy() -> None:
     context = asyncio.run(station.context())
     assert context["status"] == "ready"
     assert context["specialist_count"] == 2
-    assert {item["availability"] for item in context["specialists"]} == {"ready"}
+    assert all(item["proxy_ready"] is True for item in context["specialists"])
 
 
 def test_station_relays_a_typed_command_only_to_a_registered_specialist() -> None:
@@ -134,4 +134,28 @@ def test_station_rejects_a_component_outside_its_specialist_hierarchy() -> None:
         metadata={"invocation_ref": dispatch.request_ref},
     )
     with pytest.raises(PermissionError, match="not a specialist hosted"):
+        asyncio.run(station.on_cell_message(event))
+
+
+
+def test_station_rejects_an_unauthorized_producer() -> None:
+    station, _access = _station()
+    asyncio.run(station.initialize())
+    dispatch = SpecialistStationDispatchRequest(
+        request_ref="sdf-intake-invocation:abc",
+        destination_component_ref="component:sdf-research-specialist",
+        command={
+            "kind": "sdf.intake.invoke",
+            "schema": "missipy.research.sdf_intake_invocation_command.v1",
+            "invocation_ref": "sdf-intake-invocation:abc",
+        },
+    )
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:untrusted-producer",
+        dest=SPECIALIST_STATION_COMPONENT_REF,
+        payload=dispatch.to_mapping(),
+        metadata={"invocation_ref": dispatch.request_ref},
+    )
+    with pytest.raises(PermissionError, match="source is not authorized"):
         asyncio.run(station.on_cell_message(event))

@@ -195,7 +195,7 @@ def build_autonomous_scheduler(
         from context.local_process_component_0289 import LocalProcessComponent
 
         # Git Exchange is an optional intake producer. It addresses the
-        # already-composed SDF through this Scheduler's cellular request path.
+        # specialist station through this Scheduler's cellular request path.
         components.append(GitExchangeComponent(
             scheduler=scheduler,
             repository=git_exchange_repository,

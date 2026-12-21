@@ -82,7 +82,8 @@ class SpecialistStationComponent(Component):
                 "component_ref": component_ref,
                 "specialist_ref": specialist_ref,
                 "lifecycle_state": "unknown",
-                "availability": "unknown",
+                "proxy_ready": False,
+                "component_context": {},
             }
             try:
                 response = await self._cell_access.request_cell(
@@ -95,21 +96,19 @@ class SpecialistStationComponent(Component):
                 if isinstance(nested, Mapping):
                     component_context = nested.get("component")
                     member["lifecycle_state"] = nested.get("proxy_state", "unknown")
+                    member["proxy_ready"] = (
+                        nested.get("proxy_state") == "RUNNING"
+                        and nested.get("last_error") is None
+                    )
                     member["component_context"] = (
                         dict(component_context)
                         if isinstance(component_context, Mapping)
                         else {}
                     )
-                    member["availability"] = (
-                        "ready"
-                        if nested.get("proxy_state") == "RUNNING"
-                        and nested.get("last_error") is None
-                        else "unavailable"
-                    )
                 else:
-                    member["availability"] = "unavailable"
-            except (TimeoutError, RuntimeError, ValueError):
-                member["availability"] = "unavailable"
+                    member["context_error"] = "invalid_component_context_response"
+            except (TimeoutError, PermissionError, RuntimeError, ValueError) as exc:
+                member["context_error"] = type(exc).__name__
             specialists.append(member)
         return {
             "schema": "missipy.specialist.station_context.v1",
