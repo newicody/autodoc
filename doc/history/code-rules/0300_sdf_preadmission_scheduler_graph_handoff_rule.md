@@ -33,15 +33,25 @@
    `DataHandle`/memfd. Le SDF relit la demande et l'intake durable puis vérifie
    que le texte relu correspond au digest du corps humain.
 
-5. Le dispatch immédiat adresse `component:sdf-research-specialist` par la
-   façade cellulaire du composant Git Exchange. Cette cible est enregistrée
-   derrière le `ComponentProxy` dans la composition canonique
-   `build_autonomous_scheduler()` quand Git Exchange est activé. Elle ne
-   possède ni Scheduler, ni EventBus, ni registre, ni store propre. La demande
-   est corrélée par `invocation_ref`, `intake_ref` et
-   `work_package_ref`. Un timeout ou une réponse perdue doit être réconcilié
-   par les références immuables avant tout rejeu ; un rejeu identique ne crée
-   pas une deuxième invocation.
+5. Le composant `component:sdf-research-specialist` est un composant
+   spécialiste du noyau pré-admission de l'unique Scheduler B. Il est toujours
+   enregistré derrière son `ComponentProxy` dans
+   `build_autonomous_scheduler()` et initialisé au démarrage du Scheduler,
+   indépendamment de Git Exchange, de l'existence d'un intake et de toute
+   demande particulière. Son initialisation prépare sa frontière de service ;
+   elle ne lance aucune analyse. Git Exchange est un producteur d'intakes
+   optionnel : après persistance/readback, sa façade cellulaire demande au
+   Scheduler B d'adresser le SDF par `CELL_MESSAGE` via le même
+   `ComponentCellAccess.request_cell()` / `Scheduler.request_cell()`.
+   Il n'existe ni second Scheduler ni appel direct au spécialiste qui
+   contournerait le Scheduler. Le SDF n'a ni Scheduler, ni EventBus, ni
+   registre, ni store propre. La demande est corrélée par `invocation_ref`,
+   `intake_ref` et `work_package_ref`. L'absence d'autorisation d'admission
+   dans les métadonnées signifie seulement que le SDF reste pré-admission ;
+   elle ne signifie pas que le dispatch cellulaire contourne le Scheduler.
+   Un timeout ou une réponse perdue doit être réconcilié par les références
+   immuables avant tout rejeu ; un rejeu identique ne crée pas une deuxième
+   invocation.
 
 6. Le moteur `SDFResearchSpecialist` reste pur derrière son gateway. L'identité
    de reprise de ce chemin est `SDFIntakeRunIdentity`, dérivée de l'intake,

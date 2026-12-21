@@ -123,6 +123,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
     assert set(components) == {
         "component:specialist-love-concept-affect",
         "component:specialist-love-relational-dynamics",
+        "component:sdf-research-specialist",
         "component:kernel-telemetry",
         "component:linux-hardware-collector",
         "component:laboratory-mechanical-analytical",
@@ -146,6 +147,11 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
     task = asyncio.create_task(service.run(stop_event))
     try:
         await _wait_for_components_running(scheduler)
+        sdf_proxy = scheduler.registry.get("component:sdf-research-specialist")
+        assert sdf_proxy is not None
+        sdf_context = await sdf_proxy.context()
+        assert sdf_context["component"]["status"] == "ready"
+        assert sdf_context["component"]["sdf_engine"] == "not_started"
         history = None
         loop = asyncio.get_running_loop()
         deadline = loop.time() + 3.0

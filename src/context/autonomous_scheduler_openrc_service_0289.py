@@ -132,12 +132,18 @@ def build_autonomous_scheduler(
     from context.love_relational_dynamics_specialist_component_0290 import (
         LoveRelationalDynamicsSpecialistComponent,
     )
+    from context.sdf_research_specialist_component_0301 import (
+        SDFResearchSpecialistComponent,
+    )
 
     components: list[Component] = [
         KernelTelemetry(),
         LinuxHardwareCollector(),
         LoveConceptAffectSpecialistComponent(),
         LoveRelationalDynamicsSpecialistComponent(),
+        # Pre-admission SDF is a core Scheduler B specialist: initialize it
+        # at process startup, independently of Git Exchange and any intake.
+        SDFResearchSpecialistComponent(),
         *build_configured_laboratory_components(
             application_configuration.components,
             config_digest=application_configuration.components_digest,
@@ -185,13 +191,9 @@ def build_autonomous_scheduler(
     if git_exchange_repository is not None and git_exchange_branch is not None:
         from context.git_exchange_component_0289 import GitExchangeComponent
         from context.local_process_component_0289 import LocalProcessComponent
-        from context.sdf_research_specialist_component_0301 import (
-            SDFResearchSpecialistComponent,
-        )
 
-        # Git Exchange and its immediate SDF intake target are composed together.
-        # The SDF component fails closed until a real gateway is supplied.
-        components.append(SDFResearchSpecialistComponent())
+        # Git Exchange is an optional intake producer. It addresses the
+        # already-composed SDF through this Scheduler's cellular request path.
         components.append(GitExchangeComponent(
             scheduler=scheduler,
             repository=git_exchange_repository,
