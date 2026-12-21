@@ -535,3 +535,7 @@ La correction A8 conserve dans le work package les références de filiation
 `github-issue:<repo>#<n>`. La construction ne réaffecte donc plus les variables
 de filiation avant de sérialiser le work package. Un test vérifie les deux
 formes en parallèle ; ni numéro ni suffixe identique ne vaut binding.
+
+## 22. Acceptation humaine explicite avant le handoff SDF
+
+L'acceptation humaine explicite est une frontière d'autorité distincte de la persistance et de la relecture de l'intake. `copilot-orientation.json` reste une proposition non autoritaire : ni sa production, ni son association au `server-context`, ni l'enregistrement `proposal_only` dans PostgreSQL/CAS, ni le readback par `load_github_research_love_intake_cellular()` ne constituent une acceptation. Une reformulation ne peut devenir une demande faisant autorité pour le cadrage SDF qu'après création ou approbation humaine explicite d'une Issue/révision GitHub distincte, portant son propre artefact de demande, son digest et sa filiation vérifiable. Copilot ne peut pas s'auto-approuver. Le loader vérifie la provenance et l'intégrité du snapshot ; il ne remplace pas cette décision humaine, n'invoque pas l'analyse SDF et n'admet aucune tâche Scheduler B.
