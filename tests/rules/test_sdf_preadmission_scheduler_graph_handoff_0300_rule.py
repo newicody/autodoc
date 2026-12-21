@@ -88,7 +88,9 @@ def test_pareto_selection_and_graph_projection_fail_closed_before_admission() ->
     for token in (
         'if operation == "scheduler.continuation.graph.initial.put":',
         "missipy.scheduler.continuation_graph_initial_put.v1",
-        "continuation_store.put_initial_graph(",
+        'register = getattr(continuation_store, "put_initial_graph", None)',
+        "if not callable(register):",
+        "snapshot = register(",
         "encode_scheduler_snapshot(snapshot)",
     ):
         assert token in component
