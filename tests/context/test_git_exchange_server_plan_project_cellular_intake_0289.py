@@ -16,7 +16,12 @@ from context.github_research_love_intake_persistence_0287 import (
     load_github_research_love_intake_cellular,
 )
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from context.sdf_research_specialist_component_0301 import (
+    SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+    SDFResearchSpecialistComponent,
+)
 from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
+from contracts.event import Event, EventType
 from contracts.git_artifact_exchange import (
     LINEAGE_PROOF_SCHEMA,
     build_git_exchange_artifact,
@@ -603,6 +608,72 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert loaded.subject_text == _authoritative_issue()["body"]
     assert loaded.work_package["source_proposal_ref"] == loaded.source_proposal_ref
 
+
+
+
+def test_sdf_component_reloads_human_intake_and_persists_blocked_status() -> None:
+    _initial, server_context, artifact = _orientation_context()
+    scheduler = _Scheduler()
+
+    async def receiver(_artifact, **_references):
+        return None
+
+    intake = GitExchangeServerPlanProjectCellularIntake(
+        repository="newicody/projects",
+        scheduler=scheduler,
+        lineage_resolver=_LineageResolver(),
+        issue_reader=lambda _endpoint: _authoritative_issue(),
+        base_revision_ref="context-revision:love-base-test",
+        receiver=receiver,
+    )
+    intake.bind_cell_access(scheduler)
+    context = GitExchangeCopilotOrientationArtifactContext(
+        artifact=artifact,
+        server_context=server_context,
+        source_revision="git-commit:" + "b" * 40,
+    )
+    asyncio.run(intake.accept_orientation(context))
+    assert scheduler.sdf_requests
+
+    command = scheduler.sdf_requests[0]
+    request = command["request"]
+    assert isinstance(request, Mapping)
+    component = SDFResearchSpecialistComponent()
+    component.bind_cell_access(scheduler)
+    asyncio.run(component.initialize())
+    metadata = {
+        "invocation_ref": request["invocation_ref"],
+        "intake_ref": request["intake_ref"],
+        "work_package_ref": request["work_package_ref"],
+        "scheduler_authorization_granted": False,
+    }
+    event = Event(
+        type=EventType.CELL_MESSAGE,
+        source="component:git-exchange",
+        dest=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+        payload=command,
+        metadata=metadata,
+    )
+
+    first = asyncio.run(component.on_cell_message(event))
+    second = asyncio.run(component.on_cell_message(event))
+
+    assert first.payload["status"] == "blocked"
+    assert first.payload["reason"] == "sdf_gateway_not_composed"
+    assert first.payload["analysis_started"] is False
+    assert first.payload["scheduler_admission_granted"] is False
+    assert first.payload["readback_verified"] is True
+    assert second.payload["replayed"] is True
+    assert second.payload["status_revision_ref"] == first.payload["status_revision_ref"]
+    status_revisions = [
+        item for item in scheduler.revisions.values()
+        if item.get("context_ref") == (
+            f"context:sdf-intake-invocation-"
+            + str(request["invocation_ref"]).removeprefix("sdf-intake-invocation:")
+        )
+    ]
+    assert len(status_revisions) == 2
+    assert component._blocked == 2
 
 
 def test_source_issue_must_match_the_initial_authoritative_request() -> None:
