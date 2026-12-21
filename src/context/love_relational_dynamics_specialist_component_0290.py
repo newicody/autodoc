@@ -38,11 +38,11 @@ from context.specialist_laboratory_request_codec_0289 import (
 )
 from contracts.component import Component
 from contracts.event import CellMessageResponse, Event, EventType
+from contracts.specialist_station import SPECIALIST_STATION_COMPONENT_REF
 
 LOVE_RELATIONAL_DYNAMICS_COMPONENT_REF = (
     "component:specialist-love-relational-dynamics"
 )
-SPECIALIST_STATION_COMPONENT_REF = "component:specialist-station"
 LOVE_RELATIONAL_DYNAMICS_COMMAND_SCHEMA = (
     "missipy.specialist.love_relational_dynamics.command.v1"
 )
