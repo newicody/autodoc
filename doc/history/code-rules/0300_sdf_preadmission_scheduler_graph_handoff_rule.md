@@ -306,14 +306,22 @@ Scheduler B conserve seul ces autorités.
     trois valeurs. Le projecteur de graphe exige lui aussi une version
     explicite ; aucun chemin ne suppose implicitement `v1`.
 
-    **État runtime constaté au 21 décembre 2026 :** le constructeur
-    `Scheduler.__init__()` n'accepte pas encore de `SchedulerHandlerCatalog`
-    et `build_autonomous_scheduler()` ne le compose ni ne l'injecte. Les
-    catalogues construits dans les bootstraps historiques du pipeline GitHub
-    Research Love sont locaux à ces bootstraps ; leurs dix handlers utilisent
-    `GitHubResearchSchedulerCommand` en version 1 et ne déclarent pas les
-    contrats I/O attendus par le validateur SDF. Ils ne constituent donc ni le
-    catalogue actif de Scheduler B, ni un mapping de handlers SDF. Ne pas les
-    réutiliser artificiellement. Tant que le catalogue canonique, le type de
-    commande SDF et le handler de dispatch cellulaire ne sont pas réellement
-    composés, les blueprints restent bloqués et aucune admission n'est ouverte.
+    **État runtime constaté au 21 décembre 2026 :** le Scheduler B canonique
+    reçoit maintenant un `SchedulerHandlerCatalog` immuable construit
+    explicitement par `build_autonomous_scheduler()` depuis les dix types
+    `HANDLER_TYPES` du manifeste Love. `Scheduler.__init__()` conserve ce
+    catalogue et `Scheduler.resolve_handler_binding()` expose la résolution
+    exacte du triplet sans instancier de handler. Cette composition satisfait
+    la frontière statique R27 ; elle ne compose encore ni
+    `ExplicitSchedulerHandlerFactory`, ni cycle READY/lancement/exécution.
+
+    Ces dix descripteurs restent attachés à
+    `GitHubResearchSchedulerCommand` en version 1 et à leurs contrats propres.
+    Ils ne sont pas des handlers SDF et ne constituent pas le mapping des
+    tâches proposées par le spécialiste. Le type de commande SDF, le handler
+    de dispatch cellulaire, les contrats I/O propres aux tâches SDF, le
+    provider vérifié, les profils de ressources et le pipeline durable READY
+    restent absents du runtime canonique. `handler_admission.enabled=false`
+    demeure obligatoire. Les blueprints SDF restent donc bloqués ; aucun
+    `ResearchSpecialistPlanBinding`, graphe, visite ou admission ne doit être
+    produit à partir de ces dix handlers historiques.
