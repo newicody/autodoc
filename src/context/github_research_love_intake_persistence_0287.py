@@ -86,6 +86,24 @@ class GitHubResearchLoveIntakeBundle:
 
 
 @dataclass(frozen=True, slots=True)
+class GitHubResearchLoveIntakeSnapshot:
+    """Verified SDF-ready intake view rehydrated from SQL authority and CAS."""
+
+    intake_ref: str
+    revision_ref: str
+    context_ref: str
+    work_package_ref: str
+    source_proposal_ref: str
+    subject_artifact_ref: str
+    created_at: str
+    work_package: Mapping[str, Any]
+    study: Mapping[str, Any]
+    specialist_task: Mapping[str, Any]
+    laboratory_visit: Mapping[str, Any]
+    subject_text: str
+
+
+@dataclass(frozen=True, slots=True)
 class GitHubResearchLoveIntakeReceipt:
     """Readback proof for one immutable, replay-safe intake commit."""
 
@@ -160,8 +178,7 @@ def build_github_research_love_intake_bundle(
     digest = "sha256:" + hashlib.sha256(body_bytes).hexdigest()
     if subject_handle.hash != digest or subject_handle.size_bytes != len(body_bytes):
         raise GitHubResearchLoveIntakePersistenceError("subject DataHandle does not match authoritative body")
-    suffix_seed = f"{INTAKE_SCHEMA}\0{work_package_ref}".encode("utf-8")
-    suffix = hashlib.sha256(suffix_seed).hexdigest()[:20]
+    suffix = _intake_suffix(work_package_ref)
     intake_ref = f"github-research-intake:{suffix}"
     artifact_ref = f"artifact:github-research-subject-{suffix}"
     object_ref = f"context-object:github-research-intake-{suffix}"
@@ -360,6 +377,247 @@ def rehydrate_github_research_love_study(
     return {**study, "subject_text": subject_text}
 
 
+async def load_github_research_love_intake_cellular(
+    client: PostgreSqlIntakeCellClient,
+    work_package_ref: str,
+) -> GitHubResearchLoveIntakeSnapshot:
+    """Load one claimed work package through the existing SQL cell and CAS."""
+    if not isinstance(work_package_ref, str) or not work_package_ref.startswith(
+        "research-work-package:"
+    ):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "work_package_ref must identify a correlated research package"
+        )
+    suffix = _intake_suffix(work_package_ref)
+    intake_ref = f"github-research-intake:{suffix}"
+    object_ref = f"context-object:github-research-intake-{suffix}"
+    revision_ref = f"context-revision:github-research-intake-{suffix}"
+    expected_artifact_ref = f"artifact:github-research-subject-{suffix}"
+
+    bundle = await client.execute(
+        "context.revision.bundle.read",
+        {"revision_ref": revision_ref},
+    )
+    raw_revision = bundle.get("revision")
+    raw_objects = bundle.get("objects")
+    raw_artifacts = bundle.get("artifacts")
+    if not isinstance(raw_revision, Mapping):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "durable research intake revision is missing"
+        )
+    if not isinstance(raw_objects, list) or not isinstance(raw_artifacts, list):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "durable research intake bundle is malformed"
+        )
+    if (
+        raw_revision.get("revision_ref") != revision_ref
+        or raw_revision.get("validation_status") != "accepted"
+    ):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "durable research intake revision is not accepted or has another identity"
+        )
+    context_ref = _required_text(raw_revision, "context_ref")
+    revision_metadata = raw_revision.get("metadata")
+    if not isinstance(revision_metadata, Mapping) or (
+        revision_metadata.get("intake_ref") != intake_ref
+        or revision_metadata.get("work_package_ref") != work_package_ref
+        or revision_metadata.get("source_proposal_ref") is None
+        or revision_metadata.get("execution_authorized") is not False
+    ):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "durable intake revision metadata does not match the claimed work package"
+        )
+    memberships = raw_revision.get("memberships")
+    if not isinstance(memberships, (list, tuple)):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "durable intake revision memberships are malformed"
+        )
+    membership_pairs = {
+        (item.get("object_ref"), item.get("state"))
+        for item in memberships
+        if isinstance(item, Mapping)
+    }
+    if membership_pairs != {
+        (object_ref, "active"),
+        (expected_artifact_ref, "active"),
+    } or len(memberships) != 2:
+        raise GitHubResearchLoveIntakePersistenceError(
+            "durable intake revision does not contain its exact object/artifact membership"
+        )
+
+    if len(raw_objects) != 1 or not isinstance(raw_objects[0], Mapping):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "durable intake object membership is missing or ambiguous"
+        )
+    try:
+        intake_object = ContextAuthorityObject(**dict(raw_objects[0]))
+    except (TypeError, ValueError) as exc:
+        raise GitHubResearchLoveIntakePersistenceError(
+            "PostgreSQL returned an invalid intake authority object"
+        ) from exc
+    if (
+        intake_object.object_ref != object_ref
+        or intake_object.object_kind != INTAKE_OBJECT_KIND
+        or intake_object.content_schema_ref != INTAKE_CONTENT_SCHEMA
+        or not intake_object.body
+        or intake_object.metadata.get("intake_ref") != intake_ref
+        or intake_object.metadata.get("work_package_ref") != work_package_ref
+        or intake_object.metadata.get("source_proposal_ref")
+        != revision_metadata.get("source_proposal_ref")
+    ):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "durable intake object metadata or schema mismatch"
+        )
+    body_bytes = intake_object.body.encode("utf-8")
+    if (
+        intake_object.content_digest
+        != "sha256:" + hashlib.sha256(body_bytes).hexdigest()
+        or intake_object.byte_count != len(body_bytes)
+    ):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "durable intake object body digest or size mismatch"
+        )
+    try:
+        payload = json.loads(intake_object.body)
+    except json.JSONDecodeError as exc:
+        raise GitHubResearchLoveIntakePersistenceError(
+            "durable intake object body is invalid JSON"
+        ) from exc
+    if (
+        not isinstance(payload, dict)
+        or payload.get("schema") != INTAKE_SCHEMA
+        or _canonical_json(payload) != intake_object.body
+        or payload.get("intake_ref") != intake_ref
+        or payload.get("work_package_ref") != work_package_ref
+        or payload.get("source_proposal_ref")
+        != revision_metadata.get("source_proposal_ref")
+        or payload.get("proposal_only") is not True
+        or payload.get("execution_authorized") is not False
+        or payload.get("subject_artifact_ref") != expected_artifact_ref
+    ):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "durable intake payload does not match its immutable identity"
+        )
+    provenance = payload.get("provenance")
+    if not isinstance(provenance, Mapping):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "durable intake work-package provenance is missing"
+        )
+    try:
+        verified_proposal_ref = (
+            verified_copilot_source_proposal_ref_from_work_package(provenance)
+        )
+    except (TypeError, ValueError) as exc:
+        raise GitHubResearchLoveIntakePersistenceError(
+            f"durable work-package proposal lineage is invalid: {exc}"
+        ) from exc
+    source_proposal_ref = payload.get("source_proposal_ref")
+    if (
+        not isinstance(verified_proposal_ref, str)
+        or source_proposal_ref != verified_proposal_ref
+        or revision_metadata.get("source_proposal_ref") != verified_proposal_ref
+    ):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "source proposal reference is not consistent across SQL intake records"
+        )
+
+    if len(raw_artifacts) != 1 or not isinstance(raw_artifacts[0], Mapping):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "durable subject artifact membership is missing or ambiguous"
+        )
+    try:
+        artifact = ContextArtifactDescriptor(**dict(raw_artifacts[0]))
+    except (TypeError, ValueError) as exc:
+        raise GitHubResearchLoveIntakePersistenceError(
+            "PostgreSQL returned an invalid subject artifact descriptor"
+        ) from exc
+    if (
+        artifact.artifact_ref != expected_artifact_ref
+        or artifact.content_schema_ref != SUBJECT_CONTENT_SCHEMA
+    ):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "subject artifact identity or content schema mismatch"
+        )
+    artifact_result = await client.execute(
+        "context.artifact.get",
+        {"artifact_ref": expected_artifact_ref},
+    )
+    if artifact_result.get("artifact") != artifact.to_mapping():
+        raise GitHubResearchLoveIntakePersistenceError(
+            "subject artifact descriptor readback mismatch"
+        )
+    raw_handle = artifact_result.get("artifact_data_handle")
+    if not isinstance(raw_handle, Mapping):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "subject artifact CAS content handle is missing"
+        )
+    try:
+        handle = DataHandle.from_mapping(raw_handle)
+    except (TypeError, ValueError) as exc:
+        raise GitHubResearchLoveIntakePersistenceError(
+            "subject artifact CAS DataHandle is invalid"
+        ) from exc
+    if (
+        handle.content_schema != artifact.content_schema_ref
+        or handle.hash != artifact.content_digest
+        or handle.size_bytes != artifact.byte_count
+    ):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "subject artifact CAS handle differs from its SQL descriptor"
+        )
+    subject_bytes = bytearray()
+    try:
+        for chunk in client.iter_artifact_chunks(handle.handle_id):
+            subject_bytes.extend(chunk)
+    finally:
+        client.release_artifact(handle.handle_id)
+    if (
+        "sha256:" + hashlib.sha256(subject_bytes).hexdigest()
+        != artifact.content_digest
+        or len(subject_bytes) != artifact.byte_count
+    ):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "subject artifact CAS content digest or size mismatch"
+        )
+    try:
+        subject_text = bytes(subject_bytes).decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise GitHubResearchLoveIntakePersistenceError(
+            "authoritative subject artifact is not valid UTF-8"
+        ) from exc
+    study = rehydrate_github_research_love_study(
+        intake_object.to_mapping(),
+        subject_text,
+    )
+    specialist_task = payload.get("specialist_task")
+    laboratory_visit = payload.get("laboratory_visit")
+    if not isinstance(specialist_task, Mapping) or not isinstance(
+        laboratory_visit, Mapping
+    ):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "durable specialist task or laboratory visit is missing"
+        )
+    return GitHubResearchLoveIntakeSnapshot(
+        intake_ref=intake_ref,
+        revision_ref=revision_ref,
+        context_ref=context_ref,
+        work_package_ref=work_package_ref,
+        source_proposal_ref=verified_proposal_ref,
+        subject_artifact_ref=artifact.artifact_ref,
+        created_at=_required_text(payload, "created_at"),
+        work_package=dict(provenance),
+        study=study,
+        specialist_task=dict(specialist_task),
+        laboratory_visit=dict(laboratory_visit),
+        subject_text=subject_text,
+    )
+
+
+def _intake_suffix(work_package_ref: str) -> str:
+    seed = f"{INTAKE_SCHEMA}\\0{work_package_ref}".encode("utf-8")
+    return hashlib.sha256(seed).hexdigest()[:20]
+
+
 def _revision_mapping(bundle: GitHubResearchLoveIntakeBundle) -> dict[str, object]:
     return ContextRevision(
         schema=CONTEXT_REVISION_SCHEMA,
@@ -446,7 +704,9 @@ __all__ = (
     "GitHubResearchLoveIntakeBundle",
     "GitHubResearchLoveIntakePersistenceError",
     "GitHubResearchLoveIntakeReceipt",
+    "GitHubResearchLoveIntakeSnapshot",
     "build_github_research_love_intake_bundle",
+    "load_github_research_love_intake_cellular",
     "persist_github_research_love_intake_cellular",
     "rehydrate_github_research_love_study",
 )
