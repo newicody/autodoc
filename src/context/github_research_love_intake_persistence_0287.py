@@ -174,9 +174,19 @@ def build_github_research_love_intake_bundle(
         raise GitHubResearchLoveIntakePersistenceError("subject DataHandle schema mismatch")
     if not subject_handle.hash.startswith("sha256:"):
         raise GitHubResearchLoveIntakePersistenceError("subject DataHandle must carry SHA-256")
+    request = work_package.get("authoritative_request")
+    if not isinstance(request, Mapping):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "work package authoritative request is missing"
+        )
+    authoritative_body = _required_text(request, "body")
     body = study.get("subject_text")
     if not isinstance(body, str) or not body:
         raise GitHubResearchLoveIntakePersistenceError("study subject_text is empty")
+    if body != authoritative_body:
+        raise GitHubResearchLoveIntakePersistenceError(
+            "study subject_text does not match the authoritative GitHub request body"
+        )
     body_bytes = body.encode("utf-8")
     digest = "sha256:" + hashlib.sha256(body_bytes).hexdigest()
     if subject_handle.hash != digest or subject_handle.size_bytes != len(body_bytes):
@@ -210,6 +220,7 @@ def build_github_research_love_intake_bundle(
         "intake_ref": intake_ref,
         "work_package_ref": work_package_ref,
         "source_proposal_ref": source_proposal_ref,
+        "authoritative_body_sha256": digest,
         "study": study_without_body,
         "subject_artifact_ref": artifact_ref,
         "specialist_task": dict(task),
@@ -235,6 +246,7 @@ def build_github_research_love_intake_bundle(
             "intake_ref": intake_ref,
             "work_package_ref": work_package_ref,
             "source_proposal_ref": source_proposal_ref,
+            "authoritative_body_sha256": digest,
             "subject_artifact_ref": artifact_ref,
             "source_issue": _without_inline_content({"source_issue": work_package.get("source_issue")}).get("source_issue"),
             "source_candidate_ref": work_package.get("source_candidate_ref"),
@@ -266,6 +278,7 @@ def build_github_research_love_intake_bundle(
             "intake_ref": intake_ref,
             "work_package_ref": work_package_ref,
             "source_proposal_ref": source_proposal_ref,
+            "authoritative_body_sha256": digest,
             "intake_object_ref": object_ref,
             "subject_artifact_ref": artifact_ref,
             "proposal_only": True,
