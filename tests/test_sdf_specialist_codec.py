@@ -399,7 +399,9 @@ def test_sdf_intake_run_identity_is_anchored_in_human_request_and_intake() -> No
     mapping = sdf_run_identity_to_mapping(identity)
     assert sdf_run_identity_from_mapping(mapping) == identity
     with pytest.raises(ValueError, match="non-canonical"):
-        sdf_run_identity_from_mapping({**mapping, "scheduler_command_ref": "scheduler-command:fake"})
+        sdf_run_identity_from_mapping(
+            {**mapping, "scheduler_command_ref": "scheduler-command:fake"}
+        )
 
 
 def _variant(candidate_ref: str) -> SDFPlanCandidate:
