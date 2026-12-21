@@ -81,29 +81,17 @@ class _Scheduler:
         data_handles: tuple[DataHandle, ...] = (),
     ) -> dict[str, object]:
         del timeout
-        if payload.get("kind") == "specialist.station.dispatch":
-            self.sdf_requests.append({
-                "destination": _destination,
-                **dict(payload),
-            })
-            command = payload["command"]
-            assert isinstance(command, Mapping)
+        if payload.get("kind") == "sdf.intake.invoke":
+            self.sdf_requests.append(dict(payload))
             return {
                 "payload": {
-                    "kind": "specialist.station.dispatch.result",
-                    "schema": "missipy.specialist.station.dispatch_result.v1",
-                    "request_ref": payload["request_ref"],
-                    "destination_component_ref": payload["destination_component_ref"],
+                    "kind": "sdf.intake.invocation.result",
+                    "schema": "missipy.research.sdf_intake_invocation_result.v1",
+                    "invocation_ref": payload["invocation_ref"],
+                    "status": "blocked",
+                    "reason": "sdf_gateway_not_composed",
+                    "readback_verified": True,
                     "scheduler_admission_granted": False,
-                    "response": {
-                        "kind": "sdf.intake.invocation.result",
-                        "schema": "missipy.research.sdf_intake_invocation_result.v1",
-                        "invocation_ref": command["invocation_ref"],
-                        "status": "blocked",
-                        "reason": "sdf_gateway_not_composed",
-                        "readback_verified": True,
-                        "scheduler_admission_granted": False,
-                    },
                 }
             }
         del metadata
@@ -571,11 +559,7 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert intake.last_sdf_invocation_receipt is not None
     assert intake.last_sdf_invocation_receipt["status"] == "requested"
     assert intake.last_sdf_invocation_receipt["dispatch_result"]["status"] == "blocked"
-    assert scheduler.sdf_requests[0]["destination"] == "component:specialist-station"
-    assert scheduler.sdf_requests[0]["destination_component_ref"] == (
-        SDF_RESEARCH_SPECIALIST_COMPONENT_REF
-    )
-    sdf_request = scheduler.sdf_requests[0]["command"]["request"]
+    sdf_request = scheduler.sdf_requests[0]["request"]
     assert sdf_request["intake_ref"] == intake_payload["intake_ref"]
     assert sdf_request["intake_revision_ref"] == (
         intake_payload["intake_ref"].replace(
@@ -655,8 +639,7 @@ def test_sdf_component_reloads_human_intake_and_persists_blocked_status() -> Non
     asyncio.run(intake.accept_orientation(context))
     assert scheduler.sdf_requests
 
-    station_dispatch = scheduler.sdf_requests[0]
-    command = station_dispatch["command"]
+    command = scheduler.sdf_requests[0]
     request = command["request"]
     assert isinstance(request, Mapping)
     component = SDFResearchSpecialistComponent()
@@ -670,14 +653,10 @@ def test_sdf_component_reloads_human_intake_and_persists_blocked_status() -> Non
     }
     event = Event(
         type=EventType.CELL_MESSAGE,
-        source="component:specialist-station",
+        source="component:git-exchange",
         dest=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
         payload=command,
-        metadata={
-            **metadata,
-            "station_origin_component_ref": "component:git-exchange",
-            "station_request_ref": request["invocation_ref"],
-        },
+        metadata=metadata,
     )
 
     first = asyncio.run(component.on_cell_message(event))

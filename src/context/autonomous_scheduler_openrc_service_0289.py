@@ -22,7 +22,6 @@ from context.love_postgresql_authority_component_0287 import (
 from context.specialist_memory_qdrant_component import (
     SpecialistMemoryQdrantComponent,
 )
-from context.specialist_station_component import SpecialistStationComponent
 from contracts.component import Component
 from contracts.component_hierarchy import ComponentResourceBudget
 from kernel.dispatcher import Dispatcher
@@ -140,7 +139,6 @@ def build_autonomous_scheduler(
     components: list[Component] = [
         KernelTelemetry(),
         LinuxHardwareCollector(),
-        SpecialistStationComponent(),
         LoveConceptAffectSpecialistComponent(),
         LoveRelationalDynamicsSpecialistComponent(),
         # Pre-admission SDF is a core Scheduler B specialist: initialize it
@@ -195,7 +193,7 @@ def build_autonomous_scheduler(
         from context.local_process_component_0289 import LocalProcessComponent
 
         # Git Exchange is an optional intake producer. It addresses the
-        # specialist station through this Scheduler's cellular request path.
+        # already-composed SDF through this Scheduler's cellular request path.
         components.append(GitExchangeComponent(
             scheduler=scheduler,
             repository=git_exchange_repository,
@@ -234,7 +232,6 @@ def build_autonomous_scheduler(
 
     for component in components:
         proxy = ComponentProxy(component, scheduler)
-        station_parent = getattr(component, "station_component_ref", None)
         if proxy.name == "component:local-process":
             registry.register(
                 proxy.name,
@@ -252,7 +249,6 @@ def build_autonomous_scheduler(
             registry.register(
                 proxy.name,
                 proxy,
-                parent_component_ref=station_parent,
                 resource_budget=resource_budgets.get(proxy.name),
             )
     return scheduler

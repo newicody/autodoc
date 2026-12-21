@@ -27,7 +27,6 @@ from context.specialist_laboratory_request_codec_0289 import (
 )
 from contracts.component import Component
 from contracts.event import CellMessageResponse, Event, EventType
-from contracts.specialist_station import SPECIALIST_STATION_COMPONENT_REF
 
 LOVE_CONCEPT_AFFECT_COMPONENT_REF = (
     "component:specialist-love-concept-affect"
@@ -51,8 +50,6 @@ class LoveConceptAffectSpecialistComponent(Component):
     """
 
     name = LOVE_CONCEPT_AFFECT_COMPONENT_REF
-    specialist_ref = LOVE_CONCEPT_AFFECT_SPECIALIST_REF
-    station_component_ref = SPECIALIST_STATION_COMPONENT_REF
 
     def __init__(self, *, idle_interval_seconds: float = 30.0) -> None:
         if idle_interval_seconds <= 0:
