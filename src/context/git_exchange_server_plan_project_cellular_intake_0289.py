@@ -623,9 +623,6 @@ class GitExchangeServerPlanProjectCellularIntake:
         subject_bytes = body.encode("utf-8")
         subject_digest = hashlib.sha256(subject_bytes).hexdigest()
         study_source_issue_ref = f"github-issue:{self.repository}#{issue_number}"
-        study_root_issue_ref = f"github-issue:{self.repository}#{root_issue_number}"
-        if not study_root_issue_ref.startswith("github-issue:"):
-            raise AssertionError("study root Issue identity must use the Love contract")
         evidence_refs = (source_issue_artifact.artifact_ref,)
         study = LoveStudyRequest(
             schema=LOVE_STUDY_REQUEST_SCHEMA,
