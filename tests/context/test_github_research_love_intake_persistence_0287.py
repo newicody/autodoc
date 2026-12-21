@@ -51,6 +51,7 @@ def _inputs() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str,
         "authoritative_request": {
             "artifact_ref": "github-request:req-42",
             "repository": "newicody/projects",
+            "body": body,
             "issue_number": 42,
             "issue_url": "https://github.com/newicody/projects/issues/42",
             "origin_frame_id": "github-frame:newicody/projects/issues/42",
@@ -241,6 +242,25 @@ def test_bundle_keeps_subject_body_out_of_sql_object() -> None:
     assert '"source_proposal_ref"' in payload
 
 
+def test_bundle_rejects_subject_text_different_from_authoritative_issue_body() -> None:
+    work_package, study, task, visit, parent, body = _inputs()
+    forged_study = {**study, "subject_text": body + " Copilot-added text."}
+
+    with pytest.raises(
+        GitHubResearchLoveIntakePersistenceError,
+        match="does not match the authoritative GitHub request body",
+    ):
+        build_github_research_love_intake_bundle(
+            work_package=work_package,
+            study=forged_study,
+            task=task,
+            visit=visit,
+            subject_handle=_handle(forged_study["subject_text"]),
+            parent_revision=parent,
+            created_at="2026-12-16T12:00:00Z",
+        )
+
+
 def test_bundle_rejects_mismatched_memfd_digest() -> None:
     work_package, study, task, visit, parent, _ = _inputs()
     wrong = _handle("autre contenu")
@@ -317,6 +337,13 @@ async def test_cellular_loader_rehydrates_verified_proposal_and_subject_from_sql
     assert restored.subject_artifact_ref == bundle.subject_artifact.artifact_ref
     assert restored.subject_text == body
     assert restored.study["subject_text"] == body
+    assert bundle.subject_artifact.content_digest == (
+        bundle.intake_object.metadata["authoritative_body_sha256"]
+    )
+    assert bundle.intake_object.metadata["authoritative_body_sha256"] == (
+        bundle.provenance["authoritative_request"]["body"]
+        and "sha256:" + hashlib.sha256(body.encode("utf-8")).hexdigest()
+    )
     assert restored.specialist_task["task_ref"] == "specialist-task:love-42"
     assert restored.laboratory_visit["visit_ref"] == "laboratory-visit:love-42"
 
