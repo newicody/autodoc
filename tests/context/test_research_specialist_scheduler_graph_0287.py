@@ -420,6 +420,35 @@ async def test_projected_graph_registers_through_existing_continuation_store() -
 
 
 @pytest.mark.asyncio
+async def test_projected_graph_registration_awaits_cellular_writer() -> None:
+    projection = _single_plan_projection()
+
+    class _AsyncContinuationWriter(_ContinuationStore):
+        async def put_initial_graph(
+            self,
+            *,
+            graph: object,
+            scheduler_ref: str,
+            source_transaction_ref: str,
+        ) -> SchedulerDurableGraphSnapshot:
+            return super().put_initial_graph(
+                graph=graph,
+                scheduler_ref=scheduler_ref,
+                source_transaction_ref=source_transaction_ref,
+            )
+
+    snapshot = await register_research_specialist_scheduler_graph(
+        projection=projection,
+        continuation_store=_AsyncContinuationWriter(),
+        scheduler_ref="scheduler:canonical",
+        source_transaction_ref="scheduler-graph-bootstrap:durable",
+    )
+
+    assert snapshot.graph.graph_digest == projection.graph.graph_digest
+    assert snapshot.durable_revision == 1
+
+
+@pytest.mark.asyncio
 async def test_projected_graph_registration_rejects_mismatched_durable_readback(
 ) -> None:
     projection = _single_plan_projection()
