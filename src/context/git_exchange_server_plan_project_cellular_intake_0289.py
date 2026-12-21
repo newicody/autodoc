@@ -934,18 +934,6 @@ class GitExchangeServerPlanProjectCellularIntake:
             raise GitExchangeServerPlanCellularIntakeError(
                 "GitHub source Issue URL does not match the repository/number"
             )
-        labels_value = raw.get("labels", [])
-        if not isinstance(labels_value, list):
-            raise GitExchangeServerPlanCellularIntakeError(
-                "GitHub source Issue labels must be an array"
-            )
-        labels: list[str] = []
-        for label in labels_value:
-            if not isinstance(label, Mapping) or not isinstance(label.get("name"), str):
-                raise GitExchangeServerPlanCellularIntakeError(
-                    "GitHub source Issue contains an invalid label"
-                )
-            labels.append(label["name"])
         return {
             "schema": SOURCE_ISSUE_SNAPSHOT_SCHEMA,
             "repository": self.repository,
