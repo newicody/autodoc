@@ -14,7 +14,10 @@ from contracts.copilot_scientific_framing import (
 
 
 def _request():
-    return {"artifact_ref": "github-request:42"}
+    return {
+        "artifact_ref": "github-request:42",
+        "request_revision_timestamp": "2026-11-28T12:00:00Z",
+    }
 
 
 def _advisory():
@@ -146,6 +149,18 @@ def test_initial_advisory_validates_request_revision_timestamp():
     with pytest.raises(
         ScientificFramingContractError,
         match="request_revision_timestamp",
+    ):
+        validate_initial_advisory(_request(), invalid)
+
+
+def test_initial_advisory_must_preserve_request_revision_timestamp():
+    invalid = {
+        **_advisory(),
+        "request_revision_timestamp": "2026-11-28T12:01:00Z",
+    }
+    with pytest.raises(
+        ScientificFramingContractError,
+        match="revision timestamp mismatch",
     ):
         validate_initial_advisory(_request(), invalid)
 
