@@ -49,15 +49,23 @@
    provider ne prouve pas sa disponibilité/exécution.
 
 8. Réutiliser `project_specialist_plans_to_scheduler_graph()` et
-   `register_research_specialist_scheduler_graph()`. L'enregistrement utilise
-   le `put_initial_graph()` du store de continuation déjà injecté ; exiger le
-   readback exact de la commande, du Scheduler, du digest et de la révision
-   initiale. Ne pas ajouter de projecteur, store ou registre parallèle.
+   `register_research_specialist_scheduler_graph()`. Le
+   `DbApiGitHubResearchLovePostgreSqlContinuationStore.put_initial_graph()`
+   est privé au composant PostgreSQL et ne doit pas être appelé directement
+   depuis le runtime. Exposer cette écriture initiale uniquement par l'opération
+   allowlistée `scheduler.continuation.graph.initial.put`, schéma
+   `missipy.scheduler.continuation_graph_initial_put.v1`, du même composant
+   PostgreSQL et de son `PostgreSqlCellClient.put_initial_graph()`. Le composant
+   exécute son store privé sur la connexion déjà possédée et retourne le snapshot
+   relu. Le projecteur attend ce writer asynchrone et vérifie commande, Scheduler,
+   digest et révision initiale. Ne transmettre ni store DB-API ni connexion au
+   runtime ; ne créer aucune autorité parallèle.
 
-9. Le graphe initial doit être durable et relu exactement avant que
-   `cycle.run()` puisse le charger et effectuer la continuation READY. READY
-   n'est pas ADMITTED ; le lecteur READY et le commit transactionnel existants
-   restent les seuls mécanismes de sélection, de réservation et de lancement.
+9. Le graphe initial doit être durable et relu exactement via l'opération
+   cellulaire décrite au point 8 avant que `cycle.run()` puisse le charger et
+   effectuer la continuation READY. READY n'est pas ADMITTED ; le lecteur READY
+   et le commit transactionnel existants restent les seuls mécanismes de
+   sélection, de réservation et de lancement.
 
 10. En cas de claim incohérent, intake/CAS absent, digest divergent, checkpoint
     non réconcilié, gateway non disponible, résultat SDF mal formé, mapping
