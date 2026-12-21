@@ -5533,3 +5533,74 @@ Le work package corrélé v2 porte maintenant un `source_proposal_ref` stable, c
 L'intake SQL v2 conserve cette référence dans le payload, l'objet d'autorité et la révision manifeste. Le texte de la demande reste en CAS et transite par DataHandle/memfd ; la construction exige l'égalité exacte avec le corps de la demande humaine, et le digest est recoupé entre objet SQL, révision et descripteur CAS. Le nouveau loader réhydrate la révision et l'objet, vérifie les memberships et digests, recalcule la référence source depuis le work package conservé et relit les octets CAS avant de produire un snapshot métier. Il exige un accès PostgreSQL de composant avec blocs memfd ; le client Scheduler partagé par le runtime n'offre pas ce plan de données et est refusé explicitement. Le test live utilise le proxy `component:git-exchange` existant comme appelant memfd pour solliciter PostgreSQL ; cette voie composant fonctionne en test, mais elle n'est pas encore invoquée depuis le hook pré-snapshot.
 
 **État A8 :** le code et les tests ciblés sont ajoutés sur `docs/unification-027x`. Les validations locales Ruff/pytest et le test opt-in `test_live_sdf_intake_provenance_and_subject_readback_via_openrc_scheduler_b` — qui exerce le CAS par le proxy Git Exchange sur le Scheduler B/OpenRC — restent à exécuter. Cette tranche ne raccorde pas encore le loader à `run_tick()`, ne déclenche pas `SDFResearchSpecialist.analyze()` et ne fournit aucun gateway ou laboratoire réel. Le hook pré-snapshot et les providers restent les prochains verrous ; aucune admission n'est activée.
+
+### Reprise du service minimum et handoff SDF pré-admission — 21 décembre 2026
+
+La reprise du code et des documents a relu le plan fonctionnel minimum, le plan
+SDF 0297, l'audit de câblage, les règles 0295–0299, le runtime OpenRC, le claim
+SQL, le cycle de continuation Scheduler B, l'intake A8 et le projecteur de
+graphe spécialiste.
+
+**Décisions d'autorité confirmées :**
+- L'Issue humaine initiale peut rester la demande faisant autorité. Une nouvelle
+  Issue/révision et une acceptation humaine explicite ne sont nécessaires que
+  si l'humain choisit de remplacer cette demande par la reformulation Copilot.
+- L'Issue de retour serveur (par exemple #95 pour la demande #90 dans
+  `newicody/projects`) est une réponse serveur, pas une acceptation humaine.
+- `accept_orientation()` valide et persiste une proposition Copilot
+  `proposal_only`; ce nom ne désigne pas l'acceptation humaine.
+- L'intake A8 valide la provenance et relit PostgreSQL/CAS ; il ne déclenche ni
+  analyse SDF ni admission Scheduler.
+- Scheduler B reste l'unique propriétaire du graphe, de l'admission, des
+  réservations, de l'exécution et de la continuation.
+
+**État source au 21 décembre :**
+- `run_tick()` revendique/reprend une commande via
+  `claim_or_resume_active()`, puis appelle `cycle.run()`. Le cycle commence
+  par charger le snapshot durable. Le handoff pré-admission doit intervenir
+  entre ces deux opérations.
+- Le loader `load_github_research_love_intake_cellular()` existe et exige
+  `ComponentCellAccess` avec flux DataHandle/memfd ; il n'est pas encore
+  appelé par `run_tick()`. Le corps CAS ne passe pas par le client
+  Scheduler JSON-only.
+- Le moteur SDF A7 sait reprendre ses checkpoints et réconcilier les reçus,
+  mais aucun gateway SDF de production ni destinataire cellulaire réel n'est
+  encore démontré.
+- Le projecteur
+  `project_specialist_plans_to_scheduler_graph()` et l'enregistrement
+  `register_research_specialist_scheduler_graph()` existent déjà. Aucun
+  appel SDF n'est raccordé à la composition installée.
+- `require_unique_sdf_pareto_candidate()` a été ajouté pour refuser une
+  sélection ambiguë et vérifier le rapport, la proposition source et le work
+  package. Les trois tests associés sont ajoutés, mais n'ont pas encore été
+  exécutés sur le checkout Gentoo.
+- Le mapping plan → laboratoire et type de tâche → capability/version/provider
+  doit être explicite et vérifié par le HandlerCatalog actif ; les déclarations
+  des neuf laboratoires ne prouvent pas de provider de visite opérationnel.
+
+**Validation déjà reçue :** après le pull de `c763ee15`, l'utilisateur a
+confirmé 6 tests réussis sur le readback orientation/intake et la règle SDF
+0297. Cette preuve ne couvre pas les commits du 21 décembre qui ajoutent le
+garde-fou Pareto et la règle 0300.
+
+La règle de la prochaine tranche est
+[0300 — handoff SDF pré-admission et construction du graphe Scheduler B](history/code-rules/0300_sdf_preadmission_scheduler_graph_handoff_rule.md).
+Les détails se trouvent dans le
+[plan SDF 0297](architecture/SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md),
+l'[audit actualisé](history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md)
+et le
+[plan de câblage end-to-end](architecture/AUTODOC_END_TO_END_RUNTIME_WIRING_PLAN_0296.md).
+
+**Estimation indicative restante pour terminer la Phase 1 : 14 à 22 jours-personne.**
+Cette fourchette couvre six tranches : handoff pré-admission et intake cellulaire
+(2–3 j), gateway/LLM de production (3–5 j), E5/mémoire personnelle réellement
+composés (2–4 j), bindings de plans et graphe durable (2–3 j), première visite
+spécialiste/laboratoire avec livrable (3–5 j), puis validation complète et
+reprise OpenRC (2–3 j). Le risque principal reste la qualification du LLM et
+l'identification d'un provider laboratoire effectivement disponible ; l'effort
+peut dépasser cette fourchette si un backend ou provider doit être réalisé.
+
+La Phase 1 n'est close qu'après une même requête qui traverse réellement Git,
+intake, SDF/LLM/E5, mémoire personnelle/Qdrant/PostgreSQL, Scheduler B,
+spécialiste/provider laboratoire, livrable durable et publication autorisée,
+avec les preuves de reprise et d'exploitation OpenRC.
