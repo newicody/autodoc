@@ -85,6 +85,7 @@ def sdf_run_identity_to_mapping(
             "intake_ref": value.intake_ref,
             "intake_revision_ref": value.intake_revision_ref,
             "authoritative_request_ref": value.authoritative_request_ref,
+            "authoritative_request_digest": value.authoritative_request_digest,
             "work_package_ref": value.work_package_ref,
             "source_proposal_ref": value.source_proposal_ref,
             "provenance_root_digest": value.provenance_root_digest,
@@ -111,8 +112,9 @@ def sdf_run_identity_from_mapping(
     if value.get("schema") == "missipy.research.sdf_intake_run_identity.v1":
         keys = frozenset({
             "schema", "run_ref", "intake_ref", "intake_revision_ref",
-            "authoritative_request_ref", "work_package_ref",
-            "source_proposal_ref", "provenance_root_digest", "scientist_ref",
+            "authoritative_request_ref", "authoritative_request_digest",
+            "work_package_ref", "source_proposal_ref", "provenance_root_digest",
+            "scientist_ref",
         })
         item = _mapping(value, name="SDF intake run identity", keys=keys)
         restored: SDFRunIdentity | SDFIntakeRunIdentity = SDFIntakeRunIdentity(
@@ -121,6 +123,7 @@ def sdf_run_identity_from_mapping(
             intake_ref=item["intake_ref"],
             intake_revision_ref=item["intake_revision_ref"],
             authoritative_request_ref=item["authoritative_request_ref"],
+            authoritative_request_digest=item["authoritative_request_digest"],
             work_package_ref=item["work_package_ref"],
             source_proposal_ref=item["source_proposal_ref"],
             provenance_root_digest=item["provenance_root_digest"],
