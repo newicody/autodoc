@@ -263,5 +263,12 @@ def test_sdf_handler_resolution_uses_full_key_and_remains_blocked_until_composed
     ):
         assert token in graph
     assert "contract_versions.get(" not in graph
-    assert "SchedulerHandlerCatalog" not in openrc
-    assert "SchedulerHandlerCatalog" not in kernel
+    assert "SchedulerHandlerCatalog(HANDLER_TYPES)" in openrc
+    assert "handler_catalog=handler_catalog" in openrc
+    assert "handler_catalog: SchedulerHandlerCatalog | None = None" in kernel
+    assert "def resolve_handler_binding(" in kernel
+    assert "return self._handler_catalog.resolve(" in kernel
+    assert "ExplicitSchedulerHandlerFactory" not in openrc
+    assert "handler_admission.enabled=false" in rule
+    scheduler_config = (ROOT / "config/scheduler.ini").read_text(encoding="utf-8")
+    assert "enabled = false" in scheduler_config
