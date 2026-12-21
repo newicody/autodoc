@@ -318,7 +318,7 @@ def _attach_specialist_descriptor(
         )
     if not isinstance(descriptor, PortableSpecialistDescriptor):
         raise TypeError("Gare descriptors must be PortableSpecialistDescriptor values")
-    setattr(component, "specialist_descriptor", descriptor)
+    component.specialist_descriptor = descriptor
 
 
 def build_specialist_station_components(
