@@ -766,6 +766,7 @@ class GitExchangeServerPlanProjectCellularIntake:
                 "issue_url": source_issue["html_url"],
                 "body": body,
                 "body_sha256": request_body_sha256,
+                "request_revision_timestamp": updated_at,
                 "authoritative": True,
                 "advisory_content_embedded": False,
             },
