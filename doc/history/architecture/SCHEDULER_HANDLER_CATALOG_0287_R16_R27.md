@@ -19,15 +19,21 @@ L'unité r16-r27 ajoute donc un **catalogue immuable**, pas un nouveau manager, 
 SchedulerHandlerMeta
 → certifie HandlerDescriptor
 
-bootstrap explicite
-→ SchedulerHandlerCatalog((HandlerA, HandlerB, ...))
+build_autonomous_scheduler()
+→ SchedulerHandlerCatalog(HANDLER_TYPES)
+→ Scheduler(handler_catalog=...)
 
-Scheduler
+Scheduler.resolve_handler_binding()
 → resolve(command_type, capability_ref, contract_version)
 → SchedulerHandlerBinding
-→ future fabrique injectée
-→ future exécution contrôlée
+
+future fabrique explicitement injectée
+→ cycle d'admission/lancement/exécution contrôlé
 ```
+
+Le catalogue des dix handlers Love est maintenant construit et injecté dans le
+Scheduler B canonique. Il reste une vue statique : aucune instance n'est créée
+et `handler_admission.enabled=false` reste indépendant de cette composition.
 
 La clé exacte est :
 
