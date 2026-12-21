@@ -158,20 +158,34 @@ composés à ce niveau.
 
 Le dépôt possède déjà le projecteur
 `project_specialist_plans_to_scheduler_graph()` et
-`register_research_specialist_scheduler_graph()`, ainsi que
-`put_initial_graph()` dans le store de continuation. Il ne possède pas encore
-de liaison de production entre le rapport SDF et ce projecteur. Le mapping
-plan → laboratoire réel et type de tâche → capability/version/provider doit
-être explicite, puis vérifié contre le `SchedulerHandlerCatalog` et les
-contrats I/O exacts. La nouvelle fonction
+`register_research_specialist_scheduler_graph()`. Le store DB-API détenu
+dans le composant PostgreSQL possède `put_initial_graph()`, mais cette méthode
+n'est pas exposée au client cellulaire dans le contrat R16-R68 et ne peut pas
+être appelée directement par le runtime.
+
+La tranche courante ajoute l'opération allowlistée
+`scheduler.continuation.graph.initial.put`, schéma
+`missipy.scheduler.continuation_graph_initial_put.v1`, au composant
+PostgreSQL existant, ainsi que `PostgreSqlCellClient.put_initial_graph()`.
+Le composant appelle son store privé sur la connexion déjà détenue puis
+retourne le snapshot relu. Le projecteur utilise maintenant un writer
+asynchrone et vérifie le readback exact. Aucun store brut ni accès DB-API n'est
+transmis au runtime et aucune connexion/autorité parallèle n'est créée.
+Cette nouvelle frontière dispose de tests unitaires de transport et de
+readback, qui restent à exécuter localement.
+
+Il ne possède pas encore de liaison de production entre le rapport SDF et ce
+projecteur. Le mapping plan → laboratoire réel et type de tâche →
+capability/version/provider doit être explicite, puis vérifié contre le
+`SchedulerHandlerCatalog` et les contrats I/O exacts. La nouvelle fonction
 `require_unique_sdf_pareto_candidate()` refuse les candidats qui ne
 correspondent pas exactement au rapport, à la proposition et au work package,
-ainsi qu'une frontière Pareto contenant plusieurs candidats ; elle n'est pas
-encore appelée par le runtime.
+ainsi qu'une frontière Pareto contenant plusieurs candidats ; elle n'est
+pas encore appelée par le runtime.
 
-Après enregistrement et readback exact du graphe, le cycle canonique reprend
-la décision sur READY, l'admission, la réservation et l'exécution. Aucune
-tâche n'est créée ou admise par SDF. Le détail normatif est dans la
+Après l'appel futur à l'opération cellulaire et le readback exact du graphe,
+le cycle canonique reprendra la décision sur READY, l'admission, la réservation
+et l'exécution. Aucune tâche n'est créée ou admise par SDF. Le détail normatif est dans la
 [règle 0300 — handoff SDF pré-admission](../history/code-rules/0300_sdf_preadmission_scheduler_graph_handoff_rule.md)
 et l'état source détaillé dans l'[audit SDF 0297](../history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md).
 
