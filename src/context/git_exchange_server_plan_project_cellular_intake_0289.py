@@ -432,6 +432,8 @@ class GitExchangeServerPlanProjectCellularIntake:
                 != "missipy.research.sdf_intake_invocation_result.v1"
                 or response_payload.get("invocation_ref") != invocation.invocation_ref
                 or response_payload.get("status") not in {"blocked", "started", "completed", "failed"}
+                or response_payload.get("readback_verified") is not True
+                or response_payload.get("scheduler_admission_granted") is not False
             ):
                 raise RuntimeError(
                     "SDF cell did not return a correlated invocation result"
