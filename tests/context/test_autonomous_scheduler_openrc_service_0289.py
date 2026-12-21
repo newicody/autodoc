@@ -26,7 +26,7 @@ from runtime.controlproxy_scheduler_handler import (
 )
 
 
-def test_specialist_station_describes_all_live_specialists_without_claiming_unavailable_backends():
+def test_specialist_station_declares_profiles_without_claiming_runtime_backends():
     descriptors = build_specialist_station_descriptors()
 
     assert set(descriptors) == {
@@ -69,7 +69,8 @@ def test_specialist_station_describes_all_live_specialists_without_claiming_unav
 
     station = build_specialist_station_components(descriptors=descriptors)
     assert all(
-        getattr(component, "specialist_descriptor", None) is descriptors[component.name]
+        getattr(component, "specialist_descriptor", None)
+        is descriptors[component.name]
         for component in station
     )
 
@@ -236,7 +237,10 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
             item["capability"]
             for item in sdf_context["portable_specialist_descriptor"]["capabilities"]
         } == {"sdf.intake.validate", "sdf.invocation.persist"}
-        assert sdf_context["portable_specialist_descriptor"]["laboratory_bindings"] == []
+        assert (
+            sdf_context["portable_specialist_descriptor"]["laboratory_bindings"]
+            == []
+        )
         history = None
         loop = asyncio.get_running_loop()
         deadline = loop.time() + 3.0

@@ -24,7 +24,9 @@
    L'objet et sa révision doivent être relus dans leur bundle et comparés
    exactement avant le dispatch. Le statut ultérieur est append-only dans ce
    même espace de révision ; ne pas modifier la révision d'intake, inventer une
-   table, une queue, un worker, un store ou une connexion SQL : aucune connexion, table, queue, worker SQL ou store parallèle ne doit être ajouté.
+   table, une queue, un worker, un store ou une connexion SQL :
+   aucune connexion, table, queue, worker SQL ou store parallèle ne doit être
+   ajouté.
 
 4. Le corps humain et les contenus CAS sont relus par un composant enregistré
    utilisant son `ComponentCellAccess` et le `PostgreSqlCellClient` existant,

@@ -19,9 +19,6 @@ from context.configured_laboratory_component_0289 import (
 from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
 )
-from context.specialist_memory_qdrant_component import (
-    SpecialistMemoryQdrantComponent,
-)
 from context.portable_specialist_contract_0284 import (
     PORTABLE_SPECIALIST_DESCRIPTOR_SCHEMA,
     SPECIALIST_CAPABILITY_SCHEMA,
@@ -31,6 +28,9 @@ from context.portable_specialist_contract_0284 import (
     SpecialistCapabilityContract,
     SpecialistExecutionProfile,
     SpecialistLaboratoryBinding,
+)
+from context.specialist_memory_qdrant_component import (
+    SpecialistMemoryQdrantComponent,
 )
 from contracts.component import Component
 from contracts.component_hierarchy import ComponentResourceBudget
@@ -158,8 +158,7 @@ def _station_descriptor(
     )
 
 
-def build_specialist_station_descriptors(
-) -> Mapping[str, PortableSpecialistDescriptor]:
+def build_specialist_station_descriptors() -> Mapping[str, PortableSpecialistDescriptor]:
     """Declare profiles for live specialists without owning their lifecycle.
 
     This catalogue includes the ordinary Love components and the separately
@@ -314,7 +313,9 @@ def _attach_specialist_descriptor(
 ) -> None:
     descriptor = descriptors.get(component.name)
     if descriptor is None:
-        raise ValueError(f"specialist component has no Gare descriptor: {component.name}")
+        raise ValueError(
+            f"specialist component has no Gare descriptor: {component.name}"
+        )
     if not isinstance(descriptor, PortableSpecialistDescriptor):
         raise TypeError("Gare descriptors must be PortableSpecialistDescriptor values")
     setattr(component, "specialist_descriptor", descriptor)
