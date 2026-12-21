@@ -133,6 +133,7 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "89. Le work package corrélé v2",
         "90. `copilot-orientation.json` est une proposition",
         "91. Le work package d'orientation",
+        "92. L'Issue source peut recevoir une projection d'activité ProjectV2",
         "acceptation humaine explicite",
     ):
         assert token in rule
@@ -199,7 +200,7 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
     assert "A4" in plan and "A5" in plan
     assert "Audit A4" in audit and "Audit A5" in audit
     assert "65." in rule
-    assert "91." in rule
+    assert "92." in rule
 
     codec = CODEC.read_text(encoding="utf-8")
     codec_tests = CODEC_TESTS.read_text(encoding="utf-8")
