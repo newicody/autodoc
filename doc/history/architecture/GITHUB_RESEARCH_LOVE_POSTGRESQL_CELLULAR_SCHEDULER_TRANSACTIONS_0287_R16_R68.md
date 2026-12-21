@@ -339,3 +339,40 @@ applicatif. Aucun changement de schéma, nouvelle connexion, nouveau worker ou
 nouveau store n'est requis. La vérification opérationnelle consiste à relancer
 l'inventaire `pg_stat_activity` après synchronisation et à confirmer que le
 composant ne laisse plus de session `idle in transaction` entre les messages.
+
+
+## Addendum — enregistrement initial du graphe par CELL_MESSAGE — 21 décembre 2026
+
+Le contrat R16-R68 ci-dessus reste exact pour la continuation des graphes déjà
+enregistrés : le client cellulaire expose `load_snapshot` et
+`commit_promotion`, tandis que `put_initial_graph` appartient au store DB-API
+privé du composant. Le runtime ne doit pas recevoir ce store ni une connexion
+SQL pour créer un graphe initial.
+
+Une opération ciblée est maintenant ajoutée pour couvrir cette seule frontière
+d'initialisation, sans ouvrir de mutation SQL générale :
+
+- `PostgreSqlCellClient.put_initial_graph()` encode le
+  `SchedulerTaskGraph` et envoie l'opération allowlistée
+  `scheduler.continuation.graph.initial.put` avec le schéma
+  `missipy.scheduler.continuation_graph_initial_put.v1` ;
+- `LovePostgreSqlAuthorityComponent` décode le graphe, appelle
+  `put_initial_graph()` sur le store de continuation déjà attaché à son
+  binding, puis encode le `SchedulerDurableGraphSnapshot` retourné ;
+- le store DB-API continue de posséder la connexion et la transaction, réalise
+  son écriture idempotente et effectue son propre readback ;
+- le client décode le snapshot ; le projecteur spécialiste vérifie commande,
+  Scheduler, digest du graphe et révision initiale.
+
+L'opération est appelée à travers le même composant PostgreSQL, le même
+binding, la même connexion et le même `PostgreSqlCellClient` que le claim et
+la continuation. Elle ne crée ni second store, ni worker, ni queue, ni
+connexion. Elle n'ajoute pas `put_initial_graph` au port de continuation
+générique utilisé à chaque tick : elle expose explicitement une opération
+d'initialisation du graphe, séparée du chargement et de la promotion.
+
+Les tests ajoutés couvrent l'encodage/requête client et le dispatch par le
+composant vers son store déjà possédé. Ils ne prouvent pas encore le raccord
+depuis `run_tick()`, la composition SDF réelle ni le cycle OpenRC. La règle
+0300 fixe le point d'appel pré-admission et interdit tout accès direct au
+store DB-API depuis le runtime.
