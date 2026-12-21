@@ -329,7 +329,7 @@ def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
     assert "put_sdf_checkpoint" in roadmap
     assert "## 14. A7" in plan
     assert "## 16. A7" in audit
-    assert "86." in rule
+    assert "88." in rule
     assert "A8" in roadmap
 
 
@@ -373,8 +373,9 @@ def test_sdf_source_proposal_and_intake_readback_use_existing_cell_authority() -
         "iter_artifact_chunks",
         "release_artifact",
         "supports_artifact_streams",
-        "authoritative_request.body",
-        "study.subject_text",
+        'request = work_package.get("authoritative_request")',
+        'authoritative_body = _required_text(request, "body")',
+        'body = study.get("subject_text")',
         "authoritative_body_sha256",
         "SDF intake requires a verified Copilot source proposal",
         "component-scoped PostgreSQL memfd access",
