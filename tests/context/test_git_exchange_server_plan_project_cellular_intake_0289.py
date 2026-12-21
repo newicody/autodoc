@@ -487,7 +487,7 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert len(scheduler.revisions) == 2
     intake_objects = [
         item for item in scheduler.objects.values()
-        if item.get("object_kind") == "github_research_love_intake"
+        if item.get("object_kind") == "github-research-intake"
     ]
     assert len(intake_objects) == 1
     intake_payload = json.loads(str(intake_objects[0]["body"]))
