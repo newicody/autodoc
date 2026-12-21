@@ -14,7 +14,6 @@ from context.sdf_research_specialist_component_0301 import (
 )
 from contracts.event import Event, EventType
 
-
 SDF_COMPONENT_REF = "component:sdf-research-specialist"
 STAMP = "2026-12-21T12:00:00+00:00"
 INVOCATION_REF = "sdf-intake-invocation:test"

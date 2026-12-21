@@ -18,6 +18,11 @@ from context.sdf_intake_invocation_persistence_0301 import (
     load_sdf_intake_invocation_cellular,
     persist_sdf_intake_invocation_status_cellular,
 )
+from context.sdf_laboratory_catalog_0303 import (
+    SDF_LABORATORY_COMPONENT_REFS,
+    SDFLaboratoryCatalogSnapshot,
+    build_sdf_laboratory_catalog_snapshot,
+)
 from context.specialist_laboratory_request_codec_0289 import (
     specialist_task_request_from_mapping,
 )
@@ -38,12 +43,6 @@ from contracts.sdf_intake_invocation_0301 import (
 from contracts.sdf_specialist import SDF_CANDIDATE_SCHEMA, SDFPlanCandidate
 from contracts.sdf_specialist_recovery import build_sdf_intake_run_identity
 from contracts.sdf_specialist_recovery_codec import sdf_canonical_mapping_digest
-from context.sdf_laboratory_catalog_0303 import (
-    SDF_LABORATORY_COMPONENT_REFS,
-    SDFLaboratoryCatalogSnapshot,
-    build_sdf_laboratory_catalog_snapshot,
-)
-
 GIT_EXCHANGE_COMPONENT_REF = "component:git-exchange"
 
 

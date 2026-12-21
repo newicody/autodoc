@@ -129,7 +129,7 @@ def test_sdf_owns_research_laboratory_construction_not_gare() -> None:
     assert "composant E5 standard dédié" in semantic_memory
 
 
-def test_pareto_selection_and_graph_projection_fail_closed_before_admission() -> None
+def test_pareto_selection_and_graph_projection_fail_closed_before_admission() -> None:
     rule = RULE.read_text(encoding="utf-8")
     graph = GRAPH.read_text(encoding="utf-8")
     cycle = CYCLE.read_text(encoding="utf-8")
