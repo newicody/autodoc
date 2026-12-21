@@ -5,62 +5,110 @@ RULE = (
     ROOT
     / "doc/history/code-rules/0300_sdf_preadmission_scheduler_graph_handoff_rule.md"
 )
-RUNTIME = (
-    ROOT
-    / "src/context/github_research_love_externally_managed_runtime_0287.py"
-)
+INTAKE = ROOT / "src/context/git_exchange_server_plan_project_cellular_intake_0289.py"
+INVOCATION = ROOT / "src/context/sdf_intake_invocation_persistence_0301.py"
+SDF_COMPONENT = ROOT / "src/context/sdf_research_specialist_component_0301.py"
+SDF_CONTRACT = ROOT / "src/contracts/sdf_intake_invocation_0301.py"
+SDF_IDENTITY = ROOT / "src/contracts/sdf_specialist_recovery.py"
+SDF_IDENTITY_CODEC = ROOT / "src/contracts/sdf_specialist_recovery_codec.py"
+SDF = ROOT / "src/experts/sdf_research_specialist.py"
+SCHEDULER = ROOT / "src/context/autonomous_scheduler_openrc_service_0289.py"
 GRAPH = ROOT / "src/context/research_specialist_scheduler_graph_0287.py"
 CYCLE = ROOT / "src/kernel/scheduler_canonical_continuation.py"
 POSTGRESQL_CLIENT = ROOT / "src/context/postgresql_cell_client_0287.py"
 POSTGRESQL_COMPONENT = ROOT / "src/context/love_postgresql_authority_component_0287.py"
-INTAKE = ROOT / "src/context/github_research_love_intake_persistence_0287.py"
-SDF = ROOT / "src/experts/sdf_research_specialist.py"
 
 
-def test_rule_locks_the_claim_to_preadmission_handoff_boundary() -> None:
+def test_rule_locks_immediate_sdf_invocation_to_durable_intake() -> None:
     rule = RULE.read_text(encoding="utf-8")
-    runtime = RUNTIME.read_text(encoding="utf-8")
-    cycle = CYCLE.read_text(encoding="utf-8")
+    intake = INTAKE.read_text(encoding="utf-8")
+    scheduler = SCHEDULER.read_text(encoding="utf-8")
+    component = SDF_COMPONENT.read_text(encoding="utf-8")
 
-    assert "run_tick()" in rule
-    assert "claim_or_resume_active()" in rule
-    assert "cycle.run()" in rule
-    assert runtime.index("claim_or_resume_active(") < runtime.index(
-        "self.cycle.run("
+    assert "run_tick()" not in rule.split("2.", 1)[0]
+    assert "accept_orientation()" in rule
+    assert "await persist_sdf_intake_invocation_cellular(" in intake
+    assert "await self.cell_access.request_cell(" in intake
+    assert "await self.receiver(" in intake
+    assert (
+        intake.index("await persist_sdf_intake_invocation_cellular(")
+        < intake.index("await self.cell_access.request_cell(")
+        < intake.index("await self.receiver(")
     )
-    assert "load_snapshot" in cycle
-    assert "put_initial_graph" not in cycle
+    assert "components.append(SDFResearchSpecialistComponent())" in scheduler
+    assert "component:sdf-research-specialist" in component
+    assert "sdf_gateway_not_composed" in component
+    assert "analysis_started" in component
+    assert "scheduler_admission_granted" in component
     assert "READY n'est pas ADMITTED" in rule
 
 
-def test_rule_requires_cas_component_access_and_sdf_checkpoint_reconciliation() -> None:
+def test_rule_requires_human_authority_and_immutable_cellular_invocation() -> None:
     rule = RULE.read_text(encoding="utf-8")
     intake = INTAKE.read_text(encoding="utf-8")
-    sdf = SDF.read_text(encoding="utf-8")
+    invocation = INVOCATION.read_text(encoding="utf-8")
+    contract = SDF_CONTRACT.read_text(encoding="utf-8")
+    component = SDF_COMPONENT.read_text(encoding="utf-8")
 
     for token in (
-        "ComponentCellAccess",
-        "supports_artifact_streams=True",
+        "SDFIntakeInvocationRequest",
+        "intake_revision_ref",
+        "authoritative_request_ref",
+        "authoritative_request_digest",
+        "source_proposal_ref",
+        "invocation_ref",
+        "context.object",
+        "context.revision",
         "CELL_MESSAGE",
         "DataHandle",
         "memfd",
-        "SDFRunIdentity",
-        "get_latest_sdf_checkpoint()",
-        "put_sdf_checkpoint()",
-        "gateway",
-        "readback",
+        "hint-only",
+        "sdf_gateway_not_composed",
     ):
         assert token in rule
-    assert "def load_github_research_love_intake_cellular(" in intake
-    assert "supports_artifact_streams" in intake
-    assert "async def analyze(" in sdf
-    assert "resume_checkpoint" in sdf
-    assert "checkpoint_writer" in sdf
+    for token in (
+        "persist_sdf_intake_invocation_cellular",
+        "load_sdf_intake_invocation_cellular",
+        "persist_sdf_intake_invocation_status_cellular",
+        "context.revision.bundle.read",
+        "readback mismatch",
+        "immutable",
+    ):
+        assert token in invocation
+    assert "SDF_INTAKE_INVOCATION_COMMAND_SCHEMA" in contract
+    assert "authoritative_request_ref" in intake
+    assert "actual_digest" in component
+    assert "usable_as_authority" in component
+    assert "orientation_used_as_hint_only" in component
+    assert "async def analyze(" in SDF.read_text(encoding="utf-8")
+
+
+def test_rule_uses_intake_run_identity_and_existing_sdf_checkpoints() -> None:
+    rule = RULE.read_text(encoding="utf-8")
+    identity = SDF_IDENTITY.read_text(encoding="utf-8")
+    codec = SDF_IDENTITY_CODEC.read_text(encoding="utf-8")
+    engine = SDF.read_text(encoding="utf-8")
+    client = POSTGRESQL_CLIENT.read_text(encoding="utf-8")
+
+    for token in (
+        "SDFIntakeRunIdentity",
+        "build_sdf_intake_run_identity",
+        "intake_revision_ref",
+        "authoritative_request_ref",
+    ):
+        assert token in identity
+    assert "SDFIntakeRunIdentity" in codec
+    assert "SDFIntakeRunIdentity" in engine
+    assert "checkpoint.run_identity.evidence_refs" in client
+    assert "get_latest_sdf_checkpoint()" in rule
+    assert "put_sdf_checkpoint()" in rule
+    assert "aucune connexion, table, queue, worker SQL ou store" in rule
 
 
 def test_pareto_selection_and_graph_projection_fail_closed_before_admission() -> None:
     rule = RULE.read_text(encoding="utf-8")
     graph = GRAPH.read_text(encoding="utf-8")
+    cycle = CYCLE.read_text(encoding="utf-8")
 
     for token in (
         "require_unique_sdf_pareto_candidate()",
@@ -70,11 +118,16 @@ def test_pareto_selection_and_graph_projection_fail_closed_before_admission() ->
         "put_initial_graph()",
         "handler_admission.enabled=false",
         "ne pas créer de graphe",
+        "READY n'est pas ADMITTED",
+        "cycle.run()",
     ):
         assert token in rule
     assert "def require_unique_sdf_pareto_candidate(" in graph
     assert "def project_specialist_plans_to_scheduler_graph(" in graph
     assert "async def register_research_specialist_scheduler_graph(" in graph
+    assert "load_snapshot" in cycle
+    assert "put_initial_graph" not in cycle
+
     client = POSTGRESQL_CLIENT.read_text(encoding="utf-8")
     component = POSTGRESQL_COMPONENT.read_text(encoding="utf-8")
     assert "async def put_initial_graph(" in client
