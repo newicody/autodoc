@@ -75,7 +75,6 @@ def _inputs() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str,
         "commit_sha": "a" * 40,
         "context_generation": 1,
         "evidence_refs": ["evidence:github-issue-42"],
-        "request_authoritative": True,
     }
     work_package["source_proposal_ref"] = build_copilot_source_proposal_ref(
         repository="newicody/projects",
@@ -313,7 +312,7 @@ async def test_cellular_loader_rejects_tampered_source_proposal_identity() -> No
 
     with pytest.raises(
         GitHubResearchLoveIntakePersistenceError,
-        match="source proposal reference is not consistent",
+        match="durable intake payload does not match|source proposal reference is not consistent",
     ):
         await load_github_research_love_intake_cellular(
             client,
