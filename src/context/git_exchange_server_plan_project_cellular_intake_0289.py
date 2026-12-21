@@ -450,6 +450,7 @@ class GitExchangeServerPlanProjectCellularIntake:
             love_study_ref=love_intake["study_ref"],
             specialist_task_ref=love_intake["task_ref"],
             laboratory_visit_ref=love_intake["visit_ref"],
+            source_proposal_ref=love_intake["source_proposal_ref"],
         )
 
     @staticmethod
