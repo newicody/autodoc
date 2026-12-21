@@ -420,7 +420,8 @@ async def test_projected_graph_registers_through_existing_continuation_store() -
 
 
 @pytest.mark.asyncio
-async def test_projected_graph_registration_rejects_mismatched_durable_readback() -> None:
+async def test_projected_graph_registration_rejects_mismatched_durable_readback(
+) -> None:
     projection = _single_plan_projection()
 
     with pytest.raises(
