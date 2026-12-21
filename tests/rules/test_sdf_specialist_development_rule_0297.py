@@ -122,6 +122,8 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "usable_as_authority=false",
         "context.artifact.get",
         "load_github_research_love_intake_cellular()",
+        "supports_artifact_streams=True",
+        "client Scheduler-only",
     ):
         assert token in rule
     assert "SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md" in roadmap
@@ -367,6 +369,7 @@ def test_sdf_source_proposal_and_intake_readback_use_existing_cell_authority() -
         "iter_artifact_chunks",
         "release_artifact",
         "supports_artifact_streams",
+        "component-scoped PostgreSQL memfd access",
     ):
         assert token in intake
     assert "supports_artifact_streams" in postgresql_client
