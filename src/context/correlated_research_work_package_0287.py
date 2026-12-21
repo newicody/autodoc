@@ -350,6 +350,9 @@ class CorrelatedResearchWorkPackage:
                 "correlation_manifest": self.correlation_manifest,
                 "copilot_advisory": self.copilot_advisory,
                 "source_proposal_ref": self.source_proposal_ref,
+                "advisory_present": bool(self.copilot_advisory),
+                "request_authoritative": True,
+                "advisory_used_as_hint_only": True,
             }
         )
         if verified_proposal_ref != self.source_proposal_ref:
