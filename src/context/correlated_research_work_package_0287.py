@@ -18,6 +18,10 @@ from typing import Any
 
 WORK_PACKAGE_SCHEMA_V1 = "missipy.research.correlated_work_package.v1"
 WORK_PACKAGE_SCHEMA = "missipy.research.correlated_work_package.v2"
+ORIENTATION_WORK_PACKAGE_SCHEMA = "missipy.research.orientation_work_package.v1"
+COPILOT_ORIENTATION_PROPOSAL_IDENTITY_SCHEMA = (
+    "missipy.research.copilot_orientation_proposal_identity.v1"
+)
 COPILOT_SOURCE_PROPOSAL_IDENTITY_SCHEMA = (
     "missipy.research.copilot_source_proposal_identity.v1"
 )
@@ -86,13 +90,258 @@ def build_copilot_source_proposal_ref(
     return f"copilot-proposal:{digest}"
 
 
+
+def build_copilot_orientation_source_proposal_ref(
+    *,
+    repository: str,
+    root_issue_ref: str,
+    source_issue_ref: str,
+    result_issue_ref: str,
+    cycle_ordinal: int,
+    request_artifact_ref: str,
+    request_sha256: str,
+    orientation_artifact_ref: str,
+    orientation_sha256: str,
+    server_context_artifact_ref: str,
+    server_context_sha256: str,
+) -> str:
+    """Bind a post-server Copilot orientation to the exact human request/context."""
+    repository = _require_text("repository", repository)
+    if not _REPOSITORY_RE.fullmatch(repository):
+        raise CorrelatedResearchWorkPackageError("repository must be owner/name")
+    if isinstance(cycle_ordinal, bool) or not isinstance(cycle_ordinal, int) or cycle_ordinal <= 0:
+        raise CorrelatedResearchWorkPackageError("cycle_ordinal must be a positive integer")
+    for name, value in (
+        ("root_issue_ref", root_issue_ref),
+        ("source_issue_ref", source_issue_ref),
+        ("result_issue_ref", result_issue_ref),
+    ):
+        _require_text(name, value)
+        if not value.startswith(f"github-frame:{repository}/issues/"):
+            raise CorrelatedResearchWorkPackageError(
+                f"{name} must identify an Issue in the configured repository"
+            )
+        number = value.rsplit("/", 1)[-1]
+        if not number.isdigit() or int(number) <= 0:
+            raise CorrelatedResearchWorkPackageError(f"{name} has an invalid Issue number")
+    for name, value, prefix in (
+        ("request_artifact_ref", request_artifact_ref, "github-request:"),
+        ("orientation_artifact_ref", orientation_artifact_ref, f"git-artifact:{repository}:"),
+        ("server_context_artifact_ref", server_context_artifact_ref, f"git-artifact:{repository}:"),
+    ):
+        _require_text(name, value)
+        if not value.startswith(prefix):
+            raise CorrelatedResearchWorkPackageError(
+                f"{name} must start with {prefix}"
+            )
+    for name, value in (
+        ("request_sha256", request_sha256),
+        ("orientation_sha256", orientation_sha256),
+        ("server_context_sha256", server_context_sha256),
+    ):
+        _require_sha256(name, value)
+    payload = {
+        "schema": COPILOT_ORIENTATION_PROPOSAL_IDENTITY_SCHEMA,
+        "repository": repository,
+        "root_issue_ref": root_issue_ref,
+        "source_issue_ref": source_issue_ref,
+        "result_issue_ref": result_issue_ref,
+        "cycle_ordinal": cycle_ordinal,
+        "request_artifact_ref": request_artifact_ref,
+        "request_sha256": request_sha256,
+        "orientation_artifact_ref": orientation_artifact_ref,
+        "orientation_sha256": orientation_sha256,
+        "server_context_artifact_ref": server_context_artifact_ref,
+        "server_context_sha256": server_context_sha256,
+        "authority": "human_request",
+        "copilot_role": "untrusted_post_server_orientation_hint",
+    }
+    digest = hashlib.sha256(_canonical_json(payload)).hexdigest()
+    return f"copilot-proposal:{digest}"
+
+
+def _verified_copilot_orientation_proposal_ref(
+    work_package: Mapping[str, Any],
+) -> str:
+    """Verify the distinct post-server orientation lineage without schema laundering."""
+    request = _mapping(work_package.get("authoritative_request"))
+    manifest = _mapping(work_package.get("correlation_manifest"))
+    orientation = _mapping(work_package.get("copilot_orientation"))
+    source_issue = _mapping(work_package.get("source_issue"))
+    repository = _require_text("repository", work_package.get("repository"))
+    source_number = source_issue.get("number")
+    source_url = _require_text("source_issue.url", source_issue.get("url"))
+    if (
+        isinstance(source_number, bool)
+        or not isinstance(source_number, int)
+        or source_number <= 0
+        or source_url != f"https://github.com/{repository}/issues/{source_number}"
+    ):
+        raise CorrelatedResearchWorkPackageError(
+            "orientation work-package source Issue identity is invalid"
+        )
+    issue_number = source_number
+    root_issue_ref = _require_text("root_issue_ref", work_package.get("root_issue_ref"))
+    source_issue_ref = _require_text("source_issue_ref", work_package.get("source_issue_ref"))
+    result_issue_ref = _require_text("result_issue_ref", work_package.get("result_issue_ref"))
+    cycle_ordinal = work_package.get("cycle_ordinal")
+    if (
+        isinstance(cycle_ordinal, bool)
+        or not isinstance(cycle_ordinal, int)
+        or cycle_ordinal <= 0
+    ):
+        raise CorrelatedResearchWorkPackageError(
+            "orientation work-package cycle_ordinal is invalid"
+        )
+    expected_source_ref = f"github-frame:{repository}/issues/{issue_number}"
+    if source_issue_ref != expected_source_ref:
+        raise CorrelatedResearchWorkPackageError(
+            "orientation work-package source Issue reference mismatch"
+        )
+    for name, value in (
+        ("root_issue_ref", root_issue_ref),
+        ("result_issue_ref", result_issue_ref),
+    ):
+        if not value.startswith(f"github-frame:{repository}/issues/"):
+            raise CorrelatedResearchWorkPackageError(
+                f"{name} does not belong to the configured repository"
+            )
+        number = value.rsplit("/", 1)[-1]
+        if not number.isdigit() or int(number) <= 0:
+            raise CorrelatedResearchWorkPackageError(f"{name} is invalid")
+
+    request_artifact_ref = _require_text(
+        "authoritative_request.artifact_ref", request.get("artifact_ref")
+    )
+    if (
+        request.get("schema") != REQUEST_SCHEMA
+        or request.get("repository") != repository
+        or request.get("issue_number") != issue_number
+        or request.get("issue_url") != source_url
+        or request.get("authoritative") is not True
+        or request.get("advisory_content_embedded") is not False
+        or not request_artifact_ref.startswith("github-request:")
+    ):
+        raise CorrelatedResearchWorkPackageError(
+            "orientation work-package request is not the exact authoritative Issue request"
+        )
+    request_sha256 = _require_text(
+        "authoritative_request.body_sha256", request.get("body_sha256")
+    )
+    _require_sha256("authoritative_request.body_sha256", request_sha256)
+    body = request.get("body")
+    if body is not None:
+        if not isinstance(body, str) or not body:
+            raise CorrelatedResearchWorkPackageError(
+                "authoritative request body must be non-empty text when present"
+            )
+        if hashlib.sha256(body.encode("utf-8")).hexdigest() != request_sha256:
+            raise CorrelatedResearchWorkPackageError(
+                "authoritative request body digest mismatch"
+            )
+
+    orientation_artifact_ref = _require_text(
+        "copilot_orientation.artifact_ref", orientation.get("artifact_ref")
+    )
+    orientation_sha256 = _require_sha256(
+        "copilot_orientation.payload_digest", orientation.get("payload_digest")
+    )
+    server_context_artifact_ref = _require_text(
+        "copilot_orientation.server_context_artifact_ref",
+        orientation.get("server_context_artifact_ref"),
+    )
+    server_context_sha256 = _require_sha256(
+        "copilot_orientation.server_context_digest",
+        orientation.get("server_context_digest"),
+    )
+    if (
+        orientation.get("schema") != "missipy.github.copilot_orientation.v1"
+        or orientation.get("root_issue_ref") != root_issue_ref
+        or orientation.get("source_issue_ref") != source_issue_ref
+        or orientation.get("result_issue_ref") != result_issue_ref
+        or orientation.get("cycle_ordinal") != cycle_ordinal
+        or orientation.get("predecessor_ref") != server_context_artifact_ref
+        or orientation.get("predecessor_digest") != server_context_sha256
+        or orientation.get("proposal_only") is not True
+        or orientation.get("execution_authorized") is not False
+        or orientation.get("trusted") is not False
+        or orientation.get("usable_as_hint") is not True
+        or orientation.get("usable_as_authority") is not False
+    ):
+        raise CorrelatedResearchWorkPackageError(
+            "Copilot orientation is not a bound, non-authoritative proposal"
+        )
+    orientation_body = orientation.get("orientation")
+    if not isinstance(orientation_body, Mapping):
+        raise CorrelatedResearchWorkPackageError(
+            "Copilot orientation payload is missing"
+        )
+    try:
+        from contracts.copilot_orientation_candidate import validate_orientation
+
+        validate_orientation(orientation_body)
+    except (TypeError, ValueError) as exc:
+        raise CorrelatedResearchWorkPackageError(
+            f"Copilot orientation payload is invalid: {exc}"
+        ) from exc
+
+    if (
+        manifest.get("schema")
+        != "missipy.github.copilot_orientation_correlation_manifest.v1"
+        or manifest.get("request_artifact_ref") != request_artifact_ref
+        or manifest.get("request_sha256") != request_sha256
+        or manifest.get("orientation_artifact_ref") != orientation_artifact_ref
+        or manifest.get("orientation_sha256") != orientation_sha256
+        or manifest.get("server_context_artifact_ref") != server_context_artifact_ref
+        or manifest.get("server_context_sha256") != server_context_sha256
+        or manifest.get("root_issue_ref") != root_issue_ref
+        or manifest.get("source_issue_ref") != source_issue_ref
+        or manifest.get("result_issue_ref") != result_issue_ref
+        or manifest.get("cycle_ordinal") != cycle_ordinal
+        or manifest.get("request_is_authority") is not True
+        or manifest.get("orientation_is_authority") is not False
+    ):
+        raise CorrelatedResearchWorkPackageError(
+            "orientation work-package correlation manifest mismatch"
+        )
+    if (
+        work_package.get("request_authoritative") is not True
+        or work_package.get("orientation_used_as_hint_only") is not True
+    ):
+        raise CorrelatedResearchWorkPackageError(
+            "orientation work package does not preserve the authority boundary"
+        )
+    expected = build_copilot_orientation_source_proposal_ref(
+        repository=repository,
+        root_issue_ref=root_issue_ref,
+        source_issue_ref=source_issue_ref,
+        result_issue_ref=result_issue_ref,
+        cycle_ordinal=cycle_ordinal,
+        request_artifact_ref=request_artifact_ref,
+        request_sha256=request_sha256,
+        orientation_artifact_ref=orientation_artifact_ref,
+        orientation_sha256=orientation_sha256,
+        server_context_artifact_ref=server_context_artifact_ref,
+        server_context_sha256=server_context_sha256,
+    )
+    recorded = work_package.get("source_proposal_ref")
+    if recorded != expected:
+        raise CorrelatedResearchWorkPackageError(
+            "source_proposal_ref does not match the verified Copilot orientation lineage"
+        )
+    return expected
+
+
 def verified_copilot_source_proposal_ref_from_work_package(
     work_package: Mapping[str, Any],
 ) -> str | None:
     """Recompute and verify the source proposal identity stored in a work package."""
     if not isinstance(work_package, Mapping):
         raise TypeError("work_package must be a mapping")
-    if work_package.get("schema") != WORK_PACKAGE_SCHEMA:
+    schema = work_package.get("schema")
+    if schema == ORIENTATION_WORK_PACKAGE_SCHEMA:
+        return _verified_copilot_orientation_proposal_ref(work_package)
+    if schema != WORK_PACKAGE_SCHEMA:
         raise CorrelatedResearchWorkPackageError(
             "source proposal requires the current correlated work-package schema"
         )
