@@ -360,7 +360,7 @@ def test_sdf_intake_run_identity_is_anchored_in_human_request_and_intake() -> No
         intake_ref="github-research-intake:root",
         intake_revision_ref="context-revision:github-research-intake-root",
         authoritative_request_ref="github-request:issue-42",
-        authoritative_request_digest="e" * 64,
+        authoritative_request_digest="f" * 64,
         work_package_ref="research-work-package:root",
         source_proposal_ref="copilot-proposal:orientation",
         provenance_root_digest="d" * 64,
