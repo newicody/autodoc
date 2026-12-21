@@ -769,11 +769,7 @@ class PostgreSqlCellClient:
             ),
             validation_status="proposed",
             significance="material",
-            evidence_refs=(
-                checkpoint.run_identity.scheduler_command_ref,
-                checkpoint.run_identity.work_package_ref,
-                checkpoint.run_identity.source_proposal_ref,
-            ),
+            evidence_refs=checkpoint.run_identity.evidence_refs,
             created_at=root_candidate.created_at,
             metadata={
                 "run_ref": checkpoint.run_identity.run_ref,
