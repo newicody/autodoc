@@ -42,9 +42,10 @@
 
 8. Le contexte de gare réutilise les réponses
    `component.context.request` déjà prises en charge par `ComponentProxy`.
-   Il distingue l'état du proxy de la disponibilité métier. Une erreur ou un
-   timeout de contexte d'un enfant est rapporté comme indisponibilité de cet
-   enfant et ne doit pas faire disparaître les autres membres du roster.
+   Il distingue l'état du proxy (`proxy_ready`) du contexte de capacité
+   métier, qui reste fourni par le spécialiste. Une erreur ou un timeout de
+   contexte d'un enfant est rapporté sur cet enfant et ne doit pas faire
+   disparaître les autres membres du roster.
 
 9. Les données volumineuses ne sont pas copiées dans l'enveloppe JSON.
    L'invocation SDF conserve les références intake et CAS ; le SDF relit les

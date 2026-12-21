@@ -107,7 +107,7 @@ class SpecialistStationComponent(Component):
                     )
                 else:
                     member["context_error"] = "invalid_component_context_response"
-            except (TimeoutError, PermissionError, RuntimeError, ValueError) as exc:
+            except (OSError, RuntimeError, ValueError, TypeError, KeyError) as exc:
                 member["context_error"] = type(exc).__name__
             specialists.append(member)
         return {
@@ -165,7 +165,7 @@ class SpecialistStationComponent(Component):
                 timeout=_SPECIALIST_DISPATCH_TIMEOUT_SECONDS,
                 metadata=metadata,
             )
-        except (TimeoutError, PermissionError, RuntimeError, ValueError):
+        except (OSError, RuntimeError, ValueError, TypeError, KeyError):
             self._dispatch_errors += 1
             raise
         response_payload = response.payload
