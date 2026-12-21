@@ -889,28 +889,43 @@ class GitExchangeServerPlanProjectCellularIntake:
                 "authoritative source Issue title, body or timestamp is missing"
             )
         title = title_value.strip()
-        body = body_value
+        body = self._remove_project_activity_projection(body_value)
+        created_at_value = raw.get("created_at")
+        if not isinstance(created_at_value, str) or not created_at_value.endswith("Z"):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "authoritative source Issue creation timestamp must be UTC"
+            )
         updated_at = updated_value
-        if not updated_at.endswith("Z"):
-            raise GitExchangeServerPlanCellularIntakeError(
-                "authoritative source Issue timestamp must be UTC"
+        candidate_timestamps = tuple(dict.fromkeys((
+            created_at_value,
+            updated_at,
+        )))
+        matching_timestamps: list[str] = []
+        for candidate_timestamp in candidate_timestamps:
+            if not candidate_timestamp.endswith("Z"):
+                continue
+            revision_digest = hashlib.sha256(
+                (
+                    self.repository
+                    + str(issue_number)
+                    + candidate_timestamp
+                    + title
+                    + body
+                ).encode("utf-8")
+            ).hexdigest()[:16]
+            expected_request_ref = (
+                f"github-request:{self.repository}:{issue_number}:{revision_digest}"
             )
-        revision_digest = hashlib.sha256(
-            (
-                self.repository
-                + str(issue_number)
-                + updated_at
-                + title
-                + body
-            ).encode("utf-8")
-        ).hexdigest()[:16]
-        expected_request_ref = (
-            f"github-request:{self.repository}:{issue_number}:{revision_digest}"
-        )
-        if request_artifact_ref != expected_request_ref:
+            if request_artifact_ref == expected_request_ref:
+                matching_timestamps.append(candidate_timestamp)
+        if len(matching_timestamps) != 1:
             raise GitExchangeServerPlanCellularIntakeError(
-                "live source Issue no longer matches the original authoritative request"
+                "live human Issue fields no longer match the original authoritative request"
             )
+        # ProjectV2 status/activity publication may change Issue.updated_at and
+        # append a managed body section. Keep the immutable timestamp that
+        # actually formed github-request:<repo>:<issue>:<digest>.
+        request_revision_at = matching_timestamps[0]
         issue_url = raw.get("html_url")
         expected_issue_url = (
             f"https://github.com/{self.repository}/issues/{issue_number}"
@@ -940,11 +955,35 @@ class GitExchangeServerPlanProjectCellularIntake:
             "title": title,
             "body": body,
             "html_url": expected_issue_url,
-            "state": raw.get("state"),
-            "created_at": raw.get("created_at"),
-            "updated_at": updated_at,
-            "labels": labels,
+            "created_at": created_at_value,
+            "updated_at": request_revision_at,
         }
+
+    @staticmethod
+    def _remove_project_activity_projection(body: str) -> str:
+        """Remove only MissiPy's root-Issue projection before source verification."""
+        start_marker = "<!-- missipy:project-activity:v1 -->"
+        end_marker = "<!-- /missipy:project-activity -->"
+        starts = body.count(start_marker)
+        ends = body.count(end_marker)
+        if starts == 0 and ends == 0:
+            return body
+        if starts != 1 or ends != 1:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "source Issue has an ambiguous ProjectV2 activity projection"
+            )
+        start = body.index(start_marker)
+        end = body.index(end_marker)
+        if end < start:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "source Issue ProjectV2 activity projection markers are reversed"
+            )
+        trailing = body[end + len(end_marker):]
+        if trailing.strip():
+            raise GitExchangeServerPlanCellularIntakeError(
+                "source Issue has human content after the managed ProjectV2 activity section"
+            )
+        return body[:start].rstrip()
 
     async def _persist_authoritative_source_issue(
         self,
