@@ -484,9 +484,10 @@ Un garde-fou source a été ajouté :
 des candidats du rapport, de la proposition source et du work package, puis
 exige une frontière Pareto contenant un unique candidat. Une frontière multiple
 ne doit être ni triée arbitrairement, ni fusionnée ; elle attend une sélection
-explicite distincte. Le garde-fou est couvert par trois tests ajoutés au test
-du projecteur existant ; ces nouveaux tests n'ont pas encore été exécutés sur
-le checkout local.
+explicite distincte. Quatre tests ajoutés au test du projecteur couvrent
+le candidat unique, la frontière multiple, le work package divergent et
+l'attente du writer asynchrone ; ils n'ont pas encore été exécutés sur le
+checkout local.
 
 Pour projeter le candidat retenu, chaque plan doit porter un binding explicite
 vers un `laboratory_ref`, et chaque type de tâche un mapping vers capability,
