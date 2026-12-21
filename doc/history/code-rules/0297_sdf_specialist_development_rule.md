@@ -109,3 +109,5 @@
 86. Un snapshot d'intake relu n'est ni une invocation SDF ni une admission. Tant que le hook pré-snapshot de `run_tick()` n'injecte pas le work context et les ports de reprise, et qu'un gateway/destinataire réel n'est pas prouvé, `SDFResearchSpecialist.analyze()` ne doit pas être appelé en production. L'avis Copilot reste consultatif et `handler_admission.enabled=false` reste inchangé.
 
 87. Le corps archivé par l'intake SDF doit être exactement `authoritative_request.body` du work package vérifié ; `study.subject_text` ne peut pas substituer, tronquer ou enrichir la demande humaine. Conserver son SHA-256 dans le payload SQL, les métadonnées de l'objet et de la révision, puis le comparer au descripteur CAS et aux octets reçus par memfd. Le texte intégral reste dans le CAS, jamais dupliqué dans le JSON d'autorité.
+
+88. Un intake destiné au cadrage SDF ne doit pas être persisté sans `source_proposal_ref` vérifié. Si l'avis Copilot manque, la référence reste `None` et la construction de l'intake échoue explicitement ; ne pas créer un snapshot durable que `SDFRunIdentity` ne pourrait pas ancrer.
