@@ -102,7 +102,6 @@ def _plan(
     )
 
 
-
 def _sdf_candidate(
     suffix: str,
     *,
