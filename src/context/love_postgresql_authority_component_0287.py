@@ -29,6 +29,7 @@ from context.postgresql_cell_client_0287 import (
     decode_scheduler_attempt_start,
     decode_scheduler_budget_mutation,
     decode_scheduler_failure,
+    decode_scheduler_graph,
     decode_scheduler_handler_close_receipt,
     decode_scheduler_handler_recovery_candidate,
     decode_scheduler_handler_recovery_reconciliation,
@@ -371,6 +372,33 @@ class LovePostgreSqlAuthorityComponent(Component):
                 claimed_at=self._required_ref(arguments, "claimed_at"),
             )
             return {"command_ref": command_ref}
+        if operation == "scheduler.continuation.graph.initial.put":
+            self._require_no_input_blocks(event)
+            if (
+                arguments.get("schema")
+                != "missipy.scheduler.continuation_graph_initial_put.v1"
+            ):
+                raise ValueError(
+                    "schéma d'enregistrement du graphe initial non pris en charge"
+                )
+            continuation_store = self.binding.scheduler_continuation_store
+            if continuation_store is None:
+                raise RuntimeError("le store de continuation Scheduler n'est pas configuré")
+            graph = decode_scheduler_graph(arguments.get("graph"))
+            register = getattr(continuation_store, "put_initial_graph", None)
+            if not callable(register):
+                raise RuntimeError(
+                    "le store de continuation ne permet pas l'enregistrement initial"
+                )
+            snapshot = register(
+                graph=graph,
+                scheduler_ref=self._required_ref(arguments, "scheduler_ref"),
+                source_transaction_ref=self._required_ref(
+                    arguments,
+                    "source_transaction_ref",
+                ),
+            )
+            return {"snapshot": encode_scheduler_snapshot(snapshot)}
         if operation == "scheduler.continuation.snapshot.load":
             self._require_no_input_blocks(event)
             if arguments.get("schema") != "missipy.scheduler.continuation_snapshot_load.v1":
