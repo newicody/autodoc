@@ -10,6 +10,7 @@ from context.application_configuration_0293 import load_application_configuratio
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
+    build_specialist_station_components,
 )
 from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
@@ -22,6 +23,29 @@ from kernel.scheduler import Scheduler
 from runtime.controlproxy_scheduler_handler import (
     ControlProxySchedulerRouteRequestHandler,
 )
+
+
+def test_specialist_station_composes_non_sdf_specialists_separately():
+    from context.love_concept_affect_specialist_component_0289 import (
+        LoveConceptAffectSpecialistComponent,
+    )
+    from context.love_relational_dynamics_specialist_component_0290 import (
+        LoveRelationalDynamicsSpecialistComponent,
+    )
+    from context.sdf_research_specialist_component_0301 import (
+        SDFResearchSpecialistComponent,
+    )
+
+    station = build_specialist_station_components()
+
+    assert tuple(type(component) for component in station) == (
+        LoveConceptAffectSpecialistComponent,
+        LoveRelationalDynamicsSpecialistComponent,
+    )
+    assert all(
+        not isinstance(component, SDFResearchSpecialistComponent)
+        for component in station
+    )
 
 
 def _build_scheduler(**kwargs: Any) -> Scheduler:
@@ -120,6 +144,9 @@ async def test_autonomous_scheduler_service_rejects_noncanonical_scheduler():
 async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
     scheduler = _build_scheduler()
     components = scheduler.registry.all()
+    assert list(components).index("component:sdf-research-specialist") < list(
+        components
+    ).index("component:specialist-love-concept-affect")
     assert set(components) == {
         "component:specialist-love-concept-affect",
         "component:specialist-love-relational-dynamics",

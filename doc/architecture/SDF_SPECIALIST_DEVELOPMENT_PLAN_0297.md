@@ -454,14 +454,27 @@ encore `SDFResearchSpecialist.analyze()` et ne choisit aucun provider. Le modèl
 
 **Validation A8 :** les tests de work package, de construction/readback intake et de rejet des digests/provenances altérés sont ajoutés. Le test opt-in `test_live_sdf_intake_provenance_and_subject_readback_via_openrc_scheduler_b` exerce maintenant la persistance et la relecture CAS par le proxy Git Exchange existant, sur le PostgreSQL installé et le Scheduler B canonique. Ruff, pytest ciblés et ce test live restent à exécuter localement avant de marquer cette tranche validée.
 
-## 16. Reprise d'intégration pré-admission — 21 décembre 2026
+## 16. Composition Gare et cycle de vie SDF indépendant — 21 décembre 2026
+
+Le point de construction des spécialistes ordinaires est nommé **Gare** et
+matérialisé par `build_specialist_station_components()` dans
+`context.autonomous_scheduler_openrc_service_0289`. Il réutilise les classes
+de composants existantes ; il ne crée ni `SpecialistStationComponent`, ni
+nouvelle couche de proxy, ni bus ou registre interne.
+
+Le SDF est construit séparément de la Gare et placé en tête de la composition
+du Scheduler B. Le Scheduler l'initialise donc dès son démarrage, sans attendre
+les autres spécialistes, Git Exchange ou un intake. Il reste toutefois un
+composant ordinaire derrière le `ComponentProxy` existant, inscrit au Registry
+canonique. Scheduler B garde le contrôle du cycle de vie et du dispatch.
 
 Le runtime aval conserve son cycle `run_tick()` et
 `SchedulerCanonicalBoundedCycle.run()` pour la continuation Scheduler B et
-l'admission. Le premier dispatch SDF est distinct : il est exécuté par
-`GitExchangeServerPlanProjectCellularIntake.accept_orientation()`, juste après
-le readback de l'intake accepté, avant la persistance du snapshot projet et la
-proposition Scheduler. Il ne dépend ni du claim ni du tick Scheduler.
+l'admission. Le premier déclenchement SDF intervient à la réception d'un intake
+humain vérifié et durable. Git Exchange demande alors au Scheduler B de
+dispatcher immédiatement l'invocation cellulaire vers le SDF ; il n'attend pas
+le tick Scheduler et ne contacte jamais le composant en contournant Scheduler.
+
 
 Le composant `component:sdf-research-specialist` possède son propre
 `ComponentCellAccess` et relit l'invocation, le work package, le texte CAS et

@@ -137,3 +137,14 @@
     plans/laboratoires/capacités, la résolution au catalogue et le readback du
     graphe sans admission. Les tests unitaires ne prouvent pas le raccord OpenRC,
     le gateway réel ou le provider laboratoire réel.
+
+
+16. La composition des spécialistes ordinaires est centralisée au point nommé
+    Gare, `build_specialist_station_components()`, dans la composition
+    canonique OpenRC. La Gare instancie les composants spécialistes existants ;
+    elle n'est pas un composant runtime distinct et ne possède aucun proxy.
+    Le SDF est instancié séparément et placé avant les autres spécialistes dans
+    l'ordre d'enregistrement afin que son `initialize()` soit exécuté en
+    premier par le démarrage séquentiel actuel de Scheduler B. Tous les
+    composants restent enveloppés par le même `ComponentProxy`. Ne pas ajouter
+    de bus, registre, manager, proxy ou cycle de vie parallèle.

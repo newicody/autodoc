@@ -71,6 +71,28 @@ class AutonomousSchedulerReceipt:
         })
 
 
+def build_specialist_station_components() -> tuple[Component, ...]:
+    """Compose the existing non-SDF specialist instances at the Gare.
+
+    This is only the specialist construction point. Scheduler B still wraps
+    every returned component in its canonical ComponentProxy and owns startup,
+    EventBus dispatch, DataBus/memfd transport, and shutdown. SDF is composed
+    separately because its pre-admission lifecycle must not depend on the
+    other specialists.
+    """
+    from context.love_concept_affect_specialist_component_0289 import (
+        LoveConceptAffectSpecialistComponent,
+    )
+    from context.love_relational_dynamics_specialist_component_0290 import (
+        LoveRelationalDynamicsSpecialistComponent,
+    )
+
+    return (
+        LoveConceptAffectSpecialistComponent(),
+        LoveRelationalDynamicsSpecialistComponent(),
+    )
+
+
 def build_autonomous_scheduler(
     *,
     postgresql_component: LovePostgreSqlAuthorityComponent | None = None,
@@ -126,24 +148,22 @@ def build_autonomous_scheduler(
             )
         )
     )
-    from context.love_concept_affect_specialist_component_0289 import (
-        LoveConceptAffectSpecialistComponent,
-    )
-    from context.love_relational_dynamics_specialist_component_0290 import (
-        LoveRelationalDynamicsSpecialistComponent,
-    )
     from context.sdf_research_specialist_component_0301 import (
         SDFResearchSpecialistComponent,
     )
 
+    # SDF has its own startup path: it is present and initialized before the
+    # other specialists, independently of their availability, Git Exchange,
+    # and any intake. The Gare below remains the composition point for the
+    # other specialist instances; all are still wrapped by ComponentProxy.
+    sdf_component = SDFResearchSpecialistComponent()
+    specialist_station = build_specialist_station_components()
+
     components: list[Component] = [
         KernelTelemetry(),
         LinuxHardwareCollector(),
-        LoveConceptAffectSpecialistComponent(),
-        LoveRelationalDynamicsSpecialistComponent(),
-        # Pre-admission SDF is a core Scheduler B specialist: initialize it
-        # at process startup, independently of Git Exchange and any intake.
-        SDFResearchSpecialistComponent(),
+        sdf_component,
+        *specialist_station,
         *build_configured_laboratory_components(
             application_configuration.components,
             config_digest=application_configuration.components_digest,

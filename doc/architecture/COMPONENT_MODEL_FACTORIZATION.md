@@ -416,3 +416,24 @@ La modification requise est plus petite que la formulation initiale : ajouter de
 La requête de lancement ne doit pas transporter le plan d'admission complet ni le descripteur Python du handler : les informations consommées par SQL sont le digest du plan, les preuves tâche/tentative/transition, la réservation, la mutation de budget et l'identité/version du binding résolu. La requête de clôture ne doit pas transporter le lease, les notices de cycle de vie ou le résultat métier arbitraire : elle porte les données terminales typées et les références permettant à SQL de vérifier le lancement et de libérer la réservation. Les modèles et validations doivent être reconstruits uniquement pour les champs effectivement requis par les transactions existantes.
 
 Aucun code runtime n'a été modifié dans cet audit complémentaire. Cette précision remplace toute interprétation selon laquelle les transactions SQL seraient à recréer ou leur connexion à déplacer : elles sont déjà liées au composant par le binding ; seul leur point d'invocation doit devenir cellulaire.
+
+
+## Gare des spécialistes dans Scheduler B
+
+Le point de composition des spécialistes ordinaires est la fonction
+`build_specialist_station_components()` de
+`context.autonomous_scheduler_openrc_service_0289`. Elle instancie les
+spécialistes existants ; elle ne crée ni composant Gare séparé, ni proxy
+spécialisé, ni registre ou mécanisme de transport supplémentaire.
+
+Le spécialiste SDF est construit indépendamment de cette Gare et placé en
+premier dans la composition du Scheduler B. Il est donc initialisé au démarrage
+sans dépendre de l'initialisation des autres spécialistes, de Git Exchange ou
+de l'arrivée d'un intake. Cette séparation concerne la composition et l'ordre
+d'initialisation : le SDF reste un composant normal enregistré dans le Registry
+canonique et enveloppé par le même `ComponentProxy`.
+
+Scheduler B demeure propriétaire du cycle de vie et du dispatch. Les messages
+de contrôle utilisent l'EventBus existant ; les données utilisent le DataBus
+et les transferts `DataHandle`/memfd existants. La Gare ne possède pas les
+proxies, ne route pas les messages et n'introduit aucun bus interne.
