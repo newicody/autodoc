@@ -42,10 +42,10 @@ from contracts.sdf_specialist_codec import (
 )
 from contracts.sdf_specialist_recovery import (
     SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA,
+    SDF_SEARCH_CHECKPOINT_SCHEMA_V1,
     SDFGatewayOperationReceipt,
     SDFRecoveryContractError,
     SDFRunIdentity,
-    SDF_SEARCH_CHECKPOINT_SCHEMA_V1,
     build_sdf_gateway_idempotency_key,
     build_sdf_run_identity,
     build_sdf_search_checkpoint,
