@@ -102,6 +102,8 @@ def build_copilot_orientation_source_proposal_ref(
     cycle_ordinal: int,
     request_artifact_ref: str,
     request_sha256: str,
+    source_issue_snapshot_artifact_ref: str,
+    source_issue_snapshot_sha256: str,
     orientation_artifact_ref: str,
     orientation_sha256: str,
     server_context_artifact_ref: str,
@@ -128,6 +130,11 @@ def build_copilot_orientation_source_proposal_ref(
             raise CorrelatedResearchWorkPackageError(f"{name} has an invalid Issue number")
     for name, value, prefix in (
         ("request_artifact_ref", request_artifact_ref, "github-request:"),
+        (
+            "source_issue_snapshot_artifact_ref",
+            source_issue_snapshot_artifact_ref,
+            "artifact:github-source-issue-",
+        ),
         ("orientation_artifact_ref", orientation_artifact_ref, f"git-artifact:{repository}:"),
         ("server_context_artifact_ref", server_context_artifact_ref, f"git-artifact:{repository}:"),
     ):
@@ -138,6 +145,7 @@ def build_copilot_orientation_source_proposal_ref(
             )
     for name, value in (
         ("request_sha256", request_sha256),
+        ("source_issue_snapshot_sha256", source_issue_snapshot_sha256),
         ("orientation_sha256", orientation_sha256),
         ("server_context_sha256", server_context_sha256),
     ):
@@ -151,6 +159,8 @@ def build_copilot_orientation_source_proposal_ref(
         "cycle_ordinal": cycle_ordinal,
         "request_artifact_ref": request_artifact_ref,
         "request_sha256": request_sha256,
+        "source_issue_snapshot_artifact_ref": source_issue_snapshot_artifact_ref,
+        "source_issue_snapshot_sha256": source_issue_snapshot_sha256,
         "orientation_artifact_ref": orientation_artifact_ref,
         "orientation_sha256": orientation_sha256,
         "server_context_artifact_ref": server_context_artifact_ref,
@@ -242,6 +252,14 @@ def _verified_copilot_orientation_proposal_ref(
                 "authoritative request body digest mismatch"
             )
 
+    source_issue_snapshot_artifact_ref = _require_text(
+        "correlation_manifest.source_issue_snapshot_artifact_ref",
+        manifest.get("source_issue_snapshot_artifact_ref"),
+    )
+    source_issue_snapshot_sha256 = _require_sha256(
+        "correlation_manifest.source_issue_snapshot_sha256",
+        manifest.get("source_issue_snapshot_sha256"),
+    )
     orientation_artifact_ref = _require_text(
         "copilot_orientation.artifact_ref", orientation.get("artifact_ref")
     )
@@ -290,6 +308,10 @@ def _verified_copilot_orientation_proposal_ref(
         != "missipy.github.copilot_orientation_correlation_manifest.v1"
         or manifest.get("request_artifact_ref") != request_artifact_ref
         or manifest.get("request_sha256") != request_sha256
+        or manifest.get("source_issue_snapshot_artifact_ref")
+        != source_issue_snapshot_artifact_ref
+        or manifest.get("source_issue_snapshot_sha256")
+        != source_issue_snapshot_sha256
         or manifest.get("orientation_artifact_ref") != orientation_artifact_ref
         or manifest.get("orientation_sha256") != orientation_sha256
         or manifest.get("server_context_artifact_ref") != server_context_artifact_ref
@@ -319,6 +341,8 @@ def _verified_copilot_orientation_proposal_ref(
         cycle_ordinal=cycle_ordinal,
         request_artifact_ref=request_artifact_ref,
         request_sha256=request_sha256,
+        source_issue_snapshot_artifact_ref=source_issue_snapshot_artifact_ref,
+        source_issue_snapshot_sha256=source_issue_snapshot_sha256,
         orientation_artifact_ref=orientation_artifact_ref,
         orientation_sha256=orientation_sha256,
         server_context_artifact_ref=server_context_artifact_ref,
