@@ -241,6 +241,14 @@ def _verified_copilot_orientation_proposal_ref(
         "authoritative_request.body_sha256", request.get("body_sha256")
     )
     _require_sha256("authoritative_request.body_sha256", request_sha256)
+    request_revision_timestamp = _require_text(
+        "authoritative_request.request_revision_timestamp",
+        request.get("request_revision_timestamp"),
+    )
+    if not request_revision_timestamp.endswith("Z"):
+        raise CorrelatedResearchWorkPackageError(
+            "authoritative request revision timestamp must be ISO-8601 UTC"
+        )
     body = request.get("body")
     if body is not None:
         if not isinstance(body, str) or not body:
