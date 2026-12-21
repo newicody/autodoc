@@ -263,9 +263,28 @@ Le résultat SDF peut comporter plusieurs candidats de Pareto. Dans la tranche a
 
 ### 9.4 Exposer l'inscription initiale sur le même client cellulaire
 
-La fondation OpenRC construit `DbApiGitHubResearchLovePostgreSqlContinuationStore` par `LovePostgreSqlSharedAdapterPort.build_adapter()` sur la connexion PostgreSQL déjà détenue et l'attache au binding du composant. Cependant, le runtime n'utilise que le `PostgreSqlCellClient` comme interface de continuation ; ce client expose snapshot load et promotion, pas `put_initial_graph()`. Le composant PostgreSQL n'a pas d'opération CELL_MESSAGE correspondante.
+La fondation OpenRC construit `DbApiGitHubResearchLovePostgreSqlContinuationStore`
+par `LovePostgreSqlSharedAdapterPort.build_adapter()` sur la connexion
+PostgreSQL déjà détenue et l'attache au binding du composant. Cette propriété
+reste inchangée.
 
-Il faut ajouter cette opération au composant et à son client typé, en déléguant au store de continuation déjà attaché au binding et en conservant la même connexion. Aucun nouveau store DB-API, worker ou Scheduler n'est requis. L'inscription doit retourner un readback exact du graphe initial avant de laisser le cycle canonique démarrer.
+**Réalisation de la tranche du 21 décembre :** le composant PostgreSQL expose
+maintenant l'opération allowlistée
+`scheduler.continuation.graph.initial.put`, schéma
+`missipy.scheduler.continuation_graph_initial_put.v1`. Le
+`PostgreSqlCellClient.put_initial_graph()` encode le graphe, envoie
+`CELL_MESSAGE`, puis décode le snapshot retourné. Le composant appelle
+`put_initial_graph()` sur le store privé de son binding et retourne le
+snapshot relu. Le projecteur `register_research_specialist_scheduler_graph()`
+attend ce writer asynchrone et valide le digest, la commande, le Scheduler et
+la révision initiale. Les tests ajoutés couvrent le client, le dispatch du
+composant, le writer asynchrone et le readback du projecteur ; ils restent à
+exécuter localement.
+
+**Limite restante :** le tick n'appelle toujours pas le loader A8, SDF ni le
+projecteur/writer. Il reste à raccorder ces opérations dans
+`run_tick()`, après le claim et avant `cycle.run()`, sans exposer le store
+DB-API au runtime. Aucun nouveau store, worker ou Scheduler n'est requis.
 
 Le constructeur `build_github_research_love_task_graph()` produit un graphe fixe de **14 étapes Love** ; il reste strictement spécifique à ce pipeline et ne doit pas servir de graphe SDF.
 
