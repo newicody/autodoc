@@ -22,11 +22,16 @@ from context.context_revision_sql_authority_0287 import (
     ContextRevision,
     ContextRevisionMembership,
 )
+from context.correlated_research_work_package_0287 import (
+    verified_copilot_source_proposal_ref_from_work_package,
+)
 from contracts.data_handle import DataHandle
 
-INTAKE_SCHEMA = "missipy.github.research_love_intake_bundle.v1"
+INTAKE_SCHEMA_V1 = "missipy.github.research_love_intake_bundle.v1"
+INTAKE_SCHEMA = "missipy.github.research_love_intake_bundle.v2"
 INTAKE_OBJECT_KIND = "github-research-intake"
-INTAKE_CONTENT_SCHEMA = "missipy.github.research_love_intake_bundle_content.v1"
+INTAKE_CONTENT_SCHEMA_V1 = "missipy.github.research_love_intake_bundle_content.v1"
+INTAKE_CONTENT_SCHEMA = "missipy.github.research_love_intake_bundle_content.v2"
 SUBJECT_CONTENT_SCHEMA = "missipy.github.research_love_subject_text.v1"
 
 
@@ -60,6 +65,7 @@ class GitHubResearchLoveIntakeBundle:
     subject_artifact: ContextArtifactDescriptor
     intake_object: ContextAuthorityObject
     work_package_ref: str
+    source_proposal_ref: str | None
     created_at: str
     provenance: Mapping[str, Any]
 
@@ -73,6 +79,7 @@ class GitHubResearchLoveIntakeBundle:
             "subject_artifact": self.subject_artifact.to_mapping(),
             "intake_object": self.intake_object.to_mapping(),
             "work_package_ref": self.work_package_ref,
+            "source_proposal_ref": self.source_proposal_ref,
             "created_at": self.created_at,
             "provenance": dict(self.provenance),
         }
@@ -128,6 +135,14 @@ def build_github_research_love_intake_bundle(
     work_package_ref = _required_text(work_package, "work_package_ref")
     if not work_package_ref.startswith("research-work-package:"):
         raise GitHubResearchLoveIntakePersistenceError("invalid work_package_ref")
+    try:
+        source_proposal_ref = (
+            verified_copilot_source_proposal_ref_from_work_package(work_package)
+        )
+    except (TypeError, ValueError) as exc:
+        raise GitHubResearchLoveIntakePersistenceError(
+            f"work-package source proposal lineage is invalid: {exc}"
+        ) from exc
     parent_ref = _required_text(parent_revision, "revision_ref")
     context_ref = _required_text(parent_revision, "context_ref")
     if not parent_ref.startswith("context-revision:"):
@@ -145,7 +160,8 @@ def build_github_research_love_intake_bundle(
     digest = "sha256:" + hashlib.sha256(body_bytes).hexdigest()
     if subject_handle.hash != digest or subject_handle.size_bytes != len(body_bytes):
         raise GitHubResearchLoveIntakePersistenceError("subject DataHandle does not match authoritative body")
-    suffix = hashlib.sha256(work_package_ref.encode("utf-8")).hexdigest()[:20]
+    suffix_seed = f"{INTAKE_SCHEMA}\0{work_package_ref}".encode("utf-8")
+    suffix = hashlib.sha256(suffix_seed).hexdigest()[:20]
     intake_ref = f"github-research-intake:{suffix}"
     artifact_ref = f"artifact:github-research-subject-{suffix}"
     object_ref = f"context-object:github-research-intake-{suffix}"
@@ -173,6 +189,7 @@ def build_github_research_love_intake_bundle(
         "schema": INTAKE_SCHEMA,
         "intake_ref": intake_ref,
         "work_package_ref": work_package_ref,
+        "source_proposal_ref": source_proposal_ref,
         "study": study_without_body,
         "subject_artifact_ref": artifact_ref,
         "specialist_task": dict(task),
@@ -197,6 +214,7 @@ def build_github_research_love_intake_bundle(
         metadata={
             "intake_ref": intake_ref,
             "work_package_ref": work_package_ref,
+            "source_proposal_ref": source_proposal_ref,
             "subject_artifact_ref": artifact_ref,
             "source_issue": _without_inline_content({"source_issue": work_package.get("source_issue")}).get("source_issue"),
             "source_candidate_ref": work_package.get("source_candidate_ref"),
@@ -227,6 +245,7 @@ def build_github_research_love_intake_bundle(
         metadata={
             "intake_ref": intake_ref,
             "work_package_ref": work_package_ref,
+            "source_proposal_ref": source_proposal_ref,
             "intake_object_ref": object_ref,
             "subject_artifact_ref": artifact_ref,
             "proposal_only": True,
@@ -242,6 +261,7 @@ def build_github_research_love_intake_bundle(
         subject_artifact=artifact,
         intake_object=intake_object,
         work_package_ref=work_package_ref,
+        source_proposal_ref=source_proposal_ref,
         created_at=created_at,
         provenance=provenance,
     )
@@ -329,7 +349,10 @@ def rehydrate_github_research_love_study(
         payload = json.loads(str(intake_object["body"]))
     except (KeyError, json.JSONDecodeError) as exc:
         raise GitHubResearchLoveIntakePersistenceError("intake object body is invalid") from exc
-    if not isinstance(payload, dict) or payload.get("schema") != INTAKE_SCHEMA:
+    if not isinstance(payload, dict) or payload.get("schema") not in {
+        INTAKE_SCHEMA_V1,
+        INTAKE_SCHEMA,
+    }:
         raise GitHubResearchLoveIntakePersistenceError("unsupported intake payload")
     study = payload.get("study")
     if not isinstance(study, dict):
@@ -362,6 +385,7 @@ def _revision_mapping(bundle: GitHubResearchLoveIntakeBundle) -> dict[str, objec
         metadata={
             "intake_ref": bundle.intake_ref,
             "work_package_ref": bundle.work_package_ref,
+            "source_proposal_ref": bundle.source_proposal_ref,
             "intake_object_ref": bundle.intake_object.object_ref,
             "subject_artifact_ref": bundle.subject_artifact.artifact_ref,
             "proposal_only": True,
