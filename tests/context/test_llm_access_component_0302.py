@@ -100,7 +100,7 @@ async def test_llm_access_component_uses_backend_and_returns_text_by_datahandle(
     component.bind_data_blocks_access(blocks)
     await component.initialize()
     prompt_handle = blocks.create(
-        "étudie cette demande".encode("utf-8"),
+        "étudie cette demande".encode(),
         content_schema=LLM_PROMPT_TEXT_SCHEMA,
         zone="llm-prompt",
     )
@@ -155,6 +155,7 @@ async def test_llm_access_component_releases_input_when_caller_is_denied(
         runtime=runtime,
         allowed_caller_component_refs=("component:sdf-research-specialist",),
         qualification="experimental",
+        model_revision="test-revision",
         max_prompt_chars=128,
     )
     blocks = _MemoryBlocks()
