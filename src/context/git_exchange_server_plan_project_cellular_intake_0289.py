@@ -561,6 +561,15 @@ class GitExchangeServerPlanProjectCellularIntake:
             raise GitExchangeServerPlanCellularIntakeError(
                 "canonical orientation payload is missing"
             )
+        if (
+            orientation_artifact.get("predecessor_ref")
+            != server_context_artifact.get("artifact_ref")
+            or orientation_artifact.get("predecessor_digest")
+            != server_context_artifact.get("payload_digest")
+        ):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "orientation does not bind the exact supplied server_context"
+            )
         orientation_sha256 = orientation_artifact.get("payload_digest")
         server_context_sha256 = server_context_artifact.get("payload_digest")
         if (
