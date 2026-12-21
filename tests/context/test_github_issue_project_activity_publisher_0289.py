@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from context.github_issue_project_activity_view_0288 import (
-    ProjectActivityView,
-)
 from context.github_issue_project_activity_publisher_0289 import (
     GitHubIssueActivityPublisherError,
     GitHubIssueProjectActivityPublisher,
+)
+from context.github_issue_project_activity_view_0288 import (
+    ProjectActivityView,
 )
 
 

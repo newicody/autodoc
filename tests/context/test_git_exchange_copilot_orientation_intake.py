@@ -19,8 +19,10 @@ from contracts.git_artifact_exchange import (
     build_git_exchange_artifact,
     build_git_exchange_artifact_v2,
 )
-from tools.run_autodoc_copilot_orientation import build_orientation_envelope
-from tools.run_autodoc_copilot_orientation import build_orientation_candidate
+from tools.run_autodoc_copilot_orientation import (
+    build_orientation_candidate,
+    build_orientation_envelope,
+)
 
 
 def _context():

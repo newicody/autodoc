@@ -14,7 +14,6 @@ from typing import Any, cast
 
 from context.laboratory_framework_contract_0273 import (
     LABORATORY_RESOURCE_BUDGET_SCHEMA,
-    LABORATORY_VISIT_RESULT_SCHEMA,
     LaboratoryResourceBudget,
     LaboratoryVisitRequest,
     LaboratoryVisitResult,

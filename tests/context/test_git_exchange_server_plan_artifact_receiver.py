@@ -4,11 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from contracts.event import EventType
-
 from context.git_exchange_server_plan_artifact_receiver import (
     GitExchangeServerPlanArtifactReceiver,
 )
+from contracts.event import EventType
 from contracts.git_artifact_exchange import (
     LINEAGE_PROOF_SCHEMA,
     build_git_exchange_artifact,

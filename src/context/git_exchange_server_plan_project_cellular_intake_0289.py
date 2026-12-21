@@ -8,13 +8,13 @@ import re
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, Protocol
 
-from context.correlated_research_work_package_0287 import (
-    ORIENTATION_WORK_PACKAGE_SCHEMA,
-    build_copilot_orientation_source_proposal_ref,
-)
 from context.context_revision_sql_authority_0287 import (
     CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
     ContextArtifactDescriptor,
+)
+from context.correlated_research_work_package_0287 import (
+    ORIENTATION_WORK_PACKAGE_SCHEMA,
+    build_copilot_orientation_source_proposal_ref,
 )
 from context.git_exchange_artifact_watcher import (
     GitExchangeArtifactRejectedError,
@@ -42,9 +42,9 @@ from context.laboratory_framework_contract_0273 import (
 from context.love_study_contracts_0287 import (
     LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
     LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
+    LOVE_STUDIES_LABORATORY_REF,
     LOVE_STUDY_REQUEST_CONTRACT_REF,
     LOVE_STUDY_REQUEST_SCHEMA,
-    LOVE_STUDIES_LABORATORY_REF,
     LoveStudyRequest,
 )
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
@@ -619,7 +619,7 @@ class GitExchangeServerPlanProjectCellularIntake:
                 f"orientation source-proposal identity is invalid: {exc}"
             ) from exc
         identity = hashlib.sha256(
-            f"{request_artifact_ref}|{cycle_ordinal}|{source_proposal_ref}".encode("utf-8")
+            f"{request_artifact_ref}|{cycle_ordinal}|{source_proposal_ref}".encode()
         ).hexdigest()[:24]
         work_package_ref = f"research-work-package:github-{identity}"
         study_ref = f"love-study:github-{identity}"

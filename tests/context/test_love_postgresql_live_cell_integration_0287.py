@@ -20,23 +20,23 @@ from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
 )
+from context.context_revision_sql_authority_0287 import (
+    CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
+    ContextArtifactDescriptor,
+)
 from context.correlated_research_work_package_0287 import (
     ORIENTATION_WORK_PACKAGE_SCHEMA,
     build_copilot_orientation_source_proposal_ref,
     build_copilot_source_proposal_ref,
 )
-from context.context_revision_sql_authority_0287 import (
-    CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
-    ContextArtifactDescriptor,
+from context.git_exchange_server_plan_project_cellular_intake_0289 import (
+    SOURCE_ISSUE_SNAPSHOT_SCHEMA,
 )
 from context.github_research_love_intake_persistence_0287 import (
     SUBJECT_CONTENT_SCHEMA,
     build_github_research_love_intake_bundle,
     load_github_research_love_intake_cellular,
     persist_github_research_love_intake_cellular,
-)
-from context.git_exchange_server_plan_project_cellular_intake_0289 import (
-    SOURCE_ISSUE_SNAPSHOT_SCHEMA,
 )
 from context.love_manual_runtime_configuration_0287 import (
     ManualInstalledRuntimeSettings,

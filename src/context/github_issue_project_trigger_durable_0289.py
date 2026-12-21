@@ -90,7 +90,7 @@ def _build_trigger_records(
         },
     )
     revision_digest = hashlib.sha256(
-        f"{lineage.project_ref}\0{trigger.trigger_ref}".encode("utf-8")
+        f"{lineage.project_ref}\0{trigger.trigger_ref}".encode()
     ).hexdigest()
     revision = ContextRevision(
         schema=CONTEXT_REVISION_SCHEMA,
@@ -215,8 +215,8 @@ async def persist_github_issue_project_trigger_cellular(
 
 
 __all__ = (
+    "TRIGGER_CONTENT_SCHEMA",
     "GitHubIssueProjectTriggerDurabilityError",
     "GitHubIssueProjectTriggerPostgreSqlCellClient",
-    "TRIGGER_CONTENT_SCHEMA",
     "persist_github_issue_project_trigger_cellular",
 )

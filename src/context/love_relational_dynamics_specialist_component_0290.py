@@ -17,7 +17,6 @@ from typing import Any
 
 from context.laboratory_framework_contract_0273 import (
     LABORATORY_VISIT_RESULT_SCHEMA,
-    LaboratoryVisitResult,
 )
 from context.love_study_contracts_0287 import (
     LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
@@ -25,8 +24,8 @@ from context.love_study_contracts_0287 import (
     LOVE_STUDIES_LABORATORY_REF,
 )
 from context.native_love_laboratory_second_specialist_0287 import (
-    InMemoryCollaborativeLoveLaboratoryInputResolver,
     NATIVE_LOVE_COLLABORATIVE_PROVIDER_REF,
+    InMemoryCollaborativeLoveLaboratoryInputResolver,
     build_concept_analysis_artifact,
     build_native_love_collaborative_provider,
     concept_analysis_from_visit_result,

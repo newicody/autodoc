@@ -20,6 +20,9 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
+from context.github_research_love_postgresql_continuation_store_0287 import (
+    build_github_research_love_postgresql_continuation_store,
+)
 from context.github_research_scheduler_command_claim_0287 import (
     SchedulerCommandClaimStore,
 )
@@ -41,10 +44,6 @@ from context.love_postgresql_authority_component_0287 import (
 from context.love_postgresql_shared_adapter_port_0287 import (
     LovePostgreSqlSharedAdapterPort,
 )
-from context.github_research_love_postgresql_continuation_store_0287 import (
-    build_github_research_love_postgresql_continuation_store,
-)
-from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from context.love_qdrant_hybrid_query_adapter_0287 import (
     build_love_qdrant_hybrid_query_adapter,
 )
@@ -52,6 +51,7 @@ from context.love_qdrant_live_analysis_projection_0287 import (
     LoveQdrantLiveAnalysisProjection,
     LoveQdrantLiveAnalysisProjectionSettings,
 )
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from context.qdrant_canonical_profile_0287 import (
     QDRANT_COLLECTION_PROFILE_SCHEMA,
     QDRANT_NAMED_VECTOR_SCHEMA,

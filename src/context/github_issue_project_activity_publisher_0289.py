@@ -118,7 +118,7 @@ class GitHubIssueProjectActivityPublisher:
 __all__ = (
     "GitHubIssueActivityPublicationReceipt",
     "GitHubIssueActivityPublisherError",
-    "GitHubIssueProjectActivityPublisher",
     "GitHubIssueBodyReader",
     "GitHubIssueBodyUpdater",
+    "GitHubIssueProjectActivityPublisher",
 )

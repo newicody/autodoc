@@ -814,7 +814,7 @@ async def load_github_research_love_intake_cellular(
 
 
 def _intake_suffix(work_package_ref: str) -> str:
-    seed = f"{INTAKE_SCHEMA}\0{work_package_ref}".encode("utf-8")
+    seed = f"{INTAKE_SCHEMA}\0{work_package_ref}".encode()
     return hashlib.sha256(seed).hexdigest()[:20]
 
 

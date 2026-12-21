@@ -7,11 +7,11 @@ from typing import TypedDict, Unpack
 
 from context.correlated_research_work_package_0287 import (
     ORIENTATION_WORK_PACKAGE_SCHEMA,
+    CorrelatedResearchWorkPackageCommand,
     CorrelatedResearchWorkPackageError,
     build_copilot_orientation_source_proposal_ref,
-    CorrelatedResearchWorkPackageCommand,
-    build_correlated_research_work_package,
     build_copilot_source_proposal_ref,
+    build_correlated_research_work_package,
     verified_copilot_source_proposal_ref_from_work_package,
 )
 

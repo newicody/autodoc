@@ -5,7 +5,6 @@ import json
 
 import pytest
 
-from contracts.event import Event, EventType
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
@@ -19,8 +18,8 @@ from context.laboratory_framework_contract_0273 import (
 from context.love_concept_affect_specialist_component_0289 import (
     LOVE_CONCEPT_AFFECT_COMMAND_SCHEMA,
     LOVE_CONCEPT_AFFECT_COMPONENT_REF,
-    LOVE_STUDY_TEXT_SCHEMA,
     LOVE_SPECIALIST_RESULT_SCHEMA,
+    LOVE_STUDY_TEXT_SCHEMA,
 )
 from context.love_relational_dynamics_specialist_component_0290 import (
     LOVE_RELATIONAL_DYNAMICS_COMMAND_SCHEMA,
@@ -49,6 +48,7 @@ from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_REQUEST_SCHEMA,
     SpecialistTaskRequest,
 )
+from contracts.event import Event, EventType
 
 
 def _first_visit() -> tuple[

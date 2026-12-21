@@ -30,6 +30,7 @@ from contracts.git_artifact_exchange import (
 )
 from contracts.server_component_state import ServerComponentStateSnapshot
 
+
 def _github_cli_environment() -> dict[str, str]:
     allowed = ("PATH", "HOME", "XDG_CONFIG_HOME", "GH_CONFIG_DIR", "GH_HOST", "LANG", "LC_ALL", "TMPDIR", "GH_TOKEN", "GITHUB_TOKEN")
     return {key: os.environ[key] for key in allowed if key in os.environ}
