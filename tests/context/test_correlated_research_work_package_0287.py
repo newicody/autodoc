@@ -416,6 +416,22 @@ def test_work_package_rejects_tampered_source_proposal_reference() -> None:
         raise AssertionError("tampered source proposal identity was accepted")
 
 
+def test_source_proposal_rejects_a_different_issue_url() -> None:
+    result = build_correlated_research_work_package(_command())
+    assert result.valid is True
+    package = dict(result.work_package)
+    source_issue = dict(package["source_issue"])
+    source_issue["url"] = "https://github.com/newicody/projects/issues/18"
+    package["source_issue"] = source_issue
+
+    try:
+        verified_copilot_source_proposal_ref_from_work_package(package)
+    except ValueError as exc:
+        assert "work-package Issue identity" in str(exc)
+    else:
+        raise AssertionError("source proposal for another Issue URL was accepted")
+
+
 def test_missing_advisory_can_be_explicitly_allowed() -> None:
     result = build_correlated_research_work_package(
         _command(
