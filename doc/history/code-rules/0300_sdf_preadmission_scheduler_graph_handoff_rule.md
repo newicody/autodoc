@@ -300,10 +300,11 @@ Scheduler B conserve seul ces autorités.
     triplet `command_type + capability_ref + contract_version`. La requête
     `SpecialistTaskRequest` porte un `task_type_ref`, une capability métier
     et les références I/O, mais pas de classe Python de commande ni de version
-    du Handler. Le validateur doit donc recevoir ces deux mappings explicites
-    et appeler `catalog.resolve()` avec les trois valeurs. Le projecteur de
-    graphe exige lui aussi une version explicite ; aucun chemin ne suppose
-    implicitement `v1`.
+    du Handler. Le validateur reçoit les mappings explicites
+    `command_type_by_task_type` et `contract_version_by_task_type`, ainsi que
+    `capability_ref_by_task_type`, puis appelle `catalog.resolve()` avec les
+    trois valeurs. Le projecteur de graphe exige lui aussi une version
+    explicite ; aucun chemin ne suppose implicitement `v1`.
 
     **État runtime constaté au 21 décembre 2026 :** le constructeur
     `Scheduler.__init__()` n'accepte pas encore de `SchedulerHandlerCatalog`
