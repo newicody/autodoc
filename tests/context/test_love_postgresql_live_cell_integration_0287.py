@@ -16,6 +16,15 @@ import pytest
 from context.application_configuration_0293 import (
     load_application_configuration,
 )
+from context.correlated_research_work_package_0287 import (
+    build_copilot_source_proposal_ref,
+)
+from context.github_research_love_intake_persistence_0287 import (
+    SUBJECT_CONTENT_SCHEMA,
+    build_github_research_love_intake_bundle,
+    load_github_research_love_intake_cellular,
+    persist_github_research_love_intake_cellular,
+)
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
@@ -674,6 +683,192 @@ async def test_live_specialist_memory_space_and_e5_profiles_via_postgresql() -> 
     finally:
         stop_event.set()
         await asyncio.wait_for(service_task, timeout=5)
+
+
+@pytest.mark.asyncio
+async def test_live_sdf_intake_provenance_and_subject_readback_via_component_cell() -> None:
+    """Read the SDF source lineage and authoritative CAS body through real memfd cells."""
+    settings = _installed_runtime_settings()
+    registry = Registry()
+    bus = EventBus()
+    dispatcher = Dispatcher(bus)
+    lifecycle = LifecycleManager()
+    lifecycle.register_handlers(dispatcher)
+    scheduler = Scheduler(
+        PriorityQueue(),
+        dispatcher,
+        bus,
+        registry,
+        context_interval=60.0,
+    )
+    requester_component = _LiveCellRequester()
+    requester = ComponentProxy(requester_component, scheduler)
+    postgres_component = LovePostgreSqlAuthorityComponent(
+        lambda: open_love_postgresql_authority(settings)
+    )
+    postgres = ComponentProxy(postgres_component, scheduler)
+    registry.register(requester.name, requester)
+    registry.register(postgres.name, postgres)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    try:
+        await requester.start()
+        await postgres.start()
+        client = PostgreSqlCellClient(requester_component.cell_access)
+        parent_result = await client.execute(
+            "context.revision.get",
+            {"revision_ref": settings.base_revision_ref},
+        )
+        parent = parent_result.get("revision")
+        assert isinstance(parent, dict)
+        assert parent.get("validation_status") == "accepted"
+
+        issue_number = 987654
+        repository = "newicody/projects"
+        origin_frame_id = (
+            f"github-frame:{repository}/issues/{issue_number}"
+        )
+        ticket_revision_id = (
+            "github-ticket-revision:postgresql-live-sdf-intake-v1"
+        )
+        request_artifact_ref = "github-request:postgresql-live-sdf-intake-v1"
+        advisory_artifact_ref = "github-advisory:postgresql-live-sdf-intake-v1"
+        request_sha256 = "1" * 64
+        advisory_sha256 = "2" * 64
+        response_digest = "3" * 64
+        issue_url = f"https://github.com/{repository}/issues/{issue_number}"
+        request = {
+            "schema": "missipy.github.authoritative_request.v1",
+            "artifact_ref": request_artifact_ref,
+            "repository": repository,
+            "issue_number": issue_number,
+            "issue_url": issue_url,
+            "origin_frame_id": origin_frame_id,
+            "ticket_revision_id": ticket_revision_id,
+            "authoritative": True,
+            "advisory_content_embedded": False,
+        }
+        advisory = {
+            "schema": "missipy.github.copilot_advisory.v2",
+            "artifact_ref": advisory_artifact_ref,
+            "request_artifact_ref": request_artifact_ref,
+            "origin_frame_id": origin_frame_id,
+            "ticket_revision_id": ticket_revision_id,
+            "response_digest": response_digest,
+            "trusted": False,
+            "usable_as_hint": True,
+            "usable_as_authority": False,
+        }
+        manifest = {
+            "schema": "missipy.github.dual_artifact_manifest.v1",
+            "origin_frame_id": origin_frame_id,
+            "ticket_revision_id": ticket_revision_id,
+            "request_artifact_ref": request_artifact_ref,
+            "request_sha256": request_sha256,
+            "advisory_artifact_ref": advisory_artifact_ref,
+            "advisory_sha256": advisory_sha256,
+            "request_is_authority": True,
+            "advisory_is_authority": False,
+        }
+        source_proposal_ref = build_copilot_source_proposal_ref(
+            repository=repository,
+            origin_frame_id=origin_frame_id,
+            ticket_revision_id=ticket_revision_id,
+            request_artifact_ref=request_artifact_ref,
+            request_sha256=request_sha256,
+            advisory_artifact_ref=advisory_artifact_ref,
+            advisory_sha256=advisory_sha256,
+            advisory_response_digest=response_digest,
+        )
+        work_package = {
+            "schema": "missipy.research.correlated_work_package.v2",
+            "work_package_ref": (
+                "research-work-package:postgresql-live-sdf-intake-readback-v1"
+            ),
+            "repository": repository,
+            "run_id": "postgresql-live-sdf-intake-readback-v1",
+            "source_issue": {"number": issue_number, "url": issue_url},
+            "origin_frame_id": origin_frame_id,
+            "ticket_revision_id": ticket_revision_id,
+            "source_candidate_ref": (
+                "github-request-candidate:postgresql-live-sdf-intake-v1"
+            ),
+            "source_proposal_ref": source_proposal_ref,
+            "conversation_ref": (
+                "github-research-conversation:postgresql-live-sdf-intake-v1"
+            ),
+            "return_route_ref": (
+                "github-issue-return:newicody-projects:postgresql-live-sdf-intake-v1"
+            ),
+            "context_generation": 1,
+            "authoritative_request": request,
+            "correlation_manifest": manifest,
+            "copilot_advisory": advisory,
+            "advisory_present": True,
+            "request_authoritative": True,
+            "advisory_used_as_hint_only": True,
+            "evidence_refs": ["evidence:postgresql-live-sdf-intake-v1"],
+            "context_refs": [settings.base_revision_ref],
+        }
+        subject_text = (
+            "Demande humaine source de validation SDF par le CAS PostgreSQL.\n"
+        )
+        input_handle = requester_component.cell_access.data_blocks.create(
+            subject_text.encode("utf-8"),
+            content_schema=SUBJECT_CONTENT_SCHEMA,
+            zone="postgresql-live-sdf-intake",
+        )
+        try:
+            bundle = build_github_research_love_intake_bundle(
+                work_package=work_package,
+                study={
+                    "request_authoritative": True,
+                    "global_synthesis_created": False,
+                    "scheduler_route_created": False,
+                    "subject_text": subject_text,
+                },
+                task={
+                    "task_ref": (
+                        "specialist-task:postgresql-live-sdf-intake-readback-v1"
+                    ),
+                    "scheduler_submission_required": True,
+                    "scheduler_decision_embedded": False,
+                    "specialist_can_launch_followups": False,
+                },
+                visit={
+                    "visit_ref": (
+                        "laboratory-visit:postgresql-live-sdf-intake-readback-v1"
+                    ),
+                },
+                subject_handle=input_handle,
+                parent_revision=parent,
+                created_at="2026-12-21T00:00:00Z",
+            )
+            receipt = await persist_github_research_love_intake_cellular(
+                client,
+                bundle,
+                input_handle,
+            )
+            assert receipt.readback_verified is True
+            restored = await load_github_research_love_intake_cellular(
+                client,
+                bundle.work_package_ref,
+            )
+            assert restored.work_package_ref == bundle.work_package_ref
+            assert restored.source_proposal_ref == source_proposal_ref
+            assert restored.subject_artifact_ref == bundle.subject_artifact.artifact_ref
+            assert restored.subject_text == subject_text
+            assert restored.study["subject_text"] == subject_text
+        finally:
+            requester_component.cell_access.data_blocks.release(
+                input_handle.handle_id
+            )
+    finally:
+        await requester.stop()
+        await postgres.stop()
+        await scheduler.shutdown()
+        await scheduler_task
+        bus.close()
 
 
 @pytest.mark.asyncio
