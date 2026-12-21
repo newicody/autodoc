@@ -219,12 +219,12 @@ Les valeurs métier manquantes sont demandées/validées explicitement. Les para
 
 - `GitHubResearchSchedulerCommand` est le candidat d'entrée autoritatif : il porte un objet `SchedulerAuthorization` approuvé, la corrélation GitHub, le paquet de recherche, le contexte et les preuves. L'intake initial reste proposal-only et ne confère pas d'autorisation d'exécution.
 - `Scheduler._SchedulerResearchProposalHandler` valide et conserve une proposition, mais ne la transforme pas en tâche. La rétention de cette proposition dans le Scheduler est mémoire ; la commande typée et durable est une frontière différente.
-- `SDFSearchReport` est pré-admission. Le binding READY exige au contraire une tâche déjà admise et une réservation. Aucun appel SDF n'a été retrouvé dans le hook pré-admission de Scheduler B.
+- À la date de cet audit (20 décembre), `SDFSearchReport` était pré-admission et aucun appel SDF n'avait été retrouvé dans le hook pré-admission de Scheduler B. Ce constat est supersédé le 21 décembre par le déclenchement direct depuis l'intake, avant toute commande ou tick Scheduler.
 - Les bindings de visite laboratoire par `Scheduler.emit()`/Dispatcher ne sont pas des substituts au lancement transactionnel B.
 - `SpecialistLaboratoryMessageV2` et ses contrats de conversation sont réutilisables ; aucun consommateur cellulaire SDF opérationnel n'a été établi.
 - Les primitives PostgreSQL génériques suffisent à envisager une persistance SDF sans nouvelle connexion ni nouvelle table : opérations `context.object`, `context.relation`, `context.revision`, `context.artifact`, CAS/memfd pour les contenus et `read_revision_bundle()` pour le readback d'un bundle. Elles ne forment toutefois pas une transaction atomique globale couvrant tous les objets, artefacts et le calcul SDF.
 - `SDFResearchSpecialist.analyze()` garde son front d'exploration en mémoire. Aucun checkpoint durable n'est présent ; la reprise après interruption est donc un contrat à concevoir, pas une capacité existante.
-- Le bootstrap groupé du pipeline reste strictement à dix handlers ; SDF ne doit pas être ajouté comme onzième handler pour contourner l'absence de hook pré-admission.
+- Le bootstrap groupé du pipeline reste strictement à dix handlers. Cette invariance est conservée : le premier déclenchement utilise désormais un composant SDF distinct, enregistré dans la composition Scheduler B lorsque Git Exchange est activé, et non un onzième handler.
 
 
 ### Complément A3 — inventaire des membranes de modèle
