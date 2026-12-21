@@ -156,6 +156,18 @@ specialist:sdf / research-scientist:sdf explore une proposition initiale : cadra
 
 Son moteur actuel utilise un SDFResearchGateway injecté. La présence de ce moteur pur ne prouve pas qu'un LLM ou un runtime OpenVINO GenAI est composé et actif. SDF pourra solliciter ses profils E5 pour retrouver concepts, méthodes, preuves, expériences, problèmes et évaluations pertinents ; il ne lance pas directement les modèles, laboratoires ou spécialistes.
 
+**Actualisation du raccord au 21 décembre 2026 :** le moteur pur dispose
+maintenant de checkpoints/reprise A7 et le loader d'intake A8 vérifie la
+provenance PostgreSQL/CAS. Le runtime revendique encore la commande avant
+d'appeler `cycle.run()` sans invoquer le SDF ; le handoff doit se placer après
+le claim et avant le chargement du graphe Scheduler. Le projecteur de plans
+spécialistes vers `SchedulerTaskGraph` existe, mais aucun caller SDF n'est
+composé dans le runtime installé. Le garde-fou de candidat Pareto unique
+refuse les sélections ambiguës. La composition réelle des enfants E5/Qdrant/
+PostgreSQL, le gateway cellulaire, le LLM qualifié et le provider laboratoire
+restent ouverts : la mémoire personnelle n'est pas encore une capacité SDF
+démontrée de bout en bout sur OpenRC.
+
 ### Familles de spécialistes envisagées
 
 Les familles suivantes sont des orientations de conception, pas des spécialistes déclarés ou des capacités opérationnelles : mathématiques, physique, mécanique, CAO/dessin technique, simulation numérique, logiciel/algorithmes, musique/acoustique, image/vidéo/rendu et synthèse scientifique. Les laboratoires et solveurs restent des environnements d'exécution, pas des spécialistes.
