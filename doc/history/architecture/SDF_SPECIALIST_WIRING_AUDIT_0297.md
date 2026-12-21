@@ -491,14 +491,17 @@ ultérieure du corps brut et de son nouvel `updated_at` aurait donc rejeté sa
 propre projection, ou produit une identité/snapshot différente après reprise.
 
 Le producteur normalise maintenant le corps avec
-`normalize_authoritative_issue_body()` avant de produire le payload/digest.
-Le lecteur Git Exchange retire uniquement le même bloc, vérifie les marqueurs
-et refuse tout texte humain situé après ce bloc. Il recalcule ensuite le
-`request_artifact_ref` avec les deux timestamps disponibles (`created_at` et
-`updated_at`) et conserve exclusivement celui qui reproduit exactement la
-référence. Le snapshot CAS conserve les champs humains ainsi normalisés et
-l'horodatage de révision qui a effectivement produit cette référence ; les
-labels et l'état courant mutable ne sont pas inclus.
+`normalize_authoritative_issue_body()` avant de produire le payload/digest et
+conserve le timestamp utilisé dans `request_revision_timestamp`. Ce champ est
+transporté par l'avis Copilot initial puis par `server-context`. Le lecteur Git
+Exchange retire uniquement le même bloc, vérifie les marqueurs et refuse tout
+texte humain situé après ce bloc. Il utilise ce timestamp explicite pour les
+nouveaux artefacts ; pour les anciens artefacts qui n'en disposent pas, il
+essaie `created_at` puis `updated_at` et conserve exclusivement celui qui
+reproduit exactement le `request_artifact_ref`. Le snapshot CAS conserve les
+champs humains ainsi normalisés et l'horodatage de révision qui a effectivement
+produit cette référence ; les labels et l'état courant mutable ne sont pas
+inclus.
 
 Le titre, le corps humain ou tout autre champ participant au digest ne sont
 jamais réécrits ou remplacés. Une modification humaine tardive ne correspond
