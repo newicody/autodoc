@@ -8,6 +8,10 @@ import re
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, Protocol
 
+from context.correlated_research_work_package_0287 import (
+    ORIENTATION_WORK_PACKAGE_SCHEMA,
+    build_copilot_orientation_source_proposal_ref,
+)
 from context.context_revision_sql_authority_0287 import (
     CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
     ContextArtifactDescriptor,
@@ -348,9 +352,14 @@ class GitExchangeServerPlanProjectCellularIntake:
             root_issue_number=int(
                 str(artifact["root_issue_ref"]).rsplit("/", 1)[-1]
             ),
+            root_issue_ref=str(artifact["root_issue_ref"]),
+            source_issue_ref=str(artifact["source_issue_ref"]),
+            result_issue_ref=str(artifact["result_issue_ref"]),
             cycle_ordinal=int(artifact["cycle_ordinal"]),
             source_revision=context.source_revision,
             initial_artifact_ref=initial_ref,
+            orientation_artifact=artifact,
+            server_context_artifact=server_context,
             orientation_artifact_ref=str(artifact["artifact_ref"]),
         )
         self.last_love_intake_receipt = love_intake["receipt"].to_mapping()
@@ -506,9 +515,14 @@ class GitExchangeServerPlanProjectCellularIntake:
         source_issue_artifact: ContextArtifactDescriptor,
         human_request: Mapping[str, Any],
         root_issue_number: int,
+        root_issue_ref: str,
+        source_issue_ref: str,
+        result_issue_ref: str,
         cycle_ordinal: int,
         source_revision: str,
         initial_artifact_ref: str,
+        orientation_artifact: Mapping[str, Any],
+        server_context_artifact: Mapping[str, Any],
         orientation_artifact_ref: str,
     ) -> dict[str, Any]:
         """Turn the exact human Issue request into an immutable, non-admitted Love intake."""
@@ -531,8 +545,53 @@ class GitExchangeServerPlanProjectCellularIntake:
             raise GitExchangeServerPlanCellularIntakeError(
                 "human source request identity is incomplete for Love intake"
             )
+        request_body_sha256 = hashlib.sha256(body.encode("utf-8")).hexdigest()
+        orientation_payload = orientation_artifact.get("payload")
+        if not isinstance(orientation_payload, Mapping):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "canonical orientation payload is missing"
+            )
+        server_context_payload = server_context_artifact.get("payload")
+        if not isinstance(server_context_payload, Mapping):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "canonical server_context payload is missing"
+            )
+        orientation_sha256 = orientation_artifact.get("payload_digest")
+        server_context_sha256 = server_context_artifact.get("payload_digest")
+        if (
+            not isinstance(orientation_sha256, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", orientation_sha256)
+            or not isinstance(server_context_sha256, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", server_context_sha256)
+            or not source_issue_artifact.content_digest.startswith("sha256:")
+        ):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "orientation, server_context or source snapshot digest is invalid"
+            )
+        try:
+            source_proposal_ref = build_copilot_orientation_source_proposal_ref(
+                repository=self.repository,
+                root_issue_ref=root_issue_ref,
+                source_issue_ref=source_issue_ref,
+                result_issue_ref=result_issue_ref,
+                cycle_ordinal=cycle_ordinal,
+                request_artifact_ref=request_artifact_ref,
+                request_sha256=request_body_sha256,
+                orientation_artifact_ref=orientation_artifact_ref,
+                orientation_sha256=orientation_sha256,
+                server_context_artifact_ref=str(
+                    orientation_artifact.get("predecessor_ref", "")
+                ),
+                server_context_sha256=str(
+                    orientation_artifact.get("predecessor_digest", "")
+                ),
+            )
+        except (TypeError, ValueError) as exc:
+            raise GitExchangeServerPlanCellularIntakeError(
+                f"orientation source-proposal identity is invalid: {exc}"
+            ) from exc
         identity = hashlib.sha256(
-            f"{request_artifact_ref}|{cycle_ordinal}".encode("utf-8")
+            f"{request_artifact_ref}|{cycle_ordinal}|{source_proposal_ref}".encode("utf-8")
         ).hexdigest()[:24]
         work_package_ref = f"research-work-package:github-{identity}"
         study_ref = f"love-study:github-{identity}"
@@ -657,6 +716,7 @@ class GitExchangeServerPlanProjectCellularIntake:
             ),
         )
         work_package = {
+            "schema": ORIENTATION_WORK_PACKAGE_SCHEMA,
             "work_package_ref": work_package_ref,
             "repository": self.repository,
             "source_issue": {
@@ -665,12 +725,64 @@ class GitExchangeServerPlanProjectCellularIntake:
             },
             "root_issue_ref": root_issue_ref,
             "source_issue_ref": source_issue_ref,
+            "result_issue_ref": result_issue_ref,
+            "cycle_ordinal": cycle_ordinal,
             "source_candidate_ref": visit.source_candidate_ref,
             "run_id": f"run:github-research-{identity}",
             "commit_sha": source_revision.removeprefix("git-commit:"),
             "context_generation": cycle_ordinal,
-            "evidence_refs": list(evidence_refs),
+            "authoritative_request": {
+                "schema": "missipy.github.authoritative_request.v1",
+                "artifact_ref": request_artifact_ref,
+                "repository": self.repository,
+                "issue_number": issue_number,
+                "issue_url": source_issue["html_url"],
+                "body": body,
+                "body_sha256": request_body_sha256,
+                "authoritative": True,
+                "advisory_content_embedded": False,
+            },
+            "correlation_manifest": {
+                "schema": "missipy.github.copilot_orientation_correlation_manifest.v1",
+                "request_artifact_ref": request_artifact_ref,
+                "request_sha256": request_body_sha256,
+                "source_issue_snapshot_artifact_ref": source_issue_artifact.artifact_ref,
+                "source_issue_snapshot_sha256": source_issue_artifact.content_digest.removeprefix("sha256:"),
+                "orientation_artifact_ref": orientation_artifact_ref,
+                "orientation_sha256": orientation_sha256,
+                "server_context_artifact_ref": str(orientation_artifact.get("predecessor_ref", "")),
+                "server_context_sha256": str(orientation_artifact.get("predecessor_digest", "")),
+                "root_issue_ref": root_issue_ref,
+                "source_issue_ref": source_issue_ref,
+                "result_issue_ref": result_issue_ref,
+                "cycle_ordinal": cycle_ordinal,
+                "request_is_authority": True,
+                "orientation_is_authority": False,
+            },
+            "copilot_orientation": {
+                "schema": orientation_payload.get("schema"),
+                "artifact_ref": orientation_artifact_ref,
+                "payload_digest": orientation_sha256,
+                "root_issue_ref": root_issue_ref,
+                "source_issue_ref": source_issue_ref,
+                "result_issue_ref": result_issue_ref,
+                "cycle_ordinal": cycle_ordinal,
+                "predecessor_ref": orientation_artifact.get("predecessor_ref"),
+                "predecessor_digest": orientation_artifact.get("predecessor_digest"),
+                "server_context_artifact_ref": orientation_artifact.get("predecessor_ref"),
+                "server_context_digest": orientation_artifact.get("predecessor_digest"),
+                "orientation": orientation_payload.get("orientation"),
+                "proposal_only": True,
+                "execution_authorized": False,
+                "trusted": False,
+                "usable_as_hint": True,
+                "usable_as_authority": False,
+            },
+            "source_proposal_ref": source_proposal_ref,
             "request_authoritative": True,
+            "orientation_used_as_hint_only": True,
+            "context_refs": [self.base_revision_ref],
+            "evidence_refs": list(evidence_refs),
         }
         client = PostgreSqlCellClient(self.cell_access)
         parent_result = await client.execute(
@@ -716,6 +828,7 @@ class GitExchangeServerPlanProjectCellularIntake:
         return {
             "receipt": receipt,
             "work_package_ref": work_package_ref,
+            "source_proposal_ref": source_proposal_ref,
             "study_ref": study_ref,
             "task_ref": task_ref,
             "visit_ref": visit_ref,
