@@ -423,7 +423,6 @@ def main() -> int:
             "ticket_revision_id": request["ticket_revision_id"],
             "artifact_ref": artifact_ref,
             "request_artifact_ref": request["artifact_ref"],
-            "request_revision_timestamp": request.get("request_revision_timestamp", ""),
             "prompt_digest": prompt_digest,
             "response_digest": response_digest,
             "concrete_objective": parsed["concrete_objective"],
