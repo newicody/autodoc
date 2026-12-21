@@ -16,6 +16,8 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
 
+from contracts.copilot_orientation_candidate import validate_orientation
+
 WORK_PACKAGE_SCHEMA_V1 = "missipy.research.correlated_work_package.v1"
 WORK_PACKAGE_SCHEMA = "missipy.research.correlated_work_package.v2"
 ORIENTATION_WORK_PACKAGE_SCHEMA = "missipy.research.orientation_work_package.v1"
@@ -277,8 +279,6 @@ def _verified_copilot_orientation_proposal_ref(
             "Copilot orientation payload is missing"
         )
     try:
-        from contracts.copilot_orientation_candidate import validate_orientation
-
         validate_orientation(orientation_body)
     except (TypeError, ValueError) as exc:
         raise CorrelatedResearchWorkPackageError(
