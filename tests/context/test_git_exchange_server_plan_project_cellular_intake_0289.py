@@ -90,6 +90,8 @@ class _Scheduler:
                     "invocation_ref": payload["invocation_ref"],
                     "status": "blocked",
                     "reason": "sdf_gateway_not_composed",
+                    "readback_verified": True,
+                    "scheduler_admission_granted": False,
                 }
             }
         del metadata
