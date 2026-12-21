@@ -573,6 +573,8 @@ class GitExchangeServerPlanProjectCellularIntake:
                 cycle_ordinal=cycle_ordinal,
                 request_artifact_ref=request_artifact_ref,
                 request_sha256=request_body_sha256,
+                source_issue_snapshot_artifact_ref=source_issue_artifact.artifact_ref,
+                source_issue_snapshot_sha256=source_issue_artifact.content_digest.removeprefix("sha256:"),
                 orientation_artifact_ref=orientation_artifact_ref,
                 orientation_sha256=orientation_sha256,
                 server_context_artifact_ref=str(
