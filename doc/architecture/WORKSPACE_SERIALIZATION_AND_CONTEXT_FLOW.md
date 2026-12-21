@@ -161,34 +161,39 @@ optionnellement par `build_autonomous_scheduler()` dans la Registry
 canonique ; il n'est pas activé dans la configuration par défaut.
 
 Le composant Qdrant exige un `SpecialistMemoryScopeAuthorizer` injecté.
-L'autoriseur doit vérifier que le `component_ref` appelant descend bien du
-spécialiste déclaré dans la hiérarchie runtime, puis résoudre les droits de
-l'espace personnel/projet/commun et les références de politique. Le contexte
-transporté par le client contient des déclarations à vérifier, pas une preuve
-de droits. La politique kernel vérifie seulement la destination cellulaire ;
-les filtres Qdrant ne sont jamais une autorisation. **L'interface de
-l'autoriseur et son invocation sont présentes, mais l'implémentation métier
-connectée à la hiérarchie et aux politiques durables n'est pas encore
-composée. Le composant reste donc désactivé tant que cette preuve manque.**
-La collection et le binding d'une instance du service sont actuellement
-liés à un seul `embedding_space_ref` compatible.
+L'implémentation métier `PostgreSqlSpecialistMemoryScopeAuthorizer` existe
+maintenant : elle relit la définition et les profils via le
+`PostgreSqlCellClient` et `ComponentCellAccess`, puis vérifie l'identité réelle
+du composant et son ascendant dans `Registry`/`ComponentHierarchy`. Les
+déclarations portées par `CELL_MESSAGE` sont comparées aux objets SQL relus ;
+elles ne constituent pas une preuve d'autorisation. La cellule Qdrant attend
+la décision asynchrone avant d'appeler l'exécuteur. Les filtres Qdrant ne sont
+jamais une autorisation.
+
+La persistance SQL du `SpecialistMemorySpace` et de ses profils E5 est aussi
+implémentée par `put_specialist_memory_space()` et
+`get_specialist_memory_space()`, en réutilisant les objets et révisions
+génériques existants. L'écriture est immuable, contrôlée par l'identité du
+composant appelant et relue avec vérification des memberships, schémas et
+digests. Seule la portée `personal` est autorisée dans cette tranche ; les
+portées `project` et `shared` restent fermées jusqu'à la phase 2. Aucune
+table, connexion ou autorité SQL parallèle n'est ajoutée.
 
 Les tests couvrent le contrat, les filtres exacts et `match.any` Qdrant,
-le service avec exécuteur simulé, et un aller-retour réel entre deux
-`ComponentProxy` avec DataHandle/memfd. Cet aller-retour valide le réseau
-cellulaire, pas encore l'arbre parent/enfant d'un spécialiste : le test
-enregistre les deux proxies comme racines indépendantes. Ils ne constituent
-pas une preuve d'accès à un serveur Qdrant réel.
+le service avec exécuteur simulé, le vérificateur de portée avec Registry
+simulé et l'aller-retour de deux `ComponentProxy` avec DataHandle/memfd.
+Ces tests ne prouvent pas à eux seuls le binding Qdrant réel et l'arbre
+parent/enfant SDF dans la composition OpenRC. La collection et le binding
+d'une instance du service restent limités à un `embedding_space_ref`
+compatible.
 
-Le contrat `SpecialistMemorySpace` n'est pas encore persisté : sa création,
-sa révision, ses profils et ses membres doivent être enregistrés et relus par
-le composant d'autorité PostgreSQL et le `PostgreSqlCellClient` existants
-avant qu'il puisse servir d'identité durable après reprise. L'autoriseur
-métier doit également être raccordé à la hiérarchie et aux politiques durables.
-L'InferenceCell E5/LLM, le chargement du modèle E5 par un enfant réel,
-l'hydratation et la vérification SQL cellulaires, la composition runtime du
-parent spécialiste et de ses enfants, et la reprise de bout en bout restent
-à raccorder et à valider.
+**Limite actuelle :** l'espace personnel et son autoriseur sont implémentés
+dans le code, mais ils ne sont pas encore composés comme capacité mémoire
+effectivement utilisée par le spécialiste SDF dans le Scheduler B installé.
+L'InferenceCell E5/LLM, l'appel E5 depuis l'enfant SDF réel, la projection /
+rappel Qdrant, l'hydratation des candidats depuis PostgreSQL et leur
+vérification dans le run SDF, puis le cycle de reprise complet restent à
+raccorder et à valider.
 
 ## 4. Invocation et livrables
 
