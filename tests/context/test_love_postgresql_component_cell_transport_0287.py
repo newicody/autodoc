@@ -354,7 +354,8 @@ async def test_scheduler_cell_client_registers_initial_graph_through_cell_operat
 
 
 @pytest.mark.asyncio
-async def test_postgresql_component_dispatches_initial_graph_write_to_owned_store() -> None:
+async def test_postgresql_component_dispatches_initial_graph_write_to_owned_store(
+) -> None:
     component, blocks, _store = _component()
     graph = _initial_scheduler_graph()
     expected_snapshot = SchedulerDurableGraphSnapshot.create(
