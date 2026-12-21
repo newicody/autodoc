@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Mapping
+from datetime import datetime
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
@@ -18,6 +19,7 @@ from context.context_revision_sql_authority_0287 import (
 from contracts.data_handle import DataHandle
 from contracts.sdf_intake_invocation_0301 import (
     SDF_INTAKE_INVOCATION_SCHEMA,
+    SDF_INTAKE_INVOCATION_STATES,
     SDF_INTAKE_INVOCATION_STATUS_SCHEMA,
     SDFIntakeInvocationRequest,
     sdf_intake_invocation_request_from_mapping,
@@ -25,6 +27,14 @@ from contracts.sdf_intake_invocation_0301 import (
 
 SDF_INTAKE_INVOCATION_OBJECT_KIND = "sdf_intake_invocation"
 SDF_INTAKE_INVOCATION_STATUS_OBJECT_KIND = "sdf_intake_invocation_status"
+
+_ALLOWED_STATUS_TRANSITIONS = {
+    "requested": frozenset({"blocked", "started", "failed"}),
+    "blocked": frozenset({"blocked", "started", "failed"}),
+    "started": frozenset({"blocked", "started", "completed", "failed"}),
+    "failed": frozenset({"blocked", "started", "failed"}),
+    "completed": frozenset(),
+}
 
 
 class SDFIntakeInvocationPersistenceError(RuntimeError):
@@ -226,13 +236,14 @@ async def load_sdf_intake_invocation_cellular(
         raise SDFIntakeInvocationPersistenceError(
             "SDF invocation request payload is invalid"
         ) from exc
+    expected_revision = _request_revision(request).to_mapping()
+    expected_object = _request_object(request).to_mapping()
     if (
         request.invocation_ref != invocation_ref
         or request.object_ref != object_ref
         or request.revision_ref != revision_ref
-        or raw_revision.get("parent_revision_refs") != [request.intake_revision_ref]
-        or metadata.get("intake_ref") != request.intake_ref
-        or metadata.get("work_package_ref") != request.work_package_ref
+        or dict(raw_revision) != expected_revision
+        or dict(raw_object) != expected_object
     ):
         raise SDFIntakeInvocationPersistenceError(
             "SDF invocation is not bound to its exact intake revision"
@@ -252,17 +263,29 @@ async def persist_sdf_intake_invocation_status_cellular(
     _require_cell_client(client)
     if not isinstance(request, SDFIntakeInvocationRequest):
         raise TypeError("request must be SDFIntakeInvocationRequest")
-    if status not in {"blocked", "started", "completed", "failed"}:
+    if status not in SDF_INTAKE_INVOCATION_STATES - {"requested"}:
         raise SDFIntakeInvocationPersistenceError("unsupported invocation status")
-    if status == "blocked" and (not isinstance(reason, str) or not reason.strip()):
+    if status in {"blocked", "failed"} and (
+        not isinstance(reason, str) or not reason.strip()
+    ):
         raise SDFIntakeInvocationPersistenceError(
-            "blocked invocations require an explicit reason"
+            f"{status} invocations require an explicit reason"
         )
     if reason is not None and (not isinstance(reason, str) or len(reason) > 512):
         raise SDFIntakeInvocationPersistenceError("invocation reason is invalid")
     if not isinstance(observed_at, str) or not observed_at.endswith("Z"):
         raise SDFIntakeInvocationPersistenceError(
             "observed_at must be an explicit UTC timestamp"
+        )
+    try:
+        timestamp = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise SDFIntakeInvocationPersistenceError(
+            "observed_at must be an ISO-8601 UTC timestamp"
+        ) from exc
+    if timestamp.tzinfo is None or timestamp.utcoffset() is None:
+        raise SDFIntakeInvocationPersistenceError(
+            "observed_at must include a UTC offset"
         )
     listed = await client.execute(
         "context.revision.list", {"context_ref": request.context_ref}
@@ -282,9 +305,18 @@ async def persist_sdf_intake_invocation_status_cellular(
             meta.get("invocation_ref") != request.invocation_ref
             or isinstance(sequence, bool) or not isinstance(sequence, int)
             or sequence < 1
+            or meta.get("state") not in SDF_INTAKE_INVOCATION_STATES
+            or meta.get("scheduler_authorization_granted") is not False
             or raw.get("context_ref") != request.context_ref
             or raw.get("revision_ref") != (
                 f"context-revision:sdf-intake-invocation-{request.suffix}:{sequence}"
+            )
+            or raw.get("parent_revision_refs") != (
+                [request.intake_revision_ref]
+                if sequence == 1
+                else [
+                    f"context-revision:sdf-intake-invocation-{request.suffix}:{sequence - 1}"
+                ]
             )
             or sequence in by_sequence
         ):
@@ -297,12 +329,49 @@ async def persist_sdf_intake_invocation_status_cellular(
         raise SDFIntakeInvocationPersistenceError(
             "SDF invocation status history is not contiguous"
         )
+    first = by_sequence[1]
+    first_metadata = first["metadata"]
+    if (
+        first.get("revision_ref") != request.revision_ref
+        or first_metadata.get("state") != "requested"
+        or first_metadata.get("reason") is not None
+    ):
+        raise SDFIntakeInvocationPersistenceError(
+            "status history does not begin with the exact request revision"
+        )
     latest = by_sequence[latest_sequence]
     latest_meta = latest["metadata"]
+    latest_state = str(latest_meta.get("state"))
     if latest_meta.get("state") == status and latest_meta.get("reason") == reason:
+        status_object_ref = latest_meta.get("status_object_ref")
+        if not isinstance(status_object_ref, str):
+            raise SDFIntakeInvocationPersistenceError(
+                "terminal status revision has no status object reference"
+            )
+        request_object = await _load_request_object_mapping(client, request)
+        status_object = (await client.execute(
+            "context.object.get", {"object_ref": status_object_ref}
+        )).get("object")
+        if not isinstance(status_object, Mapping):
+            raise SDFIntakeInvocationPersistenceError(
+                "replayed status object is missing"
+            )
+        await _verify_bundle(
+            client,
+            str(latest["revision_ref"]),
+            latest,
+            {
+                request.object_ref: request_object,
+                status_object_ref: status_object,
+            },
+        )
         return SDFIntakeInvocationStatusReceipt(
             request.invocation_ref, status, reason, str(latest["revision_ref"]),
             latest_sequence, True, True,
+        )
+    if status not in _ALLOWED_STATUS_TRANSITIONS[latest_state]:
+        raise SDFIntakeInvocationPersistenceError(
+            f"invalid SDF invocation transition: {latest_state} -> {status}"
         )
 
     sequence = latest_sequence + 1
