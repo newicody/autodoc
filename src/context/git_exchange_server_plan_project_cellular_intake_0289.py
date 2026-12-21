@@ -551,11 +551,6 @@ class GitExchangeServerPlanProjectCellularIntake:
             raise GitExchangeServerPlanCellularIntakeError(
                 "canonical orientation payload is missing"
             )
-        server_context_payload = server_context_artifact.get("payload")
-        if not isinstance(server_context_payload, Mapping):
-            raise GitExchangeServerPlanCellularIntakeError(
-                "canonical server_context payload is missing"
-            )
         orientation_sha256 = orientation_artifact.get("payload_digest")
         server_context_sha256 = server_context_artifact.get("payload_digest")
         if (
