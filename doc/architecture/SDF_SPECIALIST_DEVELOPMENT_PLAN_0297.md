@@ -526,15 +526,15 @@ du bootstrap groupé invariant à dix handlers.
 1. Implémenter et composer le gateway cellulaire réel : générateur, destinataires
    de consultation autorisés, reçus idempotents et budgets opérationnels ;
    fournir un exécuteur LLM de production et qualifier ses sorties structurées.
-3. Composer l'usage E5 et l'espace mémoire personnel SDF dans la hiérarchie
+2. Composer l'usage E5 et l'espace mémoire personnel SDF dans la hiérarchie
    réelle : encodage, rappel Qdrant par memfd, réhydratation SQL et contrôle
    d'autorisation par le composant existant.
-4. Sélectionner le candidat Pareto non ambigu, lier les plans à un laboratoire,
+3. Sélectionner le candidat Pareto non ambigu, lier les plans à un laboratoire,
    un provider et des handlers réellement disponibles, puis projeter,
    enregistrer et relire le graphe.
-5. Exécuter un parcours métier simple avec un spécialiste et un provider
+4. Exécuter un parcours métier simple avec un spécialiste et un provider
    laboratoire réel ; persister/réhydrater résultats, preuves et livrable.
-6. Valider défaillances, reçus, reprise, PostgreSQL/Qdrant/E5 et cycle OpenRC
+5. Valider défaillances, reçus, reprise, PostgreSQL/Qdrant/E5 et cycle OpenRC
    complet ; publier seulement après autorisation explicite.
 
 La règle normative de cette intégration est
