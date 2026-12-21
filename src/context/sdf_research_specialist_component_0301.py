@@ -1,0 +1,200 @@
+"""Cellular intake boundary for the first SDF analysis request."""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+from collections.abc import AsyncGenerator, Mapping
+from datetime import datetime, timezone
+from typing import Any
+
+from context.github_research_love_intake_persistence_0287 import (
+    load_github_research_love_intake_cellular,
+)
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from context.sdf_intake_invocation_persistence_0301 import (
+    load_sdf_intake_invocation_cellular,
+    persist_sdf_intake_invocation_status_cellular,
+)
+from contracts.component import Component
+from contracts.event import CellMessageResponse, Event, EventType
+from contracts.sdf_intake_invocation_0301 import (
+    SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
+    SDF_INTAKE_INVOCATION_RESULT_SCHEMA,
+    sdf_intake_invocation_request_from_mapping,
+)
+
+SDF_RESEARCH_SPECIALIST_COMPONENT_REF = "component:sdf-research-specialist"
+SDF_INTAKE_INVOCATION_COMMAND_KIND = "sdf.intake.invoke"
+GIT_EXCHANGE_COMPONENT_REF = "component:git-exchange"
+
+
+class SDFResearchSpecialistComponentError(RuntimeError):
+    """Raised when an SDF intake message fails its durable provenance checks."""
+
+
+class SDFResearchSpecialistComponent(Component):
+    """Validate and durably receive immediate intake-triggered SDF invocations.
+
+    The SDF engine remains a pure specialist behind a gateway. No production
+    gateway is currently composed, so this component records a durable blocked
+    state instead of manufacturing consultations or model evaluations.
+    """
+
+    name = SDF_RESEARCH_SPECIALIST_COMPONENT_REF
+
+    def __init__(self) -> None:
+        self._cell_access: Any | None = None
+        self._status = "created"
+        self._received = 0
+        self._blocked = 0
+        self._last_receipt: dict[str, object] | None = None
+
+    def bind_cell_access(self, cell_access: Any) -> None:
+        """Receive the proxy-owned PostgreSQL/memfd request surface."""
+        if not callable(getattr(cell_access, "request_cell", None)):
+            raise TypeError("cell_access must expose request_cell()")
+        if not callable(getattr(getattr(cell_access, "data_blocks", None), "iter_chunks", None)):
+            raise TypeError("cell_access must expose component-scoped memfd access")
+        if self._cell_access is not None:
+            raise RuntimeError("SDF component cell access is already bound")
+        self._cell_access = cell_access
+
+    async def initialize(self) -> None:
+        self._status = "ready"
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        if False:
+            yield Event(EventType.TICK, source=self.name)
+        await asyncio.Event().wait()
+
+    async def context(self) -> dict[str, Any]:
+        return {
+            "schema": "missipy.sdf.specialist_component_context.v1",
+            "component_ref": self.name,
+            "status": self._status,
+            "capabilities": (
+                "sdf.intake.validate",
+                "sdf.invocation.persist",
+            ),
+            "sdf_engine": "not_started",
+            "gateway": "not_configured",
+            "generation_backend": "not_configured",
+            "consultation_targets": (),
+            "received_invocations": self._received,
+            "blocked_invocations": self._blocked,
+            "last_invocation_receipt": (
+                dict(self._last_receipt)
+                if self._last_receipt is not None
+                else None
+            ),
+            "scheduler_admission_authority": "scheduler",
+        }
+
+    async def on_cell_message(self, event: Event) -> CellMessageResponse:
+        """Verify and record one durable SDF request without granting admission."""
+        if self._cell_access is None:
+            raise RuntimeError("SDF component cell access is not bound")
+        if event.dest != self.name:
+            raise ValueError("SDF invocation targets another component")
+        if event.source != GIT_EXCHANGE_COMPONENT_REF:
+            raise PermissionError("SDF intake invocations must originate from Git Exchange")
+        payload = event.payload
+        if not isinstance(payload, Mapping):
+            raise TypeError("SDF invocation command must be an object")
+        if (
+            payload.get("kind") != SDF_INTAKE_INVOCATION_COMMAND_KIND
+            or payload.get("schema") != SDF_INTAKE_INVOCATION_COMMAND_SCHEMA
+        ):
+            raise ValueError("unsupported SDF intake invocation command")
+        raw_request = payload.get("request")
+        if not isinstance(raw_request, Mapping):
+            raise TypeError("SDF invocation command must carry a typed request")
+        request = sdf_intake_invocation_request_from_mapping(raw_request)
+        if (
+            payload.get("invocation_ref") != request.invocation_ref
+            or event.metadata.get("invocation_ref") != request.invocation_ref
+            or event.metadata.get("intake_ref") != request.intake_ref
+            or event.metadata.get("work_package_ref") != request.work_package_ref
+            or event.metadata.get("scheduler_authorization_granted") is not False
+        ):
+            raise PermissionError("SDF command metadata does not match the durable request")
+
+        client = PostgreSqlCellClient(self._cell_access)
+        durable_request = await load_sdf_intake_invocation_cellular(
+            client,
+            request.invocation_ref,
+        )
+        if durable_request != request:
+            raise SDFResearchSpecialistComponentError(
+                "cellular request differs from the immutable PostgreSQL invocation"
+            )
+        intake = await load_github_research_love_intake_cellular(
+            client,
+            request.work_package_ref,
+        )
+        authoritative_request = intake.work_package.get("authoritative_request")
+        if not isinstance(authoritative_request, Mapping):
+            raise SDFResearchSpecialistComponentError(
+                "verified intake lacks its authoritative human request reference"
+            )
+        orientation = intake.work_package.get("copilot_orientation")
+        if not isinstance(orientation, Mapping):
+            raise SDFResearchSpecialistComponentError(
+                "verified intake lacks its separate Copilot hint provenance"
+            )
+        actual_digest = hashlib.sha256(intake.subject_text.encode("utf-8")).hexdigest()
+        if (
+            intake.intake_ref != request.intake_ref
+            or intake.revision_ref != request.intake_revision_ref
+            or intake.work_package_ref != request.work_package_ref
+            or intake.source_proposal_ref != request.source_proposal_ref
+            or intake.subject_artifact_ref != request.subject_artifact_ref
+            or authoritative_request.get("artifact_ref")
+            != request.authoritative_request_ref
+            or authoritative_request.get("body_sha256")
+            != request.authoritative_request_digest
+            or actual_digest != request.authoritative_request_digest
+            or orientation.get("usable_as_authority") is not False
+            or intake.work_package.get("orientation_used_as_hint_only") is not True
+        ):
+            raise SDFResearchSpecialistComponentError(
+                "SDF request does not match the verified human-authoritative intake"
+            )
+
+        observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        status_receipt = await persist_sdf_intake_invocation_status_cellular(
+            client,
+            request,
+            status="blocked",
+            reason="sdf_gateway_not_composed",
+            observed_at=observed_at,
+        )
+        self._received += 1
+        self._blocked += 1
+        self._status = "gateway_unavailable"
+        self._last_receipt = status_receipt.to_mapping()
+        return CellMessageResponse(
+            payload={
+                "kind": "sdf.intake.invocation.result",
+                "schema": SDF_INTAKE_INVOCATION_RESULT_SCHEMA,
+                "invocation_ref": request.invocation_ref,
+                "intake_ref": request.intake_ref,
+                "status": "blocked",
+                "reason": "sdf_gateway_not_composed",
+                "status_revision_ref": status_receipt.revision_ref,
+                "status_sequence": status_receipt.sequence,
+                "readback_verified": status_receipt.readback_verified,
+                "replayed": status_receipt.replayed,
+                "analysis_started": False,
+                "scheduler_admission_granted": False,
+            }
+        )
+
+
+__all__ = (
+    "SDF_INTAKE_INVOCATION_COMMAND_KIND",
+    "SDF_RESEARCH_SPECIALIST_COMPONENT_REF",
+    "SDFResearchSpecialistComponent",
+    "SDFResearchSpecialistComponentError",
+)
