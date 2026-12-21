@@ -421,26 +421,34 @@ class GitExchangeServerPlanProjectCellularIntake:
                 "scheduler_authorization_granted": False,
             },
         )
-        response_payload = (
-            response.get("payload")
-            if isinstance(response, Mapping)
-            else getattr(response, "payload", None)
-        )
-        if (
-            not isinstance(response_payload, Mapping)
-            or response_payload.get("kind") != "sdf.intake.invocation.result"
-            or response_payload.get("schema")
-            != "missipy.research.sdf_intake_invocation_result.v1"
-            or response_payload.get("invocation_ref") != invocation.invocation_ref
-            or response_payload.get("status") not in {"blocked", "started", "completed"}
-        ):
-            raise RuntimeError(
-                "SDF cell did not return a correlated invocation result"
+        try:
+            response_payload = (
+                response.get("payload")
+                if isinstance(response, Mapping)
+                else getattr(response, "payload", None)
             )
-        self.last_sdf_invocation_receipt = {
-            **invocation_receipt.to_mapping(),
-            "dispatch_result": dict(response_payload),
-        }
+            if (
+                not isinstance(response_payload, Mapping)
+                or response_payload.get("kind") != "sdf.intake.invocation.result"
+                or response_payload.get("schema")
+                != "missipy.research.sdf_intake_invocation_result.v1"
+                or response_payload.get("invocation_ref") != invocation.invocation_ref
+                or response_payload.get("status") not in {"blocked", "started", "completed"}
+            ):
+                raise RuntimeError(
+                    "SDF cell did not return a correlated invocation result"
+                )
+            self.last_sdf_invocation_receipt = {
+                **invocation_receipt.to_mapping(),
+                "dispatch_result": dict(response_payload),
+            }
+        finally:
+            # JSON response blocks are decoded by ComponentProxy. Any optional
+            # binary result blocks remain caller-owned and must be released here.
+            for handle in getattr(response, "data_handles", ()):
+                handle_id = getattr(handle, "handle_id", None)
+                if isinstance(handle_id, str):
+                    self.cell_access.data_blocks.release(handle_id)
 
         project_proposal = {
             "schema": "missipy.research.project_proposal.v1",
