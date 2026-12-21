@@ -429,3 +429,52 @@ Le nouveau `load_github_research_love_intake_cellular()` relit `context.revision
 **Frontière encore absente :** cette lecture n'est pas invoquée par `GitHubResearchLoveExternallyManagedRuntime.run_tick()`. Le `command_store`/`continuation_store` partagé par ce runtime reste le client de requête Scheduler et ne transporte pas les blocs memfd. Le test live A8 prouve que le proxy `component:git-exchange` existant, utilisé comme appelant composant, peut construire le `PostgreSqlCellClient` sur son `ComponentCellAccess` et solliciter le même composant PostgreSQL pour relire le CAS. Il reste à placer ce readback dans le chemin de cadrage SDF et à remettre le snapshot au hook pré-snapshot par une frontière CELL_MESSAGE ; le corps ne doit pas passer par le client Scheduler. Le run Scheduler B porte toujours son `work_package_ref` ; le hook devra charger ce snapshot, vérifier le binding/identité scientifique et construire SDFRunIdentity avec le `source_proposal_ref` relu. Aucun appel de `SDFResearchSpecialist.analyze()` ni aucun gateway réel n'est ajouté par A8. Le moteur Qwen3-1.7B a été testé via OpenVINO GenAI mais sa qualité de cadrage n'est pas validée ; aucun destinataire cellulaire de consultation ou provider de laboratoire actif n'est prouvé. Le service reste pré-admission et `handler_admission.enabled=false` demeure inchangé.
 
 **État A8 :** sources, tests unitaires et test opt-in `test_live_sdf_intake_provenance_and_subject_readback_via_openrc_scheduler_b` ajoutés. Ce test utilise le Scheduler B construit par `build_autonomous_scheduler()`, le service OpenRC, le proxy Git Exchange existant comme appelant memfd et le composant PostgreSQL installé. Ruff/pytest et l'exécution effective du test live restent à confirmer sur `bareaux`. Ne pas annoncer le readback installé ni la clôture Phase 1 avant ces preuves.
+
+## 18. Correction A8 — work package d'orientation post-contexte distinct
+
+L'audit du chemin `GitExchangeServerPlanProjectCellularIntake.accept_orientation()`
+a relevé que le constructeur d'intake A8 exige désormais un
+`source_proposal_ref`, alors que ce chemin construisait encore un ancien mapping
+minimal dépourvu de `authoritative_request`, `correlation_manifest` et
+`copilot_advisory`. Il n'était donc pas compatible avec le contrat A8. La
+correction ne convertit pas l'orientation v2 en avis initial `github-advisory`.
+
+Deux contrats d'entrée sont maintenant vérifiés explicitement :
+
+- `missipy.research.correlated_work_package.v2` conserve la filiation de l'avis
+  initial `github-advisory`, avec `origin_frame_id` et `ticket_revision_id`.
+  Son identité `source_proposal_ref` continue d'être calculée par
+  `build_copilot_source_proposal_ref()`.
+- `missipy.github.orientation_work_package.v1` représente le chemin post-
+  contexte. Il conserve l'Issue humaine, son `request_artifact_ref` et le
+  SHA-256 exact de son corps, la racine/source/Issue de retour et le cycle, les
+  références/digests de `server-context` et de `copilot-orientation`, ainsi que
+  leurs marqueurs de non-autorité. Son identité est calculée par
+  `build_copilot_orientation_source_proposal_ref()`.
+
+`verified_copilot_source_proposal_ref_from_work_package()` sélectionne le
+vérificateur à partir du schéma exact. Il n'effectue aucune conversion entre
+`github-advisory` et `copilot-orientation`. La relecture SQL/CAS réutilise le
+même vérificateur : le corps est retiré du JSON de provenance, mais
+`body_sha256`, les artefacts, les digests, les références et les marqueurs
+d'autorité sont conservés et revérifiés. Le corps humain intégral demeure
+uniquement dans le CAS et son DataHandle/memfd.
+
+Le work package d'orientation est transmis au
+`build_github_research_love_intake_bundle()` avec le texte humain original
+comme `study.subject_text`. Le texte d'orientation reste séparé dans
+`copilot_orientation.orientation`. Le `source_proposal_ref` vérifié est
+également transmis dans l'événement `SCHEDULER_RESEARCH_PROPOSAL`, toujours
+avec `proposal_only=true` et `execution_authorized=false`.
+
+**Limite fonctionnelle verrouillée :** `copilot-orientation.json` est une
+proposition, pas une nouvelle demande humaine. Pour transformer la
+reformulation en nouvelle source faisant autorité, l'opérateur doit créer ou
+approuver explicitement une nouvelle Issue/révision GitHub distincte avec sa
+propre référence et son digest de demande. La demande source initiale reste
+immuable ; le texte Copilot ne la remplace pas et ne peut pas produire lui-même
+l'acceptation. Cette étape de demande reformulée acceptée n'est pas encore
+automatisée. Le readback A8 et le raccord du snapshot au hook pré-snapshot SDF
+restent distincts ; aucune invocation SDF ni admission n'est ajoutée par cette
+correction.
+
