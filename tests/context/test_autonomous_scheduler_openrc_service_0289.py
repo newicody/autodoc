@@ -140,7 +140,9 @@ def test_canonical_scheduler_injects_and_resolves_exact_handler_catalog():
     catalog = scheduler.handler_catalog
 
     assert len(catalog) == 10
-    assert tuple(binding.handler_type for binding in catalog.snapshot()) == HANDLER_TYPES
+    assert tuple(
+        binding.handler_type for binding in catalog.snapshot()
+    ) == HANDLER_TYPES
     assert not hasattr(catalog, "register")
 
     for handler_type in HANDLER_TYPES:
