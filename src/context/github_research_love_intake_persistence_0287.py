@@ -40,6 +40,9 @@ class GitHubResearchLoveIntakePersistenceError(RuntimeError):
 
 
 class PostgreSqlIntakeCellClient(Protocol):
+    @property
+    def supports_artifact_streams(self) -> bool: ...
+
     def iter_artifact_chunks(self, handle_id: str) -> Any: ...
 
     def release_artifact(self, handle_id: str) -> None: ...
@@ -387,6 +390,10 @@ async def load_github_research_love_intake_cellular(
     ):
         raise GitHubResearchLoveIntakePersistenceError(
             "work_package_ref must identify a correlated research package"
+        )
+    if client.supports_artifact_streams is not True:
+        raise GitHubResearchLoveIntakePersistenceError(
+            "intake readback requires component-scoped PostgreSQL memfd access"
         )
     suffix = _intake_suffix(work_package_ref)
     intake_ref = f"github-research-intake:{suffix}"
