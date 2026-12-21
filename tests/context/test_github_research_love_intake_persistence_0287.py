@@ -39,6 +39,7 @@ def _handle(body: str) -> DataHandle:
 def _inputs() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any], str]:
     body = "Texte source autoritaire."
     work_package = {
+        "schema": "missipy.research.correlated_work_package.v2",
         "work_package_ref": "research-work-package:issue-42",
         "repository": "newicody/projects",
         "source_issue": {"number": 42, "url": "https://github.com/newicody/projects/issues/42"},
@@ -49,10 +50,16 @@ def _inputs() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str,
         "ticket_revision_id": "github-ticket-revision:rev-42",
         "authoritative_request": {
             "artifact_ref": "github-request:req-42",
+            "repository": "newicody/projects",
+            "issue_number": 42,
+            "origin_frame_id": "github-frame:newicody/projects/issues/42",
+            "ticket_revision_id": "github-ticket-revision:rev-42",
             "authoritative": True,
             "advisory_content_embedded": False,
         },
         "correlation_manifest": {
+            "origin_frame_id": "github-frame:newicody/projects/issues/42",
+            "ticket_revision_id": "github-ticket-revision:rev-42",
             "request_artifact_ref": "github-request:req-42",
             "request_sha256": "1" * 64,
             "advisory_artifact_ref": "github-advisory:adv-42",
@@ -62,6 +69,8 @@ def _inputs() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str,
         },
         "copilot_advisory": {
             "artifact_ref": "github-advisory:adv-42",
+            "origin_frame_id": "github-frame:newicody/projects/issues/42",
+            "ticket_revision_id": "github-ticket-revision:rev-42",
             "request_artifact_ref": "github-request:req-42",
             "response_digest": "3" * 64,
             "trusted": False,
