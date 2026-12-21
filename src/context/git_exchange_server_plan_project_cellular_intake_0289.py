@@ -495,17 +495,7 @@ class GitExchangeServerPlanProjectCellularIntake:
                 "authoritative source Issue requires Question ou objectif and Résultat attendu"
             )
         parameters = sections.get("paramètres et précisions", "")
-        meaningful_parameters = tuple(
-            line.strip()
-            for line in parameters.splitlines()
-            if line.strip()
-            and re.fullmatch(
-                r"(?:contraintes|hypothèses|éléments à exclure|format attendu)\s*:",
-                line.strip(),
-                flags=re.IGNORECASE,
-            ) is None
-        )
-        constraint_text = "\n".join(meaningful_parameters).strip()
+        constraint_text = parameters.strip()
         context_level = sections.get("niveau de contexte", "")
         if context_level not in {"Complet", "Condensé", "Minimal"}:
             raise GitExchangeServerPlanCellularIntakeError(
@@ -740,6 +730,7 @@ class GitExchangeServerPlanProjectCellularIntake:
             metadata=(
                 ("context_revision_ref", intake_revision_ref),
                 ("proposal_only", "true"),
+                ("execution_authorized", "false"),
             ),
         )
         work_package = {
