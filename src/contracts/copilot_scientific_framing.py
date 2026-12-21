@@ -80,6 +80,15 @@ def validate_initial_advisory(
             raise ScientificFramingContractError(
                 "request_revision_timestamp must be valid ISO-8601 UTC"
             ) from exc
+    request_revision_timestamp = request.get("request_revision_timestamp")
+    if (
+        request_revision_timestamp is not None
+        and advisory.get("request_revision_timestamp")
+        != request_revision_timestamp
+    ):
+        raise ScientificFramingContractError(
+            "initial advisory/request revision timestamp mismatch"
+        )
     advisory_ref = _required_text("advisory artifact_ref", advisory.get("artifact_ref"))
     for name in (
         "concrete_objective",
