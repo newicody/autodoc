@@ -170,7 +170,7 @@ class PostgreSqlCellClient:
     @property
     def supports_artifact_streams(self) -> bool:
         """Whether this client has component-scoped memfd data-block access."""
-        return hasattr(self._access, "data_blocks")
+        return getattr(self._access, "data_blocks", None) is not None
 
     async def execute(
         self,
