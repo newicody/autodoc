@@ -209,6 +209,26 @@ annule la coroutine du handler ; il ne garantit pas, à lui seul, l'arrêt d'un
 processus scientifique enfant. Le provider local doit posséder le processus
 lancé pour la tentative et le fermer/récolter dans le closer.
 
+### Résultat spécialiste intermédiaire et clôture Scheduler
+
+Pour la première visite Love, un résultat de handler en mémoire n'est pas encore
+une réussite durable. Le runner transactionnel de Scheduler B doit écrire le
+`LaboratoryVisitResult` complet dans le CAS avec `context.artifact.put`, lier
+son descripteur dans une `ContextRevision`, puis relire le bundle et les octets
+CAS exacts avant d'appeler `commit_outcome`. La référence déterministe de
+l'artefact est portée par les `evidence_refs` du `SchedulerTaskResult` ; son
+payload reste hors du modèle de résultat Scheduler.
+
+L'écriture passe par le `PostgreSqlCellClient` existant et le composant
+PostgreSQL enregistré dans la Registry de B. Le contenu d'entrée est un bloc
+memfd distinct de l'enveloppe CELL_MESSAGE. Au readback de
+`context.artifact.get`, l'enveloppe JSON peut être accompagnée d'un second
+bloc CAS ; Scheduler valide les références et les octets avant de les rendre
+au client. Un échec de cette preuve empêche le commit terminal réussi. Le
+second spécialiste doit relire l'artefact à partir des preuves du résultat
+Scheduler précédent : un relais conservé uniquement en mémoire ne satisfait
+pas la règle 0291.
+
 Une actualisation significative d'une recherche produit une nouvelle révision
 de commande et un graphe corrélé. Le Scheduler invalide sélectivement les
 tâches obsolètes, demande leur annulation et conserve les résultats terminés

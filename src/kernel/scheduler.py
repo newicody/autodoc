@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import re
 import time
@@ -470,24 +471,86 @@ class Scheduler(SchedulerContract):
                 raise TypeError("Scheduler service envelope must decode to an object")
 
             result_handle_id = envelope.get("result_handle_id")
+            bulk_result_handle_id = envelope.get("bulk_result_handle_id")
             if result_handle_id is None:
-                if result_blocks:
-                    raise ValueError("unreferenced binary result blocks in service reply")
+                if result_blocks or bulk_result_handle_id is not None:
+                    raise ValueError(
+                        "unreferenced binary result blocks in service reply"
+                    )
                 return envelope
-            if not isinstance(result_handle_id, str) or len(result_blocks) != 1:
-                raise ValueError("service reply must reference exactly one result block")
-            result_block = result_blocks[0]
+            if not isinstance(result_handle_id, str):
+                raise ValueError("service reply must identify its JSON result block")
+            expected_handle_ids = {result_handle_id}
+            if bulk_result_handle_id is not None:
+                if (
+                    not isinstance(bulk_result_handle_id, str)
+                    or bulk_result_handle_id == result_handle_id
+                    or envelope.get("operation") != "context.artifact.get"
+                ):
+                    raise ValueError("service bulk result reference is invalid")
+                expected_handle_ids.add(bulk_result_handle_id)
+            blocks_by_id = {
+                item.handle.handle_id: item
+                for item in result_blocks
+            }
+            if (
+                len(blocks_by_id) != len(result_blocks)
+                or set(blocks_by_id) != expected_handle_ids
+            ):
+                raise ValueError(
+                    "service reply blocks do not match their declared references"
+                )
+            result_block = blocks_by_id[result_handle_id]
             result_handle = result_block.handle
             if (
-                result_handle.handle_id != result_handle_id
-                or result_handle.content_schema != envelope.get("result_content_schema")
+                result_handle.content_schema != envelope.get("result_content_schema")
                 or result_handle.size_bytes != envelope.get("result_size_bytes")
                 or result_handle.hash != envelope.get("result_hash")
             ):
-                raise ValueError("service result metadata does not match its memfd block")
+                raise ValueError(
+                    "service result metadata does not match its memfd block"
+                )
             result = json.loads(result_block.read_bytes().decode("utf-8"))
             if not isinstance(result, dict):
                 raise TypeError("Scheduler service result must decode to an object")
+            if bulk_result_handle_id is not None:
+                bulk_block = blocks_by_id[bulk_result_handle_id]
+                bulk_handle = bulk_block.handle
+                artifact = result.get("artifact")
+                declared = result.get("artifact_data_handle")
+                if (
+                    not isinstance(artifact, dict)
+                    or not isinstance(declared, dict)
+                    or bulk_handle.storage != "memfd"
+                    or declared.get("handle_id") != bulk_result_handle_id
+                    or declared.get("content_schema") != bulk_handle.content_schema
+                    or declared.get("size_bytes") != bulk_handle.size_bytes
+                    or declared.get("hash") != bulk_handle.hash
+                    or artifact.get("content_schema_ref") != bulk_handle.content_schema
+                    or artifact.get("byte_count") != bulk_handle.size_bytes
+                    or artifact.get("content_digest") != bulk_handle.hash
+                ):
+                    raise ValueError(
+                        "service bulk artifact metadata does not match its memfd block"
+                    )
+                if bulk_handle.size_bytes > 8 * 1024 * 1024:
+                    raise ValueError(
+                        "service bulk artifact exceeds the Scheduler cell response limit"
+                    )
+                bulk_bytes = bulk_block.read_bytes()
+                if (
+                    len(bulk_bytes) != bulk_handle.size_bytes
+                    or "sha256:" + hashlib.sha256(bulk_bytes).hexdigest()
+                    != artifact.get("content_digest")
+                ):
+                    raise ValueError(
+                        "service bulk artifact bytes failed digest verification"
+                    )
+                result["artifact_data_bytes"] = bulk_bytes
+            elif "artifact_data_handle" in result:
+                raise ValueError(
+                    "artifact descriptor is missing its declared bulk result block"
+                )
             return {**envelope, "result": result}
         finally:
             consumer.close()

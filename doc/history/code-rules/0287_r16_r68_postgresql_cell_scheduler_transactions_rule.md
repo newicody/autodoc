@@ -82,3 +82,13 @@ L'ajout des colonnes `provider_ref` et `execution_boundary` à `scheduler_task_a
 
 - Le scan de reprise est filtré sur la commande détenue et l'inventaire est réutilisé pendant le cycle actif ; son résultat reste une observation, jamais une preuve d'orphelinat.
 - Le commit de réconciliation emprunte le même CELL_MESSAGE et la même transaction d'exécution. Il ne valide une fermeture que sur preuve provider durable et corrélée ; les implémentations de preuve LocalProcess/OpenRC et distante restent propres à leurs propriétaires.
+
+
+## Transfert des contenus d'artefacts par la frontière Scheduler
+
+- Le transport reste le CELL_MESSAGE/EventBus/memfd existant. `PostgreSqlCellClient` peut transmettre un bloc d'entrée à `Scheduler.request_cell()` avec un identifiant `block:`, un schéma de contenu et une zone explicites ; le Scheduler crée et possède ce memfd pendant l'échange. Ce n'est pas un second canal ni un bus métier.
+- `context.artifact.put` accepte exactement un bloc de données séparé, dont l'identifiant, le schéma, la taille et le SHA-256 doivent correspondre au descripteur. Le CAS écrit et synchronise les octets avant que le composant PostgreSQL enregistre le descripteur SQL.
+- `context.artifact.get` peut renvoyer le bloc JSON de résultat et un second bloc memfd de contenu, référencé explicitement par `bulk_result_handle_id`. Cette réponse à deux blocs est exclusivement permise pour cette opération ; le Scheduler compare les identifiants, schémas, tailles et digests déclarés au descripteur, vérifie également le SHA-256 des octets reçus et applique la limite de 8 Mio.
+- `PostgreSqlCellClient` vérifie à nouveau le descripteur, le DataHandle et les octets rendus au Scheduler avant de retourner le résultat au code appelant. Les handles sont libérés par le cycle cellulaire existant.
+- Les autres opérations de contrôle et de transaction conservent leurs enveloppes compactes et n'acceptent pas de blocs arbitraires. Ne pas faire transiter le payload d'un spécialiste dans les métadonnées JSON, le résultat Scheduler ou une transaction terminale.
+- Cette extension ne crée aucun store, table, queue, worker, connexion, proxy ou transport supplémentaire. Le composant PostgreSQL reste seul propriétaire du CAS et de la connexion DB-API ; Scheduler B garde la propriété de la décision et du cycle de vie.

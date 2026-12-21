@@ -133,7 +133,7 @@ class PostgreSqlCellAccess(Protocol):
 
 
 class PostgreSqlSchedulerCellAccess(Protocol):
-    """Scheduler's nested cell request surface for small typed operations."""
+    """Scheduler's nested cell request surface for typed control and bulk data."""
 
     async def request_cell(
         self,
@@ -142,6 +142,10 @@ class PostgreSqlSchedulerCellAccess(Protocol):
         *,
         timeout: float = 5.0,
         metadata: dict[str, object] | None = None,
+        data_payload: bytes | None = None,
+        data_handle_id: str | None = None,
+        data_content_schema: str | None = None,
+        data_zone: str = "scheduler-input",
     ) -> dict[str, object]: ...
 
 
@@ -178,6 +182,10 @@ class PostgreSqlCellClient:
         arguments: Mapping[str, Any],
         *,
         data_handles: tuple[DataHandle, ...] = (),
+        data_payload: bytes | None = None,
+        data_handle_id: str | None = None,
+        data_content_schema: str | None = None,
+        data_zone: str = "postgresql-input",
     ) -> dict[str, Any]:
         """Execute through a component proxy or Scheduler cell boundary.
 
@@ -188,9 +196,43 @@ class PostgreSqlCellClient:
             raise ValueError("PostgreSQL operation must be non-empty")
         if not isinstance(arguments, Mapping):
             raise TypeError("PostgreSQL operation arguments must be a mapping")
-        if data_handles and not hasattr(self._access, "data_blocks"):
+        has_component_data_blocks = hasattr(self._access, "data_blocks")
+        if data_handles and not has_component_data_blocks:
             raise PostgreSqlCellClientError(
                 "Scheduler.request_cell does not accept caller-owned data blocks"
+            )
+        if data_payload is None:
+            if data_handle_id is not None or data_content_schema is not None:
+                raise PostgreSqlCellClientError(
+                    "data_handle_id and data_content_schema require data_payload"
+                )
+        else:
+            if has_component_data_blocks:
+                raise PostgreSqlCellClientError(
+                    "bulk payloads must enter through the canonical "
+                    "Scheduler cell boundary"
+                )
+            if operation != "context.artifact.put":
+                raise PostgreSqlCellClientError(
+                    "Scheduler bulk input is reserved for context.artifact.put"
+                )
+            if (
+                not isinstance(data_payload, bytes)
+                or len(data_payload) > 8 * 1024 * 1024
+                or not isinstance(data_handle_id, str)
+                or not data_handle_id.startswith("block:")
+                or not isinstance(data_content_schema, str)
+                or not data_content_schema.startswith("missipy.")
+                or not isinstance(data_zone, str)
+                or not data_zone.strip()
+            ):
+                raise PostgreSqlCellClientError(
+                    "Scheduler bulk payload metadata is incomplete or invalid"
+                )
+        if data_handles and data_payload is not None:
+            raise PostgreSqlCellClientError(
+                "component DataHandles and Scheduler bulk payloads "
+                "are mutually exclusive"
             )
         command = {
             "kind": POSTGRESQL_COMMAND_KIND,
@@ -199,17 +241,42 @@ class PostgreSqlCellClient:
             "arguments": dict(arguments),
         }
         try:
-            response = await self._access.request_cell(
-                self._destination,
-                command,
-                timeout=self._timeout,
-                metadata={"service": "postgresql", "operation": operation},
-                **(
-                    {"data_handles": tuple(data_handles)}
-                    if hasattr(self._access, "data_blocks")
-                    else {}
-                ),
-            )
+            request_metadata: dict[str, object] = {
+                "service": "postgresql",
+                "operation": operation,
+            }
+            if has_component_data_blocks:
+                response = await cast(PostgreSqlCellAccess, self._access).request_cell(
+                    self._destination,
+                    command,
+                    timeout=self._timeout,
+                    metadata=request_metadata,
+                    data_handles=tuple(data_handles),
+                )
+            elif data_payload is not None:
+                response = await cast(
+                    PostgreSqlSchedulerCellAccess,
+                    self._access,
+                ).request_cell(
+                    self._destination,
+                    command,
+                    timeout=self._timeout,
+                    metadata=request_metadata,
+                    data_payload=data_payload,
+                    data_handle_id=data_handle_id,
+                    data_content_schema=data_content_schema,
+                    data_zone=data_zone,
+                )
+            else:
+                response = await cast(
+                    PostgreSqlSchedulerCellAccess,
+                    self._access,
+                ).request_cell(
+                    self._destination,
+                    command,
+                    timeout=self._timeout,
+                    metadata=request_metadata,
+                )
         except (TimeoutError, PermissionError, ValueError, RuntimeError) as exc:
             raise PostgreSqlCellClientError(
                 f"PostgreSQL cellular operation failed: {type(exc).__name__}"
@@ -335,7 +402,26 @@ class PostgreSqlCellClient:
             raise PostgreSqlCellClientError(
                 "Scheduler PostgreSQL response must contain a result object"
             )
-        return dict(result)
+        values = dict(result)
+        if "artifact_data_bytes" in values:
+            artifact = values.get("artifact")
+            handle = values.get("artifact_data_handle")
+            raw = values.get("artifact_data_bytes")
+            if (
+                operation != "context.artifact.get"
+                or not isinstance(artifact, Mapping)
+                or not isinstance(handle, Mapping)
+                or not isinstance(raw, bytes)
+                or handle.get("content_schema") != artifact.get("content_schema_ref")
+                or handle.get("size_bytes") != len(raw)
+                or handle.get("hash") != artifact.get("content_digest")
+                or "sha256:" + hashlib.sha256(raw).hexdigest()
+                != artifact.get("content_digest")
+            ):
+                raise PostgreSqlCellClientError(
+                    "Scheduler bulk artifact content failed its descriptor or digest check"
+                )
+        return values
 
     async def get_command(
         self,

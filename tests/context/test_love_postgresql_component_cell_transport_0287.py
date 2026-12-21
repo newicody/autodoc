@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import sqlite3
 import threading
 import time
 from types import SimpleNamespace
@@ -11,7 +12,23 @@ import pytest
 
 from context.context_revision_sql_authority_0287 import (
     CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
+    CONTEXT_REVISION_SCHEMA,
     ContextArtifactDescriptor,
+    ContextRevision,
+    DbApiContextRevisionAuthorityStore,
+)
+from context.github_research_love_intermediate_result_persistence_0291 import (
+    GitHubResearchLoveIntermediateResultError,
+    persist_github_research_love_first_visit_result,
+)
+from context.laboratory_framework_contract_0273 import (
+    LABORATORY_VISIT_RESULT_SCHEMA,
+    LaboratoryVisitResult,
+)
+from context.love_study_contracts_0287 import (
+    LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
+    LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
+    LOVE_STUDIES_LABORATORY_REF,
 )
 from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
@@ -90,6 +107,7 @@ class _Store:
 class _FakeArtifactContentStore:
     def __init__(self):
         self.content = {}
+        self.corrupt_reads = False
 
     @staticmethod
     def storage_ref_for_digest(content_digest):
@@ -105,6 +123,8 @@ class _FakeArtifactContentStore:
 
     def iter_chunks(self, descriptor, *, chunk_size=1024 * 1024):
         raw = self.content[descriptor.storage_ref]
+        if self.corrupt_reads and raw:
+            raw = bytes((raw[0] ^ 0x01,)) + raw[1:]
         for offset in range(0, len(raw), chunk_size):
             yield raw[offset : offset + chunk_size]
 
@@ -1039,3 +1059,192 @@ async def test_postgresql_cell_client_reads_admission_inputs_through_scheduler_c
         "scheduler_ref": expected.scheduler_ref,
     }
     assert access.metadata["service"] == "postgresql"
+
+
+@pytest.mark.asyncio
+async def test_scheduler_b_archives_and_reads_back_first_love_visit_result() -> None:
+    base_revision_ref = "context-revision:love-first-result-test-root"
+    authority_store = DbApiContextRevisionAuthorityStore(
+        sqlite3.connect(":memory:", check_same_thread=False),
+        SqlContextStorePolicy(paramstyle="qmark", auto_commit=True),
+    )
+    authority_store.initialize_schema()
+    base_revision = ContextRevision(
+        schema=CONTEXT_REVISION_SCHEMA,
+        revision_ref=base_revision_ref,
+        context_ref="context:love-first-result-test-root",
+        parent_revision_refs=(),
+        memberships=(),
+        validation_status="accepted",
+        significance="material",
+        created_at="2026-12-15T00:00:00Z",
+    )
+    authority_store.put_revision(base_revision)
+
+    binding = LovePostgreSqlAuthorityBinding(
+        authority_store=authority_store,  # type: ignore[arg-type]
+        shared_adapter_port=object(),  # type: ignore[arg-type]
+        receipt=SimpleNamespace(sql_authority_ref="sql-authority:first-result-test"),
+    )
+    binding.artifact_content_store = _FakeArtifactContentStore()
+    component = LovePostgreSqlAuthorityComponent(lambda: binding)
+
+    registry = Registry()
+    bus = EventBus()
+    dispatcher = Dispatcher(bus)
+    lifecycle = LifecycleManager()
+    lifecycle.register_handlers(dispatcher)
+    scheduler = Scheduler(
+        PriorityQueue(),
+        dispatcher,
+        bus,
+        registry,
+        context_interval=60.0,
+    )
+    proxy = ComponentProxy(component, scheduler)
+    registry.register(proxy.name, proxy)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    scheduler_ref = "scheduler:main"
+    command_ref = "scheduler-command:love-first-result-test"
+    scheduler_task_ref = "scheduler-task:love-first-result-test"
+    attempt_ref = "scheduler-attempt:love-first-result-test"
+    reservation_ref = "scheduler-reservation:love-first-result-test"
+    scheduler_result_ref = "scheduler-task-result:love-first-result-test"
+    specialist_task_ref = "specialist-task:love-first-result-test"
+    study_ref = "love-study:love-first-result-test"
+    work_package_ref = "github-research-work-package:love-first-result-test"
+    visit_ref = "laboratory-visit:love-first-result-test"
+    specialist_ref = LOVE_CONCEPT_AFFECT_SPECIALIST_REF
+    laboratory_ref = LOVE_STUDIES_LABORATORY_REF
+    output_contract_ref = LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF
+    result = LaboratoryVisitResult(
+        schema=LABORATORY_VISIT_RESULT_SCHEMA,
+        visit_ref=visit_ref,
+        laboratory_ref=laboratory_ref,
+        specialist_ref=specialist_ref,
+        status="completed",
+        output_contract_ref=output_contract_ref,
+        machine_result={
+            "schema": "missipy.love.concept_affect_analysis.v1",
+            "analysis_ref": "love-analysis:love-first-result-test",
+            "study_ref": study_ref,
+            "specialist_ref": specialist_ref,
+            "context_revision_ref": base_revision_ref,
+            "findings": [],
+            "concepts": [],
+            "affects": [],
+            "uncertainties": [],
+            "contradictions": [],
+            "limitations": [],
+            "recommendations": [],
+            "evidence_refs": ["artifact:love-first-result-source"],
+            "artifact_refs": [],
+            "local_synthesis": None,
+            "contribution_kind": "domain_analysis",
+        },
+        human_representation="Analyse conceptuelle et affective de test.",
+        confidence=0.74,
+        evidence_refs=("artifact:love-first-result-source",),
+    )
+    handler_mapping = {
+        "schema": "missipy.github.research_love_first_visit_dispatch.v1",
+        "valid": True,
+        "status": "first-specialist-completed",
+        "work_package_ref": work_package_ref,
+        "surface": {
+            "study": {"study_ref": study_ref},
+            "first_task": {
+                "task_ref": specialist_task_ref,
+                "specialist_ref": specialist_ref,
+                "expected_output_contract_ref": output_contract_ref,
+            },
+            "first_visit": {
+                "visit_ref": visit_ref,
+                "specialist_ref": specialist_ref,
+                "laboratory_ref": laboratory_ref,
+                "expected_output_contract_ref": output_contract_ref,
+            },
+        },
+        "scheduler_receipt": {
+            "execution": {"result": result.to_mapping()},
+        },
+    }
+    handler_result = SimpleNamespace(to_mapping=lambda: handler_mapping)
+
+    try:
+        for _ in range(256):
+            if scheduler.running:
+                break
+            await asyncio.sleep(0)
+        assert scheduler.running
+        await proxy.start()
+        client = PostgreSqlCellClient(scheduler)
+        receipt = await persist_github_research_love_first_visit_result(
+            client=client,
+            handler_result=handler_result,
+            scheduler_ref=scheduler_ref,
+            command_ref=command_ref,
+            scheduler_task_ref=scheduler_task_ref,
+            attempt_ref=attempt_ref,
+            reservation_ref=reservation_ref,
+            scheduler_result_ref=scheduler_result_ref,
+            base_revision_ref=base_revision_ref,
+            created_at="2026-12-21T00:00:00Z",
+        )
+
+        assert receipt.readback_verified is True
+        assert receipt.scheduler_task_ref == scheduler_task_ref
+        assert receipt.attempt_ref == attempt_ref
+        assert receipt.visit_ref == visit_ref
+        assert receipt.output_contract_ref == output_contract_ref
+        assert receipt.content_digest.startswith("sha256:")
+        assert receipt.byte_count > 0
+        persisted_revision = authority_store.get_revision(receipt.revision_ref)
+        assert persisted_revision is not None
+        assert persisted_revision.context_ref == base_revision.context_ref
+        assert persisted_revision.parent_revision_refs == (base_revision_ref,)
+        persisted_artifact = authority_store.get_artifact(receipt.artifact_ref)
+        assert persisted_artifact is not None
+        assert persisted_artifact.producer_task_ref == scheduler_task_ref
+
+        replayed = await persist_github_research_love_first_visit_result(
+            client=client,
+            handler_result=handler_result,
+            scheduler_ref=scheduler_ref,
+            command_ref=command_ref,
+            scheduler_task_ref=scheduler_task_ref,
+            attempt_ref=attempt_ref,
+            reservation_ref=reservation_ref,
+            scheduler_result_ref=scheduler_result_ref,
+            base_revision_ref=base_revision_ref,
+            created_at="2026-12-21T00:00:00Z",
+        )
+        assert replayed.artifact_ref == receipt.artifact_ref
+        assert replayed.revision_ref == receipt.revision_ref
+        assert replayed.content_digest == receipt.content_digest
+
+        binding.artifact_content_store.corrupt_reads = True
+        with pytest.raises(GitHubResearchLoveIntermediateResultError):
+            await persist_github_research_love_first_visit_result(
+                client=client,
+                handler_result=handler_result,
+                scheduler_ref=scheduler_ref,
+                command_ref=command_ref,
+                scheduler_task_ref=scheduler_task_ref,
+                attempt_ref=attempt_ref,
+                reservation_ref=reservation_ref,
+                scheduler_result_ref=scheduler_result_ref,
+                base_revision_ref=base_revision_ref,
+                created_at="2026-12-21T00:00:00Z",
+            )
+        assert bus._memfd_deliveries == {}
+        assert not proxy._owned_data_blocks
+        assert not proxy._received_data_blocks
+    finally:
+        if proxy.state.value not in {"stopped", "created"}:
+            await proxy.stop()
+        await scheduler.shutdown()
+        await scheduler_task
+        bus.close()
+        authority_store.close()

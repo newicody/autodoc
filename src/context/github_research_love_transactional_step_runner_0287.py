@@ -18,6 +18,15 @@ from inspect import isawaitable
 from typing import Any, Protocol, runtime_checkable
 
 from contracts.research_task_context import ResearchTaskContextManifest
+from context.github_research_love_grouped_specialist_pipeline_0287 import (
+    EXECUTE_FIRST_CAPABILITY_REF,
+    EXECUTE_FIRST_HANDLER_REF,
+)
+from context.github_research_love_intermediate_result_persistence_0291 import (
+    love_first_visit_result_artifact_ref,
+    persist_github_research_love_first_visit_result,
+)
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from kernel.linux_process_identity import LinuxProcessIdentity
 from kernel.scheduler_canonical_continuation import (
     SchedulerCanonicalTaskAdmissionSelection,
@@ -34,6 +43,7 @@ from kernel.scheduler_handler_execution import (
     SchedulerHandlerRecoveryCandidate,
     SchedulerHandlerRecoveryReconciliation,
     SchedulerHandlerRecoveryStatus,
+    SchedulerHandlerResultProjection,
     SchedulerHandlerResultProjector,
 )
 from kernel.scheduler_handler_execution_completion import (
@@ -41,6 +51,7 @@ from kernel.scheduler_handler_execution_completion import (
     SchedulerHandlerExecutionTransaction,
 )
 from kernel.scheduler_handler_instance_lifecycle import (
+    SchedulerHandlerExecutionLease,
     SchedulerHandlerFactory,
     SchedulerHandlerInstanceLifecycleService,
 )
@@ -60,6 +71,32 @@ TRANSACTIONAL_STEP_RUNNER_VERSION = "0287.r16.r65"
 
 class GitHubResearchLoveTransactionalStepRunnerError(RuntimeError):
     """Échec fermé du pipeline transactionnel d'une étape."""
+
+
+@dataclass(frozen=True, slots=True)
+class _LoveFirstVisitResultProjector:
+    """Adds the deterministic durable artifact reference to Scheduler evidence."""
+
+    delegate: SchedulerHandlerResultProjector[Any]
+    artifact_ref: str
+
+    def project(
+        self,
+        *,
+        result: Any,
+        lease: SchedulerHandlerExecutionLease[Any],
+    ) -> SchedulerHandlerResultProjection:
+        projection = self.delegate.project(result=result, lease=lease)
+        if not isinstance(projection, SchedulerHandlerResultProjection):
+            raise GitHubResearchLoveTransactionalStepRunnerError(
+                "le projecteur métier doit retourner SchedulerHandlerResultProjection"
+            )
+        return SchedulerHandlerResultProjection(
+            result_type_ref=projection.result_type_ref,
+            evidence_refs=tuple(
+                dict.fromkeys((*projection.evidence_refs, self.artifact_ref))
+            ),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,6 +231,8 @@ class GitHubResearchLoveTransactionalStepRunner:
         launch_service: SchedulerTaskLaunchPreparationService | None = None,
         lifecycle_service: SchedulerHandlerInstanceLifecycleService | None = None,
         execution_service: SchedulerHandlerExecutionService | None = None,
+        postgresql_client: PostgreSqlCellClient | None = None,
+        base_revision_ref: str | None = None,
         **_unused: object,
     ) -> None:
         _typed_ref("scheduler_ref", scheduler_ref, "scheduler:")
@@ -225,6 +264,18 @@ class GitHubResearchLoveTransactionalStepRunner:
         self._task_launch_transaction = task_launch_transaction
         self._handler_execution_transaction = handler_execution_transaction
         self._ready_task_input_provider = ready_task_input_provider
+        if postgresql_client is not None and not isinstance(
+            postgresql_client, PostgreSqlCellClient
+        ):
+            raise TypeError("postgresql_client doit être PostgreSqlCellClient")
+        if base_revision_ref is not None:
+            _typed_ref(
+                "base_revision_ref",
+                base_revision_ref,
+                "context-revision:",
+            )
+        self._postgresql_client = postgresql_client
+        self._base_revision_ref = base_revision_ref
         if scheduler_process_identity is None:
             scheduler_process_identity = capture_linux_process_identity()
         if not isinstance(scheduler_process_identity, LinuxProcessIdentity):
@@ -517,6 +568,29 @@ class GitHubResearchLoveTransactionalStepRunner:
                 "le candidat réhydraté diverge de la tâche durable"
             )
 
+        is_first_love_visit = (
+            runtime_input.candidate.task.capability_ref
+            == EXECUTE_FIRST_CAPABILITY_REF
+        )
+        if is_first_love_visit:
+            first_binding = runtime_input.catalog.resolve_for(
+                runtime_input.command,
+                capability_ref=EXECUTE_FIRST_CAPABILITY_REF,
+                contract_version=runtime_input.candidate.task.contract_version,
+            )
+            if first_binding.handler_ref != EXECUTE_FIRST_HANDLER_REF:
+                raise GitHubResearchLoveTransactionalStepRunnerError(
+                    "la capacité de première visite est liée à un autre handler"
+                )
+        if is_first_love_visit and (
+            self._postgresql_client is None
+            or self._base_revision_ref is None
+        ):
+            raise GitHubResearchLoveTransactionalStepRunnerError(
+                "la première visite Love exige le port PostgreSQL cellulaire "
+                "et la révision racine avant son lancement"
+            )
+
         applied_at = runtime_input.utc_now()
         ticket = await self._launch_service.apply_async(
             scheduler_ref=self._scheduler_ref,
@@ -527,6 +601,17 @@ class GitHubResearchLoveTransactionalStepRunner:
             transaction=self._task_launch_transaction,
             applied_at=applied_at,
             scheduler_process_identity=self._scheduler_process_identity,
+        )
+        if is_first_love_visit and (
+            ticket.handler_binding.handler_ref != EXECUTE_FIRST_HANDLER_REF
+        ):
+            raise GitHubResearchLoveTransactionalStepRunnerError(
+                "la capacité de première visite est liée à un autre handler"
+            )
+        artifact_ref = (
+            love_first_visit_result_artifact_ref(ticket.attempt.attempt_ref)
+            if is_first_love_visit
+            else None
         )
         created = self._lifecycle_service.create(
             ticket=ticket,
@@ -547,15 +632,61 @@ class GitHubResearchLoveTransactionalStepRunner:
             started_at=runtime_input.utc_now(),
             research_task_context=research_task_context,
         )
+        result_projector = runtime_input.result_projector
+        if artifact_ref is not None:
+            result_projector = _LoveFirstVisitResultProjector(
+                delegate=result_projector,
+                artifact_ref=artifact_ref,
+            )
         outcome = await self._execution_service.execute(
             lease=lease,
-            result_projector=runtime_input.result_projector,
+            result_projector=result_projector,
             failure_classifier=runtime_input.failure_classifier,
             closer=runtime_input.closer,
             information_sink=runtime_input.information_sink,
             utc_now=runtime_input.utc_now,
             cancellation_signal=runtime_input.cancellation_signal,
         )
+        if (
+            artifact_ref is not None
+            and getattr(outcome.status, "value", None) == "succeeded"
+        ):
+            if outcome.completion is None or outcome.handler_result is None:
+                raise GitHubResearchLoveTransactionalStepRunnerError(
+                    "le succès du premier spécialiste ne porte pas "
+                    "de résultat à archiver"
+                )
+            scheduler_result = outcome.completion.result
+            if artifact_ref not in scheduler_result.evidence_refs:
+                raise GitHubResearchLoveTransactionalStepRunnerError(
+                    "le résultat Scheduler ne référence pas "
+                    "l'artefact intermédiaire attendu"
+                )
+            client = self._postgresql_client
+            base_revision_ref = self._base_revision_ref
+            if client is None or base_revision_ref is None:
+                raise GitHubResearchLoveTransactionalStepRunnerError(
+                    "le port PostgreSQL ou sa révision racine est indisponible"
+                )
+            try:
+                await persist_github_research_love_first_visit_result(
+                    client=client,
+                    handler_result=outcome.handler_result,
+                    scheduler_ref=lease.context.scheduler_ref,
+                    command_ref=lease.context.command_ref,
+                    scheduler_task_ref=lease.context.task_ref,
+                    attempt_ref=lease.context.attempt_ref,
+                    reservation_ref=lease.context.reservation_ref,
+                    scheduler_result_ref=scheduler_result.result_ref,
+                    base_revision_ref=base_revision_ref,
+                    created_at=scheduler_result.completed_at,
+                )
+            except Exception as exc:  # noqa: BLE001
+                # Never commit a successful outcome without durable readback.
+                raise GitHubResearchLoveTransactionalStepRunnerError(
+                    "la première visite ne peut pas être clôturée avant "
+                    "l'archivage et le readback PostgreSQL/CAS"
+                ) from exc
         released_at = runtime_input.utc_now()
         completion_result = self._handler_execution_transaction.commit_outcome(
             outcome=outcome,
@@ -611,6 +742,8 @@ def build_github_research_love_transactional_step_runner(
     launch_service: SchedulerTaskLaunchPreparationService | None = None,
     lifecycle_service: SchedulerHandlerInstanceLifecycleService | None = None,
     execution_service: SchedulerHandlerExecutionService | None = None,
+    postgresql_client: PostgreSqlCellClient | None = None,
+    base_revision_ref: str | None = None,
     **_unused: object,
 ) -> GitHubResearchLoveTransactionalStepRunner:
     """Fabrique configurée r16-r65, liée aux transactions injectées r31/r33."""
@@ -625,6 +758,8 @@ def build_github_research_love_transactional_step_runner(
         launch_service=launch_service,
         lifecycle_service=lifecycle_service,
         execution_service=execution_service,
+        postgresql_client=postgresql_client,
+        base_revision_ref=base_revision_ref,
     )
 
 

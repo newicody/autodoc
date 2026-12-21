@@ -204,6 +204,7 @@ def _build_bound_step_runner_builder(
                 "dispatcher": foundation.dispatcher,
                 "scheduler_ref": foundation.scheduler_ref,
                 "postgresql_client": postgresql_client,
+                "base_revision_ref": foundation.base_revision_ref,
                 "command_store": postgresql_client,
                 "continuation_store": continuation_store,
                 "task_launch_transaction": postgresql_client,

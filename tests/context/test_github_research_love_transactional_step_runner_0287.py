@@ -10,6 +10,7 @@ from context.github_research_love_transactional_step_runner_0287 import (
     GitHubResearchLoveTransactionalStepRunner,
     build_github_research_love_transactional_step_runner,
 )
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from kernel.scheduler_canonical_continuation import (
     SchedulerCanonicalTaskAdmissionSelection,
     SchedulerDurableGraphSnapshot,
@@ -47,6 +48,22 @@ class LaunchTransaction:
 
 class CompletionTransaction:
     def commit_outcome(self, **_kwargs):
+        raise AssertionError("not called")
+
+
+class SchedulerCellAccess:
+    async def request_cell(
+        self,
+        destination: str,
+        payload: dict[str, object],
+        *,
+        timeout: float = 5.0,
+        metadata: dict[str, object] | None = None,
+        data_payload: bytes | None = None,
+        data_handle_id: str | None = None,
+        data_content_schema: str | None = None,
+        data_zone: str = "scheduler-input",
+    ) -> dict[str, object]:
         raise AssertionError("not called")
 
 
@@ -102,6 +119,8 @@ def test_factory_preserves_injected_canonical_execution_service_identities() -> 
     launch = SchedulerTaskLaunchPreparationService()
     lifecycle = SchedulerHandlerInstanceLifecycleService()
     execution = SchedulerHandlerExecutionService()
+    postgresql_client = PostgreSqlCellClient(SchedulerCellAccess())
+    base_revision_ref = "context-revision:love-base"
 
     runner = build_github_research_love_transactional_step_runner(
         scheduler_ref="scheduler:canonical",
@@ -112,11 +131,15 @@ def test_factory_preserves_injected_canonical_execution_service_identities() -> 
         launch_service=launch,
         lifecycle_service=lifecycle,
         execution_service=execution,
+        postgresql_client=postgresql_client,
+        base_revision_ref=base_revision_ref,
     )
 
     assert runner._launch_service is launch
     assert runner._lifecycle_service is lifecycle
     assert runner._execution_service is execution
+    assert runner._postgresql_client is postgresql_client
+    assert runner._base_revision_ref == base_revision_ref
 
 
 def test_runner_delegates_ready_candidate_arbitration_to_its_input_provider() -> None:
