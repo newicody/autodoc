@@ -12,12 +12,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
 
-from contracts.sdf_specialist import SDFPlanCandidate, SDFSearchReport
 from context.specialist_multitask_model_0287 import (
     SpecialistTaskDependency,
     SpecialistTaskPlan,
     SpecialistTaskRequest,
 )
+from contracts.sdf_specialist import SDFPlanCandidate, SDFSearchReport
 from kernel.scheduler_canonical_continuation import (
     SchedulerDurableContinuationStore,
     SchedulerDurableGraphSnapshot,
@@ -604,7 +604,6 @@ def _utc(name: str, value: str) -> None:
 
 
 __all__ = (
-    "require_unique_sdf_pareto_candidate",
     "PROJECTION_SCHEMA",
     "ResearchProjectTaskDependency",
     "ResearchSpecialistPlanBinding",
@@ -612,5 +611,6 @@ __all__ = (
     "ResearchSpecialistSchedulerGraphProjection",
     "project_specialist_plans_to_scheduler_graph",
     "register_research_specialist_scheduler_graph",
+    "require_unique_sdf_pareto_candidate",
     "validate_specialist_handler_bindings",
 )
