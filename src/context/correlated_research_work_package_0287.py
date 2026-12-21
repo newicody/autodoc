@@ -20,7 +20,7 @@ from contracts.copilot_orientation_candidate import validate_orientation
 
 WORK_PACKAGE_SCHEMA_V1 = "missipy.research.correlated_work_package.v1"
 WORK_PACKAGE_SCHEMA = "missipy.research.correlated_work_package.v2"
-ORIENTATION_WORK_PACKAGE_SCHEMA = "missipy.research.orientation_work_package.v1"
+ORIENTATION_WORK_PACKAGE_SCHEMA = "missipy.github.orientation_work_package.v1"
 COPILOT_ORIENTATION_PROPOSAL_IDENTITY_SCHEMA = (
     "missipy.research.copilot_orientation_proposal_identity.v1"
 )
