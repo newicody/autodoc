@@ -341,6 +341,7 @@ def test_sdf_source_proposal_and_intake_readback_use_existing_cell_authority() -
     intake_tests = (
         ROOT / "tests/context/test_github_research_love_intake_persistence_0287.py"
     ).read_text(encoding="utf-8")
+    postgresql_client = POSTGRESQL_CLIENT.read_text(encoding="utf-8")
 
     for token in (
         "WORK_PACKAGE_SCHEMA =",
@@ -365,12 +366,15 @@ def test_sdf_source_proposal_and_intake_readback_use_existing_cell_authority() -
         "DataHandle.from_mapping",
         "iter_artifact_chunks",
         "release_artifact",
+        "supports_artifact_streams",
     ):
         assert token in intake
+    assert "supports_artifact_streams" in postgresql_client
     assert "test_source_proposal_ref_binds_exact_request_and_advisory_digests" in work_package_tests
     assert "test_work_package_rejects_tampered_source_proposal_reference" in work_package_tests
     assert "test_cellular_loader_rehydrates_verified_proposal_and_subject_from_sql" in intake_tests
     assert "test_cellular_loader_rejects_tampered_source_proposal_identity" in intake_tests
+    assert "test_cellular_loader_rejects_scheduler_scoped_client_before_sql_read" in intake_tests
 
 
 def test_sdf_checkpoint_persistence_uses_existing_postgresql_cell_authority() -> None:
