@@ -844,6 +844,7 @@ def _revision_mapping(bundle: GitHubResearchLoveIntakeBundle) -> dict[str, objec
             "intake_ref": bundle.intake_ref,
             "work_package_ref": bundle.work_package_ref,
             "source_proposal_ref": bundle.source_proposal_ref,
+            "authoritative_body_sha256": bundle.subject_artifact.content_digest,
             "intake_object_ref": bundle.intake_object.object_ref,
             "subject_artifact_ref": bundle.subject_artifact.artifact_ref,
             "proposal_only": True,
