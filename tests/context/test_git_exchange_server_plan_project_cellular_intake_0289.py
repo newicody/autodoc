@@ -19,6 +19,10 @@ from context.git_exchange_artifact_watcher import (
 from context.git_exchange_server_plan_project_cellular_intake_0289 import (
     GitExchangeServerPlanProjectCellularIntake,
 )
+from context.github_research_love_intake_persistence_0287 import (
+    load_github_research_love_intake_cellular,
+)
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from tools.run_autodoc_copilot_orientation import build_orientation_envelope
 
 
@@ -513,6 +517,20 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert len(scheduler.revisions) == 2
     assert len(scheduler.artifacts) == 2
     assert intake.last_love_intake_receipt["action"] == "replay"
+    intake_objects = [
+        item for item in scheduler.objects.values()
+        if item.get("object_kind") == "github-research-intake"
+    ]
+    assert len(intake_objects) == 1
+    persisted_payload = json.loads(str(intake_objects[0]["body"]))
+    loaded = asyncio.run(
+        load_github_research_love_intake_cellular(
+            PostgreSqlCellClient(scheduler),
+            str(persisted_payload["work_package_ref"]),
+        )
+    )
+    assert loaded.subject_text == _authoritative_issue()["body"]
+    assert loaded.work_package["source_proposal_ref"] == loaded.source_proposal_ref
 
 
 
