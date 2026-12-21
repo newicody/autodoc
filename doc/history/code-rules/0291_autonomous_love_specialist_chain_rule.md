@@ -20,8 +20,9 @@
    `component:sdf-research-specialist`,
    `component:specialist-love-concept-affect` et
    `component:specialist-love-relational-dynamics`. Le descripteur SDF porte
-   ses deux capacités d'intake et deux contrats de délégation, un par composant
-   Love. Les deux contrats regroupent les capacités déjà exposées par chaque
+   quatre instances `SpecialistCapabilityContract` : deux capacités d'intake
+   et deux contrats de délégation, un par composant Love. Les deux contrats
+   de délégation regroupent les capacités déjà exposées par chaque
    composant via les métadonnées `executor_capabilities`. Ils ne créent ni
    huit sous-spécialistes ni huit entrées de capacité autonomes. Chaque contrat
    de délégation porte explicitement `capability_owner_ref=specialist:sdf`,
