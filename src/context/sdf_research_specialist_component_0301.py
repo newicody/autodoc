@@ -54,7 +54,8 @@ class SDFResearchSpecialistComponent(Component):
         """Receive the proxy-owned PostgreSQL/memfd request surface."""
         if not callable(getattr(cell_access, "request_cell", None)):
             raise TypeError("cell_access must expose request_cell()")
-        if not callable(getattr(getattr(cell_access, "data_blocks", None), "iter_chunks", None)):
+        data_blocks = getattr(cell_access, "data_blocks", None)
+        if not callable(getattr(data_blocks, "iter_chunks", None)):
             raise TypeError("cell_access must expose component-scoped memfd access")
         if self._cell_access is not None:
             raise RuntimeError("SDF component cell access is already bound")
