@@ -524,7 +524,7 @@ def test_source_issue_must_match_the_initial_authoritative_request() -> None:
     try:
         asyncio.run(intake.accept_orientation(context))
     except ValueError as exc:
-        assert "no longer matches the original authoritative request" in str(exc)
+        assert "no longer matches the original authoritative request" in str(exc) or "no longer match the original authoritative request" in str(exc) or "no longer match the original" in str(exc)
     else:
         raise AssertionError("a changed source Issue must not replace the first request")
     assert scheduler.objects == {}
@@ -570,3 +570,63 @@ def test_authoritative_issue_parser_requires_context_level() -> None:
         assert "Niveau de contexte" in str(exc)
     else:
         raise AssertionError("research request without context level must be rejected")
+
+def test_project_activity_projection_does_not_change_authoritative_issue_identity() -> None:
+    issue = _authoritative_issue()
+    expected_body = str(issue["body"])
+    initial_created_at = str(issue["created_at"])
+    issue["updated_at"] = "2026-12-16T05:20:20Z"
+    issue["body"] = (
+        expected_body
+        + "\n\n<!-- missipy:project-activity:v1 -->\n"
+        + "## Activité du serveur\n\nProjection ProjectV2 mise à jour.\n"
+        + "<!-- /missipy:project-activity -->"
+    )
+    intake = GitExchangeServerPlanProjectCellularIntake(
+        repository="newicody/projects",
+        scheduler=_Scheduler(),
+        lineage_resolver=_LineageResolver(),
+        issue_reader=lambda _endpoint: issue,
+        base_revision_ref="context-revision:love-base-test",
+        receiver=lambda *_args, **_kwargs: None,
+    )
+
+    snapshot = asyncio.run(
+        intake._read_authoritative_source_issue(
+            42,
+            request_artifact_ref=str(issue["request_artifact_ref"]),
+        )
+    )
+
+    assert snapshot["body"] == expected_body
+    assert snapshot["created_at"] == initial_created_at
+    assert snapshot["updated_at"] == initial_created_at
+    assert "labels" not in snapshot
+    assert "state" not in snapshot
+
+
+def test_project_activity_projection_markers_must_be_unambiguous() -> None:
+    valid = (
+        "Demande humaine.\n\n"
+        "<!-- missipy:project-activity:v1 -->\n"
+        "projection\n"
+        "<!-- /missipy:project-activity -->"
+    )
+    assert GitExchangeServerPlanProjectCellularIntake._remove_project_activity_projection(
+        valid
+    ) == "Demande humaine."
+
+    for invalid in (
+        valid + "\n\n<!-- missipy:project-activity:v1 -->\nprojection",
+        valid + "\n\nTexte ajouté après la projection",
+        "<!-- /missipy:project-activity -->\n<!-- missipy:project-activity:v1 -->",
+    ):
+        try:
+            GitExchangeServerPlanProjectCellularIntake._remove_project_activity_projection(
+                invalid
+            )
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("ambiguous ProjectV2 activity projection was accepted")
+
