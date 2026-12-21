@@ -655,7 +655,8 @@ def test_sdf_component_reloads_human_intake_and_persists_blocked_status() -> Non
     asyncio.run(intake.accept_orientation(context))
     assert scheduler.sdf_requests
 
-    command = scheduler.sdf_requests[0]
+    station_dispatch = scheduler.sdf_requests[0]
+    command = station_dispatch["command"]
     request = command["request"]
     assert isinstance(request, Mapping)
     component = SDFResearchSpecialistComponent()
@@ -669,10 +670,14 @@ def test_sdf_component_reloads_human_intake_and_persists_blocked_status() -> Non
     }
     event = Event(
         type=EventType.CELL_MESSAGE,
-        source="component:git-exchange",
+        source="component:specialist-station",
         dest=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
         payload=command,
-        metadata=metadata,
+        metadata={
+            **metadata,
+            "station_origin_component_ref": "component:git-exchange",
+            "station_request_ref": request["invocation_ref"],
+        },
     )
 
     first = asyncio.run(component.on_cell_message(event))
