@@ -13,7 +13,6 @@ from context.sdf_intake_invocation_persistence_0301 import (
     persist_sdf_intake_invocation_status_cellular,
 )
 from contracts.sdf_intake_invocation_0301 import (
-    SDF_INTAKE_INVOCATION_SCHEMA,
     SDFIntakeInvocationContractError,
     build_sdf_intake_invocation_request,
     sdf_intake_invocation_request_from_mapping,
