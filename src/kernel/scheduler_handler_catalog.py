@@ -98,8 +98,9 @@ class SchedulerHandlerCatalog:
     """Catalogue immuable construit explicitement au bootstrap.
 
     Il ne possède aucun cycle de vie, n'instancie aucun handler et n'enregistre
-    rien par effet d'import. Le Scheduler l'utilisera plus tard comme vue de
-    résolution statique, puis conservera toutes les décisions dynamiques.
+    rien par effet d'import. Le Scheduler B le conserve comme vue de résolution
+    statique ; les décisions dynamiques d'admission et de lancement restent
+    séparées.
     """
 
     __slots__ = ("_by_handler_ref", "_by_key", "_sealed")
