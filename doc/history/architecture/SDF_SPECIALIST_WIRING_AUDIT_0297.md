@@ -758,3 +758,28 @@ La voie E5 cellulaire, la composition effective de la mémoire personnelle
 Qdrant/PostgreSQL dans le SDF, puis le rappel/réhydratation réels restent
 ouverts. Le composant Qdrant existant n'est pas remplacé ni réinstancié comme
 enfant du spécialiste.
+
+
+## 26. Injection du catalogue statique des handlers dans Scheduler B — 21 décembre 2026
+
+Le point d'intégration statique R27 est désormais raccordé dans le chemin
+canonique. `build_autonomous_scheduler()` construit
+`SchedulerHandlerCatalog(HANDLER_TYPES)` à partir des dix handlers Love
+déclarés, puis l'injecte au constructeur `Scheduler`. Le Scheduler conserve
+ce catalogue immuable et expose `resolve_handler_binding()` pour la clé
+exacte `command_type + capability_ref + contract_version`. La résolution
+ne crée aucune instance et ne déclenche aucun effet.
+
+Cette composition ne doit pas être confondue avec un runtime d'admission :
+`ExplicitSchedulerHandlerFactory`, les fournisseurs d'instances, la lecture
+READY, les transactions de lancement et le cycle d'exécution contrôlée ne sont
+pas raccordés à l'OpenRC canonique par cette tranche. Les dix handlers restent
+spécifiques à `GitHubResearchSchedulerCommand` v1 ; ils ne sont pas des
+handlers SDF et ne satisfont pas automatiquement les contrats I/O des tâches
+SDF. Le flag `handler_admission.enabled=false` reste obligatoire.
+
+Le constat antérieur de cette note — absence de catalogue statique injecté —
+est donc corrigé. Les autres limites fonctionnelles restent inchangées :
+gateway scientifique SDF, destinataires cellulaires pré-admission, plans
+métier avec contrats/providers prouvés, mapping task_type/command/capability/
+version, profils de ressources, fabrique et continuation READY intégrée.
