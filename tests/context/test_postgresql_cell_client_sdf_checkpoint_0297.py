@@ -23,7 +23,9 @@ from contracts.sdf_specialist import (
     SDFSearchBudget,
 )
 from contracts.sdf_specialist_recovery import (
+    SDFIntakeRunIdentity,
     SDFRunIdentity,
+    build_sdf_intake_run_identity,
     build_sdf_run_identity,
     build_sdf_search_checkpoint,
 )
@@ -123,14 +125,19 @@ def _plan() -> SpecialistTaskPlan:
     )
 
 
-def _checkpoint(*, sequence: int = 1):
-    identity: SDFRunIdentity = build_sdf_run_identity(
-        scheduler_command_ref="scheduler-command:sdf-persist",
-        work_package_ref="research-work-package:persist",
-        source_proposal_ref="copilot-proposal:persist",
-        provenance_root_digest="a" * 64,
-        scientist_ref="research-scientist:sdf",
-    )
+def _checkpoint(
+    *,
+    sequence: int = 1,
+    identity: SDFRunIdentity | SDFIntakeRunIdentity | None = None,
+):
+    if identity is None:
+        identity = build_sdf_run_identity(
+            scheduler_command_ref="scheduler-command:sdf-persist",
+            work_package_ref="research-work-package:persist",
+            source_proposal_ref="copilot-proposal:persist",
+            provenance_root_digest="a" * 64,
+            scientist_ref="research-scientist:sdf",
+        )
     candidate = SDFPlanCandidate(
         schema=SDF_CANDIDATE_SCHEMA,
         candidate_ref="sdf-candidate:persist-root",
@@ -211,6 +218,48 @@ def test_sdf_checkpoint_read_rejects_tampered_sql_object_body() -> None:
                 sequence=checkpoint.sequence,
             )
         )
+
+
+
+
+def test_sdf_intake_anchored_checkpoint_round_trips_without_scheduler_command() -> None:
+    identity = build_sdf_intake_run_identity(
+        intake_ref="github-research-intake:sdf-persist",
+        intake_revision_ref="context-revision:github-research-intake-sdf-persist",
+        authoritative_request_ref="github-request:issue-42",
+        work_package_ref="research-work-package:persist",
+        source_proposal_ref="copilot-proposal:persist",
+        provenance_root_digest="b" * 64,
+        scientist_ref="research-scientist:sdf",
+    )
+    checkpoint = _checkpoint(identity=identity)
+    client = _MemoryAuthorityClient()
+
+    asyncio.run(client.put_sdf_checkpoint(checkpoint))
+    restored = asyncio.run(
+        client.get_sdf_checkpoint(
+            run_ref=identity.run_ref,
+            sequence=checkpoint.sequence,
+        )
+    )
+
+    assert restored == checkpoint
+    revision_ref = (
+        "context-revision:sdf-run-"
+        + identity.run_ref.removeprefix("sdf-run:")
+        + ":1"
+    )
+    assert client.revisions[revision_ref]["evidence_refs"] == list(
+        identity.evidence_refs
+    )
+    assert "scheduler-command:sdf-persist" not in (
+        client.revisions[revision_ref]["evidence_refs"]
+    )
+    assert "scheduler_command_ref" not in client.objects[
+        "sdf-checkpoint-object:"
+        + identity.run_ref.removeprefix("sdf-run:")
+        + ":1"
+    ]["body"]
 
 
 
