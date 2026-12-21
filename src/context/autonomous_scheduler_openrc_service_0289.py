@@ -185,7 +185,13 @@ def build_autonomous_scheduler(
     if git_exchange_repository is not None and git_exchange_branch is not None:
         from context.git_exchange_component_0289 import GitExchangeComponent
         from context.local_process_component_0289 import LocalProcessComponent
+        from context.sdf_research_specialist_component_0301 import (
+            SDFResearchSpecialistComponent,
+        )
 
+        # Git Exchange and its immediate SDF intake target are composed together.
+        # The SDF component fails closed until a real gateway is supplied.
+        components.append(SDFResearchSpecialistComponent())
         components.append(GitExchangeComponent(
             scheduler=scheduler,
             repository=git_exchange_repository,
