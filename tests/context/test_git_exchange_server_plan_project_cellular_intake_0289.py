@@ -562,7 +562,9 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     sdf_request = scheduler.sdf_requests[0]["request"]
     assert sdf_request["intake_ref"] == intake_payload["intake_ref"]
     assert sdf_request["intake_revision_ref"] == (
-        intake_payload["intake_ref"].replace("github-research-intake:", "context-revision:github-research-intake-")
+        intake_payload["intake_ref"].replace(
+            "github-research-intake:", "context-revision:github-research-intake-"
+        )
     )
     assert sdf_request["authoritative_request_ref"] == (
         _authoritative_issue()["request_artifact_ref"]
