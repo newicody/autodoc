@@ -9,8 +9,8 @@ from context.research_specialist_scheduler_graph_0287 import (
     ResearchSpecialistPlanBinding,
     ResearchSpecialistSchedulerGraphError,
     project_specialist_plans_to_scheduler_graph,
-    require_unique_sdf_pareto_candidate,
     register_research_specialist_scheduler_graph,
+    require_unique_sdf_pareto_candidate,
     validate_specialist_handler_bindings,
 )
 from context.specialist_multitask_model_0287 import (
