@@ -45,6 +45,7 @@ class GitExchangeServerPlanArtifactReceiver:
         love_study_ref: str | None = None,
         specialist_task_ref: str | None = None,
         laboratory_visit_ref: str | None = None,
+        source_proposal_ref: str | None = None,
     ) -> None:
         if artifact.get("schema") == "missipy.github.git_artifact_exchange_envelope.v2":
             validated = validate_git_exchange_artifact_v2(artifact)
@@ -181,6 +182,13 @@ class GitExchangeServerPlanArtifactReceiver:
                     raise ValueError(
                         f"{name} must use {prefix}; durable Love intake is required"
                     )
+            if (
+                not isinstance(source_proposal_ref, str)
+                or not source_proposal_ref.startswith("copilot-proposal:")
+            ):
+                raise ValueError(
+                    "copilot_orientation requires its verified source_proposal_ref"
+                )
         if (
             int(source_issue_ref.rsplit("/", 1)[-1]) != issue_number
             or int(result_issue_ref.rsplit("/", 1)[-1]) != server_issue_number
@@ -213,6 +221,7 @@ class GitExchangeServerPlanArtifactReceiver:
             "love_study_ref": love_study_ref,
             "specialist_task_ref": specialist_task_ref,
             "laboratory_visit_ref": laboratory_visit_ref,
+            "source_proposal_ref": source_proposal_ref,
             "proposal_only": True,
             "execution_authorized": False,
             "approval_state": "proposed",
@@ -239,6 +248,7 @@ class GitExchangeServerPlanArtifactReceiver:
                 "love_study_ref": love_study_ref,
                 "specialist_task_ref": specialist_task_ref,
                 "laboratory_visit_ref": laboratory_visit_ref,
+                "source_proposal_ref": source_proposal_ref,
                 "issue_number": issue_number,
                 "server_issue_number": server_issue_number,
                 "cycle_ordinal": cycle_ordinal,
