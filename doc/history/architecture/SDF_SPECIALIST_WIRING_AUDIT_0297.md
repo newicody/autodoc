@@ -504,3 +504,19 @@ Le titre, le corps humain ou tout autre champ participant au digest ne sont
 jamais réécrits ou remplacés. Une modification humaine tardive ne correspond
 plus au `request_artifact_ref` initial et reste rejetée. Les tests couvrent
 l'identité stable après projection et le rejet d'un corps modifié.
+
+
+## 20. Readback de l'évidence source avant le handoff SDF
+
+Le work package d'orientation conserve la référence et le digest de l'artefact
+CAS de l'Issue source dans ses `evidence_refs`. Le loader A8 ne se limite plus
+au texte de sujet : pour `orientation_work_package.v1`, il relit cet artefact
+par `context.artifact.get` sur le client PostgreSQL cellulaire existant, vérifie
+le descripteur SQL et le DataHandle, relit les octets via `iter_artifact_chunks`,
+contrôle digest/taille, puis compare le dépôt, l'Issue, l'URL, le
+`request_artifact_ref` et le corps avec la demande et le CAS sujet relu.
+
+Cette relecture ne crée ni second store, ni connexion, ni appartenance parallèle.
+L'artefact source demeure une preuve référencée par `ContextRevision.evidence_refs` ;
+le snapshot intake et le sujet restent les membres exacts de la révision A8.
+L'absence de la preuve, du descripteur ou des octets CAS maintient le loader fermé.
