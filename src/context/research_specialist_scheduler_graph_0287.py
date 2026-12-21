@@ -212,6 +212,7 @@ def require_unique_sdf_pareto_candidate(
             "SDF Pareto candidate is absent from the returned candidate collection"
         ) from exc
 
+
 def validate_specialist_handler_bindings(
     *,
     plan_bindings: Sequence[ResearchSpecialistPlanBinding],
