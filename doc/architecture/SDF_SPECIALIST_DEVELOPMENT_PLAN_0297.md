@@ -458,15 +458,27 @@ encore `SDFResearchSpecialist.analyze()` et ne choisit aucun provider. Le modèl
 
 Le point de construction des spécialistes ordinaires est nommé **Gare** et
 matérialisé par `build_specialist_station_components()` dans
-`context.autonomous_scheduler_openrc_service_0289`. Il réutilise les classes
-de composants existantes ; il ne crée ni `SpecialistStationComponent`, ni
-nouvelle couche de proxy, ni bus ou registre interne.
+`context.autonomous_scheduler_openrc_service_0289`. Le catalogue
+`build_specialist_station_descriptors()` déclare simultanément les identités,
+capacités, contrats d'entrée/sortie et profils d'exécution des trois spécialistes
+actuels (les deux composants Love et le SDF). Les descripteurs sont les
+`PortableSpecialistDescriptor` existants ; aucune classe de profil parallèle
+n'est introduite.
 
-Le SDF est construit séparément de la Gare et placé en tête de la composition
-du Scheduler B. Le Scheduler l'initialise donc dès son démarrage, sans attendre
-les autres spécialistes, Git Exchange ou un intake. Il reste toutefois un
-composant ordinaire derrière le `ComponentProxy` existant, inscrit au Registry
-canonique. Scheduler B garde le contrôle du cycle de vie et du dispatch.
+La Gare instancie les deux composants Love et leur attache leur descripteur.
+Le SDF reçoit son descripteur depuis le même catalogue, mais reste construit
+séparément et placé en tête de la composition du Scheduler B. Le Scheduler
+l'initialise donc dès son démarrage, sans attendre les autres spécialistes,
+Git Exchange ou un intake. Il reste toutefois un composant ordinaire derrière
+le `ComponentProxy` existant, inscrit au Registry canonique. Scheduler B garde
+le contrôle du cycle de vie et du dispatch.
+
+Les descripteurs décrivent uniquement les capacités actuellement exposées par
+les composants : le SDF annonce la validation et la persistance de l'invocation,
+pas une analyse générative. Son absence de lien laboratoire est explicite tant
+que le gateway et les destinataires de consultation ne sont pas raccordés. Les
+profils d'exécution sont `in_process`, séquentiels, sans réseau ; aucune
+capacité E5/OpenVINO n'est déclarée sur la seule base d'une configuration.
 
 Le runtime aval conserve son cycle `run_tick()` et
 `SchedulerCanonicalBoundedCycle.run()` pour la continuation Scheduler B et

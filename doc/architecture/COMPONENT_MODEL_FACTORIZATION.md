@@ -437,3 +437,20 @@ Scheduler B demeure propriétaire du cycle de vie et du dispatch. Les messages
 de contrôle utilisent l'EventBus existant ; les données utilisent le DataBus
 et les transferts `DataHandle`/memfd existants. La Gare ne possède pas les
 proxies, ne route pas les messages et n'introduit aucun bus interne.
+
+La fonction `build_specialist_station_descriptors()` porte le catalogue
+déclaratif des trois spécialistes actuellement composés : les deux composants
+Love et le SDF. Chaque entrée réutilise `PortableSpecialistDescriptor` pour
+décrire l'identité stable, les capacités et contrats I/O réellement implémentés,
+ainsi que le profil d'exécution. Les composants Love reçoivent leur descripteur
+au point de composition de la Gare ; le SDF reçoit son descripteur dans son
+chemin de construction séparé, puis reste placé en premier pour l'initialisation.
+
+Le catalogue ne transforme pas une déclaration en disponibilité d'exécution.
+Les entrées restent `availability=declared`, les associations laboratoire
+Love restent déclaratives et non raccordées à un provider, et le SDF n'annonce
+aucun laboratoire tant qu'aucune cible de consultation/gateway n'existe. Les
+profils E5 ne sont pas fabriqués : les composants Love exposent actuellement
+un backend lexical stdlib et `openvino_used=false`, tandis que le gateway
+génératif SDF reste `not_configured`. Le descripteur est exposé en lecture via
+le contexte du `ComponentProxy`, qui continue d'envelopper chaque composant.

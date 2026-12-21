@@ -24,8 +24,7 @@
    L'objet et sa révision doivent être relus dans leur bundle et comparés
    exactement avant le dispatch. Le statut ultérieur est append-only dans ce
    même espace de révision ; ne pas modifier la révision d'intake, inventer une
-   table, une queue, un worker, un store ou une connexion SQL : aucune connexion,
-   table, queue, worker SQL ou store parallèle ne doit être ajouté.
+   table, une queue, un worker, un store ou une connexion SQL : aucune connexion, table, queue, worker SQL ou store parallèle ne doit être ajouté.
 
 4. Le corps humain et les contenus CAS sont relus par un composant enregistré
    utilisant son `ComponentCellAccess` et le `PostgreSqlCellClient` existant,
@@ -150,3 +149,14 @@
     premier par le démarrage séquentiel actuel de Scheduler B. Tous les
     composants restent enveloppés par le même `ComponentProxy`. Ne pas ajouter
     de bus, registre, manager, proxy ou cycle de vie parallèle.
+
+    Le catalogue `build_specialist_station_descriptors()` réutilise
+    `PortableSpecialistDescriptor` pour déclarer, au même point de composition,
+    les capacités, contrats I/O et profils d'exécution des deux spécialistes
+    Love et du SDF. Les deux composants Love reçoivent leur descripteur à la
+    Gare ; le SDF reçoit le sien dans son chemin de construction séparé, sans
+    changer son ordre d'initialisation. Seules les capacités réellement
+    implémentées sont déclarées : SDF intake validation/persistance uniquement.
+    Un ensemble vide de liens laboratoire signifie explicitement qu'aucune
+    cible laboratoire/gateway n'est encore raccordée. Aucun profil E5 ni
+    backend génératif ne doit être inventé à partir d'une simple configuration.
