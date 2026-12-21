@@ -1092,23 +1092,33 @@ async def test_live_orientation_work_package_readback_via_openrc_scheduler_b() -
         source_issue_ref = f"github-frame:{repository}/issues/{source_number}"
         result_issue_ref = f"github-frame:{repository}/issues/{result_number}"
         issue_url = f"https://github.com/{repository}/issues/{source_number}"
-        request_artifact_ref = (
-            f"github-request:{repository}:{source_number}:live-orientation-v1"
-        )
         request_body = (
             "### Question ou objectif\nVérifier le readback d'une orientation.\n\n"
             "### Résultat attendu\nUne preuve CAS relue depuis PostgreSQL.\n\n"
             "### Niveau de contexte\nComplet"
         )
-        request_digest = hashlib.sha256(request_body.encode("utf-8")).hexdigest()
+        request_body_digest = hashlib.sha256(request_body.encode("utf-8")).hexdigest()
         request_revision_timestamp = "2026-12-21T00:00:00Z"
+        source_issue_title = "Live orientation readback"
+        request_revision_digest = hashlib.sha256(
+            (
+                repository
+                + str(source_number)
+                + request_revision_timestamp
+                + source_issue_title
+                + request_body
+            ).encode("utf-8")
+        ).hexdigest()[:16]
+        request_artifact_ref = (
+            f"github-request:{repository}:{source_number}:{request_revision_digest}"
+        )
         source_issue_snapshot = {
             "schema": SOURCE_ISSUE_SNAPSHOT_SCHEMA,
             "repository": repository,
             "issue_number": source_number,
             "issue_ref": source_issue_ref,
             "request_artifact_ref": request_artifact_ref,
-            "title": "Live orientation readback",
+            "title": source_issue_title,
             "body": request_body,
             "html_url": issue_url,
             "created_at": request_revision_timestamp,
@@ -1194,7 +1204,7 @@ async def test_live_orientation_work_package_readback_via_openrc_scheduler_b() -
             result_issue_ref=result_issue_ref,
             cycle_ordinal=1,
             request_artifact_ref=request_artifact_ref,
-            request_sha256=request_digest,
+            request_sha256=request_body_digest,
             source_issue_snapshot_artifact_ref=source_snapshot_artifact_ref,
             source_issue_snapshot_sha256=source_snapshot_digest_hex,
             orientation_artifact_ref=orientation_artifact_ref,
@@ -1228,14 +1238,15 @@ async def test_live_orientation_work_package_readback_via_openrc_scheduler_b() -
                 "issue_number": source_number,
                 "issue_url": issue_url,
                 "body": request_body,
-                "body_sha256": request_digest,
+                "body_sha256": request_body_digest,
+                "request_revision_timestamp": request_revision_timestamp,
                 "authoritative": True,
                 "advisory_content_embedded": False,
             },
             "correlation_manifest": {
                 "schema": "missipy.github.copilot_orientation_correlation_manifest.v1",
                 "request_artifact_ref": request_artifact_ref,
-                "request_sha256": request_digest,
+                "request_sha256": request_body_digest,
                 "source_issue_snapshot_artifact_ref": source_snapshot_artifact_ref,
                 "source_issue_snapshot_sha256": source_snapshot_digest_hex,
                 "orientation_artifact_ref": orientation_artifact_ref,
