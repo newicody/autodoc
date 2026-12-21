@@ -5644,3 +5644,24 @@ Aucun composant/service Gateway n'est créé. E5 est un composant standard
 dédié à chaque spécialiste consommateur ; LLMAccess demeure global, un
 composant par modèle génératif ; Qdrant est un composant de service partagé
 unique, à raccorder avec binding qdrant-client et authorizer PostgreSQL réels.
+
+## État d'avancement SDF — catalogue cellulaire des laboratoires — 21 décembre 2026
+
+Le SDF interroge maintenant les neuf catalogues laboratoire à travers le
+chemin cellulaire canonique. Le snapshot d'inventaire conserve les capacités,
+les sondes logicielles détaillées, les états, l'identité et la provenance
+(digest) de chaque réponse ; les erreurs restent visibles. Il est stocké dans
+le contexte de travail vivant du SDF pour l'invocation courante.
+
+Cette avancée est volontairement limitée à la découverte descriptive. Les
+neuf composants restent `not_connected` / `execution_backend=not_configured`
+tant qu'aucun provider n'est installé et raccordé. L'inventaire ne produit ni
+blueprint complet, ni HandlerCatalog binding, ni réservation. Le SDF reste
+bloqué en pré-admission et Scheduler B garde le contrôle exclusif.
+
+La prochaine réalisation est la construction métier des blueprints de
+laboratoire par le SDF, suivie de la résolution vérifiable de
+`task_type_ref`, `capability_ref`, version et contrats I/O contre les
+handlers existants. Un mapping absent ou un provider indisponible doit être
+représenté comme une limite/blocage explicite, jamais comme une capacité
+inventée.

@@ -187,3 +187,25 @@ qui sait sélectionner les collections/espaces compatibles à partir de
 l'identité E5 complète ; une dimension identique ne suffit pas. L'extension
 multi-espace doit être étudiée dans le moteur existant et ne crée pas un
 composant Qdrant par profil.
+
+105. Le composant racine SDF découvre maintenant le catalogue des neuf
+laboratoires par `ComponentCellAccess.request_cell()`, en adressant
+`laboratory.context.request` à chaque composant standard. Le snapshot vérifie
+l'identité source/destination, le schéma et les références composant/laboratoire,
+l'autorité Scheduler, les capacités déclarées, les sondes logicielles, les
+compteurs, l'état de configuration et le digest. Les réponses manquantes,
+incohérentes ou contenant des blocs binaires inattendus sont marquées en échec ;
+les blocs inattendus sont libérés.
+
+106. Cette lecture est un inventaire cellulaire en mémoire, non la construction
+d'un laboratoire, une consultation experte ou une autorisation d'exécution.
+Chaque sonde reste descriptive et `execution_eligibility=not_proven`.
+L'inventaire ne produit aucun `ResearchSpecialistPlanBinding` et n'active
+aucun provider. Scheduler B conserve l'admission et l'autorité d'exécution.
+
+107. La prochaine étape est de construire, dans le graphe métier du SDF, des
+blueprints de laboratoire à partir des besoins des plans et de l'inventaire,
+puis de relier leurs composants/capacités à des `task_type_ref`,
+`capability_ref`, versions et contrats I/O réellement présents dans le
+HandlerCatalog. Tant que ce mapping/provider n'existe pas, aucun binding
+d'exécution n'est fabriqué et les tâches restent bloquées.

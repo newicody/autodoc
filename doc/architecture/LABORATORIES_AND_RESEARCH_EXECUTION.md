@@ -949,3 +949,29 @@ composition côté SDF à partir de réponses cellulaires réelles, puis valider
 chaque binding contre le HandlerCatalog avant le graphe Scheduler. Une
 métadonnée de capacité ou un probe logiciel ne constitue jamais une
 consultation experte ni une disponibilité provider.
+
+## 11. État de la lecture cellulaire par le SDF — 21 décembre 2026
+
+Le composant racine SDF dispose maintenant d'une méthode de découverte du
+catalogue des neuf laboratoires via `ComponentCellAccess`. Pour chaque
+composant, il envoie `laboratory.context.request` par `CELL_MESSAGE` et
+valide la réponse reçue : identité du composant et du laboratoire, schéma,
+autorité Scheduler, capacités déclarées, sondes logicielles, compteurs,
+état de configuration et digest. Les erreurs ou réponses manquantes restent
+visibles dans `failed_component_refs`; les blocs de données inattendus sont
+libérés et la réponse est marquée invalide.
+
+Le snapshot est conservé dans le contexte de travail vivant du SDF pour
+l'invocation courante. Il ne crée ni registry de providers ni état d'admission.
+Les sondes sont des indices d'installation uniquement : même si un logiciel
+est détecté, le catalogue garde `execution_eligibility=not_proven` tant que
+le provider/handler et son contrat I/O ne sont pas raccordés. Aucun
+`ResearchSpecialistPlanBinding` n'est créé par cette tranche.
+
+La construction métier des laboratoires par le SDF reste donc la prochaine
+étape : transformer les besoins des plans en blueprints, choisir explicitement
+les composants/capacités compatibles depuis l'inventaire, puis résoudre les
+`task_type_ref`, `capability_ref`, versions et contrats I/O contre le
+HandlerCatalog réel. L'absence de mapping/provider laisse le plan bloqué ;
+elle ne doit pas être compensée par une inférence à partir du nom de domaine
+ou d'une sonde logicielle.

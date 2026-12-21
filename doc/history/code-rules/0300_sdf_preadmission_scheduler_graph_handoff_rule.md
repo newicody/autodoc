@@ -242,3 +242,13 @@ dans la composition Scheduler B, avec binding qdrant-client réel et
 `PostgreSqlSpecialistMemoryScopeAuthorizer`. Le client cellulaire Qdrant
 renvoie des références ; PostgreSQL réhydrate et vérifie le contenu. Aucun
 accès Python direct E5/Qdrant/SQL n'est admis.
+
+20. Le composant SDF dispose maintenant d'une lecture cellulaire
+du catalogue des neuf composants laboratoire. Les requêtes
+`laboratory.context.request` passent par le `ComponentCellAccess` du SDF ;
+le snapshot conserve les capacités déclarées, les sondes logicielles, les
+états et le digest, et signale les réponses partielles/incohérentes. Cette
+lecture ne constitue pas un provider de visite, ne rend pas les neuf
+laboratoires exécutables et ne construit pas encore les laboratoires de
+recherche. L'association plan/laboratoire/capability/HandlerCatalog et
+l'admission restent à réaliser et restent sous Scheduler B.

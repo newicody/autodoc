@@ -676,3 +676,28 @@ Réutiliser `MultilingualE5SmallPipelineFactory`,
 `QdrantClientProjectionExecutor`. Ne pas réutiliser le compositeur
 tool-bounded complet qui construit un Scheduler secondaire. Aucune
 validation Ruff/pytest n'est revendiquée pour cette mise à jour documentaire.
+
+## Mise à jour 27 — lecture cellulaire du catalogue des laboratoires — 21 décembre 2026
+
+La première étape de raccordement SDF/laboratoires est committée :
+`SDFResearchSpecialistComponent.discover_laboratory_catalog()` interroge
+les neuf `ConfiguredLaboratoryComponent` par `CELL_MESSAGE` et
+`ComponentCellAccess`. Le nouveau contrat
+`SDFLaboratoryCatalogSnapshot` agrège uniquement les réponses à l'identité
+vérifiée, conserve les capacités déclarées et le détail des sondes
+logicielles, calcule un digest, et expose les composants dont la réponse a
+échoué. Les blocs binaires inattendus sont libérés et invalident l'entrée.
+
+Cette étape ne construit pas encore les laboratoires de recherche. Le
+snapshot est un inventaire cellulaire en mémoire ; la présence d'un logiciel
+détecté ne prouve pas l'existence d'un provider exécutable. Le statut
+`execution_eligibility=not_proven` reste explicite. Le candidat/intake SDF
+reste bloqué tant que le port métier interne, les consultations expertes et
+les bindings Scheduler ne sont pas reliés.
+
+Prochaine tranche : construire des blueprints de laboratoires dans le graphe
+de travail du SDF à partir des besoins de plans et de cet inventaire, puis
+résoudre chaque capacité contre les types de tâches, capabilities/version et
+contrats I/O réels du HandlerCatalog. Ne pas fabriquer de
+`ResearchSpecialistPlanBinding` sans ce mapping, et laisser Scheduler B
+seul contrôler la validation finale, le graphe, l'admission et le lancement.
