@@ -20,6 +20,7 @@ from contracts.sdf_specialist import (
 )
 
 SDF_RUN_IDENTITY_SCHEMA = "missipy.research.sdf_run_identity.v1"
+SDF_INTAKE_RUN_IDENTITY_SCHEMA = "missipy.research.sdf_intake_run_identity.v1"
 SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA = (
     "missipy.research.sdf_gateway_operation_receipt.v1"
 )
@@ -178,6 +179,124 @@ def build_sdf_run_identity(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class SDFIntakeRunIdentity:
+    """Stable run identity anchored before any Scheduler command exists."""
+
+    schema: str
+    run_ref: str
+    intake_ref: str
+    intake_revision_ref: str
+    authoritative_request_ref: str
+    work_package_ref: str
+    source_proposal_ref: str
+    provenance_root_digest: str
+    scientist_ref: str
+
+    def __post_init__(self) -> None:
+        if self.schema != SDF_INTAKE_RUN_IDENTITY_SCHEMA:
+            raise SDFRecoveryContractError(
+                "unsupported SDF intake run identity schema"
+            )
+        _validate_ref("intake_ref", self.intake_ref, "github-research-intake:")
+        _validate_ref(
+            "intake_revision_ref",
+            self.intake_revision_ref,
+            "context-revision:",
+        )
+        _validate_ref(
+            "authoritative_request_ref",
+            self.authoritative_request_ref,
+            "github-request:",
+        )
+        _validate_ref(
+            "work_package_ref", self.work_package_ref, "research-work-package:"
+        )
+        _validate_ref("source_proposal_ref", self.source_proposal_ref)
+        _validate_digest("provenance_root_digest", self.provenance_root_digest)
+        _validate_ref("scientist_ref", self.scientist_ref, "research-scientist:")
+        expected = "sdf-run:" + _canonical_digest(
+            _intake_run_identity_payload(
+                intake_ref=self.intake_ref,
+                intake_revision_ref=self.intake_revision_ref,
+                authoritative_request_ref=self.authoritative_request_ref,
+                work_package_ref=self.work_package_ref,
+                source_proposal_ref=self.source_proposal_ref,
+                provenance_root_digest=self.provenance_root_digest,
+                scientist_ref=self.scientist_ref,
+            )
+        )
+        if self.run_ref != expected:
+            raise SDFRecoveryContractError(
+                "run_ref does not match the canonical intake identity"
+            )
+
+    @property
+    def evidence_refs(self) -> tuple[str, ...]:
+        return (
+            self.intake_ref,
+            self.intake_revision_ref,
+            self.authoritative_request_ref,
+            self.work_package_ref,
+            self.source_proposal_ref,
+        )
+
+
+def _intake_run_identity_payload(
+    *,
+    intake_ref: str,
+    intake_revision_ref: str,
+    authoritative_request_ref: str,
+    work_package_ref: str,
+    source_proposal_ref: str,
+    provenance_root_digest: str,
+    scientist_ref: str,
+) -> dict[str, object]:
+    return {
+        "schema": SDF_INTAKE_RUN_IDENTITY_SCHEMA,
+        "intake_ref": intake_ref,
+        "intake_revision_ref": intake_revision_ref,
+        "authoritative_request_ref": authoritative_request_ref,
+        "work_package_ref": work_package_ref,
+        "source_proposal_ref": source_proposal_ref,
+        "provenance_root_digest": provenance_root_digest,
+        "scientist_ref": scientist_ref,
+    }
+
+
+def build_sdf_intake_run_identity(
+    *,
+    intake_ref: str,
+    intake_revision_ref: str,
+    authoritative_request_ref: str,
+    work_package_ref: str,
+    source_proposal_ref: str,
+    provenance_root_digest: str,
+    scientist_ref: str,
+) -> SDFIntakeRunIdentity:
+    """Build an idempotent SDF identity from the accepted intake provenance."""
+    payload = _intake_run_identity_payload(
+        intake_ref=intake_ref,
+        intake_revision_ref=intake_revision_ref,
+        authoritative_request_ref=authoritative_request_ref,
+        work_package_ref=work_package_ref,
+        source_proposal_ref=source_proposal_ref,
+        provenance_root_digest=provenance_root_digest,
+        scientist_ref=scientist_ref,
+    )
+    return SDFIntakeRunIdentity(
+        schema=SDF_INTAKE_RUN_IDENTITY_SCHEMA,
+        run_ref="sdf-run:" + _canonical_digest(payload),
+        intake_ref=intake_ref,
+        intake_revision_ref=intake_revision_ref,
+        authoritative_request_ref=authoritative_request_ref,
+        work_package_ref=work_package_ref,
+        source_proposal_ref=source_proposal_ref,
+        provenance_root_digest=provenance_root_digest,
+        scientist_ref=scientist_ref,
+    )
+
+
 def build_sdf_gateway_idempotency_key(
     *,
     run_ref: str,
@@ -320,7 +439,7 @@ class SDFSearchCheckpoint:
 
     schema: str
     checkpoint_ref: str
-    run_identity: SDFRunIdentity
+    run_identity: SDFRunIdentity | SDFIntakeRunIdentity
     sequence: int
     previous_checkpoint_ref: str | None
     previous_revision_ref: str | None
@@ -349,8 +468,8 @@ class SDFSearchCheckpoint:
             SDF_SEARCH_CHECKPOINT_SCHEMA,
         }:
             raise SDFRecoveryContractError("unsupported SDF checkpoint schema")
-        if not isinstance(self.run_identity, SDFRunIdentity):
-            raise TypeError("run_identity must be SDFRunIdentity")
+        if not isinstance(self.run_identity, (SDFRunIdentity, SDFIntakeRunIdentity)):
+            raise TypeError("run_identity must be a command- or intake-anchored SDF identity")
         if not isinstance(self.budget, SDFSearchBudget):
             raise TypeError("budget must be SDFSearchBudget")
         if (
@@ -825,7 +944,7 @@ class SDFSearchCheckpoint:
 
 def build_sdf_search_checkpoint(
     *,
-    run_identity: SDFRunIdentity,
+    run_identity: SDFRunIdentity | SDFIntakeRunIdentity,
     sequence: int,
     previous_revision_ref: str | None,
     budget: SDFSearchBudget,
