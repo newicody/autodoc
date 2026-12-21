@@ -523,3 +523,13 @@ Cette relecture ne crée ni second store, ni connexion, ni appartenance parallè
 L'artefact source demeure une preuve référencée par `ContextRevision.evidence_refs` ;
 le snapshot intake et le sujet restent les membres exacts de la révision A8.
 L'absence de la preuve, du descripteur ou des octets CAS maintient le loader fermé.
+
+
+## 21. Séparation des espaces d'identifiants Issue
+
+La correction A8 conserve dans le work package les références de filiation
+`github-frame:<repo>/issues/<n>` retournées et vérifiées par GitHub. Le
+`LoveStudyRequest` possède son propre champ `source_issue_ref` métier de forme
+`github-issue:<repo>#<n>`. La construction ne réaffecte donc plus les variables
+de filiation avant de sérialiser le work package. Un test vérifie les deux
+formes en parallèle ; ni numéro ni suffixe identique ne vaut binding.
