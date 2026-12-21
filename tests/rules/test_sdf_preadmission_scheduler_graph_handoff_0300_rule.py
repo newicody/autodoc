@@ -238,7 +238,7 @@ def test_sdf_blueprints_use_live_owned_executor_context_and_fail_closed() -> Non
 
 
 
-def test_sdf_handler_resolution_uses_full_key_and_remains_blocked_until_composed() -> None:
+def test_sdf_handler_resolution_uses_full_key_and_requires_real_mapping() -> None:
     rule = RULE.read_text(encoding="utf-8")
     graph = GRAPH.read_text(encoding="utf-8")
     openrc = SCHEDULER.read_text(encoding="utf-8")
