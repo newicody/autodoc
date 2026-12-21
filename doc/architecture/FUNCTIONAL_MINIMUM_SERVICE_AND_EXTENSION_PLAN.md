@@ -250,11 +250,14 @@ graphe Scheduler B](../history/code-rules/0300_sdf_preadmission_scheduler_graph_
   d'autorité PostgreSQL et le `PostgreSqlCellClient` existants. Qdrant ne
   conserve que la projection ; aucune seconde connexion SQL ni aucun store
   parallèle n'est créé.
-- Matérialiser sous le spécialiste uniquement les composants qui portent
-  une responsabilité propre à son exécution ou à sa mémoire. Garder les
-  autorités et services partagés PostgreSQL et Qdrant comme composants globaux ;
-  chaque modèle génératif activé possède son LLMAccessComponent global, et le
-  spécialiste ne conserve que ses clients cellulaires. Réutiliser
+- Matérialiser sous chaque spécialiste les composants standard qui portent
+  ses responsabilités propres. Pour E5, chaque spécialiste consommateur
+  possède son composant E5 dédié, ses profils/configuration/mémoire et son
+  cycle de vie ; les profils sont des contrats, pas des composants par rôle.
+  Garder PostgreSQL et Qdrant comme composants de service globaux partagés ;
+  Qdrant reçoit un binding qdrant-client réel et l'authorizer PostgreSQL.
+  Chaque modèle génératif activé possède son LLMAccessComponent global et le
+  spécialiste conserve ses clients cellulaires vers ces services. Réutiliser
   ComponentHierarchy, ComponentProxy et les accès cellulaires existants ;
   ne pas dupliquer les composants de service partagés.
 - Pour chaque appel, transporter la commande et la corrélation dans
@@ -314,13 +317,17 @@ distinctes, même lorsque des profils réutilisent des poids identiques et un
 espace vectoriel compatible. Le profil génératif LLM reste une configuration
 séparée, avec ses propres modèle, révision, paramètres et provenance.
 
-Le raccord SDF respecte son contrat asynchrone : le moteur pur utilise un
-gateway cellulaire injecté par la composition, sans appel direct inter-
-composants et sans boucle asyncio imbriquée. La génération peut proposer des
-candidats structurés ; le spécialiste valide les références et la filiation
-contre le contexte effectivement hydraté avant de produire un résultat SDF.
-Le LLM ne devient ni l'identité du spécialiste, ni une autorité de mémoire,
-ni une autorité d'admission.
+Le raccord SDF respecte son contrat asynchrone : `SDFResearchGateway`
+est un port interne du moteur pur, implémenté par le composant racine SDF
+avec ses clients cellulaires. Ce n'est pas un service ou composant Gateway.
+Aucun appel direct inter-composants ni boucle asyncio imbriquée n'est admis.
+Le SDF construit les laboratoires propres à la recherche en assemblant les
+composants/providers disponibles, contrats I/O et budgets ; il relie ses plans
+à leurs `laboratory_ref` et `ResearchSpecialistPlanBinding`. Scheduler B
+vérifie les bindings/handlers, décide le graphe et l'admission. La génération
+peut proposer des candidats structurés ; le spécialiste valide références et
+filiation avant de produire un résultat SDF. Le LLM ne devient ni identité,
+ni autorité de mémoire, ni autorité d'admission.
 
 Le parcours conserve les cinq vues de contexte séparées : projet, travail,
 mémoire scientifique, communication et exécution. Le work package vérifié
@@ -342,7 +349,7 @@ métier cohérent et les références nécessaires à la reprise.
 - Assurer annulation, clôture, idempotence et preuve de fin correspondant à la frontière effective.
 - Utiliser le transport cellulaire existant entre composants ; pas d'appel direct caché, de provider factice ni de résolveur métier partagé en mémoire pour simuler la production.
 
-Le laboratoire est une capacité composée sous le Scheduler, pas un orchestrateur. Le spécialiste n'admet ni ne lance ses propres tâches.
+Le SDF construit le laboratoire de recherche ; ses composants/providers restent des composants standard sous Scheduler B. Le laboratoire n'est pas un orchestrateur. Le SDF n'admet ni ne lance ses propres tâches.
 
 **Sortie :** visite réelle d'un spécialiste dans un laboratoire, appelée par une tâche Scheduler B et restituant un résultat vérifié.
 

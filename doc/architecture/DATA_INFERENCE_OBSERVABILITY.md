@@ -7,9 +7,9 @@ OpenVINO et le profil multilingual-e5-small fournissent les embeddings E5 canoni
 
 ## Profils sémantiques spécialisés et outils opératoires
 
-OpenVINO/E5 fournit les capacités d'encodage textuel versionnées des spécialistes. Chaque spécialiste possède plusieurs profils E5 dédiés et une mémoire propre ; les profils ne mutualisent pas leurs mémoires ni leur cycle d'évolution. Les modèles peuvent partager une même base de poids lorsque le choix d'architecture le permet, mais les instances, identités de profils, versions et périmètres d'accès restent distincts. Les composants non spécialistes ne disposent pas automatiquement d'un profil E5 ni d'un accès aux mémoires des spécialistes. Les appels passent par les contrats cellulaires existants sous l'autorité du Scheduler. Les composants opératoires restent autonomes et ne dépendent pas d'E5 pour exécuter leurs opérations natives.
+OpenVINO/E5 fournit les capacités d'encodage textuel versionnées des spécialistes. Chaque spécialiste qui utilise E5 possède son propre composant E5 standard, avec instance, identité, configuration, profils, mémoire, autorisations et cycle de vie distincts. Les profils mémoire restent des contrats portés par ce composant ; il n'y a ni E5 global mutualisé ni composant par rôle mémoire. Les poids physiques peuvent être communs sur disque si l'identité complète du pipeline est identique, sans mutualiser les instances/profils/mémoires. Les composants opératoires restent autonomes et ne dépendent pas d'E5 pour exécuter leurs opérations natives.
 
-Le composant Qdrant porte le rappel vectoriel reconstructible, organisé par espace vectoriel strictement compatible et versionné, avec des filtres specialist_ref et memory_profile_ref. Les espaces incompatibles sont séparés ; la dimension seule ne prouve pas la compatibilité. Le composant PostgreSQL conserve l'autorité durable, les versions, les preuves et les références. Les détails d'identité des profils, d'isolation et de recherche fédérée sont définis dans SPECIALIST_SEMANTIC_MEMORY.md. Les composants sémantiques ou métier qui construisent une recherche combinée coordonnent leurs demandes sous l'autorité du Scheduler ; ils ne créent pas de bus, de registre, de manager ou d'ordonnanceur parallèle. Les composants ne s'appellent pas directement : ils utilisent les contrats cellulaires, les messages EventBus et, pour les volumes, DataHandle/memfd.
+Qdrant est un composant de service global partagé qui porte le rappel vectoriel reconstructible, organisé par espace vectoriel strictement compatible et versionné, avec filtres specialist_ref et memory_profile_ref. Il doit être raccordé dans OpenRC avec un binding qdrant-client réel et `PostgreSqlSpecialistMemoryScopeAuthorizer` ; ce binding n'est pas encore composé dans la configuration installée. Les espaces incompatibles sont séparés ; la dimension seule ne prouve pas la compatibilité. Le composant Qdrant doit gérer plusieurs espaces dans cette instance partagée, sans un composant par spécialiste/profil. PostgreSQL conserve l'autorité durable, les versions, les preuves et les références. Les composants sémantiques ou métier coordonnent leurs demandes par CELL_MESSAGE/EventBus et DataHandle/memfd ; aucun appel direct inter-composants n'est admis.
 
 Les outils opératoires (par exemple SALOME, solveurs numériques, traitements vidéo ou outils géométriques) restent des composants MissiPy lorsqu'ils sont intégrés au runtime, avec leurs interfaces, capacités, contraintes, états et cycle de vie propres. Ils conservent les formats et algorithmes natifs. E5 n'est pas un encodeur universel de vidéo, de géométrie ou de tableaux numériques : un composant spécialisé peut extraire une transcription, une description ou une représentation textuelle exploitable avant de solliciter E5. Le recours à E5 est optionnel et déterminé par la tâche.
 
@@ -155,12 +155,12 @@ son modèle, sa révision, son backend, ses digests et son statut de
 qualification. Le composant ne persiste pas le résultat et ne décide ni de
 sa validité scientifique ni de l'admission.
 
-Le SDF instancié par la Gare ne possède que ses clients cellulaires
-LLMAccessCellClient. Il adresse le composant global via son propre
-ComponentCellAccess, sans conserver d'instance de runtime ni appeler
-OpenVINO directement. La hiérarchie reflète donc deux portées différentes :
-les composants Love sont enfants du SDF ; les services d'inférence sont des
-racines globales de Scheduler B.
+Le SDF est composé comme spécialiste racine par la Gare ; il possède ses
+deux composants Love et doit posséder son composant E5 standard dédié. Il
+conserve uniquement des clients cellulaires vers le service LLM global et le
+service Qdrant global ; il n'appelle directement aucun runtime/service. La
+hiérarchie reflète ces portées : les composants Love et E5 sont enfants du
+SDF ; les LLMAccessComponent et Qdrant sont des racines globales de Scheduler B.
 
 Le premier profil génératif configuré est model:qwen3-1.7b-int4-ov,
 backend OpenVINO GenAI, révision locale local-installation-unpinned, qualification
@@ -170,9 +170,11 @@ et exige un appel qui autorise explicitement l'usage expérimental. Le modèle
 ne doit pas encore être présenté comme backend de production qualifié.
 
 Cette tranche fournit la frontière cellulaire LLM et son raccord de client au
-SDF ; elle ne compose pas encore le SDFResearchGateway et ne déclenche pas
-SDFResearchSpecialist.analyze(). Le statut du composant SDF reste
-sdf_gateway_not_composed. L'accès E5 cellulaire, la mémoire
-personnelle Qdrant/SQL composée sous le SDF et leur usage effectif dans
+SDF ; elle ne met pas en place le SDFResearchGateway comme service, car ce
+nom désigne seulement le port interne du moteur pur. Le composant racine SDF
+n'implémente pas encore ce port et ne déclenche pas
+SDFResearchSpecialist.analyze() : le statut source reste
+`sdf_gateway_not_composed`. L'accès via un composant E5 dédié au SDF,
+l'appel Qdrant global avec binding réel et l'usage de ces capacités dans
 l'analyse restent des étapes distinctes. E5 reste une opération d'embedding,
 pas un backend de génération.

@@ -2,7 +2,9 @@
 
 ## Décision d'architecture
 
-Chaque spécialiste dispose de plusieurs profils E5 spécialisés, non mutualisés avec ceux des autres spécialistes. Un profil E5 est une capacité d'encodage sémantique dédiée à une fonction de mémoire ou de recherche. Il ne constitue ni une mémoire durable, ni un moteur de raisonnement, ni une autorité scientifique.
+Chaque spécialiste qui utilise l'embedding possède son propre composant E5 standard, avec identité, configuration, autorisations, cycle de vie et mémoire dédiés. Ce composant porte les profils E5 nécessaires au spécialiste ; un profil E5 reste une capacité/contrat de données liée à un rôle de mémoire ou de recherche, pas un composant autonome. Aucun composant E5 global n'est mutualisé entre spécialistes. Les poids physiques peuvent être réutilisés sur disque seulement si leur identité et leur compatibilité sont strictement vérifiées, sans partager les instances ni les mémoires.
+
+Un profil E5 est une capacité d'encodage sémantique dédiée à une fonction de mémoire ou de recherche. Il ne constitue ni une mémoire durable, ni un moteur de raisonnement, ni une autorité scientifique.
 
 Cette décision remplace la cible historique d'un composant E5 sémantique unique partagé par tous les laboratoires et spécialistes. Elle ne modifie pas les autorités ni le réseau d'exécution :
 
@@ -16,7 +18,7 @@ Cette décision remplace la cible historique d'un composant E5 sémantique uniqu
 
 ## 1. Les profils E5 d'un spécialiste
 
-Les profils suivants sont des rôles sémantiques proposés pour organiser la mémoire. Ils ne sont pas six composants autonomes supplémentaires : ils sont des profils/capacités rattachés à l'identité et au cycle de vie du spécialiste.
+Les profils suivants sont des rôles sémantiques proposés pour organiser la mémoire. Ils ne sont pas six composants autonomes supplémentaires : ils sont des profils/capacités rattachés au composant E5 dédié au spécialiste, et à l'identité/cycle de vie de ce spécialiste.
 
 | Profil | Contenu indexé | Usage principal |
 |---|---|---|
@@ -354,7 +356,16 @@ La hiérarchie à respecter est la suivante :
 
 Le profil génératif LLM est donc distinct de chaque profil E5 spécialiste. Un appel de génération ne remplace jamais l'encodage E5 ; un rappel E5 ne constitue jamais une génération. `RealOpenVINORuntime` et OpenVINO GenAI ont des interfaces d'exécution différentes et doivent conserver leurs adaptateurs respectifs, même lorsqu'ils sont hébergés par une même capacité technique.
 
-La cible de composition est une frontière d'inférence cellulaire canonique, possédée par Scheduler B via le cycle de vie `Component`/`ComponentProxy` existant. Elle expose des opérations typées d'embedding et de génération, et sélectionne les backends avec le `BackendRegistry` existant. Les pipelines et modèles sont chargés paresseusement selon les profils explicitement demandés ; il n'y a ni chargement global obligatoire, ni composant par modèle, ni composant par rôle mémoire, ni registre de modèles parallèle. Cette composition cellulaire est une cible à démontrer : les factories et adapters locaux déjà présents ne prouvent pas à eux seuls son enregistrement ni son transport.
+La cible E5 est un composant standard dédié par spécialiste consommateur,
+enfant de ce spécialiste et enregistré derrière son propre
+`ComponentProxy`. Il porte son propre `BackendRegistry`, pipeline,
+configuration et profils ; il ne s'agit ni d'un singleton E5 global ni d'un
+composant par profil de mémoire. Les modèles génératifs restent exposés par
+les `LLMAccessComponent` globaux, un par modèle activé. Qdrant reste un
+composant de service global partagé. Ces trois responsabilités restent
+distinctes, utilisent les composants/adapters déjà présents et communiquent
+par `CELL_MESSAGE`/DataHandle/memfd. Cette composition cellulaire E5 et le
+binding Qdrant OpenRC sont des cibles à démontrer, pas des raccords acquis.
 
 Les profils E5 restent la propriété logique de chaque spécialiste, même si plusieurs profils utilisent exactement le même espace vectoriel et peuvent réutiliser les mêmes poids ou ressources compilées. Le partage d'une ressource d'exécution identique ne partage pas les mémoires : `specialist_ref`, `profile_ref`, `memory_type`, `project_ref`, la portée et la provenance restent explicites dans les points Qdrant et sont contrôlés après réhydratation SQL. Une collection Qdrant peut être partagée seulement lorsque l'identité complète de l'espace vectoriel est compatible ; les filtres par spécialiste/profil ne remplacent jamais les vérifications d'autorisation.
 
@@ -368,11 +379,15 @@ Le plan directeur est
 
 ### Phase 1 — Un parcours LLM/E5 réel et limité
 
-1. Finaliser le gateway SDF et son raccord au `LLMSpecialistAdapter` avec un
-   exécuteur LLM réellement disponible dans l'installation. Copilot demeure
-   consultatif et distinct de ce gateway métier.
-2. Charger le pipeline OpenVINO multilingual-e5-small réel et raccorder au
-   moins un profil E5 utile au spécialiste retenu.
+1. Implémenter dans le composant racine SDF le port interne
+   `SDFResearchGateway` au moyen de clients cellulaires réels. Ce protocole
+   reste une interface du moteur pur, jamais un composant ou un service.
+   Raccorder le LLMAccessComponent global au moyen d'un exécuteur qualifié ;
+   Copilot demeure consultatif.
+2. Composer un composant E5 standard dédié au spécialiste SDF, avec ses
+   profils et mémoire propres, en réutilisant le pipeline OpenVINO
+   multilingual-e5-small et les adapters existants. Ne pas créer un E5 global
+   ni un composant par profil.
 3. Démontrer l'encodage query/passage, les préfixes, pooling, normalisation,
    dimension et identité exacte de l'espace vectoriel.
 4. Raccorder le rappel Qdrant au réseau cellulaire, puis réhydrater et vérifier
@@ -503,3 +518,28 @@ memfd tant qu'une capacité d'inférence cellulaire réelle ne l'a pas pris en
 charge. L'adaptateur permet d'associer la cellule E5 à l'espace mémoire, mais
 le raccordement de bout en bout doit encore être fait par le composant
 spécialiste appelant et, à terme, par la capacité d'inférence cellulaire unique.
+
+## 10. Décision verrouillée — E5 individuel, Qdrant partagé, SDF constructeur des laboratoires
+
+Chaque spécialiste qui utilise E5 possède un composant E5 standard dédié,
+avec identité, configuration, profils, mémoire, autorisations et cycle de vie
+propres. Les profils E5 restent des contrats de données rattachés à ce
+composant et au spécialiste ; ils ne sont ni des composants autonomes par
+rôle, ni un moyen de mutualiser les mémoires. Le SDF aura son propre
+composant E5 enfant ; les autres spécialistes feront de même selon leurs
+besoins. Les poids physiques peuvent être identiques sur disque lorsque
+l'identité complète de l'espace vectoriel le permet, sans mutualisation des
+instances.
+
+Qdrant est le composant de service partagé global. Le binding réel
+qdrant-client et `PostgreSqlSpecialistMemoryScopeAuthorizer` doivent être
+composés dans OpenRC. Le composant doit router les espaces vectoriels
+compatibles/versionnés dans ses collections ; l'actuel binding mono-espace
+doit évoluer dans ce même composant. Les clients restent cellulaires et
+PostgreSQL demeure l'autorité de réhydratation et d'autorisation.
+
+Le SDF construit les laboratoires propres à chaque recherche ; il assemble
+leurs capacités et composants/providers, tandis que Scheduler B garde le
+contrôle exclusif de leurs composants exécutants, de l'admission et du
+lancement. Le protocole `SDFResearchGateway` reste un port interne au moteur
+pur, implémenté dans le composant racine SDF.

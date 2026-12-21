@@ -111,7 +111,25 @@ def test_rule_uses_intake_run_identity_and_existing_sdf_checkpoints() -> None:
     assert "aucune connexion, table, queue, worker SQL ou store" in rule
 
 
-def test_pareto_selection_and_graph_projection_fail_closed_before_admission() -> None:
+def test_sdf_owns_research_laboratory_construction_not_gare() -> None:
+    rule = RULE.read_text(encoding="utf-8")
+    component_model = (
+        ROOT / "doc/architecture/COMPONENT_LABORATORY_SPECIALIST_MODEL.md"
+    ).read_text(encoding="utf-8")
+    semantic_memory = (
+        ROOT / "doc/architecture/SPECIALIST_SEMANTIC_MEMORY.md"
+    ).read_text(encoding="utf-8")
+    assert "SDFResearchGateway" in rule
+    assert "pas à la Gare" in rule
+    assert "ResearchSpecialistPlanBinding" in rule
+    assert "execution_backend=not_configured" in rule
+    assert "SDFResearchGateway" in component_model
+    assert "composant standard dédié à chaque spécialiste" in component_model
+    assert "Qdrant reste un composant de service global partagé" in component_model
+    assert "composant E5 standard dédié" in semantic_memory
+
+
+def test_pareto_selection_and_graph_projection_fail_closed_before_admission() -> None
     rule = RULE.read_text(encoding="utf-8")
     graph = GRAPH.read_text(encoding="utf-8")
     cycle = CYCLE.read_text(encoding="utf-8")

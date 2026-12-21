@@ -68,11 +68,13 @@ Il faut distinguer strictement :
 - **Pipeline E5** : composition du tokenizer, des préfixes query/passage, de l'inférence OpenVINO, du pooling, de la normalisation et des validations de dimension.
 - **Profil E5 spécialiste** : association métier entre une identité spécialiste, un rôle mémoire et un espace vectoriel versionné. Ce profil ne constitue ni une instance de composant, ni un moteur, ni un magasin de données.
 
-La frontière runtime cible est une capacité d'inférence cellulaire possédée par la composition canonique de Scheduler B. Elle expose des opérations distinctes d'embedding et de génération, et réutilise le `BackendRegistry`, les contrats d'inférence, les runtimes et les pipelines existants. Un seul composant technique peut héberger plusieurs profils chargés paresseusement ; il ne faut créer ni un composant par modèle, ni un composant par profil E5, ni un registre parallèle. Cette cible ne doit pas être décrite comme déjà raccordée tant que son enregistrement par `ComponentProxy` et ses échanges CELL_MESSAGE/memfd ne sont pas prouvés.
+La cible E5 est un composant standard dédié à chaque spécialiste qui utilise l'embedding. Il possède son identité, son `ComponentProxy`, sa configuration, son cycle de vie et ses profils/mémoires ; un profil reste un contrat de données, pas un composant autonome. Les poids physiques peuvent être identiques sur disque lorsque leur compatibilité complète est vérifiée, sans mutualiser les instances, profils, autorisations ou mémoires entre spécialistes. Le composant réutilise `MultilingualE5SmallPipelineFactory`, `OpenVINOEmbeddingPipeline` et les adapters E5 déjà présents ; il reçoit les demandes par `CELL_MESSAGE` et transporte les textes/vecteurs par DataHandle/memfd.
+
+Qdrant reste un composant de service global partagé dans la composition canonique Scheduler B, avec binding qdrant-client réel et authorizer PostgreSQL. Il n'est ni instancié par spécialiste ni utilisé directement comme bibliothèque depuis le SDF. Le composant doit servir les espaces vectoriels compatibles et versionnés ; son binding actuel mono-`embedding_space_ref` doit être étendu sans créer un composant Qdrant par profil. Les `LLMAccessComponent` restent globaux, un par modèle génératif activé. Cette architecture cible ne doit pas être décrite comme raccordée avant preuve OpenRC, ComponentProxy, CELL_MESSAGE et memfd.
 
 Le spécialiste conserve la responsabilité métier : il choisit le profil E5 autorisé pour son besoin, transmet les références du contexte de travail exact, interprète le rappel, puis valide les propositions générées contre ses contrats, preuves et contraintes. Le composant d'inférence ne possède pas sa mémoire scientifique, ne choisit pas son contexte projet, ne crée pas de tâche et ne décide pas de la validité scientifique. Son état persistant se limite aux références/versionnements nécessaires à la reconstruction ; les modèles chargés, tokenizers, pipelines et handles natifs sont réinjectés au démarrage.
 
-Le moteur SDF reste un moteur métier pur derrière son gateway. Son raccord doit respecter son interface asynchrone et passer par la frontière cellulaire disponible dans sa composition ; il ne doit ni appeler directement un composant d'inférence, ni imbriquer une boucle `asyncio.run()`. Il n'est pas nécessaire de transformer automatiquement chaque `ResearchScientist` ou chaque fonction métier en `Component` : une frontière autonome n'est extraite que lorsqu'un cycle de vie ou un échange inter-composants réel le justifie.
+`SDFResearchGateway` est uniquement le port fonctionnel injecté dans le moteur métier pur `SDFResearchSpecialist`. Il ne constitue ni un composant ni un service runtime. Le composant racine SDF en implémente les opérations avec ses propres clients cellulaires vers LLM, E5, mémoire/Qdrant, laboratoires et spécialistes, au moyen de `ComponentCellAccess`. Il ne doit appeler directement aucune méthode d'un autre composant ni imbriquer une boucle `asyncio.run()`. Il n'est pas nécessaire de transformer automatiquement chaque `ResearchScientist` ou chaque fonction métier en `Component` : une frontière autonome n'est extraite que lorsqu'un cycle de vie ou un échange inter-composants réel le justifie.
 
 ## Règles d'accès memfd à appliquer sans variante
 
@@ -511,3 +513,22 @@ statut reste `provider_implementation_unverified` et
 `live_specialist_dispatch=not_migrated`. Les tests des interfaces seules ne
 permettent pas de relever ce statut.
 
+## Décision de composition — Gare, laboratoires et capacités E5
+
+La Gare compose les spécialistes racines et les composants standard que
+chaque spécialiste possède. Pour le SDF, elle expose actuellement le root
+SDF et les deux composants Love existants qu'il instancie. Elle ne construit
+pas les laboratoires de recherche.
+
+Le SDF construit, pour chaque recherche, les laboratoires adaptés en
+assemblant capacités, composants et providers standards déjà identifiés.
+Cette construction décrit la composition métier et ses bindings ; elle ne
+contourne pas Scheduler B, ne crée aucune seconde autorité et ne lance aucun
+provider avant admission.
+
+La capacité E5 est portée par un composant standard dédié à chaque spécialiste
+consommateur. Le composant porte plusieurs profils métier selon les besoins,
+mais les profils restent des contrats et non des composants indépendants.
+Les modèles génératifs conservent leurs composants d'accès LLM globaux.
+Qdrant demeure le composant de service global partagé, raccordé par une
+frontière cellulaire et une autorisation PostgreSQL relue.
