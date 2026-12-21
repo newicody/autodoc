@@ -7,6 +7,8 @@ from typing import TypedDict, Unpack
 from context.correlated_research_work_package_0287 import (
     CorrelatedResearchWorkPackageCommand,
     build_correlated_research_work_package,
+    build_copilot_source_proposal_ref,
+    verified_copilot_source_proposal_ref_from_work_package,
 )
 
 REQUEST_SHA = "1" * 64
@@ -254,7 +256,7 @@ def test_builds_deterministic_correlated_work_package() -> None:
     assert first.issues == ()
     assert first.work_package == second.work_package
     package = first.work_package
-    assert package["schema"] == "missipy.research.correlated_work_package.v1"
+    assert package["schema"] == "missipy.research.correlated_work_package.v2"
     assert str(package["work_package_ref"]).startswith("research-work-package:")
     assert package["request_authoritative"] is True
     assert package["advisory_used_as_hint_only"] is True
@@ -262,6 +264,12 @@ def test_builds_deterministic_correlated_work_package() -> None:
     assert package["scheduler_route_created"] is False
     assert package["authoritative_request"]["body"].startswith("Comparer")
     assert package["copilot_advisory"]["schema"].endswith("advisory.v2")
+    source_proposal_ref = package["source_proposal_ref"]
+    assert isinstance(source_proposal_ref, str)
+    assert source_proposal_ref.startswith("copilot-proposal:")
+    assert verified_copilot_source_proposal_ref_from_work_package(package) == (
+        source_proposal_ref
+    )
     assert package["attachment_refs"] == [
         "dataset:github-attachment:love-notes"
     ]
@@ -357,6 +365,57 @@ def test_fetch_report_cannot_smuggle_unlisted_attachment() -> None:
     )
 
 
+def test_source_proposal_ref_binds_exact_request_and_advisory_digests() -> None:
+    base = build_copilot_source_proposal_ref(
+        repository="newicody/projects",
+        origin_frame_id="github-frame:newicody/projects/issues/17",
+        ticket_revision_id="github-ticket-revision:rev-17",
+        request_artifact_ref="github-request:req-17",
+        request_sha256=REQUEST_SHA,
+        advisory_artifact_ref="github-advisory:adv-17",
+        advisory_sha256=ADVISORY_SHA,
+        advisory_response_digest="5" * 64,
+    )
+    changed_advisory = build_copilot_source_proposal_ref(
+        repository="newicody/projects",
+        origin_frame_id="github-frame:newicody/projects/issues/17",
+        ticket_revision_id="github-ticket-revision:rev-17",
+        request_artifact_ref="github-request:req-17",
+        request_sha256=REQUEST_SHA,
+        advisory_artifact_ref="github-advisory:adv-17",
+        advisory_sha256="7" * 64,
+        advisory_response_digest="5" * 64,
+    )
+    changed_request = build_copilot_source_proposal_ref(
+        repository="newicody/projects",
+        origin_frame_id="github-frame:newicody/projects/issues/17",
+        ticket_revision_id="github-ticket-revision:rev-17",
+        request_artifact_ref="github-request:req-17",
+        request_sha256="8" * 64,
+        advisory_artifact_ref="github-advisory:adv-17",
+        advisory_sha256=ADVISORY_SHA,
+        advisory_response_digest="5" * 64,
+    )
+
+    assert base.startswith("copilot-proposal:")
+    assert base != changed_advisory
+    assert base != changed_request
+
+
+def test_work_package_rejects_tampered_source_proposal_reference() -> None:
+    result = build_correlated_research_work_package(_command())
+    assert result.valid is True
+    package = dict(result.work_package)
+    package["source_proposal_ref"] = "copilot-proposal:" + "0" * 64
+
+    try:
+        verified_copilot_source_proposal_ref_from_work_package(package)
+    except ValueError as exc:
+        assert "does not match" in str(exc)
+    else:
+        raise AssertionError("tampered source proposal identity was accepted")
+
+
 def test_missing_advisory_can_be_explicitly_allowed() -> None:
     result = build_correlated_research_work_package(
         _command(
@@ -367,6 +426,7 @@ def test_missing_advisory_can_be_explicitly_allowed() -> None:
 
     assert result.valid is True
     assert result.work_package["advisory_present"] is False
+    assert result.work_package["source_proposal_ref"] is None
     assert result.work_package["copilot_advisory"] == {}
 
 
