@@ -492,6 +492,9 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert len(intake_objects) == 1
     intake_payload = json.loads(str(intake_objects[0]["body"]))
     assert intake_payload["study"]["objective"] == "Étudier le système."
+    assert intake_payload["study"]["source_issue_ref"] == (
+        "github-issue:newicody/projects#42"
+    )
     assert intake_payload["study"]["success_criteria"] == ["Rapport argumenté."]
     assert intake_payload["specialist_task"]["capability"] == "love.concept_analysis"
     assert intake_payload["specialist_task"]["scheduler_submission_required"] is True
@@ -508,6 +511,12 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     provenance = intake_payload["provenance"]
     assert provenance["schema"] == (
         "missipy.github.orientation_work_package.v1"
+    )
+    assert provenance["root_issue_ref"] == (
+        "github-frame:newicody/projects/issues/41"
+    )
+    assert provenance["source_issue_ref"] == (
+        "github-frame:newicody/projects/issues/42"
     )
     assert provenance["source_proposal_ref"] == intake_payload["source_proposal_ref"]
     assert provenance["orientation_used_as_hint_only"] is True
