@@ -31,6 +31,7 @@ from contracts.event import CellMessageResponse, Event, EventType
 LOVE_CONCEPT_AFFECT_COMPONENT_REF = (
     "component:specialist-love-concept-affect"
 )
+SPECIALIST_STATION_COMPONENT_REF = "component:specialist-station"
 LOVE_CONCEPT_AFFECT_COMMAND_SCHEMA = (
     "missipy.specialist.love_concept_affect.command.v1"
 )
@@ -50,6 +51,8 @@ class LoveConceptAffectSpecialistComponent(Component):
     """
 
     name = LOVE_CONCEPT_AFFECT_COMPONENT_REF
+    specialist_ref = LOVE_CONCEPT_AFFECT_SPECIALIST_REF
+    station_component_ref = SPECIALIST_STATION_COMPONENT_REF
 
     def __init__(self, *, idle_interval_seconds: float = 30.0) -> None:
         if idle_interval_seconds <= 0:

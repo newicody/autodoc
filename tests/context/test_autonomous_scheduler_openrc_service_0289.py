@@ -18,6 +18,7 @@ from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
 )
 from contracts.component_hierarchy import ComponentResourceBudget
+from context.specialist_station_component import SPECIALIST_STATION_COMPONENT_REF
 from kernel.scheduler import Scheduler
 from runtime.controlproxy_scheduler_handler import (
     ControlProxySchedulerRouteRequestHandler,
@@ -124,6 +125,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         "component:specialist-love-concept-affect",
         "component:specialist-love-relational-dynamics",
         "component:sdf-research-specialist",
+        SPECIALIST_STATION_COMPONENT_REF,
         "component:kernel-telemetry",
         "component:linux-hardware-collector",
         "component:laboratory-mechanical-analytical",
@@ -139,7 +141,18 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
     assert all(type(proxy).__name__ == "ComponentProxy" for proxy in components.values())
     hierarchy = scheduler.registry.hierarchy
     assert {item.component_ref for item in hierarchy.placements} == set(components)
-    assert {item.component_ref for item in hierarchy.roots()} == set(components)
+    specialist_refs = {
+        "component:specialist-love-concept-affect",
+        "component:specialist-love-relational-dynamics",
+        "component:sdf-research-specialist",
+    }
+    assert {item.component_ref for item in hierarchy.roots()} == (
+        set(components) - specialist_refs
+    )
+    assert {
+        item.component_ref
+        for item in hierarchy.children_of(SPECIALIST_STATION_COMPONENT_REF)
+    } == specialist_refs
     assert not hasattr(scheduler, "hardware_collector")
 
     service = AutonomousSchedulerOpenRcService(scheduler)
@@ -152,6 +165,18 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         sdf_context = await sdf_proxy.context()
         assert sdf_context["component"]["status"] == "ready"
         assert sdf_context["component"]["sdf_engine"] == "not_started"
+        station = scheduler.registry.get(SPECIALIST_STATION_COMPONENT_REF)
+        station_context = await station.context()
+        assert station_context["component"]["status"] == "ready"
+        assert station_context["component"]["specialist_count"] == 3
+        assert {
+            item["component_ref"]
+            for item in station_context["component"]["specialists"]
+        } == specialist_refs
+        assert all(
+            item["availability"] == "ready"
+            for item in station_context["component"]["specialists"]
+        )
         history = None
         loop = asyncio.get_running_loop()
         deadline = loop.time() + 3.0

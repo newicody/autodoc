@@ -79,6 +79,10 @@ from contracts.sdf_intake_invocation_0301 import (
     SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
     build_sdf_intake_invocation_request,
 )
+from contracts.specialist_station import (
+    SPECIALIST_STATION_COMPONENT_REF,
+    SpecialistStationDispatchRequest,
+)
 
 SOURCE_ISSUE_SNAPSHOT_SCHEMA = "missipy.github.issue.source_snapshot.v1"
 
@@ -403,16 +407,21 @@ class GitExchangeServerPlanProjectCellularIntake:
             PostgreSqlCellClient(self.cell_access),
             invocation,
         )
-        response = await self.cell_access.request_cell(
-            SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
-            {
+        dispatch = SpecialistStationDispatchRequest(
+            request_ref=invocation.invocation_ref,
+            destination_component_ref=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+            command={
                 "kind": SDF_INTAKE_INVOCATION_COMMAND_KIND,
                 "schema": SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
                 "invocation_ref": invocation.invocation_ref,
                 "request": invocation.to_mapping(),
             },
+        )
+        response = await self.cell_access.request_cell(
+            SPECIALIST_STATION_COMPONENT_REF,
+            dispatch.to_mapping(),
             metadata={
-                "operation": "sdf.intake.invoke",
+                "operation": "specialist.station.dispatch",
                 "invocation_ref": invocation.invocation_ref,
                 "intake_ref": invocation.intake_ref,
                 "work_package_ref": invocation.work_package_ref,
@@ -420,13 +429,26 @@ class GitExchangeServerPlanProjectCellularIntake:
             },
         )
         try:
-            response_payload = (
+            station_payload = (
                 response.get("payload")
                 if isinstance(response, Mapping)
                 else getattr(response, "payload", None)
             )
+            response_payload = (
+                station_payload.get("response")
+                if isinstance(station_payload, Mapping)
+                else None
+            )
             if (
-                not isinstance(response_payload, Mapping)
+                not isinstance(station_payload, Mapping)
+                or station_payload.get("kind") != "specialist.station.dispatch.result"
+                or station_payload.get("schema")
+                != "missipy.specialist.station.dispatch_result.v1"
+                or station_payload.get("request_ref") != invocation.invocation_ref
+                or station_payload.get("destination_component_ref")
+                != SDF_RESEARCH_SPECIALIST_COMPONENT_REF
+                or station_payload.get("scheduler_admission_granted") is not False
+                or not isinstance(response_payload, Mapping)
                 or response_payload.get("kind") != "sdf.intake.invocation.result"
                 or response_payload.get("schema")
                 != "missipy.research.sdf_intake_invocation_result.v1"
@@ -438,10 +460,11 @@ class GitExchangeServerPlanProjectCellularIntake:
                 or response_payload.get("scheduler_admission_granted") is not False
             ):
                 raise RuntimeError(
-                    "SDF cell did not return a correlated invocation result"
+                    "specialist station did not return a correlated SDF invocation result"
                 )
             self.last_sdf_invocation_receipt = {
                 **invocation_receipt.to_mapping(),
+                "station_dispatch_result": dict(station_payload),
                 "dispatch_result": dict(response_payload),
             }
         finally:

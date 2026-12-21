@@ -42,6 +42,7 @@ from contracts.event import CellMessageResponse, Event, EventType
 LOVE_RELATIONAL_DYNAMICS_COMPONENT_REF = (
     "component:specialist-love-relational-dynamics"
 )
+SPECIALIST_STATION_COMPONENT_REF = "component:specialist-station"
 LOVE_RELATIONAL_DYNAMICS_COMMAND_SCHEMA = (
     "missipy.specialist.love_relational_dynamics.command.v1"
 )
@@ -63,6 +64,8 @@ class LoveRelationalDynamicsSpecialistComponent(Component):
     """Run the existing second-specialist engine behind ComponentProxy."""
 
     name = LOVE_RELATIONAL_DYNAMICS_COMPONENT_REF
+    specialist_ref = LOVE_RELATIONAL_DYNAMICS_SPECIALIST_REF
+    station_component_ref = SPECIALIST_STATION_COMPONENT_REF
 
     def __init__(self, *, idle_interval_seconds: float = 30.0) -> None:
         if idle_interval_seconds <= 0:

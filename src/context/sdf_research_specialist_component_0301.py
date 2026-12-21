@@ -35,6 +35,7 @@ from contracts.sdf_intake_invocation_0301 import (
 from contracts.sdf_specialist import SDF_CANDIDATE_SCHEMA, SDFPlanCandidate
 from contracts.sdf_specialist_recovery import build_sdf_intake_run_identity
 from contracts.sdf_specialist_recovery_codec import sdf_canonical_mapping_digest
+from contracts.specialist_station import SPECIALIST_STATION_COMPONENT_REF
 
 GIT_EXCHANGE_COMPONENT_REF = "component:git-exchange"
 
@@ -52,6 +53,8 @@ class SDFResearchSpecialistComponent(Component):
     """
 
     name = SDF_RESEARCH_SPECIALIST_COMPONENT_REF
+    specialist_ref = "research-scientist:sdf"
+    station_component_ref = SPECIALIST_STATION_COMPONENT_REF
 
     def __init__(self) -> None:
         self._cell_access: Any | None = None
@@ -112,8 +115,10 @@ class SDFResearchSpecialistComponent(Component):
             raise RuntimeError("SDF component cell access is not bound")
         if event.dest != self.name:
             raise ValueError("SDF invocation targets another component")
-        if event.source != GIT_EXCHANGE_COMPONENT_REF:
-            raise PermissionError("SDF intake invocations must originate from Git Exchange")
+        if event.source != SPECIALIST_STATION_COMPONENT_REF:
+            raise PermissionError("SDF intake invocations must originate from the specialist station")
+        if event.metadata.get("station_origin_component_ref") != GIT_EXCHANGE_COMPONENT_REF:
+            raise PermissionError("SDF invocation origin must be Git Exchange via the station")
         payload = event.payload
         if not isinstance(payload, Mapping):
             raise TypeError("SDF invocation command must be an object")
