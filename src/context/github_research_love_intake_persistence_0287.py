@@ -476,6 +476,7 @@ async def load_github_research_love_intake_cellular(
         revision_metadata.get("intake_ref") != intake_ref
         or revision_metadata.get("work_package_ref") != work_package_ref
         or revision_metadata.get("source_proposal_ref") is None
+        or not isinstance(revision_metadata.get("authoritative_body_sha256"), str)
         or revision_metadata.get("execution_authorized") is not False
     ):
         raise GitHubResearchLoveIntakePersistenceError(
@@ -512,6 +513,8 @@ async def load_github_research_love_intake_cellular(
         or intake_object.metadata.get("work_package_ref") != work_package_ref
         or intake_object.metadata.get("source_proposal_ref")
         != revision_metadata.get("source_proposal_ref")
+        or intake_object.metadata.get("authoritative_body_sha256")
+        != revision_metadata.get("authoritative_body_sha256")
     ):
         raise GitHubResearchLoveIntakePersistenceError(
             "durable intake object metadata or schema mismatch"
@@ -539,6 +542,8 @@ async def load_github_research_love_intake_cellular(
         or payload.get("work_package_ref") != work_package_ref
         or payload.get("source_proposal_ref")
         != revision_metadata.get("source_proposal_ref")
+        or payload.get("authoritative_body_sha256")
+        != revision_metadata.get("authoritative_body_sha256")
         or payload.get("proposal_only") is not True
         or payload.get("execution_authorized") is not False
         or payload.get("subject_artifact_ref") != expected_artifact_ref
@@ -582,6 +587,7 @@ async def load_github_research_love_intake_cellular(
     if (
         artifact.artifact_ref != expected_artifact_ref
         or artifact.content_schema_ref != SUBJECT_CONTENT_SCHEMA
+        or artifact.content_digest != payload.get("authoritative_body_sha256")
     ):
         raise GitHubResearchLoveIntakePersistenceError(
             "subject artifact identity or content schema mismatch"
