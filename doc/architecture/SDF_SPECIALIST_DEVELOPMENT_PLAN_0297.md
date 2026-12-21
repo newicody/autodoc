@@ -46,11 +46,15 @@ L'audit précis distingue les mécanismes génériques déjà disponibles des ra
 ## 3. Architecture cible du seul chemin SDF
 
 ```text
-Issue humaine / cycle GitHub
-  → échange Copilot existant (server-context.json → copilot-orientation.json)
-  → Git Exchange et intake serveur vérifié
-  → proposition durable / références et contexte
-  → décision d'autorisation pilotée par Scheduler B
+Issue humaine GitHub (demande source)
+  → premier avis Copilot hint-only
+  → Git Exchange transmet et vérifie l'artefact
+  → collecte Scheduler/composants et publication server-context.json
+  → orientation Copilot liée au server-context exact
+  → relecture technique et filiation GitHub
+  → demande reformulée distincte, relue et acceptée par l'humain
+  → work package/intake humain durable PostgreSQL + CAS + readback
+  → décision d'invocation pré-admission pilotée par Scheduler B
   → adaptation vers SDFPlanCandidate + SDFSearchBudget
   → SDFResearchSpecialist
       ↔ SDFResearchGateway réel
@@ -97,6 +101,8 @@ Livrable obligatoire : matrice `SDF → port → composant concret → protocole
 ### Décision d'architecture issue de l'audit A — pré-admission
 
 Le contrat `SDFSearchReport` décrit explicitement un résultat de recherche pré-admission. En parallèle, le binding canonique READY exige une tâche déjà choisie, `ADMITTED` et réservée ; le runner transactionnel n'est donc pas le point d'appel de `SDFResearchSpecialist.analyze()`. Le hook pré-admission qui déclenche SDF sous l'autorité de Scheduler B n'a pas encore été trouvé. Il faut le définir avant toute composition runtime.
+
+Le work package `missipy.research.correlated_work_package.v2` fondé sur `github-advisory` et le work package `missipy.github.orientation_work_package.v1` fondé sur `copilot-orientation`/`server-context` ont des contrats distincts et des `source_proposal_ref` spécifiques. Le second persiste la demande humaine originale et l'orientation comme hint ; l'orientation n'est jamais copiée dans `authoritative_request.body`. Une reformulation ne devient une nouvelle demande qu'après une nouvelle Issue/révision GitHub et une acceptation humaine explicite, étape qui reste à automatiser.
 
 La proposition `SCHEDULER_RESEARCH_PROPOSAL` est conservée comme proposition non exécutable par le Scheduler ; elle ne crée ni candidat SDF ni tâche. L'entrée SDF doit être dérivée d'une `GitHubResearchSchedulerCommand` typée et autorisée, construite depuis l'intake vérifié, puis corrélée au `research.work_package_ref`, au contexte accepté et aux références de preuve. L'orientation Copilot seule ne constitue jamais une autorisation.
 
