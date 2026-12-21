@@ -158,12 +158,17 @@ suivant :
   la vérification de filiation et le stockage/readback A8 ; le moteur SDF pur,
   ses codecs/checkpoints/reprise A7 ; les primitives de mémoire personnelle
   PostgreSQL/Qdrant et son autoriseur ; le projecteur pur de plans spécialistes
-  vers `SchedulerTaskGraph` et son enregistrement/readback générique.
+  vers `SchedulerTaskGraph` et son garde-fou Pareto. L'écriture du graphe
+  initial dispose maintenant d'une opération CELL_MESSAGE dédiée sur le
+  composant PostgreSQL existant, mais son appel par le tick n'est pas raccordé.
 - **Test utilisateur confirmé :** après le commit `c763ee15`, les six tests
   ciblant le readback orientation/intake et la règle SDF 0297 passent. Cette
   validation ne couvre ni le nouveau garde-fou Pareto ni son intégration runtime.
 - **Ajout de cette tranche :** `require_unique_sdf_pareto_candidate()`
   refuse les frontières Pareto multiples et vérifie la provenance complète.
+  `PostgreSqlCellClient.put_initial_graph()` et
+  `scheduler.continuation.graph.initial.put` exposent désormais l'écriture
+  initiale du graphe par le composant PostgreSQL, sans exposer son store DB-API.
   La règle 0300 formalise le handoff après claim et avant `cycle.run()`.
 - **Encore non raccordé :** le `run_tick()` n'appelle pas le loader A8 ni
   `SDFResearchSpecialist.analyze()`. Aucun gateway SDF de production,
@@ -183,8 +188,13 @@ Le composant SDF/GitExchange qui possède `ComponentCellAccess` relit le CAS ;
 le Scheduler ne transporte que les références et les commandes compactes.
 Après SDF, le Scheduler B vérifie le choix Pareto, les associations explicites
 plan/laboratoire/capacité/handler, projette le graphe avec le projecteur existant,
-le persiste par `put_initial_graph()` et exige son readback avant d'entrer dans
-le cycle READY.
+puis appelle `PostgreSqlCellClient.put_initial_graph()`. Cette méthode utilise
+la nouvelle opération allowlistée
+`scheduler.continuation.graph.initial.put` du composant PostgreSQL existant ;
+le composant appelle son store DB-API privé et retourne le snapshot relu.
+Le runtime n'accède jamais directement à ce store. Cet API cellulaire vient
+d'être ajouté, mais son appel depuis `run_tick()` et son readback en cycle réel
+restent à raccorder et à valider avant la continuation READY.
 
 ### Estimation d'effort restant
 
