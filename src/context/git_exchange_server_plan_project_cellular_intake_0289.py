@@ -53,12 +53,12 @@ from context.research_project_durable_snapshot_0287 import (
     load_research_project_snapshot_cellular,
     persist_research_project_snapshot_cellular,
 )
+from context.sdf_intake_invocation_persistence_0301 import (
+    persist_sdf_intake_invocation_cellular,
+)
 from context.specialist_laboratory_message_v2_0287 import (
     SPECIALIST_ARTIFACT_REFERENCE_SCHEMA,
     SpecialistArtifactReference,
-)
-from context.sdf_intake_invocation_persistence_0301 import (
-    persist_sdf_intake_invocation_cellular,
 )
 from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_REQUEST_SCHEMA,
@@ -69,15 +69,15 @@ from context.specialist_multitask_model_0287 import (
 )
 from contracts.copilot_orientation_candidate import validate_orientation
 from contracts.data_handle import DataHandle
+from contracts.git_artifact_exchange import (
+    validate_git_exchange_artifact,
+    validate_git_exchange_artifact_v2,
+)
 from contracts.sdf_intake_invocation_0301 import (
     SDF_INTAKE_INVOCATION_COMMAND_KIND,
     SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
     SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
     build_sdf_intake_invocation_request,
-)
-from contracts.git_artifact_exchange import (
-    validate_git_exchange_artifact,
-    validate_git_exchange_artifact_v2,
 )
 
 SOURCE_ISSUE_SNAPSHOT_SCHEMA = "missipy.github.issue.source_snapshot.v1"
@@ -431,7 +431,7 @@ class GitExchangeServerPlanProjectCellularIntake:
                 or response_payload.get("schema")
                 != "missipy.research.sdf_intake_invocation_result.v1"
                 or response_payload.get("invocation_ref") != invocation.invocation_ref
-                or response_payload.get("status") not in {"blocked", "started", "completed"}
+                or response_payload.get("status") not in {"blocked", "started", "completed", "failed"}
             ):
                 raise RuntimeError(
                     "SDF cell did not return a correlated invocation result"
