@@ -12,6 +12,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
 
+from contracts.sdf_specialist import SDFPlanCandidate, SDFSearchReport
 from context.specialist_multitask_model_0287 import (
     SpecialistTaskDependency,
     SpecialistTaskPlan,
@@ -151,6 +152,65 @@ class ResearchSpecialistSchedulerGraphProjection:
             "parallelism_hint_is_authority": False,
         }
 
+
+
+def require_unique_sdf_pareto_candidate(
+    *,
+    report: SDFSearchReport,
+    candidates: Sequence[SDFPlanCandidate],
+    expected_work_package_ref: str,
+) -> SDFPlanCandidate:
+    """Return the sole Pareto candidate or reject an unresolved choice.
+
+    A Pareto frontier may contain several non-dominated alternatives. This
+    projection boundary must not silently choose the first candidate, sort by
+    an uncalibrated score, or merge alternative plans into one Scheduler DAG.
+    A later explicit Scheduler/operator selection contract may relax this
+    single-candidate guard; until then an ambiguous frontier creates no graph.
+    """
+    if not isinstance(report, SDFSearchReport):
+        raise TypeError("report must be SDFSearchReport")
+    _typed_ref(
+        "expected_work_package_ref",
+        expected_work_package_ref,
+        "research-work-package:",
+    )
+    values = tuple(candidates)
+    if not values or not all(
+        isinstance(candidate, SDFPlanCandidate) for candidate in values
+    ):
+        raise ResearchSpecialistSchedulerGraphError(
+            "candidates must contain SDFPlanCandidate values"
+        )
+    candidate_by_ref = {candidate.candidate_ref: candidate for candidate in values}
+    if len(candidate_by_ref) != len(values):
+        raise ResearchSpecialistSchedulerGraphError(
+            "SDF candidate references must be unique"
+        )
+    if set(candidate_by_ref) != set(report.candidate_refs):
+        raise ResearchSpecialistSchedulerGraphError(
+            "SDF candidate collection does not match the report candidate references"
+        )
+    for candidate in values:
+        if candidate.source_proposal_ref != report.source_proposal_ref:
+            raise ResearchSpecialistSchedulerGraphError(
+                "SDF candidate source proposal differs from its report"
+            )
+        if candidate.work_package_ref != expected_work_package_ref:
+            raise ResearchSpecialistSchedulerGraphError(
+                "SDF candidate work package differs from the verified intake"
+            )
+    if len(report.pareto_candidate_refs) != 1:
+        raise ResearchSpecialistSchedulerGraphError(
+            "SDF Pareto frontier is ambiguous; explicit candidate selection is required"
+        )
+    selected_ref = report.pareto_candidate_refs[0]
+    try:
+        return candidate_by_ref[selected_ref]
+    except KeyError as exc:
+        raise ResearchSpecialistSchedulerGraphError(
+            "SDF Pareto candidate is absent from the returned candidate collection"
+        ) from exc
 
 def validate_specialist_handler_bindings(
     *,
@@ -544,6 +604,7 @@ def _utc(name: str, value: str) -> None:
 
 
 __all__ = (
+    "require_unique_sdf_pareto_candidate",
     "PROJECTION_SCHEMA",
     "ResearchProjectTaskDependency",
     "ResearchSpecialistPlanBinding",
