@@ -188,6 +188,7 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "## 17. A8",
         "## 18. Correction A8",
         "## 19. Correction de la relecture",
+        "## 20. Readback de l'évidence source",
         "orientation_work_package.v1",
         "build_copilot_orientation_source_proposal_ref()",
         "acceptation humaine explicite",
@@ -202,6 +203,7 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
     assert "Audit A4" in audit and "Audit A5" in audit
     assert "65." in rule
     assert "92." in rule
+    assert "93. Pour un `orientation_work_package.v1`" in rule
     assert "normalize_authoritative_issue_body()" in rule
 
     codec = CODEC.read_text(encoding="utf-8")
