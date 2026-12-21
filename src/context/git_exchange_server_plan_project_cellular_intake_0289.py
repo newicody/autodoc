@@ -555,6 +555,18 @@ class GitExchangeServerPlanProjectCellularIntake:
             raise GitExchangeServerPlanCellularIntakeError(
                 "human source request identity is incomplete for Love intake"
             )
+        if (
+            root_issue_ref
+            != f"github-frame:{self.repository}/issues/{root_issue_number}"
+            or source_issue_ref
+            != f"github-frame:{self.repository}/issues/{issue_number}"
+            or not result_issue_ref.startswith(
+                f"github-frame:{self.repository}/issues/"
+            )
+        ):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "Love intake Issue lineage differs from its verified GitHub frame"
+            )
         request_body_sha256 = hashlib.sha256(body.encode("utf-8")).hexdigest()
         orientation_payload = orientation_artifact.get("payload")
         if not isinstance(orientation_payload, Mapping):
