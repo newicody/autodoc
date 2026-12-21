@@ -312,6 +312,14 @@ class GitExchangeServerPlanProjectCellularIntake:
         initial_ref = request.get("initial_artifact_ref")
         initial_digest = request.get("initial_payload_digest")
         request_artifact_ref = request.get("request_artifact_ref")
+        request_revision_timestamp = request.get("request_revision_timestamp")
+        if request_revision_timestamp is not None and (
+            not isinstance(request_revision_timestamp, str)
+            or not request_revision_timestamp.endswith("Z")
+        ):
+            raise GitExchangeServerPlanCellularIntakeError(
+                "server_context request revision timestamp must be ISO-8601 UTC"
+            )
         if (
             not isinstance(initial_ref, str)
             or not initial_ref
@@ -340,6 +348,7 @@ class GitExchangeServerPlanProjectCellularIntake:
         source_issue = await self._read_authoritative_source_issue(
             source_number,
             request_artifact_ref=request_artifact_ref,
+            request_revision_timestamp=request_revision_timestamp,
         )
         human_request = self._parse_authoritative_issue_request(source_issue)
         source_issue_artifact = await self._persist_authoritative_source_issue(
@@ -839,6 +848,7 @@ class GitExchangeServerPlanProjectCellularIntake:
         issue_number: int,
         *,
         request_artifact_ref: str,
+        request_revision_timestamp: str | None = None,
     ) -> dict[str, Any]:
         """Read the exact human-authored Issue version bound by the first request."""
         if self.issue_reader is None:
@@ -896,10 +906,14 @@ class GitExchangeServerPlanProjectCellularIntake:
                 "authoritative source Issue creation timestamp must be UTC"
             )
         updated_at = updated_value
-        candidate_timestamps = tuple(dict.fromkeys((
-            created_at_value,
-            updated_at,
-        )))
+        if request_revision_timestamp is not None:
+            candidate_timestamps = (request_revision_timestamp,)
+        else:
+            # Legacy envelopes did not carry the original revision timestamp.
+            candidate_timestamps = tuple(dict.fromkeys((
+                created_at_value,
+                updated_at,
+            )))
         matching_timestamps: list[str] = []
         for candidate_timestamp in candidate_timestamps:
             if not candidate_timestamp.endswith("Z"):
