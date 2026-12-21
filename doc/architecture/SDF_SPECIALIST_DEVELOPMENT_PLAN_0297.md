@@ -52,8 +52,9 @@ Issue humaine GitHub (demande source)
   → collecte Scheduler/composants et publication server-context.json
   → orientation Copilot liée au server-context exact
   → relecture technique et filiation GitHub
-  → demande reformulée distincte, relue et acceptée par l'humain
-  → work package/intake humain durable PostgreSQL + CAS + readback
+  → choix humain : conserver la demande initiale comme autorité
+      OU créer/relire/accepter une Issue distincte issue de la reformulation
+  → work package/intake de la demande humaine retenue, PostgreSQL + CAS + readback
   → décision d'invocation pré-admission pilotée par Scheduler B
   → adaptation vers SDFPlanCandidate + SDFSearchBudget
   → SDFResearchSpecialist
