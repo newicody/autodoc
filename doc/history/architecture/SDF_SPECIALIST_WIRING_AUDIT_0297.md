@@ -620,12 +620,33 @@ Les commits de cette première tranche sont `465c9558` (code),
 exports et tests). Ils n'ajoutent pas encore de caller au runtime ; les tests
 nouveaux restent à exécuter localement.
 
-Après projection, `register_research_specialist_scheduler_graph()` doit
-utiliser le `put_initial_graph()` du store de continuation partagé et
-contrôler le readback exact avant l'entrée dans `cycle.run()`. La continuation
-reste seule propriétaire de READY, de la décision d'admission, de la
-réservation et du lancement. Aucun onzième handler n'est ajouté au bootstrap
-groupé des dix handlers.
+Le store DB-API privé détenu par le composant PostgreSQL expose
+`put_initial_graph()`, mais le contrat cellulaire R16-R68 ne l'exposait pas
+au runtime : le port de continuation client ne comportait que
+`load_snapshot()` et `commit_promotion()`. Un appel direct au store brut
+depuis le runtime aurait donc contourné la frontière de propriété SQL et est
+interdit.
+
+La correction de cette tranche ajoute
+`PostgreSqlCellClient.put_initial_graph()`, qui envoie
+`scheduler.continuation.graph.initial.put` avec le schéma
+`missipy.scheduler.continuation_graph_initial_put.v1`. Le composant
+`LovePostgreSqlAuthorityComponent` décode le graphe, appelle le store privé
+de son binding et retourne `encode_scheduler_snapshot(snapshot)`. Le writer
+asynchrone du projecteur attend ce résultat et vérifie commande, Scheduler,
+digest et révision initiale. Deux tests de transport couvrent la demande client
+et le dispatch du composant ; deux tests du projecteur couvrent l'enregistrement
+et le rejet d'un readback divergent. Ces nouveaux tests et le test de règle
+0300 restent à exécuter localement.
+
+Cette opération ne crée ni deuxième store, ni connexion, ni voie d'accès DB-API
+dans le runtime. Elle est ajoutée au même composant PostgreSQL et au même
+`PostgreSqlCellClient` détenu par la composition installée. Aucun appel de
+production dans `run_tick()` n'est encore raccordé ; le handoff doit toujours
+intervenir après le claim et avant `cycle.run()`. La continuation reste seule
+propriétaire de READY, de la décision d'admission, de la réservation et du
+lancement. Aucun onzième handler n'est ajouté au bootstrap groupé des dix
+handlers.
 
 ### 23.4 Statut actuel et risques
 
@@ -636,7 +657,7 @@ groupé des dix handlers.
 | Moteur SDF / checkpoints A7 | Moteur pur reprenable ; pas de gateway cellulaire de production ni d'appel depuis Scheduler |
 | Handoff pré-admission | Point de code identifié entre claim et `cycle.run()` ; absent de la composition |
 | Pareto | Garde-fou source ajouté ; tests nouveaux non exécutés |
-| Projection/registre du graphe | Adaptateurs purs existants ; aucune liaison SDF en production |
+| Projection/registre du graphe | Projecteur pur, garde-fou Pareto, writer asynchrone et opération CELL_MESSAGE d'écriture du graphe initial ajoutés ; tests ajoutés non exécutés |
 | LLM / E5 / Qdrant personnels | Primitives présentes, compositions et preuves de bout en bout SDF non démontrées |
 | Spécialiste/laboratoire/provider | Aucun couple métier réel retenu et exécuté dans le cycle minimum |
 | Livrable, publication, clôture | Pas de parcours unique de Phase 1 démontré sur OpenRC |
