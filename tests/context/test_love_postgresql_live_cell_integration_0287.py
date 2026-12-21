@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import os
+from collections.abc import Mapping
 
 import pytest
 
@@ -703,9 +704,21 @@ async def test_live_sdf_intake_provenance_and_subject_readback_via_openrc_schedu
     postgresql_component = LovePostgreSqlAuthorityComponent(
         lambda: open_love_postgresql_authority(settings)
     )
+    exchange = application_configuration.components.get("git_exchange", {})
+    exchange_scan = exchange.get("scan", {}) if isinstance(exchange, Mapping) else {}
+    repository = str(exchange_scan.get("repository", "newicody/projects")).strip()
+    branch = str(exchange_scan.get("branch", "master")).strip()
+    project_v2_id = str(exchange_scan.get("project_v2_id", "")).strip() or None
+    status_field_id = str(exchange_scan.get("status_field_id", "")).strip() or None
     scheduler = build_autonomous_scheduler(
         postgresql_component=postgresql_component,
         application_configuration=application_configuration,
+        git_exchange_repository=repository,
+        git_exchange_branch=branch,
+        git_exchange_interval_seconds=float(exchange_scan.get("interval_seconds", 30)),
+        git_exchange_project_v2_id=project_v2_id,
+        git_exchange_project_v2_status_field_id=status_field_id,
+        git_exchange_base_revision_ref=settings.base_revision_ref,
     )
     service = AutonomousSchedulerOpenRcService(scheduler)
     stop_event = asyncio.Event()
@@ -1041,9 +1054,21 @@ async def test_live_orientation_work_package_readback_via_openrc_scheduler_b() -
     postgresql_component = LovePostgreSqlAuthorityComponent(
         lambda: open_love_postgresql_authority(settings)
     )
+    exchange = application_configuration.components.get("git_exchange", {})
+    exchange_scan = exchange.get("scan", {}) if isinstance(exchange, Mapping) else {}
+    repository = str(exchange_scan.get("repository", "newicody/projects")).strip()
+    branch = str(exchange_scan.get("branch", "master")).strip()
+    project_v2_id = str(exchange_scan.get("project_v2_id", "")).strip() or None
+    status_field_id = str(exchange_scan.get("status_field_id", "")).strip() or None
     scheduler = build_autonomous_scheduler(
         postgresql_component=postgresql_component,
         application_configuration=application_configuration,
+        git_exchange_repository=repository,
+        git_exchange_branch=branch,
+        git_exchange_interval_seconds=float(exchange_scan.get("interval_seconds", 30)),
+        git_exchange_project_v2_id=project_v2_id,
+        git_exchange_project_v2_status_field_id=status_field_id,
+        git_exchange_base_revision_ref=settings.base_revision_ref,
     )
     service = AutonomousSchedulerOpenRcService(scheduler)
     stop_event = asyncio.Event()
