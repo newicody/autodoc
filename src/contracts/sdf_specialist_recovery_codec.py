@@ -19,6 +19,7 @@ from contracts.sdf_specialist_codec import (
 from contracts.sdf_specialist_recovery import (
     SDF_SEARCH_CHECKPOINT_SCHEMA_V1,
     SDFGatewayOperationReceipt,
+    SDFIntakeRunIdentity,
     SDFRunIdentity,
     SDFSearchCheckpoint,
 )
@@ -74,9 +75,23 @@ def sdf_canonical_mapping_digest(value: Mapping[str, object]) -> str:
     return hashlib.sha256(sdf_canonical_json_bytes(value)).hexdigest()
 
 
-def sdf_run_identity_to_mapping(value: SDFRunIdentity) -> dict[str, object]:
+def sdf_run_identity_to_mapping(
+    value: SDFRunIdentity | SDFIntakeRunIdentity,
+) -> dict[str, object]:
+    if isinstance(value, SDFIntakeRunIdentity):
+        return {
+            "schema": value.schema,
+            "run_ref": value.run_ref,
+            "intake_ref": value.intake_ref,
+            "intake_revision_ref": value.intake_revision_ref,
+            "authoritative_request_ref": value.authoritative_request_ref,
+            "work_package_ref": value.work_package_ref,
+            "source_proposal_ref": value.source_proposal_ref,
+            "provenance_root_digest": value.provenance_root_digest,
+            "scientist_ref": value.scientist_ref,
+        }
     if not isinstance(value, SDFRunIdentity):
-        raise TypeError("value must be SDFRunIdentity")
+        raise TypeError("value must be an SDF run identity")
     return {
         "schema": value.schema,
         "run_ref": value.run_ref,
@@ -88,28 +103,44 @@ def sdf_run_identity_to_mapping(value: SDFRunIdentity) -> dict[str, object]:
     }
 
 
-def sdf_run_identity_from_mapping(value: Mapping[str, Any]) -> SDFRunIdentity:
-    keys = frozenset(
-        {
-            "schema",
-            "run_ref",
-            "scheduler_command_ref",
-            "work_package_ref",
-            "source_proposal_ref",
-            "provenance_root_digest",
-            "scientist_ref",
-        }
-    )
-    item = _mapping(value, name="SDF run identity", keys=keys)
-    restored = SDFRunIdentity(
-        schema=item["schema"],
-        run_ref=item["run_ref"],
-        scheduler_command_ref=item["scheduler_command_ref"],
-        work_package_ref=item["work_package_ref"],
-        source_proposal_ref=item["source_proposal_ref"],
-        provenance_root_digest=item["provenance_root_digest"],
-        scientist_ref=item["scientist_ref"],
-    )
+def sdf_run_identity_from_mapping(
+    value: Mapping[str, Any],
+) -> SDFRunIdentity | SDFIntakeRunIdentity:
+    if not isinstance(value, Mapping):
+        raise TypeError("SDF run identity must be a mapping")
+    if value.get("schema") == "missipy.research.sdf_intake_run_identity.v1":
+        keys = frozenset({
+            "schema", "run_ref", "intake_ref", "intake_revision_ref",
+            "authoritative_request_ref", "work_package_ref",
+            "source_proposal_ref", "provenance_root_digest", "scientist_ref",
+        })
+        item = _mapping(value, name="SDF intake run identity", keys=keys)
+        restored: SDFRunIdentity | SDFIntakeRunIdentity = SDFIntakeRunIdentity(
+            schema=item["schema"],
+            run_ref=item["run_ref"],
+            intake_ref=item["intake_ref"],
+            intake_revision_ref=item["intake_revision_ref"],
+            authoritative_request_ref=item["authoritative_request_ref"],
+            work_package_ref=item["work_package_ref"],
+            source_proposal_ref=item["source_proposal_ref"],
+            provenance_root_digest=item["provenance_root_digest"],
+            scientist_ref=item["scientist_ref"],
+        )
+    else:
+        keys = frozenset({
+            "schema", "run_ref", "scheduler_command_ref", "work_package_ref",
+            "source_proposal_ref", "provenance_root_digest", "scientist_ref",
+        })
+        item = _mapping(value, name="SDF run identity", keys=keys)
+        restored = SDFRunIdentity(
+            schema=item["schema"],
+            run_ref=item["run_ref"],
+            scheduler_command_ref=item["scheduler_command_ref"],
+            work_package_ref=item["work_package_ref"],
+            source_proposal_ref=item["source_proposal_ref"],
+            provenance_root_digest=item["provenance_root_digest"],
+            scientist_ref=item["scientist_ref"],
+        )
     if sdf_run_identity_to_mapping(restored) != dict(item):
         raise ValueError("SDF run identity mapping is not canonical")
     return restored
