@@ -1534,3 +1534,25 @@ puis transmet le contexte applicatif aux fabriques et composants.
 - Distinguer la hiérarchie et les parts relatives de ressources des composants, les statistiques d'utilisation des EventCells et la pondération scientifique des évidences multi-laboratoires. Ces trois mécanismes ont des contrats, des sources et des autorités différents.
 - Les parts relatives de `ComponentResourceBudget` ne prouvent pas une limite cgroup appliquée. Toute affirmation de contrôle OS requiert une preuve runtime et système.
 - Les phases actives utilisent les intitulés fonctionnels du plan directeur ; ne pas réutiliser les suffixes historiques `029x` comme nomenclature des phases.
+
+
+### Addendum — frontière d'initialisation du graphe SDF pré-admission
+
+- Le handoff SDF du parcours Love intervient dans
+  `GitHubResearchLoveExternallyManagedRuntime.run_tick()`, après le claim
+  réussi et avant `SchedulerCanonicalBoundedCycle.run()`. Le claim ne vaut
+  ni sélection READY ni admission.
+- Le store DB-API du graphe initial reste privé au composant PostgreSQL.
+  Le runtime n'obtient ni sa connexion, ni son store, ni un accès SQL direct.
+  L'écriture initiale passe uniquement par le
+  `PostgreSqlCellClient` et l'opération allowlistée
+  `scheduler.continuation.graph.initial.put` du composant existant.
+- Le cycle de continuation conserve son contrat distinct :
+  `load_snapshot()` et `commit_promotion()`. Ne pas ajouter
+  `put_initial_graph()` au cycle READY pour contourner la frontière du
+  composant ; l'opération d'initialisation du graphe reste explicite.
+- Une frontière Pareto multiple ne peut pas être réduite implicitement à un
+  graphe. Tant qu'aucun contrat de sélection explicite et durable de Scheduler
+  n'existe, le garde-fou refuse toute projection de plusieurs candidats.
+- Le code normatif détaillé est la
+  [règle 0300 — handoff SDF pré-admission et construction du graphe Scheduler B](0300_sdf_preadmission_scheduler_graph_handoff_rule.md).
