@@ -32,13 +32,50 @@ Le parcours minimal utilise une requête, un work package, un chemin SDF, un bac
 
 Le choix du spécialiste, du laboratoire et du provider de la première tranche intervient après l'audit des composants et de l'installation. Les neuf laboratoires déclarés ne sont pas activés en bloc : une déclaration ou une sonde ne constitue pas un provider d'exécution. Le SDF reste le spécialiste de cadrage pré-admission ; le spécialiste métier de la visite en laboratoire est l'unique intervenant métier supplémentaire de cette première tranche.
 
+## Chaîne d'entrée Git, Copilot et validation humaine
+
+La collecte collaborative précède le cadrage SDF et conserve des responsabilités
+distinctes :
+
+1. L'Issue GitHub humaine est la demande source faisant autorité. Le premier avis
+   Copilot est une indication non autoritaire attachée à cette demande.
+2. Git Exchange reçoit les artefacts par polling du dépôt. Le serveur lit le
+   contexte du Scheduler et des composants, puis publie un `server-context`
+   vérifiable et l'Issue de retour serveur.
+3. Copilot relit ce contexte structuré et publie une orientation liée au
+   `server-context` exact. Cette orientation reste une proposition consultative.
+4. MissiPy vérifie les schémas, les digests, la filiation des Issues et la
+   correspondance avec la demande humaine. Il conserve l'orientation comme hint
+   et ne remplace jamais le corps de la demande humaine par son texte.
+5. Une demande reformulée qui doit devenir une nouvelle autorité nécessite une
+   nouvelle Issue ou révision de demande GitHub distincte, accompagnée d'une
+   acceptation humaine explicite et de sa propre référence/digest de demande.
+   L'artefact d'orientation Copilot ne vaut pas cette acceptation.
+6. L'intake persiste la demande humaine exacte, ses références, la proposition
+   liée et le contexte durable dans PostgreSQL/CAS, puis effectue le readback.
+   Le SDF ne reçoit qu'un work package vérifié et accepté selon le contrat
+   d'entrée ; Scheduler B conserve ensuite seul l'autorité d'admission.
+
+Deux identités de proposition sont conservées sans conversion entre contrats :
+le work package corrélé v2, fondé sur le premier avis `github-advisory`, et le
+work package d'orientation post-contexte, fondé sur les artefacts Git
+`copilot-orientation` et `server-context`. Les deux produisent un
+`source_proposal_ref` déterministe, mais leurs champs, digests et schémas ne
+sont pas interchangeables.
+
+**État du raccord :** la vérification et la persistance du work package
+d'orientation v1 sont maintenant alignées sur A8. La publication d'une nouvelle
+demande GitHub issue de la reformulation, sa validation humaine explicite et
+son admission comme source d'intake restent des étapes fonctionnelles à
+raccorder. Le parcours actuel ne prétend pas les avoir automatisées.
+
 ## État de départ à respecter
 
 | Domaine | Éléments déjà présents | Travail réel restant |
 |---|---|---|
 | Scheduler B | admission, graphe, lancement, tentatives, réservations, continuation et reprise génériques | terminer et prouver le parcours d'une tâche métier réelle dans la composition canonique |
-| Entrée GitHub / Git Exchange / Copilot | échange d'artefacts et intake vérifié déjà largement construits ; Copilot reste consultatif | raccorder l'entrée autoritative au work package, au cadrage et au résultat final |
-| SDF | moteur borné et reprenable (A7) ; work package v2 avec source_proposal_ref déterministe, validation de filiation et loader d'intake SQL/CAS via `ComponentCellAccess` du proxy Git Exchange existant vers PostgreSQL (A8, test live Scheduler B ajouté, validation locale en attente) | appeler ce loader après claim depuis le hook pré-snapshot Scheduler B, injecter identité/writer/dernier checkpoint, puis raccorder gateway et destinataires cellulaires réels, génération qualifiée, consultations/évaluations réelles et preuve de bout en bout |
+| Entrée GitHub / Git Exchange / Copilot | échange initial, collecte `server-context`, orientation Copilot hint-only, validation de filiation et work package d'orientation distinct A8 | matérialiser la nouvelle demande Git issue de la reformulation et son acceptation humaine explicite, puis raccorder cette demande acceptée au cadrage et au résultat final |
+| SDF | moteur borné et reprenable (A7) ; A8 supporte séparément le work package corrélé v2 (`github-advisory`) et le work package d'orientation post-contexte v1 (`copilot-orientation` + `server-context`), chacun avec `source_proposal_ref` déterministe ; loader SQL/CAS via `ComponentCellAccess` du proxy Git Exchange (validation locale en attente) | faire précéder le cadrage d'une demande Git humaine acceptée, appeler le loader après claim depuis le hook pré-snapshot Scheduler B, injecter identité/writer/dernier checkpoint, puis raccorder gateway et destinataires cellulaires réels, génération qualifiée, consultations/évaluations réelles et preuve de bout en bout |
 | LLM | `LLMSpecialistAdapter` et ses contrats de prompt/résultat | aucun `LLMSpecialistExecutor` de production n'est encore établi dans l'audit ; sélectionner et composer le backend réel |
 | E5 / OpenVINO | pipeline multilingual-e5-small, dimension 384, adaptateurs et contrats de profils spécialisés | prouver le chargement effectif, l'usage par le spécialiste retenu et le chemin cellulaire complet |
 | Qdrant / PostgreSQL | stockage SQL, CAS, révisions, exécuteur Qdrant réel, filtres de portée, cellule Qdrant CELL_MESSAGE/memfd et client enfant | composer l'autoriseur de portée réel, raccorder l'hydratation SQL cellulaire, prouver projection/rappel/readback/reprise avec services réels |
