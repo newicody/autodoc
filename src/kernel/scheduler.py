@@ -390,10 +390,8 @@ class Scheduler(SchedulerContract):
             or not isinstance(capabilities, (tuple, list))
             or (
                 capability not in capabilities
-                and (
-                    not executor_capabilities
-                    or capability != matches[0].get("capability")
-                )
+                and capability != matches[0].get("capability")
+                and capability not in executor_capabilities
             )
             or any(
                 declared_capability not in capabilities
