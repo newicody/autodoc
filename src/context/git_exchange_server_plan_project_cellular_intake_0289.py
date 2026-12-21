@@ -413,7 +413,6 @@ class GitExchangeServerPlanProjectCellularIntake:
                 "invocation_ref": invocation.invocation_ref,
                 "request": invocation.to_mapping(),
             },
-            timeout=60.0,
             metadata={
                 "operation": "sdf.intake.invoke",
                 "invocation_ref": invocation.invocation_ref,
