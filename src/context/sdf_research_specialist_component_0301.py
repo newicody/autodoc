@@ -162,6 +162,10 @@ class SDFResearchSpecialistComponent(Component):
                     component_ref,
                     {"kind": "laboratory.context.request"},
                     timeout=timeout,
+                    metadata={
+                        "request_purpose": "sdf_laboratory_catalog_discovery",
+                        "sdf_invocation_ref": invocation_ref,
+                    },
                 )
                 for component_ref in SDF_LABORATORY_COMPONENT_REFS
             ),

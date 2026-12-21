@@ -70,24 +70,39 @@ def _response(
         dest=sdf_component_ref,
         payload={
             "ok": True,
-            "context": dict(context) if context is not None else _context(component_ref),
+            "context": (
+                dict(context) if context is not None else _context(component_ref)
+            ),
         },
     )
 
 
 class _DataBlocks:
+    def __init__(self) -> None:
+        self.released: list[str] = []
+
     @staticmethod
     def iter_chunks(handle_id: str):
         raise KeyError(handle_id)
+
+    def release(self, handle_id: str) -> None:
+        self.released.append(handle_id)
 
 
 class _CellAccess:
     component_ref = SDF_COMPONENT_REF
     data_blocks = _DataBlocks()
 
-    def __init__(self, *, failing_ref: str | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        failing_ref: str | None = None,
+        binary_ref: str | None = None,
+    ) -> None:
         self.failing_ref = failing_ref
+        self.binary_ref = binary_ref
         self.requests: list[tuple[str, dict[str, object]]] = []
+        self.data_blocks = _DataBlocks()
 
     async def request_cell(
         self,
@@ -102,7 +117,30 @@ class _CellAccess:
         self.requests.append((destination, dict(payload)))
         if destination == self.failing_ref:
             raise TimeoutError("laboratory context request timed out")
-        return _response(destination)
+        response = _response(destination)
+        if destination == self.binary_ref:
+            from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
+
+            handle = DataHandle(
+                schema=DATA_HANDLE_SCHEMA,
+                handle_id="unexpected:block",
+                storage="memfd",
+                uri="memfd://unexpected",
+                content_schema="missipy.test.unexpected.v1",
+                size_bytes=1,
+                hash="0" * 64,
+                producer=destination,
+                zone="component",
+                created_at="2026-12-21T12:00:00Z",
+            )
+            response = Event(
+                EventType.CELL_MESSAGE,
+                source=destination,
+                dest=SDF_COMPONENT_REF,
+                payload=response.payload,
+                data_handles=(handle,),
+            )
+        return response
 
 
 def test_laboratory_component_refs_match_the_canonical_nine_lab_catalogue() -> None:
@@ -130,6 +168,13 @@ def test_catalogue_snapshot_keeps_declared_labs_distinct_from_providers() -> Non
     assert all(item.availability == "declared" for item in snapshot.entries)
     assert all(item.load_status == "not_connected" for item in snapshot.entries)
     assert all(item.execution_backend == "not_configured" for item in snapshot.entries)
+    assert all(
+        item.software_probe_count == 1 for item in snapshot.entries
+    )
+    assert all(
+        item.software_probes[0].target == "example-tool"
+        for item in snapshot.entries
+    )
     assert all(
         item.to_mapping()["execution_eligibility"] == "not_proven"
         for item in snapshot.entries
@@ -176,7 +221,28 @@ def test_sdf_discovers_laboratories_only_through_cell_messages() -> None:
         payload == {"kind": "laboratory.context.request"}
         for _, payload in access.requests
     )
-    assert asyncio.run(component.context())["laboratory_catalog"]["digest"] == snapshot.digest
+    context = asyncio.run(component.context())
+    catalogue = context["laboratory_catalog"]
+    assert isinstance(catalogue, Mapping)
+    assert catalogue["digest"] == snapshot.digest
+
+
+def test_sdf_releases_unexpected_binary_blocks_and_marks_lab_failed() -> None:
+    component = SDFResearchSpecialistComponent()
+    binary_ref = SDF_LABORATORY_COMPONENT_REFS[2]
+    access = _CellAccess(binary_ref=binary_ref)
+    component.bind_cell_access(access)
+
+    snapshot = asyncio.run(
+        component.discover_laboratory_catalog(
+            invocation_ref=INVOCATION_REF,
+            captured_at=STAMP,
+        )
+    )
+
+    assert snapshot.complete is False
+    assert snapshot.failed_component_refs == (binary_ref,)
+    assert access.data_blocks.released == ["unexpected:block"]
 
 
 def test_sdf_catalogue_discovery_preserves_failures_without_claiming_readiness() -> None:
