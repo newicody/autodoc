@@ -608,17 +608,14 @@ provider, puis vérifier les contrats entrée/sortie avec le
 spécialistes ne doivent pas être convertis en identités de laboratoire ou de
 provider par convention.
 
-Une frontière Pareto contenant plusieurs candidats ne donne pas une sélection
-unique. Le projecteur ne doit pas trier des scores incompatibles, prendre le
-premier candidat ou fusionner des plans alternatifs. Le nouveau
+Une frontière Pareto contenant plusieurs candidats ne donne pas une
+sélection unique. Le projecteur ne doit pas trier des scores incompatibles,
+prendre le premier candidat ou fusionner des plans alternatifs. Le nouveau
 `require_unique_sdf_pareto_candidate()` dans le projecteur existant vérifie
 les références candidates du rapport, leur proposition source, leur
-`work_package_ref` et exige exactement un candidat Pareto. Trois tests
-couvrent le cas unique, le cas multiple et la divergence de work package.
-Les commits de cette première tranche sont `465c9558` (code),
-`a718bde2` (tests), puis `fe77cd45` et `a9a5ce5a` (ordre des imports/
-exports et tests). Ils n'ajoutent pas encore de caller au runtime ; les tests
-nouveaux restent à exécuter localement.
+`work_package_ref` et exige exactement un candidat Pareto. Quatre tests du
+projecteur couvrent le candidat unique, le refus d'une frontière multiple,
+le refus d'un work package divergent et l'attente du writer asynchrone.
 
 Le store DB-API privé détenu par le composant PostgreSQL expose
 `put_initial_graph()`, mais le contrat cellulaire R16-R68 ne l'exposait pas
@@ -627,17 +624,16 @@ au runtime : le port de continuation client ne comportait que
 depuis le runtime aurait donc contourné la frontière de propriété SQL et est
 interdit.
 
-La correction de cette tranche ajoute
-`PostgreSqlCellClient.put_initial_graph()`, qui envoie
+La correction ajoute `PostgreSqlCellClient.put_initial_graph()`, qui envoie
 `scheduler.continuation.graph.initial.put` avec le schéma
 `missipy.scheduler.continuation_graph_initial_put.v1`. Le composant
 `LovePostgreSqlAuthorityComponent` décode le graphe, appelle le store privé
 de son binding et retourne `encode_scheduler_snapshot(snapshot)`. Le writer
 asynchrone du projecteur attend ce résultat et vérifie commande, Scheduler,
 digest et révision initiale. Deux tests de transport couvrent la demande client
-et le dispatch du composant ; deux tests du projecteur couvrent l'enregistrement
-et le rejet d'un readback divergent. Ces nouveaux tests et le test de règle
-0300 restent à exécuter localement.
+et le dispatch du composant. Le test de règle 0300 vérifie aussi que le cycle
+ne reçoit pas directement `put_initial_graph()` et que l'opération reste
+dans le composant PostgreSQL. Ces tests restent à exécuter localement.
 
 Cette opération ne crée ni deuxième store, ni connexion, ni voie d'accès DB-API
 dans le runtime. Elle est ajoutée au même composant PostgreSQL et au même
