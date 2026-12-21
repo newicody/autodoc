@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+import hashlib
 from copy import deepcopy
 from typing import TypedDict, Unpack
 
 from context.correlated_research_work_package_0287 import (
+    ORIENTATION_WORK_PACKAGE_SCHEMA,
+    CorrelatedResearchWorkPackageError,
+    build_copilot_orientation_source_proposal_ref,
     CorrelatedResearchWorkPackageCommand,
     build_correlated_research_work_package,
     build_copilot_source_proposal_ref,
@@ -517,3 +521,153 @@ def test_rejects_refined_request_bound_to_another_authoritative_request():
     )
     assert result.valid is False
     assert "refined request request_artifact_ref mismatch" in result.issues
+
+def test_post_server_orientation_work_package_binds_request_context_and_orientation():
+    body = "Question humaine exacte."
+    request_sha = hashlib.sha256(body.encode("utf-8")).hexdigest()
+    root_issue_ref = "github-frame:newicody/projects/issues/41"
+    source_issue_ref = "github-frame:newicody/projects/issues/42"
+    result_issue_ref = "github-frame:newicody/projects/issues/108"
+    request_artifact_ref = "github-request:newicody/projects:42:request"
+    orientation_artifact_ref = (
+        "git-artifact:newicody/projects:"
+        "autodoc/exchanges/issues/41/cycles/1/sources/42/copilot-orientation.json"
+    )
+    server_context_artifact_ref = (
+        "git-artifact:newicody/projects:"
+        "autodoc/exchanges/issues/41/cycles/1/sources/42/server-context.json"
+    )
+    orientation_sha = "4" * 64
+    server_context_sha = "5" * 64
+    orientation_body = {
+        "problem_formulation": "Reformuler la question à partir du contexte serveur.",
+        "guiding_axis": "Conserver les inconnues explicitement.",
+        "target_solution_form": "Une proposition vérifiable.",
+        "architecture_elements": ["Scheduler observé"],
+        "component_responsibilities": ["Le Scheduler observe et décide séparément."],
+        "interaction_model": ["La proposition revient par Git."],
+        "expected_deliverables": ["Une demande reformulée à relire."],
+        "success_criteria": ["La source humaine reste traçable."],
+        "laboratory_candidates": ["Aucun laboratoire n'est confirmé par la seule déclaration."],
+        "specialist_roles": ["Spécialiste à sélectionner après validation."],
+        "capability_requirements": ["Capacité réelle à vérifier."],
+        "alternatives_and_tradeoffs": [],
+        "open_questions": ["La formulation est-elle acceptée ?"],
+    }
+    source_proposal_ref = build_copilot_orientation_source_proposal_ref(
+        repository="newicody/projects",
+        root_issue_ref=root_issue_ref,
+        source_issue_ref=source_issue_ref,
+        result_issue_ref=result_issue_ref,
+        cycle_ordinal=1,
+        request_artifact_ref=request_artifact_ref,
+        request_sha256=request_sha,
+        orientation_artifact_ref=orientation_artifact_ref,
+        orientation_sha256=orientation_sha,
+        server_context_artifact_ref=server_context_artifact_ref,
+        server_context_sha256=server_context_sha,
+    )
+    package = {
+        "schema": ORIENTATION_WORK_PACKAGE_SCHEMA,
+        "work_package_ref": "research-work-package:orientation-42-cycle-1",
+        "repository": "newicody/projects",
+        "source_issue": {
+            "number": 42,
+            "url": "https://github.com/newicody/projects/issues/42",
+        },
+        "root_issue_ref": root_issue_ref,
+        "source_issue_ref": source_issue_ref,
+        "result_issue_ref": result_issue_ref,
+        "cycle_ordinal": 1,
+        "authoritative_request": {
+            "schema": "missipy.github.authoritative_request.v1",
+            "artifact_ref": request_artifact_ref,
+            "repository": "newicody/projects",
+            "issue_number": 42,
+            "issue_url": "https://github.com/newicody/projects/issues/42",
+            "body": body,
+            "body_sha256": request_sha,
+            "authoritative": True,
+            "advisory_content_embedded": False,
+        },
+        "correlation_manifest": {
+            "schema": "missipy.github.copilot_orientation_correlation_manifest.v1",
+            "request_artifact_ref": request_artifact_ref,
+            "request_sha256": request_sha,
+            "orientation_artifact_ref": orientation_artifact_ref,
+            "orientation_sha256": orientation_sha,
+            "server_context_artifact_ref": server_context_artifact_ref,
+            "server_context_sha256": server_context_sha,
+            "root_issue_ref": root_issue_ref,
+            "source_issue_ref": source_issue_ref,
+            "result_issue_ref": result_issue_ref,
+            "cycle_ordinal": 1,
+            "request_is_authority": True,
+            "orientation_is_authority": False,
+        },
+        "copilot_orientation": {
+            "schema": "missipy.github.copilot_orientation.v1",
+            "artifact_ref": orientation_artifact_ref,
+            "payload_digest": orientation_sha,
+            "root_issue_ref": root_issue_ref,
+            "source_issue_ref": source_issue_ref,
+            "result_issue_ref": result_issue_ref,
+            "cycle_ordinal": 1,
+            "predecessor_ref": server_context_artifact_ref,
+            "predecessor_digest": server_context_sha,
+            "server_context_artifact_ref": server_context_artifact_ref,
+            "server_context_digest": server_context_sha,
+            "orientation": orientation_body,
+            "proposal_only": True,
+            "execution_authorized": False,
+            "trusted": False,
+            "usable_as_hint": True,
+            "usable_as_authority": False,
+        },
+        "source_proposal_ref": source_proposal_ref,
+        "request_authoritative": True,
+        "orientation_used_as_hint_only": True,
+    }
+
+    assert verified_copilot_source_proposal_ref_from_work_package(package) == (
+        source_proposal_ref
+    )
+    # SQL provenance omits the body bytes but retains the digest needed for
+    # deterministic proposal verification after readback.
+    persisted_provenance = deepcopy(package)
+    persisted_provenance["authoritative_request"] = {
+        key: value
+        for key, value in package["authoritative_request"].items()
+        if key != "body"
+    }
+    assert verified_copilot_source_proposal_ref_from_work_package(
+        persisted_provenance
+    ) == source_proposal_ref
+
+    tampered = deepcopy(persisted_provenance)
+    tampered["copilot_orientation"] = {
+        **tampered["copilot_orientation"],
+        "server_context_digest": "6" * 64,
+    }
+    try:
+        verified_copilot_source_proposal_ref_from_work_package(tampered)
+    except CorrelatedResearchWorkPackageError as exc:
+        assert "orientation" in str(exc) or "manifest" in str(exc)
+    else:
+        raise AssertionError("an orientation detached from its server_context was accepted")
+
+    changed_orientation = build_copilot_orientation_source_proposal_ref(
+        repository="newicody/projects",
+        root_issue_ref=root_issue_ref,
+        source_issue_ref=source_issue_ref,
+        result_issue_ref=result_issue_ref,
+        cycle_ordinal=1,
+        request_artifact_ref=request_artifact_ref,
+        request_sha256=request_sha,
+        orientation_artifact_ref=orientation_artifact_ref,
+        orientation_sha256="7" * 64,
+        server_context_artifact_ref=server_context_artifact_ref,
+        server_context_sha256=server_context_sha,
+    )
+    assert changed_orientation != source_proposal_ref
+
