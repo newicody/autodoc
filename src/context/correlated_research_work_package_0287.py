@@ -102,23 +102,75 @@ def verified_copilot_source_proposal_ref_from_work_package(
         return None
     request = _mapping(work_package.get("authoritative_request"))
     manifest = _mapping(work_package.get("correlation_manifest"))
+    repository = _require_text("repository", work_package.get("repository"))
+    origin_frame_id = _require_text(
+        "origin_frame_id", work_package.get("origin_frame_id")
+    )
+    ticket_revision_id = _require_text(
+        "ticket_revision_id", work_package.get("ticket_revision_id")
+    )
+    request_artifact_ref = _require_text(
+        "request artifact_ref", request.get("artifact_ref")
+    )
+    advisory_artifact_ref = _require_text(
+        "advisory artifact_ref", advisory.get("artifact_ref")
+    )
+    if request.get("authoritative") is not True:
+        raise CorrelatedResearchWorkPackageError(
+            "source proposal must remain bound to an authoritative human request"
+        )
+    if request.get("advisory_content_embedded") is not False:
+        raise CorrelatedResearchWorkPackageError(
+            "Copilot proposal content must not replace the human request"
+        )
+    if advisory.get("trusted") is not False:
+        raise CorrelatedResearchWorkPackageError(
+            "Copilot source proposal must remain untrusted"
+        )
+    if (
+        advisory.get("usable_as_hint") is not True
+        or advisory.get("usable_as_authority") is not False
+    ):
+        raise CorrelatedResearchWorkPackageError(
+            "Copilot source proposal must remain hint-only"
+        )
+    if advisory.get("request_artifact_ref") != request_artifact_ref:
+        raise CorrelatedResearchWorkPackageError(
+            "Copilot source proposal does not identify this request artifact"
+        )
+    if manifest.get("request_artifact_ref") != request_artifact_ref:
+        raise CorrelatedResearchWorkPackageError(
+            "source proposal manifest request reference mismatch"
+        )
+    if manifest.get("advisory_artifact_ref") != advisory_artifact_ref:
+        raise CorrelatedResearchWorkPackageError(
+            "source proposal manifest advisory reference mismatch"
+        )
+    if manifest.get("request_is_authority") is not True:
+        raise CorrelatedResearchWorkPackageError(
+            "source proposal manifest must preserve request authority"
+        )
+    if manifest.get("advisory_is_authority") is not False:
+        raise CorrelatedResearchWorkPackageError(
+            "source proposal manifest must not elevate Copilot authority"
+        )
+    if (
+        work_package.get("advisory_present") is not True
+        or work_package.get("request_authoritative") is not True
+        or work_package.get("advisory_used_as_hint_only") is not True
+    ):
+        raise CorrelatedResearchWorkPackageError(
+            "work package does not preserve the request/advisory authority boundary"
+        )
     expected = build_copilot_source_proposal_ref(
-        repository=_require_text("repository", work_package.get("repository")),
-        origin_frame_id=_require_text(
-            "origin_frame_id", work_package.get("origin_frame_id")
-        ),
-        ticket_revision_id=_require_text(
-            "ticket_revision_id", work_package.get("ticket_revision_id")
-        ),
-        request_artifact_ref=_require_text(
-            "request artifact_ref", request.get("artifact_ref")
-        ),
+        repository=repository,
+        origin_frame_id=origin_frame_id,
+        ticket_revision_id=ticket_revision_id,
+        request_artifact_ref=request_artifact_ref,
         request_sha256=_require_text(
             "manifest request_sha256", manifest.get("request_sha256")
         ),
-        advisory_artifact_ref=_require_text(
-            "advisory artifact_ref", advisory.get("artifact_ref")
-        ),
+        advisory_artifact_ref=advisory_artifact_ref,
         advisory_sha256=_require_text(
             "manifest advisory_sha256", manifest.get("advisory_sha256")
         ),
