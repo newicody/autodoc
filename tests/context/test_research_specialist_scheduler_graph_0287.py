@@ -396,11 +396,12 @@ def _single_plan_projection():
     )
 
 
-def test_projected_graph_registers_through_existing_continuation_store() -> None:
+@pytest.mark.asyncio
+async def test_projected_graph_registers_through_existing_continuation_store() -> None:
     projection = _single_plan_projection()
     store = _ContinuationStore()
 
-    snapshot = register_research_specialist_scheduler_graph(
+    snapshot = await register_research_specialist_scheduler_graph(
         projection=projection,
         continuation_store=store,
         scheduler_ref="scheduler:canonical",
@@ -418,14 +419,15 @@ def test_projected_graph_registers_through_existing_continuation_store() -> None
     ]
 
 
-def test_projected_graph_registration_rejects_mismatched_durable_readback() -> None:
+@pytest.mark.asyncio
+async def test_projected_graph_registration_rejects_mismatched_durable_readback() -> None:
     projection = _single_plan_projection()
 
     with pytest.raises(
         ResearchSpecialistSchedulerGraphError,
         match="durable readback does not match",
     ):
-        register_research_specialist_scheduler_graph(
+        await register_research_specialist_scheduler_graph(
             projection=projection,
             continuation_store=_ContinuationStore(mismatched=True),
             scheduler_ref="scheduler:canonical",
