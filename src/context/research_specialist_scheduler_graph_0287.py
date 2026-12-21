@@ -53,7 +53,10 @@ class SchedulerInitialGraphWriter(Protocol):
         graph: SchedulerTaskGraph,
         scheduler_ref: str,
         source_transaction_ref: str,
-    ) -> SchedulerDurableGraphSnapshot | Awaitable[SchedulerDurableGraphSnapshot]: ...
+    ) -> (
+        SchedulerDurableGraphSnapshot
+        | Awaitable[SchedulerDurableGraphSnapshot]
+    ): ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -501,11 +504,12 @@ async def register_research_specialist_scheduler_graph(
     scheduler_ref: str,
     source_transaction_ref: str,
 ) -> SchedulerDurableGraphSnapshot:
-    """Register one projected graph through the existing durable Scheduler port.
+    """Register one projected graph through the PostgreSQL cellular writer.
 
-    The function does not create a store, connection, Scheduler, or task
-    executor. The injected continuation store owns idempotent SQL registration;
-    this boundary verifies that its readback is exactly the projected graph.
+    The injected port is implemented by PostgreSqlCellClient in production.
+    The PostgreSQL component retains its DB-API store and connection, performs
+    the idempotent write, and returns its readback. This boundary verifies that
+    the returned snapshot is exactly the projected initial graph.
     """
 
     if not isinstance(projection, ResearchSpecialistSchedulerGraphProjection):
