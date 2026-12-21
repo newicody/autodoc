@@ -297,14 +297,18 @@ Scheduler JSON-only. Le SDF doit recevoir les références et l'identité
 vérifiées, ainsi que son checkpoint et son writer, via la composition
 cellulaire existante.
 
-Le projecteur de plans spécialistes vers le graphe Scheduler, l'enregistrement
-via `put_initial_graph()` et le readback exact sont déjà disponibles comme
-fonctions pures. Le garde-fou `require_unique_sdf_pareto_candidate()` refuse
-désormais une sélection implicite lorsque plusieurs candidats sont non
-dominés. Aucun de ces éléments n'est encore raccordé à un appel SDF de
-production. La suite doit également établir les bindings explicites vers un
-laboratoire, un provider et des handlers actifs, puis prouver la reprise d'un
-même traitement après interruption.
+Le projecteur de plans spécialistes vers le graphe Scheduler et le
+garde-fou `require_unique_sdf_pareto_candidate()` sont des éléments purs
+réutilisables. Le writer du projecteur est maintenant asynchrone.
+L'enregistrement initial est exposé par
+`PostgreSqlCellClient.put_initial_graph()`, via l'opération
+`scheduler.continuation.graph.initial.put` du composant PostgreSQL existant.
+Cette opération fait appeler le store DB-API privé par son propriétaire et
+retourne le snapshot relu ; ni connexion ni store brut ne sont transmis au
+runtime. Le tick n'appelle cependant toujours pas ce writer ni le SDF. Les
+bindings explicites vers un laboratoire, un provider et des handlers actifs,
+puis la reprise d'un même traitement après interruption, restent à réaliser
+et à prouver.
 
 Des contrats possèdent déjà des `to_mapping()` et des codecs de réhydratation. Cela ne signifie pas que toutes les instances runtime de spécialistes ou de composants sont sérialisables. L'audit doit inventorier les codecs par type, vérifier les aller-retours et identifier les dépendances runtime à réinjecter.
 
