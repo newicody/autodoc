@@ -24,6 +24,7 @@ def test_rule_locks_immediate_sdf_invocation_to_durable_intake() -> None:
     intake = INTAKE.read_text(encoding="utf-8")
     scheduler = SCHEDULER.read_text(encoding="utf-8")
     component = SDF_COMPONENT.read_text(encoding="utf-8")
+    contract = SDF_CONTRACT.read_text(encoding="utf-8")
 
     assert "Aucun `run_tick()`" in rule
     assert "accept_orientation()" in rule
@@ -38,7 +39,8 @@ def test_rule_locks_immediate_sdf_invocation_to_durable_intake() -> None:
         < orientation_intake.index("await self.receiver(")
     )
     assert "components.append(SDFResearchSpecialistComponent())" in scheduler
-    assert "component:sdf-research-specialist" in component
+    assert "SDF_RESEARCH_SPECIALIST_COMPONENT_REF" in component
+    assert '"component:sdf-research-specialist"' in contract
     assert "sdf_gateway_not_composed" in component
     assert "analysis_started" in component
     assert "scheduler_admission_granted" in component
