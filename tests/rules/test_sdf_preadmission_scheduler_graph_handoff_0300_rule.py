@@ -12,6 +12,8 @@ RUNTIME = (
 )
 GRAPH = ROOT / "src/context/research_specialist_scheduler_graph_0287.py"
 CYCLE = ROOT / "src/kernel/scheduler_canonical_continuation.py"
+POSTGRESQL_CLIENT = ROOT / "src/context/postgresql_cell_client_0287.py"
+POSTGRESQL_COMPONENT = ROOT / "src/context/love_postgresql_authority_component_0287.py"
 INTAKE = ROOT / "src/context/github_research_love_intake_persistence_0287.py"
 SDF = ROOT / "src/experts/sdf_research_specialist.py"
 
@@ -73,4 +75,22 @@ def test_pareto_selection_and_graph_projection_fail_closed_before_admission() ->
         assert token in rule
     assert "def require_unique_sdf_pareto_candidate(" in graph
     assert "def project_specialist_plans_to_scheduler_graph(" in graph
-    assert "def register_research_specialist_scheduler_graph(" in graph
+    assert "async def register_research_specialist_scheduler_graph(" in graph
+    client = POSTGRESQL_CLIENT.read_text(encoding="utf-8")
+    component = POSTGRESQL_COMPONENT.read_text(encoding="utf-8")
+    for token in (
+        "async def put_initial_graph(",
+        "scheduler.continuation.graph.initial.put",
+        "missipy.scheduler.continuation_graph_initial_put.v1",
+    ):
+        assert token in client
+        assert token in rule
+    for token in (
+        'if operation == "scheduler.continuation.graph.initial.put":',
+        "missipy.scheduler.continuation_graph_initial_put.v1",
+        "continuation_store.put_initial_graph(",
+        "encode_scheduler_snapshot(snapshot)",
+    ):
+        assert token in component
+    assert "DbApiGitHubResearchLovePostgreSqlContinuationStore" in rule
+    assert "ne doit pas être appelé directement" in rule
