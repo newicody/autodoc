@@ -127,6 +127,7 @@ def verified_copilot_source_proposal_ref_from_work_package(
         or issue_number <= 0
         or request.get("issue_number") != issue_number
         or request.get("repository") != repository
+        or request.get("issue_url") != source_issue.get("url")
     ):
         raise CorrelatedResearchWorkPackageError(
             "source proposal request does not match the work-package Issue identity"
