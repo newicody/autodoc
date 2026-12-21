@@ -399,6 +399,27 @@ class PostgreSqlCellClient:
         snapshot = result.get("snapshot")
         return decode_scheduler_snapshot(snapshot)
 
+    async def put_initial_graph(
+        self,
+        *,
+        graph: SchedulerTaskGraph,
+        scheduler_ref: str,
+        source_transaction_ref: str,
+    ) -> SchedulerDurableGraphSnapshot:
+        """Register and read back an initial graph through PostgreSQL CELL_MESSAGE."""
+        if not isinstance(graph, SchedulerTaskGraph):
+            raise TypeError("graph doit être SchedulerTaskGraph")
+        result = await self.execute(
+            "scheduler.continuation.graph.initial.put",
+            {
+                "schema": "missipy.scheduler.continuation_graph_initial_put.v1",
+                "graph": encode_scheduler_graph(graph),
+                "scheduler_ref": scheduler_ref,
+                "source_transaction_ref": source_transaction_ref,
+            },
+        )
+        return decode_scheduler_snapshot(result.get("snapshot"))
+
     async def commit_promotion(
         self,
         *,
