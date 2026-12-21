@@ -27,9 +27,9 @@ from contracts.component import Component
 from contracts.event import CellMessageResponse, Event, EventType
 from contracts.sdf_intake_invocation_0301 import (
     SDF_INTAKE_INVOCATION_COMMAND_KIND,
-    SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
     SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
     SDF_INTAKE_INVOCATION_RESULT_SCHEMA,
+    SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
     sdf_intake_invocation_request_from_mapping,
 )
 from contracts.sdf_specialist import SDF_CANDIDATE_SCHEMA, SDFPlanCandidate
