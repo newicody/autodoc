@@ -151,6 +151,14 @@ class SDFRunIdentity:
                 "run_ref does not match the canonical command and input identity"
             )
 
+    @property
+    def evidence_refs(self) -> tuple[str, ...]:
+        return (
+            self.scheduler_command_ref,
+            self.work_package_ref,
+            self.source_proposal_ref,
+        )
+
 
 def build_sdf_run_identity(
     *,
@@ -1007,6 +1015,7 @@ __all__ = (
     "SDF_GATEWAY_OPERATIONS",
     "SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA",
     "SDF_GATEWAY_OPERATION_STATES",
+    "SDF_INTAKE_RUN_IDENTITY_SCHEMA",
     "SDF_RUN_IDENTITY_SCHEMA",
     "SDF_SEARCH_ALGORITHM_VERSION",
     "SDF_SEARCH_CHECKPOINT_SCHEMA",
@@ -1014,10 +1023,12 @@ __all__ = (
     "SDF_SEARCH_STAGES",
     "SDF_STOP_REASONS",
     "SDFGatewayOperationReceipt",
+    "SDFIntakeRunIdentity",
     "SDFRecoveryContractError",
     "SDFRunIdentity",
     "SDFSearchCheckpoint",
     "build_sdf_gateway_idempotency_key",
+    "build_sdf_intake_run_identity",
     "build_sdf_run_identity",
     "build_sdf_search_checkpoint",
     "sdf_search_budget_digest",
