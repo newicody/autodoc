@@ -16,6 +16,9 @@ POSTGRESQL_CLIENT = ROOT / "src/context/postgresql_cell_client_0287.py"
 PERSISTENCE_TESTS = (
     ROOT / "tests/context/test_postgresql_cell_client_sdf_checkpoint_0297.py"
 )
+LIVE_POSTGRESQL_TESTS = (
+    ROOT / "tests/context/test_love_postgresql_live_cell_integration_0287.py"
+)
 ENGINE_TESTS = ROOT / "tests/test_sdf_research_specialist.py"
 
 
@@ -343,6 +346,7 @@ def test_sdf_source_proposal_and_intake_readback_use_existing_cell_authority() -
     intake_tests = (
         ROOT / "tests/context/test_github_research_love_intake_persistence_0287.py"
     ).read_text(encoding="utf-8")
+    live_postgresql_tests = LIVE_POSTGRESQL_TESTS.read_text(encoding="utf-8")
     postgresql_client = POSTGRESQL_CLIENT.read_text(encoding="utf-8")
 
     for token in (
@@ -378,6 +382,10 @@ def test_sdf_source_proposal_and_intake_readback_use_existing_cell_authority() -
     assert "test_cellular_loader_rehydrates_verified_proposal_and_subject_from_sql" in intake_tests
     assert "test_cellular_loader_rejects_tampered_source_proposal_identity" in intake_tests
     assert "test_cellular_loader_rejects_scheduler_scoped_client_before_sql_read" in intake_tests
+    assert (
+        "test_live_sdf_intake_provenance_and_subject_readback_via_openrc_scheduler_b"
+        in live_postgresql_tests
+    )
 
 
 def test_sdf_checkpoint_persistence_uses_existing_postgresql_cell_authority() -> None:
