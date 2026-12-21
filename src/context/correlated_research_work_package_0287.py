@@ -92,6 +92,10 @@ def verified_copilot_source_proposal_ref_from_work_package(
     """Recompute and verify the source proposal identity stored in a work package."""
     if not isinstance(work_package, Mapping):
         raise TypeError("work_package must be a mapping")
+    if work_package.get("schema") != WORK_PACKAGE_SCHEMA:
+        raise CorrelatedResearchWorkPackageError(
+            "source proposal requires the current correlated work-package schema"
+        )
     advisory = _mapping(work_package.get("copilot_advisory"))
     recorded = work_package.get("source_proposal_ref")
     if not advisory:
@@ -115,6 +119,29 @@ def verified_copilot_source_proposal_ref_from_work_package(
     advisory_artifact_ref = _require_text(
         "advisory artifact_ref", advisory.get("artifact_ref")
     )
+    source_issue = _mapping(work_package.get("source_issue"))
+    issue_number = source_issue.get("number")
+    if (
+        isinstance(issue_number, bool)
+        or not isinstance(issue_number, int)
+        or issue_number <= 0
+        or request.get("issue_number") != issue_number
+        or request.get("repository") != repository
+    ):
+        raise CorrelatedResearchWorkPackageError(
+            "source proposal request does not match the work-package Issue identity"
+        )
+    if (
+        request.get("origin_frame_id") != origin_frame_id
+        or request.get("ticket_revision_id") != ticket_revision_id
+        or advisory.get("origin_frame_id") != origin_frame_id
+        or advisory.get("ticket_revision_id") != ticket_revision_id
+        or manifest.get("origin_frame_id") != origin_frame_id
+        or manifest.get("ticket_revision_id") != ticket_revision_id
+    ):
+        raise CorrelatedResearchWorkPackageError(
+            "source proposal artifacts do not share the work-package Issue revision"
+        )
     if request.get("authoritative") is not True:
         raise CorrelatedResearchWorkPackageError(
             "source proposal must remain bound to an authoritative human request"
@@ -343,7 +370,9 @@ class CorrelatedResearchWorkPackage:
         )
         verified_proposal_ref = verified_copilot_source_proposal_ref_from_work_package(
             {
+                "schema": WORK_PACKAGE_SCHEMA,
                 "repository": self.repository,
+                "source_issue": {"number": self.issue_number, "url": self.issue_url},
                 "origin_frame_id": self.origin_frame_id,
                 "ticket_revision_id": self.ticket_revision_id,
                 "authoritative_request": self.authoritative_request,
