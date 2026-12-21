@@ -30,7 +30,7 @@ def test_rule_locks_the_claim_to_preadmission_handoff_boundary() -> None:
         "self.cycle.run("
     )
     assert "load_snapshot" in cycle
-    assert "put_initial_graph" in cycle
+    assert "put_initial_graph" not in cycle
     assert "READY n'est pas ADMITTED" in rule
 
 
