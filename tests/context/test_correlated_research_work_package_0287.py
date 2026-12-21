@@ -589,6 +589,7 @@ def test_post_server_orientation_work_package_binds_request_context_and_orientat
             "issue_url": "https://github.com/newicody/projects/issues/42",
             "body": body,
             "body_sha256": request_sha,
+            "request_revision_timestamp": "2026-12-01T10:00:00Z",
             "authoritative": True,
             "advisory_content_embedded": False,
         },
