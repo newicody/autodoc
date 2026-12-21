@@ -20,7 +20,10 @@ from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
 )
 from contracts.component_hierarchy import ComponentResourceBudget
-from kernel.scheduler import Scheduler
+from kernel.scheduler import (
+    LiveSpecialistComponentResolutionError,
+    Scheduler,
+)
 from runtime.controlproxy_scheduler_handler import (
     ControlProxySchedulerRouteRequestHandler,
 )
@@ -357,3 +360,87 @@ async def test_git_exchange_is_registered_as_a_scheduler_component(tmp_path):
         "component:local-process"
     )
     assert effective_budget.cpu_share == pytest.approx(0.125)
+
+
+
+@pytest.mark.asyncio
+async def test_scheduler_resolves_live_gare_specialist_with_exact_contracts():
+    from context.laboratory_framework_contract_0273 import (
+        LABORATORY_VISIT_RESULT_SCHEMA,
+    )
+    from context.love_study_contracts_0287 import (
+        LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
+        LOVE_STUDIES_LABORATORY_REF,
+        LOVE_STUDY_REQUEST_CONTRACT_REF,
+    )
+    from contracts.sdf_intake_invocation_0301 import (
+        SDF_INTAKE_INVOCATION_RESULT_SCHEMA,
+        SDF_INTAKE_INVOCATION_SCHEMA,
+    )
+
+    scheduler = _build_scheduler()
+    service = AutonomousSchedulerOpenRcService(scheduler)
+    stop_event = asyncio.Event()
+    service_task = asyncio.create_task(service.run(stop_event))
+    try:
+        await _wait_for_components_running(scheduler)
+
+        concept_component_ref = await scheduler.resolve_live_specialist_component(
+            specialist_ref="specialist:love-concept-and-affect-analyst",
+            capability="love.concept_analysis",
+            input_contract_ref=LOVE_STUDY_REQUEST_CONTRACT_REF,
+            output_contract_ref=f"contract:{LABORATORY_VISIT_RESULT_SCHEMA}",
+            laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
+        )
+        assert concept_component_ref == "component:specialist-love-concept-affect"
+
+        with pytest.raises(
+            LiveSpecialistComponentResolutionError,
+            match="no running component confirmed",
+        ):
+            await scheduler.resolve_live_specialist_component(
+                specialist_ref="specialist:love-concept-and-affect-analyst",
+                capability="love.concept_analysis",
+                input_contract_ref=LOVE_STUDY_REQUEST_CONTRACT_REF,
+                output_contract_ref=LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
+                laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
+            )
+
+        with pytest.raises(
+            LiveSpecialistComponentResolutionError,
+            match="no running component confirmed",
+        ):
+            await scheduler.resolve_live_specialist_component(
+                specialist_ref="specialist:love-concept-and-affect-analyst",
+                capability="love.concept_analysis",
+                input_contract_ref=LOVE_STUDY_REQUEST_CONTRACT_REF,
+                output_contract_ref=f"contract:{LABORATORY_VISIT_RESULT_SCHEMA}",
+                laboratory_ref="laboratory:physics",
+            )
+
+        sdf_component_ref = await scheduler.resolve_live_specialist_component(
+            specialist_ref="specialist:sdf",
+            capability="sdf.intake.validate",
+            input_contract_ref=f"contract:{SDF_INTAKE_INVOCATION_SCHEMA}",
+            output_contract_ref=f"contract:{SDF_INTAKE_INVOCATION_RESULT_SCHEMA}",
+        )
+        assert sdf_component_ref == "component:sdf-research-specialist"
+
+        # A registered descriptor is not enough: a stopped proxy is no longer
+        # an executable live target even though its declaration remains present.
+        concept_proxy = scheduler.registry.get(concept_component_ref)
+        await concept_proxy.stop()
+        with pytest.raises(
+            LiveSpecialistComponentResolutionError,
+            match="no running component confirmed",
+        ):
+            await scheduler.resolve_live_specialist_component(
+                specialist_ref="specialist:love-concept-and-affect-analyst",
+                capability="love.concept_analysis",
+                input_contract_ref=LOVE_STUDY_REQUEST_CONTRACT_REF,
+                output_contract_ref=f"contract:{LABORATORY_VISIT_RESULT_SCHEMA}",
+                laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
+            )
+    finally:
+        stop_event.set()
+        await asyncio.wait_for(service_task, timeout=3)

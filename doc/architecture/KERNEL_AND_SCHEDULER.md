@@ -1,8 +1,29 @@
 # Noyau et Scheduler
 
-## Développement SDF — périmètre courant
+## Développement SDF — état du raccordement
 
-L'audit détaillé est dans [SDF_SPECIALIST_WIRING_AUDIT_0297.md](../history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md). Le moteur SDF existe, mais ni gateway de production ni hook d'invocation ne sont composés dans `build_autonomous_scheduler()`. Le SDF est pré-admission ; le runner READY transactionnel exige déjà une tâche admise et réservée, et ne peut donc pas servir de point d'appel. Il reste à identifier un hook pré-admission détenu par Scheduler B, à partir d'une commande de recherche typée et autorisée. Les propositions Git Exchange restent non exécutables. Les laboratoires génériques restent déclaratifs ; les contrats de messages v2 sont présents mais ne prouvent pas de route SDF active. Les primitives PostgreSQL génériques doivent être réutilisées pour persistance/readback sans nouvelle connexion, avec une gestion explicite des écritures partielles et de la reprise du front d'exploration. Le bootstrap groupé conserve exactement dix handlers : aucun onzième handler SDF ne doit être ajouté comme raccourci. Le spécialiste `research-scientist:sdf` est le seul périmètre courant. Scheduler B conserve l'autorité exclusive. Le plan est dans [SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md](SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md). L'échange Copilot fonctionnel est préservé.
+Le premier déclenchement SDF est maintenant raccordé au chemin d'intake Git
+Exchange : après persistance et readback vérifiés de l'intake humain
+PostgreSQL/CAS, Git Exchange adresse le composant SDF par le chemin cellulaire
+de Scheduler B. Le composant vérifie la provenance et persiste l'état de
+l'invocation ; il ne lance pas encore `SDFResearchSpecialist.analyze()`.
+Le gateway de production, les cibles de consultation, le backend génératif
+qualifié, le raccordement des checkpoints au moteur et le handoff du rapport
+vers le projecteur de graphe restent ouverts. Les propositions Git Exchange
+demeurent non exécutables et Scheduler B conserve l'autorité exclusive sur le
+graphe, l'admission et le lancement. Le bootstrap groupé conserve exactement
+dix handlers ; aucun onzième handler SDF n'est ajouté.
+
+La résolution live d'un spécialiste Gare utilise le `Registry` canonique :
+Scheduler B vérifie l'identité et les contrats I/O déclarés, l'état
+`ComponentProxy.RUNNING`, puis la réponse au contexte cellulaire du composant.
+Cette résolution retourne une référence runtime éphémère ; elle ne sélectionne
+pas un handler Scheduler et ne fait aucune admission. Une association
+`laboratory_ref` dans un descripteur reste déclarative et ne prouve pas qu'un
+provider laboratoire est raccordé ou exécutable. Le plan de développement SDF
+est dans [SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md](SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md) ;
+les règles détaillées figurent dans
+[la règle 0300](../history/code-rules/0300_sdf_preadmission_scheduler_graph_handoff_rule.md).
 
 ## Configuration runtime canonique
 

@@ -14,6 +14,7 @@ from context.engine import ContextEngine
 from context.handlers import ContextRequestHandler
 from contracts.cell import CellState
 from contracts.component_hierarchy import ComponentResourceBudget
+from contracts.lifecycle import ComponentState
 from contracts.event import (
     SCHEDULER_CLOCK_TICK_SCHEMA,
     SCHEDULER_CLOCK_TICK_SOURCE,
@@ -36,6 +37,10 @@ from .dispatcher import Dispatcher, Handler
 from .event_bus import EventBus
 from .queue import PriorityQueue
 from .registry import Registry
+
+
+class LiveSpecialistComponentResolutionError(RuntimeError):
+    """Raised when no unique live Gare component satisfies a specialist request."""
 
 
 class Scheduler(SchedulerContract):
@@ -145,6 +150,200 @@ class Scheduler(SchedulerContract):
             raise KeyError(component_ref)
         return self.registry.hierarchy.effective_resource_budget_for(component_ref)
 
+
+    async def resolve_live_specialist_component(
+        self,
+        *,
+        specialist_ref: str,
+        capability: str,
+        input_contract_ref: str,
+        output_contract_ref: str,
+        laboratory_ref: str | None = None,
+        timeout: float = 5.0,
+    ) -> str:
+        """Resolve one running Gare specialist through the canonical Registry.
+
+        The descriptor is a declaration, not a liveness signal. A candidate
+        must also be RUNNING and answer its existing correlated cellular
+        context request with the exact identity and capability. An optional
+        laboratory_ref filters a declared specialist/laboratory association;
+        it does not prove that a separate laboratory provider is attached or
+        executable. The returned component reference is runtime-only.
+        """
+
+        def require_ref(name: str, value: str, prefix: str) -> None:
+            if (
+                not isinstance(value, str)
+                or re.fullmatch(rf"{re.escape(prefix)}[^\\s]+", value) is None
+            ):
+                raise ValueError(f"{name} must be a non-empty {prefix} reference")
+
+        def string_values(value: object) -> frozenset[str] | None:
+            if not isinstance(value, (tuple, list)) or any(
+                not isinstance(item, str) or not item for item in value
+            ):
+                return None
+            return frozenset(value)
+
+        require_ref("specialist_ref", specialist_ref, "specialist:")
+        require_ref("input_contract_ref", input_contract_ref, "contract:")
+        require_ref("output_contract_ref", output_contract_ref, "contract:")
+        if laboratory_ref is not None:
+            require_ref("laboratory_ref", laboratory_ref, "laboratory:")
+        if (
+            not isinstance(capability, str)
+            or re.fullmatch(r"[a-z][a-z0-9_.-]*", capability) is None
+        ):
+            raise ValueError("capability must be a normalized capability identifier")
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not timeout > 0
+        ):
+            raise ValueError("timeout must be a positive number")
+
+        if not self.running:
+            raise LiveSpecialistComponentResolutionError(
+                "the canonical Scheduler must be running before live specialist resolution"
+            )
+
+        candidates: list[tuple[str, object]] = []
+        for component_ref, proxy in self.registry.all().items():
+            if (
+                proxy.state is not ComponentState.RUNNING
+                or proxy.portable_specialist_ref != specialist_ref
+            ):
+                continue
+            descriptor = proxy.portable_specialist_descriptor
+            if (
+                not isinstance(descriptor, Mapping)
+                or descriptor.get("specialist_ref") != specialist_ref
+                or descriptor.get("availability") not in {"declared", "ready"}
+            ):
+                continue
+            metadata = descriptor.get("metadata")
+            if (
+                not isinstance(metadata, Mapping)
+                or metadata.get("component_ref") != component_ref
+            ):
+                continue
+
+            accepted = string_values(
+                descriptor.get("accepted_input_contract_refs")
+            )
+            produced = string_values(
+                descriptor.get("produced_output_contract_refs")
+            )
+            capability_contracts = descriptor.get("capabilities")
+            if (
+                accepted is None
+                or produced is None
+                or not isinstance(capability_contracts, (tuple, list))
+            ):
+                continue
+            matching_capabilities = tuple(
+                item
+                for item in capability_contracts
+                if isinstance(item, Mapping)
+                and item.get("capability") == capability
+            )
+            if len(matching_capabilities) != 1:
+                continue
+            capability_descriptor = matching_capabilities[0]
+            capability_inputs = string_values(
+                capability_descriptor.get("accepted_input_contract_refs")
+            )
+            capability_outputs = string_values(
+                capability_descriptor.get("produced_output_contract_refs")
+            )
+            if (
+                capability_inputs is None
+                or capability_outputs is None
+                or input_contract_ref not in accepted
+                or input_contract_ref not in capability_inputs
+                or output_contract_ref not in produced
+                or output_contract_ref not in capability_outputs
+            ):
+                continue
+
+            if laboratory_ref is not None:
+                laboratory_bindings = descriptor.get("laboratory_bindings")
+                if not isinstance(laboratory_bindings, (tuple, list)):
+                    continue
+                matching_laboratories = tuple(
+                    item
+                    for item in laboratory_bindings
+                    if isinstance(item, Mapping)
+                    and item.get("specialist_ref") == specialist_ref
+                    and item.get("laboratory_ref") == laboratory_ref
+                )
+                if len(matching_laboratories) != 1:
+                    continue
+
+            candidates.append((component_ref, proxy))
+
+        live_matches: list[str] = []
+        for component_ref, proxy in candidates:
+            try:
+                response = await self.request_cell(
+                    component_ref,
+                    {"kind": "component.context.request"},
+                    timeout=float(timeout),
+                )
+            except Exception as exc:
+                raise LiveSpecialistComponentResolutionError(
+                    "live component context request failed for "
+                    f"{component_ref}: {type(exc).__name__}"
+                ) from exc
+
+            context = response.get("context")
+            if response.get("ok") is not True or not isinstance(context, Mapping):
+                continue
+            component_context = context.get("component")
+            capabilities = (
+                component_context.get("capabilities")
+                if isinstance(component_context, Mapping)
+                else None
+            )
+            live_specialist_ref = (
+                component_context.get("specialist_ref")
+                if isinstance(component_context, Mapping)
+                else None
+            )
+            live_laboratory_ref = (
+                component_context.get("laboratory_ref")
+                if isinstance(component_context, Mapping)
+                else None
+            )
+            if (
+                context.get("proxy_state") != ComponentState.RUNNING.name
+                or proxy.state is not ComponentState.RUNNING
+                or not isinstance(component_context, Mapping)
+                or component_context.get("component_ref") != component_ref
+                or (
+                    live_specialist_ref is not None
+                    and live_specialist_ref != specialist_ref
+                )
+                or not isinstance(capabilities, (tuple, list))
+                or capability not in capabilities
+                or (
+                    laboratory_ref is not None
+                    and live_laboratory_ref != laboratory_ref
+                )
+            ):
+                continue
+            live_matches.append(component_ref)
+
+        if len(live_matches) != 1:
+            if not live_matches:
+                detail = "no running component confirmed the declared specialist capability"
+            else:
+                detail = "multiple running components match the specialist capability"
+            raise LiveSpecialistComponentResolutionError(
+                f"{detail}: {specialist_ref} / {capability} "
+                f"({input_contract_ref} -> {output_contract_ref})"
+            )
+        return live_matches[0]
 
     async def request_cell(
         self,

@@ -454,3 +454,45 @@ profils E5 ne sont pas fabriqués : les composants Love exposent actuellement
 un backend lexical stdlib et `openvino_used=false`, tandis que le gateway
 génératif SDF reste `not_configured`. Le descripteur est exposé en lecture via
 le contexte du `ComponentProxy`, qui continue d'envelopper chaque composant.
+
+
+## Résolution live d'un composant spécialiste par Scheduler B
+
+La résolution d'un destinataire spécialiste est une opération du Scheduler,
+pas une responsabilité supplémentaire de la Gare ni du `Registry`. Elle
+utilise l'inventaire existant des `ComponentProxy` et le
+`PortableSpecialistDescriptor` déjà exposé par chaque proxy :
+
+1. faire correspondre l'identité stable `specialist_ref`, la capability et
+   les références exactes des contrats d'entrée/sortie, à la fois au niveau
+   du spécialiste et de sa capability ;
+2. vérifier que le proxy canonique est dans l'état `RUNNING` ;
+3. demander le contexte par `Scheduler.request_cell()` avec
+   `component.context.request`, puis vérifier l'identité du composant, la
+   capability et, si elle est demandée, l'association `laboratory_ref`
+   déclarée ;
+4. refuser l'absence de cible ou plusieurs cibles vivantes équivalentes.
+
+La valeur `availability=declared` du descripteur ne constitue donc pas une
+disponibilité runtime : elle décrit la maturité de la déclaration. Le proxy
+actif et sa réponse cellulaire sont les preuves de présence de la cible. La
+référence `component_ref` retournée est éphémère ; les tâches et graphes
+durables conservent l'identité `specialist_ref`, puis le Scheduler résout à
+nouveau le composant au moment du dispatch.
+
+Cette vérification ne sélectionne pas un `SchedulerHandler` (rôle du
+`SchedulerHandlerCatalog`) et ne sélectionne pas une révision spécialiste
+approuvée (rôle du service de sélection de révisions). Elle ne donne aucune
+admission et ne garantit pas l'exécution d'un laboratoire. Le filtrage par
+`laboratory_ref` vérifie uniquement l'association déclarée par le spécialiste ;
+il ne transforme pas `provider_bound=false` ou `runtime_attached=false` en
+preuve de provider actif. Les laboratoires configurés qui déclarent
+`not_connected` / `not_configured` restent non exécutables.
+
+Enfin, la compatibilité est vérifiée à la frontière réelle du composant. Pour
+les spécialistes Love cellulaires actuels, le résultat de visite est
+`contract:missipy.laboratory.visit_result.v1`, distinct des contrats de
+domaine d'analyse conceptuelle ou relationnelle. Une tâche qui attend
+directement un contrat d'analyse de domaine n'est pas compatible avec cette
+sortie de visite sans un adaptateur explicitement raccordé ; la résolution
+refuse ce décalage plutôt que d'assouplir les contrats.

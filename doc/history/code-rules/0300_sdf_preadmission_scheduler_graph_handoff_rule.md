@@ -162,3 +162,27 @@
     Un ensemble vide de liens laboratoire signifie explicitement qu'aucune
     cible laboratoire/gateway n'est encore raccordée. Aucun profil E5 ni
     backend génératif ne doit être inventé à partir d'une simple configuration.
+
+
+17. La résolution d'un spécialiste Gare dans le runtime doit rester une
+    recherche ponctuelle opérée par Scheduler B dans son `Registry`
+    canonique de `ComponentProxy`. Elle confronte l'identité
+    `specialist_ref`, la capability et les contrats I/O exacts du
+    `PortableSpecialistDescriptor`, puis exige un proxy `RUNNING` et une
+    réponse valide à `component.context.request` via
+    `Scheduler.request_cell()`. Zéro correspondance ou plusieurs cibles
+    vivantes équivalentes doivent échouer fermement ; l'ordre d'enregistrement
+    n'est jamais un critère de choix.
+
+    `availability=declared` dans le descripteur n'est pas une preuve de
+    disponibilité runtime : seule la vérification du proxy et de son contexte
+    cellulaire confirme la cible spécialiste. Un `laboratory_ref` éventuel
+    filtre une association déclarée, sans prouver `provider_bound`,
+    `runtime_attached` ni l'existence d'un provider exécutable. La référence
+    du composant résolue est éphémère et doit être recalculée au moment du
+    dispatch ; elle ne remplace jamais l'identité stable du spécialiste dans
+    les tâches ou graphes durables.
+
+    Cette résolution n'accorde aucune admission, ne crée aucune tâche ou graphe
+    et ne déclenche aucune visite. Elle ne modifie ni le catalogue des handlers
+    Scheduler ni le sélecteur de révisions spécialistes approuvées.
