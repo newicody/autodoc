@@ -205,7 +205,8 @@ class Scheduler(SchedulerContract):
 
         if not self.running:
             raise LiveSpecialistComponentResolutionError(
-                "the canonical Scheduler must be running before live specialist resolution"
+                "the canonical Scheduler must be running before "
+                "live specialist resolution"
             )
 
         candidates = []
@@ -337,7 +338,9 @@ class Scheduler(SchedulerContract):
 
         if len(live_matches) != 1:
             if not live_matches:
-                detail = "no running component confirmed the declared specialist capability"
+                detail = (
+                    "no running component confirmed the declared specialist capability"
+                )
             else:
                 detail = "multiple running components match the specialist capability"
             raise LiveSpecialistComponentResolutionError(
