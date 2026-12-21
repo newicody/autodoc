@@ -8,6 +8,7 @@ RULE = (
 INTAKE = ROOT / "src/context/git_exchange_server_plan_project_cellular_intake_0289.py"
 INVOCATION = ROOT / "src/context/sdf_intake_invocation_persistence_0301.py"
 SDF_COMPONENT = ROOT / "src/context/sdf_research_specialist_component_0301.py"
+BLUEPRINT = ROOT / "src/context/sdf_research_laboratory_blueprint.py"
 SDF_CONTRACT = ROOT / "src/contracts/sdf_intake_invocation_0301.py"
 SDF_IDENTITY = ROOT / "src/contracts/sdf_specialist_recovery.py"
 SDF_IDENTITY_CODEC = ROOT / "src/contracts/sdf_specialist_recovery_codec.py"
@@ -188,3 +189,47 @@ def test_pareto_selection_and_graph_projection_fail_closed_before_admission() ->
         assert token in component
     assert "DbApiGitHubResearchLovePostgreSqlContinuationStore" in rule
     assert "ne doit pas être appelé directement" in rule
+def test_sdf_blueprints_use_live_owned_executor_context_and_fail_closed() -> None:
+    rule = RULE.read_text(encoding="utf-8")
+    component = SDF_COMPONENT.read_text(encoding="utf-8")
+    blueprint = BLUEPRINT.read_text(encoding="utf-8")
+
+    for token in (
+        "discover_owned_executor_catalog()",
+        "component.context.request",
+        "SDFOwnedExecutorCatalogSnapshot",
+        "SDFResearchLaboratoryBlueprintSnapshot",
+        "task_type_ref",
+        "capability_ref",
+        "HandlerCatalog",
+        "`ResearchSpecialistPlanBinding`",
+        "scheduler_resource_profile_not_resolved",
+    ):
+        assert token in rule
+    for token in (
+        "async def discover_owned_executor_catalog(",
+        '{"kind": "component.context.request"}',
+        "build_sdf_owned_executor_catalog_snapshot(",
+        "build_sdf_research_laboratory_blueprint_snapshot(",
+        "self._last_laboratory_blueprints = blueprints",
+    ):
+        assert token in component
+    for token in (
+        "class SDFOwnedExecutorContext",
+        "proxy_state != \"RUNNING\"",
+        "capability_owner_ref",
+        "executor_inventory_complete",
+        "task.capability in entry.capabilities",
+        "task.capability in aliases",
+        "scheduler_handler_catalog_mapping_unresolved",
+        "scheduler_resource_profile_not_resolved",
+        "plan_spans_multiple_laboratories_and_requires_explicit_split",
+        '"execution_eligibility": "not_proven"',
+        '"scheduler_binding_created": False',
+        '"scheduler_graph_created": False',
+        '"scheduler_admission_performed": False',
+    ):
+        assert token in blueprint
+    assert "ResearchSpecialistPlanBinding" not in blueprint
+    assert "project_specialist_plans_to_scheduler_graph" not in blueprint
+

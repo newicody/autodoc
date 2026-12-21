@@ -615,7 +615,7 @@ Le SDF intervient au cadrage initial seulement. Il n'est pas le superviseur perm
 
 ### État d'implémentation SDF
 
-Le premier incrément de code ajoute les contrats SDF et un moteur d'exploration bornée avec évaluations multidimensionnelles, consultations sourcées et frontière de Pareto. `SDFResearchGateway` est uniquement le port interne injecté dans ce moteur pur ; il ne désigne aucun composant ou service runtime. Le composant racine SDF doit implémenter ce port avec ses clients cellulaires. Le SDF ne construit pas encore ses laboratoires ni les bindings plan/laboratoire dans le chemin vivant ; le statut reste bloqué tant que cette composition, l'appel à `analyze()`, le raccord des capacités et la persistance/readback ne sont pas démontrés.
+Le premier incrément de code ajoute les contrats SDF et un moteur d'exploration bornée avec évaluations multidimensionnelles, consultations sourcées et frontière de Pareto. `SDFResearchGateway` est uniquement le port interne injecté dans ce moteur pur ; il ne désigne aucun composant ou service runtime. Le composant racine SDF construit maintenant des blueprints de laboratoires pré-admission dans son graphe de travail vivant depuis les catalogues cellulaires, les contextes live de ses deux exécutants Love et son descripteur Gare. Cette tranche ne crée pas encore de `ResearchSpecialistPlanBinding` : le mapping HandlerCatalog, les profils de ressources, le gateway réel, l'appel à `analyze()` et la persistance/readback de la recherche restent à démontrer. Le statut reste bloqué avant admission.
 
 ### 06.2 Autorité et séparation des deux boucles
 
@@ -635,7 +635,7 @@ La seconde boucle reste active après le départ du SDF et n'est ni remplacée n
 2. Composer un composant E5 standard dédié au SDF, propriétaire de son identité, de sa configuration, de ses profils et de sa mémoire ; réutiliser le pipeline E5 existant. Les profils sont des contrats de données, pas des composants autonomes par rôle mémoire. Chaque autre spécialiste consommateur possédera sa propre instance E5.
 3. Raccorder Qdrant comme composant de service global partagé dans OpenRC, avec binding qdrant-client réel et `PostgreSqlSpecialistMemoryScopeAuthorizer`. Étendre dans ce composant unique la sélection multi-espaces/collections compatibles ; conserver provenance et références SQL, séparer provisoire/validé et reconstruire depuis PostgreSQL. Une recherche vectorielle retrouve des candidats ; elle ne valide ni connaissance ni preuve.
 4. Raccorder la capacité générative au chemin d'inférence existant (`InferenceRequest`, `InferenceAdapter`, `BackendRegistry`, `InferenceRequestHandler` et EventBus), avec un profil `generation` distinct du profil E5. Les `LLMAccessComponent` restent globaux, un par modèle génératif configuré ; qualifier un backend/pipeline GenAI réellement installé. Ne créer ni second bus ni orchestrateur LLM parallèle.
-5. Faire implémenter par le composant racine SDF le port interne `SDFResearchGateway` avec ses clients cellulaires, et construire les laboratoires propres à chaque recherche : réception, contexte, rappel E5/Qdrant avec réhydratation SQL, consultations cellulaires, analyses LLM sourcées, évaluations multidimensionnelles, variantes bornées et plan consolidé. Chaque plan doit être explicitement associé à un laboratoire/capability/version/contrat avant le projecteur Scheduler. Une sortie LLM reste une proposition et ne vaut jamais résultat expérimental ni autorisation.
+5. Faire implémenter par le composant racine SDF le port interne `SDFResearchGateway` avec ses clients cellulaires : réception, contexte, rappel E5/Qdrant avec réhydratation SQL, consultations cellulaires, analyses LLM sourcées, évaluations multidimensionnelles, variantes bornées et plan consolidé. La composition initiale des blueprints de laboratoires est présente ; il reste à établir pour chaque tâche le mapping explicite au HandlerCatalog et les profils de ressources avant le projecteur Scheduler. Une sortie LLM reste une proposition et ne vaut jamais résultat expérimental ni autorisation.
 6. Raccorder le retour du SDF au chemin d'autorisation et de commande durable, sans transformer une proposition en commande autorisée implicitement.
 7. Raccorder les plans de spécialistes à l'instance active du HandlerCatalog, projeter tous les plans dans un unique SchedulerTaskGraph et persister ce graphe via la continuation SQL canonique.
 8. Raccorder les providers de laboratoires aux handlers admis, vérifier les logiciels réellement installés, et assurer le cycle de vie des processus externes, les checkpoints et l'annulation.
@@ -5630,13 +5630,16 @@ des réservations et de l'exécution.
 
 Le graphe de code existant fournit déjà `ResearchSpecialistPlanBinding`
 (plan → `laboratory_ref`) et le projecteur qui valide la capability/version
-et les contrats contre le HandlerCatalog. Le SDF vivant ne construit pas
-encore les laboratoires ni les bindings. C'est la prochaine tranche de code :
-raccorder la construction des laboratoires au candidat SDF et produire
-l'association explicite plan/laboratoire/capability/contrat avant le
-projecteur Scheduler. Les neuf composants génériques demeurent déclaratifs
-(`not_connected`, `execution_backend=not_configured`) tant qu'aucun
-provider réel n'est raccordé.
+et les contrats contre le HandlerCatalog. Le SDF vivant produit maintenant
+des blueprints pré-admission depuis ses inventaires cellulaires et son
+descripteur Gare. Les blueprints retiennent la proposition laboratoire,
+l'exécuteur observé et les contrats de groupe corroborés ; ils ne créent pas
+encore de bindings. La prochaine tranche est le mapping explicite de
+`task_type_ref` vers `capability_ref`/version du HandlerCatalog actif et
+la résolution des profils de ressources. Les neuf composants génériques
+demeurent déclaratifs (`not_connected`,
+`execution_backend=not_configured`) tant qu'aucun provider réel n'est
+raccordé.
 
 `SDFResearchGateway` est uniquement le port fonctionnel interne du moteur
 pur ; le composant racine SDF doit l'implémenter avec ses clients cellulaires.
@@ -5653,15 +5656,18 @@ les sondes logicielles détaillées, les états, l'identité et la provenance
 (digest) de chaque réponse ; les erreurs restent visibles. Il est stocké dans
 le contexte de travail vivant du SDF pour l'invocation courante.
 
-Cette avancée est volontairement limitée à la découverte descriptive. Les
-neuf composants restent `not_connected` / `execution_backend=not_configured`
-tant qu'aucun provider n'est installé et raccordé. L'inventaire ne produit ni
-blueprint complet, ni HandlerCatalog binding, ni réservation. Le SDF reste
-bloqué en pré-admission et Scheduler B garde le contrôle exclusif.
+La découverte descriptive est maintenant suivie de blueprints métier
+pré-admission. Le SDF lit les contextes live de ses deux exécutants Love et
+vérifie l'identité, le propriétaire, le laboratoire, l'état du proxy, les
+capacités et l'autorité Scheduler. Il combine ces réponses avec le catalogue
+des neuf composants et le descripteur Gare. Les tâches et plans sources sont
+conservés avec leurs dépendances et leur provenance ; les blueprints gardent
+un statut bloqué et n'émettent aucune binding ni graphe.
 
-La prochaine réalisation est la construction métier des blueprints de
-laboratoire par le SDF, suivie de la résolution vérifiable de
-`task_type_ref`, `capability_ref`, version et contrats I/O contre les
-handlers existants. Un mapping absent ou un provider indisponible doit être
-représenté comme une limite/blocage explicite, jamais comme une capacité
-inventée.
+Les neuf composants génériques restent `not_connected` /
+`execution_backend=not_configured` tant qu'aucun provider n'est installé et
+raccordé. La prochaine réalisation est la résolution vérifiable de
+`task_type_ref`, `capability_ref`, version et contrats I/O contre le
+HandlerCatalog actif, puis des profils de ressources Scheduler. Un mapping
+absent ou un provider indisponible reste une limite explicite, jamais une
+capacité inventée.

@@ -23,6 +23,12 @@ from context.sdf_laboratory_catalog_0303 import (
     SDFLaboratoryCatalogSnapshot,
     build_sdf_laboratory_catalog_snapshot,
 )
+from context.sdf_research_laboratory_blueprint import (
+    SDFOwnedExecutorCatalogSnapshot,
+    SDFResearchLaboratoryBlueprintSnapshot,
+    build_sdf_owned_executor_catalog_snapshot,
+    build_sdf_research_laboratory_blueprint_snapshot,
+)
 from context.specialist_laboratory_request_codec_0289 import (
     specialist_task_request_from_mapping,
 )
@@ -106,6 +112,10 @@ class SDFResearchSpecialistComponent(Component):
         self._last_run_ref: str | None = None
         self._last_candidate_ref: str | None = None
         self._last_laboratory_catalog: SDFLaboratoryCatalogSnapshot | None = None
+        self._last_owned_executor_catalog: SDFOwnedExecutorCatalogSnapshot | None = None
+        self._last_laboratory_blueprints: (
+            SDFResearchLaboratoryBlueprintSnapshot | None
+        ) = None
 
     @property
     def owned_components(self) -> tuple[Component, ...]:
@@ -191,6 +201,67 @@ class SDFResearchSpecialistComponent(Component):
         self._last_laboratory_catalog = snapshot
         return snapshot
 
+    async def discover_owned_executor_catalog(
+        self,
+        *,
+        invocation_ref: str,
+        captured_at: str | None = None,
+        timeout: float = 5.0,
+    ) -> SDFOwnedExecutorCatalogSnapshot:
+        """Read the SDF-owned executors through their existing ComponentProxy cells.
+
+        This obtains component context only. It never submits a specialist visit
+        or treats a running proxy as Scheduler admission.
+        """
+        if self._cell_access is None:
+            raise RuntimeError("SDF component cell access is not bound")
+        if not isinstance(invocation_ref, str) or not invocation_ref.strip():
+            raise ValueError("invocation_ref must be non-empty")
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not math.isfinite(timeout)
+            or timeout <= 0
+        ):
+            raise ValueError(
+                "owned executor catalogue timeout must be finite and positive"
+            )
+        component_refs = tuple(item.name for item in self._owned_components)
+        replies = await asyncio.gather(
+            *(
+                self._cell_access.request_cell(
+                    component_ref,
+                    {"kind": "component.context.request"},
+                    timeout=timeout,
+                    metadata={
+                        "request_purpose": "sdf_owned_executor_context_discovery",
+                        "sdf_invocation_ref": invocation_ref,
+                    },
+                )
+                for component_ref in component_refs
+            ),
+            return_exceptions=True,
+        )
+        response_by_component: dict[str, object] = {}
+        for component_ref, reply in zip(component_refs, replies, strict=True):
+            if isinstance(reply, asyncio.CancelledError):
+                raise reply
+            if isinstance(reply, Event) and reply.data_handles:
+                for handle in reply.data_handles:
+                    self._cell_access.data_blocks.release(handle.handle_id)
+            response_by_component[component_ref] = reply
+        observed_at = captured_at or datetime.now(UTC).isoformat()
+        snapshot = build_sdf_owned_executor_catalog_snapshot(
+            invocation_ref,
+            response_by_component,
+            expected_component_refs=component_refs,
+            captured_at=observed_at,
+            sdf_component_ref=self.name,
+            specialist_ref="specialist:sdf",
+        )
+        self._last_owned_executor_catalog = snapshot
+        return snapshot
+
     async def initialize(self) -> None:
         self._status = "ready"
 
@@ -229,6 +300,28 @@ class SDFResearchSpecialistComponent(Component):
                 else "complete"
                 if self._last_laboratory_catalog.complete
                 else "partial"
+            ),
+            "owned_executor_catalog": (
+                self._last_owned_executor_catalog.to_mapping()
+                if self._last_owned_executor_catalog is not None
+                else None
+            ),
+            "owned_executor_catalog_status": (
+                "not_loaded"
+                if self._last_owned_executor_catalog is None
+                else "complete"
+                if self._last_owned_executor_catalog.complete
+                else "partial"
+            ),
+            "laboratory_blueprints": (
+                self._last_laboratory_blueprints.to_mapping()
+                if self._last_laboratory_blueprints is not None
+                else None
+            ),
+            "laboratory_blueprints_status": (
+                "not_built"
+                if self._last_laboratory_blueprints is None
+                else "blocked"
             ),
             "received_invocations": self._received,
             "blocked_invocations": self._blocked,
@@ -458,6 +551,20 @@ class SDFResearchSpecialistComponent(Component):
         laboratory_catalog = await self.discover_laboratory_catalog(
             invocation_ref=request.invocation_ref,
         )
+        owned_executor_catalog = await self.discover_owned_executor_catalog(
+            invocation_ref=request.invocation_ref,
+        )
+        blueprints = build_sdf_research_laboratory_blueprint_snapshot(
+            invocation_ref=request.invocation_ref,
+            candidate=candidate,
+            laboratory_catalog=laboratory_catalog,
+            owned_executor_catalog=owned_executor_catalog,
+            specialist_descriptor=getattr(self, "specialist_descriptor", None),
+            captured_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+            sdf_component_ref=self.name,
+            specialist_ref="specialist:sdf",
+        )
+        self._last_laboratory_blueprints = blueprints
 
         observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         status_receipt = await persist_sdf_intake_invocation_status_cellular(
@@ -479,6 +586,17 @@ class SDFResearchSpecialistComponent(Component):
             "laboratory_catalog_entry_count": len(laboratory_catalog.entries),
             "laboratory_catalog_failed_component_refs": list(
                 laboratory_catalog.failed_component_refs
+            ),
+            "owned_executor_catalog_digest": owned_executor_catalog.digest,
+            "owned_executor_catalog_complete": owned_executor_catalog.complete,
+            "owned_executor_catalog_entry_count": len(owned_executor_catalog.entries),
+            "owned_executor_catalog_failed_component_refs": list(
+                owned_executor_catalog.failed_component_refs
+            ),
+            "laboratory_blueprint_digest": blueprints.digest,
+            "laboratory_blueprint_plan_count": len(blueprints.plans),
+            "laboratory_blueprint_blocked_plan_refs": list(
+                blueprints.blocked_plan_refs
             ),
         }
         return CellMessageResponse(

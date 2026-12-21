@@ -939,16 +939,14 @@ qui participent à un laboratoire gardent chacun leur identité, leur
 uniquement via `CELL_MESSAGE` et DataHandle/memfd ; il ne devient ni
 ordonnanceur, ni registry, ni gestionnaire de processus.
 
-**État et prochaine tranche :** les neuf composants génériques actuels sont
-des catalogues de capacités/probes (`not_connected`,
-`execution_backend=not_configured`). Les contrats de plans et le projecteur
-Scheduler existent, ainsi que `ResearchSpecialistPlanBinding`, mais le
-composant SDF ne construit pas encore les laboratoires et n'associe pas ses
-plans à ces bindings en production. La prochaine tranche doit créer cette
-composition côté SDF à partir de réponses cellulaires réelles, puis valider
-chaque binding contre le HandlerCatalog avant le graphe Scheduler. Une
-métadonnée de capacité ou un probe logiciel ne constitue jamais une
-consultation experte ni une disponibilité provider.
+**État courant :** les neuf composants génériques restent des catalogues
+de capacités/probes (`not_connected`, `execution_backend=not_configured`).
+Le SDF sait maintenant construire des blueprints métier pré-admission dans
+son graphe vivant depuis les catalogues et les contextes cellulaires live de
+ses deux exécutants Love. Cette construction ne vaut ni provider disponible,
+ni binding Scheduler. Les blueprints conservent les plans/tâches canoniques,
+leurs dépendances et leurs données métier ; ils restent bloqués tant que le
+mapping HandlerCatalog et les profils de ressources ne sont pas résolus.
 
 ## 11. État de la lecture cellulaire par le SDF — 21 décembre 2026
 
@@ -968,10 +966,40 @@ est détecté, le catalogue garde `execution_eligibility=not_proven` tant que
 le provider/handler et son contrat I/O ne sont pas raccordés. Aucun
 `ResearchSpecialistPlanBinding` n'est créé par cette tranche.
 
-La construction métier des laboratoires par le SDF reste donc la prochaine
-étape : transformer les besoins des plans en blueprints, choisir explicitement
-les composants/capacités compatibles depuis l'inventaire, puis résoudre les
-`task_type_ref`, `capability_ref`, versions et contrats I/O contre le
-HandlerCatalog réel. L'absence de mapping/provider laisse le plan bloqué ;
-elle ne doit pas être compensée par une inférence à partir du nom de domaine
-ou d'une sonde logicielle.
+La prochaine étape porte maintenant sur la résolution explicite de
+`task_type_ref` vers `capability_ref` et version de contrat du
+HandlerCatalog actif, puis sur les profils de ressources Scheduler. Aucun
+`ResearchSpecialistPlanBinding` n'est créé sans ces preuves ; une capacité
+sans provider ou mapping exact laisse le plan bloqué.
+
+## 12. Blueprints SDF de laboratoires pré-admission — 21 décembre 2026
+
+Le composant racine SDF lit les contextes de ses deux enfants Love via
+`component.context.request` et `ComponentCellAccess`. Les réponses doivent
+confirmer le ComponentProxy `RUNNING`, l'identité du composant, le propriétaire
+`specialist:sdf`, les capacités, le laboratoire d'exécution et l'autorité
+Scheduler. Cette opération lit le contexte ; elle ne déclenche aucune visite.
+Le snapshot des exécutants est conservé séparément du catalogue des neuf
+laboratoires génériques.
+
+À partir du candidat SDF, des deux inventaires et du descripteur racine Gare,
+`build_sdf_research_laboratory_blueprint_snapshot()` produit un blueprint
+par plan et une entrée par tâche. Les objets canoniques
+`SpecialistTaskPlan` et `SpecialistTaskRequest` sont conservés plutôt que
+reconstruits dans un modèle parallèle ; leurs dépendances, contrats I/O,
+contraintes, critères, références de contexte et d'évidence, artefacts
+d'entrée, clé d'idempotence et binding déclaratif éventuel restent intacts.
+
+Le rapprochement de capability est strictement exact. Pour les deux
+exécutants Love, le descripteur Gare, les contrats I/O groupés et le contexte
+cellulaire de l'enfant doivent concorder. Pour les neuf composants génériques,
+une capability exacte ne constitue qu'un laboratoire candidat : les états
+`not_connected` / `execution_backend=not_configured` et l'absence de contrats
+I/O interdisent de sélectionner un provider.
+
+Tous les blueprints restent `blocked`. Le mapping
+`task_type_ref` → `capability_ref` / version du HandlerCatalog actif et le
+profil de ressources Scheduler ne sont pas encore résolus. Un plan qui
+nécessiterait plusieurs laboratoires doit être explicitement divisé ; il ne
+peut pas être ramené à un seul binding. Cette tranche ne crée ni
+`ResearchSpecialistPlanBinding`, ni graphe Scheduler, ni visite, ni admission.

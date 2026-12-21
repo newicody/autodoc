@@ -701,3 +701,32 @@ résoudre chaque capacité contre les types de tâches, capabilities/version et
 contrats I/O réels du HandlerCatalog. Ne pas fabriquer de
 `ResearchSpecialistPlanBinding` sans ce mapping, et laisser Scheduler B
 seul contrôler la validation finale, le graphe, l'admission et le lancement.
+
+
+## Mise à jour 28 — blueprints de laboratoires SDF pré-admission — 21 décembre 2026
+
+Le SDF lit maintenant, via `ComponentCellAccess`, le contexte live de ses
+deux composants enfants Love au moyen de `component.context.request`. Le
+snapshot valide l'identité de chaque composant, son ComponentProxy
+`RUNNING`, son propriétaire `specialist:sdf`, son laboratoire, ses
+capacités et l'autorité Scheduler. Il ne soumet aucune visite.
+
+Le module `context.sdf_research_laboratory_blueprint` compose ensuite un
+blueprint de recherche à partir du candidat, du catalogue des neuf laboratoires,
+des contextes des enfants et du descripteur Gare. Il garde les objets
+`SpecialistTaskPlan` / `SpecialistTaskRequest` canoniques, donc leurs
+dépendances, contrats, contraintes, critères, preuves, contexte, artefacts
+d'entrée, idempotence et éventuel binding d'inférence déclaratif sont
+préservés. Les rapprochements de capabilities utilisent des identifiants
+exacts. Les neuf composants génériques restent des candidats de catalogue,
+pas des providers. Les capacités Love regroupées ne sont rapprochées que si
+le descripteur, l'enveloppe I/O et le contexte live concordent.
+
+**État :** chaque blueprint reste bloqué. Le mapping explicite
+`task_type_ref` vers `capability_ref` / version du HandlerCatalog actif et
+le profil de ressources Scheduler restent à résoudre. Les plans couvrant
+plusieurs laboratoires exigent une division explicite. Aucun
+`ResearchSpecialistPlanBinding`, graphe, visite ou admission n'est créé.
+La prochaine étape est l'introspection des bindings et contrats réellement
+présents dans le HandlerCatalog, suivie d'un mapping explicite et testable ;
+aucune correspondance ne sera déduite des noms ou des probes.

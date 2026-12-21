@@ -245,12 +245,47 @@ dans la composition Scheduler B, avec binding qdrant-client réel et
 renvoie des références ; PostgreSQL réhydrate et vérifie le contenu. Aucun
 accès Python direct E5/Qdrant/SQL n'est admis.
 
-20. Le composant SDF dispose maintenant d'une lecture cellulaire
-du catalogue des neuf composants laboratoire. Les requêtes
-`laboratory.context.request` passent par le `ComponentCellAccess` du SDF ;
-le snapshot conserve les capacités déclarées, les sondes logicielles, les
-états et le digest, et signale les réponses partielles/incohérentes. Cette
-lecture ne constitue pas un provider de visite, ne rend pas les neuf
-laboratoires exécutables et ne construit pas encore les laboratoires de
-recherche. L'association plan/laboratoire/capability/HandlerCatalog et
-l'admission restent à réaliser et restent sous Scheduler B.
+20. Le composant SDF lit les neuf catalogues génériques par
+`laboratory.context.request` via son `ComponentCellAccess`. Le snapshot
+conserve capacités déclarées, probes logiciels, états, identité et digest ;
+les réponses partielles/incohérentes restent visibles et les blocs inattendus
+sont libérés. Ces composants restent des catalogues, pas des providers de
+visite.
+
+21. Le SDF appelle
+`SDFResearchSpecialistComponent.discover_owned_executor_catalog()` pour lire
+le contexte live de chacun de ses composants enfants possédés au moyen de
+`component.context.request` sur le même chemin cellulaire. Le contrat
+`SDFOwnedExecutorCatalogSnapshot` vérifie l'identité, le
+`proxy_state=RUNNING`, le propriétaire `specialist:sdf`, le laboratoire,
+les capacités et l'autorité Scheduler. Cette lecture de contexte n'est pas
+une visite et ne contourne ni admission, ni réservation. Le snapshot des
+exécutants reste distinct du catalogue des neuf laboratoires génériques.
+
+22. `build_sdf_research_laboratory_blueprint_snapshot()` produit un
+`SDFResearchLaboratoryBlueprintSnapshot` conservé dans le graphe de travail
+vivant du SDF. Il compose des blueprints pré-admission à partir du candidat,
+des deux snapshots et du descripteur racine Gare. Les objets
+`SpecialistTaskPlan` et `SpecialistTaskRequest` canoniques sont conservés,
+avec leurs dépendances, task_type_ref, capability, contrats I/O, contraintes,
+critères, contexte, évidences, artefacts d'entrée, idempotence et binding
+d'exécution déclaratif éventuel. Les associations utilisent uniquement les
+identifiants de capability exacts : une étiquette de domaine, un nom de
+logiciel ou une similarité textuelle ne crée jamais de correspondance.
+
+23. Une capability Love regroupée n'est proposée que si le descripteur Gare,
+son propriétaire/sa frontière cellulaire, le contexte live de l'enfant et
+l'enveloppe I/O déclarée du groupe concordent exactement. Les neuf catalogues
+génériques peuvent uniquement proposer un laboratoire candidat ; leur état
+`not_connected`, leur backend `not_configured` et l'absence de contrats I/O
+empêchent toute sélection de provider.
+
+24. Chaque blueprint reste `blocked` tant que le mapping explicite
+`task_type_ref` → `capability_ref`/version du HandlerCatalog actif et le
+profil de ressources Scheduler (blocage
+`scheduler_resource_profile_not_resolved`) ne sont pas résolus. Un plan
+couvrant plusieurs laboratoires requiert une séparation explicite en plans
+distincts ; il n'est jamais fusionné dans un unique
+`ResearchSpecialistPlanBinding`. Aucun `ResearchSpecialistPlanBinding`,
+graphe Scheduler, visite ou admission n'est créé par cette tranche.
+Scheduler B conserve seul ces autorités.
