@@ -47,6 +47,9 @@ distinctes :
 4. MissiPy vérifie les schémas, les digests, la filiation des Issues et la
    correspondance avec la demande humaine. Il conserve l'orientation comme hint
    et ne remplace jamais le corps de la demande humaine par son texte.
+   Le builder de `authoritative_request` et le lecteur serveur retirent de façon
+   identique la seule projection ProjectV2 `missipy:project-activity:v1` avant
+   le calcul et la vérification du digest ; toute modification humaine reste bloquante.
 5. Une demande reformulée qui doit devenir une nouvelle autorité nécessite une
    nouvelle Issue ou révision de demande GitHub distincte, accompagnée d'une
    acceptation humaine explicite et de sa propre référence/digest de demande.
