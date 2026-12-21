@@ -101,11 +101,11 @@ Livrable obligatoire : matrice `SDF → port → composant concret → protocole
 
 ### Décision d'architecture issue de l'audit A — pré-admission
 
-Le contrat `SDFSearchReport` décrit explicitement un résultat de recherche pré-admission. En parallèle, le binding canonique READY exige une tâche déjà choisie, `ADMITTED` et réservée ; le runner transactionnel n'est donc pas le point d'appel de `SDFResearchSpecialist.analyze()`. Le hook pré-admission qui déclenche SDF sous l'autorité de Scheduler B n'a pas encore été trouvé. Il faut le définir avant toute composition runtime.
+Le contrat `SDFSearchReport` décrit explicitement un résultat de recherche pré-admission. Le premier déclenchement est désormais situé dans `GitExchangeServerPlanProjectCellularIntake.accept_orientation()`, immédiatement après le commit et le readback de l'intake humain, avant la persistance du snapshot projet et avant la proposition destinée à Scheduler B. Il passe par une invocation immuable enfant de la révision d'intake, puis par `CELL_MESSAGE` vers `component:sdf-research-specialist`. Le Scheduler B n'a pas besoin d'une commande déjà claimée pour demander cette première analyse ; son autorité reste exclusive pour la projection du graphe, la promotion READY, l'admission et l'exécution.
 
 Le work package `missipy.research.correlated_work_package.v2` fondé sur `github-advisory` et le work package `missipy.github.orientation_work_package.v1` fondé sur `copilot-orientation`/`server-context` ont des contrats distincts et des `source_proposal_ref` spécifiques. Le second persiste la demande humaine originale et l'orientation comme hint ; l'orientation n'est jamais copiée dans `authoritative_request.body`. Une reformulation ne devient une nouvelle demande qu'après une nouvelle Issue/révision GitHub et une acceptation humaine explicite, étape qui reste à automatiser.
 
-La proposition `SCHEDULER_RESEARCH_PROPOSAL` est conservée comme proposition non exécutable par le Scheduler ; elle ne crée ni candidat SDF ni tâche. L'entrée SDF doit être dérivée d'une `GitHubResearchSchedulerCommand` typée et autorisée, construite depuis l'intake vérifié, puis corrélée au `research.work_package_ref`, au contexte accepté et aux références de preuve. L'orientation Copilot seule ne constitue jamais une autorisation.
+La proposition `SCHEDULER_RESEARCH_PROPOSAL` reste non exécutable par le Scheduler et ne crée ni candidat SDF ni tâche. L'entrée de la première analyse est une `SDFIntakeInvocationRequest` construite depuis la demande humaine source relue et l'intake accepté. La référence et le digest du corps humain font autorité ; `source_proposal_ref` Copilot est une provenance/hint seulement. Aucun `GitHubResearchSchedulerCommand` ni `scheduler_command_ref` ne doit être fabriqué pour ce déclenchement pré-admission.
 
 Les bindings `LABORATORY_VISIT_REQUEST` historiques empruntent `Scheduler.emit()` et Dispatcher avec un reçu `Request.reply` ; ils ne remplacent pas le runner durable Scheduler B. De même, `SpecialistLaboratoryMessageV2` est un contrat de message réutilisable, pas la preuve qu'une route ou un consommateur SDF existe.
 
@@ -113,9 +113,9 @@ Le bootstrap groupé du pipeline existant attend exactement dix handlers. Ne pas
 
 ### Étape B — Verrouiller le contrat d'entrée et la décision d'invocation
 
-- Construire le candidat racine uniquement depuis la commande Scheduler typée autorisée relue, le work package durable et son contexte/évidence validés. Définir les règles exactes de mapping vers `source_proposal_ref`, `work_package_ref`, `plans`, `context_refs` et `evidence_refs`.
+- Construire l'invocation initiale depuis la demande humaine relue, l'intake accepté, son work package, le digest du corps humain et les preuves. Le mapping initial vers `SDFPlanCandidate` / `SpecialistTaskPlan` reste une étape du gateway/analyse et doit préserver la proposition Copilot comme hint seulement.
 - Définir le lien durable entre proposition, work package, scientifique SDF, candidat initial et cycle.
-- Identifier le hook pré-admission détenu par Scheduler B qui invoque SDF après la commande autorisée et avant la création/admission des tâches de travail. Ne pas utiliser le runner READY post-admission ni le handler mémoire `SCHEDULER_RESEARCH_PROPOSAL` comme raccourci ; ne pas contourner `handler_admission.enabled=false`.
+- Le premier dispatch intake → composant SDF est maintenant raccordé avant la proposition Scheduler. Le handoff aval du rapport SDF vers la projection du graphe doit rester pré-admission et passer par les ports cellulaires existants ; ne pas utiliser le runner READY comme point du premier appel, ni contourner `handler_admission.enabled=false`.
 - Définir le refus explicite des propositions invalides, non filées, non approuvées ou sans contexte suffisant.
 - Ne pas traiter une orientation Copilot comme une approbation.
 
@@ -251,7 +251,7 @@ La commande porte `work_package_ref`, `route_candidate_ref`, la corrélation Iss
 
 `GitHubResearchLoveExternallyManagedRuntime.run_tick()` revendique/reprend la commande, puis appelle `SchedulerCanonicalBoundedCycle.run()`. Le cycle commence par `load_snapshot()` et suppose donc que le graphe initial existe déjà.
 
-Le point d'insertion SDF est localisé **dans `run_tick()`, après le claim réussi et immédiatement avant l'appel à `SchedulerCanonicalBoundedCycle.run()`**. Ce choix évite de placer l'analyse dans le cycle READY après le chargement du graphe, et conserve le tick du runtime canonique comme propriétaire du handoff. Le hook n'existe pas encore. Sa réalisation doit réutiliser les ports cellulaires existants et laisser au cycle la promotion READY, la sélection et l'admission.
+Cette analyse du 20 décembre est supersédée par la décision fonctionnelle du 21 décembre : le premier appel SDF est déclenché directement dans `accept_orientation()`, après le readback intake et avant la proposition Scheduler. `run_tick()` n'est pas le hook du premier appel. Il reste dans le chemin aval éventuel de continuation Scheduler B ; la promotion READY, la sélection, la réservation et l'admission demeurent des décisions du cycle canonique.
 
 ### 9.3 Transformer les plans SDF en graphe
 
@@ -283,7 +283,7 @@ exécuter localement.
 
 **Limite restante :** le tick n'appelle toujours pas le loader A8, SDF ni le
 projecteur/writer. Il reste à raccorder ces opérations dans
-`run_tick()`, après le claim et avant `cycle.run()`, sans exposer le store
+`accept_orientation()`, après le readback intake et avant la proposition Scheduler, sans exposer le store
 DB-API au runtime. Aucun nouveau store, worker ou Scheduler n'est requis.
 
 Le constructeur `build_github_research_love_task_graph()` produit un graphe fixe de **14 étapes Love** ; il reste strictement spécifique à ce pipeline et ne doit pas servir de graphe SDF.
@@ -307,7 +307,7 @@ Le constat initial A4 est maintenant clos pour la sérialisation des valeurs dé
 
 La couche `contracts.sdf_specialist_recovery_codec` ajoute ensuite un JSON canonique UTF-8, un digest SHA-256 et les mappings stricts des contrats d'identité, de reçu gateway et de checkpoint. Elle ne modifie pas les codecs métier existants ni le moteur d'exploration. Les règles détaillées et limites sont précisées à la section 13.
 
-L'identité du rapport actuel n'est toujours pas une clé de rejeu : `report_ref` est calculé dans `analyze()` à partir de `source_proposal_ref`, `started_at` et `finished_at`. Une nouvelle tentative produit donc normalement une autre référence tant que `SDFRunIdentity` n'est pas injecté dans le moteur. Le rapport ne porte pas directement `scheduler_command_ref`, `work_package_ref`, le digest de provenance, le budget/version de recherche ou la référence du checkpoint. Le contrat `SDFRunIdentity` livré à la section 13 fixe maintenant la forme de cette identité stable ; l'appelant doit encore alimenter ses champs depuis la commande revendiquée et le work package durable exactement relu. La provenance exacte de `source_proposal_ref` ne doit jamais être déduite de `route_candidate_ref`, d'une conversation ou d'un avis Copilot.
+L'identité de recherche supporte désormais deux frontières : `SDFRunIdentity` pour les parcours historiques déjà liés à une commande Scheduler, et `SDFIntakeRunIdentity` pour le premier appel intake, avant toute commande. Ce dernier ancre le run sur l'intake, sa révision, la demande humaine et son digest, le work package, la filiation Copilot et le scientifique. Le moteur et les codecs de checkpoint acceptent les deux formes ; la persistance tire les preuves de `run_identity.evidence_refs`. La référence de proposition Copilot ne doit jamais être déduite d'une route, d'une conversation ou traitée comme autorité.
 
 `SDFSearchBudget` ne borne que les nombres de candidats, profondeurs, appels modèle, consultations et appels outils. Les plafonds codés dans ses validations sont des maxima de contrat, pas des valeurs opérationnelles. Le rapport enregistre les consommations, mais pas la définition/version du budget qui les a autorisées. Les délais, retry, ressources, coûts et paramètres opérationnels restent donc des données à faire valider ; ils ne sont pas déductibles de ces classes.
 
@@ -447,19 +447,12 @@ L'audit du runtime précise maintenant le point d'intégration qui manquait à
 l'étape B : `GitHubResearchLoveExternallyManagedRuntime.run_tick()` revendique
 ou reprend la commande SQL avec `claim_or_resume_active()`, puis appelle
 `SchedulerCanonicalBoundedCycle.run()`. Ce dernier charge le snapshot durable
-avant promotion, admission et exécution. Le handoff SDF doit donc être placé
-entre le claim et `cycle.run()`, sous l'autorité du Scheduler B canonique.
-Le claim ne vaut pas admission.
+avant promotion, admission et exécution. Le premier dispatch SDF a été placé dans `GitExchangeServerPlanProjectCellularIntake.accept_orientation()`, juste après le readback de l'intake accepté et avant la persistance du snapshot projet et la proposition Scheduler. Il ne dépend pas du claim ni du tick Scheduler. Le Scheduler B reste propriétaire de toutes les étapes aval de projection, READY, admission et exécution.
 
 Le loader A8 doit être appelé par une cellule composant disposant de son propre
 `ComponentCellAccess` et du transfert `DataHandle`/memfd. Le client Scheduler
 JSON-only ne reconstitue pas le CAS et ne doit pas recevoir le corps humain.
-La commande Scheduler transporte des références et digests compacts ; le
-composant SDF relit le work package, le contenu et l'Issue source, puis vérifie
-leur concordance avant de construire `SDFRunIdentity`. Le même composant
-injecte le dernier checkpoint relu, le writer `put_sdf_checkpoint()` et un
-gateway cellulaire de production avec reçus idempotents. Aucun gateway actif
-n'est encore démontré.
+L'invocation intake transporte des références et digests compacts ; le composant SDF relit l'invocation, le work package, le texte CAS et la demande humaine source, puis vérifie leur concordance avant de pouvoir construire `SDFIntakeRunIdentity`. Les checkpoints existants acceptent maintenant cette identité intake. Le composant enregistre actuellement `blocked` avec la raison `sdf_gateway_not_composed`, car aucun gateway génératif ni destinataire de consultation de production n'est encore démontré.
 
 ### 16.1 Du résultat SDF au graphe initial
 
@@ -503,8 +496,7 @@ Après projection, appeler le writer asynchrone
 readback exact. L'opération de composant
 `scheduler.continuation.graph.initial.put` réutilise le store DB-API privé
 déjà attaché au binding PostgreSQL ; elle ne permet aucune mutation SQL libre
-et ne crée aucun store/connexion parallèle. Le tick devra appeler ce writer
-avant `cycle.run()`, mais ce raccord de production reste à réaliser. La
+et ne crée aucun store/connexion parallèle. Le raccord de ce writer à la sortie du rapport SDF reste à réaliser ; il ne constitue pas le point de déclenchement initial de l'analyse. La
 continuation existante reste alors responsable de READY, de la décision
 d'admission, de la réservation et du lancement. READY n'est pas ADMITTED.
 Le SDF reste un spécialiste pré-admission et ne devient pas un onzième handler
@@ -512,8 +504,7 @@ du bootstrap groupé invariant à dix handlers.
 
 ### 16.2 Prochain ordre de livraison
 
-1. Raccorder le handoff après claim : lecture de la commande et du claim,
-   relecture intake/CAS via la cellule, identité SDF, checkpoint reader/writer.
+1. Compléter le gateway cellulaire réel : générateur et destinataires de consultation autorisés, reçus idempotents et budgets opérationnels. Le dispatch intake, l'invocation enfant immuable, la relecture humaine/CAS et l'état `blocked` sont déjà raccordés ; le moteur `analyze()` n'est pas encore lancé.
 2. Implémenter et composer le gateway cellulaire réel, ses destinataires et les
    reçus durables ; fournir un exécuteur LLM de production et qualifier ses
    sorties structurées.
