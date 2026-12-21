@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import math
 from collections.abc import AsyncGenerator, Mapping
 from datetime import UTC, datetime
 from typing import Any
@@ -51,11 +52,12 @@ class SDFResearchSpecialistComponentError(RuntimeError):
 
 
 class SDFResearchSpecialistComponent(Component):
-    """Validate and durably receive immediate intake-triggered SDF invocations.
+    """Validate intake and coordinate SDF-owned cellular research preparation.
 
-    The SDF engine remains a pure specialist behind a gateway. No production
-    gateway is currently composed, so this component records a durable blocked
-    state instead of manufacturing consultations or model evaluations.
+    The pure SDF engine receives an internal functional port implemented by
+    this component. Until its real cellular adapters and provider bindings are
+    composed, the intake remains durably blocked rather than inventing visits,
+    consultations, or model evaluations.
     """
 
     name = SDF_RESEARCH_SPECIALIST_COMPONENT_REF
@@ -145,8 +147,15 @@ class SDFResearchSpecialistComponent(Component):
             raise RuntimeError("SDF component cell access is not bound")
         if not isinstance(invocation_ref, str) or not invocation_ref.strip():
             raise ValueError("invocation_ref must be non-empty")
-        if timeout <= 0:
-            raise ValueError("laboratory catalogue timeout must be positive")
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not math.isfinite(timeout)
+            or timeout <= 0
+        ):
+            raise ValueError(
+                "laboratory catalogue timeout must be finite and positive"
+            )
         replies = await asyncio.gather(
             *(
                 self._cell_access.request_cell(
@@ -164,6 +173,9 @@ class SDFResearchSpecialistComponent(Component):
         ):
             if isinstance(reply, asyncio.CancelledError):
                 raise reply
+            if isinstance(reply, Event) and reply.data_handles:
+                for handle in reply.data_handles:
+                    self._cell_access.data_blocks.release(handle.handle_id)
             response_by_component[component_ref] = reply
         observed_at = captured_at or datetime.now(UTC).isoformat()
         snapshot = build_sdf_laboratory_catalog_snapshot(
