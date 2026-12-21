@@ -421,3 +421,79 @@ La vérification recalcule la référence depuis le work package relu. Elle impo
 **Limite de portée A8 :** le loader n'est pas encore appelé par `run_tick()` ni par un hook pré-snapshot. Le runtime `run_tick()` conserve son client de requête Scheduler, qui ne transporte pas les blocs memfd. Le test live opt-in prouve cependant que le proxy `component:git-exchange`, déjà membre du Scheduler B, peut utiliser son `ComponentCellAccess` pour solliciter le composant PostgreSQL et relire le CAS. Il reste à faire porter le readback par un composant du chemin de cadrage SDF et à transmettre le snapshot au hook pré-snapshot sans faire transiter le corps par le Scheduler. Le loader fournit la provenance nécessaire pour construire une `SDFRunIdentity` depuis le work package revendiqué, mais n'invoque pas `SDFResearchSpecialist.analyze()`, ne crée pas de gateway et ne choisit aucun provider. Le modèle Qwen3-1.7B a été exécuté via OpenVINO GenAI sur `bareaux`, mais les essais de cadrage n'ont pas qualifié sa qualité ; ce test ne suffit pas à valider le modèle comme moteur SDF. Aucun destinataire cellulaire de consultation ou provider de laboratoire actif n'est encore démontré. Aucune admission n'est activée.
 
 **Validation A8 :** les tests de work package, de construction/readback intake et de rejet des digests/provenances altérés sont ajoutés. Le test opt-in `test_live_sdf_intake_provenance_and_subject_readback_via_openrc_scheduler_b` exerce maintenant la persistance et la relecture CAS par le proxy Git Exchange existant, sur le PostgreSQL installé et le Scheduler B canonique. Ruff, pytest ciblés et ce test live restent à exécuter localement avant de marquer cette tranche validée.
+
+## 16. Reprise d'intégration pré-admission — 21 décembre 2026
+
+L'audit du runtime précise maintenant le point d'intégration qui manquait à
+l'étape B : `GitHubResearchLoveExternallyManagedRuntime.run_tick()` revendique
+ou reprend la commande SQL avec `claim_or_resume_active()`, puis appelle
+`SchedulerCanonicalBoundedCycle.run()`. Ce dernier charge le snapshot durable
+avant promotion, admission et exécution. Le handoff SDF doit donc être placé
+entre le claim et `cycle.run()`, sous l'autorité du Scheduler B canonique.
+Le claim ne vaut pas admission.
+
+Le loader A8 doit être appelé par une cellule composant disposant de son propre
+`ComponentCellAccess` et du transfert `DataHandle`/memfd. Le client Scheduler
+JSON-only ne reconstitue pas le CAS et ne doit pas recevoir le corps humain.
+La commande Scheduler transporte des références et digests compacts ; le
+composant SDF relit le work package, le contenu et l'Issue source, puis vérifie
+leur concordance avant de construire `SDFRunIdentity`. Le même composant
+injecte le dernier checkpoint relu, le writer `put_sdf_checkpoint()` et un
+gateway cellulaire de production avec reçus idempotents. Aucun gateway actif
+n'est encore démontré.
+
+### 16.1 Du résultat SDF au graphe initial
+
+Le projecteur générique existe déjà dans
+`src/context/research_specialist_scheduler_graph_0287.py` :
+`project_specialist_plans_to_scheduler_graph()` produit un
+`SchedulerTaskGraph` depuis des plans spécialistes et
+`register_research_specialist_scheduler_graph()` enregistre le graphe par
+`put_initial_graph()`, puis vérifie son readback. Il n'est pas encore appelé
+depuis le parcours SDF installé.
+
+Un garde-fou source a été ajouté :
+`require_unique_sdf_pareto_candidate()`. Il vérifie la correspondance exacte
+des candidats du rapport, de la proposition source et du work package, puis
+exige une frontière Pareto contenant un unique candidat. Une frontière multiple
+ne doit être ni triée arbitrairement, ni fusionnée ; elle attend une sélection
+explicite distincte. Le garde-fou est couvert par trois tests ajoutés au test
+du projecteur existant ; ces nouveaux tests n'ont pas encore été exécutés sur
+le checkout local.
+
+Pour projeter le candidat retenu, chaque plan doit porter un binding explicite
+vers un `laboratory_ref`, et chaque type de tâche un mapping vers capability,
+version de contrat et provider réellement disponibles. Le catalogue actif
+`SchedulerHandlerCatalog` vérifie le handler unique et ses contrats I/O exacts.
+Un nom de tâche, une compatibilité de laboratoire ou un provider déclaré ne
+constitue pas une preuve d'exécution. Ces bindings de production restent à
+découvrir et à composer ; aucune valeur n'est à déduire par suffixe.
+
+Après projection, le graphe initial doit être écrit par le store de continuation
+déjà injecté et relu exactement avant `cycle.run()`. La continuation existante
+reste alors responsable de READY, de la décision d'admission, de la réservation
+et du lancement. READY n'est pas ADMITTED. Le SDF reste un spécialiste
+pré-admission et ne devient pas un onzième handler du bootstrap groupé invariant
+à dix handlers.
+
+### 16.2 Prochain ordre de livraison
+
+1. Raccorder le handoff après claim : lecture de la commande et du claim,
+   relecture intake/CAS via la cellule, identité SDF, checkpoint reader/writer.
+2. Implémenter et composer le gateway cellulaire réel, ses destinataires et les
+   reçus durables ; fournir un exécuteur LLM de production et qualifier ses
+   sorties structurées.
+3. Composer l'usage E5 et l'espace mémoire personnel SDF dans la hiérarchie
+   réelle : encodage, rappel Qdrant par memfd, réhydratation SQL et contrôle
+   d'autorisation par le composant existant.
+4. Sélectionner le candidat Pareto non ambigu, lier les plans à un laboratoire,
+   un provider et des handlers réellement disponibles, puis projeter,
+   enregistrer et relire le graphe.
+5. Exécuter un parcours métier simple avec un spécialiste et un provider
+   laboratoire réel ; persister/réhydrater résultats, preuves et livrable.
+6. Valider défaillances, reçus, reprise, PostgreSQL/Qdrant/E5 et cycle OpenRC
+   complet ; publier seulement après autorisation explicite.
+
+La règle normative de cette intégration est
+[0300 — handoff SDF pré-admission et construction du graphe Scheduler B](../history/code-rules/0300_sdf_preadmission_scheduler_graph_handoff_rule.md).
+Elle complète les règles 0295–0299 sans les remplacer.
