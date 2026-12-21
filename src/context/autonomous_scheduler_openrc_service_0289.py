@@ -168,6 +168,7 @@ def build_specialist_station_descriptors(
     """
     from context.laboratory_framework_contract_0273 import (
         LABORATORY_VISIT_REQUEST_SCHEMA,
+        LABORATORY_VISIT_RESULT_SCHEMA,
     )
     from context.love_concept_affect_specialist_component_0289 import (
         LOVE_CONCEPT_AFFECT_COMPONENT_REF,
@@ -182,7 +183,6 @@ def build_specialist_station_descriptors(
         LOVE_RELATIONAL_DYNAMICS_SPECIALIST_REF,
         LOVE_STUDIES_LABORATORY_REF,
         LOVE_STUDY_REQUEST_CONTRACT_REF,
-        SPECIALIST_TASK_RESULT_CONTRACT_REF,
     )
     from context.specialist_multitask_model_0287 import (
         SPECIALIST_TASK_REQUEST_SCHEMA,
@@ -198,30 +198,31 @@ def build_specialist_station_descriptors(
 
     task_request = f"contract:{SPECIALIST_TASK_REQUEST_SCHEMA}"
     visit_request = f"contract:{LABORATORY_VISIT_REQUEST_SCHEMA}"
+    visit_result = f"contract:{LABORATORY_VISIT_RESULT_SCHEMA}"
     concept_capabilities = (
         _station_capability(
             "love.evidence_extraction",
             "Extract attributable evidence from an authorized Love study.",
             (LOVE_STUDY_REQUEST_CONTRACT_REF, visit_request, task_request),
-            (SPECIALIST_TASK_RESULT_CONTRACT_REF,),
+            (visit_result,),
         ),
         _station_capability(
             "love.concept_analysis",
             "Analyse concepts and representations in the supplied study.",
             (LOVE_STUDY_REQUEST_CONTRACT_REF, visit_request, task_request),
-            (LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,),
+            (visit_result,),
         ),
         _station_capability(
             "love.affect_mapping",
             "Map expressed affects, absences, tensions and uncertainty.",
             (LOVE_STUDY_REQUEST_CONTRACT_REF, visit_request, task_request),
-            (LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,),
+            (visit_result,),
         ),
         _station_capability(
             "analysis.local_synthesis",
             "Produce only the local synthesis supported by the concept analysis.",
             (LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF, task_request),
-            (LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,),
+            (visit_result,),
         ),
     )
     relational_capabilities = (
@@ -234,7 +235,7 @@ def build_specialist_station_descriptors(
                 visit_request,
                 task_request,
             ),
-            (LOVE_RELATIONAL_DYNAMICS_ANALYSIS_CONTRACT_REF,),
+            (visit_result,),
         ),
         _station_capability(
             "love.source_analysis_validation",
@@ -244,7 +245,7 @@ def build_specialist_station_descriptors(
                 LOVE_RELATIONAL_DYNAMICS_ANALYSIS_CONTRACT_REF,
                 task_request,
             ),
-            (SPECIALIST_TASK_RESULT_CONTRACT_REF,),
+            (visit_result,),
         ),
     )
     sdf_request = f"contract:{SDF_INTAKE_INVOCATION_SCHEMA}"

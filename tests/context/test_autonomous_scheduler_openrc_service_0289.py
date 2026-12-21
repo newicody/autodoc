@@ -56,6 +56,12 @@ def test_specialist_station_describes_all_live_specialists_without_claiming_unav
         "in_process",
     )
     assert relational.execution_profile.max_parallel_visits == 1
+    assert concept.produced_output_contract_refs == (
+        "contract:missipy.laboratory.visit_result.v1",
+    )
+    assert relational.produced_output_contract_refs == (
+        "contract:missipy.laboratory.visit_result.v1",
+    )
     assert sdf.laboratory_bindings == ()
     assert sdf.availability == "declared"
     assert dict(sdf.metadata)["gateway"] == "not_configured"
