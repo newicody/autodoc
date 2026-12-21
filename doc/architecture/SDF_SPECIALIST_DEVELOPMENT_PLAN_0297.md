@@ -773,3 +773,30 @@ fabrique dans le Scheduler B canonique en réutilisant le cycle d'admission,
 de lancement et de persistance existant. Les appels aux exécutants Love
 doivent rester derrière leurs ComponentProxy et après admission. Les profils
 de ressources et l'autorité du provider restent à résoudre séparément.
+
+
+## Mise à jour 30 — catalogue statique injecté dans Scheduler B — 21 décembre 2026
+
+Le point d'intégration R27 est maintenant réalisé au niveau statique :
+`build_autonomous_scheduler()` construit explicitement
+`SchedulerHandlerCatalog(HANDLER_TYPES)` depuis les dix handlers Love
+déclarés, puis l'injecte dans `Scheduler.__init__()`. Le noyau expose
+`Scheduler.resolve_handler_binding()`, qui résout exactement
+`command_type + capability_ref + contract_version`. Le catalogue reste
+immuable et ne crée aucune instance de handler.
+
+Cette avancée ne constitue pas un mapping SDF. Les dix types catalogués
+utilisent `GitHubResearchSchedulerCommand` v1 et leurs propres contrats ;
+ils ne correspondent pas automatiquement aux `SpecialistTaskRequest` du
+SDF. Aucun `ExplicitSchedulerHandlerFactory`, fournisseur d'instance,
+lecteur READY, transaction de lancement ou pipeline d'exécution n'est encore
+composé dans l'OpenRC canonique. Le verrou
+`handler_admission.enabled=false` reste donc inchangé.
+
+**État :** la résolution statique est disponible dans Scheduler B, mais les
+blueprints SDF restent bloqués. Il faut d'abord obtenir un plan SDF issu d'un
+gateway et de destinataires cellulaires réels, puis définir pour ses tâches
+les types de commande, capabilities, versions, contrats I/O, providers et
+profils de ressources vérifiables. Seulement après cela pourront être composés
+la fabrique explicite et le cycle READY/admission/lancement/exécution durable,
+sans réutiliser artificiellement les dix handlers Love historiques.
