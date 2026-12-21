@@ -529,9 +529,10 @@ cellulaire commun des spécialistes, sans remplacer le `Registry`, la
   `ComponentProxy`. La gare ne construit pas les objets spécialistes et ne
   pilote pas leur cycle de vie à la place du Scheduler.
 - La gare expose son roster en relisant les contextes des enfants via
-  `ComponentCellAccess`. Elle distingue leur présence, leur état de proxy et
-  leur disponibilité déclarée par le contexte métier ; un proxy actif ne
-  prouve pas qu'un gateway ou un backend spécialisé est configuré.
+  `ComponentCellAccess`. Elle distingue leur présence, l'état du proxy et le
+  contexte métier. Le champ `proxy_ready` décrit uniquement la disponibilité
+  du canal cellulaire ; il ne prouve pas qu'un gateway ou un backend spécialisé
+  est configuré.
 - Une demande est une enveloppe `SpecialistStationDispatchRequest` qui
   conserve intact le contrat métier du spécialiste destinataire. La gare
   vérifie que la cible est un enfant spécialiste réel, puis relaie la demande

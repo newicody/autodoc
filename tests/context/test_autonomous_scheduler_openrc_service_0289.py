@@ -165,6 +165,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         sdf_context = await sdf_proxy.context()
         assert sdf_context["component"]["status"] == "ready"
         assert sdf_context["component"]["sdf_engine"] == "not_started"
+        assert sdf_context["component"]["gateway"] == "not_configured"
         station = scheduler.registry.get(SPECIALIST_STATION_COMPONENT_REF)
         station_context = await station.context()
         assert station_context["component"]["status"] == "ready"
@@ -174,7 +175,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
             for item in station_context["component"]["specialists"]
         } == specialist_refs
         assert all(
-            item["availability"] == "ready"
+            item["proxy_ready"] is True
             for item in station_context["component"]["specialists"]
         )
         history = None
