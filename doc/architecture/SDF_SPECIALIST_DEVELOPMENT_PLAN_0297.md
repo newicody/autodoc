@@ -730,3 +730,46 @@ plusieurs laboratoires exigent une division explicite. Aucun
 La prochaine étape est l'introspection des bindings et contrats réellement
 présents dans le HandlerCatalog, suivie d'un mapping explicite et testable ;
 aucune correspondance ne sera déduite des noms ou des probes.
+
+
+## Mise à jour 29 — audit du HandlerCatalog réel et clé de binding complète — 21 décembre 2026
+
+L'introspection des sources a confirmé que la résolution d'un handler ne peut
+pas être faite à partir d'une capability et d'une version seules. La clé
+officielle de `SchedulerHandlerCatalog` est exactement
+`command_type + capability_ref + contract_version`. Or
+`SpecialistTaskRequest` ne transporte que son `task_type_ref`, sa capability
+métier et ses références de contrats I/O : la classe Python de commande et la
+version du Handler doivent être fournies par un mapping d'intégration explicite.
+
+Le validateur `validate_specialist_handler_bindings()` a donc été durci : il
+exige maintenant le mapping `command_type_by_task_type`, une
+`capability_ref` et une version positive explicite pour chaque type de tâche,
+puis appelle directement `SchedulerHandlerCatalog.resolve()` avec la clé
+complète et vérifie les contrats I/O exacts. Le projecteur
+`project_specialist_plans_to_scheduler_graph()` exige également la version
+pour chaque tâche ; aucun `v1` implicite n'est retenu. Les tests ajoutés
+couvrent deux handlers partageant la même capability/version mais ayant des
+types de commande différents, le refus d'un type absent, l'absence de version
+et le refus de contrats I/O absents ou divergents.
+
+L'audit du chemin runtime a aussi établi une limite distincte : le
+`Scheduler.__init__()` canonique ne reçoit pas de `SchedulerHandlerCatalog`
+et `build_autonomous_scheduler()` ne le construit ni ne l'injecte encore.
+Les bootstraps historiques GitHub Research Love composent leurs propres
+catalogues, hors du chemin OpenRC canonique. Le manifeste de dix handlers
+concerne ce pipeline historique : ils utilisent
+`GitHubResearchSchedulerCommand` en version 1 et leurs descripteurs ne
+déclarent pas les contrats I/O requis par le validateur SDF. Ils ne peuvent
+donc pas servir de raccourci de binding SDF ni prouver un catalogue actif
+dans Scheduler B.
+
+**État :** aucune correspondance SDF réelle n'est encore disponible. Les
+blueprints restent bloqués ; aucun `ResearchSpecialistPlanBinding`, graphe,
+visite ou admission n'est produit. Le prochain travail doit d'abord définir le
+type de commande et le handler SDF qui transmettent une demande cellulaire au
+composant/provider standard, puis composer leur catalogue immuable et leur
+fabrique dans le Scheduler B canonique en réutilisant le cycle d'admission,
+de lancement et de persistance existant. Les appels aux exécutants Love
+doivent rester derrière leurs ComponentProxy et après admission. Les profils
+de ressources et l'autorité du provider restent à résoudre séparément.

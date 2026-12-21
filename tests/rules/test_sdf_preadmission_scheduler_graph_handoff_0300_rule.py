@@ -14,6 +14,7 @@ SDF_IDENTITY = ROOT / "src/contracts/sdf_specialist_recovery.py"
 SDF_IDENTITY_CODEC = ROOT / "src/contracts/sdf_specialist_recovery_codec.py"
 SDF = ROOT / "src/experts/sdf_research_specialist.py"
 SCHEDULER = ROOT / "src/context/autonomous_scheduler_openrc_service_0289.py"
+KERNEL_SCHEDULER = ROOT / "src/kernel/scheduler.py"
 GRAPH = ROOT / "src/context/research_specialist_scheduler_graph_0287.py"
 CYCLE = ROOT / "src/kernel/scheduler_canonical_continuation.py"
 POSTGRESQL_CLIENT = ROOT / "src/context/postgresql_cell_client_0287.py"
@@ -235,3 +236,32 @@ def test_sdf_blueprints_use_live_owned_executor_context_and_fail_closed() -> Non
     assert "ResearchSpecialistPlanBinding" not in blueprint
     assert "project_specialist_plans_to_scheduler_graph" not in blueprint
 
+
+
+def test_sdf_handler_resolution_uses_full_key_and_remains_blocked_until_composed() -> None:
+    rule = RULE.read_text(encoding="utf-8")
+    graph = GRAPH.read_text(encoding="utf-8")
+    openrc = SCHEDULER.read_text(encoding="utf-8")
+    kernel = KERNEL_SCHEDULER.read_text(encoding="utf-8")
+
+    for token in (
+        "command_type + capability_ref + contract_version",
+        "`command_type_by_task_type`",
+        "catalog.resolve()",
+        "Scheduler.__init__()",
+        "build_autonomous_scheduler()",
+        "ne constituent donc ni le",
+        "aucune admission n'est ouverte",
+    ):
+        assert token in rule
+    for token in (
+        "command_type_by_task_type: Mapping[str, type[object]]",
+        "catalog.resolve(",
+        "missing Scheduler command type",
+        "missing Scheduler contract version",
+        "contract_version_by_task_type: Mapping[str, int]",
+    ):
+        assert token in graph
+    assert "contract_versions.get(" not in graph
+    assert "SchedulerHandlerCatalog" not in openrc
+    assert "SchedulerHandlerCatalog" not in kernel

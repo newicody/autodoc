@@ -229,15 +229,18 @@ def require_unique_sdf_pareto_candidate(
 def validate_specialist_handler_bindings(
     *,
     plan_bindings: Sequence[ResearchSpecialistPlanBinding],
+    command_type_by_task_type: Mapping[str, type[object]],
     capability_ref_by_task_type: Mapping[str, str],
     contract_version_by_task_type: Mapping[str, int],
     catalog: SchedulerHandlerCatalog,
 ) -> dict[str, str]:
-    """Resolve every task against the active catalog and exact I/O contracts.
+    """Resolve each task with the catalog's complete composite key and exact I/O.
 
-    The catalog is only queried; this function never instantiates handlers or
-    grants admission. Ambiguous capability/version pairs are rejected rather
-    than selecting a handler by iteration order.
+    The task taxonomy does not contain Python command classes or Handler
+    contract versions. Both therefore arrive as explicit mappings; neither is
+    inferred from a task name nor defaulted to version one. This function only
+    reads the immutable catalog: it never instantiates handlers or grants
+    admission.
     """
 
     if not isinstance(catalog, SchedulerHandlerCatalog):
@@ -249,20 +252,34 @@ def validate_specialist_handler_bindings(
         raise ResearchSpecialistSchedulerGraphError(
             "plan_bindings must contain ResearchSpecialistPlanBinding values"
         )
+    command_type_map = dict(command_type_by_task_type)
     capability_map = dict(capability_ref_by_task_type)
     version_map = dict(contract_version_by_task_type)
     resolved: dict[str, str] = {}
-    catalog_bindings = catalog.snapshot()
 
     for plan_binding in bindings:
         for task in plan_binding.plan.tasks:
             task_type_ref = task.task_type_ref
+            command_type = command_type_map.get(task_type_ref)
+            if not isinstance(command_type, type):
+                raise ResearchSpecialistSchedulerGraphError(
+                    f"missing Scheduler command type for {task_type_ref}"
+                )
             capability_ref = capability_map.get(task_type_ref)
             if not isinstance(capability_ref, str) or not capability_ref:
                 raise ResearchSpecialistSchedulerGraphError(
                     f"missing Scheduler capability for {task_type_ref}"
                 )
-            contract_version = version_map.get(task_type_ref, 1)
+            _typed_ref(
+                f"Scheduler capability for {task_type_ref}",
+                capability_ref,
+                "capability:",
+            )
+            if task_type_ref not in version_map:
+                raise ResearchSpecialistSchedulerGraphError(
+                    f"missing Scheduler contract version for {task_type_ref}"
+                )
+            contract_version = version_map[task_type_ref]
             if (
                 isinstance(contract_version, bool)
                 or not isinstance(contract_version, int)
@@ -271,19 +288,19 @@ def validate_specialist_handler_bindings(
                 raise ResearchSpecialistSchedulerGraphError(
                     f"invalid contract version for {task_type_ref}"
                 )
-            matches = tuple(
-                item
-                for item in catalog_bindings
-                if item.key.capability_ref == capability_ref
-                and item.key.contract_version == contract_version
-            )
-            if len(matches) != 1:
-                reason = "missing" if not matches else "ambiguous"
-                raise ResearchSpecialistSchedulerGraphError(
-                    f"{reason} active handler for {task_type_ref}: "
-                    f"{capability_ref} v{contract_version}"
+            try:
+                binding = catalog.resolve(
+                    command_type=command_type,
+                    capability_ref=capability_ref,
+                    contract_version=contract_version,
                 )
-            descriptor = matches[0].descriptor
+            except LookupError as exc:
+                raise ResearchSpecialistSchedulerGraphError(
+                    f"missing active handler for {task_type_ref}: "
+                    f"{command_type.__qualname__} / {capability_ref} "
+                    f"v{contract_version}"
+                ) from exc
+            descriptor = binding.descriptor
             if (
                 descriptor.input_contract_ref is None
                 or descriptor.output_contract_ref is None
@@ -318,7 +335,7 @@ def project_specialist_plans_to_scheduler_graph(
     created_at: str,
     default_max_attempts: int = 3,
     max_attempts_by_task_type: Mapping[str, int] | None = None,
-    contract_version_by_task_type: Mapping[str, int] | None = None,
+    contract_version_by_task_type: Mapping[str, int],
     cross_plan_dependencies: Sequence[ResearchProjectTaskDependency] = (),
 ) -> ResearchSpecialistSchedulerGraphProjection:
     """Project one or more communicating specialist plans into Scheduler DAG.
@@ -365,7 +382,7 @@ def project_specialist_plans_to_scheduler_graph(
 
     capability_map = dict(capability_ref_by_task_type)
     max_attempts_map = dict(max_attempts_by_task_type or {})
-    contract_versions = dict(contract_version_by_task_type or {})
+    contract_versions = dict(contract_version_by_task_type)
     for _binding, task in tasks_by_source.values():
         capability_ref = capability_map.get(task.task_type_ref, "")
         _typed_ref(
@@ -378,14 +395,18 @@ def project_specialist_plans_to_scheduler_graph(
             raise ResearchSpecialistSchedulerGraphError(
                 "max attempts must be a positive integer"
             )
-        contract_version = contract_versions.get(task.task_type_ref, 1)
+        if task.task_type_ref not in contract_versions:
+            raise ResearchSpecialistSchedulerGraphError(
+                f"missing Scheduler contract version for {task.task_type_ref}"
+            )
+        contract_version = contract_versions[task.task_type_ref]
         if (
             isinstance(contract_version, bool)
             or not isinstance(contract_version, int)
             or contract_version <= 0
         ):
             raise ResearchSpecialistSchedulerGraphError(
-                "contract version must be a positive integer"
+                f"invalid contract version for {task.task_type_ref}"
             )
 
     task_ref_map = {
@@ -457,10 +478,7 @@ def project_specialist_plans_to_scheduler_graph(
                 command_ref=command_ref,
                 task_kind_ref=_task_kind_ref(specialist_task.task_type_ref),
                 capability_ref=capability_map[specialist_task.task_type_ref],
-                contract_version=contract_versions.get(
-                    specialist_task.task_type_ref,
-                    1,
-                ),
+                contract_version=contract_versions[specialist_task.task_type_ref],
                 priority=priority,
                 max_attempts=max_attempts_map.get(
                     specialist_task.task_type_ref,

@@ -615,7 +615,7 @@ Le SDF intervient au cadrage initial seulement. Il n'est pas le superviseur perm
 
 ### État d'implémentation SDF
 
-Le premier incrément de code ajoute les contrats SDF et un moteur d'exploration bornée avec évaluations multidimensionnelles, consultations sourcées et frontière de Pareto. `SDFResearchGateway` est uniquement le port interne injecté dans ce moteur pur ; il ne désigne aucun composant ou service runtime. Le composant racine SDF construit maintenant des blueprints de laboratoires pré-admission dans son graphe de travail vivant depuis les catalogues cellulaires, les contextes live de ses deux exécutants Love et son descripteur Gare. Cette tranche ne crée pas encore de `ResearchSpecialistPlanBinding` : le mapping HandlerCatalog, les profils de ressources, le gateway réel, l'appel à `analyze()` et la persistance/readback de la recherche restent à démontrer. Le statut reste bloqué avant admission.
+Le premier incrément de code ajoute les contrats SDF et un moteur d'exploration bornée avec évaluations multidimensionnelles, consultations sourcées et frontière de Pareto. `SDFResearchGateway` est uniquement le port interne injecté dans ce moteur pur ; il ne désigne aucun composant ou service runtime. Le composant racine SDF construit maintenant des blueprints de laboratoires pré-admission dans son graphe de travail vivant depuis les catalogues cellulaires, les contextes live de ses deux exécutants Love et son descripteur Gare. Cette tranche ne crée pas encore de `ResearchSpecialistPlanBinding` : le mapping HandlerCatalog (type Python de commande, capability et version), sa composition dans le Scheduler B canonique, les profils de ressources, le gateway réel, l'appel à `analyze()` et la persistance/readback de la recherche restent à démontrer. Le statut reste bloqué avant admission.
 
 ### 06.2 Autorité et séparation des deux boucles
 
@@ -635,9 +635,9 @@ La seconde boucle reste active après le départ du SDF et n'est ni remplacée n
 2. Composer un composant E5 standard dédié au SDF, propriétaire de son identité, de sa configuration, de ses profils et de sa mémoire ; réutiliser le pipeline E5 existant. Les profils sont des contrats de données, pas des composants autonomes par rôle mémoire. Chaque autre spécialiste consommateur possédera sa propre instance E5.
 3. Raccorder Qdrant comme composant de service global partagé dans OpenRC, avec binding qdrant-client réel et `PostgreSqlSpecialistMemoryScopeAuthorizer`. Étendre dans ce composant unique la sélection multi-espaces/collections compatibles ; conserver provenance et références SQL, séparer provisoire/validé et reconstruire depuis PostgreSQL. Une recherche vectorielle retrouve des candidats ; elle ne valide ni connaissance ni preuve.
 4. Raccorder la capacité générative au chemin d'inférence existant (`InferenceRequest`, `InferenceAdapter`, `BackendRegistry`, `InferenceRequestHandler` et EventBus), avec un profil `generation` distinct du profil E5. Les `LLMAccessComponent` restent globaux, un par modèle génératif configuré ; qualifier un backend/pipeline GenAI réellement installé. Ne créer ni second bus ni orchestrateur LLM parallèle.
-5. Faire implémenter par le composant racine SDF le port interne `SDFResearchGateway` avec ses clients cellulaires : réception, contexte, rappel E5/Qdrant avec réhydratation SQL, consultations cellulaires, analyses LLM sourcées, évaluations multidimensionnelles, variantes bornées et plan consolidé. La composition initiale des blueprints de laboratoires est présente ; il reste à établir pour chaque tâche le mapping explicite au HandlerCatalog et les profils de ressources avant le projecteur Scheduler. Une sortie LLM reste une proposition et ne vaut jamais résultat expérimental ni autorisation.
+5. Faire implémenter par le composant racine SDF le port interne `SDFResearchGateway` avec ses clients cellulaires : réception, contexte, rappel E5/Qdrant avec réhydratation SQL, consultations cellulaires, analyses LLM sourcées, évaluations multidimensionnelles, variantes bornées et plan consolidé. La composition initiale des blueprints de laboratoires est présente. Le binding Scheduler doit fournir pour chaque tâche le type Python de commande, la capability, la version positive et les contrats I/O exacts ; le `SchedulerHandlerCatalog` doit être réellement composé dans le Scheduler B canonique avant validation/projection. Les profils de ressources restent à résoudre. Une sortie LLM reste une proposition et ne vaut jamais résultat expérimental ni autorisation.
 6. Raccorder le retour du SDF au chemin d'autorisation et de commande durable, sans transformer une proposition en commande autorisée implicitement.
-7. Raccorder les plans de spécialistes à l'instance active du HandlerCatalog, projeter tous les plans dans un unique SchedulerTaskGraph et persister ce graphe via la continuation SQL canonique.
+7. Composer le `SchedulerHandlerCatalog` immuable et sa fabrique dans le Scheduler B canonique, avec un type de commande et un handler SDF dont le dispatch cellulaire vise les composants standards après admission ; ne pas réutiliser les bootstraps GitHub Research Love historiques. Ensuite, raccorder les plans validés au catalogue actif, projeter tous les plans dans un unique SchedulerTaskGraph et persister ce graphe via la continuation SQL canonique.
 8. Raccorder les providers de laboratoires aux handlers admis, vérifier les logiciels réellement installés, et assurer le cycle de vie des processus externes, les checkpoints et l'annulation.
 9. Raccorder les évaluations des laboratoires/spécialistes, leurs preuves et leur calibration à ResearchProbabilityAssessment et ResearchPortfolioPolicy.
 10. Raccorder les révisions de contexte aux tâches/tentatives réelles et intégrer les changements aux frontières sûres des calculs.
@@ -5671,3 +5671,24 @@ raccordé. La prochaine réalisation est la résolution vérifiable de
 HandlerCatalog actif, puis des profils de ressources Scheduler. Un mapping
 absent ou un provider indisponible reste une limite explicite, jamais une
 capacité inventée.
+
+
+## Audit SDF — clé et composition réelle du SchedulerHandlerCatalog — 21 décembre 2026
+
+La clé officielle d'un binding est
+`command_type + capability_ref + contract_version`. Le contrat
+`SpecialistTaskRequest` ne contient ni classe Python de commande ni version
+de Handler ; ces valeurs doivent provenir d'un mapping explicite par
+`task_type_ref`. Le validateur exige maintenant les trois éléments et les
+contrats I/O exacts, tandis que le projecteur de graphe refuse toute version
+implicite.
+
+Le chemin runtime n'a toutefois pas encore de catalogue actif : le
+`Scheduler.__init__()` et `build_autonomous_scheduler()` ne composent ni
+n'injectent le `SchedulerHandlerCatalog`. Les dix handlers des bootstraps
+historiques GitHub Research Love sont liés à leur commande/version et leurs
+contrats propres ; ils ne sont pas des handlers SDF et ne sont pas réutilisés.
+Il faut d'abord composer le catalogue et la fabrique adaptés dans le Scheduler
+B canonique, ainsi qu'un handler SDF qui utilise le chemin cellulaire vers les
+composants standards après admission. Aucun blueprint ne doit être débloqué
+avant ce raccord, les profils de ressources et les providers vérifiés.

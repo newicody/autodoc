@@ -92,12 +92,16 @@
    explicite, distinct du présent garde-fou.
 
 10. Chaque `SpecialistTaskPlan` retenu est associé explicitement à son
-    `laboratory_ref`. Chaque `task_type_ref` est associé explicitement à la
-    capacité Scheduler, à la version de contrat et au provider réel. Les
-    associations sont vérifiées contre le `SchedulerHandlerCatalog` actif,
-    y compris les contrats entrée/sortie. Ne déduire aucune identité par
-    suffixe ou convention de nommage ; une déclaration de laboratoire ou de
-    provider ne prouve pas sa disponibilité/exécution.
+    `laboratory_ref`. Chaque `task_type_ref` doit avoir un mapping explicite
+    vers le type Python `command_type`, la référence typée
+    `capability_ref`, une `contract_version` positive et le provider réel.
+    La résolution appelle la clé complète
+    `command_type + capability_ref + contract_version` du
+    `SchedulerHandlerCatalog`, puis compare exactement les contrats I/O du
+    `HandlerDescriptor` aux contrats d'entrée/sortie de la tâche. Aucune
+    version 1 par défaut, identité par suffixe ou convention de nommage n'est
+    admise. Une déclaration de laboratoire ou de provider ne prouve pas sa
+    disponibilité/exécution.
 
 11. Réutiliser `project_specialist_plans_to_scheduler_graph()` et
     `register_research_specialist_scheduler_graph()`. Le
@@ -281,7 +285,8 @@ génériques peuvent uniquement proposer un laboratoire candidat ; leur état
 empêchent toute sélection de provider.
 
 24. Chaque blueprint reste `blocked` tant que le mapping explicite
-`task_type_ref` → `capability_ref`/version du HandlerCatalog actif et le
+`task_type_ref` → `command_type` + `capability_ref` +
+    `contract_version`, le HandlerCatalog réellement composé et le
 profil de ressources Scheduler (blocage
 `scheduler_resource_profile_not_resolved`) ne sont pas résolus. Un plan
 couvrant plusieurs laboratoires requiert une séparation explicite en plans
@@ -289,3 +294,25 @@ distincts ; il n'est jamais fusionné dans un unique
 `ResearchSpecialistPlanBinding`. Aucun `ResearchSpecialistPlanBinding`,
 graphe Scheduler, visite ou admission n'est créé par cette tranche.
 Scheduler B conserve seul ces autorités.
+
+
+25. La clé de résolution officielle du `SchedulerHandlerCatalog` est le
+    triplet `command_type + capability_ref + contract_version`. La requête
+    `SpecialistTaskRequest` porte un `task_type_ref`, une capability métier
+    et les références I/O, mais pas de classe Python de commande ni de version
+    du Handler. Le validateur doit donc recevoir ces deux mappings explicites
+    et appeler `catalog.resolve()` avec les trois valeurs. Le projecteur de
+    graphe exige lui aussi une version explicite ; aucun chemin ne suppose
+    implicitement `v1`.
+
+    **État runtime constaté au 21 décembre 2026 :** le constructeur
+    `Scheduler.__init__()` n'accepte pas encore de `SchedulerHandlerCatalog`
+    et `build_autonomous_scheduler()` ne le compose ni ne l'injecte. Les
+    catalogues construits dans les bootstraps historiques du pipeline GitHub
+    Research Love sont locaux à ces bootstraps ; leurs dix handlers utilisent
+    `GitHubResearchSchedulerCommand` en version 1 et ne déclarent pas les
+    contrats I/O attendus par le validateur SDF. Ils ne constituent donc ni le
+    catalogue actif de Scheduler B, ni un mapping de handlers SDF. Ne pas les
+    réutiliser artificiellement. Tant que le catalogue canonique, le type de
+    commande SDF et le handler de dispatch cellulaire ne sont pas réellement
+    composés, les blueprints restent bloqués et aucune admission n'est ouverte.

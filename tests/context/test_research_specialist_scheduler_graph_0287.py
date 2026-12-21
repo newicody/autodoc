@@ -299,6 +299,10 @@ def test_independent_laboratory_tasks_remain_parallel_candidates() -> None:
             "specialist-task-type:first": "capability:research.first",
             "specialist-task-type:second": "capability:research.second",
         },
+        contract_version_by_task_type={
+            "specialist-task-type:first": 1,
+            "specialist-task-type:second": 1,
+        },
         created_at=UTC,
     )
 
@@ -321,6 +325,36 @@ def test_projection_requires_explicit_scheduler_handler_capability_mapping() -> 
             command_ref="scheduler-command:project-3",
             plan_bindings=(ResearchSpecialistPlanBinding("laboratory:math", plan),),
             capability_ref_by_task_type={},
+            contract_version_by_task_type={
+                "specialist-task-type:missing": 1,
+            },
+            created_at=UTC,
+        )
+
+
+def test_projection_requires_explicit_handler_contract_version() -> None:
+    plan = _plan(
+        plan_suffix="missing-version",
+        mission_suffix="research",
+        specialist_suffix="math",
+        task_suffix="missing-version",
+        task_type_suffix="missing-version",
+        capability="math.solve",
+    )
+    with pytest.raises(
+        ResearchSpecialistSchedulerGraphError,
+        match="missing Scheduler contract version",
+    ):
+        project_specialist_plans_to_scheduler_graph(
+            work_package_ref="research-work-package:missing-version",
+            command_ref="scheduler-command:missing-version",
+            plan_bindings=(
+                ResearchSpecialistPlanBinding("laboratory:math", plan),
+            ),
+            capability_ref_by_task_type={
+                "specialist-task-type:missing-version": "capability:math.solve",
+            },
+            contract_version_by_task_type={},
             created_at=UTC,
         )
 
@@ -364,6 +398,9 @@ class _ContinuationStore:
                 capability_ref_by_task_type={
                     "specialist-task-type:other": "capability:research.other",
                 },
+                contract_version_by_task_type={
+                    "specialist-task-type:other": 1,
+                },
                 created_at=UTC,
             ).graph
         return SchedulerDurableGraphSnapshot.create(
@@ -391,6 +428,9 @@ def _single_plan_projection():
         plan_bindings=(ResearchSpecialistPlanBinding("laboratory:durable", plan),),
         capability_ref_by_task_type={
             "specialist-task-type:durable": "capability:research.durable",
+        },
+        contract_version_by_task_type={
+            "specialist-task-type:durable": 1,
         },
         created_at=UTC,
     )
@@ -500,6 +540,35 @@ class _CatalogResearchHandler(SchedulerHandler[_CatalogCommand, _CatalogResult])
         return _CatalogResult()
 
 
+class _OtherCatalogCommand:
+    pass
+
+
+class _OtherCatalogResearchHandler(
+    SchedulerHandler[_OtherCatalogCommand, _CatalogResult]
+):
+    HANDLER_REF = "handler:research-math-v2-other-command"
+    CAPABILITY_REF = "capability:math.solve"
+    COMMAND_TYPE = _OtherCatalogCommand
+    RESULT_TYPE = _CatalogResult
+    CONTRACT_VERSION = 2
+    EXECUTION_POLICY = _CatalogResearchHandler.EXECUTION_POLICY
+    INFORMATION = HandlerInformation(
+        title="Research math alternate command",
+        summary="Exercises the exact Scheduler command-type key.",
+    )
+    INPUT_CONTRACT_REF = "contract:research.input.v1"
+    OUTPUT_CONTRACT_REF = "contract:research.output.v1"
+
+    async def execute(
+        self,
+        command: _OtherCatalogCommand,
+        context: object,
+    ) -> _CatalogResult:
+        del command, context
+        return _CatalogResult()
+
+
 def test_specialist_plan_binding_requires_live_handler_and_exact_contracts() -> None:
     plan = _plan(
         plan_suffix="catalog",
@@ -510,10 +579,15 @@ def test_specialist_plan_binding_requires_live_handler_and_exact_contracts() -> 
         capability="math.solve",
     )
     bindings = (ResearchSpecialistPlanBinding("laboratory:math", plan),)
-    catalog = SchedulerHandlerCatalog((_CatalogResearchHandler,))
+    catalog = SchedulerHandlerCatalog(
+        (_CatalogResearchHandler, _OtherCatalogResearchHandler)
+    )
 
     resolved = validate_specialist_handler_bindings(
         plan_bindings=bindings,
+        command_type_by_task_type={
+            "specialist-task-type:math.solve": _CatalogCommand,
+        },
         capability_ref_by_task_type={
             "specialist-task-type:math.solve": "capability:math.solve",
         },
@@ -526,6 +600,68 @@ def test_specialist_plan_binding_requires_live_handler_and_exact_contracts() -> 
     assert resolved == {
         "specialist-task-type:math.solve": "capability:math.solve",
     }
+
+
+def test_specialist_plan_binding_requires_explicit_command_type_and_version() -> None:
+    plan = _plan(
+        plan_suffix="catalog-explicit-key",
+        mission_suffix="catalog-explicit-key",
+        specialist_suffix="math",
+        task_suffix="catalog-explicit-key-math",
+        task_type_suffix="math.solve",
+        capability="math.solve",
+    )
+    plan_bindings = (ResearchSpecialistPlanBinding("laboratory:math", plan),)
+    catalog = SchedulerHandlerCatalog(
+        (_CatalogResearchHandler, _OtherCatalogResearchHandler)
+    )
+    with pytest.raises(
+        ResearchSpecialistSchedulerGraphError,
+        match="missing Scheduler command type",
+    ):
+        validate_specialist_handler_bindings(
+            plan_bindings=plan_bindings,
+            command_type_by_task_type={},
+            capability_ref_by_task_type={
+                "specialist-task-type:math.solve": "capability:math.solve",
+            },
+            contract_version_by_task_type={
+                "specialist-task-type:math.solve": 2,
+            },
+            catalog=catalog,
+        )
+    with pytest.raises(
+        ResearchSpecialistSchedulerGraphError,
+        match="missing Scheduler contract version",
+    ):
+        validate_specialist_handler_bindings(
+            plan_bindings=plan_bindings,
+            command_type_by_task_type={
+                "specialist-task-type:math.solve": _CatalogCommand,
+            },
+            capability_ref_by_task_type={
+                "specialist-task-type:math.solve": "capability:math.solve",
+            },
+            contract_version_by_task_type={},
+            catalog=catalog,
+        )
+    with pytest.raises(
+        ResearchSpecialistSchedulerGraphError,
+        match="missing active handler",
+    ):
+        validate_specialist_handler_bindings(
+            plan_bindings=plan_bindings,
+            command_type_by_task_type={
+                "specialist-task-type:math.solve": _OtherCatalogCommand,
+            },
+            capability_ref_by_task_type={
+                "specialist-task-type:math.solve": "capability:math.solve",
+            },
+            contract_version_by_task_type={
+                "specialist-task-type:math.solve": 2,
+            },
+            catalog=SchedulerHandlerCatalog((_CatalogResearchHandler,)),
+        )
 
 
 def test_specialist_plan_binding_rejects_missing_or_mismatched_contracts() -> None:
@@ -551,7 +687,10 @@ def test_specialist_plan_binding_rejects_missing_or_mismatched_contracts() -> No
             plan_bindings=(
                 ResearchSpecialistPlanBinding("laboratory:math", invalid_plan),
             ),
-            capability_ref_by_task_type={
+            command_type_by_task_type={
+            "specialist-task-type:math.solve": _CatalogCommand,
+        },
+        capability_ref_by_task_type={
                 "specialist-task-type:math.solve": "capability:math.solve",
             },
             contract_version_by_task_type={
@@ -598,7 +737,10 @@ def test_specialist_plan_binding_fails_closed_without_handler_contracts() -> Non
             plan_bindings=(
                 ResearchSpecialistPlanBinding("laboratory:math", plan),
             ),
-            capability_ref_by_task_type={
+            command_type_by_task_type={
+            "specialist-task-type:math.solve": _CatalogCommand,
+        },
+        capability_ref_by_task_type={
                 "specialist-task-type:math.solve": "capability:math.solve",
             },
             contract_version_by_task_type={
