@@ -25,6 +25,29 @@ def _require_mapping(value: object, *, name: str) -> dict[str, Any]:
     return value
 
 
+def normalize_authoritative_issue_body(body: str) -> str:
+    """Exclude only the server-managed ProjectV2 projection from human input."""
+    if not isinstance(body, str):
+        raise TypeError("Issue body must be text")
+    start_marker = "<!-- missipy:project-activity:v1 -->"
+    end_marker = "<!-- /missipy:project-activity -->"
+    starts = body.count(start_marker)
+    ends = body.count(end_marker)
+    if starts == 0 and ends == 0:
+        return body
+    if starts != 1 or ends != 1:
+        raise ValueError("Issue contains an ambiguous ProjectV2 activity projection")
+    start = body.index(start_marker)
+    end = body.index(end_marker)
+    if end < start:
+        raise ValueError("ProjectV2 activity projection markers are reversed")
+    if body[end + len(end_marker):].strip():
+        raise ValueError(
+            "human Issue content follows the managed ProjectV2 activity projection"
+        )
+    return body[:start].rstrip()
+
+
 def main() -> int:
     event_path_value = (
         os.environ.get("AUTODOC_EVENT_PATH")
@@ -52,7 +75,7 @@ def main() -> int:
     ).strip()
     number = int(issue.get("number") or 0)
     title = str(issue.get("title") or "").strip()
-    body = str(issue.get("body") or "")
+    body = normalize_authoritative_issue_body(str(issue.get("body") or ""))
 
     if not repository:
         raise ValueError("authoritative request requires a repository")
