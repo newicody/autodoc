@@ -16,7 +16,11 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
 
-WORK_PACKAGE_SCHEMA = "missipy.research.correlated_work_package.v1"
+WORK_PACKAGE_SCHEMA_V1 = "missipy.research.correlated_work_package.v1"
+WORK_PACKAGE_SCHEMA = "missipy.research.correlated_work_package.v2"
+COPILOT_SOURCE_PROPOSAL_IDENTITY_SCHEMA = (
+    "missipy.research.copilot_source_proposal_identity.v1"
+)
 BUILD_RESULT_SCHEMA = "missipy.research.correlated_work_package_build.v1"
 RUN_ASSEMBLY_SCHEMA = "missipy.github.dual_artifact_run_assembly.v1"
 INTAKE_SCHEMA = "missipy.github.dual_artifact_source_candidate_intake.v1"
@@ -36,6 +40,97 @@ ADVISORY_SCHEMAS = frozenset(
 
 _REPOSITORY_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def build_copilot_source_proposal_ref(
+    *,
+    repository: str,
+    origin_frame_id: str,
+    ticket_revision_id: str,
+    request_artifact_ref: str,
+    request_sha256: str,
+    advisory_artifact_ref: str,
+    advisory_sha256: str,
+    advisory_response_digest: str,
+) -> str:
+    """Bind the untrusted Copilot proposal to the exact authoritative Issue input."""
+    for name, value, prefix in (
+        ("request_artifact_ref", request_artifact_ref, "github-request:"),
+        ("advisory_artifact_ref", advisory_artifact_ref, "github-advisory:"),
+    ):
+        _require_text(name, value)
+        if not value.startswith(prefix):
+            raise CorrelatedResearchWorkPackageError(
+                f"{name} must start with {prefix}"
+            )
+    for name, value in (
+        ("request_sha256", request_sha256),
+        ("advisory_sha256", advisory_sha256),
+        ("advisory_response_digest", advisory_response_digest),
+    ):
+        _require_sha256(name, value)
+    payload = {
+        "schema": COPILOT_SOURCE_PROPOSAL_IDENTITY_SCHEMA,
+        "repository": _require_text("repository", repository),
+        "origin_frame_id": _require_text("origin_frame_id", origin_frame_id),
+        "ticket_revision_id": _require_text("ticket_revision_id", ticket_revision_id),
+        "request_artifact_ref": request_artifact_ref,
+        "request_sha256": request_sha256,
+        "advisory_artifact_ref": advisory_artifact_ref,
+        "advisory_sha256": advisory_sha256,
+        "advisory_response_digest": advisory_response_digest,
+        "authority": "human_request",
+        "copilot_role": "untrusted_proposal_hint",
+    }
+    digest = hashlib.sha256(_canonical_json(payload)).hexdigest()
+    return f"copilot-proposal:{digest}"
+
+
+def verified_copilot_source_proposal_ref_from_work_package(
+    work_package: Mapping[str, Any],
+) -> str | None:
+    """Recompute and verify the source proposal identity stored in a work package."""
+    if not isinstance(work_package, Mapping):
+        raise TypeError("work_package must be a mapping")
+    advisory = _mapping(work_package.get("copilot_advisory"))
+    recorded = work_package.get("source_proposal_ref")
+    if not advisory:
+        if recorded is not None:
+            raise CorrelatedResearchWorkPackageError(
+                "a source proposal reference requires a Copilot advisory"
+            )
+        return None
+    request = _mapping(work_package.get("authoritative_request"))
+    manifest = _mapping(work_package.get("correlation_manifest"))
+    expected = build_copilot_source_proposal_ref(
+        repository=_require_text("repository", work_package.get("repository")),
+        origin_frame_id=_require_text(
+            "origin_frame_id", work_package.get("origin_frame_id")
+        ),
+        ticket_revision_id=_require_text(
+            "ticket_revision_id", work_package.get("ticket_revision_id")
+        ),
+        request_artifact_ref=_require_text(
+            "request artifact_ref", request.get("artifact_ref")
+        ),
+        request_sha256=_require_text(
+            "manifest request_sha256", manifest.get("request_sha256")
+        ),
+        advisory_artifact_ref=_require_text(
+            "advisory artifact_ref", advisory.get("artifact_ref")
+        ),
+        advisory_sha256=_require_text(
+            "manifest advisory_sha256", manifest.get("advisory_sha256")
+        ),
+        advisory_response_digest=_require_text(
+            "advisory response_digest", advisory.get("response_digest")
+        ),
+    )
+    if recorded != expected:
+        raise CorrelatedResearchWorkPackageError(
+            "source_proposal_ref does not match the verified request/advisory lineage"
+        )
+    return expected
 
 
 class CorrelatedResearchWorkPackageError(ValueError):
@@ -143,6 +238,7 @@ class CorrelatedResearchWorkPackage:
     context_generation: int
     authoritative_request: Mapping[str, Any]
     correlation_manifest: Mapping[str, Any]
+    source_proposal_ref: str | None = None
     copilot_advisory: Mapping[str, Any] = field(default_factory=dict)
     copilot_refined_request: Mapping[str, Any] = field(default_factory=dict)
     attachments: tuple[ResearchAttachmentReference, ...] = ()
@@ -193,6 +289,21 @@ class CorrelatedResearchWorkPackage:
             "copilot_refined_request",
             _freeze_mapping(self.copilot_refined_request),
         )
+        verified_proposal_ref = verified_copilot_source_proposal_ref_from_work_package(
+            {
+                "repository": self.repository,
+                "origin_frame_id": self.origin_frame_id,
+                "ticket_revision_id": self.ticket_revision_id,
+                "authoritative_request": self.authoritative_request,
+                "correlation_manifest": self.correlation_manifest,
+                "copilot_advisory": self.copilot_advisory,
+                "source_proposal_ref": self.source_proposal_ref,
+            }
+        )
+        if verified_proposal_ref != self.source_proposal_ref:
+            raise CorrelatedResearchWorkPackageError(
+                "source_proposal_ref is missing or inconsistent"
+            )
         object.__setattr__(self, "attachments", tuple(self.attachments))
         object.__setattr__(
             self,
@@ -226,6 +337,7 @@ class CorrelatedResearchWorkPackage:
             "origin_frame_id": self.origin_frame_id,
             "ticket_revision_id": self.ticket_revision_id,
             "source_candidate_ref": self.source_candidate_ref,
+            "source_proposal_ref": self.source_proposal_ref,
             "conversation_ref": self.conversation_ref,
             "return_route_ref": self.return_route_ref,
             "context_generation": self.context_generation,
@@ -470,6 +582,29 @@ def build_correlated_research_work_package(
             issues=tuple(dict.fromkeys(issues)),
         )
 
+    source_proposal_ref: str | None = None
+    if advisory_present:
+        try:
+            source_proposal_ref = build_copilot_source_proposal_ref(
+                repository=repository,
+                origin_frame_id=origin_frame_id,
+                ticket_revision_id=ticket_revision_id,
+                request_artifact_ref=request_artifact_ref,
+                request_sha256=str(manifest["request_sha256"]),
+                advisory_artifact_ref=_require_text(
+                    "advisory artifact_ref", advisory.get("artifact_ref")
+                ),
+                advisory_sha256=str(manifest["advisory_sha256"]),
+                advisory_response_digest=_require_text(
+                    "advisory response_digest", advisory.get("response_digest")
+                ),
+            )
+        except (TypeError, ValueError) as exc:
+            return CorrelatedResearchWorkPackageBuildResult(
+                valid=False,
+                issues=(str(exc),),
+            )
+
     stable_payload = {
         "repository": repository,
         "run_id": run_id,
@@ -481,6 +616,7 @@ def build_correlated_research_work_package(
         "request_sha256": manifest["request_sha256"],
         "advisory_artifact_ref": advisory.get("artifact_ref", ""),
         "advisory_sha256": manifest.get("advisory_sha256", ""),
+        "source_proposal_ref": source_proposal_ref,
         "refined_request_digest": hashlib.sha256(_canonical_json(refined_request)).hexdigest() if refined_request else "",
         "attachment_sha256": [item.sha256 for item in attachments],
         "conversation_ref": command.conversation_ref,
@@ -504,6 +640,7 @@ def build_correlated_research_work_package(
         context_generation=command.context_generation,
         authoritative_request=request,
         correlation_manifest=manifest,
+        source_proposal_ref=source_proposal_ref,
         copilot_advisory=advisory,
         copilot_refined_request=refined_request,
         attachments=attachments,
