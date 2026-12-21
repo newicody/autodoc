@@ -169,7 +169,14 @@ class SDFResearchSpecialistComponent(Component):
             != request.authoritative_request_ref
             or authoritative_request.get("body_sha256")
             != request.authoritative_request_digest
+            or authoritative_request.get("authoritative") is not True
+            or authoritative_request.get("advisory_content_embedded") is not False
+            or intake.work_package.get("request_authoritative") is not True
             or actual_digest != request.authoritative_request_digest
+            or orientation.get("proposal_only") is not True
+            or orientation.get("execution_authorized") is not False
+            or orientation.get("trusted") is not False
+            or orientation.get("usable_as_hint") is not True
             or orientation.get("usable_as_authority") is not False
             or intake.work_package.get("orientation_used_as_hint_only") is not True
         ):
@@ -247,6 +254,8 @@ class SDFResearchSpecialistComponent(Component):
             candidate.source_proposal_ref != run_identity.source_proposal_ref
             or candidate.work_package_ref != run_identity.work_package_ref
             or task.objective != intake.study.get("objective")
+            or task.metadata.get("proposal_only") is not True
+            or task.metadata.get("execution_authorized") is not False
             or request.authoritative_request_digest != actual_digest
         ):
             raise SDFResearchSpecialistComponentError(
