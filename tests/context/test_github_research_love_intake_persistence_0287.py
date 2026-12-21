@@ -5,6 +5,9 @@ from typing import Any
 
 import pytest
 
+from context.correlated_research_work_package_0287 import (
+    build_copilot_source_proposal_ref,
+)
 from context.github_research_love_intake_persistence_0287 import (
     SUBJECT_CONTENT_SCHEMA,
     GitHubResearchLoveIntakePersistenceError,
@@ -40,12 +43,36 @@ def _inputs() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str,
         "root_issue_ref": "github-issue:newicody/projects#1",
         "source_issue_ref": "github-issue:newicody/projects#42",
         "source_candidate_ref": "candidate:issue-42",
+        "origin_frame_id": "github-frame:newicody/projects/issues/42",
+        "ticket_revision_id": "github-ticket-revision:rev-42",
+        "authoritative_request": {
+            "artifact_ref": "github-request:req-42",
+        },
+        "correlation_manifest": {
+            "request_sha256": "1" * 64,
+            "advisory_sha256": "2" * 64,
+        },
+        "copilot_advisory": {
+            "artifact_ref": "github-advisory:adv-42",
+            "response_digest": "3" * 64,
+        },
+        "advisory_present": True,
         "run_id": "run:abc",
         "commit_sha": "a" * 40,
         "context_generation": 1,
         "evidence_refs": ["evidence:github-issue-42"],
         "request_authoritative": True,
     }
+    work_package["source_proposal_ref"] = build_copilot_source_proposal_ref(
+        repository="newicody/projects",
+        origin_frame_id=work_package["origin_frame_id"],
+        ticket_revision_id=work_package["ticket_revision_id"],
+        request_artifact_ref=work_package["authoritative_request"]["artifact_ref"],
+        request_sha256=work_package["correlation_manifest"]["request_sha256"],
+        advisory_artifact_ref=work_package["copilot_advisory"]["artifact_ref"],
+        advisory_sha256=work_package["correlation_manifest"]["advisory_sha256"],
+        advisory_response_digest=work_package["copilot_advisory"]["response_digest"],
+    )
     study = {
         "schema": "missipy.love.study_request.v1",
         "study_ref": "love-study:issue-42",
@@ -161,7 +188,10 @@ def test_bundle_keeps_subject_body_out_of_sql_object() -> None:
     assert body not in str(bundle.provenance)
     assert body not in str(bundle.intake_object.metadata)
     assert bundle.subject_artifact.content_digest == _handle(body).hash
+    assert bundle.source_proposal_ref == bundle.provenance["source_proposal_ref"]
+    assert bundle.source_proposal_ref.startswith("copilot-proposal:")
     assert bundle.created_at == "2026-12-16T12:00:00Z"
+    assert '"source_proposal_ref"' in payload
 
 
 def test_bundle_rejects_mismatched_memfd_digest() -> None:
