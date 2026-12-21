@@ -507,7 +507,7 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert source_snapshot["request_artifact_ref"] == (
         _authoritative_issue()["request_artifact_ref"]
     )
-    assert len(scheduler.revisions) == 2
+    assert len(scheduler.revisions) == 3
     intake_objects = [
         item for item in scheduler.objects.values()
         if item.get("object_kind") == "github-research-intake"
