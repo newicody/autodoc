@@ -77,6 +77,9 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "## 15. A8",
         "load_github_research_love_intake_cellular()",
         "build_copilot_source_proposal_ref",
+        "orientation_work_package.v1",
+        "build_copilot_orientation_source_proposal_ref",
+        "acceptation humaine explicite",
         "context.artifact.get",
         "context.revision.bundle.read",
         "ContextRevisionMembership.object_ref",
@@ -127,6 +130,10 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "load_github_research_love_intake_cellular()",
         "supports_artifact_streams=True",
         "client Scheduler-only",
+        "89. Le work package corrélé v2",
+        "90. `copilot-orientation.json` est une proposition",
+        "91. Le work package d'orientation",
+        "acceptation humaine explicite",
     ):
         assert token in rule
     assert "SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md" in roadmap
@@ -178,6 +185,10 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "deque de candidats",
         "propose_variants()",
         "## 17. A8",
+        "## 18. Correction A8",
+        "orientation_work_package.v1",
+        "build_copilot_orientation_source_proposal_ref()",
+        "acceptation humaine explicite",
         "source_proposal_ref",
         "load_github_research_love_intake_cellular()",
         "DataHandle",
@@ -188,6 +199,7 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
     assert "A4" in plan and "A5" in plan
     assert "Audit A4" in audit and "Audit A5" in audit
     assert "65." in rule
+    assert "91." in rule
 
     codec = CODEC.read_text(encoding="utf-8")
     codec_tests = CODEC_TESTS.read_text(encoding="utf-8")
