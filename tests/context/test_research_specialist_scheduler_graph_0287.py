@@ -688,9 +688,9 @@ def test_specialist_plan_binding_rejects_missing_or_mismatched_contracts() -> No
                 ResearchSpecialistPlanBinding("laboratory:math", invalid_plan),
             ),
             command_type_by_task_type={
-            "specialist-task-type:math.solve": _CatalogCommand,
-        },
-        capability_ref_by_task_type={
+                "specialist-task-type:math.solve": _CatalogCommand,
+            },
+            capability_ref_by_task_type={
                 "specialist-task-type:math.solve": "capability:math.solve",
             },
             contract_version_by_task_type={
@@ -738,9 +738,9 @@ def test_specialist_plan_binding_fails_closed_without_handler_contracts() -> Non
                 ResearchSpecialistPlanBinding("laboratory:math", plan),
             ),
             command_type_by_task_type={
-            "specialist-task-type:math.solve": _CatalogCommand,
-        },
-        capability_ref_by_task_type={
+                "specialist-task-type:math.solve": _CatalogCommand,
+            },
+            capability_ref_by_task_type={
                 "specialist-task-type:math.solve": "capability:math.solve",
             },
             contract_version_by_task_type={
