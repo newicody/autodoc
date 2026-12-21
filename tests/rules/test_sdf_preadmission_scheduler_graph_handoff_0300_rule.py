@@ -27,13 +27,14 @@ def test_rule_locks_immediate_sdf_invocation_to_durable_intake() -> None:
 
     assert "run_tick()" not in rule.split("2.", 1)[0]
     assert "accept_orientation()" in rule
-    assert "await persist_sdf_intake_invocation_cellular(" in intake
-    assert "await self.cell_access.request_cell(" in intake
-    assert "await self.receiver(" in intake
+    orientation_intake = intake[intake.index("async def accept_orientation("):]
+    assert "await persist_sdf_intake_invocation_cellular(" in orientation_intake
+    assert "await self.cell_access.request_cell(" in orientation_intake
+    assert "await self.receiver(" in orientation_intake
     assert (
-        intake.index("await persist_sdf_intake_invocation_cellular(")
-        < intake.index("await self.cell_access.request_cell(")
-        < intake.index("await self.receiver(")
+        orientation_intake.index("await persist_sdf_intake_invocation_cellular(")
+        < orientation_intake.index("await self.cell_access.request_cell(")
+        < orientation_intake.index("await self.receiver(")
     )
     assert "components.append(SDFResearchSpecialistComponent())" in scheduler
     assert "component:sdf-research-specialist" in component
