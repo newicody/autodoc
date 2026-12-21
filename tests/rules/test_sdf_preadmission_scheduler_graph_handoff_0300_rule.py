@@ -38,7 +38,9 @@ def test_rule_locks_immediate_sdf_invocation_to_durable_intake() -> None:
         < orientation_intake.index("await self.cell_access.request_cell(")
         < orientation_intake.index("await self.receiver(")
     )
-    assert "components.append(SDFResearchSpecialistComponent())" in scheduler
+    assert "sdf_component = SDFResearchSpecialistComponent()" in scheduler
+    assert "components: list[Component]" in scheduler
+    assert scheduler.index("        sdf_component,") < scheduler.index("        *specialist_station,")
     assert "SDF_RESEARCH_SPECIALIST_COMPONENT_REF" in component
     assert '"component:sdf-research-specialist"' in contract
     assert "sdf_gateway_not_composed" in component
