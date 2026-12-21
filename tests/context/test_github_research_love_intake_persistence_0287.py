@@ -242,6 +242,32 @@ def test_bundle_keeps_subject_body_out_of_sql_object() -> None:
     assert '"source_proposal_ref"' in payload
 
 
+def test_bundle_rejects_work_package_without_verified_source_proposal() -> None:
+    work_package, study, task, visit, parent, body = _inputs()
+    work_package["copilot_advisory"] = {}
+    work_package["correlation_manifest"] = {
+        **work_package["correlation_manifest"],
+        "advisory_artifact_ref": None,
+        "advisory_sha256": None,
+    }
+    work_package["advisory_present"] = False
+    work_package["source_proposal_ref"] = None
+
+    with pytest.raises(
+        GitHubResearchLoveIntakePersistenceError,
+        match="requires a verified Copilot source proposal",
+    ):
+        build_github_research_love_intake_bundle(
+            work_package=work_package,
+            study=study,
+            task=task,
+            visit=visit,
+            subject_handle=_handle(body),
+            parent_revision=parent,
+            created_at="2026-12-16T12:00:00Z",
+        )
+
+
 def test_bundle_rejects_subject_text_different_from_authoritative_issue_body() -> None:
     work_package, study, task, visit, parent, body = _inputs()
     forged_study = {**study, "subject_text": body + " Copilot-added text."}
