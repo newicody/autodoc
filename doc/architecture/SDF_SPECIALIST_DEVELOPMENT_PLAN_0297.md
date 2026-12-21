@@ -408,6 +408,8 @@ Les tests couvrent le parcours de recherche, la répétition exacte du checkpoin
 
 ## 15. A8 — identité explicite de la proposition source et relecture de l'intake
 
+Le work package corrélé v2 conserve le constructeur `build_copilot_source_proposal_ref()`. Le work package d'orientation post-contexte v1 utilise exclusivement `build_copilot_orientation_source_proposal_ref()` : les deux références sont calculées et vérifiées selon leurs contrats respectifs et ne sont pas interchangeables.
+
 Le work package corrélé passe au schéma v2 et porte désormais `source_proposal_ref`. Cette référence typée `copilot-proposal:` est déterministe et liée aux références et digests de l'artefact de demande humaine autoritaire, de l'avis Copilot validé et de sa réponse, ainsi qu'au dépôt, à l'`origin_frame_id` et au `ticket_revision_id`. Elle identifie une source de cadrage ; elle ne confère ni confiance, ni autorisation d'exécution, ni admission.
 
 La vérification recalcule la référence depuis le work package relu. Elle impose que la demande reste autoritaire et que le contenu Copilot reste non fiable, hint-only et non autoritaire. Elle recoupe les références d'artefacts, l'Issue, le dépôt, l'origine et la révision entre la demande, le manifeste et l'avis. Elle ne déduit jamais `source_proposal_ref` depuis `route_candidate_ref`, une conversation ou une evidence ref. Sans avis Copilot présent, le champ reste `None`, aucun run SDF fondé sur cette proposition ne peut être construit et le builder d'intake SDF refuse de persister un paquet sans proposition vérifiée.
