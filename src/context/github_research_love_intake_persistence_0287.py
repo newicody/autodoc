@@ -483,19 +483,50 @@ async def _verify_orientation_source_issue_snapshot(
         ) from exc
     request_ref = _required_text(request, "artifact_ref")
     request_digest = _required_text(request, "body_sha256")
+    request_revision_timestamp = _required_text(
+        request, "request_revision_timestamp"
+    )
     body = snapshot.get("body") if isinstance(snapshot, Mapping) else None
+    title = snapshot.get("title") if isinstance(snapshot, Mapping) else None
+    snapshot_timestamp = (
+        snapshot.get("updated_at") if isinstance(snapshot, Mapping) else None
+    )
+    snapshot_repository = (
+        snapshot.get("repository") if isinstance(snapshot, Mapping) else None
+    )
+    snapshot_issue_number = (
+        snapshot.get("issue_number") if isinstance(snapshot, Mapping) else None
+    )
     if (
         not isinstance(snapshot, Mapping)
         or snapshot.get("schema") != "missipy.github.issue.source_snapshot.v1"
-        or snapshot.get("repository") != request.get("repository")
-        or snapshot.get("issue_number") != request.get("issue_number")
+        or snapshot_repository != request.get("repository")
+        or snapshot_issue_number != request.get("issue_number")
         or snapshot.get("html_url") != request.get("issue_url")
+        or snapshot.get("issue_ref")
+        != f"github-frame:{snapshot_repository}/issues/{snapshot_issue_number}"
         or snapshot.get("request_artifact_ref") != request_ref
+        or not isinstance(title, str)
+        or not title
+        or snapshot_timestamp != request_revision_timestamp
+        or not request_revision_timestamp.endswith("Z")
         or not isinstance(body, str)
         or body != subject_text
         or hashlib.sha256(body.encode("utf-8")).hexdigest() != request_digest
-        or source_issue.get("number") != snapshot.get("issue_number")
+        or source_issue.get("number") != snapshot_issue_number
         or source_issue.get("url") != snapshot.get("html_url")
+        or request_ref != (
+            f"github-request:{snapshot_repository}:{snapshot_issue_number}:"
+            + hashlib.sha256(
+                (
+                    str(snapshot_repository)
+                    + str(snapshot_issue_number)
+                    + request_revision_timestamp
+                    + title
+                    + body
+                ).encode("utf-8")
+            ).hexdigest()[:16]
+        )
     ):
         raise GitHubResearchLoveIntakePersistenceError(
             "orientation source Issue snapshot differs from its authoritative request"
