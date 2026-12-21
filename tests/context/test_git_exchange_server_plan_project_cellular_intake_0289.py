@@ -498,7 +498,8 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert intake_payload["specialist_task"]["capability"] == "love.concept_analysis"
     assert intake_payload["specialist_task"]["scheduler_submission_required"] is True
     assert intake_payload["specialist_task"]["scheduler_decision_embedded"] is False
-    assert intake_payload["laboratory_visit"]["proposal_only"] is True
+    assert intake_payload["laboratory_visit"]["metadata"]["proposal_only"] == "true"
+    assert intake_payload["laboratory_visit"]["metadata"]["execution_authorized"] == "false"
     assert received[0][0] == artifact
     assert received[0][1]["durable_project_ref"].startswith("research-project:")
     assert received[0][1]["durable_love_intake_ref"].startswith("github-research-intake:")
