@@ -342,8 +342,9 @@ async def persist_sdf_intake_invocation_status_cellular(
             observed_value = metadata.get("observed_at")
             if (
                 state not in {"blocked", "started", "completed", "failed"}
-                or status not in SDF_INTAKE_INVOCATION_STATES
                 or state not in _ALLOWED_STATUS_TRANSITIONS[previous_state]
+                or (reason_value is not None and not isinstance(reason_value, str))
+                or (state in {"blocked", "failed"} and not reason_value)
                 or not isinstance(status_ref, str)
             ):
                 raise SDFIntakeInvocationPersistenceError(
@@ -519,6 +520,16 @@ def _build_status_revision(
     if not isinstance(observed_at, str) or not observed_at.endswith("Z"):
         raise SDFIntakeInvocationPersistenceError(
             "status revision timestamp must be UTC"
+        )
+    try:
+        timestamp = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise SDFIntakeInvocationPersistenceError(
+            "status revision timestamp must be ISO-8601 UTC"
+        ) from exc
+    if timestamp.tzinfo is None or timestamp.utcoffset() is None:
+        raise SDFIntakeInvocationPersistenceError(
+            "status revision timestamp must carry a UTC offset"
         )
     revision_ref = (
         f"context-revision:sdf-intake-invocation-{request.suffix}:{sequence}"
