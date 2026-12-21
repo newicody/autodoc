@@ -55,6 +55,7 @@ async def test_runtime_loads_lazily_and_reuses_one_pipeline(tmp_path: Path) -> N
         genai_module=genai,
     )
     assert runtime.state().loaded is False
+    assert runtime.name == "model:test"
 
     first = await runtime.infer(InferenceRequest(prompt="first"))
     second = await runtime.infer(InferenceRequest(prompt="second"))

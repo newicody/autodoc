@@ -584,3 +584,39 @@ du bootstrap groupé invariant à dix handlers.
 La règle normative de cette intégration est
 [0300 — handoff SDF pré-admission et construction du graphe Scheduler B](../history/code-rules/0300_sdf_preadmission_scheduler_graph_handoff_rule.md).
 Elle complète les règles 0295–0299 sans les remplacer.
+
+
+## Mise à jour 25 — première frontière d'accès LLM cellulaire
+
+La première tranche de priorité 1 ajoute une frontière d'accès cellulaire
+réutilisable pour les modèles génératifs :
+
+- LLMAccessComponent est un composant global, racine du Registry canonique
+  de Scheduler B, créé une fois par modèle génératif explicitement activé ;
+  chaque instance utilise son propre ComponentProxy.
+- Chaque composant réutilise InferenceAdapter, BackendRegistry et le runtime
+  du modèle. OpenVINO GenAI est le premier backend concret ; la frontière
+  reste indépendante du backend.
+- Le texte du prompt passe par DataHandle/memfd. Le résultat texte revient
+  par un DataHandle distinct, avec digest, modèle, révision, backend et
+  qualification. Aucune persistance métier n'est effectuée par ce composant.
+- Le SDF garde un LLMAccessCellClient pour chaque modèle configuré. Il ne
+  possède pas le runtime, ne construit pas un second registre et ne réalise
+  aucun appel Python direct au composant global.
+- Le premier modèle déclaré est model:qwen3-1.7b-int4-ov, révision locale
+  local-installation-unpinned, qualification experimental. Le SDF refuse son emploi par
+  défaut ; l'appel expérimental doit être explicite. Ce modèle n'est pas
+  considéré comme qualifié pour le cadrage scientifique de production.
+
+La méthode d'accès LLM est désormais disponible sur le composant SDF, mais
+elle n'est pas encore appelée par un SDFResearchGateway de production.
+L'étape suivante reste de construire le gateway concret qui transforme les
+opérations du moteur pur SDFResearchSpecialist en consultations cellulaires,
+appels LLM bornés et réponses typées avec preuves. Le statut
+sdf_gateway_not_composed demeure donc exact jusqu'à ce raccord.
+
+Références : src/contracts/llm_access.py,
+src/context/llm_access_component_0302.py,
+src/context/sdf_research_specialist_component_0301.py,
+src/inference/openvino_genai_runtime.py et règle
+0302 — accès cellulaire aux modèles LLM.

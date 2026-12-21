@@ -89,6 +89,11 @@ class OpenVINOGenAIRuntime:
             tokenizer_factory=tokenizer_factory,
         )
 
+    @property
+    def name(self) -> str:
+        """Expose the configured model reference to BackendRegistry."""
+        return self.config.model_ref
+
     def state(self) -> OpenVINOGenAIRuntimeState:
         return OpenVINOGenAIRuntimeState(
             available=self._genai is not None,

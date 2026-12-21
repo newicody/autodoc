@@ -8,6 +8,7 @@ from collections.abc import AsyncGenerator, Mapping
 from datetime import UTC, datetime
 from typing import Any
 
+from context.llm_access_component_0302 import LLMAccessCellClient
 from context.github_research_love_intake_persistence_0287 import (
     load_github_research_love_intake_cellular,
 )
@@ -25,6 +26,7 @@ from context.specialist_multitask_model_0287 import (
 )
 from contracts.component import Component
 from contracts.event import CellMessageResponse, Event, EventType
+from contracts.inference import InferenceResult
 from contracts.sdf_intake_invocation_0301 import (
     SDF_INTAKE_INVOCATION_COMMAND_KIND,
     SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
@@ -53,7 +55,11 @@ class SDFResearchSpecialistComponent(Component):
 
     name = SDF_RESEARCH_SPECIALIST_COMPONENT_REF
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        *,
+        llm_access_bindings: tuple[tuple[str, str, str], ...] = (),
+    ) -> None:
         from context.love_concept_affect_specialist_component_0289 import (
             LoveConceptAffectSpecialistComponent,
         )
@@ -65,6 +71,26 @@ class SDFResearchSpecialistComponent(Component):
             LoveConceptAffectSpecialistComponent(),
             LoveRelationalDynamicsSpecialistComponent(),
         )
+        bindings = tuple(llm_access_bindings)
+        seen_models: set[str] = set()
+        seen_components: set[str] = set()
+        for binding in bindings:
+            if (
+                not isinstance(binding, tuple)
+                or len(binding) != 3
+                or not isinstance(binding[0], str)
+                or not binding[0].startswith("model:")
+                or not isinstance(binding[1], str)
+                or not binding[1].startswith("component:")
+                or binding[2] not in {"experimental", "qualified"}
+            ):
+                raise ValueError("LLM access bindings must be (model_ref, component_ref, qualification)")
+            if binding[0] in seen_models or binding[1] in seen_components:
+                raise ValueError("LLM access model and component references must be unique")
+            seen_models.add(binding[0])
+            seen_components.add(binding[1])
+        self._llm_access_bindings = bindings
+        self._llm_access_clients: dict[str, LLMAccessCellClient] = {}
         self._cell_access: Any | None = None
         self._status = "created"
         self._received = 0
@@ -88,6 +114,14 @@ class SDFResearchSpecialistComponent(Component):
         if self._cell_access is not None:
             raise RuntimeError("SDF component cell access is already bound")
         self._cell_access = cell_access
+        self._llm_access_clients = {
+            model_ref: LLMAccessCellClient(
+                cell_access,
+                component_ref=component_ref,
+                model_ref=model_ref,
+            )
+            for model_ref, component_ref, _qualification in self._llm_access_bindings
+        }
 
     async def initialize(self) -> None:
         self._status = "ready"
@@ -125,8 +159,64 @@ class SDFResearchSpecialistComponent(Component):
                 if self._last_receipt is not None
                 else None
             ),
+            "llm_access_components": tuple(
+                {
+                    "model_ref": model_ref,
+                    "component_ref": component_ref,
+                    "qualification": qualification,
+                    "production_qualified": qualification == "qualified",
+                }
+                for model_ref, component_ref, qualification in self._llm_access_bindings
+            ),
+            "llm_access_clients_bound": len(self._llm_access_clients),
             "scheduler_admission_authority": "scheduler",
         }
+
+    async def generate_with_llm(
+        self,
+        *,
+        model_ref: str,
+        request_ref: str,
+        prompt: str,
+        context: Mapping[str, Any] | None = None,
+        timeout: float,
+        allow_experimental: bool = False,
+    ) -> InferenceResult:
+        """Use one globally composed LLM through this component's cellular identity."""
+        if self._cell_access is None:
+            raise RuntimeError("SDF component cell access is not bound")
+        binding = next(
+            (
+                item
+                for item in self._llm_access_bindings
+                if item[0] == model_ref
+            ),
+            None,
+        )
+        if binding is None:
+            raise LookupError(f"LLM model is not configured for SDF: {model_ref}")
+        if binding[2] != "qualified" and not allow_experimental:
+            raise PermissionError(
+                f"LLM model is not production-qualified: {model_ref}"
+            )
+        client = self._llm_access_clients.get(model_ref)
+        if client is None:
+            raise RuntimeError("SDF LLM access client is not bound")
+        result = await client.generate(
+            request_ref=request_ref,
+            prompt=prompt,
+            context=context,
+            timeout=timeout,
+        )
+        if (
+            result.metadata.get("qualification") != binding[2]
+            or result.metadata.get("production_qualified") != (
+                binding[2] == "qualified"
+            )
+            or result.metadata.get("model_revision") is None
+        ):
+            raise RuntimeError("LLM response qualification or model provenance mismatch")
+        return result
 
     async def on_cell_message(self, event: Event) -> CellMessageResponse:
         """Verify and record one durable SDF request without granting admission."""

@@ -250,10 +250,12 @@ graphe Scheduler B](../history/code-rules/0300_sdf_preadmission_scheduler_graph_
   d'autorité PostgreSQL et le `PostgreSqlCellClient` existants. Qdrant ne
   conserve que la projection ; aucune seconde connexion SQL ni aucun store
   parallèle n'est créé.
-- Matérialiser dans le graphe d'exécution les enfants qui portent une vraie
-  responsabilité ou frontière cellulaire : accès E5, rappel Qdrant,
-  hydratation PostgreSQL et consultation LLM. Réutiliser
-  `ComponentHierarchy`, `ComponentProxy` et les accès cellulaires existants ;
+- Matérialiser sous le spécialiste uniquement les composants qui portent
+  une responsabilité propre à son exécution ou à sa mémoire. Garder les
+  autorités et services partagés PostgreSQL et Qdrant comme composants globaux ;
+  chaque modèle génératif activé possède son LLMAccessComponent global, et le
+  spécialiste ne conserve que ses clients cellulaires. Réutiliser
+  ComponentHierarchy, ComponentProxy et les accès cellulaires existants ;
   ne pas dupliquer les composants de service partagés.
 - Pour chaque appel, transporter la commande et la corrélation dans
   `CELL_MESSAGE`, le corps texte/vecteur/candidats/contexte par

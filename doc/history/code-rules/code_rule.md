@@ -1567,3 +1567,11 @@ puis transmet le contexte applicatif aux fabriques et composants.
 - Les références historiques de spécialiste présentes dans les contrats internes d'un exécutant sont conservées tant que les moteurs existants les exigent. Elles ne doivent pas être confondues avec l'identité du spécialiste propriétaire dans le catalogue et le Registry.
 - Chaque invocation continue de passer par Scheduler B, `ComponentProxy`, EventBus/CELL_MESSAGE et DataHandle/memfd. Le spécialiste demande l'exécution par la voie cellulaire ; il n'appelle jamais directement un autre composant. La Gare n'ajoute aucun proxy, cycle de vie, Registry, bus, queue, worker, store ou Scheduler parallèle.
 - Pour ajouter un autre spécialiste, l'ajouter au réceptacle avec son descripteur ; ses composants exécutants restent instanciés et possédés par ce spécialiste. Ne pas matérialiser dans la Gare un spécialiste ou un composant qui n'existe pas dans les sources.
+
+
+## Règle — Accès cellulaire aux modèles LLM
+
+- Chaque modèle génératif activé est exposé par un composant d'accès global, racine du Registry canonique, derrière son ComponentProxy.
+- Le spécialiste ne possède que son client cellulaire vers les modèles ; les prompts et résultats utilisent DataHandle/memfd.
+- La qualification experimental ou qualified est explicite et ne se déduit jamais du simple chargement du modèle.
+- Le contrat normatif détaillé est la règle 0302 — accès cellulaire aux modèles LLM (0302_llm_access_component_rule.md).

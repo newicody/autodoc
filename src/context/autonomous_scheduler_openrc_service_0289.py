@@ -16,6 +16,7 @@ from context.application_configuration_0293 import ApplicationConfiguration
 from context.configured_laboratory_component_0289 import (
     build_configured_laboratory_components,
 )
+from context.llm_access_component_0302 import build_llm_access_components
 from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
 )
@@ -352,6 +353,7 @@ def _attach_specialist_descriptor(
 def build_specialist_gare(
     *,
     descriptors: Mapping[str, PortableSpecialistDescriptor] | None = None,
+    llm_access_bindings: tuple[tuple[str, str, str], ...] = (),
 ) -> SpecialistGare:
     """Build the receptacle of implemented specialist roots."""
     from context.sdf_research_specialist_component_0301 import (
@@ -365,7 +367,9 @@ def build_specialist_gare(
         raise TypeError("the Gare descriptor catalogue must be a mapping")
 
     # Specialists instantiate and own their standard execution components.
-    specialists: tuple[Component, ...] = (SDFResearchSpecialistComponent(),)
+    specialists: tuple[Component, ...] = (
+        SDFResearchSpecialistComponent(llm_access_bindings=llm_access_bindings),
+    )
     specialist_refs = {specialist.name for specialist in specialists}
     if set(catalogue) != specialist_refs:
         raise ValueError(
@@ -472,9 +476,20 @@ def build_autonomous_scheduler(
             )
         )
     )
+    # LLM access components are global model services. Each configured LLM
+    # gets its own root ComponentProxy; SDF owns only the cellular client.
+    llm_access_components = build_llm_access_components(application_configuration)
+    llm_access_bindings = tuple(
+        (component.model_ref, component.name, component.qualification)
+        for component in llm_access_components
+    )
+
     # Gare holds specialist roots; each root owns and instantiates its components.
     specialist_descriptors = build_specialist_gare_descriptors()
-    specialist_gare = build_specialist_gare(descriptors=specialist_descriptors)
+    specialist_gare = build_specialist_gare(
+        descriptors=specialist_descriptors,
+        llm_access_bindings=llm_access_bindings,
+    )
     specialist_component_entries = specialist_gare.registered_components()
     specialist_components = tuple(
         component for component, _ in specialist_component_entries
@@ -488,6 +503,7 @@ def build_autonomous_scheduler(
     components: list[Component] = [
         KernelTelemetry(),
         LinuxHardwareCollector(),
+        *llm_access_components,
         *specialist_components,
         *build_configured_laboratory_components(
             application_configuration.components,

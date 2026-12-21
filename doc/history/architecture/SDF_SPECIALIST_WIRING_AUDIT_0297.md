@@ -715,3 +715,46 @@ la génération LLM qualifiée, le profil E5 effectivement utilisé et la
 persistance/readback du résultat SDF restent à raccorder et à prouver. Le statut
 `sdf_gateway_not_composed` demeure donc honnête : aucun résultat métier ou
 handoff d'admission n'est simulé par la seule découverte des capacités.
+
+
+## 25. Première composition d'accès cellulaire LLM — 21 décembre 2026
+
+### 25.1 Position architecturale
+
+Un LLMAccessComponent est créé par modèle génératif activé dans le
+catalogue applicatif. Chaque instance est un service global racine du Registry
+de Scheduler B, derrière son propre ComponentProxy. Le composant possède
+son adaptateur, son BackendRegistry existant et le runtime du modèle ; il
+ne possède ni Scheduler ni EventBus. Les paramètres descriptifs et la
+qualification viennent de language_models.ini, et le chemin du modèle de
+paths.ini.
+
+Le SDF reçoit uniquement les références des services LLM actifs et construit
+un LLMAccessCellClient depuis son ComponentCellAccess. Le prompt UTF-8
+est transporté par DataHandle/memfd et la génération retourne le texte par
+un DataHandle de résultat. Les composants Love restent les seuls enfants
+runtime du SDF ; le composant LLM est une racine globale.
+
+### 25.2 Premier modèle configuré et garde de qualification
+
+Le premier modèle configuré est model:qwen3-1.7b-int4-ov, via OpenVINO GenAI,
+chemin centralisé dans paths.ini, révision locale déclarée local-installation-unpinned, statut
+experimental. Le SDF ne l'utilise pas par défaut : il faut une demande
+explicite marquée comme usage expérimental. La présence du modèle local ou
+une génération réussie ne valide pas la qualité scientifique du résultat.
+
+### 25.3 Limites restantes
+
+Cette tranche fournit le contrat, le composant global, le client SDF et le
+raccord de composition OpenRC. Les tests de contrat, de traitement cellulaire,
+d'allowlist, de nettoyage DataHandle et de composition ont été ajoutés ; ils
+restent à exécuter localement. Aucune génération métier n'est encore appelée
+par SDFResearchSpecialist.analyze(), et aucun SDFResearchGateway de
+production n'est composé. Le SDF demeure donc bloqué avec
+sdf_gateway_not_composed tant que le gateway scientifique, l'évaluation
+structurée et les reçus durables ne sont pas raccordés.
+
+La voie E5 cellulaire, la composition effective de la mémoire personnelle
+Qdrant/PostgreSQL dans le SDF, puis le rappel/réhydratation réels restent
+ouverts. Le composant Qdrant existant n'est pas remplacé ni réinstancié comme
+enfant du spécialiste.
