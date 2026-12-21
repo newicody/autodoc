@@ -448,9 +448,17 @@ Le projecteur générique existe déjà dans
 `src/context/research_specialist_scheduler_graph_0287.py` :
 `project_specialist_plans_to_scheduler_graph()` produit un
 `SchedulerTaskGraph` depuis des plans spécialistes et
-`register_research_specialist_scheduler_graph()` enregistre le graphe par
-`put_initial_graph()`, puis vérifie son readback. Il n'est pas encore appelé
-depuis le parcours SDF installé.
+`register_research_specialist_scheduler_graph()` effectue un enregistrement
+asynchrone par un writer cellulaire typé, puis vérifie son readback.
+Le store DB-API sous-jacent possède `put_initial_graph()`, mais cette méthode
+reste privée au composant PostgreSQL ; le client cellulaire ne l'exposait pas
+dans le contrat R16-R68. Cette tranche ajoute
+`PostgreSqlCellClient.put_initial_graph()`, qui utilise l'opération
+allowlistée `scheduler.continuation.graph.initial.put` avec le schéma
+`missipy.scheduler.continuation_graph_initial_put.v1`. Le composant exécute
+son store privé sur sa connexion existante et retourne le snapshot relu.
+Le runtime ne reçoit ni connexion ni store brut. Cette API n'est toutefois pas
+encore appelée depuis le parcours SDF installé.
 
 Un garde-fou source a été ajouté :
 `require_unique_sdf_pareto_candidate()`. Il vérifie la correspondance exacte
@@ -469,12 +477,18 @@ Un nom de tâche, une compatibilité de laboratoire ou un provider déclaré ne
 constitue pas une preuve d'exécution. Ces bindings de production restent à
 découvrir et à composer ; aucune valeur n'est à déduire par suffixe.
 
-Après projection, le graphe initial doit être écrit par le store de continuation
-déjà injecté et relu exactement avant `cycle.run()`. La continuation existante
-reste alors responsable de READY, de la décision d'admission, de la réservation
-et du lancement. READY n'est pas ADMITTED. Le SDF reste un spécialiste
-pré-admission et ne devient pas un onzième handler du bootstrap groupé invariant
-à dix handlers.
+Après projection, appeler le writer asynchrone
+`register_research_specialist_scheduler_graph()`, qui délègue à
+`PostgreSqlCellClient.put_initial_graph()` par CELL_MESSAGE et exige le
+readback exact. L'opération de composant
+`scheduler.continuation.graph.initial.put` réutilise le store DB-API privé
+déjà attaché au binding PostgreSQL ; elle ne permet aucune mutation SQL libre
+et ne crée aucun store/connexion parallèle. Le tick devra appeler ce writer
+avant `cycle.run()`, mais ce raccord de production reste à réaliser. La
+continuation existante reste alors responsable de READY, de la décision
+d'admission, de la réservation et du lancement. READY n'est pas ADMITTED.
+Le SDF reste un spécialiste pré-admission et ne devient pas un onzième handler
+du bootstrap groupé invariant à dix handlers.
 
 ### 16.2 Prochain ordre de livraison
 
