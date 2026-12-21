@@ -29,6 +29,7 @@ from contracts.sdf_specialist_recovery import (
     SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA,
     SDF_SEARCH_ALGORITHM_VERSION,
     SDFGatewayOperationReceipt,
+    SDFIntakeRunIdentity,
     SDFRunIdentity,
     SDFSearchCheckpoint,
     build_sdf_gateway_idempotency_key,
@@ -329,7 +330,7 @@ class SDFResearchSpecialist:
         initial_candidate: SDFPlanCandidate,
         *,
         budget: SDFSearchBudget,
-        run_identity: SDFRunIdentity,
+        run_identity: SDFRunIdentity | SDFIntakeRunIdentity,
         checkpoint_writer: SDFCheckpointWriter,
         resume_checkpoint: SDFSearchCheckpoint | None = None,
     ) -> SDFResearchResult:
@@ -338,8 +339,8 @@ class SDFResearchSpecialist:
             raise TypeError("initial_candidate must be SDFPlanCandidate")
         if not isinstance(budget, SDFSearchBudget):
             raise TypeError("budget must be SDFSearchBudget")
-        if not isinstance(run_identity, SDFRunIdentity):
-            raise TypeError("run_identity must be SDFRunIdentity")
+        if not isinstance(run_identity, (SDFRunIdentity, SDFIntakeRunIdentity)):
+            raise TypeError("run_identity must be a command- or intake-anchored SDF identity")
         if not callable(checkpoint_writer):
             raise TypeError("checkpoint_writer must be an async checkpoint writer")
         if (
