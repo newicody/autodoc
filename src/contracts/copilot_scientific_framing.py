@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import datetime
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -62,6 +63,23 @@ def validate_initial_advisory(
     )
     if advisory_request_ref != request_ref:
         raise ScientificFramingContractError("initial advisory/request mismatch")
+    request_revision_timestamp = advisory.get("request_revision_timestamp")
+    if request_revision_timestamp is not None:
+        if (
+            not isinstance(request_revision_timestamp, str)
+            or not request_revision_timestamp.endswith("Z")
+        ):
+            raise ScientificFramingContractError(
+                "request_revision_timestamp must be ISO-8601 UTC"
+            )
+        try:
+            datetime.fromisoformat(
+                request_revision_timestamp[:-1] + "+00:00"
+            )
+        except ValueError as exc:
+            raise ScientificFramingContractError(
+                "request_revision_timestamp must be valid ISO-8601 UTC"
+            ) from exc
     advisory_ref = _required_text("advisory artifact_ref", advisory.get("artifact_ref"))
     for name in (
         "concrete_objective",
