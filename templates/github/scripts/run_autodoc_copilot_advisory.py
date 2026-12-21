@@ -441,6 +441,14 @@ def main() -> int:
             "usable_as_hint": True,
             "usable_as_authority": False,
         }
+        request_revision_timestamp = request.get(
+            "request_revision_timestamp"
+        )
+        if (
+            isinstance(request_revision_timestamp, str)
+            and request_revision_timestamp
+        ):
+            payload["request_revision_timestamp"] = request_revision_timestamp
     except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         return _unavailable(
             output_path,
