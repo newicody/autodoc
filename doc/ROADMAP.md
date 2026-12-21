@@ -5567,9 +5567,13 @@ graphe spécialiste.
   mais aucun gateway SDF de production ni destinataire cellulaire réel n'est
   encore démontré.
 - Le projecteur
-  `project_specialist_plans_to_scheduler_graph()` et l'enregistrement
-  `register_research_specialist_scheduler_graph()` existent déjà. Aucun
-  appel SDF n'est raccordé à la composition installée.
+  `project_specialist_plans_to_scheduler_graph()` et le garde-fou Pareto
+  existent. Le writer asynchrone du projecteur utilise maintenant
+  `PostgreSqlCellClient.put_initial_graph()`, via l'opération
+  `scheduler.continuation.graph.initial.put` du composant PostgreSQL.
+  Le composant appelle son store DB-API privé et retourne le snapshot relu ;
+  le runtime n'accède pas au store brut. Le hook SDF et l'appel de cette
+  opération depuis `run_tick()` restent à raccorder.
 - `require_unique_sdf_pareto_candidate()` a été ajouté pour refuser une
   sélection ambiguë et vérifier le rapport, la proposition source et le work
   package. Les trois tests associés sont ajoutés, mais n'ont pas encore été
@@ -5580,8 +5584,10 @@ graphe spécialiste.
 
 **Validation déjà reçue :** après le pull de `c763ee15`, l'utilisateur a
 confirmé 6 tests réussis sur le readback orientation/intake et la règle SDF
-0297. Cette preuve ne couvre pas les commits du 21 décembre qui ajoutent le
-garde-fou Pareto et la règle 0300.
+0297. Les commits ultérieurs du 21 décembre ajoutent le garde-fou Pareto,
+l'API CELL_MESSAGE d'enregistrement du graphe initial, les tests de transport
+et la règle 0300 ; ces nouveaux tests n'ont pas encore été exécutés sur le
+checkout Gentoo.
 
 La règle de la prochaine tranche est
 [0300 — handoff SDF pré-admission et construction du graphe Scheduler B](history/code-rules/0300_sdf_preadmission_scheduler_graph_handoff_rule.md).
