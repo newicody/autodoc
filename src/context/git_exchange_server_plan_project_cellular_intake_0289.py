@@ -495,7 +495,21 @@ class GitExchangeServerPlanProjectCellularIntake:
                 "authoritative source Issue requires Question ou objectif and Résultat attendu"
             )
         parameters = sections.get("paramètres et précisions", "")
-        constraint_text = parameters.strip()
+        parameter_lines = tuple(
+            line.strip()
+            for line in parameters.splitlines()
+            if line.strip()
+        )
+        parameter_content = tuple(
+            line
+            for line in parameter_lines
+            if re.fullmatch(
+                r"(?:contraintes|hypothèses|éléments à exclure|format attendu)\\s*:",
+                line,
+                flags=re.IGNORECASE,
+            ) is None
+        )
+        constraint_text = parameters.strip() if parameter_content else ""
         context_level = sections.get("niveau de contexte", "")
         if context_level not in {"Complet", "Condensé", "Minimal"}:
             raise GitExchangeServerPlanCellularIntakeError(
