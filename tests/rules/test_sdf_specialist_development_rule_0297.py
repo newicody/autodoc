@@ -205,6 +205,7 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
     assert "92." in rule
     assert "93. Pour un `orientation_work_package.v1`" in rule
     assert "normalize_authoritative_issue_body()" in rule
+    assert "request_revision_timestamp" in rule
 
     codec = CODEC.read_text(encoding="utf-8")
     codec_tests = CODEC_TESTS.read_text(encoding="utf-8")
