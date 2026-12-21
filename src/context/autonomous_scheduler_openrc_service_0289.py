@@ -438,6 +438,11 @@ def build_autonomous_scheduler(
     application_configuration: ApplicationConfiguration,
 ) -> Scheduler:
     """Build the canonical core and register explicitly enabled backend components."""
+    from context.scheduler_handler_admission_manifest_0287 import HANDLER_TYPES
+    from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
+
+    # Static descriptors only: this does not instantiate handlers or enable admission.
+    handler_catalog = SchedulerHandlerCatalog(HANDLER_TYPES)
     event_bus = EventBus()
     dispatcher = Dispatcher(event_bus)
     registry = Registry()
@@ -448,6 +453,7 @@ def build_autonomous_scheduler(
         registry=registry,
         context_interval=application_configuration.scheduler.poll_interval_seconds,
         telemetry=SchedulerTelemetry(),
+        handler_catalog=handler_catalog,
     )
     repository_root_value = str(
         application_configuration.paths.get("repository_root", "")
