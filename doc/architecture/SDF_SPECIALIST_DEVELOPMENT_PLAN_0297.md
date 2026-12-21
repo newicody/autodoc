@@ -255,11 +255,11 @@ Le point d'insertion SDF est localisé **après le claim et avant l'entrée dans
 
 ### 9.3 Transformer les plans SDF en graphe
 
-`SDFPlanCandidate.plans` contient déjà des `SpecialistTaskPlan`. Le projecteur `project_specialist_plans_to_scheduler_graph()` sait les transformer en DAG, et `register_research_specialist_scheduler_graph()` sait inscrire le graphe via `put_initial_graph()` avec readback exact.
+`SDFPlanCandidate.plans` contient déjà des `SpecialistTaskPlan`. Le projecteur `project_specialist_plans_to_scheduler_graph()` sait les transformer en DAG. `register_research_specialist_scheduler_graph()` délègue désormais l'inscription à un writer asynchrone, qui peut être le `PostgreSqlCellClient` du runtime ; le client utilise l'opération CELL_MESSAGE décrite à la section 16.1 et vérifie le readback exact.
 
 Le raccord nécessite néanmoins, pour chaque plan, un `ResearchSpecialistPlanBinding` portant le `laboratory_ref`, une table explicite des capabilities et versions, et un `SchedulerHandlerCatalog` actif dont les contrats I/O correspondent exactement. Ces liaisons ne sont pas présentes sur le chemin SDF actuel. Le constructeur de 14 étapes `build_github_research_love_task_graph()` est propre au flux Love et ne doit pas servir de raccourci.
 
-Le résultat SDF peut comporter plusieurs candidats de Pareto. Scheduler B doit sélectionner explicitement le candidat/ensemble de plans autorisé à devenir le graphe ; le SDF ne choisit ni n'inscrit le graphe lui-même.
+Le résultat SDF peut comporter plusieurs candidats de Pareto. Dans la tranche actuelle, `require_unique_sdf_pareto_candidate()` accepte seulement une frontière contenant exactement un candidat vérifié et corrélé au work package relu ; une frontière multiple bloque la projection. Une sélection multiple ou un ensemble de plans ne pourra être autorisé que par un contrat de décision explicite et durable, appartenant à Scheduler B (et, si requis par la politique, confirmé par l'opérateur). Le SDF ne choisit ni n'inscrit le graphe lui-même.
 
 ### 9.4 Exposer l'inscription initiale sur le même client cellulaire
 
