@@ -348,21 +348,30 @@ async def persist_sdf_intake_invocation_status_cellular(
             raise SDFIntakeInvocationPersistenceError(
                 "terminal status revision has no status object reference"
             )
-        request_object = await _load_request_object_mapping(client, request)
-        status_object = (await client.execute(
-            "context.object.get", {"object_ref": status_object_ref}
-        )).get("object")
-        if not isinstance(status_object, Mapping):
+        expected_status_object = _build_status_object(
+            request,
+            status=str(latest_state),
+            reason=latest_meta.get("reason"),
+        )
+        expected_status_revision = _build_status_revision(
+            request,
+            sequence=latest_sequence,
+            status=str(latest_state),
+            reason=latest_meta.get("reason"),
+            observed_at=latest_meta.get("observed_at"),
+            status_object_ref=status_object_ref,
+        )
+        if dict(latest) != expected_status_revision.to_mapping():
             raise SDFIntakeInvocationPersistenceError(
-                "replayed status object is missing"
+                "replayed status revision differs from its canonical transition"
             )
         await _verify_bundle(
             client,
             str(latest["revision_ref"]),
-            latest,
+            expected_status_revision.to_mapping(),
             {
-                request.object_ref: request_object,
-                status_object_ref: status_object,
+                request.object_ref: _request_object(request).to_mapping(),
+                status_object_ref: expected_status_object.to_mapping(),
             },
         )
         return SDFIntakeInvocationStatusReceipt(
@@ -375,35 +384,12 @@ async def persist_sdf_intake_invocation_status_cellular(
         )
 
     sequence = latest_sequence + 1
-    reason_digest = hashlib.sha256((reason or "").encode()).hexdigest()[:12]
-    status_object_ref = (
-        f"sdf-intake-invocation-status:{request.suffix}:{status}-{reason_digest}"
+    status_object = _build_status_object(
+        request,
+        status=status,
+        reason=reason,
     )
-    status_payload = {
-        "schema": SDF_INTAKE_INVOCATION_STATUS_SCHEMA,
-        "status_ref": status_object_ref,
-        "invocation_ref": request.invocation_ref,
-        "status": status,
-        "reason": reason,
-    }
-    body = _canonical_json(status_payload)
-    status_object = ContextAuthorityObject(
-        schema=CONTEXT_AUTHORITY_OBJECT_SCHEMA,
-        object_ref=status_object_ref,
-        object_kind=SDF_INTAKE_INVOCATION_STATUS_OBJECT_KIND,
-        content_schema_ref=SDF_INTAKE_INVOCATION_STATUS_SCHEMA,
-        content_digest=_digest(body.encode()),
-        title=f"SDF invocation {status}",
-        body=body,
-        media_type="application/json",
-        byte_count=len(body.encode()),
-        metadata={
-            "invocation_ref": request.invocation_ref,
-            "state": status,
-            "reason": reason,
-            "scheduler_authorization_granted": False,
-        },
-    )
+    status_object_ref = status_object.object_ref
     existing = (await client.execute(
         "context.object.get", {"object_ref": status_object_ref}
     )).get("object")
@@ -415,22 +401,105 @@ async def persist_sdf_intake_invocation_status_cellular(
                 "PostgreSQL did not confirm the invocation status object"
             )
 
+    revision = _build_status_revision(
+        request,
+        sequence=sequence,
+        status=status,
+        reason=reason,
+        observed_at=observed_at,
+        status_object_ref=status_object_ref,
+    )
+    revision_ref = revision.revision_ref
+    written = await client.execute("context.revision.put", revision.to_mapping())
+    if written.get("entity_ref") != revision_ref:
+        raise SDFIntakeInvocationPersistenceError(
+            "PostgreSQL did not confirm the invocation status revision"
+        )
+    await _verify_bundle(
+        client, revision_ref, revision.to_mapping(),
+        {
+            request.object_ref: _request_object(request).to_mapping(),
+            status_object_ref: status_object.to_mapping(),
+        },
+    )
+    return SDFIntakeInvocationStatusReceipt(
+        request.invocation_ref, status, reason, revision_ref, sequence, True, False,
+    )
+
+
+def _build_status_object(
+    request: SDFIntakeInvocationRequest,
+    *,
+    status: Literal["blocked", "started", "completed", "failed"],
+    reason: str | None,
+) -> ContextAuthorityObject:
+    reason_digest = hashlib.sha256((reason or "").encode("utf-8")).hexdigest()[:12]
+    object_ref = (
+        f"sdf-intake-invocation-status:{request.suffix}:{status}-{reason_digest}"
+    )
+    body = _canonical_json(
+        {
+            "schema": SDF_INTAKE_INVOCATION_STATUS_SCHEMA,
+            "status_ref": object_ref,
+            "invocation_ref": request.invocation_ref,
+            "status": status,
+            "reason": reason,
+        }
+    )
+    return ContextAuthorityObject(
+        schema=CONTEXT_AUTHORITY_OBJECT_SCHEMA,
+        object_ref=object_ref,
+        object_kind=SDF_INTAKE_INVOCATION_STATUS_OBJECT_KIND,
+        content_schema_ref=SDF_INTAKE_INVOCATION_STATUS_SCHEMA,
+        content_digest=_digest(body.encode("utf-8")),
+        title=f"SDF invocation {status}",
+        body=body,
+        media_type="application/json",
+        byte_count=len(body.encode("utf-8")),
+        metadata={
+            "invocation_ref": request.invocation_ref,
+            "state": status,
+            "reason": reason,
+            "scheduler_authorization_granted": False,
+        },
+    )
+
+
+def _build_status_revision(
+    request: SDFIntakeInvocationRequest,
+    *,
+    sequence: int,
+    status: Literal["blocked", "started", "completed", "failed"],
+    reason: str | None,
+    observed_at: object,
+    status_object_ref: str,
+) -> ContextRevision:
+    if not isinstance(observed_at, str) or not observed_at.endswith("Z"):
+        raise SDFIntakeInvocationPersistenceError(
+            "status revision timestamp must be UTC"
+        )
     revision_ref = (
         f"context-revision:sdf-intake-invocation-{request.suffix}:{sequence}"
     )
-    revision = ContextRevision(
+    return ContextRevision(
         schema=CONTEXT_REVISION_SCHEMA,
         revision_ref=revision_ref,
         context_ref=request.context_ref,
-        parent_revision_refs=(str(latest["revision_ref"]),),
+        parent_revision_refs=(
+            request.intake_revision_ref
+            if sequence == 1
+            else f"context-revision:sdf-intake-invocation-{request.suffix}:{sequence - 1}",
+        ),
         memberships=(
             ContextRevisionMembership(
                 schema=CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
-                object_ref=request.object_ref, state="active",
+                object_ref=request.object_ref,
+                state="active",
             ),
             ContextRevisionMembership(
                 schema=CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
-                object_ref=status_object_ref, state="active",
+                object_ref=status_object_ref,
+                state="active",
             ),
         ),
         validation_status="proposed",
@@ -451,36 +520,6 @@ async def persist_sdf_intake_invocation_status_cellular(
             "scheduler_authorization_granted": False,
         },
     )
-    written = await client.execute("context.revision.put", revision.to_mapping())
-    if written.get("entity_ref") != revision_ref:
-        raise SDFIntakeInvocationPersistenceError(
-            "PostgreSQL did not confirm the invocation status revision"
-        )
-    request_object = await _load_request_object_mapping(client, request)
-    await _verify_bundle(
-        client, revision_ref, revision.to_mapping(),
-        {
-            request.object_ref: request_object,
-            status_object_ref: status_object.to_mapping(),
-        },
-    )
-    return SDFIntakeInvocationStatusReceipt(
-        request.invocation_ref, status, reason, revision_ref, sequence, True, False,
-    )
-
-
-async def _load_request_object_mapping(
-    client: SDFInvocationCellClient,
-    request: SDFIntakeInvocationRequest,
-) -> dict[str, object]:
-    raw = (await client.execute(
-        "context.object.get", {"object_ref": request.object_ref}
-    )).get("object")
-    if not isinstance(raw, Mapping):
-        raise SDFIntakeInvocationPersistenceError(
-            "durable SDF invocation request object is absent"
-        )
-    return dict(raw)
 
 
 async def _verify_bundle(
