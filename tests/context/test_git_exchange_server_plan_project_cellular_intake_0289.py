@@ -140,7 +140,13 @@ class _Scheduler:
             else:
                 result = {"revision": self.revisions.get(revision_ref)}
         elif operation == "context.revision.list":
-            result = {"revisions": list(self.revisions.values())}
+            context_ref = str(arguments["context_ref"])
+            result = {
+                "revisions": [
+                    item for item in self.revisions.values()
+                    if item.get("context_ref") == context_ref
+                ]
+            }
         elif operation == "context.revision.bundle.read":
             revision = self.revisions.get(str(arguments["revision_ref"]))
             if revision is None:
@@ -577,7 +583,10 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert len(scheduler.objects) == 3
     assert len(scheduler.revisions) == 3
     assert len(scheduler.artifacts) == 2
-    assert len(scheduler.sdf_requests) == 1
+    assert len(scheduler.sdf_requests) == 2
+    assert scheduler.sdf_requests[0]["invocation_ref"] == (
+        scheduler.sdf_requests[1]["invocation_ref"]
+    )
     assert intake.last_love_intake_receipt["action"] == "replay"
     intake_objects = [
         item for item in scheduler.objects.values()
