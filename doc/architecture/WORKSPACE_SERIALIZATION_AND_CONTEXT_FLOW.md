@@ -271,8 +271,35 @@ Réutiliser le composant PostgreSQL, son unique connexion, `PostgreSqlCellClient
 | Communication | `SpecialistLaboratoryMessageV2`, conversations, artefacts et références | Le contrat n'établit pas à lui seul une route/consumer SDF actif |
 | Contextes | révisions, change sets, bindings et impact de tâche | Le raccordement à toutes les tâches/checkpoints runtime reste à démontrer |
 | Composants/laboratoires | configuration, identité de composant, cycle de vie cellulaire et proxies | Métadonnées de laboratoire ne sont pas état d'instance sérialisé |
-| SDF | codecs A4, identité/reçus/checkpoints A5, primitives SQL A6 | A6 reste à valider localement/live ; le moteur n'utilise pas encore le checkpoint |
+| SDF | codecs A4, identité/reçus/checkpoints A5, persistance/readback SQL A6, boucle reprenable et réconciliation des reçus A7, loader intake SQL/CAS et provenance A8 | moteur pur reprenable mais pas encore composé dans le Scheduler B ; loader A8 pas encore invoqué par `run_tick()`, gateway cellulaire réel et destinataires non démontrés |
 | Scheduler | commande, graphe, lancement, tentatives, réservations, reprise | Autorité opérationnelle durable, ne pas la déplacer dans le snapshot scientifique |
+
+
+
+### Actualisation de l'état SDF — 21 décembre 2026
+
+Le checkpoint ne se limite plus à une primitive A6 : `SDFResearchSpecialist.analyze()`
+restaure maintenant l'ordre du front, les candidats, évaluations, consultations,
+reçus et compteurs depuis un checkpoint A7 relu ; les appels ambigus exigent
+une réconciliation durable avant rejeu. A8 fournit un intake dont la demande
+humaine et les preuves source sont relues via PostgreSQL/CAS et DataHandle/memfd.
+
+La limite est désormais le handoff dans le runtime. Le tick revendique une
+commande SQL avant d'appeler `SchedulerCanonicalBoundedCycle.run()`; le hook
+SDF doit se placer entre ces opérations. Le corps CAS doit rester dans la
+cellule qui porte `ComponentCellAccess`, sans être copié dans le message
+Scheduler JSON-only. Le SDF doit recevoir les références et l'identité
+vérifiées, ainsi que son checkpoint et son writer, via la composition
+cellulaire existante.
+
+Le projecteur de plans spécialistes vers le graphe Scheduler, l'enregistrement
+via `put_initial_graph()` et le readback exact sont déjà disponibles comme
+fonctions pures. Le garde-fou `require_unique_sdf_pareto_candidate()` refuse
+désormais une sélection implicite lorsque plusieurs candidats sont non
+dominés. Aucun de ces éléments n'est encore raccordé à un appel SDF de
+production. La suite doit également établir les bindings explicites vers un
+laboratoire, un provider et des handlers actifs, puis prouver la reprise d'un
+même traitement après interruption.
 
 Des contrats possèdent déjà des `to_mapping()` et des codecs de réhydratation. Cela ne signifie pas que toutes les instances runtime de spécialistes ou de composants sont sérialisables. L'audit doit inventorier les codecs par type, vérifier les aller-retours et identifier les dépendances runtime à réinjecter.
 
