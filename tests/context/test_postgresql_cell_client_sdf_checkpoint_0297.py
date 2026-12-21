@@ -227,6 +227,7 @@ def test_sdf_intake_anchored_checkpoint_round_trips_without_scheduler_command() 
         intake_ref="github-research-intake:sdf-persist",
         intake_revision_ref="context-revision:github-research-intake-sdf-persist",
         authoritative_request_ref="github-request:issue-42",
+        authoritative_request_digest="e" * 64,
         work_package_ref="research-work-package:persist",
         source_proposal_ref="copilot-proposal:persist",
         provenance_root_digest="b" * 64,
