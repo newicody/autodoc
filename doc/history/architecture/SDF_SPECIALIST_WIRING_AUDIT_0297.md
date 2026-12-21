@@ -539,3 +539,112 @@ formes en parallèle ; ni numéro ni suffixe identique ne vaut binding.
 ## 22. Acceptation humaine explicite avant le handoff SDF
 
 L'acceptation humaine explicite est une frontière d'autorité distincte de la persistance et de la relecture de l'intake. `copilot-orientation.json` reste une proposition non autoritaire : ni sa production, ni son association au `server-context`, ni l'enregistrement `proposal_only` dans PostgreSQL/CAS, ni le readback par `load_github_research_love_intake_cellular()` ne constituent une acceptation. Une reformulation ne peut devenir une demande faisant autorité pour le cadrage SDF qu'après création ou approbation humaine explicite d'une Issue/révision GitHub distincte, portant son propre artefact de demande, son digest et sa filiation vérifiable. Copilot ne peut pas s'auto-approuver. Le loader vérifie la provenance et l'intégrité du snapshot ; il ne remplace pas cette décision humaine, n'invoque pas l'analyse SDF et n'admet aucune tâche Scheduler B.
+
+
+## 23. Relecture du point d'intégration et du handoff graphe — 21 décembre 2026
+
+### 23.1 Claim et frontière pré-admission constatés dans les sources
+
+La lecture de `src/context/github_research_love_externally_managed_runtime_0287.py`
+confirme le chemin suivant dans `run_tick()` :
+
+1. vérifier que le Scheduler canonique est actif ;
+2. appeler `command_store.claim_or_resume_active()` ;
+3. retourner en état idle si aucune commande n'est revendiquée ;
+4. appeler directement `cycle.run()` avec la référence revendiquée.
+
+La lecture de `src/kernel/scheduler_canonical_continuation.py` confirme que
+`SchedulerCanonicalBoundedCycle.run()` commence par relire le snapshot de
+graphe durable, puis calcule la promotion et passe par le lecteur READY /
+admission transactionnelle. Le point d'intégration SDF est donc identifié
+précisément : après le claim réussi, avant l'appel à `cycle.run()`. Le claim
+ne vaut ni choix de tâche ni admission.
+
+La commande typed SQL est relisible par son `command_ref`, mais elle ne
+contient pas le graphe Scheduler. La notification
+`SCHEDULER_RESEARCH_PROPOSAL` reste enregistrée dans
+`Scheduler.received_research_proposals` comme proposition consultative ; elle
+ne doit pas être recyclée comme commande d'exécution ou comme hook SDF.
+
+### 23.2 Handoff de l'intake et plan de données
+
+`load_github_research_love_intake_cellular()` est présent dans
+`src/context/github_research_love_intake_persistence_0287.py` et exige un
+client construit sur un accès cellule de composant avec
+`supports_artifact_streams=True`. Il vérifie la révision, les memberships,
+l'objet JSON canonique, la proposition source, le descripteur CAS et les octets
+relus par DataHandle/memfd. Le client Scheduler qui ne transporte que JSON ne
+satisfait pas ce contrat.
+
+Le composant Git Exchange a déjà son `ComponentCellAccess` pour écrire et
+relire l'intake A8 ; cependant le loader n'est toujours pas appelé dans le
+`run_tick()` installé. La tranche runtime doit faire porter le readback par
+une cellule composant disposant de son accès de données, puis transmettre au
+SDF les références vérifiées et le contexte nécessaire sans faire passer le
+corps de la demande à travers le Scheduler. La commande/corrélation restent
+dans `CELL_MESSAGE`, les contenus volumineux utilisent DataHandle/memfd.
+
+### 23.3 Sortie SDF et graphe initial
+
+Les sources réutilisables sont présentes :
+
+- `src/experts/sdf_research_specialist.py` : moteur pur `analyze()`, identité
+  stable, writer de checkpoint injecté, dernier checkpoint relu, reçus
+  préparés/ambigus/acquittés et réconciliation avant rejeu ;
+- `src/context/research_specialist_scheduler_graph_0287.py` :
+  `project_specialist_plans_to_scheduler_graph()`,
+  `validate_specialist_handler_bindings()` et
+  `register_research_specialist_scheduler_graph()` ;
+- `src/kernel/scheduler_canonical_continuation.py` :
+  port `put_initial_graph()`, chargement du snapshot et continuation READY.
+
+Aucun caller de production reliant ces éléments n'a été trouvé dans le
+`run_tick()` ou la composition OpenRC. Le projecteur requiert un
+`ResearchSpecialistPlanBinding` qui porte un `laboratory_ref` explicite.
+`SpecialistTaskPlan` ne porte pas ce binding à lui seul. Il faut donc résoudre
+explicitement plan → laboratoire et type de tâche → capability/version/
+provider, puis vérifier les contrats entrée/sortie avec le
+`SchedulerHandlerCatalog` actif. Les compatibilités déclarées et les noms de
+spécialistes ne doivent pas être convertis en identités de laboratoire ou de
+provider par convention.
+
+Une frontière Pareto contenant plusieurs candidats ne donne pas une sélection
+unique. Le projecteur ne doit pas trier des scores incompatibles, prendre le
+premier candidat ou fusionner des plans alternatifs. Le nouveau
+`require_unique_sdf_pareto_candidate()` dans le projecteur existant vérifie
+les références candidates du rapport, leur proposition source, leur
+`work_package_ref` et exige exactement un candidat Pareto. Trois tests
+couvrent le cas unique, le cas multiple et la divergence de work package.
+Les commits de cette première tranche sont `465c9558` (code),
+`a718bde2` (tests), puis `fe77cd45` et `a9a5ce5a` (ordre des imports/
+exports et tests). Ils n'ajoutent pas encore de caller au runtime ; les tests
+nouveaux restent à exécuter localement.
+
+Après projection, `register_research_specialist_scheduler_graph()` doit
+utiliser le `put_initial_graph()` du store de continuation partagé et
+contrôler le readback exact avant l'entrée dans `cycle.run()`. La continuation
+reste seule propriétaire de READY, de la décision d'admission, de la
+réservation et du lancement. Aucun onzième handler n'est ajouté au bootstrap
+groupé des dix handlers.
+
+### 23.4 Statut actuel et risques
+
+| Frontière | État au 21 décembre 2026 |
+|---|---|
+| Issue humaine / Copilot / server-context / orientation | Échange et filiation codés ; orientation consultative uniquement |
+| Work package A8 et readback SQL/CAS | Loader codé ; test ciblé utilisateur vert après `c763ee15` ; invocation par le tick non raccordée |
+| Moteur SDF / checkpoints A7 | Moteur pur reprenable ; pas de gateway cellulaire de production ni d'appel depuis Scheduler |
+| Handoff pré-admission | Point de code identifié entre claim et `cycle.run()` ; absent de la composition |
+| Pareto | Garde-fou source ajouté ; tests nouveaux non exécutés |
+| Projection/registre du graphe | Adaptateurs purs existants ; aucune liaison SDF en production |
+| LLM / E5 / Qdrant personnels | Primitives présentes, compositions et preuves de bout en bout SDF non démontrées |
+| Spécialiste/laboratoire/provider | Aucun couple métier réel retenu et exécuté dans le cycle minimum |
+| Livrable, publication, clôture | Pas de parcours unique de Phase 1 démontré sur OpenRC |
+
+L'estimation de référence figure dans
+[le plan fonctionnel minimum](../../architecture/FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md).
+Le principal risque d'effort reste la qualification du modèle LLM réel et
+l'identification d'un provider laboratoire effectivement exploitable ; les
+déclarations de capacité ne suffisent pas.
+La règle de mise en œuvre associée est
+[0300 — handoff SDF pré-admission](../code-rules/0300_sdf_preadmission_scheduler_graph_handoff_rule.md).
