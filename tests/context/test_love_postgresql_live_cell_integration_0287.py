@@ -749,12 +749,16 @@ async def test_live_sdf_intake_provenance_and_subject_readback_via_openrc_schedu
         advisory_sha256 = "2" * 64
         response_digest = "3" * 64
         issue_url = f"https://github.com/{repository}/issues/{issue_number}"
+        subject_text = (
+            "Demande humaine source de validation SDF par le CAS PostgreSQL.\n"
+        )
         request = {
             "schema": "missipy.github.authoritative_request.v1",
             "artifact_ref": request_artifact_ref,
             "repository": repository,
             "issue_number": issue_number,
             "issue_url": issue_url,
+            "body": subject_text,
             "origin_frame_id": origin_frame_id,
             "ticket_revision_id": ticket_revision_id,
             "authoritative": True,
@@ -822,9 +826,6 @@ async def test_live_sdf_intake_provenance_and_subject_readback_via_openrc_schedu
             "evidence_refs": ["evidence:postgresql-live-sdf-intake-v1"],
             "context_refs": [settings.base_revision_ref],
         }
-        subject_text = (
-            "Demande humaine source de validation SDF par le CAS PostgreSQL.\n"
-        )
         input_handle = git_exchange_proxy.create_data_block(
             subject_text.encode("utf-8"),
             content_schema=SUBJECT_CONTENT_SCHEMA,
