@@ -153,7 +153,6 @@ class ResearchSpecialistSchedulerGraphProjection:
         }
 
 
-
 def require_unique_sdf_pareto_candidate(
     *,
     report: SDFSearchReport,
