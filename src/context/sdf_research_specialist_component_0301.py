@@ -12,12 +12,22 @@ from context.github_research_love_intake_persistence_0287 import (
     load_github_research_love_intake_cellular,
 )
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from context.specialist_laboratory_request_codec_0289 import (
+    specialist_task_request_from_mapping,
+)
+from context.specialist_multitask_model_0287 import (
+    SPECIALIST_TASK_PLAN_SCHEMA,
+    SpecialistTaskPlan,
+)
 from context.sdf_intake_invocation_persistence_0301 import (
     load_sdf_intake_invocation_cellular,
     persist_sdf_intake_invocation_status_cellular,
 )
 from contracts.component import Component
 from contracts.event import CellMessageResponse, Event, EventType
+from contracts.sdf_specialist import SDF_CANDIDATE_SCHEMA, SDFPlanCandidate
+from contracts.sdf_specialist_recovery import build_sdf_intake_run_identity
+from contracts.sdf_specialist_recovery_codec import sdf_canonical_mapping_digest
 from contracts.sdf_intake_invocation_0301 import (
     SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
     SDF_INTAKE_INVOCATION_RESULT_SCHEMA,
@@ -49,6 +59,8 @@ class SDFResearchSpecialistComponent(Component):
         self._received = 0
         self._blocked = 0
         self._last_receipt: dict[str, object] | None = None
+        self._last_run_ref: str | None = None
+        self._last_candidate_ref: str | None = None
 
     def bind_cell_access(self, cell_access: Any) -> None:
         """Receive the proxy-owned PostgreSQL/memfd request surface."""
@@ -84,6 +96,8 @@ class SDFResearchSpecialistComponent(Component):
             "consultation_targets": (),
             "received_invocations": self._received,
             "blocked_invocations": self._blocked,
+            "last_run_ref": self._last_run_ref,
+            "last_candidate_ref": self._last_candidate_ref,
             "last_invocation_receipt": (
                 dict(self._last_receipt)
                 if self._last_receipt is not None
@@ -163,6 +177,84 @@ class SDFResearchSpecialistComponent(Component):
                 "SDF request does not match the verified human-authoritative intake"
             )
 
+        task = specialist_task_request_from_mapping(intake.specialist_task)
+        plan = SpecialistTaskPlan(
+            schema=SPECIALIST_TASK_PLAN_SCHEMA,
+            plan_ref=task.plan_ref,
+            mission_ref=task.mission_ref,
+            specialist_ref=task.specialist_ref,
+            tasks=(task,),
+            requested_parallelism=1,
+        )
+        provenance_digest = sdf_canonical_mapping_digest(
+            {
+                "schema": "missipy.research.sdf_intake_provenance_root.v1",
+                "intake_ref": request.intake_ref,
+                "intake_revision_ref": request.intake_revision_ref,
+                "work_package_ref": request.work_package_ref,
+                "authoritative_request_ref": request.authoritative_request_ref,
+                "authoritative_request_digest": request.authoritative_request_digest,
+                "subject_artifact_ref": request.subject_artifact_ref,
+                "source_proposal_ref": request.source_proposal_ref,
+                "copilot_orientation_hint_only": True,
+            }
+        )
+        run_identity = build_sdf_intake_run_identity(
+            intake_ref=request.intake_ref,
+            intake_revision_ref=request.intake_revision_ref,
+            authoritative_request_ref=request.authoritative_request_ref,
+            authoritative_request_digest=request.authoritative_request_digest,
+            work_package_ref=request.work_package_ref,
+            source_proposal_ref=request.source_proposal_ref,
+            provenance_root_digest=provenance_digest,
+            scientist_ref=request.scientist_ref,
+        )
+        candidate_seed = sdf_canonical_mapping_digest(
+            {
+                "schema": SDF_CANDIDATE_SCHEMA,
+                "invocation_ref": request.invocation_ref,
+                "plan_ref": plan.plan_ref,
+                "task_ref": task.task_ref,
+                "source_proposal_ref": request.source_proposal_ref,
+                "work_package_ref": request.work_package_ref,
+            }
+        )
+        candidate = SDFPlanCandidate(
+            schema=SDF_CANDIDATE_SCHEMA,
+            candidate_ref=f"sdf-candidate:intake-{candidate_seed[:24]}",
+            source_proposal_ref=request.source_proposal_ref,
+            work_package_ref=request.work_package_ref,
+            created_at=request.created_at,
+            depth=0,
+            plans=(plan,),
+            rationale=(
+                "Candidat racine dérivé de la demande humaine autoritaire et de "
+                "la tâche proposée par intake ; l'orientation Copilot reste un hint."
+            ),
+            context_refs=tuple(dict.fromkeys((
+                *task.context_refs,
+                request.intake_revision_ref,
+                request.revision_ref,
+            ))),
+            evidence_refs=tuple(dict.fromkeys((
+                *task.evidence_refs,
+                request.intake_revision_ref,
+                request.authoritative_request_ref,
+                request.subject_artifact_ref,
+            ))),
+        )
+        if (
+            candidate.source_proposal_ref != run_identity.source_proposal_ref
+            or candidate.work_package_ref != run_identity.work_package_ref
+            or task.objective != intake.study.get("objective")
+            or request.authoritative_request_digest != actual_digest
+        ):
+            raise SDFResearchSpecialistComponentError(
+                "SDF root candidate does not match the human-authoritative intake"
+            )
+        self._last_run_ref = run_identity.run_ref
+        self._last_candidate_ref = candidate.candidate_ref
+
         observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         status_receipt = await persist_sdf_intake_invocation_status_cellular(
             client,
@@ -174,13 +266,19 @@ class SDFResearchSpecialistComponent(Component):
         self._received += 1
         self._blocked += 1
         self._status = "gateway_unavailable"
-        self._last_receipt = status_receipt.to_mapping()
+        self._last_receipt = {
+            **status_receipt.to_mapping(),
+            "run_ref": run_identity.run_ref,
+            "candidate_ref": candidate.candidate_ref,
+        }
         return CellMessageResponse(
             payload={
                 "kind": "sdf.intake.invocation.result",
                 "schema": SDF_INTAKE_INVOCATION_RESULT_SCHEMA,
                 "invocation_ref": request.invocation_ref,
                 "intake_ref": request.intake_ref,
+                "run_ref": run_identity.run_ref,
+                "candidate_ref": candidate.candidate_ref,
                 "status": "blocked",
                 "reason": "sdf_gateway_not_composed",
                 "status_revision_ref": status_receipt.revision_ref,
