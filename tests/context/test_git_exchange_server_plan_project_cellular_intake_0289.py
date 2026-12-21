@@ -129,6 +129,27 @@ class _Scheduler:
                 result = {"revision": self.revisions.get(revision_ref)}
         elif operation == "context.revision.list":
             result = {"revisions": list(self.revisions.values())}
+        elif operation == "context.revision.bundle.read":
+            revision = self.revisions.get(str(arguments["revision_ref"]))
+            if revision is None:
+                result = {"revision": None, "objects": [], "artifacts": []}
+            else:
+                object_members: list[dict[str, object]] = []
+                artifact_members: list[dict[str, object]] = []
+                memberships = revision.get("memberships", [])
+                for membership in memberships:
+                    if not isinstance(membership, Mapping):
+                        continue
+                    member_ref = str(membership.get("object_ref", ""))
+                    if member_ref in self.objects:
+                        object_members.append(self.objects[member_ref])
+                    elif member_ref in self.artifacts:
+                        artifact_members.append(self.artifacts[member_ref][0])
+                result = {
+                    "revision": revision,
+                    "objects": object_members,
+                    "artifacts": artifact_members,
+                }
         else:
             objects = operation == "context.object.put"
             collection = self.objects if objects else self.revisions
