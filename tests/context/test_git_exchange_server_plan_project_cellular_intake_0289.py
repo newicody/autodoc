@@ -523,6 +523,9 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert provenance["authoritative_request"]["body_sha256"] == (
         hashlib.sha256(_authoritative_issue()["body"].encode("utf-8")).hexdigest()
     )
+    assert provenance["authoritative_request"]["request_revision_timestamp"] == (
+        _authoritative_issue()["updated_at"]
+    )
     assert "body" not in provenance["authoritative_request"]
     assert provenance["copilot_orientation"]["proposal_only"] is True
     assert provenance["copilot_orientation"]["usable_as_authority"] is False
