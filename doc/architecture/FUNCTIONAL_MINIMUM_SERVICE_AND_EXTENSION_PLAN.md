@@ -50,10 +50,13 @@ distinctes :
    Le builder de `authoritative_request` et le lecteur serveur retirent de façon
    identique la seule projection ProjectV2 `missipy:project-activity:v1` avant
    le calcul et la vérification du digest ; toute modification humaine reste bloquante.
-5. Une demande reformulée qui doit devenir une nouvelle autorité nécessite une
-   nouvelle Issue ou révision de demande GitHub distincte, accompagnée d'une
-   acceptation humaine explicite et de sa propre référence/digest de demande.
-   L'artefact d'orientation Copilot ne vaut pas cette acceptation.
+5. La demande humaine initiale peut rester l'autorité après le retour du serveur
+   et l'orientation Copilot : dans ce cas, aucune nouvelle Issue n'est requise.
+   Si l'opérateur décide que la reformulation Copilot doit remplacer la demande
+   initiale, cette reformulation doit être matérialisée par une nouvelle Issue
+   ou révision de demande GitHub distincte, avec son propre artefact, digest et
+   lien de filiation, puis explicitement acceptée par l'humain. L'artefact
+   d'orientation Copilot ne vaut jamais cette acceptation.
 6. L'intake persiste la demande humaine exacte, ses références, la proposition
    liée et le contexte durable dans PostgreSQL/CAS, puis effectue le readback.
    Le SDF ne reçoit qu'un work package vérifié et accepté selon le contrat
@@ -66,24 +69,27 @@ work package d'orientation post-contexte, fondé sur les artefacts Git
 `source_proposal_ref` déterministe, mais leurs champs, digests et schémas ne
 sont pas interchangeables.
 
-**État du raccord :** la vérification et la persistance du work package
-d'orientation v1 sont maintenant alignées sur A8. La publication d'une nouvelle
-demande GitHub issue de la reformulation, sa validation humaine explicite et
-son admission comme source d'intake restent des étapes fonctionnelles à
-raccorder. Le parcours actuel ne prétend pas les avoir automatisées.
+**État du raccord :** le work package d'orientation v1, sa provenance et son
+readback SQL/CAS sont implémentés. L'orientation est encore `proposal_only`.
+La demande initiale peut être conservée sans nouvelle Issue ; le parcours
+d'acceptation d'une nouvelle Issue ne s'applique que lorsque l'humain choisit
+de remplacer la demande initiale par la reformulation. Ce second parcours
+n'est pas automatisé. Le retour serveur (par exemple l'Issue #95 associée à
+l'Issue humaine #90 dans `newicody/projects`) est une réponse serveur et ne
+constitue pas une acceptation humaine.
 
 ## État de départ à respecter
 
 | Domaine | Éléments déjà présents | Travail réel restant |
 |---|---|---|
 | Scheduler B | admission, graphe, lancement, tentatives, réservations, continuation et reprise génériques | terminer et prouver le parcours d'une tâche métier réelle dans la composition canonique |
-| Entrée GitHub / Git Exchange / Copilot | échange initial, collecte `server-context`, orientation Copilot hint-only, validation de filiation et work package d'orientation distinct A8 | matérialiser la nouvelle demande Git issue de la reformulation et son acceptation humaine explicite, puis raccorder cette demande acceptée au cadrage et au résultat final |
-| SDF | moteur borné et reprenable (A7) ; A8 supporte séparément le work package corrélé v2 (`github-advisory`) et le work package d'orientation post-contexte v1 (`copilot-orientation` + `server-context`), chacun avec `source_proposal_ref` déterministe ; loader SQL/CAS via `ComponentCellAccess` du proxy Git Exchange (validation locale en attente) | faire précéder le cadrage d'une demande Git humaine acceptée, appeler le loader après claim depuis le hook pré-snapshot Scheduler B, injecter identité/writer/dernier checkpoint, puis raccorder gateway et destinataires cellulaires réels, génération qualifiée, consultations/évaluations réelles et preuve de bout en bout |
-| LLM | `LLMSpecialistAdapter` et ses contrats de prompt/résultat | aucun `LLMSpecialistExecutor` de production n'est encore établi dans l'audit ; sélectionner et composer le backend réel |
+| Entrée GitHub / Git Exchange / Copilot | demande humaine initiale, premier avis consultatif, collecte `server-context`, Issue de retour serveur, orientation Copilot hint-only, filiation, work package distinct A8 et readback SQL/CAS | raccorder le snapshot relu au claim Scheduler B ; ne créer une nouvelle Issue et demander une acceptation explicite que si l'humain choisit de remplacer la demande initiale par la reformulation |
+| SDF | moteur borné et reprenable A7 ; work packages A8 avec `source_proposal_ref` et loader SQL/CAS par `ComponentCellAccess` ; projecteur de plans spécialistes existant ; garde-fou Pareto unique ajouté dans `research_specialist_scheduler_graph_0287.py` | raccorder après claim et avant `cycle.run()` le readback d'intake, l'identité/checkpoint et le gateway cellulaire réel ; qualifier le LLM ; fournir les consultations réelles ; sélectionner un candidat Pareto non ambigu ; lier explicitement ses plans à des laboratoires/providers/capacités, projeter et enregistrer le graphe puis prouver le readback |
+| LLM | `LLMSpecialistAdapter`, contrats de prompt/résultat et backend OpenVINO GenAI local chargé/testé | composer un `LLMSpecialistExecutor` de production et qualifier la qualité des sorties structurées ; Qwen3-1.7B testé localement n'est pas encore qualifié pour le cadrage SDF |
 | E5 / OpenVINO | pipeline multilingual-e5-small, dimension 384, adaptateurs et contrats de profils spécialisés | prouver le chargement effectif, l'usage par le spécialiste retenu et le chemin cellulaire complet |
 | Qdrant / PostgreSQL | stockage SQL, CAS, révisions, exécuteur Qdrant réel, filtres de portée, cellule Qdrant CELL_MESSAGE/memfd et client enfant | composer l'autoriseur de portée réel, raccorder l'hydratation SQL cellulaire, prouver projection/rappel/readback/reprise avec services réels |
 | Laboratoires | neuf laboratoires configurés ; composants spécialistes Love et contrats de visite existants | choisir une capacité réelle, valider son provider, ses E/S, son cycle de vie, son idempotence et sa preuve de fin |
-| Espace de travail | contrats métier/codecs ; checkpoint SDF A7 ; work package v2 et readback de l'intake, de la provenance et du texte CAS via le même client PostgreSQL (A8, validation en attente) | brancher la relecture au point d'entrée Scheduler B, restaurer le work context et le graphe métier retenu, puis prouver la reprise sur provider réel |
+| Espace de travail | contrats métier/codecs ; checkpoint et reprise de boucle SDF A7 ; work package v2/v1 et loader A8 avec tests ciblés unitaires | injecter le checkpoint relu et le writer dans le SDF de production ; restaurer le work context et le graphe métier retenu ; prouver la reprise OpenRC et l'absence de double effet sur provider réel |
 | Hiérarchie des composants | `ComponentHierarchy`, `ComponentPlacement`, `ComponentResourceBudget` | intégration runtime à la Registry/ComponentProxy et preuve d'application |
 | Collaboration multi-laboratoires | agrégation, provenance, déduplication, contradictions et pondération opérateur en contrats/modules | orchestration réelle de plusieurs laboratoires et intégration des décisions dans un parcours durable |
 
@@ -141,6 +147,69 @@ Les références techniques détaillées sont conservées dans :
 - [Audit de câblage du spécialiste SDF](../history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md).
 
 Les suffixes de certains noms de ces sources sont conservés comme références historiques ; ils ne constituent pas la nomenclature des phases de livraison.
+
+## État de reprise et estimation Phase 1 — 21 décembre 2026
+
+L'audit croisé des sources, plans, règles 0295–0299, composition OpenRC,
+Scheduler B, intake A8, moteur SDF et projecteur de graphe conduit au statut
+suivant :
+
+- **Confirmé dans son périmètre :** l'échange Issue/Copilot/server-context,
+  la vérification de filiation et le stockage/readback A8 ; le moteur SDF pur,
+  ses codecs/checkpoints/reprise A7 ; les primitives de mémoire personnelle
+  PostgreSQL/Qdrant et son autoriseur ; le projecteur pur de plans spécialistes
+  vers `SchedulerTaskGraph` et son enregistrement/readback générique.
+- **Test utilisateur confirmé :** après le commit `c763ee15`, les six tests
+  ciblant le readback orientation/intake et la règle SDF 0297 passent. Cette
+  validation ne couvre ni le nouveau garde-fou Pareto ni son intégration runtime.
+- **Ajout de cette tranche :** `require_unique_sdf_pareto_candidate()`
+  refuse les frontières Pareto multiples et vérifie la provenance complète.
+  La règle 0300 formalise le handoff après claim et avant `cycle.run()`.
+- **Encore non raccordé :** le `run_tick()` n'appelle pas le loader A8 ni
+  `SDFResearchSpecialist.analyze()`. Aucun gateway SDF de production,
+  destinataire cellulaire de consultation, exécuteur LLM qualifié ou provider
+  laboratoire réel n'est démontré. Le projecteur de graphe existe mais n'a pas
+  de caller SDF dans la composition installée.
+- **À prouver :** binding Qdrant/mémoire personnelle dans l'arbre réel du SDF,
+  réhydratation SQL des références rappelées, provider métier et visite
+  laboratoire réelle, livrable final durable, publication autorisée et cycle
+  OpenRC complet.
+
+Le point d'intégration a été précisé dans les sources : le runtime revendique
+la commande avec `claim_or_resume_active()`, puis appelle
+`SchedulerCanonicalBoundedCycle.run()`, dont le premier travail est de
+charger le snapshot durable. Le handoff SDF se place entre ces deux opérations.
+Le composant SDF/GitExchange qui possède `ComponentCellAccess` relit le CAS ;
+le Scheduler ne transporte que les références et les commandes compactes.
+Après SDF, le Scheduler B vérifie le choix Pareto, les associations explicites
+plan/laboratoire/capacité/handler, projette le graphe avec le projecteur existant,
+le persiste par `put_initial_graph()` et exige son readback avant d'entrer dans
+le cycle READY.
+
+### Estimation d'effort restant
+
+Estimation de travail d'ingénierie, pas une date de livraison : **14 à 22
+jours-personne**, répartis en six tranches qui pourront se chevaucher
+partiellement :
+
+| Tranche | Travail restant | Estimation |
+|---|---|---:|
+| 1. Handoff pré-admission | intégrer le claim, le loader SQL/CAS cellule, l'identité du run, le reader/writer de checkpoint et la requête CELL_MESSAGE dans le tick canonique | 2–3 j |
+| 2. Gateway et LLM | cibles cellulaires réelles, reçus idempotents, `LLMSpecialistExecutor` réel, parseur structuré et qualification du modèle | 3–5 j |
+| 3. E5 et mémoire personnelle | composer les enfants E5/Qdrant/SQL réels, utiliser le profil E5 et l'espace personnel, vérifier autorisations et réhydratation | 2–4 j |
+| 4. Plans et graphe Scheduler | mapping explicite des plans vers un laboratoire/provider réel, validation HandlerCatalog, choix Pareto non ambigu, projection et readback initial | 2–3 j |
+| 5. Exécution et livrable | un spécialiste métier, un provider/laboratoire réel, reçus, annulation/clôture, résultat et artefact final durables, publication Git autorisée | 3–5 j |
+| 6. Validation installée | tests de panne/reprise, PostgreSQL, Qdrant/E5, Cell Lens, OpenRC/cgroup et cycle complet de référence | 2–3 j |
+
+Le risque principal porte sur la découverte et la qualification d'un provider
+laboratoire réellement exploitable et sur la qualité du backend génératif.
+Si aucun provider installé ne convient ou si le modèle LLM doit être remplacé,
+l'effort peut dépasser cette fourchette. La Phase 1 ne sera close qu'après une
+requête réelle traversant toutes ses frontières sur `bareaux`, pas à la
+présence de classes ou à la réussite de tests unitaires isolés.
+
+La règle de reprise est [0300 — handoff SDF pré-admission et construction du
+graphe Scheduler B](../history/code-rules/0300_sdf_preadmission_scheduler_graph_handoff_rule.md).
 
 ## Phase 1 — Finalisation fonctionnelle du service minimum
 
