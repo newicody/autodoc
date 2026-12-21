@@ -333,6 +333,7 @@ def _orientation_context():
                 "initial_artifact_ref": initial["artifact_ref"],
                 "initial_payload_digest": initial["payload_digest"],
                 "request_artifact_ref": _authoritative_issue()["request_artifact_ref"],
+                "request_revision_timestamp": _authoritative_issue()["updated_at"],
             },
             "server_issue_marker": "autodoc:server-result:0123456789abcdef01234567",
             "server_issue_number": 108,
@@ -589,6 +590,19 @@ def test_project_activity_projection_does_not_change_authoritative_issue_identit
     issue = _authoritative_issue()
     expected_body = str(issue["body"])
     initial_created_at = str(issue["created_at"])
+    request_revision_timestamp = "2026-12-01T10:03:00Z"
+    request_digest = hashlib.sha256(
+        (
+            "newicody/projects"
+            + "42"
+            + request_revision_timestamp
+            + str(issue["title"])
+            + expected_body
+        ).encode("utf-8")
+    ).hexdigest()[:16]
+    issue["request_artifact_ref"] = (
+        f"github-request:newicody/projects:42:{request_digest}"
+    )
     issue["updated_at"] = "2026-12-16T05:20:20Z"
     issue["body"] = (
         expected_body
@@ -609,12 +623,13 @@ def test_project_activity_projection_does_not_change_authoritative_issue_identit
         intake._read_authoritative_source_issue(
             42,
             request_artifact_ref=str(issue["request_artifact_ref"]),
+            request_revision_timestamp=request_revision_timestamp,
         )
     )
 
     assert snapshot["body"] == expected_body
     assert snapshot["created_at"] == initial_created_at
-    assert snapshot["updated_at"] == initial_created_at
+    assert snapshot["updated_at"] == request_revision_timestamp
     assert "labels" not in snapshot
     assert "state" not in snapshot
 
