@@ -373,6 +373,9 @@ def test_sdf_source_proposal_and_intake_readback_use_existing_cell_authority() -
         "iter_artifact_chunks",
         "release_artifact",
         "supports_artifact_streams",
+        "authoritative_request.body",
+        "study.subject_text",
+        "authoritative_body_sha256",
         "component-scoped PostgreSQL memfd access",
     ):
         assert token in intake
@@ -380,6 +383,8 @@ def test_sdf_source_proposal_and_intake_readback_use_existing_cell_authority() -
     assert "test_source_proposal_ref_binds_exact_request_and_advisory_digests" in work_package_tests
     assert "test_work_package_rejects_tampered_source_proposal_reference" in work_package_tests
     assert "test_cellular_loader_rehydrates_verified_proposal_and_subject_from_sql" in intake_tests
+    assert "test_bundle_rejects_subject_text_different_from_authoritative_issue_body" in intake_tests
+    assert "test_cellular_loader_rejects_tampered_authoritative_body_digest" in intake_tests
     assert "test_cellular_loader_rejects_tampered_source_proposal_identity" in intake_tests
     assert "test_cellular_loader_rejects_scheduler_scoped_client_before_sql_read" in intake_tests
     assert (
