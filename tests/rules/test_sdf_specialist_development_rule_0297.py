@@ -71,6 +71,9 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "get_latest_sdf_checkpoint",
         "checkpoint_writer",
         "resume_checkpoint",
+        "## 15. A8",
+        "load_github_research_love_intake_cellular()",
+        "build_copilot_source_proposal_ref",
         "context.artifact.get",
         "context.revision.bundle.read",
         "ContextRevisionMembership.object_ref",
@@ -113,6 +116,12 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "ContextRevisionMembership",
         "clé stable",
         "appel dont l'exécution/réponse est ambiguë",
+        "copilot-proposal:",
+        "ticket_revision_id",
+        "usable_as_hint=true",
+        "usable_as_authority=false",
+        "context.artifact.get",
+        "load_github_research_love_intake_cellular()",
     ):
         assert token in rule
     assert "SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md" in roadmap
@@ -163,6 +172,10 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
         "objets non référencés",
         "deque de candidats",
         "propose_variants()",
+        "## 17. A8",
+        "source_proposal_ref",
+        "load_github_research_love_intake_cellular()",
+        "DataHandle",
     ):
         assert token in audit
     assert "SDF_SPECIALIST_WIRING_AUDIT_0297.md" in plan
@@ -311,7 +324,53 @@ def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
     assert "put_sdf_checkpoint" in roadmap
     assert "## 14. A7" in plan
     assert "## 16. A7" in audit
-    assert "79." in rule
+    assert "86." in rule
+    assert "A8" in roadmap
+
+
+def test_sdf_source_proposal_and_intake_readback_use_existing_cell_authority() -> None:
+    work_package = (
+        ROOT / "src/context/correlated_research_work_package_0287.py"
+    ).read_text(encoding="utf-8")
+    intake = (
+        ROOT / "src/context/github_research_love_intake_persistence_0287.py"
+    ).read_text(encoding="utf-8")
+    work_package_tests = (
+        ROOT / "tests/context/test_correlated_research_work_package_0287.py"
+    ).read_text(encoding="utf-8")
+    intake_tests = (
+        ROOT / "tests/context/test_github_research_love_intake_persistence_0287.py"
+    ).read_text(encoding="utf-8")
+
+    for token in (
+        "WORK_PACKAGE_SCHEMA =",
+        "build_copilot_source_proposal_ref",
+        "verified_copilot_source_proposal_ref_from_work_package",
+        "copilot-proposal:",
+        "request_is_authority",
+        "advisory_is_authority",
+        "ticket_revision_id",
+        "usable_as_hint",
+        "usable_as_authority",
+    ):
+        assert token in work_package
+    for token in (
+        "INTAKE_SCHEMA =",
+        "source_proposal_ref",
+        "load_github_research_love_intake_cellular",
+        "GitHubResearchLoveIntakeSnapshot",
+        "context.revision.bundle.read",
+        "context.artifact.get",
+        "ContextRevisionMembership",
+        "DataHandle.from_mapping",
+        "iter_artifact_chunks",
+        "release_artifact",
+    ):
+        assert token in intake
+    assert "test_source_proposal_ref_binds_exact_request_and_advisory_digests" in work_package_tests
+    assert "test_work_package_rejects_tampered_source_proposal_reference" in work_package_tests
+    assert "test_cellular_loader_rehydrates_verified_proposal_and_subject_from_sql" in intake_tests
+    assert "test_cellular_loader_rejects_tampered_source_proposal_identity" in intake_tests
 
 
 def test_sdf_checkpoint_persistence_uses_existing_postgresql_cell_authority() -> None:
