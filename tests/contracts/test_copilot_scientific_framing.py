@@ -22,6 +22,7 @@ def _advisory():
         "schema": "missipy.github.copilot_advisory.v2",
         "artifact_ref": "github-advisory:42",
         "request_artifact_ref": "github-request:42",
+        "request_revision_timestamp": "2026-11-28T12:00:00Z",
         "concrete_objective": "Produire une analyse scientifique.",
         "expected_result": "Un rapport complet avec représentations adaptées.",
         "provided_constraints": ["Ne pas inventer de données."],
@@ -135,3 +136,16 @@ def test_refined_request_rejects_authority_or_empty_criteria():
         validate_refined_request(
             handshake, response, {**refined, "success_criteria": ["ok"], "usable_as_authority": True}
         )
+
+
+def test_initial_advisory_validates_request_revision_timestamp():
+    invalid = {
+        **_advisory(),
+        "request_revision_timestamp": "not-a-timestamp",
+    }
+    with pytest.raises(
+        ScientificFramingContractError,
+        match="request_revision_timestamp",
+    ):
+        validate_initial_advisory(_request(), invalid)
+
