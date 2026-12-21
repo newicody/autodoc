@@ -196,6 +196,7 @@ class SDFIntakeRunIdentity:
     intake_ref: str
     intake_revision_ref: str
     authoritative_request_ref: str
+    authoritative_request_digest: str
     work_package_ref: str
     source_proposal_ref: str
     provenance_root_digest: str
@@ -217,6 +218,9 @@ class SDFIntakeRunIdentity:
             self.authoritative_request_ref,
             "github-request:",
         )
+        _validate_digest(
+            "authoritative_request_digest", self.authoritative_request_digest
+        )
         _validate_ref(
             "work_package_ref", self.work_package_ref, "research-work-package:"
         )
@@ -228,6 +232,7 @@ class SDFIntakeRunIdentity:
                 intake_ref=self.intake_ref,
                 intake_revision_ref=self.intake_revision_ref,
                 authoritative_request_ref=self.authoritative_request_ref,
+                authoritative_request_digest=self.authoritative_request_digest,
                 work_package_ref=self.work_package_ref,
                 source_proposal_ref=self.source_proposal_ref,
                 provenance_root_digest=self.provenance_root_digest,
@@ -255,6 +260,7 @@ def _intake_run_identity_payload(
     intake_ref: str,
     intake_revision_ref: str,
     authoritative_request_ref: str,
+    authoritative_request_digest: str,
     work_package_ref: str,
     source_proposal_ref: str,
     provenance_root_digest: str,
@@ -265,6 +271,7 @@ def _intake_run_identity_payload(
         "intake_ref": intake_ref,
         "intake_revision_ref": intake_revision_ref,
         "authoritative_request_ref": authoritative_request_ref,
+        "authoritative_request_digest": authoritative_request_digest,
         "work_package_ref": work_package_ref,
         "source_proposal_ref": source_proposal_ref,
         "provenance_root_digest": provenance_root_digest,
@@ -277,6 +284,7 @@ def build_sdf_intake_run_identity(
     intake_ref: str,
     intake_revision_ref: str,
     authoritative_request_ref: str,
+    authoritative_request_digest: str,
     work_package_ref: str,
     source_proposal_ref: str,
     provenance_root_digest: str,
@@ -287,6 +295,7 @@ def build_sdf_intake_run_identity(
         intake_ref=intake_ref,
         intake_revision_ref=intake_revision_ref,
         authoritative_request_ref=authoritative_request_ref,
+        authoritative_request_digest=authoritative_request_digest,
         work_package_ref=work_package_ref,
         source_proposal_ref=source_proposal_ref,
         provenance_root_digest=provenance_root_digest,
@@ -298,6 +307,7 @@ def build_sdf_intake_run_identity(
         intake_ref=intake_ref,
         intake_revision_ref=intake_revision_ref,
         authoritative_request_ref=authoritative_request_ref,
+        authoritative_request_digest=authoritative_request_digest,
         work_package_ref=work_package_ref,
         source_proposal_ref=source_proposal_ref,
         provenance_root_digest=provenance_root_digest,
