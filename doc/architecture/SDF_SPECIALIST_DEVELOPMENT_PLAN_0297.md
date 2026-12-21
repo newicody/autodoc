@@ -281,10 +281,14 @@ la révision initiale. Les tests ajoutés couvrent le client, le dispatch du
 composant, le writer asynchrone et le readback du projecteur ; ils restent à
 exécuter localement.
 
-**Limite restante :** le tick n'appelle toujours pas le loader A8, SDF ni le
-projecteur/writer. Il reste à raccorder ces opérations dans
-`accept_orientation()`, après le readback intake et avant la proposition Scheduler, sans exposer le store
-DB-API au runtime. Aucun nouveau store, worker ou Scheduler n'est requis.
+**État après le raccord du 21 décembre :** le loader A8 et la validation de
+provenance sont maintenant exécutés par `component:sdf-research-specialist`
+après le dispatch immédiat depuis `accept_orientation()`. Le composant construit
+l'identité `SDFIntakeRunIdentity` et un candidat racine déterministe depuis le
+`SpecialistTaskRequest` de l'intake. Il persiste actuellement l'état
+`blocked` (`sdf_gateway_not_composed`) car aucun gateway génératif ni cible de
+consultation pré-admission n'est disponible. Le projecteur/writer du graphe
+reste une étape aval à raccorder après un vrai rapport SDF.
 
 Le constructeur `build_github_research_love_task_graph()` produit un graphe fixe de **14 étapes Love** ; il reste strictement spécifique à ce pipeline et ne doit pas servir de graphe SDF.
 
@@ -383,11 +387,11 @@ Le checkpoint_ref est déterministe par run et séquence. La même référence a
 
 Le codec contracts.sdf_specialist_recovery_codec fournit les mappings stricts de l'identité, des reçus et des checkpoints, un encodage JSON canonique UTF-8 et le digest SHA-256 d'un mapping. Les réhydratations reconstruisent les contrats et réexécutent leurs validations. Le checkpoint distingue les états préparé, ambigu et acquitté ; requires_gateway_receipt_reconciliation signale un appel préparé ou ambigu qui doit être relu avant toute reprise.
 
-**État figé à la clôture A6 :** les codecs A5 et la frontière SQL de checkpoint étaient présents dans le client cellulaire existant ; le moteur `analyze()` n'injectait pas encore l'identité ni le checkpoint. Cette primitive a depuis été validée localement et sur PostgreSQL installé via OpenRC/Scheduler B. La restauration de boucle et le reader de dernière séquence ont été livrés en A7 (§14) ; le gateway/provider réel et le hook pré-admission Scheduler B restent ouverts.
+**État figé à la clôture A6 :** les codecs A5 et la frontière SQL de checkpoint étaient présents dans le client cellulaire existant ; le moteur `analyze()` n'injectait pas encore l'identité ni le checkpoint. Cette primitive a depuis été validée localement et sur PostgreSQL installé via OpenRC/Scheduler B. La restauration de boucle et le reader de dernière séquence ont été livrés en A7 (§14). Le déclenchement initial par intake est raccordé ; le gateway/provider réel et le handoff du rapport vers le projecteur Scheduler B restent ouverts.
 
 ### 13.4 Suite de réalisation
 
-A6 a livré une frontière SQL de checkpoint au `PostgreSqlCellClient` existant : objet immuable, révision manifeste, readback exact et réhydratation ; son round-trip a été validé sur PostgreSQL installé via OpenRC/Scheduler B. À la clôture A6, le moteur ne l'utilisait pas encore. Le loader et la restauration de boucle ont été implémentés en A7 ; les appels de `analyze()` en production restent interdits tant que le gateway cellulaire réel et le hook pré-admission Scheduler B ne sont pas raccordés.
+A6 a livré une frontière SQL de checkpoint au `PostgreSqlCellClient` existant : objet immuable, révision manifeste, readback exact et réhydratation ; son round-trip a été validé sur PostgreSQL installé via OpenRC/Scheduler B. Le loader et la restauration de boucle ont été implémentés en A7. Le premier déclenchement intake et l'identité intake de reprise sont maintenant raccordés ; les appels de `analyze()` en production restent bloqués tant que le gateway cellulaire réel et ses destinataires ne sont pas composés.
 
 ## Mise à jour — premier moteur génératif local
 
@@ -408,9 +412,11 @@ Il ne fabrique pas de candidat SDF, de preuve ou de confiance métier. Le
 qui devra recevoir un parseur structuré et strict, testé contre les sorties
 réelles.
 
-Le chemin SDF n'est pas encore raccordé à ce backend. Le hook pré-admission
-Scheduler B, le gateway cellulaire, les appels E5/Qdrant/SQL et la reprise
-A5/A6 restent des travaux distincts ; aucune admission n'est déléguée au LLM.
+Le backend génératif reste non qualifié pour le cadrage SDF et n'est pas encore
+raccordé à son gateway. Le déclenchement pré-admission par intake est maintenant
+raccordé, mais le gateway cellulaire réel, ses destinataires et l'usage des
+capacités E5/Qdrant comme contexte/recall restent des travaux distincts ;
+aucune admission n'est déléguée au LLM.
 
 
 ## 14. A7 — boucle d'exploration reprenable et reçus gateway
@@ -423,7 +429,7 @@ PostgreSqlCellClient.get_latest_sdf_checkpoint() énumère les révisions du con
 
 Les tests couvrent le parcours de recherche, la répétition exacte du checkpoint initial et final après écriture d'objet sans révision, le refus d'un writer sans readback, la conservation de la file non traitée lors du rejeu d'un arrêt sur budget, l'interruption après commit provider mais avant réception, la réconciliation sans double effet, le rejet d'un digest de reçu incohérent avec les résultats sauvegardés, le retour d'un résultat déjà terminé et la sélection du dernier checkpoint seulement lorsque la chaîne est contiguë. Le test opt-in PostgreSQL installé via OpenRC/Scheduler B exerce également la nouvelle lecture du dernier checkpoint.
 
-**Limites restantes :** cette livraison fournit le moteur reprenable et ses ports de persistance/réconciliation, pas le gateway de production. Aucun destinataire cellulaire SDF actif ni provider réel de laboratoire/LLM n'a encore été démontré. Le hook d'invocation pré-admission dans la composition Scheduler B, l'injection réelle du writer/reader dans ce point d'entrée, et le stockage durable du livrable final restent à raccorder. Aucun appel n'est ajouté au cycle Scheduler dans cette tranche ; aucune admission n'est activée. La Phase 1 n'est donc pas encore validée de bout en bout.
+**Limites restantes :** le moteur reprenable et ses ports de persistance/réconciliation existent, et le premier déclenchement intake est maintenant enregistré et adressé par CELL_MESSAGE. Le composant SDF relit l'intake humain/CAS, construit un candidat racine et une identité intake déterministes, puis consigne `blocked` tant que le gateway de production n'existe pas. Aucun destinataire de consultation SDF actif ni provider réel de laboratoire/LLM n'a encore été démontré. L'appel de `analyze()`, le writer/readback des checkpoints depuis le composant, le rapport final et son stockage durable, puis le handoff du candidat retenu vers le projecteur de graphe restent à raccorder. Aucune admission n'est activée ; la Phase 1 n'est donc pas validée de bout en bout.
 
 ## 15. A8 — identité explicite de la proposition source et relecture de l'intake
 
@@ -437,22 +443,35 @@ La vérification recalcule la référence depuis le work package relu. Elle impo
 
 `load_github_research_love_intake_cellular()` relit l'intake via le même `PostgreSqlCellClient`, mais exige explicitement son accès cellule de composant (`supports_artifact_streams=True`) afin de transférer les blocs memfd. Le client construit directement sur `Scheduler` ne possède pas ce plan de données et le loader le refuse avant toute requête. La fonction réhydrate et valide `ContextRevision`, exige ses deux memberships exacts (objet et descripteur CAS), reconstruit l'objet autoritaire, vérifie le JSON canonique et son digest, recalcule `source_proposal_ref` depuis le work package embarqué, puis appelle `context.artifact.get`. Le DataHandle, le schéma, la taille et le digest sont comparés au descripteur SQL ; les blocs memfd sont relus puis libérés et les octets sont vérifiés avant de restaurer le texte de la demande. Le résultat typé `GitHubResearchLoveIntakeSnapshot` rassemble le work package, le texte et les valeurs métier réhydratées. Aucun store, connexion, worker ou chemin SQL parallèle n'est ajouté.
 
-**Limite de portée A8 :** le loader n'est pas encore appelé par `run_tick()` ni par un hook pré-snapshot. Le runtime `run_tick()` conserve son client de requête Scheduler, qui ne transporte pas les blocs memfd. Le test live opt-in prouve cependant que le proxy `component:git-exchange`, déjà membre du Scheduler B, peut utiliser son `ComponentCellAccess` pour solliciter le composant PostgreSQL et relire le CAS. Il reste à faire porter le readback par un composant du chemin de cadrage SDF et à transmettre le snapshot au hook pré-snapshot sans faire transiter le corps par le Scheduler. Le loader fournit la provenance nécessaire pour construire une `SDFRunIdentity` depuis le work package revendiqué, mais n'invoque pas `SDFResearchSpecialist.analyze()`, ne crée pas de gateway et ne choisit aucun provider. Le modèle Qwen3-1.7B a été exécuté via OpenVINO GenAI sur `bareaux`, mais les essais de cadrage n'ont pas qualifié sa qualité ; ce test ne suffit pas à valider le modèle comme moteur SDF. Aucun destinataire cellulaire de consultation ou provider de laboratoire actif n'est encore démontré. Aucune admission n'est activée.
+**Limite de portée A8 — mise à jour du 21 décembre :** le loader n'est pas
+appelé par `run_tick()` : il est maintenant exécuté par
+`component:sdf-research-specialist`, qui possède son propre
+`ComponentCellAccess` et relit le CAS par le client PostgreSQL cellulaire.
+Le composant vérifie la demande humaine, son digest et la filiation Copilot
+hint-only, construit `SDFIntakeRunIdentity` ainsi qu'un candidat racine typé,
+puis conserve `blocked` tant que le gateway manque. Il n'invoque donc pas
+encore `SDFResearchSpecialist.analyze()` et ne choisit aucun provider. Le modèle Qwen3-1.7B a été exécuté via OpenVINO GenAI sur `bareaux`, mais les essais de cadrage n'ont pas qualifié sa qualité ; ce test ne suffit pas à valider le modèle comme moteur SDF. Aucun destinataire cellulaire de consultation ou provider de laboratoire actif n'est encore démontré. Aucune admission n'est activée.
 
 **Validation A8 :** les tests de work package, de construction/readback intake et de rejet des digests/provenances altérés sont ajoutés. Le test opt-in `test_live_sdf_intake_provenance_and_subject_readback_via_openrc_scheduler_b` exerce maintenant la persistance et la relecture CAS par le proxy Git Exchange existant, sur le PostgreSQL installé et le Scheduler B canonique. Ruff, pytest ciblés et ce test live restent à exécuter localement avant de marquer cette tranche validée.
 
 ## 16. Reprise d'intégration pré-admission — 21 décembre 2026
 
-L'audit du runtime précise maintenant le point d'intégration qui manquait à
-l'étape B : `GitHubResearchLoveExternallyManagedRuntime.run_tick()` revendique
-ou reprend la commande SQL avec `claim_or_resume_active()`, puis appelle
-`SchedulerCanonicalBoundedCycle.run()`. Ce dernier charge le snapshot durable
-avant promotion, admission et exécution. Le premier dispatch SDF a été placé dans `GitExchangeServerPlanProjectCellularIntake.accept_orientation()`, juste après le readback de l'intake accepté et avant la persistance du snapshot projet et la proposition Scheduler. Il ne dépend pas du claim ni du tick Scheduler. Le Scheduler B reste propriétaire de toutes les étapes aval de projection, READY, admission et exécution.
+Le runtime aval conserve son cycle `run_tick()` et
+`SchedulerCanonicalBoundedCycle.run()` pour la continuation Scheduler B et
+l'admission. Le premier dispatch SDF est distinct : il est exécuté par
+`GitExchangeServerPlanProjectCellularIntake.accept_orientation()`, juste après
+le readback de l'intake accepté, avant la persistance du snapshot projet et la
+proposition Scheduler. Il ne dépend ni du claim ni du tick Scheduler.
 
-Le loader A8 doit être appelé par une cellule composant disposant de son propre
-`ComponentCellAccess` et du transfert `DataHandle`/memfd. Le client Scheduler
-JSON-only ne reconstitue pas le CAS et ne doit pas recevoir le corps humain.
-L'invocation intake transporte des références et digests compacts ; le composant SDF relit l'invocation, le work package, le texte CAS et la demande humaine source, puis vérifie leur concordance avant de pouvoir construire `SDFIntakeRunIdentity`. Les checkpoints existants acceptent maintenant cette identité intake. Le composant enregistre actuellement `blocked` avec la raison `sdf_gateway_not_composed`, car aucun gateway génératif ni destinataire de consultation de production n'est encore démontré.
+Le composant `component:sdf-research-specialist` possède son propre
+`ComponentCellAccess` et relit l'invocation, le work package, le texte CAS et
+la demande humaine source sans faire transiter le corps par le Scheduler
+JSON-only. Il vérifie leur concordance, construit `SDFIntakeRunIdentity` avec
+le digest du corps humain et dérive un `SDFPlanCandidate` racine depuis le
+`SpecialistTaskRequest` initial encapsulé dans un `SpecialistTaskPlan`.
+Les checkpoints existants acceptent cette identité intake. Le composant
+enregistre actuellement `blocked` (`sdf_gateway_not_composed`) car aucun
+gateway génératif ni destinataire de consultation de production n'est démontré.
 
 ### 16.1 Du résultat SDF au graphe initial
 
@@ -504,10 +523,9 @@ du bootstrap groupé invariant à dix handlers.
 
 ### 16.2 Prochain ordre de livraison
 
-1. Compléter le gateway cellulaire réel : générateur et destinataires de consultation autorisés, reçus idempotents et budgets opérationnels. Le dispatch intake, l'invocation enfant immuable, la relecture humaine/CAS et l'état `blocked` sont déjà raccordés ; le moteur `analyze()` n'est pas encore lancé.
-2. Implémenter et composer le gateway cellulaire réel, ses destinataires et les
-   reçus durables ; fournir un exécuteur LLM de production et qualifier ses
-   sorties structurées.
+1. Implémenter et composer le gateway cellulaire réel : générateur, destinataires
+   de consultation autorisés, reçus idempotents et budgets opérationnels ;
+   fournir un exécuteur LLM de production et qualifier ses sorties structurées.
 3. Composer l'usage E5 et l'espace mémoire personnel SDF dans la hiérarchie
    réelle : encodage, rappel Qdrant par memfd, réhydratation SQL et contrôle
    d'autorisation par le composant existant.
