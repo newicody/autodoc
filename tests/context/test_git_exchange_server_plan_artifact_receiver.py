@@ -205,6 +205,7 @@ async def test_submits_canonical_orientation_to_scheduler_as_non_authoritative_p
         love_study_ref="love-study:github-" + "3" * 24,
         specialist_task_ref="specialist-task:" + "5" * 24,
         laboratory_visit_ref="laboratory-visit:github-research-" + "3" * 24,
+        source_proposal_ref="copilot-proposal:" + "6" * 64,
     )
 
     assert len(calls) == 1
@@ -215,5 +216,7 @@ async def test_submits_canonical_orientation_to_scheduler_as_non_authoritative_p
     assert event.payload["artifact_ref"] == artifact["artifact_ref"]
     assert event.payload["durable_love_intake_ref"].startswith("github-research-intake:")
     assert event.payload["specialist_task_ref"].startswith("specialist-task:")
+    assert event.payload["source_proposal_ref"] == "copilot-proposal:" + "6" * 64
+    assert event.metadata["source_proposal_ref"] == "copilot-proposal:" + "6" * 64
     assert event.metadata["proposal_only"] is True
     assert event.metadata["execution_authorized"] is False
