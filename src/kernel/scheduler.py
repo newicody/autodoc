@@ -479,7 +479,7 @@ class Scheduler(SchedulerContract):
                     )
                 return envelope
             if not isinstance(result_handle_id, str):
-                raise ValueError("service reply must identify its JSON result block")
+                raise TypeError("service reply must identify its JSON result block")
             expected_handle_ids = {result_handle_id}
             if bulk_result_handle_id is not None:
                 if (

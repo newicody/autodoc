@@ -17,7 +17,6 @@ from dataclasses import dataclass, field, replace
 from inspect import isawaitable
 from typing import Any, Protocol, runtime_checkable
 
-from contracts.research_task_context import ResearchTaskContextManifest
 from context.github_research_love_grouped_specialist_pipeline_0287 import (
     EXECUTE_FIRST_CAPABILITY_REF,
     EXECUTE_FIRST_HANDLER_REF,
@@ -27,6 +26,7 @@ from context.github_research_love_intermediate_result_persistence_0291 import (
     persist_github_research_love_first_visit_result,
 )
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from contracts.research_task_context import ResearchTaskContextManifest
 from kernel.linux_process_identity import LinuxProcessIdentity
 from kernel.scheduler_canonical_continuation import (
     SchedulerCanonicalTaskAdmissionSelection,
@@ -681,7 +681,7 @@ class GitHubResearchLoveTransactionalStepRunner:
                     base_revision_ref=base_revision_ref,
                     created_at=scheduler_result.completed_at,
                 )
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 # Never commit a successful outcome without durable readback.
                 raise GitHubResearchLoveTransactionalStepRunnerError(
                     "la première visite ne peut pas être clôturée avant "
