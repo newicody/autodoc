@@ -23,7 +23,7 @@ SDF_INTAKE_INVOCATION_STATES = frozenset(
     {"requested", "blocked", "started", "completed", "failed"}
 )
 
-_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\\s].*$")
+_TYPED_REF_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\s].*$")
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
