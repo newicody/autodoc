@@ -502,10 +502,30 @@ async def test_scheduler_resolves_live_gare_specialist_capabilities_through_sdf(
 
         concept_proxy = scheduler.registry.get(concept_component_ref)
         concept_context = await concept_proxy.context()
+        assert concept_context["proxy_state"] == "RUNNING"
         assert (
             concept_context["component"]["capability_owner_ref"] == "specialist:sdf"
         )
+        assert set(concept_context["component"]["capabilities"]) == {
+            "love.evidence_extraction",
+            "love.concept_analysis",
+            "love.affect_mapping",
+            "analysis.local_synthesis",
+        }
         assert "specialist_ref" not in concept_context["component"]
+
+        relational_proxy = scheduler.registry.get(relational_component_ref)
+        relational_context = await relational_proxy.context()
+        assert relational_context["proxy_state"] == "RUNNING"
+        assert (
+            relational_context["component"]["capability_owner_ref"]
+            == "specialist:sdf"
+        )
+        assert set(relational_context["component"]["capabilities"]) == {
+            "love.relational_dynamics",
+            "love.source_analysis_validation",
+        }
+        assert "specialist_ref" not in relational_context["component"]
 
         await concept_proxy.stop()
         with pytest.raises(

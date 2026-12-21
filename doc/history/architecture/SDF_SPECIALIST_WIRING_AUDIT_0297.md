@@ -665,3 +665,53 @@ l'identification d'un provider laboratoire effectivement exploitable ; les
 déclarations de capacité ne suffisent pas.
 La règle de mise en œuvre associée est
 [0300 — handoff SDF pré-admission](../code-rules/0300_sdf_preadmission_scheduler_graph_handoff_rule.md).
+
+
+
+## 24. Raccord Gare et validation des contextes cellulaires — 21 décembre 2026
+
+### 24.1 Propriété et composition effectivement publiées
+
+La Gare est désormais le réceptacle des instances de spécialistes racines.
+Elle ne crée ni composant runtime ni proxy. Le spécialiste SDF instancie et
+possède exactement les deux composants Love standard déjà présents :
+`component:specialist-love-concept-affect` et
+`component:specialist-love-relational-dynamics`. Ils restent deux composants
+distincts de la même famille/type Love.
+
+La Gare expose la racine et ses composants possédés à la composition
+`build_autonomous_scheduler()`. Le Registry enregistre chacun avec son propre
+`ComponentProxy`, sa cellule et son cycle de vie ; la hiérarchie rattache les
+deux composants Love au SDF. Ce lien de propriété ne modifie ni leurs contrats
+métier ni leurs références historiques.
+
+### 24.2 État et capacités confirmés à l'exécution
+
+`Scheduler.resolve_live_specialist_component()` part du descripteur porté par
+la racine SDF, vérifie les contrats I/O et le contrat de délégation, puis
+adresse le composant cible par `component.context.request` sur le chemin
+cellulaire existant. Il vérifie l'état du proxy (`RUNNING`), la référence du
+composant, le propriétaire `specialist:sdf`, l'ensemble des capacités
+annoncées et le laboratoire déclaré. Une capacité manquante, un état arrêté,
+un propriétaire divergent ou un laboratoire incompatible échoue fermé.
+
+Le test
+`test_scheduler_resolves_live_gare_specialist_capabilities_through_sdf`
+vérifie maintenant les contextes vivants des deux composants : état proxy,
+propriétaire et capacités réellement exposées. Il couvre aussi la résolution
+des alias de capacités, le refus d'un contrat I/O ou laboratoire divergent et
+le refus d'un exécutant arrêté.
+
+### 24.3 Limite fonctionnelle restante
+
+Cette validation confirme la disponibilité et les capacités annoncées des
+composants ; elle ne constitue pas encore une visite métier. Les handlers Love
+exigent toujours une admission Scheduler B et des références de réservation
+valides. L'intake SDF reste pré-admission et ne doit pas invoquer ces handlers
+comme s'il s'agissait déjà de tâches admises.
+
+Le gateway cellulaire de production, le moteur d'analyse réellement composé,
+la génération LLM qualifiée, le profil E5 effectivement utilisé et la
+persistance/readback du résultat SDF restent à raccorder et à prouver. Le statut
+`sdf_gateway_not_composed` demeure donc honnête : aucun résultat métier ou
+handoff d'admission n'est simulé par la seule découverte des capacités.
