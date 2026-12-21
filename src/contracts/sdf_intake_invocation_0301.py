@@ -10,6 +10,7 @@ from datetime import datetime
 from typing import Any, Mapping
 
 SDF_INTAKE_INVOCATION_SCHEMA = "missipy.research.sdf_intake_invocation.v1"
+SDF_INTAKE_INVOCATION_COMMAND_KIND = "sdf.intake.invoke"
 SDF_INTAKE_INVOCATION_COMMAND_SCHEMA = (
     "missipy.research.sdf_intake_invocation_command.v1"
 )
@@ -232,6 +233,7 @@ def sdf_intake_invocation_request_from_mapping(
 
 
 __all__ = (
+    "SDF_INTAKE_INVOCATION_COMMAND_KIND",
     "SDF_INTAKE_INVOCATION_COMMAND_SCHEMA",
     "SDF_INTAKE_INVOCATION_RESULT_SCHEMA",
     "SDF_INTAKE_INVOCATION_SCHEMA",
