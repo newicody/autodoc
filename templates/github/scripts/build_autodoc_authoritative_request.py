@@ -85,6 +85,8 @@ def main() -> int:
         raise ValueError("authoritative request requires an issue title")
 
     updated = str(issue.get("updated_at") or issue.get("created_at") or "")
+    if not updated.endswith("Z"):
+        raise ValueError("authoritative request requires an ISO-8601 UTC Issue timestamp")
     origin_frame_id = (
         f"github-frame:{repository}:{number}:"
         f"{os.environ.get('GITHUB_RUN_ID', 'local')}"
