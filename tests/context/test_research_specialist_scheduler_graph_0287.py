@@ -103,7 +103,11 @@ def _plan(
 
 
 
-def _sdf_candidate(suffix: str, *, work_package_ref: str = "research-work-package:sdf") -> SDFPlanCandidate:
+def _sdf_candidate(
+    suffix: str,
+    *,
+    work_package_ref: str = "research-work-package:sdf",
+) -> SDFPlanCandidate:
     plan = _plan(
         plan_suffix=f"sdf-{suffix}",
         mission_suffix=f"sdf-{suffix}",
@@ -182,7 +186,10 @@ def test_multiple_pareto_candidates_block_graph_projection() -> None:
 
 
 def test_pareto_candidate_must_match_the_verified_work_package() -> None:
-    candidate = _sdf_candidate("foreign", work_package_ref="research-work-package:other")
+    candidate = _sdf_candidate(
+        "foreign",
+        work_package_ref="research-work-package:other",
+    )
     report = _sdf_report(
         (candidate.candidate_ref,),
         (candidate.candidate_ref,),
