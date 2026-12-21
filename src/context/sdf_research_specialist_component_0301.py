@@ -14,14 +14,14 @@ from context.github_research_love_intake_persistence_0287 import (
 )
 from context.llm_access_component_0302 import LLMAccessCellClient
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from context.sdf_intake_invocation_persistence_0301 import (
+    load_sdf_intake_invocation_cellular,
+    persist_sdf_intake_invocation_status_cellular,
+)
 from context.sdf_laboratory_catalog_0303 import (
     SDF_LABORATORY_COMPONENT_REFS,
     SDFLaboratoryCatalogSnapshot,
     build_sdf_laboratory_catalog_snapshot,
-)
-from context.sdf_intake_invocation_persistence_0301 import (
-    load_sdf_intake_invocation_cellular,
-    persist_sdf_intake_invocation_status_cellular,
 )
 from context.specialist_laboratory_request_codec_0289 import (
     specialist_task_request_from_mapping,
