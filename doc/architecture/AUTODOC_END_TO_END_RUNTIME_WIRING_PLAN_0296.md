@@ -52,11 +52,14 @@ Issue GitHub humaine / demande de recherche
   → workflow GitHub Actions et artefacts append-only
   → Git Exchange watcher / transport de candidat
   → serveur : relecture Issue humaine + vérification dépôt/filiation/digest
-  → intake Love typé et immuable
-  → PostgreSQL/CAS via PostgreSqlCellClient + CELL_MESSAGE + DataHandle/memfd
-  → SCHEDULER_RESEARCH_PROPOSAL (références seulement)
-  → qualification et approbation explicite
-  → Scheduler B : commande, graphe et tâches canoniques
+  → vérification de l'orientation Copilot hint-only et de sa filiation
+  → choix humain : conserver l'Issue initiale comme autorité
+      OU accepter une Issue/révision distincte si la reformulation la remplace
+  → intake Love typé et immuable ; PostgreSQL/CAS + DataHandle/memfd + readback
+  → proposition SCHEDULER_RESEARCH_PROPOSAL (références, non exécutable)
+  → commande de recherche Scheduler typée et autorisée, revendiquée en SQL
+  → hook SDF pré-admission dans run_tick(), avant cycle.run()
+  → graphe candidat projeté et enregistré par le store de continuation existant
   → promotion READY / continuation SQL
   → sélection admission sur l'ensemble READY
   → commit atomique lancement + budget + réservation
@@ -131,6 +134,53 @@ La factory installée attend des ports déjà composés et enregistrés ; elle n
 **Périmètre de réalisation courant : terminer le spécialiste SDF uniquement.** Le catalogue expose dix handlers pour décrire le pipeline cible, mais cela ne constitue ni une demande ni une autorisation de créer dix composants ou dix providers maintenant. Les neuf autres capacités restent hors du périmètre d'implémentation courant ; elles ne doivent pas être matérialisées par des adaptateurs factices, ni utilisées pour élargir la tranche SDF. L'audit doit seulement identifier les dépendances réellement nécessaires au spécialiste SDF, réutiliser les composants déjà présents et prouver son chemin entrée → sortie → persistance → clôture.
 
 La frontière `in_process` ne prouve pas l'exécution d'un processus enfant. Les frontières `local_process` et `remote_service` ne doivent pas recevoir artificiellement l'identité du Scheduler : elles nécessitent leurs propres preuves de fermeture provider si elles sont réellement activées.
+
+
+
+### 3.5 Handoff SDF pré-admission et graphe initial — état au 21 décembre 2026
+
+Le point d'intégration est maintenant établi dans les sources : le
+`GitHubResearchLoveExternallyManagedRuntime.run_tick()` vérifie le Scheduler,
+revendique/reprend une commande via `claim_or_resume_active()`, puis appelle
+`cycle.run()`. Le cycle canonique commence par charger le snapshot durable.
+Le handoff SDF doit se placer après le claim et avant cet appel. Il ne faut pas
+déplacer l'analyse SDF dans le runner READY, qui intervient après sélection et
+admission, ni dans le handler mémoire `SCHEDULER_RESEARCH_PROPOSAL`.
+
+Le composant qui porte le plan de données doit relire
+`load_github_research_love_intake_cellular()` avec son
+`ComponentCellAccess` et son `PostgreSqlCellClient` configuré pour les flux
+DataHandle/memfd. Le client Scheduler JSON-only ne transporte pas le contenu
+CAS. Les références et corrélations compactes circulent par
+`CELL_MESSAGE`; le texte et les artefacts CAS restent sur la voie memfd.
+L'identité SDF, le dernier checkpoint relu, le writer et le gateway réel sont
+composés à ce niveau.
+
+Le dépôt possède déjà le projecteur
+`project_specialist_plans_to_scheduler_graph()` et
+`register_research_specialist_scheduler_graph()`, ainsi que
+`put_initial_graph()` dans le store de continuation. Il ne possède pas encore
+de liaison de production entre le rapport SDF et ce projecteur. Le mapping
+plan → laboratoire réel et type de tâche → capability/version/provider doit
+être explicite, puis vérifié contre le `SchedulerHandlerCatalog` et les
+contrats I/O exacts. La nouvelle fonction
+`require_unique_sdf_pareto_candidate()` refuse les candidats qui ne
+correspondent pas exactement au rapport, à la proposition et au work package,
+ainsi qu'une frontière Pareto contenant plusieurs candidats ; elle n'est pas
+encore appelée par le runtime.
+
+Après enregistrement et readback exact du graphe, le cycle canonique reprend
+la décision sur READY, l'admission, la réservation et l'exécution. Aucune
+tâche n'est créée ou admise par SDF. Le détail normatif est dans la
+[règle 0300 — handoff SDF pré-admission](../history/code-rules/0300_sdf_preadmission_scheduler_graph_handoff_rule.md)
+et l'état source détaillé dans l'[audit SDF 0297](../history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md).
+
+**Limites au 21 décembre :** le hook n'est pas encore implémenté dans
+`run_tick()`; l'intake A8 n'y est pas invoqué ; aucun gateway cellulaire SDF,
+LLM executor qualifié ou provider de consultation/laboratoire de production
+n'est démontré. Le projecteur et le garde-fou Pareto sont des éléments source
+réutilisables, pas une preuve de cycle raccordé. `handler_admission.enabled=false`
+reste inchangé jusqu'à validation des vrais providers et politiques.
 
 ### 3.4 Sorties, projection et publication
 
