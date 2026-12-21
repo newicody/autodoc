@@ -516,8 +516,10 @@ CAS de l'Issue source dans ses `evidence_refs`. Le loader A8 ne se limite plus
 au texte de sujet : pour `orientation_work_package.v1`, il relit cet artefact
 par `context.artifact.get` sur le client PostgreSQL cellulaire existant, vérifie
 le descripteur SQL et le DataHandle, relit les octets via `iter_artifact_chunks`,
-contrôle digest/taille, puis compare le dépôt, l'Issue, l'URL, le
-`request_artifact_ref` et le corps avec la demande et le CAS sujet relu.
+contrôle digest/taille, puis recalcule le `request_artifact_ref` à partir du
+repository, du numéro d'Issue, du titre, du timestamp de révision et du corps.
+Il compare aussi le dépôt, l'Issue, l'URL et le corps avec la demande et le CAS
+sujet relu.
 
 Cette relecture ne crée ni second store, ni connexion, ni appartenance parallèle.
 L'artefact source demeure une preuve référencée par `ContextRevision.evidence_refs` ;
