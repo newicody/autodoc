@@ -16,7 +16,9 @@ def test_love_components_are_capability_executors_owned_by_the_unique_sdf() -> N
     rule = RULE.read_text(encoding="utf-8")
 
     assert '"specialist_scope", "unique"' in builder
-    assert 'SDF_RESEARCH_SPECIALIST_COMPONENT_REF: _station_descriptor(' in builder
+    assert (
+        'SDF_RESEARCH_SPECIALIST_COMPONENT_REF: _station_descriptor(' in builder
+    )
     assert '("capability_owner_ref", "specialist:sdf")' in builder
     assert 'activation_intake="second"' in builder
     assert 'executor_component_ref=LOVE_CONCEPT_AFFECT_COMPONENT_REF' in builder

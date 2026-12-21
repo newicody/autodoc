@@ -293,16 +293,6 @@ def build_specialist_station_descriptors() -> Mapping[str, PortableSpecialistDes
             executor_laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
         ),
     )
-    accepted_inputs = tuple(dict.fromkeys(
-        ref
-        for capability in capabilities
-        for ref in capability.accepted_input_contract_refs
-    ))
-    produced_outputs = tuple(dict.fromkeys(
-        ref
-        for capability in capabilities
-        for ref in capability.produced_output_contract_refs
-    ))
     return MappingProxyType({
         SDF_RESEARCH_SPECIALIST_COMPONENT_REF: _station_descriptor(
             component_ref=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,

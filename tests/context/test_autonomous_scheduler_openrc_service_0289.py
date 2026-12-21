@@ -29,8 +29,6 @@ from runtime.controlproxy_scheduler_handler import (
 )
 
 
-
-
 def test_gare_declares_one_sdf_specialist_with_delegated_love_capabilities():
     from context.love_study_contracts_0287 import LOVE_STUDIES_LABORATORY_REF
 
@@ -460,7 +458,9 @@ async def test_scheduler_resolves_live_gare_specialist_capabilities_through_sdf(
 
         concept_proxy = scheduler.registry.get(concept_component_ref)
         concept_context = await concept_proxy.context()
-        assert concept_context["component"]["capability_owner_ref"] == "specialist:sdf"
+        assert (
+            concept_context["component"]["capability_owner_ref"] == "specialist:sdf"
+        )
         assert "specialist_ref" not in concept_context["component"]
 
         await concept_proxy.stop()
