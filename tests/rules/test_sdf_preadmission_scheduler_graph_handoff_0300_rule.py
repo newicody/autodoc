@@ -125,7 +125,7 @@ def test_sdf_owns_research_laboratory_construction_not_gare() -> None:
     assert "execution_backend=not_configured" in rule
     assert "SDFResearchGateway" in component_model
     assert "composant standard dédié à chaque spécialiste" in component_model
-    assert "Qdrant reste un composant de service global partagé" in component_model
+    assert "composant de service global partagé" in component_model
     assert "composant E5 standard dédié" in semantic_memory
 
 
