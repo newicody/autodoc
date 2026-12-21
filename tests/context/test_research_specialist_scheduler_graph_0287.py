@@ -9,6 +9,7 @@ from context.research_specialist_scheduler_graph_0287 import (
     ResearchSpecialistPlanBinding,
     ResearchSpecialistSchedulerGraphError,
     project_specialist_plans_to_scheduler_graph,
+    require_unique_sdf_pareto_candidate,
     register_research_specialist_scheduler_graph,
     validate_specialist_handler_bindings,
 )
@@ -18,6 +19,12 @@ from context.specialist_multitask_model_0287 import (
     SpecialistTaskPlan,
     SpecialistTaskRequest,
     build_stable_task_idempotency_key,
+)
+from contracts.sdf_specialist import (
+    SDF_CANDIDATE_SCHEMA,
+    SDF_SEARCH_REPORT_SCHEMA,
+    SDFPlanCandidate,
+    SDFSearchReport,
 )
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
 from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
@@ -93,6 +100,103 @@ def _plan(
         tasks=(task,),
         requested_parallelism=1,
     )
+
+
+
+def _sdf_candidate(suffix: str, *, work_package_ref: str = "research-work-package:sdf") -> SDFPlanCandidate:
+    plan = _plan(
+        plan_suffix=f"sdf-{suffix}",
+        mission_suffix=f"sdf-{suffix}",
+        specialist_suffix="sdf",
+        task_suffix=f"sdf-{suffix}",
+        task_type_suffix="research.frame",
+        capability="research.frame",
+    )
+    return SDFPlanCandidate(
+        schema=SDF_CANDIDATE_SCHEMA,
+        candidate_ref=f"sdf-candidate:{suffix}",
+        source_proposal_ref="copilot-proposal:sdf-source",
+        work_package_ref=work_package_ref,
+        created_at=UTC,
+        depth=0,
+        plans=(plan,),
+        rationale=f"Candidate {suffix}",
+    )
+
+
+def _sdf_report(
+    candidate_refs: tuple[str, ...],
+    pareto_candidate_refs: tuple[str, ...],
+) -> SDFSearchReport:
+    return SDFSearchReport(
+        schema=SDF_SEARCH_REPORT_SCHEMA,
+        report_ref="sdf-search-report:unique-frontier",
+        source_proposal_ref="copilot-proposal:sdf-source",
+        scientist_ref="research-scientist:sdf",
+        started_at=UTC,
+        finished_at=UTC,
+        candidate_refs=candidate_refs,
+        assessment_refs=("sdf-assessment:one",),
+        consultation_refs=(),
+        pareto_candidate_refs=pareto_candidate_refs,
+        model_calls_used=1,
+        consultations_used=0,
+        tool_calls_used=0,
+        stop_reason="frontier_exhausted",
+    )
+
+
+def test_unique_pareto_candidate_is_selected_for_graph_projection() -> None:
+    candidate = _sdf_candidate("only")
+    report = _sdf_report(
+        (candidate.candidate_ref,),
+        (candidate.candidate_ref,),
+    )
+
+    selected = require_unique_sdf_pareto_candidate(
+        report=report,
+        candidates=(candidate,),
+        expected_work_package_ref="research-work-package:sdf",
+    )
+
+    assert selected is candidate
+
+
+def test_multiple_pareto_candidates_block_graph_projection() -> None:
+    first = _sdf_candidate("first")
+    second = _sdf_candidate("second")
+    report = _sdf_report(
+        (first.candidate_ref, second.candidate_ref),
+        (first.candidate_ref, second.candidate_ref),
+    )
+
+    with pytest.raises(
+        ResearchSpecialistSchedulerGraphError,
+        match="Pareto frontier is ambiguous",
+    ):
+        require_unique_sdf_pareto_candidate(
+            report=report,
+            candidates=(first, second),
+            expected_work_package_ref="research-work-package:sdf",
+        )
+
+
+def test_pareto_candidate_must_match_the_verified_work_package() -> None:
+    candidate = _sdf_candidate("foreign", work_package_ref="research-work-package:other")
+    report = _sdf_report(
+        (candidate.candidate_ref,),
+        (candidate.candidate_ref,),
+    )
+
+    with pytest.raises(
+        ResearchSpecialistSchedulerGraphError,
+        match="work package differs",
+    ):
+        require_unique_sdf_pareto_candidate(
+            report=report,
+            candidates=(candidate,),
+            expected_work_package_ref="research-work-package:sdf",
+        )
 
 
 def test_laboratory_plans_project_to_one_scheduler_graph_with_cross_lab_edge() -> None:
