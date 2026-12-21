@@ -68,7 +68,7 @@ def test_pareto_selection_and_graph_projection_fail_closed_before_admission() ->
         "SchedulerHandlerCatalog",
         "put_initial_graph()",
         "handler_admission.enabled=false",
-        "aucun graphe",
+        "ne pas créer de graphe",
     ):
         assert token in rule
     assert "def require_unique_sdf_pareto_candidate(" in graph
