@@ -37,6 +37,11 @@ from contracts.sdf_intake_invocation_0301 import (
 from contracts.sdf_specialist import SDF_CANDIDATE_SCHEMA, SDFPlanCandidate
 from contracts.sdf_specialist_recovery import build_sdf_intake_run_identity
 from contracts.sdf_specialist_recovery_codec import sdf_canonical_mapping_digest
+from context.sdf_laboratory_catalog_0303 import (
+    SDF_LABORATORY_COMPONENT_REFS,
+    SDFLaboratoryCatalogSnapshot,
+    build_sdf_laboratory_catalog_snapshot,
+)
 
 GIT_EXCHANGE_COMPONENT_REF = "component:git-exchange"
 
@@ -98,6 +103,7 @@ class SDFResearchSpecialistComponent(Component):
         self._last_receipt: dict[str, object] | None = None
         self._last_run_ref: str | None = None
         self._last_candidate_ref: str | None = None
+        self._last_laboratory_catalog: SDFLaboratoryCatalogSnapshot | None = None
 
     @property
     def owned_components(self) -> tuple[Component, ...]:
@@ -122,6 +128,52 @@ class SDFResearchSpecialistComponent(Component):
             )
             for model_ref, component_ref, _qualification in self._llm_access_bindings
         }
+
+    async def discover_laboratory_catalog(
+        self,
+        *,
+        invocation_ref: str,
+        captured_at: str | None = None,
+        timeout: float = 5.0,
+    ) -> SDFLaboratoryCatalogSnapshot:
+        """Read the nine configured lab catalogues over the canonical cell bus.
+
+        This is catalogue discovery only. It never treats a software probe or
+        declared capability as an active provider or scheduler handler.
+        """
+        if self._cell_access is None:
+            raise RuntimeError("SDF component cell access is not bound")
+        if not isinstance(invocation_ref, str) or not invocation_ref.strip():
+            raise ValueError("invocation_ref must be non-empty")
+        if timeout <= 0:
+            raise ValueError("laboratory catalogue timeout must be positive")
+        replies = await asyncio.gather(
+            *(
+                self._cell_access.request_cell(
+                    component_ref,
+                    {"kind": "laboratory.context.request"},
+                    timeout=timeout,
+                )
+                for component_ref in SDF_LABORATORY_COMPONENT_REFS
+            ),
+            return_exceptions=True,
+        )
+        response_by_component: dict[str, object] = {}
+        for component_ref, reply in zip(
+            SDF_LABORATORY_COMPONENT_REFS, replies, strict=True
+        ):
+            if isinstance(reply, asyncio.CancelledError):
+                raise reply
+            response_by_component[component_ref] = reply
+        observed_at = captured_at or datetime.now(UTC).isoformat()
+        snapshot = build_sdf_laboratory_catalog_snapshot(
+            invocation_ref,
+            response_by_component,
+            captured_at=observed_at,
+            sdf_component_ref=self.name,
+        )
+        self._last_laboratory_catalog = snapshot
+        return snapshot
 
     async def initialize(self) -> None:
         self._status = "ready"
@@ -150,6 +202,18 @@ class SDFResearchSpecialistComponent(Component):
             "gateway": "not_configured",
             "generation_backend": "not_configured",
             "consultation_targets": (),
+            "laboratory_catalog": (
+                self._last_laboratory_catalog.to_mapping()
+                if self._last_laboratory_catalog is not None
+                else None
+            ),
+            "laboratory_catalog_status": (
+                "not_loaded"
+                if self._last_laboratory_catalog is None
+                else "complete"
+                if self._last_laboratory_catalog.complete
+                else "partial"
+            ),
             "received_invocations": self._received,
             "blocked_invocations": self._blocked,
             "last_run_ref": self._last_run_ref,
@@ -375,6 +439,9 @@ class SDFResearchSpecialistComponent(Component):
             )
         self._last_run_ref = run_identity.run_ref
         self._last_candidate_ref = candidate.candidate_ref
+        laboratory_catalog = await self.discover_laboratory_catalog(
+            invocation_ref=request.invocation_ref,
+        )
 
         observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         status_receipt = await persist_sdf_intake_invocation_status_cellular(
@@ -391,6 +458,12 @@ class SDFResearchSpecialistComponent(Component):
             **status_receipt.to_mapping(),
             "run_ref": run_identity.run_ref,
             "candidate_ref": candidate.candidate_ref,
+            "laboratory_catalog_digest": laboratory_catalog.digest,
+            "laboratory_catalog_complete": laboratory_catalog.complete,
+            "laboratory_catalog_entry_count": len(laboratory_catalog.entries),
+            "laboratory_catalog_failed_component_refs": list(
+                laboratory_catalog.failed_component_refs
+            ),
         }
         return CellMessageResponse(
             payload={
