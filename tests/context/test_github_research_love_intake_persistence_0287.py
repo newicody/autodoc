@@ -337,12 +337,13 @@ async def test_cellular_loader_rehydrates_verified_proposal_and_subject_from_sql
     assert restored.subject_artifact_ref == bundle.subject_artifact.artifact_ref
     assert restored.subject_text == body
     assert restored.study["subject_text"] == body
-    assert bundle.subject_artifact.content_digest == (
+    expected_body_digest = "sha256:" + hashlib.sha256(
+        body.encode("utf-8")
+    ).hexdigest()
+    assert bundle.subject_artifact.content_digest == expected_body_digest
+    assert (
         bundle.intake_object.metadata["authoritative_body_sha256"]
-    )
-    assert bundle.intake_object.metadata["authoritative_body_sha256"] == (
-        bundle.provenance["authoritative_request"]["body"]
-        and "sha256:" + hashlib.sha256(body.encode("utf-8")).hexdigest()
+        == expected_body_digest
     )
     assert restored.specialist_task["task_ref"] == "specialist-task:love-42"
     assert restored.laboratory_visit["visit_ref"] == "laboratory-visit:love-42"
@@ -369,6 +370,33 @@ async def test_cellular_loader_rejects_tampered_source_proposal_identity() -> No
     with pytest.raises(
         GitHubResearchLoveIntakePersistenceError,
         match="durable intake payload does not match|source proposal reference is not consistent",
+    ):
+        await load_github_research_love_intake_cellular(
+            client,
+            bundle.work_package_ref,
+        )
+
+
+@pytest.mark.asyncio
+async def test_cellular_loader_rejects_tampered_authoritative_body_digest() -> None:
+    bundle, parent, body = _bundle()
+    client = _CellClient(parent)
+    await persist_github_research_love_intake_cellular(
+        client, bundle, _handle(body)
+    )
+    object_value = client.entities[bundle.intake_object.object_ref]
+    payload = json.loads(object_value["body"])
+    payload["authoritative_body_sha256"] = "sha256:" + "0" * 64
+    object_value["body"] = json.dumps(
+        payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    )
+    object_value["content_digest"] = (
+        "sha256:" + hashlib.sha256(object_value["body"].encode("utf-8")).hexdigest()
+    )
+
+    with pytest.raises(
+        GitHubResearchLoveIntakePersistenceError,
+        match="durable intake payload does not match",
     ):
         await load_github_research_love_intake_cellular(
             client,
