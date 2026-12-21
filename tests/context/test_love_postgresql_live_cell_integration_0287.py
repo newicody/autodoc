@@ -21,13 +21,22 @@ from context.autonomous_scheduler_openrc_service_0289 import (
     build_autonomous_scheduler,
 )
 from context.correlated_research_work_package_0287 import (
+    ORIENTATION_WORK_PACKAGE_SCHEMA,
+    build_copilot_orientation_source_proposal_ref,
     build_copilot_source_proposal_ref,
+)
+from context.context_revision_sql_authority_0287 import (
+    CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
+    ContextArtifactDescriptor,
 )
 from context.github_research_love_intake_persistence_0287 import (
     SUBJECT_CONTENT_SCHEMA,
     build_github_research_love_intake_bundle,
     load_github_research_love_intake_cellular,
     persist_github_research_love_intake_cellular,
+)
+from context.git_exchange_server_plan_project_cellular_intake_0289 import (
+    SOURCE_ISSUE_SNAPSHOT_SCHEMA,
 )
 from context.love_manual_runtime_configuration_0287 import (
     ManualInstalledRuntimeSettings,
@@ -1023,3 +1032,296 @@ async def test_live_sdf_checkpoint_roundtrip_via_openrc_scheduler_b() -> None:
     finally:
         stop_event.set()
         await asyncio.wait_for(service_task, timeout=5)
+
+@pytest.mark.asyncio
+async def test_live_orientation_work_package_readback_via_openrc_scheduler_b() -> None:
+    """Persist and reload a post-server orientation intake through the real Git Exchange cell."""
+    application_configuration = load_application_configuration()
+    settings = application_configuration.manual_runtime_settings
+    postgresql_component = LovePostgreSqlAuthorityComponent(
+        lambda: open_love_postgresql_authority(settings)
+    )
+    scheduler = build_autonomous_scheduler(
+        postgresql_component=postgresql_component,
+        application_configuration=application_configuration,
+    )
+    service = AutonomousSchedulerOpenRcService(scheduler)
+    stop_event = asyncio.Event()
+    service_task = asyncio.create_task(service.run(stop_event))
+
+    try:
+        for _ in range(256):
+            if scheduler.running:
+                break
+            await asyncio.sleep(0)
+        assert scheduler.running
+        postgresql_proxy = scheduler.registry.get(
+            "component:love-postgresql-authority"
+        )
+        git_exchange_proxy = scheduler.registry.get("component:git-exchange")
+        assert postgresql_proxy is not None
+        assert git_exchange_proxy is not None
+        for proxy in (postgresql_proxy, git_exchange_proxy):
+            for _ in range(500):
+                if proxy.state in {
+                    ComponentState.STARTED,
+                    ComponentState.RUNNING,
+                    ComponentState.ERROR,
+                }:
+                    break
+                await asyncio.sleep(0.01)
+            assert proxy.state in {
+                ComponentState.STARTED,
+                ComponentState.RUNNING,
+            }, f"component did not start: {proxy.name} {proxy.last_error!r}"
+
+        client = PostgreSqlCellClient(ComponentCellAccess(git_exchange_proxy))
+        parent_result = await client.execute(
+            "context.revision.get",
+            {"revision_ref": settings.base_revision_ref},
+        )
+        parent = parent_result.get("revision")
+        assert isinstance(parent, dict)
+        assert parent.get("validation_status") == "accepted"
+
+        repository = "newicody/projects"
+        root_number = 987651
+        source_number = 987652
+        result_number = 987653
+        root_issue_ref = f"github-frame:{repository}/issues/{root_number}"
+        source_issue_ref = f"github-frame:{repository}/issues/{source_number}"
+        result_issue_ref = f"github-frame:{repository}/issues/{result_number}"
+        issue_url = f"https://github.com/{repository}/issues/{source_number}"
+        request_artifact_ref = (
+            f"github-request:{repository}:{source_number}:live-orientation-v1"
+        )
+        request_body = (
+            "### Question ou objectif\nVérifier le readback d'une orientation.\n\n"
+            "### Résultat attendu\nUne preuve CAS relue depuis PostgreSQL.\n\n"
+            "### Niveau de contexte\nComplet"
+        )
+        request_digest = hashlib.sha256(request_body.encode("utf-8")).hexdigest()
+        request_revision_timestamp = "2026-12-21T00:00:00Z"
+        source_issue_snapshot = {
+            "schema": SOURCE_ISSUE_SNAPSHOT_SCHEMA,
+            "repository": repository,
+            "issue_number": source_number,
+            "issue_ref": source_issue_ref,
+            "request_artifact_ref": request_artifact_ref,
+            "title": "Live orientation readback",
+            "body": request_body,
+            "html_url": issue_url,
+            "created_at": request_revision_timestamp,
+            "updated_at": request_revision_timestamp,
+        }
+        source_snapshot_bytes = json.dumps(
+            source_issue_snapshot,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        ).encode("utf-8")
+        source_snapshot_digest_hex = hashlib.sha256(
+            source_snapshot_bytes
+        ).hexdigest()
+        source_snapshot_artifact_ref = (
+            "artifact:github-source-issue-live-orientation-v1"
+        )
+        source_snapshot_descriptor = ContextArtifactDescriptor(
+            schema=CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
+            artifact_ref=source_snapshot_artifact_ref,
+            content_schema_ref=SOURCE_ISSUE_SNAPSHOT_SCHEMA,
+            content_digest="sha256:" + source_snapshot_digest_hex,
+            storage_ref="cas:sha256:" + source_snapshot_digest_hex,
+            media_type="application/json",
+            byte_count=len(source_snapshot_bytes),
+            created_at=request_revision_timestamp,
+            metadata={
+                "repository": repository,
+                "issue_ref": source_issue_ref,
+                "request_artifact_ref": request_artifact_ref,
+                "updated_at": request_revision_timestamp,
+                "source": "live_orientation_integration",
+                "copilot_content_is_authority": False,
+            },
+        )
+        source_snapshot_handle = git_exchange_proxy.create_data_block(
+            source_snapshot_bytes,
+            content_schema=SOURCE_ISSUE_SNAPSHOT_SCHEMA,
+            zone="live-orientation-source-issue",
+        )
+        try:
+            await client.execute(
+                "context.artifact.put",
+                {
+                    **source_snapshot_descriptor.to_mapping(),
+                    "input_handle_id": source_snapshot_handle.handle_id,
+                },
+                data_handles=(source_snapshot_handle,),
+            )
+        finally:
+            git_exchange_proxy.release_data_block(source_snapshot_handle.handle_id)
+
+        server_context_artifact_ref = (
+            f"git-artifact:{repository}:autodoc/exchanges/issues/"
+            f"{root_number}/cycles/1/sources/{source_number}/server-context.json"
+        )
+        orientation_artifact_ref = (
+            f"git-artifact:{repository}:autodoc/exchanges/issues/"
+            f"{root_number}/cycles/1/sources/{source_number}/copilot-orientation.json"
+        )
+        server_context_digest = "a" * 64
+        orientation_digest = "b" * 64
+        orientation_body = {
+            "problem_formulation": "Vérifier l'identité de la demande source.",
+            "guiding_axis": "Conserver les digests et la provenance.",
+            "target_solution_form": "Un readback SQL/CAS exact.",
+            "architecture_elements": ["PostgreSQL", "CAS", "Git Exchange"],
+            "component_responsibilities": ["Le serveur vérifie avant le handoff."],
+            "interaction_model": ["Le client cellulaire relit les artefacts."],
+            "expected_deliverables": ["Un snapshot vérifié."],
+            "success_criteria": ["Le corps correspond au digest humain."],
+            "laboratory_candidates": ["Aucun laboratoire n'est admis par ce test."],
+            "specialist_roles": ["SDF en pré-admission."],
+            "capability_requirements": ["Lecture SQL/CAS."],
+            "alternatives_and_tradeoffs": [],
+            "open_questions": ["La relecture reste-t-elle idempotente ?"],
+        }
+        source_proposal_ref = build_copilot_orientation_source_proposal_ref(
+            repository=repository,
+            root_issue_ref=root_issue_ref,
+            source_issue_ref=source_issue_ref,
+            result_issue_ref=result_issue_ref,
+            cycle_ordinal=1,
+            request_artifact_ref=request_artifact_ref,
+            request_sha256=request_digest,
+            source_issue_snapshot_artifact_ref=source_snapshot_artifact_ref,
+            source_issue_snapshot_sha256=source_snapshot_digest_hex,
+            orientation_artifact_ref=orientation_artifact_ref,
+            orientation_sha256=orientation_digest,
+            server_context_artifact_ref=server_context_artifact_ref,
+            server_context_sha256=server_context_digest,
+        )
+        work_package_ref = (
+            "research-work-package:live-orientation-postgresql-readback-v1"
+        )
+        work_package = {
+            "schema": ORIENTATION_WORK_PACKAGE_SCHEMA,
+            "work_package_ref": work_package_ref,
+            "repository": repository,
+            "source_issue": {
+                "number": source_number,
+                "url": issue_url,
+            },
+            "root_issue_ref": root_issue_ref,
+            "source_issue_ref": source_issue_ref,
+            "result_issue_ref": result_issue_ref,
+            "cycle_ordinal": 1,
+            "source_candidate_ref": "candidate:live-orientation-postgresql-v1",
+            "run_id": "run:live-orientation-postgresql-v1",
+            "commit_sha": "c" * 40,
+            "context_generation": 1,
+            "authoritative_request": {
+                "schema": "missipy.github.authoritative_request.v1",
+                "artifact_ref": request_artifact_ref,
+                "repository": repository,
+                "issue_number": source_number,
+                "issue_url": issue_url,
+                "body": request_body,
+                "body_sha256": request_digest,
+                "authoritative": True,
+                "advisory_content_embedded": False,
+            },
+            "correlation_manifest": {
+                "schema": "missipy.github.copilot_orientation_correlation_manifest.v1",
+                "request_artifact_ref": request_artifact_ref,
+                "request_sha256": request_digest,
+                "source_issue_snapshot_artifact_ref": source_snapshot_artifact_ref,
+                "source_issue_snapshot_sha256": source_snapshot_digest_hex,
+                "orientation_artifact_ref": orientation_artifact_ref,
+                "orientation_sha256": orientation_digest,
+                "server_context_artifact_ref": server_context_artifact_ref,
+                "server_context_sha256": server_context_digest,
+                "root_issue_ref": root_issue_ref,
+                "source_issue_ref": source_issue_ref,
+                "result_issue_ref": result_issue_ref,
+                "cycle_ordinal": 1,
+                "request_is_authority": True,
+                "orientation_is_authority": False,
+            },
+            "copilot_orientation": {
+                "schema": "missipy.github.copilot_orientation.v1",
+                "artifact_ref": orientation_artifact_ref,
+                "payload_digest": orientation_digest,
+                "root_issue_ref": root_issue_ref,
+                "source_issue_ref": source_issue_ref,
+                "result_issue_ref": result_issue_ref,
+                "cycle_ordinal": 1,
+                "predecessor_ref": server_context_artifact_ref,
+                "predecessor_digest": server_context_digest,
+                "server_context_artifact_ref": server_context_artifact_ref,
+                "server_context_digest": server_context_digest,
+                "orientation": orientation_body,
+                "proposal_only": True,
+                "execution_authorized": False,
+                "trusted": False,
+                "usable_as_hint": True,
+                "usable_as_authority": False,
+            },
+            "source_proposal_ref": source_proposal_ref,
+            "request_authoritative": True,
+            "orientation_used_as_hint_only": True,
+            "context_refs": [settings.base_revision_ref],
+            "evidence_refs": [source_snapshot_artifact_ref],
+        }
+        subject_handle = git_exchange_proxy.create_data_block(
+            request_body.encode("utf-8"),
+            content_schema=SUBJECT_CONTENT_SCHEMA,
+            zone="live-orientation-subject",
+        )
+        try:
+            bundle = build_github_research_love_intake_bundle(
+                work_package=work_package,
+                study={
+                    "request_authoritative": True,
+                    "global_synthesis_created": False,
+                    "scheduler_route_created": False,
+                    "subject_text": request_body,
+                    "metadata": {
+                        "request_revision_timestamp": request_revision_timestamp,
+                    },
+                },
+                task={
+                    "task_ref": "specialist-task:live-orientation-postgresql-v1",
+                    "scheduler_submission_required": True,
+                    "scheduler_decision_embedded": False,
+                    "specialist_can_launch_followups": False,
+                },
+                visit={
+                    "visit_ref": "laboratory-visit:live-orientation-postgresql-v1",
+                },
+                subject_handle=subject_handle,
+                parent_revision=parent,
+                created_at=request_revision_timestamp,
+            )
+            receipt = await persist_github_research_love_intake_cellular(
+                client,
+                bundle,
+                subject_handle,
+            )
+            assert receipt.readback_verified is True
+            restored = await load_github_research_love_intake_cellular(
+                client,
+                work_package_ref,
+            )
+            assert restored.subject_text == request_body
+            assert restored.work_package["source_proposal_ref"] == source_proposal_ref
+            assert restored.source_proposal_ref == source_proposal_ref
+            assert source_snapshot_artifact_ref in work_package["evidence_refs"]
+        finally:
+            git_exchange_proxy.release_data_block(subject_handle.handle_id)
+    finally:
+        stop_event.set()
+        await asyncio.wait_for(service_task, timeout=5)
+
+
