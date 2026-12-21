@@ -164,6 +164,10 @@ def build_github_research_love_intake_bundle(
         raise GitHubResearchLoveIntakePersistenceError(
             f"work-package source proposal lineage is invalid: {exc}"
         ) from exc
+    if not isinstance(source_proposal_ref, str):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "SDF intake requires a verified Copilot source proposal"
+        )
     parent_ref = _required_text(parent_revision, "revision_ref")
     context_ref = _required_text(parent_revision, "context_ref")
     if not parent_ref.startswith("context-revision:"):
