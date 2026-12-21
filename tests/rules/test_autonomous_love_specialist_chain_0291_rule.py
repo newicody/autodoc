@@ -27,7 +27,7 @@ def test_gare_composes_specialist_roots_with_their_existing_executors() -> None:
     assert '("executor_capabilities", ";".join(executor_capabilities))' in builder
     assert "activation_intake=" not in builder
     assert '"capabilities": (' in sdf
-    assert '"executor_component_refs": (' in sdf
+    assert '"executor_component_refs": tuple(' in sdf
     assert '"capability_owner_ref": "specialist:sdf"' in first
     assert '"capability_owner_ref": "specialist:sdf"' in second
     assert '"specialist_ref": "specialist:sdf"' in sdf
@@ -38,6 +38,6 @@ def test_gare_composes_specialist_roots_with_their_existing_executors() -> None:
     assert "specialist_descriptor" not in first
     assert "specialist_descriptor" not in second
     assert "La Gare est le réceptacle des spécialistes racines" in rule
-    assert "le SDF instancie les deux composants Love" in rule
+    assert "Le spécialiste SDF instancie exactement deux composants exécutants" in rule
     assert "deux intakes successifs" in rule
     assert "SpecialistCapabilityContract" in rule
