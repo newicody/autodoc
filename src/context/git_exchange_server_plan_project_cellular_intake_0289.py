@@ -236,63 +236,6 @@ class GitExchangeServerPlanProjectCellularIntake:
         )
         self.last_persistence_receipt = receipt
 
-        # The durable request is a child revision of the already verified intake.
-        # It is committed and read back before the immediate cellular dispatch.
-        invocation = build_sdf_intake_invocation_request(
-            intake_ref=love_intake["receipt"].intake_ref,
-            intake_revision_ref=love_intake["receipt"].revision_ref,
-            work_package_ref=love_intake["work_package_ref"],
-            authoritative_request_ref=request_artifact_ref,
-            authoritative_request_digest=(
-                source_issue_artifact.content_digest.removeprefix("sha256:")
-            ),
-            source_proposal_ref=love_intake["source_proposal_ref"],
-            subject_artifact_ref=love_intake["receipt"].subject_artifact_ref,
-            scientist_ref="research-scientist:sdf",
-            created_at=str(source_issue["updated_at"]),
-        )
-        invocation_receipt = await persist_sdf_intake_invocation_cellular(
-            PostgreSqlCellClient(self.cell_access),
-            invocation,
-        )
-        response = await self.cell_access.request_cell(
-            SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
-            {
-                "kind": SDF_INTAKE_INVOCATION_COMMAND_KIND,
-                "schema": SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
-                "invocation_ref": invocation.invocation_ref,
-                "request": invocation.to_mapping(),
-            },
-            timeout=60.0,
-            metadata={
-                "operation": "sdf.intake.invoke",
-                "invocation_ref": invocation.invocation_ref,
-                "intake_ref": invocation.intake_ref,
-                "work_package_ref": invocation.work_package_ref,
-                "scheduler_authorization_granted": False,
-            },
-        )
-        response_payload = (
-            response.get("payload")
-            if isinstance(response, Mapping)
-            else getattr(response, "payload", None)
-        )
-        if (
-            not isinstance(response_payload, Mapping)
-            or response_payload.get("kind") != "sdf.intake.invocation.result"
-            or response_payload.get("schema")
-            != "missipy.research.sdf_intake_invocation_result.v1"
-            or response_payload.get("invocation_ref") != invocation.invocation_ref
-            or response_payload.get("status") not in {"blocked", "started", "completed"}
-        ):
-            raise RuntimeError(
-                "SDF cell did not return a correlated invocation result"
-            )
-        self.last_sdf_invocation_receipt = {
-            **invocation_receipt.to_mapping(),
-            "dispatch_result": dict(response_payload),
-        }
-
         await self.receiver(
             artifact,
             durable_project_ref=receipt.project_ref,
@@ -442,6 +385,64 @@ class GitExchangeServerPlanProjectCellularIntake:
             orientation_artifact_ref=str(artifact["artifact_ref"]),
         )
         self.last_love_intake_receipt = love_intake["receipt"].to_mapping()
+
+        # The durable request is a child revision of the already verified intake.
+        # It is committed and read back before the immediate cellular dispatch.
+        invocation = build_sdf_intake_invocation_request(
+            intake_ref=love_intake["receipt"].intake_ref,
+            intake_revision_ref=love_intake["receipt"].revision_ref,
+            work_package_ref=love_intake["work_package_ref"],
+            authoritative_request_ref=request_artifact_ref,
+            authoritative_request_digest=hashlib.sha256(
+                str(source_issue["body"]).encode("utf-8")
+            ).hexdigest(),
+            source_proposal_ref=love_intake["source_proposal_ref"],
+            subject_artifact_ref=love_intake["receipt"].subject_artifact_ref,
+            scientist_ref="research-scientist:sdf",
+            created_at=str(source_issue["updated_at"]),
+        )
+        invocation_receipt = await persist_sdf_intake_invocation_cellular(
+            PostgreSqlCellClient(self.cell_access),
+            invocation,
+        )
+        response = await self.cell_access.request_cell(
+            SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+            {
+                "kind": SDF_INTAKE_INVOCATION_COMMAND_KIND,
+                "schema": SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
+                "invocation_ref": invocation.invocation_ref,
+                "request": invocation.to_mapping(),
+            },
+            timeout=60.0,
+            metadata={
+                "operation": "sdf.intake.invoke",
+                "invocation_ref": invocation.invocation_ref,
+                "intake_ref": invocation.intake_ref,
+                "work_package_ref": invocation.work_package_ref,
+                "scheduler_authorization_granted": False,
+            },
+        )
+        response_payload = (
+            response.get("payload")
+            if isinstance(response, Mapping)
+            else getattr(response, "payload", None)
+        )
+        if (
+            not isinstance(response_payload, Mapping)
+            or response_payload.get("kind") != "sdf.intake.invocation.result"
+            or response_payload.get("schema")
+            != "missipy.research.sdf_intake_invocation_result.v1"
+            or response_payload.get("invocation_ref") != invocation.invocation_ref
+            or response_payload.get("status") not in {"blocked", "started", "completed"}
+        ):
+            raise RuntimeError(
+                "SDF cell did not return a correlated invocation result"
+            )
+        self.last_sdf_invocation_receipt = {
+            **invocation_receipt.to_mapping(),
+            "dispatch_result": dict(response_payload),
+        }
+
         project_proposal = {
             "schema": "missipy.research.project_proposal.v1",
             "objective": human_request["objective"],
