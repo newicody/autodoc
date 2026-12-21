@@ -492,6 +492,20 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert provenance["copilot_orientation"]["proposal_only"] is True
     assert provenance["copilot_orientation"]["usable_as_authority"] is False
     assert received[0][1]["source_proposal_ref"] == intake_payload["source_proposal_ref"]
+    manifest = provenance["correlation_manifest"]
+    source_snapshot_ref = manifest["source_issue_snapshot_artifact_ref"]
+    source_snapshot_descriptor, source_snapshot_bytes = scheduler.artifacts[
+        source_snapshot_ref
+    ]
+    assert source_snapshot_descriptor["content_digest"] == (
+        "sha256:" + manifest["source_issue_snapshot_sha256"]
+    )
+    assert hashlib.sha256(source_snapshot_bytes).hexdigest() == (
+        manifest["source_issue_snapshot_sha256"]
+    )
+    source_snapshot = json.loads(source_snapshot_bytes)
+    assert source_snapshot["body"] == _authoritative_issue()["body"]
+    assert source_snapshot["updated_at"] == _authoritative_issue()["created_at"]
 
     asyncio.run(intake.accept_orientation(context))
     assert len(scheduler.objects) == 2
