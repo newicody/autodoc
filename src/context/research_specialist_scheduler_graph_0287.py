@@ -6,11 +6,13 @@ cross-laboratory dependencies, but only Scheduler admission/launch executes it.
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Awaitable, Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
+from typing import Protocol
 
 from context.specialist_multitask_model_0287 import (
     SpecialistTaskDependency,
@@ -18,10 +20,7 @@ from context.specialist_multitask_model_0287 import (
     SpecialistTaskRequest,
 )
 from contracts.sdf_specialist import SDFPlanCandidate, SDFSearchReport
-from kernel.scheduler_canonical_continuation import (
-    SchedulerDurableContinuationStore,
-    SchedulerDurableGraphSnapshot,
-)
+from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
 from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
 from kernel.scheduler_task_graph import SchedulerTaskGraph
 from kernel.scheduler_task_model import (
@@ -43,6 +42,18 @@ _DEPENDENCY_KIND_MAP = {
 
 class ResearchSpecialistSchedulerGraphError(ValueError):
     """Raised when laboratory plans cannot form one Scheduler task graph."""
+
+
+class SchedulerInitialGraphWriter(Protocol):
+    """Writer for one initial graph, implemented by the SQL cellular client."""
+
+    def put_initial_graph(
+        self,
+        *,
+        graph: SchedulerTaskGraph,
+        scheduler_ref: str,
+        source_transaction_ref: str,
+    ) -> SchedulerDurableGraphSnapshot | Awaitable[SchedulerDurableGraphSnapshot]: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -483,10 +494,10 @@ def project_specialist_plans_to_scheduler_graph(
 
 
 
-def register_research_specialist_scheduler_graph(
+async def register_research_specialist_scheduler_graph(
     *,
     projection: ResearchSpecialistSchedulerGraphProjection,
-    continuation_store: SchedulerDurableContinuationStore,
+    continuation_store: SchedulerInitialGraphWriter,
     scheduler_ref: str,
     source_transaction_ref: str,
 ) -> SchedulerDurableGraphSnapshot:
@@ -505,15 +516,15 @@ def register_research_specialist_scheduler_graph(
         raise ResearchSpecialistSchedulerGraphError(
             "only a version-one graph can be registered as an initial graph"
         )
-    register = getattr(continuation_store, "put_initial_graph", None)
-    if not callable(register):
-        raise TypeError(
-            "continuation_store must expose the existing put_initial_graph port"
-        )
-    snapshot = register(
+    snapshot_result = continuation_store.put_initial_graph(
         graph=projection.graph,
         scheduler_ref=scheduler_ref,
         source_transaction_ref=source_transaction_ref,
+    )
+    snapshot = (
+        await snapshot_result
+        if inspect.isawaitable(snapshot_result)
+        else snapshot_result
     )
     if not isinstance(snapshot, SchedulerDurableGraphSnapshot):
         raise ResearchSpecialistSchedulerGraphError(
@@ -609,6 +620,7 @@ __all__ = (
     "ResearchSpecialistPlanBinding",
     "ResearchSpecialistSchedulerGraphError",
     "ResearchSpecialistSchedulerGraphProjection",
+    "SchedulerInitialGraphWriter",
     "project_specialist_plans_to_scheduler_graph",
     "register_research_specialist_scheduler_graph",
     "require_unique_sdf_pareto_candidate",
