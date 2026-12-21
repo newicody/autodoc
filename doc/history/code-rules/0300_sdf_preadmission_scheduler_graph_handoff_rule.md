@@ -143,11 +143,13 @@
 
 
 16. La composition des spécialistes est centralisée au point nommé Gare,
-    `build_specialist_gare_components()`, dans la composition canonique
-    OpenRC. La Gare construit un groupe par spécialiste : le composant racine
-    qui porte son descripteur, suivi des composants standard que ce spécialiste
-    possède et instancie. La Gare n'est ni un composant runtime distinct, ni
-    un proxy, ni un constructeur de laboratoires.
+    `build_specialist_gare()` et `SpecialistGare.registered_components()`,
+    dans le module de composition canonique
+    `src/context/autonomous_scheduler_openrc_service_0289.py`. La fabrique
+    instancie les spécialistes racines ; `registered_components()` expose
+    chaque racine qui porte son descripteur, suivie des composants standard
+    que ce spécialiste possède et instancie. La Gare n'est ni un composant
+    runtime distinct, ni un proxy, ni un constructeur de laboratoires.
 
     Aujourd'hui, le seul groupe spécialiste implémenté est le SDF, composé de
     `component:sdf-research-specialist` puis de ses deux exécutants Love :

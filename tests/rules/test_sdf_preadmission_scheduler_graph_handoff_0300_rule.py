@@ -38,9 +38,24 @@ def test_rule_locks_immediate_sdf_invocation_to_durable_intake() -> None:
         < orientation_intake.index("await self.cell_access.request_cell(")
         < orientation_intake.index("await self.receiver(")
     )
-    assert "sdf_component = SDFResearchSpecialistComponent()" in scheduler
+    assert "def build_specialist_gare(" in scheduler
+    assert (
+        "SDFResearchSpecialistComponent(llm_access_bindings=llm_access_bindings)"
+        in scheduler
+    )
+    assert "def registered_components(" in scheduler
+    assert 'owned_components = getattr(specialist, "owned_components", ())' in scheduler
+    assert "for component, parent_ref in ((specialist, None), *owned_entries)" in scheduler
+    assert "specialist_gare = build_specialist_gare(" in scheduler
+    assert "specialist_component_entries = specialist_gare.registered_components()" in scheduler
+    assert "specialist_components = tuple(" in scheduler
+    assert "        *specialist_components," in scheduler
+    assert "specialist_component_parents = {" in scheduler
+    assert "proxy = ComponentProxy(component, scheduler)" in scheduler
+    assert "parent_component_ref=specialist_component_parents.get(proxy.name)" in scheduler
     assert "components: list[Component]" in scheduler
-    assert scheduler.index("        sdf_component,") < scheduler.index("        *specialist_station,")
+    assert "build_specialist_gare()" in rule
+    assert "SpecialistGare.registered_components()" in rule
     assert "SDF_RESEARCH_SPECIALIST_COMPONENT_REF" in component
     assert '"component:sdf-research-specialist"' in contract
     assert "sdf_gateway_not_composed" in component
