@@ -620,3 +620,59 @@ src/context/llm_access_component_0302.py,
 src/context/sdf_research_specialist_component_0301.py,
 src/inference/openvino_genai_runtime.py et règle
 0302 — accès cellulaire aux modèles LLM.
+
+## Mise à jour 26 — SDF constructeur des laboratoires et frontières E5/Qdrant — 21 décembre 2026
+
+La responsabilité de construction des laboratoires est désormais verrouillée :
+le SDF construit les laboratoires adaptés à chaque work package en assemblant
+les capacités, composants exécutants standards, providers/logiciels disponibles,
+contrats I/O, budgets, contraintes et dépendances nécessaires. La Gare ne
+construit pas les laboratoires ; elle compose uniquement le spécialiste racine
+et les composants standard que ce spécialiste possède. La composition d'un
+laboratoire reste une responsabilité métier du SDF dans son graphe de travail,
+pas une nouvelle couche d'orchestration.
+
+Le Scheduler B demeure l'unique propriétaire du cycle de vie des composants,
+de la validation des bindings, de l'admission, des réservations, du lancement,
+de l'annulation et de la continuation. Les composants sous-jacents à un
+laboratoire restent des composants MissiPy distincts derrière leur propre
+ComponentProxy. Le SDF demande leurs capacités par CELL_MESSAGE et transporte
+les contenus par DataHandle/memfd ; aucun appel Python direct n'est admis.
+
+Le dépôt possède déjà `ResearchSpecialistPlanBinding`, qui lie un
+`SpecialistTaskPlan` à un `laboratory_ref`, et
+`project_specialist_plans_to_scheduler_graph()`, qui vérifie les capabilities,
+versions et contrats contre le HandlerCatalog actif. Le composant SDF ne
+construit toutefois pas encore ses laboratoires ni ces bindings dans le chemin
+vivant ; les `SDFPlanCandidate` ne portent pas encore de composition de
+laboratoire exploitable par ce handoff. **La prochaine tranche de code est
+donc la construction SDF des laboratoires de recherche et l'association
+explicite plan/laboratoire/capability/contrat, suivies du handoff au projecteur
+existant.** Les neuf composants configurés restent de simples catalogues
+(`load.status=not_connected`, `execution_backend=not_configured`) tant
+qu'aucun provider n'est actif.
+
+La frontière `SDFResearchGateway` reste le protocole interne du moteur pur.
+Le composant racine SDF doit en fournir l'implémentation à travers ses clients
+cellulaires ; aucun composant ou service runtime distinct n'est créé.
+L'implémentation réelle et l'appel à `SDFResearchSpecialist.analyze()`
+restent à faire. Les deux composants Love enfants du SDF sont des exécutants
+standards de leur propre famille et leurs visites requièrent admission et
+réservation Scheduler.
+
+La cible d'inférence est corrigée : chaque spécialiste qui utilise E5 possède
+son composant E5 standard dédié, ses profils/configuration/mémoire et son
+cycle de vie ; il n'y a ni E5 global mutualisé ni composant par profil de
+mémoire. Les modèles LLM génératifs conservent un `LLMAccessComponent`
+global par modèle. Qdrant est un composant de service global partagé ; son
+binding qdrant-client réel et son authorizer PostgreSQL doivent encore être
+composés dans OpenRC. Le binding mono-espace actuel doit évoluer dans le même
+composant partagé pour sélectionner les espaces vectoriels compatibles.
+
+Réutiliser `MultilingualE5SmallPipelineFactory`,
+`LoveOpenVinoE5AsyncQueryAdapter`,
+`LoveQdrantHybridQueryAdapter`,
+`LoveQdrantLiveAnalysisProjection` et
+`QdrantClientProjectionExecutor`. Ne pas réutiliser le compositeur
+tool-bounded complet qui construit un Scheduler secondaire. Aucune
+validation Ruff/pytest n'est revendiquée pour cette mise à jour documentaire.

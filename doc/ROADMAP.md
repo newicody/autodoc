@@ -605,17 +605,17 @@ premier service fonctionnel.
 
 Le modèle commun repose sur ResearchScientist, ses aptitudes techniques et scientifiques, ses connaissances, ses expériences append-only, ses qualifications à la demande, LaboratoryVisitRequest, SpecialistTaskPlan et SpecialistLaboratoryMessageV2. L'identité du scientifique est portable et n'appartient à aucun laboratoire. Une visite rattache une mission à un laboratoire donné ; elle ne transfère ni l'identité ni l'expérience accumulée.
 
-Le SDF est le premier spécialiste construit sur ce modèle. Il n'appartient à aucun laboratoire et n'est pas un nouvel orchestrateur. Sa mission est limitée au début d'un nouveau processus de recherche : recevoir la proposition Copilot et le contexte serveur, examiner l'objectif et les contraintes, consulter les laboratoires et spécialistes susceptibles de contribuer, recueillir leurs avis et évaluations, puis produire un plan scientifique consolidé.
+Le SDF est le premier spécialiste construit sur ce modèle. Il construit lui-même les laboratoires adaptés à chaque recherche : il assemble les capacités, composants exécutants standards, providers/logiciels réellement disponibles, contrats I/O, budgets, contraintes et dépendances utiles. La Gare ne construit pas ces laboratoires ; elle compose les spécialistes racines et les composants standard qu'ils possèdent. Le SDF examine l'objectif et les contraintes, consulte les capacités et avis réellement joignables, compare les évaluations et produit un plan scientifique consolidé. Cette composition reste pré-admission ; Scheduler B contrôle le cycle de vie des composants et tout lancement.
 
 Le SDF peut construire plusieurs variantes, solliciter des critiques croisées, utiliser plusieurs modèles d'IA et outils scientifiques, et explorer récursivement les plans par recherche arborescente, simulations Monte-Carlo ou optimisation multiobjectif lorsque ces méthodes sont justifiées. Ces appels et itérations sont bornés par un budget, une profondeur/quantité d'exploration et des critères d'arrêt explicites. Les résultats conservent leurs dimensions de score séparées, leurs preuves, leur provenance, leur méthode d'évaluation, leur date, leur confiance et leurs incertitudes ; un score d'IA ne vaut pas une mesure ou une validation expérimentale.
 
-Le résultat du SDF est une proposition structurée : variantes examinées, choix ou alternatives non dominées, lots de travail, dépendances, laboratoires/spécialistes candidats, capacités requises, critères de réussite, livrables attendus, budgets indicatifs, preuves, inconnues et justification. Il ne réserve aucune ressource, ne qualifie pas lui-même un spécialiste pour une visite et n'autorise aucun lancement.
+Le résultat du SDF est une proposition structurée : variantes examinées, choix ou alternatives non dominées, laboratoires construits pour la recherche, association explicite de chaque plan à son `laboratory_ref`, capacités/components/providers et versions, contrats I/O, lots de travail, dépendances, spécialistes candidats, critères de réussite, livrables, budgets indicatifs, preuves, inconnues et justification. Il ne réserve aucune ressource, ne qualifie pas lui-même un spécialiste pour une visite et n'autorise aucun lancement.
 
 Le SDF intervient au cadrage initial seulement. Il n'est pas le superviseur permanent des recherches et ne participe pas automatiquement à chaque boucle de résultats. Les autres spécialistes réutilisent le même modèle de coopération, consultation, évaluation et production de plans, avec des missions propres à leur domaine ; leur participation est déclenchée par les besoins des tâches et les décisions du Scheduler.
 
 ### État d'implémentation SDF
 
-Le premier incrément de code ajoute les contrats SDF et un moteur d'exploration bornée avec évaluations multidimensionnelles, consultations sourcées et frontière de Pareto. Il est encore découplé du runtime par le port `SDFResearchGateway`. Tant que l'adaptateur cellulaire, le raccordement au récepteur Copilot et à la composition Scheduler B, la persistance durable du résultat et la projection/admission du graphe ne sont pas validés, le SDF ne doit pas être présenté comme opérationnel.
+Le premier incrément de code ajoute les contrats SDF et un moteur d'exploration bornée avec évaluations multidimensionnelles, consultations sourcées et frontière de Pareto. `SDFResearchGateway` est uniquement le port interne injecté dans ce moteur pur ; il ne désigne aucun composant ou service runtime. Le composant racine SDF doit implémenter ce port avec ses clients cellulaires. Le SDF ne construit pas encore ses laboratoires ni les bindings plan/laboratoire dans le chemin vivant ; le statut reste bloqué tant que cette composition, l'appel à `analyze()`, le raccord des capacités et la persistance/readback ne sont pas démontrés.
 
 ### 06.2 Autorité et séparation des deux boucles
 
@@ -632,10 +632,10 @@ La seconde boucle reste active après le départ du SDF et n'est ni remplacée n
 ### 06.3 Raccordements et ordre de réalisation
 
 1. Finaliser le modèle commun, les contrats d'entrée/sortie, l'identité durable et le profil de mission du SDF.
-2. Définir les profils E5 indépendants de chaque spécialiste (concepts, méthodes, preuves, expériences, problèmes et évaluations), leurs identités/versionnements et le routage vers le profil pertinent. Les profils réutilisent le pipeline d'inférence existant mais ne partagent pas leurs mémoires ; le chargement des instances reste borné par les ressources disponibles.
-3. Raccorder Qdrant par espace vectoriel compatible et versionné, avec références specialist_ref et memory_profile_ref, provenance et références SQL, séparation des contenus provisoires et validés, réconciliation/reconstruction depuis PostgreSQL. Les espaces incompatibles sont séparés ; les recherches fédérées interrogent chaque profil avec son propre E5 et ne comparent pas directement des scores bruts de modèles différents. Une recherche vectorielle retrouve des candidats ; elle ne valide ni une connaissance ni une preuve.
-4. Raccorder la capacité générative au chemin d'inférence existant (`InferenceRequest`, `InferenceAdapter`, `BackendRegistry`, `InferenceRequestHandler` et EventBus), avec un profil `generation` distinct du profil E5. Implémenter et composer un backend/pipeline OpenVINO GenAI compatible avec le modèle réellement installé ; ne pas créer un second bus ou un orchestrateur LLM parallèle. Le contrat porte le modèle et sa version, le tokenizer, les paramètres de génération, les limites de contexte/sortie, les budgets, le timeout, l'annulation et les métadonnées de provenance. Le backend réellement disponible doit être détecté/configuré ; aucun modèle ou service actif n'est présumé.
-5. Construire le premier SDF : réception de la proposition, collecte de contexte, rappel E5/Qdrant avec réhydratation SQL, consultations cellulaires, analyses LLM sourcées, évaluations multidimensionnelles, exploration bornée de variantes et plan consolidé. Une sortie LLM reste une proposition et ne vaut jamais résultat expérimental ni autorisation.
+2. Composer un composant E5 standard dédié au SDF, propriétaire de son identité, de sa configuration, de ses profils et de sa mémoire ; réutiliser le pipeline E5 existant. Les profils sont des contrats de données, pas des composants autonomes par rôle mémoire. Chaque autre spécialiste consommateur possédera sa propre instance E5.
+3. Raccorder Qdrant comme composant de service global partagé dans OpenRC, avec binding qdrant-client réel et `PostgreSqlSpecialistMemoryScopeAuthorizer`. Étendre dans ce composant unique la sélection multi-espaces/collections compatibles ; conserver provenance et références SQL, séparer provisoire/validé et reconstruire depuis PostgreSQL. Une recherche vectorielle retrouve des candidats ; elle ne valide ni connaissance ni preuve.
+4. Raccorder la capacité générative au chemin d'inférence existant (`InferenceRequest`, `InferenceAdapter`, `BackendRegistry`, `InferenceRequestHandler` et EventBus), avec un profil `generation` distinct du profil E5. Les `LLMAccessComponent` restent globaux, un par modèle génératif configuré ; qualifier un backend/pipeline GenAI réellement installé. Ne créer ni second bus ni orchestrateur LLM parallèle.
+5. Faire implémenter par le composant racine SDF le port interne `SDFResearchGateway` avec ses clients cellulaires, et construire les laboratoires propres à chaque recherche : réception, contexte, rappel E5/Qdrant avec réhydratation SQL, consultations cellulaires, analyses LLM sourcées, évaluations multidimensionnelles, variantes bornées et plan consolidé. Chaque plan doit être explicitement associé à un laboratoire/capability/version/contrat avant le projecteur Scheduler. Une sortie LLM reste une proposition et ne vaut jamais résultat expérimental ni autorisation.
 6. Raccorder le retour du SDF au chemin d'autorisation et de commande durable, sans transformer une proposition en commande autorisée implicitement.
 7. Raccorder les plans de spécialistes à l'instance active du HandlerCatalog, projeter tous les plans dans un unique SchedulerTaskGraph et persister ce graphe via la continuation SQL canonique.
 8. Raccorder les providers de laboratoires aux handlers admis, vérifier les logiciels réellement installés, et assurer le cycle de vie des processus externes, les checkpoints et l'annulation.
@@ -643,7 +643,7 @@ La seconde boucle reste active après le départ du SDF et n'est ni remplacée n
 10. Raccorder les révisions de contexte aux tâches/tentatives réelles et intégrer les changements aux frontières sûres des calculs.
 11. Valider le parcours complet sur le Scheduler B installé, y compris disponibilité réelle des modèles, recherche/réhydratation, inférence, multi-laboratoires, provenance, persistance, reprise et évolution probabiliste.
 
-Neuf composants génériques de laboratoire sont maintenant enregistrés dans Scheduler B : mécanique analytique, physique, dessin technique, mathématiques, production de rendu, dessin/illustration, vidéo, schémas et musique. Chaque instance reçoit depuis `ApplicationConfiguration.components` son profil déjà chargé dans `components.ini [laboratories]` par le point d'entrée Python ; aucun composant de laboratoire ne relit son propre INI ni un répertoire `config/laboratories/`. Il expose ses capacités et sonde les logiciels déclarés. Ces composants restent des composants MissiPy ordinaires, derrière ComponentProxy, et répondent aux messages cellulaires via l'EventBus canonique. Les logiciels détectés ne sont pas automatiquement exécutés ; les providers de domaine devront être raccordés aux handlers et aux tâches admises par le Scheduler.
+Neuf composants génériques de laboratoire sont enregistrés dans Scheduler B : mécanique analytique, physique, dessin technique, mathématiques, production de rendu, dessin/illustration, vidéo, schémas et musique. Chaque instance reçoit depuis `ApplicationConfiguration.components` son profil déjà chargé dans `components.ini [laboratories]`, expose ses capacités et sonde les logiciels déclarés. Ces composants constituent un catalogue cellulaire dont le SDF se sert pour construire ses laboratoires de recherche ; ils ne sont pas eux-mêmes neuf providers prêts à exécuter. Ils restent derrière leur ComponentProxy et répondent par l'EventBus canonique. Les logiciels détectés ne sont pas automatiquement exécutés ; les providers de domaine doivent être raccordés aux handlers et aux tâches admises par Scheduler B.
 
 Les laboratoires collaborent au moyen de leurs interfaces et contrats. Ils peuvent partager des résultats par PostgreSQL : un laboratoire peut donc lire une version persistée qui n'est pas le tout dernier état en mémoire ou en cours de production chez un autre laboratoire.
 
@@ -658,7 +658,7 @@ La fraîcheur requise dépend de la tâche. Une donnée persistée plus ancienne
 
 PostgreSQL demeure l'autorité des connaissances durables et validées. Qdrant fournit le rappel sémantique ; une recherche peut commencer par Qdrant et les éléments durables retenus sont réhydratés/vérifiés depuis SQL lorsque nécessaire. Pour les écritures, l'enregistrement SQL précède uniquement la projection durable des connaissances validées. Les entrées exploratoires provisoires doivent être isolées, explicitement qualifiées et bornées ; elles ne valent jamais validation. Le profil E5 canonique reste en 384 dimensions.
 
-E5/OpenVINO est organisé en profils dédiés aux spécialistes, et non en service sémantique unique partagé. Chaque spécialiste possède plusieurs profils E5 et une mémoire propre ; les composants non spécialistes ne reçoivent pas automatiquement une copie de ces mémoires. Une recherche inter-spécialistes ou collective est explicitement autorisée et interroge les profils concernés avec leurs encodeurs respectifs. Les composants de traitement non textuel conservent leurs formats et algorithmes natifs : E5 n'est pas un encodeur vidéo, géométrique ou numérique universel. Toute extraction textuelle ou descriptive préalable relève du composant spécialisé qui connaît le format.
+E5/OpenVINO est porté par un composant standard dédié à chaque spécialiste consommateur, et non par un service E5 global partagé. Chaque spécialiste possède ses profils E5 et sa mémoire propres ; les profils sont des contrats, pas des composants par rôle mémoire. Les composants non spécialistes ne reçoivent pas automatiquement une copie de ces mémoires. Une recherche inter-spécialistes ou collective est explicitement autorisée et interroge les profils concernés avec leurs encodeurs respectifs. Les composants de traitement non textuel conservent leurs formats et algorithmes natifs : E5 n'est pas un encodeur vidéo, géométrique ou numérique universel. Toute extraction textuelle ou descriptive préalable relève du composant spécialisé qui connaît le format.
 
 Le dépôt possède déjà des briques à réutiliser : contrats `InferenceRequest`/`InferenceResult`, `InferenceAdapter`, `BackendRegistry`, `InferenceRequestHandler`, backend/runtime OpenVINO, pipeline E5, adaptateur asynchrone E5 et adaptateur de spécialiste LLM à exécuteur injecté. Leur présence ne prouve pas la composition active dans `build_autonomous_scheduler()` ni l'exécution d'une génération LLM réelle. L'étape 5 doit auditer puis compléter ces raccordements et leurs profils ; elle ne doit pas recréer ces contrats ou adapters en parallèle. Le runtime OpenVINO générique et l'adaptateur LLM injecté ne suffisent pas, à eux seuls, à prouver un pipeline de génération OpenVINO GenAI opérationnel.
 
@@ -5616,3 +5616,31 @@ La Phase 1 n'est close qu'après une même requête qui traverse réellement Git
 intake, SDF/LLM/E5, mémoire personnelle/Qdrant/PostgreSQL, Scheduler B,
 spécialiste/provider laboratoire, livrable durable et publication autorisée,
 avec les preuves de reprise et d'exploitation OpenRC.
+
+## Décision verrouillée — SDF constructeur des laboratoires et topologie E5/Qdrant — 21 décembre 2026
+
+Le SDF construit lui-même les laboratoires adaptés à chaque recherche. Il
+assemble les capacités, composants exécutants standard, providers et logiciels
+réellement disponibles, contrats I/O, budgets, contraintes et dépendances.
+La Gare ne construit pas les laboratoires : elle compose seulement les
+spécialistes racines et les composants standard qui leur appartiennent. Les
+composants/providers sous-jacents conservent chacun leur identité et leur
+ComponentProxy ; Scheduler B reste seul maître du cycle de vie, de l'admission,
+des réservations et de l'exécution.
+
+Le graphe de code existant fournit déjà `ResearchSpecialistPlanBinding`
+(plan → `laboratory_ref`) et le projecteur qui valide la capability/version
+et les contrats contre le HandlerCatalog. Le SDF vivant ne construit pas
+encore les laboratoires ni les bindings. C'est la prochaine tranche de code :
+raccorder la construction des laboratoires au candidat SDF et produire
+l'association explicite plan/laboratoire/capability/contrat avant le
+projecteur Scheduler. Les neuf composants génériques demeurent déclaratifs
+(`not_connected`, `execution_backend=not_configured`) tant qu'aucun
+provider réel n'est raccordé.
+
+`SDFResearchGateway` est uniquement le port fonctionnel interne du moteur
+pur ; le composant racine SDF doit l'implémenter avec ses clients cellulaires.
+Aucun composant/service Gateway n'est créé. E5 est un composant standard
+dédié à chaque spécialiste consommateur ; LLMAccess demeure global, un
+composant par modèle génératif ; Qdrant est un composant de service partagé
+unique, à raccorder avec binding qdrant-client et authorizer PostgreSQL réels.

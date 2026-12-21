@@ -301,7 +301,7 @@ artefacts historiques sous leur chemin source actuel.
 | Graphe de tâches | Étapes, dépendances, barrières, branches et ordre admissible | Scheduler |
 | Tâche | Unité de travail bornée et typée | Scheduler |
 | Tentative | Exécution concrète d'un handler pour une tâche | Scheduler |
-| Laboratoire | Ensemble déclaré de capacités, contrats, fournisseurs et contraintes d'exécution | Contrat de laboratoire, composition par le Scheduler |
+| Laboratoire | Composition de capacités, composants exécutants, providers, contrats, contraintes et ressources adaptée à une recherche | Construction métier par le SDF ; admission, cycle de vie et exécution sous Scheduler B |
 | Spécialiste | Capacité métier portable : analyse, calcul, synthèse, conception, etc. | Handler spécialisé |
 | Visite | Invocation bornée d'un spécialiste dans un laboratoire | Scheduler |
 | Fournisseur / backend | Adaptation vers une bibliothèque, une application locale ou un service distant | Frontière d'intégration du laboratoire |
@@ -322,7 +322,9 @@ Le modèle commun réutilisé par tous les spécialistes comprend :
 - SpecialistLaboratoryMessageV2 et les contrats de transfert pour les échanges et la coopération ;
 - ResearchSpecialistSchedulerGraphProjection pour convertir les plans en un seul graphe du Scheduler.
 
-Le SDF est le premier spécialiste construit sur ce modèle. Il ne possède aucun laboratoire. Sa mission unique est le cadrage initial d'un nouveau processus de recherche : à partir d'un work package issu de l'intake vérifié et d'une commande Scheduler typée et autorisée, il reçoit les références de contexte et de preuve associées, consulte les capacités et avis des laboratoires/spécialistes réellement joignables, compare les évaluations, produit plusieurs variantes si nécessaire, améliore le plan par exploration récursive bornée, puis retourne un plan consolidé. L'échange Copilot fournit un contexte consultatif utile, mais son orientation ne constitue pas à elle seule une autorisation d'exécution ni une commande SDF.
+Le SDF est le premier spécialiste construit sur ce modèle. **Il construit lui-même les laboratoires adaptés à chaque recherche.** À partir du work package vérifié, du contexte et des preuves, il identifie les capacités nécessaires puis assemble des laboratoires de recherche propres au projet : composants exécutants standard, providers/logiciels réellement disponibles, contrats I/O, budgets, contraintes, dépendances et spécialistes susceptibles de contribuer. Il consulte les capacités et avis réellement joignables, compare les évaluations, produit plusieurs variantes si nécessaire et améliore le plan par exploration récursive bornée.
+
+Cette construction de laboratoire relève du raisonnement et de la composition métier du SDF. Elle ne transfère pas au SDF l'autorité d'instancier les proxies, d'admettre des tâches, de réserver des ressources ou de lancer des logiciels : les composants/providers restent des composants MissiPy distincts, enregistrés et pilotés par Scheduler B. La Gare ne construit pas ces laboratoires ; elle compose les spécialistes racines avec leurs composants standard possédés. L'échange Copilot fournit un contexte consultatif utile, mais son orientation ne constitue pas à elle seule une autorisation d'exécution ni une commande SDF.
 
 Le SDF peut solliciter plusieurs modèles d'IA, des méthodes scientifiques, des outils logiciels, des recherches arborescentes, des simulations Monte-Carlo et des optimisations multiobjectifs. Le choix de méthode dépend du problème et du budget explicite ; aucun modèle ou logiciel n'est supposé installé ni disponible sans vérification. Les évaluations conservent leurs dimensions, preuves, provenance, méthode, date, confiance et incertitudes. Les scores ne sont pas fusionnés en une valeur opaque et un avis généré ne se présente pas comme une validation expérimentale.
 
@@ -548,7 +550,7 @@ Ce catalogue est une carte de capacités à étudier, pas une liste de dépendan
 | Procédures interactives avec pause/checkpoint/reprise | États et contrats partiels ; parcours générique à valider |
 | Raccordement du nouvel artefact Copilot au handler métier de recherche | En attente |
 
-La phase 1 ne cherche pas à rendre les neuf laboratoires opérationnels. Elle sélectionne, après vérification sur l'hôte, un seul provider réel adapté à une requête simple et le raccorde au spécialiste et à Scheduler B. Chaque profil configuré reste une déclaration tant que l'installation, les entrées/sorties, le cycle de vie, l'annulation, la clôture et la preuve d'exécution ne sont pas démontrés. La phase 2 ajoute les autres composants et laboratoires un par un, selon les besoins du service minimum et sans créer de gestionnaire ou d'orchestrateur parallèle. Aucun solveur n'est lancé au démarrage.
+La phase 1 ne cherche pas à rendre les neuf catalogues opérationnels. Le SDF construit le laboratoire adapté à la requête ; un seul provider réel est ensuite retenu après vérification sur l'hôte et raccordé au spécialiste et à Scheduler B. Chaque composant/profil configuré reste une déclaration tant que l'installation, les entrées/sorties, le cycle de vie, l'annulation, la clôture et la preuve d'exécution ne sont pas démontrés. La phase 2 étend les compositions et providers un par un, selon les besoins du service minimum et sans créer de gestionnaire ou d'orchestrateur parallèle. Aucun solveur n'est lancé au démarrage.
 
 ## 8. Recherche exploratoire, portefeuille de solveurs et parallélisme
 
@@ -921,3 +923,29 @@ Le contrat SDF et son résultat ne sont pas encore sérialisables/réhydratables
 Les opérations SQL/CAS génériques du composant PostgreSQL cellulaire sont réutilisables. Les objets et artifacts sont écrits séparément ; le manifeste de révision ne peut être créé qu'après leur présence. Les relations attachées à une révision sont ajoutées séparément. Le consommateur doit donc comparer le bundle relu, ses memberships et toutes les relations exigées, puis vérifier les octets artifacts relus par memfd.
 
 Le moteur SDF ne persiste pas son front d'exploration. Un checkpoint doit retenir les candidats en attente et traités, les preuves, les consommations du budget et les reçus d'opérations. Les consultations, évaluations et propositions de variantes ne peuvent être reprises sans idempotence stable côté destinataire. Ce travail reste à implémenter ; aucun provider ni couche parallèle n'est introduit par cet audit.
+
+## 10. Décision verrouillée — responsabilité de construction des laboratoires
+
+Le SDF construit les laboratoires de recherche adaptés à chaque work package.
+Il assemble une composition métier à partir des capacités, composants,
+providers et logiciels existants, en conservant les contrats I/O, budgets,
+contraintes, dépendances et références de provenance. Cette composition est
+produite dans le graphe de travail vivant du SDF et accompagne ses plans.
+
+La Gare ne construit pas les laboratoires : elle reste le réceptacle des
+spécialistes racines et de leurs composants standard possédés. Les composants
+qui participent à un laboratoire gardent chacun leur identité, leur
+`ComponentProxy` et leur cycle de vie sous Scheduler B. Le SDF les sollicite
+uniquement via `CELL_MESSAGE` et DataHandle/memfd ; il ne devient ni
+ordonnanceur, ni registry, ni gestionnaire de processus.
+
+**État et prochaine tranche :** les neuf composants génériques actuels sont
+des catalogues de capacités/probes (`not_connected`,
+`execution_backend=not_configured`). Les contrats de plans et le projecteur
+Scheduler existent, ainsi que `ResearchSpecialistPlanBinding`, mais le
+composant SDF ne construit pas encore les laboratoires et n'associe pas ses
+plans à ces bindings en production. La prochaine tranche doit créer cette
+composition côté SDF à partir de réponses cellulaires réelles, puis valider
+chaque binding contre le HandlerCatalog avant le graphe Scheduler. Une
+métadonnée de capacité ou un probe logiciel ne constitue jamais une
+consultation experte ni une disponibilité provider.

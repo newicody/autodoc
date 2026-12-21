@@ -125,3 +125,65 @@ La référence vérifiée est matérialisée sous la forme `copilot-proposal:<sh
 95. Le point d'entrée de relecture durable est `load_github_research_love_intake_cellular()` : il reconstitue le work package depuis PostgreSQL et le CAS via le composant cellulaire, vérifie les memberships, les digests et la proposition source avant tout handoff. Il ne déclenche ni analyse SDF ni admission Scheduler B à lui seul.
 
 96. L'acceptation humaine explicite est obligatoire avant qu'une reformulation Copilot devienne une demande faisant autorité pour le cadrage SDF. Elle doit être matérialisée par la création ou l'approbation humaine d'une Issue/révision GitHub distincte, avec son propre artefact, digest et lien de filiation. La persistance d'un work package `proposal_only`, sa relecture PostgreSQL/CAS ou l'avis Copilot ne valent jamais acceptation ; Copilot ne peut pas s'auto-approuver.
+
+97. **Correction de responsabilité — construction des laboratoires :**
+le SDF construit lui-même les laboratoires adaptés à chaque recherche. Il
+assemble les capacités, composants exécutants standard, providers réellement
+disponibles, contrats I/O, budgets, contraintes et dépendances nécessaires.
+La Gare ne construit aucun laboratoire : elle compose uniquement les
+spécialistes racines et les composants standard possédés par chacun. Cette
+règle ne transforme pas le SDF en scheduler ni en autorité de lancement.
+
+98. Un laboratoire construit par le SDF est une composition métier propre à
+un work package. Ses composants/providers sous-jacents restent des composants
+MissiPy distincts, chacun derrière son `ComponentProxy`, avec cycle de vie
+sous Scheduler B. Le SDF ne crée aucun proxy, Registry, EventBus, queue,
+worker, store ou Scheduler et n'appelle jamais directement une méthode d'un
+autre composant. Toute requête emprunte `CELL_MESSAGE` et DataHandle/memfd.
+
+99. Le résultat SDF doit associer sans ambiguïté chaque
+`SpecialistTaskPlan` à un `laboratory_ref`, une capability/version, les
+contrats I/O et les composants/providers concernés afin de construire le
+`ResearchSpecialistPlanBinding` existant. Cette association est une
+proposition pré-admission. Scheduler B contrôle le HandlerCatalog, projette
+le graphe, décide et admet ; le SDF ne réserve ni ne lance une visite.
+
+100. Les neuf `ConfiguredLaboratoryComponent` du catalogue actuel exposent
+seulement contexte, capacités déclarées et probes logiciels ; avec
+`load.status=not_connected` et `execution_backend=not_configured`, ils ne
+sont pas des providers d'exécution. Une composition SDF peut les consulter
+pour connaître le catalogue, mais ne doit pas présenter cette lecture comme
+consultation experte, disponibilité prête ou résultat de laboratoire.
+
+101. `SDFResearchGateway` est un port interne du moteur SDF pur. Le composant
+racine SDF en fournit l'implémentation au moyen de clients cellulaires des
+composants cibles. Il n'existe pas de composant, service ou runtime Gateway
+distinct. Tant que ce port n'est pas réellement relié, l'état
+`sdf_gateway_not_composed` et l'absence d'appel à `analyze()` restent
+explicites.
+
+102. Chaque spécialiste qui utilise E5 possède un composant E5 standard
+dédié et ses propres profils/configuration/mémoire/cycle de vie. E5 n'est
+pas un service global mutualisé ni un composant par type de mémoire. Les
+modèles génératifs restent exposés par les `LLMAccessComponent` globaux,
+un par modèle configuré. Qdrant est un composant de service partagé, raccordé
+par un binding réel et un authorizer PostgreSQL cellulaire ; il n'est pas
+instancié par spécialiste.
+
+103. Réutiliser les briques existantes
+`MultilingualE5SmallPipelineFactory`,
+`LoveOpenVinoE5AsyncQueryAdapter`,
+`LoveQdrantHybridQueryAdapter`,
+`LoveQdrantLiveAnalysisProjection` et
+`QdrantClientProjectionExecutor`. Le compositeur historique
+`love_tool_bounded_installed_runtime_composer_0287.py` ne doit pas être
+réutilisé comme composition complète, car il crée un Scheduler distinct.
+Les adapters doivent être récupérés derrière les composants cellulaires
+canoniques, pas réécrits en parallèle.
+
+104. Le composant Qdrant existant accepte actuellement un espace vectoriel
+fixe par binding. La composition cible reste un seul composant Qdrant partagé
+qui sait sélectionner les collections/espaces compatibles à partir de
+l'identité E5 complète ; une dimension identique ne suffit pas. L'extension
+multi-espace doit être étudiée dans le moteur existant et ne crée pas un
+composant Qdrant par profil.

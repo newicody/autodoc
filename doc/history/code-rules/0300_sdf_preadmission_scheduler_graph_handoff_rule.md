@@ -142,32 +142,62 @@
     le gateway réel ou le provider laboratoire réel.
 
 
-16. La composition des spécialistes est centralisée au point nommé
-    Gare, `build_specialist_gare_components()`, dans la composition canonique
+16. La composition des spécialistes est centralisée au point nommé Gare,
+    `build_specialist_gare_components()`, dans la composition canonique
     OpenRC. La Gare construit un groupe par spécialiste : le composant racine
-    qui porte son descripteur, suivi de ses composants exécutants existants.
-    Elle n'est pas un composant runtime distinct et ne possède aucun proxy.
+    qui porte son descripteur, suivi des composants standard que ce spécialiste
+    possède et instancie. La Gare n'est ni un composant runtime distinct, ni
+    un proxy, ni un constructeur de laboratoires.
+
     Aujourd'hui, le seul groupe spécialiste implémenté est le SDF, composé de
     `component:sdf-research-specialist` puis de ses deux exécutants Love :
     `component:specialist-love-concept-affect` et
-    `component:specialist-love-relational-dynamics`. Tout autre spécialiste
-    implémenté rejoint la même fabrique sous la forme d'un groupe équivalent.
-    Tous les composants restent enveloppés par le même `ComponentProxy` ;
-    aucun manager, registre, bus ou cycle de vie parallèle n'est ajouté.
+    `component:specialist-love-relational-dynamics`. Ce sont deux composants
+    standard existants de la famille Love, chacun enregistré derrière son
+    propre `ComponentProxy` et enfant du SDF dans la hiérarchie du Registry.
+    Tout autre spécialiste implémenté rejoint la même fabrique sous la forme
+    d'un groupe équivalent. E5, lorsqu'il est composé pour un spécialiste,
+    suit la même règle de propriété individuelle : un composant E5 standard
+    propre à ce spécialiste, et non un service E5 global partagé.
 
     Le catalogue `build_specialist_gare_descriptors()` contient un
     `PortableSpecialistDescriptor` par spécialiste racine actuellement
-    implémenté. Le descripteur SDF déclare ses deux capacités d'intake et deux
+    implémenté. Le descripteur SDF déclare ses capacités d'intake et ses
     contrats regroupant les capacités existantes des exécutants Love, un
     contrat par composant. Les noms opérationnels détaillés restent exposés
     dans `executor_capabilities` et dans le contexte des exécutants ; ils ne
     deviennent pas huit sous-capacités autonomes du catalogue. Chaque contrat
     de délégation porte explicitement `capability_owner_ref=specialist:sdf`,
     `executor_component_ref`, `dispatch_boundary=scheduler.cell_message`
-    et, pour Love, le laboratoire d'exécution éventuel. Il n'existe pas de
-    correspondance fixe entre « premier/deuxième intake » et les deux
-    exécutants : le SDF reçoit les intakes successifs et décide quand les
-    mobiliser.
+    et, pour Love, le laboratoire d'exécution éventuel. Le SDF reçoit les
+    intakes successifs et décide scientifiquement quels exécutants mobiliser.
+
+    **Construction des laboratoires de recherche :** elle appartient au SDF,
+    pas à la Gare. Pour chaque work package, le SDF construit une ou plusieurs
+    compositions de laboratoire adaptées à la recherche en assemblant les
+    capacités et composants standard réellement disponibles, les contrats
+    I/O, les providers/logiciels vérifiés, les budgets, contraintes et
+    dépendances. Le laboratoire ainsi construit est une composition métier
+    propre à cette recherche ; il n'est pas un nouveau Scheduler, un Registry
+    ou un composant proxy. Ses composants exécutants restent des composants
+    distincts sous Scheduler B.
+
+    La sortie SDF doit relier explicitement chaque plan spécialiste au
+    `laboratory_ref` et aux capabilities/version/contracts nécessaires pour
+    que Scheduler B puisse construire `ResearchSpecialistPlanBinding`,
+    valider le tout contre le HandlerCatalog actif et projeter le graphe
+    canonique. Cette association est une proposition pré-admission : elle ne
+    réserve, n'admet et ne lance rien. Les neuf
+    `ConfiguredLaboratoryComponent` actuels ne fournissent que le catalogue,
+    les capacités déclarées et les probes logiciels ; avec
+    `load.status=not_connected` et `execution_backend=not_configured`, ils
+    ne prouvent aucun provider de visite opérationnel. Les deux composants
+    Love exigent une admission et une réservation Scheduler pour leurs visites ;
+    ils ne sont donc pas appelés comme visites pré-admission.
+
+    Tous les composants restent enregistrés derrière le `ComponentProxy`
+    canonique ; aucun manager, registre, bus ou cycle de vie parallèle n'est
+    ajouté.
 
 17. La résolution live d'une capacité de Gare reste une recherche ponctuelle
     opérée par Scheduler B dans son `Registry` canonique de `ComponentProxy`.
@@ -193,3 +223,22 @@
     Cette résolution n'accorde aucune admission, ne crée aucune tâche ou graphe
     et ne déclenche aucune visite. Elle ne modifie ni le catalogue des handlers
     Scheduler ni le sélecteur de révisions spécialistes approuvées.
+
+`SDFResearchGateway` est uniquement le protocole/port interne injecté
+dans le moteur pur `SDFResearchSpecialist`. Il ne doit jamais être créé comme
+composant ou service runtime. Le composant racine SDF implémente ce port au
+moyen de ses clients cellulaires et de `ComponentCellAccess`. Tant que ces
+clients, les destinataires, les reçus idempotents et le readback ne sont pas
+raccordés, le statut reste bloqué (`sdf_gateway_not_composed`) et
+`analyze()` ne doit pas être annoncé comme actif.
+
+E5 est normalisé comme composant standard dédié à chaque spécialiste qui
+l'utilise. Chaque instance a son identité, sa configuration, ses profils, sa
+mémoire, ses autorisations et son cycle de vie propres ; les profils mémoire
+restent des contrats de données, pas un composant par profil. Les poids
+physiques peuvent éventuellement être identiques sur disque, sans mutualiser
+les instances. Qdrant est au contraire un composant de service partagé unique
+dans la composition Scheduler B, avec binding qdrant-client réel et
+`PostgreSqlSpecialistMemoryScopeAuthorizer`. Le client cellulaire Qdrant
+renvoie des références ; PostgreSQL réhydrate et vérifie le contenu. Aucun
+accès Python direct E5/Qdrant/SQL n'est admis.
