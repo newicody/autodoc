@@ -173,6 +173,53 @@ def _specialist_descriptor(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class SpecialistGare:
+    """Receptacle of specialist roots and their already-owned runtime components.
+
+    The Gare holds specialist instances. A specialist may instantiate standard
+    components that it owns; Scheduler B still registers every runtime
+    component separately behind its canonical ComponentProxy.
+    """
+
+    specialists: tuple[Component, ...]
+
+    def __post_init__(self) -> None:
+        specialists = tuple(self.specialists)
+        if not specialists or any(not isinstance(item, Component) for item in specialists):
+            raise TypeError("Gare specialists must be a non-empty tuple of Components")
+        refs = tuple(item.name for item in specialists)
+        if len(refs) != len(set(refs)):
+            raise ValueError("a specialist root can appear only once in the Gare")
+        object.__setattr__(self, "specialists", specialists)
+
+    def registered_components(self) -> tuple[tuple[Component, str | None], ...]:
+        """Return each root and its owned components with their placement owner."""
+        entries: list[tuple[Component, str | None]] = []
+        registered_refs: set[str] = set()
+        for specialist in self.specialists:
+            entries.append((specialist, None))
+            owned_components = getattr(specialist, "owned_components", ())
+            if not isinstance(owned_components, tuple):
+                raise TypeError("specialist owned_components must be a tuple")
+            for component in owned_components:
+                parent_ref = specialist.name
+                if not isinstance(component, Component):
+                    raise TypeError("Gare-owned runtime entries must be Components")
+                component_ref = component.name
+                if (
+                    not isinstance(component_ref, str)
+                    or not component_ref.startswith("component:")
+                    or any(character.isspace() for character in component_ref)
+                ):
+                    raise ValueError("Gare components need valid component references")
+                if component_ref in registered_refs:
+                    raise ValueError(f"Gare component is declared more than once: {component_ref}")
+                registered_refs.add(component_ref)
+                entries.append((component, parent_ref))
+        return tuple(entries)
+
+
 def build_specialist_gare_descriptors() -> Mapping[str, PortableSpecialistDescriptor]:
     """Describe each implemented specialist at its root component boundary."""
     from context.laboratory_framework_contract_0273 import (
@@ -299,22 +346,11 @@ def _attach_specialist_descriptor(
     component.specialist_descriptor = descriptor
 
 
-def build_specialist_gare_components(
+def build_specialist_gare(
     *,
     descriptors: Mapping[str, PortableSpecialistDescriptor] | None = None,
-) -> tuple[Component, ...]:
-    """Compose each specialist root with its existing runtime executors.
-
-    The Gare is this factory, not a runtime component. Each tuple below keeps
-    one specialist component with the components that execute its capabilities.
-    Scheduler B wraps every returned component in the canonical ComponentProxy.
-    """
-    from context.love_concept_affect_specialist_component_0289 import (
-        LoveConceptAffectSpecialistComponent,
-    )
-    from context.love_relational_dynamics_specialist_component_0290 import (
-        LoveRelationalDynamicsSpecialistComponent,
-    )
+) -> SpecialistGare:
+    """Build the receptacle of implemented specialist roots."""
     from context.sdf_research_specialist_component_0301 import (
         SDFResearchSpecialistComponent,
     )
@@ -325,34 +361,24 @@ def build_specialist_gare_components(
     if not isinstance(catalogue, Mapping):
         raise TypeError("the Gare descriptor catalogue must be a mapping")
 
-    # Add each implemented specialist as (specialist root, execution components).
-    specialist_groups: tuple[tuple[Component, tuple[Component, ...]], ...] = (
-        (
-            SDFResearchSpecialistComponent(),
-            (
-                LoveConceptAffectSpecialistComponent(),
-                LoveRelationalDynamicsSpecialistComponent(),
-            ),
-        ),
-    )
-    specialist_component_refs = {specialist.name for specialist, _ in specialist_groups}
-    if set(catalogue) != specialist_component_refs:
+    # Specialists instantiate and own their standard execution components.
+    specialists: tuple[Component, ...] = (SDFResearchSpecialistComponent(),)
+    specialist_refs = {specialist.name for specialist in specialists}
+    if set(catalogue) != specialist_refs:
         raise ValueError(
             "Gare descriptors must match the implemented specialist roots"
         )
 
-    result: list[Component] = []
-    registered_component_refs: set[str] = set()
-    specialist_refs: set[str] = set()
-    for specialist, executors in specialist_groups:
+    specialist_identities: set[str] = set()
+    for specialist in specialists:
         descriptor = catalogue[specialist.name]
         if not isinstance(descriptor, PortableSpecialistDescriptor):
             raise TypeError(
                 f"the descriptor for {specialist.name} must be PortableSpecialistDescriptor"
             )
-        if descriptor.specialist_ref in specialist_refs:
+        if descriptor.specialist_ref in specialist_identities:
             raise ValueError("a specialist identity can have only one Gare root")
-        specialist_refs.add(descriptor.specialist_ref)
+        specialist_identities.add(descriptor.specialist_ref)
         if dict(descriptor.metadata).get("component_ref") != specialist.name:
             raise ValueError("the specialist descriptor targets another root component")
         _attach_specialist_descriptor(specialist, catalogue)
@@ -373,21 +399,19 @@ def build_specialist_gare_components(
                 raise ValueError("every Gare capability needs an explicit component executor")
             declared_executors.add(executor_ref)
 
-        actual_executors = {component.name for component in executors}
+        actual_executors = {
+            component.name for component in getattr(specialist, "owned_components", ())
+        }
         expected_executors = declared_executors - {specialist.name}
         if actual_executors != expected_executors:
             raise ValueError(
-                f"Gare executors do not match {descriptor.specialist_ref}: "
+                f"Gare-owned components do not match {descriptor.specialist_ref}: "
                 + ", ".join(sorted(expected_executors ^ actual_executors))
             )
 
-        for component in (specialist, *executors):
-            if component.name in registered_component_refs:
-                raise ValueError(f"Gare component is declared more than once: {component.name}")
-            registered_component_refs.add(component.name)
-            result.append(component)
-
-    return tuple(result)
+    gare = SpecialistGare(specialists)
+    gare.registered_components()
+    return gare
 
 
 def build_autonomous_scheduler(
@@ -445,11 +469,18 @@ def build_autonomous_scheduler(
             )
         )
     )
-    # Gare composes each specialist root with its existing execution components.
+    # Gare holds specialist roots; each root owns and instantiates its components.
     specialist_descriptors = build_specialist_gare_descriptors()
-    specialist_components = build_specialist_gare_components(
-        descriptors=specialist_descriptors,
+    specialist_gare = build_specialist_gare(descriptors=specialist_descriptors)
+    specialist_component_entries = specialist_gare.registered_components()
+    specialist_components = tuple(
+        component for component, _ in specialist_component_entries
     )
+    specialist_component_parents = {
+        component.name: parent_ref
+        for component, parent_ref in specialist_component_entries
+        if parent_ref is not None
+    }
 
     components: list[Component] = [
         KernelTelemetry(),
@@ -560,6 +591,7 @@ def build_autonomous_scheduler(
             registry.register(
                 proxy.name,
                 proxy,
+                parent_component_ref=specialist_component_parents.get(proxy.name),
                 resource_budget=resource_budgets.get(proxy.name),
             )
     return scheduler

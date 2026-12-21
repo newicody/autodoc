@@ -54,6 +54,17 @@ class SDFResearchSpecialistComponent(Component):
     name = SDF_RESEARCH_SPECIALIST_COMPONENT_REF
 
     def __init__(self) -> None:
+        from context.love_concept_affect_specialist_component_0289 import (
+            LoveConceptAffectSpecialistComponent,
+        )
+        from context.love_relational_dynamics_specialist_component_0290 import (
+            LoveRelationalDynamicsSpecialistComponent,
+        )
+
+        self._owned_components: tuple[Component, ...] = (
+            LoveConceptAffectSpecialistComponent(),
+            LoveRelationalDynamicsSpecialistComponent(),
+        )
         self._cell_access: Any | None = None
         self._status = "created"
         self._received = 0
@@ -61,6 +72,11 @@ class SDFResearchSpecialistComponent(Component):
         self._last_receipt: dict[str, object] | None = None
         self._last_run_ref: str | None = None
         self._last_candidate_ref: str | None = None
+
+    @property
+    def owned_components(self) -> tuple[Component, ...]:
+        """Return the two standard Love components instantiated by this SDF."""
+        return self._owned_components
 
     def bind_cell_access(self, cell_access: Any) -> None:
         """Receive the proxy-owned PostgreSQL/memfd request surface."""
@@ -93,9 +109,8 @@ class SDFResearchSpecialistComponent(Component):
                 "love.concept_affect",
                 "love.relational_dynamics",
             ),
-            "executor_component_refs": (
-                "component:specialist-love-concept-affect",
-                "component:specialist-love-relational-dynamics",
+            "executor_component_refs": tuple(
+                component.name for component in self._owned_components
             ),
             "sdf_engine": "not_started",
             "gateway": "not_configured",

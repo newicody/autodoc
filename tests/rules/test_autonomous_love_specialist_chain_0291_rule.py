@@ -15,12 +15,14 @@ def test_gare_composes_specialist_roots_with_their_existing_executors() -> None:
     sdf = SDF.read_text(encoding="utf-8")
     rule = RULE.read_text(encoding="utf-8")
 
-    assert "def build_specialist_gare_components(" in builder
+    assert "class SpecialistGare" in builder
+    assert "def build_specialist_gare(" in builder
     assert "def build_specialist_gare_descriptors(" in builder
     assert "SDFResearchSpecialistComponent()" in builder
-    assert "LoveConceptAffectSpecialistComponent()" in builder
-    assert "LoveRelationalDynamicsSpecialistComponent()" in builder
-    assert "result.append(component)" in builder
+    assert "LoveConceptAffectSpecialistComponent()" not in builder
+    assert "LoveRelationalDynamicsSpecialistComponent()" not in builder
+    assert "def registered_components(" in builder
+    assert "parent_component_ref=specialist_component_parents.get(proxy.name)" in builder
     assert "ComponentProxy(component, scheduler)" in builder
     assert '("executor_capabilities", ";".join(executor_capabilities))' in builder
     assert "activation_intake=" not in builder
@@ -29,8 +31,13 @@ def test_gare_composes_specialist_roots_with_their_existing_executors() -> None:
     assert '"capability_owner_ref": "specialist:sdf"' in first
     assert '"capability_owner_ref": "specialist:sdf"' in second
     assert '"specialist_ref": "specialist:sdf"' in sdf
+    assert "self._owned_components: tuple[Component, ...] = (" in sdf
+    assert "LoveConceptAffectSpecialistComponent()" in sdf
+    assert "LoveRelationalDynamicsSpecialistComponent()" in sdf
+    assert "owned_components" in sdf
     assert "specialist_descriptor" not in first
     assert "specialist_descriptor" not in second
-    assert "Gare est le point de composition générique" in rule
+    assert "Gare est le réceptacle générique" in rule
+    assert "le SDF instancie les deux composants Love" in rule
     assert "deux intakes successifs" in rule
     assert "SpecialistCapabilityContract" in rule

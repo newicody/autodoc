@@ -1558,12 +1558,12 @@ puis transmet le contexte applicatif aux fabriques et composants.
   [règle 0300 — handoff SDF pré-admission et construction du graphe Scheduler B](0300_sdf_preadmission_scheduler_graph_handoff_rule.md).
 
 
-## Règle — composition générique des spécialistes par la Gare
+## Règle — Gare comme réceptacle des spécialistes
 
-- La Gare est un point de composition/factory, pas un composant runtime, un proxy, un Registry, un routeur ou un ordonnanceur.
-- Chaque spécialiste effectivement implémenté est composé comme un groupe : son composant racine porte son identité et son `PortableSpecialistDescriptor`, puis ses composants exécutants existants. La fabrique retourne les composants dans leur ordre d'initialisation voulu ; Scheduler B les enregistre tous derrière le `ComponentProxy` canonique.
-- Le catalogue contient un descripteur par spécialiste racine réellement composé. Un composant exécutant n'obtient pas une identité de spécialiste ou un descripteur autonome simplement parce qu'il fournit une capacité à son propriétaire.
-- La composition SDF illustre cette règle : le composant racine SDF est composé avec les deux composants Love existants qui exécutent ses capacités. Le SDF reçoit les intakes successifs et décide quand mobiliser chaque composant ; les intakes ne sont pas des affectations fixes aux exécutants.
+- La Gare est le réceptacle des instances de spécialistes racines et de leurs descripteurs. Elle n'est ni un composant runtime, ni un `ComponentProxy`, ni le Registry, ni un routeur ou un ordonnanceur.
+- Un spécialiste peut instancier et posséder des composants standard qui exécutent certaines de ses capacités. La Gare ne les instancie pas à sa place ; elle expose les composants possédés pour que Scheduler B les enregistre chacun derrière le `ComponentProxy` canonique.
+- La composition SDF illustre cette règle : le SDF instancie exactement les deux composants Love existants, distincts et de la même famille/type Love. La Gare contient le seul spécialiste racine SDF et expose les deux composants Love comme enfants du SDF dans la hiérarchie du Registry.
+- Le catalogue conserve un descripteur par spécialiste racine réellement composé. Un composant exécutant n'obtient pas une identité de spécialiste ou un descripteur autonome simplement parce qu'il fournit une capacité à son propriétaire.
 - Les références historiques de spécialiste présentes dans les contrats internes d'un exécutant sont conservées tant que les moteurs existants les exigent. Elles ne doivent pas être confondues avec l'identité du spécialiste propriétaire dans le catalogue et le Registry.
-- Chaque invocation continue de passer par Scheduler B, `ComponentProxy`, EventBus/CELL_MESSAGE et DataHandle/memfd. La Gare n'ajoute aucun proxy, cycle de vie, Registry, bus, queue, worker, store ou Scheduler parallèle.
-- Pour ajouter un autre spécialiste, réutiliser cette même composition : un descripteur racine et un groupe avec ses composants exécutants réels. Ne pas matérialiser dans la Gare un spécialiste ou un composant qui n'existe pas encore dans les sources.
+- Chaque invocation continue de passer par Scheduler B, `ComponentProxy`, EventBus/CELL_MESSAGE et DataHandle/memfd. Le spécialiste demande l'exécution par la voie cellulaire ; il n'appelle jamais directement un autre composant. La Gare n'ajoute aucun proxy, cycle de vie, Registry, bus, queue, worker, store ou Scheduler parallèle.
+- Pour ajouter un autre spécialiste, l'ajouter au réceptacle avec son descripteur ; ses composants exécutants restent instanciés et possédés par ce spécialiste. Ne pas matérialiser dans la Gare un spécialiste ou un composant qui n'existe pas dans les sources.

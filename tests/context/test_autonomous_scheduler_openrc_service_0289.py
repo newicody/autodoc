@@ -10,7 +10,7 @@ from context.application_configuration_0293 import load_application_configuratio
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
-    build_specialist_gare_components,
+    build_specialist_gare,
     build_specialist_gare_descriptors,
 )
 from context.love_postgresql_authority_binding_0287 import (
@@ -85,16 +85,25 @@ def test_gare_declares_sdf_with_two_existing_component_capability_groups():
     ]
     assert relational_metadata["executor_laboratory_ref"] == LOVE_STUDIES_LABORATORY_REF
 
-    components = build_specialist_gare_components(descriptors=descriptors)
-    assert tuple(component.name for component in components) == (
+    gare = build_specialist_gare(descriptors=descriptors)
+    assert tuple(specialist.name for specialist in gare.specialists) == (
+        "component:sdf-research-specialist",
+    )
+    components = gare.registered_components()
+    assert tuple(component.name for component, _ in components) == (
         "component:sdf-research-specialist",
         "component:specialist-love-concept-affect",
         "component:specialist-love-relational-dynamics",
     )
-    assert components[0].specialist_descriptor is sdf
+    assert tuple(parent for _, parent in components) == (
+        None,
+        "component:sdf-research-specialist",
+        "component:sdf-research-specialist",
+    )
+    assert gare.specialists[0].specialist_descriptor is sdf
     assert all(
         getattr(component, "specialist_descriptor", None) is None
-        for component in components[1:]
+        for component, _ in components[1:]
     )
 
 
@@ -109,14 +118,28 @@ def test_gare_composes_each_specialist_root_with_its_existing_executors():
         SDFResearchSpecialistComponent,
     )
 
-    components = build_specialist_gare_components()
-
-    assert tuple(type(component) for component in components) == (
+    gare = build_specialist_gare()
+    assert tuple(type(specialist) for specialist in gare.specialists) == (
         SDFResearchSpecialistComponent,
+    )
+    sdf = gare.specialists[0]
+    assert tuple(type(component) for component in sdf.owned_components) == (
         LoveConceptAffectSpecialistComponent,
         LoveRelationalDynamicsSpecialistComponent,
     )
-    assert components[0].specialist_descriptor.specialist_ref == "specialist:sdf"
+    assert sdf.specialist_descriptor.specialist_ref == "specialist:sdf"
+
+
+def test_scheduler_registers_sdf_owned_components_as_hierarchical_children():
+    scheduler = _build_scheduler()
+    children = scheduler.registry.hierarchy.children_of(
+        "component:sdf-research-specialist"
+    )
+
+    assert {item.component_ref for item in children} == {
+        "component:specialist-love-concept-affect",
+        "component:specialist-love-relational-dynamics",
+    }
 
 
 def _build_scheduler(**kwargs: Any) -> Scheduler:
