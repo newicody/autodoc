@@ -29,56 +29,79 @@ from runtime.controlproxy_scheduler_handler import (
 )
 
 
-def test_specialist_station_declares_profiles_without_claiming_runtime_backends():
+
+
+def test_gare_declares_one_sdf_specialist_with_delegated_love_capabilities():
+    from context.love_study_contracts_0287 import LOVE_STUDIES_LABORATORY_REF
+
     descriptors = build_specialist_station_descriptors()
 
-    assert set(descriptors) == {
-        "component:specialist-love-concept-affect",
-        "component:specialist-love-relational-dynamics",
-        "component:sdf-research-specialist",
-    }
-    concept = descriptors["component:specialist-love-concept-affect"]
-    relational = descriptors["component:specialist-love-relational-dynamics"]
+    assert set(descriptors) == {"component:sdf-research-specialist"}
     sdf = descriptors["component:sdf-research-specialist"]
-
-    assert {item.capability for item in concept.capabilities} == {
+    capabilities = {item.capability: item for item in sdf.capabilities}
+    assert set(capabilities) == {
+        "sdf.intake.validate",
+        "sdf.invocation.persist",
         "love.evidence_extraction",
         "love.concept_analysis",
         "love.affect_mapping",
         "analysis.local_synthesis",
-    }
-    assert {item.capability for item in relational.capabilities} == {
         "love.relational_dynamics",
         "love.source_analysis_validation",
     }
-    assert {item.capability for item in sdf.capabilities} == {
-        "sdf.intake.validate",
-        "sdf.invocation.persist",
-    }
-    assert concept.execution_profile.preferred_execution_boundaries == (
-        "in_process",
-    )
-    assert relational.execution_profile.max_parallel_visits == 1
-    assert concept.produced_output_contract_refs == (
-        "contract:missipy.laboratory.visit_result.v1",
-    )
-    assert relational.produced_output_contract_refs == (
-        "contract:missipy.laboratory.visit_result.v1",
-    )
+    assert sdf.specialist_ref == "specialist:sdf"
     assert sdf.laboratory_bindings == ()
     assert sdf.availability == "declared"
     assert dict(sdf.metadata)["gateway"] == "not_configured"
     assert dict(sdf.metadata)["e5_profile"] == "not_configured"
+    assert dict(sdf.metadata)["specialist_scope"] == "unique"
+
+    for capability in capabilities.values():
+        metadata = dict(capability.metadata)
+        assert metadata["capability_owner_ref"] == "specialist:sdf"
+        assert metadata["dispatch_boundary"] == "scheduler.cell_message"
+        assert metadata["executor_component_ref"].startswith("component:")
+
+    for name in ("sdf.intake.validate", "sdf.invocation.persist"):
+        metadata = dict(capabilities[name].metadata)
+        assert metadata["activation_intake"] == "first"
+        assert metadata["executor_component_ref"] == (
+            "component:sdf-research-specialist"
+        )
+
+    for name in (
+        "love.evidence_extraction",
+        "love.concept_analysis",
+        "love.affect_mapping",
+        "analysis.local_synthesis",
+    ):
+        metadata = dict(capabilities[name].metadata)
+        assert metadata["activation_intake"] == "second"
+        assert metadata["executor_component_ref"] == (
+            "component:specialist-love-concept-affect"
+        )
+        assert metadata["executor_laboratory_ref"] == LOVE_STUDIES_LABORATORY_REF
+
+    for name in ("love.relational_dynamics", "love.source_analysis_validation"):
+        metadata = dict(capabilities[name].metadata)
+        assert metadata["activation_intake"] == "second"
+        assert metadata["executor_component_ref"] == (
+            "component:specialist-love-relational-dynamics"
+        )
+        assert metadata["executor_laboratory_ref"] == LOVE_STUDIES_LABORATORY_REF
 
     station = build_specialist_station_components(descriptors=descriptors)
+    assert {component.name for component in station} == {
+        "component:specialist-love-concept-affect",
+        "component:specialist-love-relational-dynamics",
+    }
     assert all(
-        getattr(component, "specialist_descriptor", None)
-        is descriptors[component.name]
+        getattr(component, "specialist_descriptor", None) is None
         for component in station
     )
 
 
-def test_specialist_station_composes_non_sdf_specialists_separately():
+def test_gare_composes_love_capability_executors_without_sdf_component():
     from context.love_concept_affect_specialist_component_0289 import (
         LoveConceptAffectSpecialistComponent,
     )
@@ -239,7 +262,17 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         assert {
             item["capability"]
             for item in sdf_context["portable_specialist_descriptor"]["capabilities"]
-        } == {"sdf.intake.validate", "sdf.invocation.persist"}
+        } == {
+            "sdf.intake.validate",
+            "sdf.invocation.persist",
+            "love.evidence_extraction",
+            "love.concept_analysis",
+            "love.affect_mapping",
+            "analysis.local_synthesis",
+            "love.relational_dynamics",
+            "love.source_analysis_validation",
+        }
+        assert sdf_context["component"]["specialist_ref"] == "specialist:sdf"
         assert (
             sdf_context["portable_specialist_descriptor"]["laboratory_bindings"]
             == []
@@ -364,7 +397,7 @@ async def test_git_exchange_is_registered_as_a_scheduler_component(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_scheduler_resolves_live_gare_specialist_with_exact_contracts():
+async def test_scheduler_resolves_live_gare_specialist_capabilities_through_sdf():
     from context.laboratory_framework_contract_0273 import (
         LABORATORY_VISIT_RESULT_SCHEMA,
     )
@@ -384,9 +417,8 @@ async def test_scheduler_resolves_live_gare_specialist_with_exact_contracts():
     service_task = asyncio.create_task(service.run(stop_event))
     try:
         await _wait_for_components_running(scheduler)
-
         concept_component_ref = await scheduler.resolve_live_specialist_component(
-            specialist_ref="specialist:love-concept-and-affect-analyst",
+            specialist_ref="specialist:sdf",
             capability="love.concept_analysis",
             input_contract_ref=LOVE_STUDY_REQUEST_CONTRACT_REF,
             output_contract_ref=f"contract:{LABORATORY_VISIT_RESULT_SCHEMA}",
@@ -396,10 +428,10 @@ async def test_scheduler_resolves_live_gare_specialist_with_exact_contracts():
 
         with pytest.raises(
             LiveSpecialistComponentResolutionError,
-            match="no running component confirmed",
+            match="does not declare exactly one matching capability",
         ):
             await scheduler.resolve_live_specialist_component(
-                specialist_ref="specialist:love-concept-and-affect-analyst",
+                specialist_ref="specialist:sdf",
                 capability="love.concept_analysis",
                 input_contract_ref=LOVE_STUDY_REQUEST_CONTRACT_REF,
                 output_contract_ref=LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
@@ -408,10 +440,10 @@ async def test_scheduler_resolves_live_gare_specialist_with_exact_contracts():
 
         with pytest.raises(
             LiveSpecialistComponentResolutionError,
-            match="no running component confirmed",
+            match="does not match the capability executor",
         ):
             await scheduler.resolve_live_specialist_component(
-                specialist_ref="specialist:love-concept-and-affect-analyst",
+                specialist_ref="specialist:sdf",
                 capability="love.concept_analysis",
                 input_contract_ref=LOVE_STUDY_REQUEST_CONTRACT_REF,
                 output_contract_ref=f"contract:{LABORATORY_VISIT_RESULT_SCHEMA}",
@@ -426,16 +458,18 @@ async def test_scheduler_resolves_live_gare_specialist_with_exact_contracts():
         )
         assert sdf_component_ref == "component:sdf-research-specialist"
 
-        # A registered descriptor is not enough: a stopped proxy is no longer
-        # an executable live target even though its declaration remains present.
         concept_proxy = scheduler.registry.get(concept_component_ref)
+        concept_context = await concept_proxy.context()
+        assert concept_context["component"]["capability_owner_ref"] == "specialist:sdf"
+        assert "specialist_ref" not in concept_context["component"]
+
         await concept_proxy.stop()
         with pytest.raises(
             LiveSpecialistComponentResolutionError,
-            match="no running component confirmed",
+            match="no running capability executor confirmed",
         ):
             await scheduler.resolve_live_specialist_component(
-                specialist_ref="specialist:love-concept-and-affect-analyst",
+                specialist_ref="specialist:sdf",
                 capability="love.concept_analysis",
                 input_contract_ref=LOVE_STUDY_REQUEST_CONTRACT_REF,
                 output_contract_ref=f"contract:{LABORATORY_VISIT_RESULT_SCHEMA}",

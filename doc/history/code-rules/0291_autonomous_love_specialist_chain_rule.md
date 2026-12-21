@@ -1,16 +1,76 @@
-# Règle 0291 — Chaîne cellulaire des deux spécialistes Love
+# Règle 0291 — Capacités Love du spécialiste unique SDF
 
-1. Les deux spécialistes Love sont des composants adressés distinctement dans la composition canonique `build_autonomous_scheduler`; ils utilisent les `ComponentProxy`, `CELL_MESSAGE`, EventBus et DataHandle/memfd existants.
-2. Le premier composant exécute uniquement la première visite réhydratée par son appelant. Le second reçoit une continuation dont la tâche et la visite ont été préparées par le moteur métier, mais dont la soumission et l'admission relèvent du Scheduler.
-3. En production, la réussite du premier handler ne suffit pas à autoriser la continuation. Après son retour et avant `commit_outcome`, le runner transactionnel détenu par Scheduler B archive le `LaboratoryVisitResult` complet dans le CAS existant via `context.artifact.put`, puis enregistre une révision immuable via `context.revision.put`. La révision est le marqueur durable de rattachement ; l'objet CAS et son descripteur doivent exister avant elle.
-   - L'identité de l'artefact est déterministe à partir de `attempt_ref`. Sa référence est ajoutée aux `evidence_refs` du `SchedulerTaskResult` ; le payload métier ne doit jamais être ajouté à `SchedulerTaskResult`.
-   - Le descripteur et la révision relient le Scheduler, la commande, la tâche Scheduler, la tentative, la réservation, le résultat Scheduler, la tâche spécialiste, l'étude, la visite, le spécialiste, le laboratoire, le contrat de sortie et le digest du contenu.
-   - Le contrôle CELL_MESSAGE ne transporte que les arguments typés et la référence du bloc. Les octets JSON du résultat sont un bloc memfd séparé. Aucun handler métier ne reçoit de connexion SQL, de store ou de client d'autorité.
-   - Avant le commit terminal, Scheduler B relit `context.revision.bundle.read`, vérifie la révision, le parent et l'unique membership d'artefact, puis appelle `context.artifact.get`. Il vérifie l'identité du DataHandle, son schéma, sa taille, son digest et les octets CAS exacts, puis réhydrate le `LaboratoryVisitResult` avec le codec typé et compare le résultat complet.
-   - L'issue ne peut être commitée comme réussie que si ce readback est exact. Un échec de stockage ou de lecture fait échouer la tranche avant `commit_outcome` ; il ne doit jamais être converti en succès ni être transmis au second spécialiste.
-4. Le second spécialiste ne reçoit jamais un résultat de première visite gardé uniquement en RAM. Il retrouve la référence de l'artefact dans les preuves du résultat Scheduler de sa dépendance, relit le descripteur et les octets depuis l'autorité PostgreSQL/CAS, vérifie les mêmes identités et digests, puis prépare son appel à partir de cette valeur réhydratée. Il recalcule l'analyse et l'artefact source déterministes, puis vérifie leurs références contre le contrat `SpecialistTaskRequest`. Un test du relais en mémoire ne constitue pas cette preuve SQL.
-5. Le corps d'étude et le résultat source sont transportés comme blocs de données memfd distincts de l'enveloppe de contrôle. Taille, schéma, digest et identités de visite/tâche sont vérifiés avant traitement. Le readback d'un artefact peut comprendre le bloc JSON de réponse et un second bloc CAS explicitement référencé ; cette forme à deux blocs est réservée à `context.artifact.get`.
-6. Les composants n'accèdent pas directement à PostgreSQL ou Qdrant, ne créent pas de tâche, n'admettent pas de budget, n'effectuent pas de persistance et ne lancent pas de synthèse globale. La persistance intermédiaire appartient au runner et au Scheduler B, qui utilisent `PostgreSqlCellClient` et le composant PostgreSQL existants.
-7. Le resolver collaboratif en mémoire est limité à une invocation et reconstruit uniquement la vue nécessaire depuis les données fournies par le Scheduler. Il n'est ni autorité ni cache durable. Le Scheduler reste responsable de l'admission atomique des deux visites, de la corrélation, de l'idempotence, de l'annulation, de la persistance SQL et de la remise du résultat réhydraté à la visite suivante.
-8. Ne pas créer de bus, de proxy, de registry, de Scheduler, de resolver persistant ou de manager supplémentaires pour ce raccord.
-9. Les tests doivent couvrir le parcours des deux composants par Scheduler B, l'archivage CAS puis la révision, le readback exact du bundle et des octets, le contrôle d'intégrité memfd dans les deux sens, le rejeu/échec de continuation, et la séparation entre analyse spécialisée, admission et persistance.
+1. Le seul spécialiste de cette architecture est `specialist:sdf`, porté par
+   `component:sdf-research-specialist`. Les composants Love ne sont pas des
+   spécialistes autonomes : ils sont des exécutants cellulaires de capacités
+   appartenant au SDF.
+
+2. La Gare reste le point de composition `build_specialist_station_components()`.
+   Elle instancie les exécutants Love, mais ne crée ni composant runtime Gare,
+   ni proxy distinct, ni registre, ni bus. Le catalogue
+   `build_specialist_station_descriptors()` ne contient qu'un seul
+   `PortableSpecialistDescriptor`, celui du SDF.
+
+3. Les `SpecialistCapabilityContract` du descripteur SDF portent les capacités
+   SDF et Love. Chaque capacité déclare dans ses métadonnées :
+   - `capability_owner_ref=specialist:sdf` ;
+   - `executor_component_ref`, référence explicite du composant exécutant ;
+   - `dispatch_boundary=scheduler.cell_message` ;
+   - `activation_intake=first` pour les capacités d'accueil SDF ou
+     `activation_intake=second` pour les capacités Love ;
+   - `executor_laboratory_ref` lorsque l'exécution dépend du laboratoire Love.
+   Les contrats I/O sont déclarés exactement dans le contrat de capacité et
+   agrégés dans le descripteur SDF. Aucun executor n'est choisi par suffixe,
+   nom supposé ou ordre d'enregistrement.
+
+4. Le premier intake métier de cette séquence est issu du premier avis SDF.
+   Le deuxième intake est le déclencheur métier à partir duquel le SDF peut
+   mobiliser ses capacités Love. Un intake, un avis ou une proposition ne
+   confère jamais à lui seul une admission : l'autorité humaine et les contrôles
+   durables existants restent applicables, et Scheduler B demeure seul
+   propriétaire de l'admission et du lancement.
+
+5. Un composant Love ne reçoit aucun `PortableSpecialistDescriptor` et
+   n'expose aucun `specialist_ref` autonome dans son contexte. Il expose
+   `capability_owner_ref=specialist:sdf`, ses capacités exécutées et, si
+   nécessaire, `execution_laboratory_ref`. Les références de spécialiste
+   encore présentes dans les anciens contrats métier sont des identifiants
+   historiques du moteur Love ; elles ne créent pas d'identité spécialiste
+   supplémentaire dans la Gare ou le Registry.
+
+6. Scheduler B résout une capacité depuis le descripteur du SDF, vérifie
+   l'unicité de la capacité et ses contrats I/O exacts, lit son
+   `executor_component_ref`, exige que le proxy exécutant soit RUNNING, puis
+   vérifie son contexte cellulaire et son `capability_owner_ref`. Une cible
+   déclarée mais arrêtée, un contrat différent, un propriétaire divergent ou
+   un laboratoire incompatible échoue fermé. Cette résolution n'accorde
+   aucune admission et ne déclenche pas seule l'exécution.
+
+7. Toute invocation d'une capacité Love passe par Scheduler B,
+   `ComponentProxy`, `CELL_MESSAGE`, EventBus et DataHandle/memfd existants.
+   Les exécutants Love ne possèdent ni Scheduler, ni Dispatcher, ni EventBus,
+   ni Registry, ni accès SQL/Qdrant directs. Ils ne déterminent pas le plan
+   global, ne choisissent pas les autres capacités et ne s'envoient pas de
+   résultats directement.
+
+8. Le SDF reste responsable du raisonnement, de l'ordre des capacités, de la
+   lecture des preuves et de l'interprétation de leurs résultats. Les résultats
+   qui doivent survivre sont archivés et relus par le runner/Scheduler B via
+   `PostgreSqlCellClient` et le composant PostgreSQL existants ; les références
+   sont rattachées aux preuves du résultat Scheduler. Un relais en mémoire
+   entre deux anciens spécialistes Love n'est pas le modèle de continuation
+   SDF et ne peut pas servir de preuve durable.
+
+9. Le pipeline groupé historique et le resolver collaboratif natif Love ne
+   constituent pas le runtime d'orchestration du SDF. Ne pas les réactiver
+   comme chaîne autonome « premier spécialiste Love → deuxième spécialiste
+   Love ». Les fonctions et contrats historiques ne peuvent être réutilisés
+   que comme implémentation bornée d'une capacité, après validation de leurs
+   contrats d'entrée/sortie, de leur admission et de leur readback durable.
+
+10. Aucune nouvelle table, queue, worker, store, connexion SQL, registry,
+    proxy, EventBus, DataBus ou Scheduler n'est créé pour cette relation.
+    Scheduler B conserve le cycle de vie, l'admission, l'idempotence, la
+    corrélation, l'annulation, la persistance opérationnelle et la reprise.
+    Les profils E5/OpenVINO et les backends génératifs restent non configurés
+    tant qu'une implémentation réelle n'est pas composée et vérifiée.

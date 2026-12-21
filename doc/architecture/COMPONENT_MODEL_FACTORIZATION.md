@@ -55,16 +55,19 @@ Ces responsabilités ne sont pas interchangeables et ne doivent pas être fusion
 
 ### 3. Spécialistes
 
-Exemples observés : composants spécialistes Love et moteur SDF.
+Le spécialiste unique actuel est le moteur SDF (`specialist:sdf`). Les composants
+Love sont des exécutants cellulaires des capacités déclarées dans le descripteur
+SDF ; ils ne possèdent pas d'identité spécialiste autonome dans la Gare.
 
-Traits communs possibles :
-- identité de spécialiste et mission ;
+Traits du spécialiste SDF :
+- identité et mission scientifiques propres ;
 - réception de demandes typées par CELL_MESSAGE ;
 - accès aux blocs de données via DataHandle ;
-- résultat métier structuré, état et mesures de traitement ;
-- consultation des capacités externes uniquement par contrats cellulaires autorisés.
+- raisonnement, orchestration des capacités et interprétation des résultats.
 
-Différences à préserver : mission scientifique, modèle d'évaluation, mémoire, qualifications, preuves et résultat métier propres à chaque spécialiste. Le moteur SDF consultatif ne devient pas un superviseur commun.
+Les exécutants Love exposent leurs capacités et leur propriétaire SDF. Ils
+conservent leurs contrats d'entrée/sortie et leurs moteurs métier internes,
+mais ne définissent ni mission scientifique autonome ni stratégie propre.
 
 ### 4. Laboratoires et exécuteurs scientifiques
 
@@ -126,7 +129,7 @@ La comparaison du code réel confirme que les frontières techniques communes so
 
 Constats vérifiés :
 
-- `LoveConceptAffectSpecialistComponent` est le seul composant spécialiste autonome cellulaire actuellement examiné dans cette famille. Le second spécialiste est encore principalement un provider de visite/collaboration ; il n'existe donc pas encore deux composants cellulaires comparables sur lesquels valider un noyau commun.
+- Les composants Love concept/affect et dynamiques relationnelles sont des exécutants cellulaires de capacités appartenant au SDF ; ils ne constituent pas des spécialistes autonomes dans le Registry.
 - Les deux moteurs Love partagent quelques utilitaires textuels, mais pas les invariants d'évidence : identifiants, normalisation, détection lexicale et références de findings diffèrent. Les fusionner sous une fonction commune sans stratégie explicite changerait les résultats scientifiques.
 - `ConfiguredLaboratoryComponent` est un composant déclaratif de capacités/probes, pas un exécuteur. Le rapprocher d'un spécialiste ou d'un futur laboratoire exécuteur serait une confusion de responsabilités.
 - `KernelTelemetry` et `LinuxHardwareCollector` sont tous deux des collecteurs, mais leurs événements, granularités, politiques de rétention, accusés de réception et demandes ne sont pas interchangeables.
@@ -134,7 +137,7 @@ Constats vérifiés :
 
 Décision : **ne pas créer de classe de base par famille, de DTO universel, ni de helper textuel commun sur la seule base de ces ressemblances.** La factorisation qui serait la plus visible aujourd'hui serait essentiellement cosmétique et risquerait de masquer les différences métier. Ce résultat négatif est une décision de conception, pas une étape de factorisation prétendument réalisée.
 
-La prochaine preuve utile doit venir de la composition cellulaire du second spécialiste, ou d'un second composant d'autorité/exécution réellement raccordé. On pourra alors comparer les mêmes frontières de commande, résultat, état et transport et mesurer les objets/conversions évités. Les utilitaires textuels resteront spécifiques tant que leurs règles scientifiques diffèrent.
+La prochaine preuve utile doit venir de la composition et du raccordement du second exécutant de capacité Love, ou d'un second composant d'autorité/exécution réellement raccordé. On pourra alors comparer les mêmes frontières de commande, résultat, état et transport et mesurer les objets/conversions évités. Les utilitaires textuels resteront spécifiques tant que leurs règles scientifiques diffèrent.
 
 ## Audit initial 5.2 — publishers encore directs et première tranche
 
@@ -418,81 +421,70 @@ La requête de lancement ne doit pas transporter le plan d'admission complet ni 
 Aucun code runtime n'a été modifié dans cet audit complémentaire. Cette précision remplace toute interprétation selon laquelle les transactions SQL seraient à recréer ou leur connexion à déplacer : elles sont déjà liées au composant par le binding ; seul leur point d'invocation doit devenir cellulaire.
 
 
-## Gare des spécialistes dans Scheduler B
+## Gare et capacités du spécialiste unique SDF dans Scheduler B
 
-Le point de composition des spécialistes ordinaires est la fonction
+Le point de composition nommé **Gare** reste la fonction
 `build_specialist_station_components()` de
 `context.autonomous_scheduler_openrc_service_0289`. Elle instancie les
-spécialistes existants ; elle ne crée ni composant Gare séparé, ni proxy
-spécialisé, ni registre ou mécanisme de transport supplémentaire.
+composants Love qui exécutent des capacités du SDF. La Gare n'est ni un
+composant runtime, ni un proxy, ni un registre ou un routeur.
 
-Le spécialiste SDF est construit indépendamment de cette Gare et placé en
-premier dans la composition du Scheduler B. Il est donc initialisé au démarrage
-sans dépendre de l'initialisation des autres spécialistes, de Git Exchange ou
-de l'arrivée d'un intake. Cette séparation concerne la composition et l'ordre
-d'initialisation : le SDF reste un composant normal enregistré dans le Registry
-canonique et enveloppé par le même `ComponentProxy`.
+Le seul spécialiste déclaré est `specialist:sdf`, porté par
+`component:sdf-research-specialist`. Il est construit séparément et placé
+avant les exécutants Love dans la composition de Scheduler B. Il est donc
+initialisé au démarrage, indépendamment de Git Exchange et de l'arrivée d'un
+intake. Il reste enveloppé par le même `ComponentProxy` canonique.
 
-Scheduler B demeure propriétaire du cycle de vie et du dispatch. Les messages
-de contrôle utilisent l'EventBus existant ; les données utilisent le DataBus
-et les transferts `DataHandle`/memfd existants. La Gare ne possède pas les
-proxies, ne route pas les messages et n'introduit aucun bus interne.
+La fonction `build_specialist_station_descriptors()` retourne un catalogue
+contenant uniquement le `PortableSpecialistDescriptor` du SDF. Les
+`SpecialistCapabilityContract` imbriqués dans ce descripteur déclarent aussi
+les capacités Love. Chaque capacité désigne son propriétaire
+`specialist:sdf`, son `executor_component_ref`, ses contrats I/O et sa
+frontière `scheduler.cell_message`. Les capacités Love portent
+`activation_intake=second` et leur référence de laboratoire d'exécution ;
+les capacités d'accueil SDF portent `activation_intake=first`.
 
-La fonction `build_specialist_station_descriptors()` porte le catalogue
-déclaratif des trois spécialistes actuellement composés : les deux composants
-Love et le SDF. Chaque entrée réutilise `PortableSpecialistDescriptor` pour
-décrire l'identité stable, les capacités et contrats I/O réellement implémentés,
-ainsi que le profil d'exécution. Les composants Love reçoivent leur descripteur
-au point de composition de la Gare ; le SDF reçoit son descripteur dans son
-chemin de construction séparé, puis reste placé en premier pour l'initialisation.
+Les composants Love ne reçoivent aucun descripteur spécialiste et n'exposent
+aucun `specialist_ref` autonome dans leur contexte. Ils publient
+`capability_owner_ref=specialist:sdf`, leur liste de capacités et leur
+`execution_laboratory_ref`. Leurs anciennes références internes de spécialiste
+dans les résultats métier restent des identifiants du moteur historique, pas
+des identités autonomes présentes dans le Registry.
 
-Le catalogue ne transforme pas une déclaration en disponibilité d'exécution.
-Les entrées restent `availability=declared`, les associations laboratoire
-Love restent déclaratives et non raccordées à un provider, et le SDF n'annonce
-aucun laboratoire tant qu'aucune cible de consultation/gateway n'existe. Les
-profils E5 ne sont pas fabriqués : les composants Love exposent actuellement
-un backend lexical stdlib et `openvino_used=false`, tandis que le gateway
-génératif SDF reste `not_configured`. Le descripteur est exposé en lecture via
-le contexte du `ComponentProxy`, qui continue d'envelopper chaque composant.
+Le premier intake métier de cette séquence est dérivé du premier avis SDF ;
+le deuxième intake permet au SDF de mobiliser les capacités Love. Ce jalon
+métier n'est pas une admission. Scheduler B reste seul responsable de
+l'admission, de la réservation et du dispatch effectif.
 
+### Résolution live d'un exécuteur de capacité par Scheduler B
 
-## Résolution live d'un composant spécialiste par Scheduler B
+La résolution d'un exécuteur est opérée par Scheduler B sur son Registry
+canonique :
 
-La résolution d'un destinataire spécialiste est une opération du Scheduler,
-pas une responsabilité supplémentaire de la Gare ni du `Registry`. Elle
-utilise l'inventaire existant des `ComponentProxy` et le
-`PortableSpecialistDescriptor` déjà exposé par chaque proxy :
+1. retrouver l'unique proxy portant le descripteur du spécialiste propriétaire
+   `specialist:sdf` ;
+2. vérifier la capacité et les contrats I/O exacts dans le descripteur SDF ;
+3. lire son `executor_component_ref` explicite et vérifier la cohérence du
+   laboratoire demandé avec les métadonnées de cette capacité ;
+4. exiger que le proxy exécutant soit `RUNNING`, puis demander son contexte
+   par `Scheduler.request_cell()` et vérifier son identité, sa capacité,
+   son `capability_owner_ref` et son laboratoire d'exécution ;
+5. refuser toute déclaration absente, ambiguë, arrêtée ou non conforme.
 
-1. faire correspondre l'identité stable `specialist_ref`, la capability et
-   les références exactes des contrats d'entrée/sortie, à la fois au niveau
-   du spécialiste et de sa capability ;
-2. vérifier que le proxy canonique est dans l'état `RUNNING` ;
-3. demander le contexte par `Scheduler.request_cell()` avec
-   `component.context.request`, puis vérifier l'identité du composant, la
-   capability et, si elle est demandée, l'association `laboratory_ref`
-   déclarée ;
-4. refuser l'absence de cible ou plusieurs cibles vivantes équivalentes.
+Le proxy SDF et le proxy exécutant sont tous deux des composants ordinaires
+du Registry et utilisent le même `ComponentProxy`. La référence de l'exécuteur
+retournée est éphémère ; elle ne remplace jamais l'identité stable
+`specialist_ref` dans les contrats durables. La résolution n'accorde aucune
+admission et ne lance pas seule une capacité.
 
-La valeur `availability=declared` du descripteur ne constitue donc pas une
-disponibilité runtime : elle décrit la maturité de la déclaration. Le proxy
-actif et sa réponse cellulaire sont les preuves de présence de la cible. La
-référence `component_ref` retournée est éphémère ; les tâches et graphes
-durables conservent l'identité `specialist_ref`, puis le Scheduler résout à
-nouveau le composant au moment du dispatch.
-
-Cette vérification ne sélectionne pas un `SchedulerHandler` (rôle du
+Cette résolution ne sélectionne pas un `SchedulerHandler` (rôle du
 `SchedulerHandlerCatalog`) et ne sélectionne pas une révision spécialiste
-approuvée (rôle du service de sélection de révisions). Elle ne donne aucune
-admission et ne garantit pas l'exécution d'un laboratoire. Le filtrage par
-`laboratory_ref` vérifie uniquement l'association déclarée par le spécialiste ;
-il ne transforme pas `provider_bound=false` ou `runtime_attached=false` en
-preuve de provider actif. Les laboratoires configurés qui déclarent
+approuvée. La déclaration d'une capacité ou d'un laboratoire ne prouve pas
+qu'un provider est prêt. Les laboratoires configurés qui déclarent
 `not_connected` / `not_configured` restent non exécutables.
 
-Enfin, la compatibilité est vérifiée à la frontière réelle du composant. Pour
-les spécialistes Love cellulaires actuels, le résultat de visite est
+À la frontière des exécutants Love, le résultat de visite reste
 `contract:missipy.laboratory.visit_result.v1`, distinct des contrats de
-domaine d'analyse conceptuelle ou relationnelle. Une tâche qui attend
-directement un contrat d'analyse de domaine n'est pas compatible avec cette
-sortie de visite sans un adaptateur explicitement raccordé ; la résolution
-refuse ce décalage plutôt que d'assouplir les contrats.
+domaine d'analyse conceptuelle ou relationnelle. Une capacité qui attend un
+contrat de domaine ne peut pas être déclarée compatible avec l'enveloppe de
+visite sans adaptateur explicite.

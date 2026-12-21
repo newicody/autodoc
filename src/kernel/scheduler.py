@@ -161,12 +161,13 @@ class Scheduler(SchedulerContract):
         laboratory_ref: str | None = None,
         timeout: float = 5.0,
     ) -> str:
-        """Resolve one running Gare specialist through the canonical Registry.
+        """Resolve the live component executing a capability owned by a specialist.
 
-        A descriptor declares compatibility, not liveness. The proxy must be
-        RUNNING and confirm its identity/capability through the existing cell
-        context request. A laboratory reference filters a declared binding
-        only; it does not prove that a provider is attached or executable.
+        The specialist descriptor is authoritative for capability ownership
+        and its explicit executor_component_ref. The executor itself need not
+        have a PortableSpecialistDescriptor: SDF-owned Love components are
+        capability executors, not independent specialists. Scheduler B checks
+        both owner and executor through its canonical Registry and cell path.
         The returned component reference is runtime-only.
         """
 
@@ -201,120 +202,170 @@ class Scheduler(SchedulerContract):
         if not self.running:
             raise LiveSpecialistComponentResolutionError(
                 "the canonical Scheduler must be running before "
-                "live specialist resolution"
+                "live specialist capability resolution"
             )
 
-        candidates = []
-        for component_ref, proxy in self.registry.all().items():
-            if (
-                proxy.state is not ComponentState.RUNNING
-                or proxy.portable_specialist_ref != specialist_ref
-            ):
+        owners = []
+        for owner_ref, owner_proxy in self.registry.all().items():
+            if owner_proxy.portable_specialist_ref != specialist_ref:
                 continue
-            descriptor = proxy.portable_specialist_descriptor
-            metadata = descriptor.get("metadata") if isinstance(
-                descriptor, Mapping
-            ) else None
+            descriptor = owner_proxy.portable_specialist_descriptor
+            descriptor_metadata = (
+                descriptor.get("metadata")
+                if isinstance(descriptor, Mapping)
+                else None
+            )
             if (
                 not isinstance(descriptor, Mapping)
                 or descriptor.get("specialist_ref") != specialist_ref
                 or descriptor.get("availability") not in {"declared", "ready"}
-                or not isinstance(metadata, Mapping)
-                or metadata.get("component_ref") != component_ref
-                or not declares(
-                    descriptor.get("accepted_input_contract_refs"),
+                or not isinstance(descriptor_metadata, Mapping)
+                or descriptor_metadata.get("component_ref") != owner_ref
+            ):
+                continue
+            owners.append((owner_ref, owner_proxy, descriptor))
+
+        if len(owners) != 1:
+            raise LiveSpecialistComponentResolutionError(
+                "the specialist owner descriptor is absent or ambiguous: "
+                f"{specialist_ref}"
+            )
+        _, owner_proxy, descriptor = owners[0]
+        if owner_proxy.state is not ComponentState.RUNNING:
+            raise LiveSpecialistComponentResolutionError(
+                f"the specialist owner is not running: {specialist_ref}"
+            )
+        if (
+            not declares(
+                descriptor.get("accepted_input_contract_refs"),
+                input_contract_ref,
+            )
+            or not declares(
+                descriptor.get("produced_output_contract_refs"),
+                output_contract_ref,
+            )
+        ):
+            raise LiveSpecialistComponentResolutionError(
+                "the specialist descriptor does not declare the requested I/O contracts"
+            )
+
+        capability_descriptors = descriptor.get("capabilities")
+        matches = (
+            [
+                item
+                for item in capability_descriptors
+                if isinstance(item, Mapping)
+                and item.get("capability") == capability
+                and declares(
+                    item.get("accepted_input_contract_refs"),
                     input_contract_ref,
                 )
-                or not declares(
-                    descriptor.get("produced_output_contract_refs"),
+                and declares(
+                    item.get("produced_output_contract_refs"),
                     output_contract_ref,
                 )
-            ):
-                continue
-
-            capability_descriptors = descriptor.get("capabilities")
-            matches = (
-                [
-                    item
-                    for item in capability_descriptors
-                    if isinstance(item, Mapping)
-                    and item.get("capability") == capability
-                    and declares(
-                        item.get("accepted_input_contract_refs"),
-                        input_contract_ref,
-                    )
-                    and declares(
-                        item.get("produced_output_contract_refs"),
-                        output_contract_ref,
-                    )
-                ]
-                if isinstance(capability_descriptors, (tuple, list))
-                else []
-            )
-            if len(matches) != 1:
-                continue
-
-            if laboratory_ref is not None:
-                bindings = descriptor.get("laboratory_bindings")
-                if not isinstance(bindings, (tuple, list)) or not any(
-                    isinstance(item, Mapping)
-                    and item.get("specialist_ref") == specialist_ref
-                    and item.get("laboratory_ref") == laboratory_ref
-                    for item in bindings
-                ):
-                    continue
-            candidates.append(component_ref)
-
-        live_matches: list[str] = []
-        for component_ref in candidates:
-            proxy = self.registry.get(component_ref)
-            try:
-                response = await self.request_cell(
-                    component_ref,
-                    {"kind": "component.context.request"},
-                    timeout=float(timeout),
-                )
-            except Exception as exc:
-                raise LiveSpecialistComponentResolutionError(
-                    "live component context request failed for "
-                    f"{component_ref}: {type(exc).__name__}"
-                ) from exc
-
-            context = response.get("context")
-            component = (
-                context.get("component") if isinstance(context, Mapping) else None
-            )
-            capabilities = (
-                component.get("capabilities") if isinstance(component, Mapping) else ()
-            )
-            if (
-                response.get("ok") is True
-                and isinstance(context, Mapping)
-                and context.get("proxy_state") == ComponentState.RUNNING.name
-                and proxy.state is ComponentState.RUNNING
-                and isinstance(component, Mapping)
-                and component.get("component_ref") == component_ref
-                and component.get("specialist_ref", specialist_ref) == specialist_ref
-                and isinstance(capabilities, (tuple, list))
-                and capability in capabilities
-                and (
-                    laboratory_ref is None
-                    or component.get("laboratory_ref") == laboratory_ref
-                )
-            ):
-                live_matches.append(component_ref)
-
-        if len(live_matches) != 1:
-            detail = (
-                "no running component confirmed the declared specialist capability"
-                if not live_matches
-                else "multiple running components match the specialist capability"
-            )
+            ]
+            if isinstance(capability_descriptors, (tuple, list))
+            else []
+        )
+        if len(matches) != 1:
             raise LiveSpecialistComponentResolutionError(
-                f"{detail}: {specialist_ref} / {capability} "
-                f"({input_contract_ref} -> {output_contract_ref})"
+                "the specialist does not declare exactly one matching capability: "
+                f"{specialist_ref} / {capability}"
             )
-        return live_matches[0]
+
+        capability_metadata = matches[0].get("metadata")
+        if not isinstance(capability_metadata, Mapping):
+            raise LiveSpecialistComponentResolutionError(
+                "the specialist capability has no executor metadata"
+            )
+        if (
+            capability_metadata.get("capability_owner_ref") != specialist_ref
+            or capability_metadata.get("dispatch_boundary")
+            != "scheduler.cell_message"
+        ):
+            raise LiveSpecialistComponentResolutionError(
+                "the capability is not explicitly owned and dispatched by Scheduler B"
+            )
+        component_ref = capability_metadata.get("executor_component_ref")
+        if (
+            not isinstance(component_ref, str)
+            or not component_ref.startswith("component:")
+            or any(character.isspace() for character in component_ref)
+        ):
+            raise LiveSpecialistComponentResolutionError(
+                "the capability has no valid executor_component_ref"
+            )
+        declared_laboratory_ref = capability_metadata.get(
+            "executor_laboratory_ref"
+        )
+        if laboratory_ref is not None and declared_laboratory_ref != laboratory_ref:
+            raise LiveSpecialistComponentResolutionError(
+                "the requested laboratory does not match the capability executor"
+            )
+
+        proxy = self.registry.get(component_ref)
+        if proxy is None or proxy.state is not ComponentState.RUNNING:
+            raise LiveSpecialistComponentResolutionError(
+                f"no running capability executor confirmed: {component_ref}"
+            )
+        try:
+            response = await self.request_cell(
+                component_ref,
+                {"kind": "component.context.request"},
+                timeout=float(timeout),
+            )
+        except Exception as exc:
+            raise LiveSpecialistComponentResolutionError(
+                "live capability executor context request failed for "
+                f"{component_ref}: {type(exc).__name__}"
+            ) from exc
+
+        context = response.get("context")
+        component = (
+            context.get("component") if isinstance(context, Mapping) else None
+        )
+        capabilities = (
+            component.get("capabilities") if isinstance(component, Mapping) else ()
+        )
+        context_owner_ref = (
+            component.get("capability_owner_ref")
+            if isinstance(component, Mapping)
+            else None
+        )
+        context_specialist_ref = (
+            component.get("specialist_ref")
+            if isinstance(component, Mapping)
+            else None
+        )
+        context_laboratory_ref = (
+            component.get("execution_laboratory_ref")
+            if isinstance(component, Mapping)
+            else None
+        )
+        if (
+            response.get("ok") is not True
+            or not isinstance(context, Mapping)
+            or context.get("proxy_state") != ComponentState.RUNNING.name
+            or proxy.state is not ComponentState.RUNNING
+            or not isinstance(component, Mapping)
+            or component.get("component_ref") != component_ref
+            or (
+                context_owner_ref != specialist_ref
+                and context_specialist_ref != specialist_ref
+            )
+            or not isinstance(capabilities, (tuple, list))
+            or capability not in capabilities
+            or (
+                declared_laboratory_ref is not None
+                and context_laboratory_ref != declared_laboratory_ref
+            )
+        ):
+            raise LiveSpecialistComponentResolutionError(
+                "the running component did not confirm the SDF-owned capability: "
+                f"{specialist_ref} / {capability} -> {component_ref}"
+            )
+        return component_ref
 
     async def request_cell(
         self,

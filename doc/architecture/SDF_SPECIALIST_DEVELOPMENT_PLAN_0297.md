@@ -296,7 +296,7 @@ Le constructeur `build_github_research_love_task_graph()` produit un graphe fixe
 
 La composition B fournit neuf `ConfiguredLaboratoryComponent` qui répondent aux requêtes cellulaires `laboratory.context.request`, `laboratory.capabilities.request` et `laboratory.software.request`. Leurs capacités exactes sont déclarées dans `config/components.ini`, mais elles ne sont que des métadonnées : `load.status=not_connected`, `execution_backend=not_configured`, aucune visite ni file n'est active. SDF peut exploiter ces données comme inventaire de contexte, pas comme recommandations ou analyses scientifiques.
 
-Deux cellules spécialistes Love sont réellement enregistrées et exécutables : `component:specialist-love-concept-affect` et `component:specialist-love-relational-dynamics`. Leurs commandes CELL_MESSAGE sont propres à Love et exigent déjà une admission Scheduler et une réservation. Elles ne peuvent pas être appelées comme cible de consultation pré-admission SDF sans violer leur contrat d'accès.
+Deux exécutants cellulaires de capacités Love sont enregistrés : `component:specialist-love-concept-affect` et `component:specialist-love-relational-dynamics`. Ils restent des capacités du SDF, leurs commandes exigent une admission Scheduler et une réservation, et ils ne constituent pas des cibles de consultation pré-admission SDF.
 
 `SpecialistLaboratoryMessageV2` décrit les enveloppes d'échange et leur provenance, mais le module est contract-only et le codec actuel ne réhydrate pas ces messages v2. Il n'y a pas de route générique ni de consommateur SDF identifié.
 
@@ -454,49 +454,58 @@ encore `SDFResearchSpecialist.analyze()` et ne choisit aucun provider. Le modèl
 
 **Validation A8 :** les tests de work package, de construction/readback intake et de rejet des digests/provenances altérés sont ajoutés. Le test opt-in `test_live_sdf_intake_provenance_and_subject_readback_via_openrc_scheduler_b` exerce maintenant la persistance et la relecture CAS par le proxy Git Exchange existant, sur le PostgreSQL installé et le Scheduler B canonique. Ruff, pytest ciblés et ce test live restent à exécuter localement avant de marquer cette tranche validée.
 
-## 16. Composition Gare et cycle de vie SDF indépendant — 21 décembre 2026
+## 16. Gare et capacités Love du spécialiste unique SDF — 21 décembre 2026
 
-Le point de construction des spécialistes ordinaires est nommé **Gare** et
-matérialisé par `build_specialist_station_components()` dans
-`context.autonomous_scheduler_openrc_service_0289`. Le catalogue
-`build_specialist_station_descriptors()` déclare simultanément les identités,
-capacités, contrats d'entrée/sortie et profils d'exécution des trois spécialistes
-actuels (les deux composants Love et le SDF). Les descripteurs sont les
-`PortableSpecialistDescriptor` existants ; aucune classe de profil parallèle
-n'est introduite.
+Le point de construction nommé **Gare** est
+`build_specialist_station_components()`. Il compose les exécutants cellulaires
+Love, mais ceux-ci ne sont pas des spécialistes autonomes. Le seul
+`PortableSpecialistDescriptor` du catalogue
+`build_specialist_station_descriptors()` est celui de `specialist:sdf`.
 
-La Gare instancie les deux composants Love et leur attache leur descripteur.
-Le SDF reçoit son descripteur depuis le même catalogue, mais reste construit
-séparément et placé en tête de la composition du Scheduler B. Le Scheduler
-l'initialise donc dès son démarrage, sans attendre les autres spécialistes,
-Git Exchange ou un intake. Il reste toutefois un composant ordinaire derrière
-le `ComponentProxy` existant, inscrit au Registry canonique. Scheduler B garde
-le contrôle du cycle de vie et du dispatch.
+Les capacités Love sont déclarées dans le descripteur SDF au moyen des
+`SpecialistCapabilityContract` existants. Chaque capacité indique
+`capability_owner_ref=specialist:sdf`, son `executor_component_ref`, ses
+contrats I/O exacts, la frontière `scheduler.cell_message` et
+`activation_intake=second`. Les capacités `sdf.intake.*` sont exécutées
+par le composant SDF et portent `activation_intake=first`. La Gare vérifie
+que les exécutants explicitement déclarés correspondent aux composants Love
+qu'elle compose.
 
-Les descripteurs décrivent uniquement les capacités actuellement exposées par
-les composants : le SDF annonce la validation et la persistance de l'invocation,
-pas une analyse générative. Son absence de lien laboratoire est explicite tant
-que le gateway et les destinataires de consultation ne sont pas raccordés. Les
-profils d'exécution sont `in_process`, séquentiels, sans réseau ; aucune
-capacité E5/OpenVINO n'est déclarée sur la seule base d'une configuration.
+Le SDF reste construit séparément et placé en tête de la composition de
+Scheduler B. Son `initialize()` est appelé au démarrage, sans attendre Git
+Exchange ni un intake. Chaque composant Love reste derrière le
+`ComponentProxy` canonique, mais ne reçoit aucun
+`PortableSpecialistDescriptor` et n'expose aucun `specialist_ref` propre.
+Son contexte expose `capability_owner_ref=specialist:sdf`, les capacités
+exécutées et le laboratoire d'exécution éventuel.
 
-Le runtime aval conserve son cycle `run_tick()` et
-`SchedulerCanonicalBoundedCycle.run()` pour la continuation Scheduler B et
-l'admission. Le premier déclenchement SDF intervient à la réception d'un intake
-humain vérifié et durable. Git Exchange demande alors au Scheduler B de
-dispatcher immédiatement l'invocation cellulaire vers le SDF ; il n'attend pas
-le tick Scheduler et ne contacte jamais le composant en contournant Scheduler.
+Dans la séquence métier convenue, le premier intake est issu du premier avis
+SDF. Le deuxième intake est le moment où le SDF mobilise ses capacités Love.
+Ce déclencheur ne vaut pas admission : Scheduler B conserve exclusivement la
+sélection, l'admission, la réservation, le dispatch et la clôture des tâches.
+Le SDF ne crée ni Scheduler, ni EventBus, ni Registry, ni store propre.
 
+Les capacités Love ne constituent pas des destinataires de consultation
+pré-admission du SDF et ne remplacent pas le gateway génératif. Leur backend
+actuel demeure lexical stdlib ; `openvino_used=false`, E5 n'est pas un
+générateur, et le gateway SDF reste `not_configured`. La déclaration de ces
+capacités décrit leur propriété et leur contrat, pas une disponibilité
+d'exécution ni une qualification scientifique.
 
-Le composant `component:sdf-research-specialist` possède son propre
-`ComponentCellAccess` et relit l'invocation, le work package, le texte CAS et
-la demande humaine source sans faire transiter le corps par le Scheduler
-JSON-only. Il vérifie leur concordance, construit `SDFIntakeRunIdentity` avec
-le digest du corps humain et dérive un `SDFPlanCandidate` racine depuis le
-`SpecialistTaskRequest` initial encapsulé dans un `SpecialistTaskPlan`.
-Les checkpoints existants acceptent cette identité intake. Le composant
-enregistre actuellement `blocked` (`sdf_gateway_not_composed`) car aucun
-gateway génératif ni destinataire de consultation de production n'est démontré.
+La résolution live d'une capacité est opérée par Scheduler B : il lit le
+descripteur du SDF, vérifie la capacité et ses contrats I/O, lit
+`executor_component_ref`, puis vérifie que le proxy exécutant est RUNNING et
+qu'il confirme par CELL_MESSAGE son `capability_owner_ref`, sa capacité et
+son laboratoire éventuel. Cette résolution ne donne aucune admission et ne
+déclenche pas seule l'exécution.
+
+Les anciens handlers groupés et le resolver collaboratif natif Love ne sont
+pas l'orchestrateur du SDF. Leurs contrats internes peuvent être réutilisés
+comme implémentation bornée d'une capacité, mais pas comme chaîne autonome
+« premier spécialiste Love → deuxième spécialiste Love ». Les résultats
+nécessaires à la continuité SDF doivent être reliés aux preuves Scheduler et
+relus depuis PostgreSQL/CAS via les composants et clients cellulaires
+existants, jamais transmis comme simple copie RAM d'un spécialiste à l'autre.
 
 ### 16.1 Du résultat SDF au graphe initial
 

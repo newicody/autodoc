@@ -86,13 +86,26 @@ def _station_capability(
     description: str,
     accepted_inputs: tuple[str, ...],
     produced_outputs: tuple[str, ...],
+    *,
+    executor_component_ref: str,
+    activation_intake: str,
+    executor_laboratory_ref: str | None = None,
 ) -> SpecialistCapabilityContract:
+    metadata = (
+        ("activation_intake", activation_intake),
+        ("capability_owner_ref", "specialist:sdf"),
+        ("dispatch_boundary", "scheduler.cell_message"),
+        ("executor_component_ref", executor_component_ref),
+    )
+    if executor_laboratory_ref is not None:
+        metadata += (("executor_laboratory_ref", executor_laboratory_ref),)
     return SpecialistCapabilityContract(
         schema=SPECIALIST_CAPABILITY_SCHEMA,
         capability=capability,
         description=description,
         accepted_input_contract_refs=accepted_inputs,
         produced_output_contract_refs=produced_outputs,
+        metadata=metadata,
     )
 
 
@@ -159,11 +172,11 @@ def _station_descriptor(
 
 
 def build_specialist_station_descriptors() -> Mapping[str, PortableSpecialistDescriptor]:
-    """Declare profiles for live specialists without owning their lifecycle.
+    """Declare the unique SDF specialist and the components executing its capabilities.
 
-    This catalogue includes the ordinary Love components and the separately
-    constructed pre-admission SDF component. It describes implemented
-    capabilities only; it activates no laboratory, model, E5 profile or provider.
+    Love components are execution targets owned by SDF, not independent
+    portable specialists. Their explicit executor references live in the
+    capability metadata of the single SDF descriptor.
     """
     from context.laboratory_framework_contract_0273 import (
         LABORATORY_VISIT_REQUEST_SCHEMA,
@@ -177,9 +190,7 @@ def build_specialist_station_descriptors() -> Mapping[str, PortableSpecialistDes
     )
     from context.love_study_contracts_0287 import (
         LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
-        LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
         LOVE_RELATIONAL_DYNAMICS_ANALYSIS_CONTRACT_REF,
-        LOVE_RELATIONAL_DYNAMICS_SPECIALIST_REF,
         LOVE_STUDIES_LABORATORY_REF,
         LOVE_STUDY_REQUEST_CONTRACT_REF,
     )
@@ -198,36 +209,65 @@ def build_specialist_station_descriptors() -> Mapping[str, PortableSpecialistDes
     task_request = f"contract:{SPECIALIST_TASK_REQUEST_SCHEMA}"
     visit_request = f"contract:{LABORATORY_VISIT_REQUEST_SCHEMA}"
     visit_result = f"contract:{LABORATORY_VISIT_RESULT_SCHEMA}"
-    concept_capabilities = (
+    sdf_request = f"contract:{SDF_INTAKE_INVOCATION_SCHEMA}"
+    sdf_command = f"contract:{SDF_INTAKE_INVOCATION_COMMAND_SCHEMA}"
+
+    capabilities = (
+        _station_capability(
+            "sdf.intake.validate",
+            "Verify the immutable human-authoritative first intake and its provenance.",
+            (sdf_request, sdf_command),
+            (f"contract:{SDF_INTAKE_INVOCATION_RESULT_SCHEMA}",),
+            executor_component_ref=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+            activation_intake="first",
+        ),
+        _station_capability(
+            "sdf.invocation.persist",
+            "Persist and verify the current pre-admission SDF invocation status.",
+            (sdf_request,),
+            (f"contract:{SDF_INTAKE_INVOCATION_STATUS_SCHEMA}",),
+            executor_component_ref=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+            activation_intake="first",
+        ),
         _station_capability(
             "love.evidence_extraction",
-            "Extract attributable evidence from an authorized Love study.",
+            "Extract attributable evidence from an authorized Love study for SDF.",
             (LOVE_STUDY_REQUEST_CONTRACT_REF, visit_request, task_request),
             (visit_result,),
+            executor_component_ref=LOVE_CONCEPT_AFFECT_COMPONENT_REF,
+            activation_intake="second",
+            executor_laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
         ),
         _station_capability(
             "love.concept_analysis",
-            "Analyse concepts and representations in the supplied study.",
+            "Analyse concepts and representations in the supplied study for SDF.",
             (LOVE_STUDY_REQUEST_CONTRACT_REF, visit_request, task_request),
             (visit_result,),
+            executor_component_ref=LOVE_CONCEPT_AFFECT_COMPONENT_REF,
+            activation_intake="second",
+            executor_laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
         ),
         _station_capability(
             "love.affect_mapping",
-            "Map expressed affects, absences, tensions and uncertainty.",
+            "Map expressed affects, absences, tensions and uncertainty for SDF.",
             (LOVE_STUDY_REQUEST_CONTRACT_REF, visit_request, task_request),
             (visit_result,),
+            executor_component_ref=LOVE_CONCEPT_AFFECT_COMPONENT_REF,
+            activation_intake="second",
+            executor_laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
         ),
         _station_capability(
             "analysis.local_synthesis",
-            "Produce only the local synthesis supported by the concept analysis.",
+            "Produce a bounded local synthesis for the SDF analysis.",
             (LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF, task_request),
             (visit_result,),
+            executor_component_ref=LOVE_CONCEPT_AFFECT_COMPONENT_REF,
+            activation_intake="second",
+            executor_laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
         ),
-    )
-    relational_capabilities = (
         _station_capability(
             "love.relational_dynamics",
-            "Analyse relational dynamics from the study and concept analysis.",
+            "Analyse relational dynamics from the study and SDF-provided source analysis.",
             (
                 LOVE_STUDY_REQUEST_CONTRACT_REF,
                 LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
@@ -235,73 +275,50 @@ def build_specialist_station_descriptors() -> Mapping[str, PortableSpecialistDes
                 task_request,
             ),
             (visit_result,),
+            executor_component_ref=LOVE_RELATIONAL_DYNAMICS_COMPONENT_REF,
+            activation_intake="second",
+            executor_laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
         ),
         _station_capability(
             "love.source_analysis_validation",
-            "Validate the source analysis and its evidence alignment.",
+            "Validate source analysis and evidence alignment for the SDF work.",
             (
                 LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
                 LOVE_RELATIONAL_DYNAMICS_ANALYSIS_CONTRACT_REF,
                 task_request,
             ),
             (visit_result,),
+            executor_component_ref=LOVE_RELATIONAL_DYNAMICS_COMPONENT_REF,
+            activation_intake="second",
+            executor_laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
         ),
     )
-    sdf_request = f"contract:{SDF_INTAKE_INVOCATION_SCHEMA}"
-    sdf_command = f"contract:{SDF_INTAKE_INVOCATION_COMMAND_SCHEMA}"
-    sdf_capabilities = (
-        _station_capability(
-            "sdf.intake.validate",
-            "Verify the immutable human-authoritative intake and its provenance.",
-            (sdf_request, sdf_command),
-            (f"contract:{SDF_INTAKE_INVOCATION_RESULT_SCHEMA}",),
-        ),
-        _station_capability(
-            "sdf.invocation.persist",
-            "Persist and verify the current pre-admission invocation status.",
-            (sdf_request,),
-            (f"contract:{SDF_INTAKE_INVOCATION_STATUS_SCHEMA}",),
-        ),
-    )
+    accepted_inputs = tuple(dict.fromkeys(
+        ref
+        for capability in capabilities
+        for ref in capability.accepted_input_contract_refs
+    ))
+    produced_outputs = tuple(dict.fromkeys(
+        ref
+        for capability in capabilities
+        for ref in capability.produced_output_contract_refs
+    ))
     return MappingProxyType({
-        LOVE_CONCEPT_AFFECT_COMPONENT_REF: _station_descriptor(
-            component_ref=LOVE_CONCEPT_AFFECT_COMPONENT_REF,
-            specialist_ref=LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
-            display_name="Love concept and affect analyst",
-            specialist_version="0289",
-            capabilities=concept_capabilities,
-            laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
-            metadata=(
-                ("execution_backend", "stdlib_lexical_v1"),
-                ("openvino_used", "false"),
-                ("e5_profile", "not_configured"),
-            ),
-        ),
-        LOVE_RELATIONAL_DYNAMICS_COMPONENT_REF: _station_descriptor(
-            component_ref=LOVE_RELATIONAL_DYNAMICS_COMPONENT_REF,
-            specialist_ref=LOVE_RELATIONAL_DYNAMICS_SPECIALIST_REF,
-            display_name="Love relational dynamics analyst",
-            specialist_version="0290",
-            capabilities=relational_capabilities,
-            laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
-            metadata=(
-                ("execution_backend", "stdlib_lexical_v1"),
-                ("openvino_used", "false"),
-                ("e5_profile", "not_configured"),
-            ),
-        ),
         SDF_RESEARCH_SPECIALIST_COMPONENT_REF: _station_descriptor(
             component_ref=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
             specialist_ref=SDF_SPECIALIST_REF,
             display_name="SDF research scientist",
             specialist_version="0301",
-            capabilities=sdf_capabilities,
+            capabilities=capabilities,
             laboratory_ref=None,
             metadata=(
+                ("capability_execution_model", "scheduler_addressed_components"),
+                ("delegated_capability_activation_intake", "second"),
                 ("pre_admission", "true"),
                 ("gateway", "not_configured"),
                 ("generation_backend", "not_configured"),
                 ("e5_profile", "not_configured"),
+                ("specialist_scope", "unique"),
             ),
         ),
     })
@@ -325,12 +342,11 @@ def build_specialist_station_components(
     *,
     descriptors: Mapping[str, PortableSpecialistDescriptor] | None = None,
 ) -> tuple[Component, ...]:
-    """Compose and describe the ordinary specialist instances at the Gare.
+    """Compose the cellular executors of capabilities owned by the SDF.
 
-    Scheduler B still wraps every returned component in its canonical
-    ComponentProxy and owns startup, EventBus dispatch, DataBus/memfd transport,
-    and shutdown. SDF is described by the same catalogue but composed
-    separately so its pre-admission startup remains independent.
+    These Love components are not portable specialists and receive no
+    specialist descriptor. Scheduler B wraps each in the canonical
+    ComponentProxy and retains lifecycle, EventBus and DataHandle/memfd control.
     """
     from context.love_concept_affect_specialist_component_0289 import (
         LoveConceptAffectSpecialistComponent,
@@ -338,18 +354,46 @@ def build_specialist_station_components(
     from context.love_relational_dynamics_specialist_component_0290 import (
         LoveRelationalDynamicsSpecialistComponent,
     )
+    from contracts.sdf_intake_invocation_0301 import (
+        SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+    )
 
     catalogue = (
         build_specialist_station_descriptors() if descriptors is None else descriptors
     )
-    if not isinstance(catalogue, Mapping):
-        raise TypeError("descriptors must be a mapping")
+    if not isinstance(catalogue, Mapping) or set(catalogue) != {
+        SDF_RESEARCH_SPECIALIST_COMPONENT_REF
+    }:
+        raise ValueError("the Gare descriptor catalogue must contain only the SDF")
+    sdf_descriptor = catalogue[SDF_RESEARCH_SPECIALIST_COMPONENT_REF]
+    if not isinstance(sdf_descriptor, PortableSpecialistDescriptor):
+        raise TypeError("the SDF descriptor must be PortableSpecialistDescriptor")
+
+    declared_executors: set[str] = set()
+    for capability in sdf_descriptor.capabilities:
+        metadata = dict(capability.metadata)
+        if metadata.get("capability_owner_ref") != sdf_descriptor.specialist_ref:
+            raise ValueError("every Gare capability must belong to the SDF")
+        executor_ref = metadata.get("executor_component_ref")
+        if not isinstance(executor_ref, str) or not executor_ref.startswith(
+            "component:"
+        ):
+            raise ValueError("every SDF capability needs an explicit component executor")
+        declared_executors.add(executor_ref)
+
     components: tuple[Component, ...] = (
         LoveConceptAffectSpecialistComponent(),
         LoveRelationalDynamicsSpecialistComponent(),
     )
-    for component in components:
-        _attach_specialist_descriptor(component, catalogue)
+    actual_executors = {component.name for component in components}
+    expected_executors = declared_executors - {
+        SDF_RESEARCH_SPECIALIST_COMPONENT_REF
+    }
+    if actual_executors != expected_executors:
+        raise ValueError(
+            "Gare capability executors do not match the SDF descriptor: "
+            + ", ".join(sorted(expected_executors ^ actual_executors))
+        )
     return components
 
 
@@ -412,9 +456,8 @@ def build_autonomous_scheduler(
         SDFResearchSpecialistComponent,
     )
 
-    # The Gare declares all current specialist profiles. It composes the two
-    # ordinary Love components; SDF receives its descriptor but keeps a
-    # separate construction/startup position before the other specialists.
+    # The catalogue declares only SDF as a specialist; the Gare composes its
+    # Love capability executors without assigning them specialist descriptors.
     specialist_descriptors = build_specialist_station_descriptors()
     sdf_component = SDFResearchSpecialistComponent()
     _attach_specialist_descriptor(sdf_component, specialist_descriptors)

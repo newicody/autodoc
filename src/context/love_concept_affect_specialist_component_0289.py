@@ -1,9 +1,9 @@
-"""Autonomous cellular component for the first native Love specialist.
+"""Scheduler-addressed Love capability executor owned by the SDF.
 
-The component accepts Scheduler-admitted visit inputs that have already been
-rehydrated by an authorized caller. CELL_MESSAGE carries control and contract
-mappings; study text is a separate DataHandle/memfd block. It owns no SQL
-resolver, Scheduler, EventBus, queue, registry, or alternate transport.
+The component accepts Scheduler-admitted capability inputs that have already
+been rehydrated by an authorized caller. CELL_MESSAGE carries control and
+contract mappings; study text is a separate DataHandle/memfd block. It owns no
+SQL resolver, Scheduler, EventBus, queue, registry, or alternate transport.
 """
 from __future__ import annotations
 
@@ -42,11 +42,11 @@ LOVE_SPECIALIST_RESULT_SCHEMA = "missipy.specialist.love_concept_affect.output.v
 
 
 class LoveConceptAffectSpecialistComponent(Component):
-    """Run the existing first-specialist engine behind the standard cell membrane.
+    """Execute the SDF-owned Love concept/affect capabilities behind ComponentProxy.
 
     Admission and authoritative SQL rehydration happen before this component
-    is addressed. This component validates the supplied contracts and their
-    cross-references, but it does not claim or independently grant admission.
+    is addressed. It exposes capabilities for the SDF; it is not an independent
+    specialist and does not claim or grant admission.
     """
 
     name = LOVE_CONCEPT_AFFECT_COMPONENT_REF
@@ -77,8 +77,8 @@ class LoveConceptAffectSpecialistComponent(Component):
         return {
             "schema": "missipy.specialist.component_context.v1",
             "component_ref": self.name,
-            "specialist_ref": LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
-            "laboratory_ref": LOVE_STUDIES_LABORATORY_REF,
+            "capability_owner_ref": "specialist:sdf",
+            "execution_laboratory_ref": LOVE_STUDIES_LABORATORY_REF,
             "capabilities": [
                 "love.evidence_extraction",
                 "love.concept_analysis",

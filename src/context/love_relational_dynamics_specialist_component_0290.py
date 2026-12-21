@@ -1,11 +1,9 @@
-"""Autonomous cellular component for the second native Love specialist.
+"""Scheduler-addressed relational-dynamics capability executor owned by the SDF.
 
-The Scheduler supplies the continuation task/visit, first-specialist result,
-and study body. In production, the caller must perform admission and durable
-readback before this dispatch; this component does not prove those operations.
-It rebuilds the exact digest-backed source artifact and executes only the
-relational-dynamics specialist. It creates no Scheduler, store, SQL connection,
-resolver service, or parallel transport.
+The Scheduler supplies the admitted capability task/visit and its verified
+source data. This component is not an independent specialist: it executes only
+the relational-dynamics capability and creates no Scheduler, store, SQL
+connection, resolver service, or parallel transport.
 """
 from __future__ import annotations
 
@@ -60,7 +58,7 @@ LOVE_RELATIONAL_DYNAMICS_OUTPUT_SCHEMA = (
 
 
 class LoveRelationalDynamicsSpecialistComponent(Component):
-    """Run the existing second-specialist engine behind ComponentProxy."""
+    """Execute the SDF-owned relational-dynamics capability behind ComponentProxy."""
 
     name = LOVE_RELATIONAL_DYNAMICS_COMPONENT_REF
 
@@ -90,8 +88,8 @@ class LoveRelationalDynamicsSpecialistComponent(Component):
         return {
             "schema": "missipy.specialist.component_context.v1",
             "component_ref": self.name,
-            "specialist_ref": LOVE_RELATIONAL_DYNAMICS_SPECIALIST_REF,
-            "laboratory_ref": LOVE_STUDIES_LABORATORY_REF,
+            "capability_owner_ref": "specialist:sdf",
+            "execution_laboratory_ref": LOVE_STUDIES_LABORATORY_REF,
             "capabilities": [
                 "love.relational_dynamics",
                 "love.source_analysis_validation",

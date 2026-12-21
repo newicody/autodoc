@@ -85,10 +85,17 @@ class SDFResearchSpecialistComponent(Component):
         return {
             "schema": "missipy.sdf.specialist_component_context.v1",
             "component_ref": self.name,
+            "specialist_ref": "specialist:sdf",
             "status": self._status,
             "capabilities": (
                 "sdf.intake.validate",
                 "sdf.invocation.persist",
+                "love.evidence_extraction",
+                "love.concept_analysis",
+                "love.affect_mapping",
+                "analysis.local_synthesis",
+                "love.relational_dynamics",
+                "love.source_analysis_validation",
             ),
             "sdf_engine": "not_started",
             "gateway": "not_configured",
