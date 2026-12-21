@@ -504,7 +504,7 @@ class GitExchangeServerPlanProjectCellularIntake:
             line
             for line in parameter_lines
             if re.fullmatch(
-                r"(?:contraintes|hypothèses|éléments à exclure|format attendu)\\s*:",
+                r"(?:contraintes|hypothèses|éléments à exclure|format attendu)\s*:",
                 line,
                 flags=re.IGNORECASE,
             ) is None
