@@ -5576,8 +5576,14 @@ graphe spécialiste.
   opération depuis `run_tick()` restent à raccorder.
 - `require_unique_sdf_pareto_candidate()` a été ajouté pour refuser une
   sélection ambiguë et vérifier le rapport, la proposition source et le work
-  package. Les trois tests associés sont ajoutés, mais n'ont pas encore été
-  exécutés sur le checkout Gentoo.
+  package. Quatre tests couvrent le candidat unique, la frontière multiple,
+  la provenance étrangère et le writer asynchrone.
+- L'opération CELL_MESSAGE
+  `scheduler.continuation.graph.initial.put` et
+  `PostgreSqlCellClient.put_initial_graph()` sont ajoutés ; deux tests
+  couvrent le client et le dispatch du composant. Le test de règle 0300 couvre
+  la propriété du store PostgreSQL. Tous ces nouveaux tests restent à exécuter
+  sur le checkout Gentoo.
 - Le mapping plan → laboratoire et type de tâche → capability/version/provider
   doit être explicite et vérifié par le HandlerCatalog actif ; les déclarations
   des neuf laboratoires ne prouvent pas de provider de visite opérationnel.
