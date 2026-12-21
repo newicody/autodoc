@@ -478,3 +478,29 @@ automatisée. Le readback A8 et le raccord du snapshot au hook pré-snapshot SDF
 restent distincts ; aucune invocation SDF ni admission n'est ajoutée par cette
 correction.
 
+
+## 19. Correction de la relecture — projection ProjectV2 sur l'Issue source
+
+L'audit du flux réel a confirmé que `GitHubIssueProjectActivityPublisher`
+ajoute au corps de l'Issue racine le bloc géré
+`<!-- missipy:project-activity:v1 --> ... <!-- /missipy:project-activity -->`.
+Cette publication modifie aussi `updated_at`. Or le producteur initial
+`build_autodoc_authoritative_request.py` calcule `github-request:` à partir du
+dépôt, du numéro d'Issue, de `updated_at`, du titre et du corps. Une lecture
+ultérieure du corps brut et de son nouvel `updated_at` aurait donc rejeté sa
+propre projection, ou produit une identité/snapshot différente après reprise.
+
+Le producteur normalise maintenant le corps avec
+`normalize_authoritative_issue_body()` avant de produire le payload/digest.
+Le lecteur Git Exchange retire uniquement le même bloc, vérifie les marqueurs
+et refuse tout texte humain situé après ce bloc. Il recalcule ensuite le
+`request_artifact_ref` avec les deux timestamps disponibles (`created_at` et
+`updated_at`) et conserve exclusivement celui qui reproduit exactement la
+référence. Le snapshot CAS conserve les champs humains ainsi normalisés et
+l'horodatage de révision qui a effectivement produit cette référence ; les
+labels et l'état courant mutable ne sont pas inclus.
+
+Le titre, le corps humain ou tout autre champ participant au digest ne sont
+jamais réécrits ou remplacés. Une modification humaine tardive ne correspond
+plus au `request_artifact_ref` initial et reste rejetée. Les tests couvrent
+l'identité stable après projection et le rejet d'un corps modifié.
