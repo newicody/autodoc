@@ -189,6 +189,8 @@ def test_pareto_selection_and_graph_projection_fail_closed_before_admission() ->
         assert token in component
     assert "DbApiGitHubResearchLovePostgreSqlContinuationStore" in rule
     assert "ne doit pas être appelé directement" in rule
+
+
 def test_sdf_blueprints_use_live_owned_executor_context_and_fail_closed() -> None:
     rule = RULE.read_text(encoding="utf-8")
     component = SDF_COMPONENT.read_text(encoding="utf-8")

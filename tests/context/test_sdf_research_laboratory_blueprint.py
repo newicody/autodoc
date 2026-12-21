@@ -505,6 +505,7 @@ def test_blueprint_digest_is_stable_and_plan_remains_blocked() -> None:
     )
     assert first.blocked_plan_refs == (first.plans[0].plan_ref,)
 
+
 def test_plan_blueprint_preserves_task_dependency_edges_without_admitting() -> None:
     first = _task(
         suffix="love-concept-dependency",
@@ -550,6 +551,7 @@ def test_plan_blueprint_preserves_task_dependency_edges_without_admitting() -> N
     assert "scheduler_handler_catalog_mapping_unresolved" in plan.blockers
     assert plan.to_mapping()["scheduler_admission_performed"] is False
 
+
 def test_blueprint_accepts_the_exact_group_capability_declared_by_gare() -> None:
     task = _task(
         suffix="love-concept-group",
@@ -570,6 +572,7 @@ def test_blueprint_accepts_the_exact_group_capability_declared_by_gare() -> None
     assert task_blueprint.execution_eligibility == "not_proven"
     assert snapshot.plans[0].status == "blocked"
 
+
 def test_grouped_gare_capability_requires_every_live_child_capability() -> None:
     task = _task(
         suffix="love-concept-incomplete-group",
@@ -589,6 +592,7 @@ def test_grouped_gare_capability_requires_every_live_child_capability() -> None:
     assert task_blueprint.executor_component_ref is None
     assert "gare_owned_executor_does_not_confirm_capability" in task_blueprint.blockers
     assert "gare_executor_capability_or_contract_not_confirmed" in task_blueprint.blockers
+
 
 def test_plan_with_multiple_laboratory_candidates_requires_explicit_split() -> None:
     love_task = _task(
