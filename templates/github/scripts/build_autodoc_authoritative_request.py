@@ -107,6 +107,7 @@ def main() -> int:
         "schema": "missipy.github.authoritative_request.v1",
         "origin_frame_id": origin_frame_id,
         "ticket_revision_id": ticket_revision_id,
+        "request_revision_timestamp": updated,
         "artifact_ref": artifact_ref,
         "repository": repository,
         "issue_number": number,
