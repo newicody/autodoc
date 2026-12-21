@@ -329,6 +329,48 @@ async def persist_sdf_intake_invocation_status_cellular(
         raise SDFIntakeInvocationPersistenceError(
             "SDF invocation status history is not contiguous"
         )
+    previous_state = "requested"
+    for sequence in range(1, latest_sequence + 1):
+        raw_revision = by_sequence[sequence]
+        metadata = raw_revision["metadata"]
+        if sequence == 1:
+            expected_revision = _request_revision(request).to_mapping()
+        else:
+            state = metadata.get("state")
+            reason_value = metadata.get("reason")
+            status_ref = metadata.get("status_object_ref")
+            observed_value = metadata.get("observed_at")
+            if (
+                state not in {"blocked", "started", "completed", "failed"}
+                or status not in SDF_INTAKE_INVOCATION_STATES
+                or state not in _ALLOWED_STATUS_TRANSITIONS[previous_state]
+                or not isinstance(status_ref, str)
+            ):
+                raise SDFIntakeInvocationPersistenceError(
+                    "status history contains an invalid state transition"
+                )
+            expected_object = _build_status_object(
+                request,
+                status=state,
+                reason=reason_value,
+            )
+            if expected_object.object_ref != status_ref:
+                raise SDFIntakeInvocationPersistenceError(
+                    "status history object reference is not canonical"
+                )
+            expected_revision = _build_status_revision(
+                request,
+                sequence=sequence,
+                status=state,
+                reason=reason_value,
+                observed_at=observed_value,
+                status_object_ref=status_ref,
+            ).to_mapping()
+            previous_state = str(state)
+        if dict(raw_revision) != expected_revision:
+            raise SDFIntakeInvocationPersistenceError(
+                "status history revision differs from its canonical transition"
+            )
     first = by_sequence[1]
     first_metadata = first["metadata"]
     if (
