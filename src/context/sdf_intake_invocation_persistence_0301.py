@@ -263,6 +263,14 @@ async def persist_sdf_intake_invocation_status_cellular(
     _require_cell_client(client)
     if not isinstance(request, SDFIntakeInvocationRequest):
         raise TypeError("request must be SDFIntakeInvocationRequest")
+    durable_request = await load_sdf_intake_invocation_cellular(
+        client,
+        request.invocation_ref,
+    )
+    if durable_request != request:
+        raise SDFIntakeInvocationPersistenceError(
+            "status transition request differs from the durable invocation"
+        )
     if status not in SDF_INTAKE_INVOCATION_STATES - {"requested"}:
         raise SDFIntakeInvocationPersistenceError("unsupported invocation status")
     if status in {"blocked", "failed"} and (
