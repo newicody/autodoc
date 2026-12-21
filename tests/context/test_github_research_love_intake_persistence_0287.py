@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from typing import Any
 
 import pytest
@@ -12,6 +13,7 @@ from context.github_research_love_intake_persistence_0287 import (
     SUBJECT_CONTENT_SCHEMA,
     GitHubResearchLoveIntakePersistenceError,
     build_github_research_love_intake_bundle,
+    load_github_research_love_intake_cellular,
     persist_github_research_love_intake_cellular,
     rehydrate_github_research_love_study,
 )
@@ -47,16 +49,28 @@ def _inputs() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str,
         "ticket_revision_id": "github-ticket-revision:rev-42",
         "authoritative_request": {
             "artifact_ref": "github-request:req-42",
+            "authoritative": True,
+            "advisory_content_embedded": False,
         },
         "correlation_manifest": {
+            "request_artifact_ref": "github-request:req-42",
             "request_sha256": "1" * 64,
+            "advisory_artifact_ref": "github-advisory:adv-42",
             "advisory_sha256": "2" * 64,
+            "request_is_authority": True,
+            "advisory_is_authority": False,
         },
         "copilot_advisory": {
             "artifact_ref": "github-advisory:adv-42",
+            "request_artifact_ref": "github-request:req-42",
             "response_digest": "3" * 64,
+            "trusted": False,
+            "usable_as_hint": True,
+            "usable_as_authority": False,
         },
         "advisory_present": True,
+        "request_authoritative": True,
+        "advisory_used_as_hint_only": True,
         "run_id": "run:abc",
         "commit_sha": "a" * 40,
         "context_generation": 1,
@@ -132,6 +146,29 @@ class _CellClient:
         self.calls.append(operation)
         if operation == "context.revision.get":
             return {"revision": self.entities.get(arguments["revision_ref"])}
+        if operation == "context.revision.bundle.read":
+            revision = self.entities.get(arguments["revision_ref"])
+            if revision is None:
+                return {"revision": None, "objects": [], "artifacts": []}
+            memberships = revision.get("memberships", [])
+            refs = {
+                item["object_ref"]
+                for item in memberships
+                if isinstance(item, dict)
+            }
+            return {
+                "revision": revision,
+                "objects": [
+                    item for ref, item in self.entities.items()
+                    if ref in refs and "object_kind" in item
+                ],
+                "artifacts": [
+                    item for ref, item in self.entities.items()
+                    if ref in refs and "artifact_ref" in item
+                ],
+                "relations": [],
+                "projections": [],
+            }
         if operation == "context.object.get":
             return {"object": self.entities.get(arguments["object_ref"])}
         if operation == "context.artifact.descriptor.get":
@@ -231,6 +268,57 @@ async def test_cellular_persistence_writes_cas_before_revision_and_reads_back() 
         "context.artifact.descriptor.get",
         "context.artifact.get",
     ]
+
+
+@pytest.mark.asyncio
+async def test_cellular_loader_rehydrates_verified_proposal_and_subject_from_sql() -> None:
+    bundle, parent, body = _bundle()
+    client = _CellClient(parent)
+    receipt = await persist_github_research_love_intake_cellular(
+        client, bundle, _handle(body)
+    )
+    assert receipt.readback_verified
+
+    restored = await load_github_research_love_intake_cellular(
+        client,
+        bundle.work_package_ref,
+    )
+
+    assert restored.work_package_ref == bundle.work_package_ref
+    assert restored.source_proposal_ref == bundle.source_proposal_ref
+    assert restored.subject_artifact_ref == bundle.subject_artifact.artifact_ref
+    assert restored.subject_text == body
+    assert restored.study["subject_text"] == body
+    assert restored.specialist_task["task_ref"] == "specialist-task:love-42"
+    assert restored.laboratory_visit["visit_ref"] == "laboratory-visit:love-42"
+
+
+@pytest.mark.asyncio
+async def test_cellular_loader_rejects_tampered_source_proposal_identity() -> None:
+    bundle, parent, body = _bundle()
+    client = _CellClient(parent)
+    await persist_github_research_love_intake_cellular(
+        client, bundle, _handle(body)
+    )
+    payload = json.loads(client.entities[bundle.intake_object.object_ref]["body"])
+    payload["source_proposal_ref"] = "copilot-proposal:" + "0" * 64
+    client.entities[bundle.intake_object.object_ref]["body"] = json.dumps(
+        payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    )
+    client.entities[bundle.intake_object.object_ref]["content_digest"] = (
+        "sha256:" + hashlib.sha256(
+            client.entities[bundle.intake_object.object_ref]["body"].encode("utf-8")
+        ).hexdigest()
+    )
+
+    with pytest.raises(
+        GitHubResearchLoveIntakePersistenceError,
+        match="source proposal reference is not consistent",
+    ):
+        await load_github_research_love_intake_cellular(
+            client,
+            bundle.work_package_ref,
+        )
 
 
 @pytest.mark.asyncio
