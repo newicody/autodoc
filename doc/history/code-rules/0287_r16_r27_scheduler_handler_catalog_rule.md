@@ -38,3 +38,14 @@ La construction et la résolution du catalogue ne doivent :
 - afficher aucun texte automatiquement.
 
 Les informations avancées restent accessibles dans le descripteur pour l'exécuteur Scheduler futur.
+
+
+## Composition canonique
+
+Le bootstrap OpenRC construit explicitement le catalogue depuis les types
+concrets déclarés dans `HANDLER_TYPES`, puis l'injecte au Scheduler B par
+`handler_catalog`. Le Scheduler expose la résolution stricte par
+`resolve_handler_binding(command_type, capability_ref, contract_version)`.
+Cette frontière ne crée aucune instance et n'ouvre pas l'admission. La fabrique
+explicite et le cycle de vie ne sont composés que lorsque leurs providers,
+politiques et transactions durables sont eux-mêmes vérifiés.
