@@ -10,8 +10,8 @@ from context.application_configuration_0293 import load_application_configuratio
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
-    build_specialist_station_components,
-    build_specialist_station_descriptors,
+    build_specialist_gare_components,
+    build_specialist_gare_descriptors,
 )
 from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
@@ -29,10 +29,10 @@ from runtime.controlproxy_scheduler_handler import (
 )
 
 
-def test_gare_declares_one_sdf_specialist_with_delegated_love_capabilities():
+def test_gare_declares_sdf_with_two_existing_component_capability_groups():
     from context.love_study_contracts_0287 import LOVE_STUDIES_LABORATORY_REF
 
-    descriptors = build_specialist_station_descriptors()
+    descriptors = build_specialist_gare_descriptors()
 
     assert set(descriptors) == {"component:sdf-research-specialist"}
     sdf = descriptors["component:sdf-research-specialist"]
@@ -40,86 +40,83 @@ def test_gare_declares_one_sdf_specialist_with_delegated_love_capabilities():
     assert set(capabilities) == {
         "sdf.intake.validate",
         "sdf.invocation.persist",
-        "love.evidence_extraction",
-        "love.concept_analysis",
-        "love.affect_mapping",
-        "analysis.local_synthesis",
+        "love.concept_affect",
         "love.relational_dynamics",
-        "love.source_analysis_validation",
     }
     assert sdf.specialist_ref == "specialist:sdf"
     assert sdf.laboratory_bindings == ()
     assert sdf.availability == "declared"
     assert dict(sdf.metadata)["gateway"] == "not_configured"
     assert dict(sdf.metadata)["e5_profile"] == "not_configured"
-    assert dict(sdf.metadata)["specialist_scope"] == "unique"
 
     for capability in capabilities.values():
         metadata = dict(capability.metadata)
         assert metadata["capability_owner_ref"] == "specialist:sdf"
         assert metadata["dispatch_boundary"] == "scheduler.cell_message"
         assert metadata["executor_component_ref"].startswith("component:")
+        assert "activation_intake" not in metadata
 
-    for name in ("sdf.intake.validate", "sdf.invocation.persist"):
-        metadata = dict(capabilities[name].metadata)
-        assert metadata["activation_intake"] == "first"
-        assert metadata["executor_component_ref"] == (
-            "component:sdf-research-specialist"
-        )
+    assert dict(capabilities["sdf.intake.validate"].metadata)[
+        "executor_component_ref"
+    ] == "component:sdf-research-specialist"
+    assert dict(capabilities["sdf.invocation.persist"].metadata)[
+        "executor_component_ref"
+    ] == "component:sdf-research-specialist"
 
-    for name in (
+    concept_metadata = dict(capabilities["love.concept_affect"].metadata)
+    assert concept_metadata["executor_component_ref"] == (
+        "component:specialist-love-concept-affect"
+    )
+    assert concept_metadata["executor_capabilities"].split(";") == [
         "love.evidence_extraction",
         "love.concept_analysis",
         "love.affect_mapping",
         "analysis.local_synthesis",
-    ):
-        metadata = dict(capabilities[name].metadata)
-        assert metadata["activation_intake"] == "second"
-        assert metadata["executor_component_ref"] == (
-            "component:specialist-love-concept-affect"
-        )
-        assert metadata["executor_laboratory_ref"] == LOVE_STUDIES_LABORATORY_REF
+    ]
+    assert concept_metadata["executor_laboratory_ref"] == LOVE_STUDIES_LABORATORY_REF
 
-    for name in ("love.relational_dynamics", "love.source_analysis_validation"):
-        metadata = dict(capabilities[name].metadata)
-        assert metadata["activation_intake"] == "second"
-        assert metadata["executor_component_ref"] == (
-            "component:specialist-love-relational-dynamics"
-        )
-        assert metadata["executor_laboratory_ref"] == LOVE_STUDIES_LABORATORY_REF
+    relational_metadata = dict(capabilities["love.relational_dynamics"].metadata)
+    assert relational_metadata["executor_component_ref"] == (
+        "component:specialist-love-relational-dynamics"
+    )
+    assert relational_metadata["executor_capabilities"].split(";") == [
+        "love.relational_dynamics",
+        "love.source_analysis_validation",
+    ]
+    assert relational_metadata["executor_laboratory_ref"] == LOVE_STUDIES_LABORATORY_REF
 
-    station = build_specialist_station_components(descriptors=descriptors)
-    assert {component.name for component in station} == {
+    components = build_specialist_gare_components(descriptors=descriptors)
+    assert tuple(component.name for component in components) == (
+        "component:sdf-research-specialist",
         "component:specialist-love-concept-affect",
         "component:specialist-love-relational-dynamics",
-    }
+    )
+    assert components[0].specialist_descriptor is sdf
     assert all(
         getattr(component, "specialist_descriptor", None) is None
-        for component in station
+        for component in components[1:]
     )
 
 
-def test_gare_composes_love_capability_executors_without_sdf_component():
+def test_gare_composes_each_specialist_root_with_its_existing_executors():
+    from context.sdf_research_specialist_component_0301 import (
+        SDFResearchSpecialistComponent,
+    )
     from context.love_concept_affect_specialist_component_0289 import (
         LoveConceptAffectSpecialistComponent,
     )
     from context.love_relational_dynamics_specialist_component_0290 import (
         LoveRelationalDynamicsSpecialistComponent,
     )
-    from context.sdf_research_specialist_component_0301 import (
+
+    components = build_specialist_gare_components()
+
+    assert tuple(type(component) for component in components) == (
         SDFResearchSpecialistComponent,
-    )
-
-    station = build_specialist_station_components()
-
-    assert tuple(type(component) for component in station) == (
         LoveConceptAffectSpecialistComponent,
         LoveRelationalDynamicsSpecialistComponent,
     )
-    assert all(
-        not isinstance(component, SDFResearchSpecialistComponent)
-        for component in station
-    )
+    assert components[0].specialist_descriptor.specialist_ref == "specialist:sdf"
 
 
 def _build_scheduler(**kwargs: Any) -> Scheduler:
@@ -263,13 +260,19 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         } == {
             "sdf.intake.validate",
             "sdf.invocation.persist",
-            "love.evidence_extraction",
-            "love.concept_analysis",
-            "love.affect_mapping",
-            "analysis.local_synthesis",
+            "love.concept_affect",
             "love.relational_dynamics",
-            "love.source_analysis_validation",
         }
+        assert set(sdf_context["component"]["capabilities"]) == {
+            "sdf.intake.validate",
+            "sdf.invocation.persist",
+            "love.concept_affect",
+            "love.relational_dynamics",
+        }
+        assert sdf_context["component"]["executor_component_refs"] == (
+            "component:specialist-love-concept-affect",
+            "component:specialist-love-relational-dynamics",
+        )
         assert sdf_context["component"]["specialist_ref"] == "specialist:sdf"
         assert (
             sdf_context["portable_specialist_descriptor"]["laboratory_bindings"]
@@ -401,6 +404,7 @@ async def test_scheduler_resolves_live_gare_specialist_capabilities_through_sdf(
     )
     from context.love_study_contracts_0287 import (
         LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
+        LOVE_RELATIONAL_DYNAMICS_ANALYSIS_CONTRACT_REF,
         LOVE_STUDIES_LABORATORY_REF,
         LOVE_STUDY_REQUEST_CONTRACT_REF,
     )
@@ -423,6 +427,24 @@ async def test_scheduler_resolves_live_gare_specialist_capabilities_through_sdf(
             laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
         )
         assert concept_component_ref == "component:specialist-love-concept-affect"
+
+        concept_group_component_ref = await scheduler.resolve_live_specialist_component(
+            specialist_ref="specialist:sdf",
+            capability="love.concept_affect",
+            input_contract_ref=LOVE_STUDY_REQUEST_CONTRACT_REF,
+            output_contract_ref=f"contract:{LABORATORY_VISIT_RESULT_SCHEMA}",
+            laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
+        )
+        assert concept_group_component_ref == concept_component_ref
+
+        relational_component_ref = await scheduler.resolve_live_specialist_component(
+            specialist_ref="specialist:sdf",
+            capability="love.source_analysis_validation",
+            input_contract_ref=LOVE_RELATIONAL_DYNAMICS_ANALYSIS_CONTRACT_REF,
+            output_contract_ref=f"contract:{LABORATORY_VISIT_RESULT_SCHEMA}",
+            laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
+        )
+        assert relational_component_ref == "component:specialist-love-relational-dynamics"
 
         with pytest.raises(
             LiveSpecialistComponentResolutionError,

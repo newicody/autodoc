@@ -454,36 +454,46 @@ encore `SDFResearchSpecialist.analyze()` et ne choisit aucun provider. Le modèl
 
 **Validation A8 :** les tests de work package, de construction/readback intake et de rejet des digests/provenances altérés sont ajoutés. Le test opt-in `test_live_sdf_intake_provenance_and_subject_readback_via_openrc_scheduler_b` exerce maintenant la persistance et la relecture CAS par le proxy Git Exchange existant, sur le PostgreSQL installé et le Scheduler B canonique. Ruff, pytest ciblés et ce test live restent à exécuter localement avant de marquer cette tranche validée.
 
-## 16. Gare et capacités Love du spécialiste unique SDF — 21 décembre 2026
+## 16. Gare et composition du spécialiste SDF — 21 décembre 2026
 
-Le point de construction nommé **Gare** est
-`build_specialist_station_components()`. Il compose les exécutants cellulaires
-Love, mais ceux-ci ne sont pas des spécialistes autonomes. Le seul
-`PortableSpecialistDescriptor` du catalogue
-`build_specialist_station_descriptors()` est celui de `specialist:sdf`.
+La **Gare** est le point de composition générique des spécialistes :
+`build_specialist_gare_components()`. Elle construit un groupe par
+spécialiste, composé du composant racine portant son identité et son
+`PortableSpecialistDescriptor`, puis des composants runtime qui exécutent ses
+capacités. Le catalogue `build_specialist_gare_descriptors()` porte un
+descripteur par spécialiste implémenté. À ce stade du dépôt, le SDF est le
+seul spécialiste racine raccordé.
 
-Les capacités Love sont déclarées dans le descripteur SDF au moyen des
-`SpecialistCapabilityContract` existants. Chaque capacité indique
-`capability_owner_ref=specialist:sdf`, son `executor_component_ref`, ses
-contrats I/O exacts, la frontière `scheduler.cell_message` et
-`activation_intake=second`. Les capacités `sdf.intake.*` sont exécutées
-par le composant SDF et portent `activation_intake=first`. La Gare vérifie
-que les exécutants explicitement déclarés correspondent aux composants Love
-qu'elle compose.
+La Gare compose le groupe SDF dans cet ordre : le composant racine
+`component:sdf-research-specialist`, puis les deux composants exécutants Love
+existants `component:specialist-love-concept-affect` et
+`component:specialist-love-relational-dynamics`. Ces deux derniers ne sont
+pas des spécialistes autonomes et ne reçoivent aucun
+`PortableSpecialistDescriptor`. Ils exposent
+`capability_owner_ref=specialist:sdf`, les capacités réellement exécutées
+et le laboratoire d'exécution éventuel.
 
-Le SDF reste construit séparément et placé en tête de la composition de
-Scheduler B. Son `initialize()` est appelé au démarrage, sans attendre Git
-Exchange ni un intake. Chaque composant Love reste derrière le
-`ComponentProxy` canonique, mais ne reçoit aucun
-`PortableSpecialistDescriptor` et n'expose aucun `specialist_ref` propre.
-Son contexte expose `capability_owner_ref=specialist:sdf`, les capacités
-exécutées et le laboratoire d'exécution éventuel.
+Le descripteur SDF porte deux capacités d'accueil/persistance exécutées par le
+composant racine, puis deux contrats de délégation, un par composant Love.
+Chaque contrat regroupe dans `executor_capabilities` les capacités déjà
+implémentées par son exécutant. Cela évite de publier huit sous-capacités
+autonomes tout en conservant les capacités existantes et leurs contrats I/O.
+Les références de spécialiste encore exigées par les anciens contrats métier
+Love restent des identifiants internes historiques, non des identités
+supplémentaires dans la Gare ou le Registry.
 
-Dans la séquence métier convenue, le premier intake est issu du premier avis
-SDF. Le deuxième intake est le moment où le SDF mobilise ses capacités Love.
-Ce déclencheur ne vaut pas admission : Scheduler B conserve exclusivement la
-sélection, l'admission, la réservation, le dispatch et la clôture des tâches.
-Le SDF ne crée ni Scheduler, ni EventBus, ni Registry, ni store propre.
+Les deux intakes successifs sont des étapes du parcours fonctionnel du SDF ;
+ils ne sont pas distribués un par composant. Le SDF décide quand utiliser ses
+deux exécutants et interprète leurs résultats. Ce déclencheur ne vaut pas
+admission : Scheduler B conserve exclusivement la sélection, l'admission, la
+réservation, le dispatch et la clôture des tâches.
+
+La Gare retourne le composant racine et ses exécutants ; Scheduler B les
+enregistre tous derrière le `ComponentProxy` canonique. Le SDF est donc
+initialisé au démarrage sans attendre Git Exchange ou un intake. La Gare
+n'est ni un composant runtime, ni un proxy, ni un registre, ni un routeur.
+Aucun EventBus, DataBus/memfd, Registry, manager, cycle de vie ou Scheduler
+parallèle n'est ajouté.
 
 Les capacités Love ne constituent pas des destinataires de consultation
 pré-admission du SDF et ne remplacent pas le gateway génératif. Leur backend
@@ -493,19 +503,19 @@ capacités décrit leur propriété et leur contrat, pas une disponibilité
 d'exécution ni une qualification scientifique.
 
 La résolution live d'une capacité est opérée par Scheduler B : il lit le
-descripteur du SDF, vérifie la capacité et ses contrats I/O, lit
-`executor_component_ref`, puis vérifie que le proxy exécutant est RUNNING et
-qu'il confirme par CELL_MESSAGE son `capability_owner_ref`, sa capacité et
-son laboratoire éventuel. Cette résolution ne donne aucune admission et ne
-déclenche pas seule l'exécution.
+descripteur du spécialiste, retrouve le contrat de délégation via le nom
+opérationnel de `executor_capabilities`, vérifie ses contrats I/O,
+`executor_component_ref`, puis exige que le proxy exécutant soit RUNNING et
+qu'il confirme par CELL_MESSAGE son `capability_owner_ref`, toutes les
+capacités regroupées et son laboratoire éventuel. Cette résolution ne donne
+aucune admission et ne déclenche pas seule l'exécution.
 
 Les anciens handlers groupés et le resolver collaboratif natif Love ne sont
 pas l'orchestrateur du SDF. Leurs contrats internes peuvent être réutilisés
-comme implémentation bornée d'une capacité, mais pas comme chaîne autonome
-« premier spécialiste Love → deuxième spécialiste Love ». Les résultats
-nécessaires à la continuité SDF doivent être reliés aux preuves Scheduler et
-relus depuis PostgreSQL/CAS via les composants et clients cellulaires
-existants, jamais transmis comme simple copie RAM d'un spécialiste à l'autre.
+comme implémentation bornée d'un composant exécutant, mais pas comme chaîne
+autonome « premier spécialiste Love → deuxième spécialiste Love ». Les
+résultats qui doivent survivre restent persistés et relus via les autorités
+PostgreSQL cellulaires existantes.
 
 ### 16.1 Du résultat SDF au graphe initial
 

@@ -1556,3 +1556,14 @@ puis transmet le contexte applicatif aux fabriques et composants.
   n'existe, le garde-fou refuse toute projection de plusieurs candidats.
 - Le code normatif détaillé est la
   [règle 0300 — handoff SDF pré-admission et construction du graphe Scheduler B](0300_sdf_preadmission_scheduler_graph_handoff_rule.md).
+
+
+## Règle — composition générique des spécialistes par la Gare
+
+- La Gare est un point de composition/factory, pas un composant runtime, un proxy, un Registry, un routeur ou un ordonnanceur.
+- Chaque spécialiste effectivement implémenté est composé comme un groupe : son composant racine porte son identité et son `PortableSpecialistDescriptor`, puis ses composants exécutants existants. La fabrique retourne les composants dans leur ordre d'initialisation voulu ; Scheduler B les enregistre tous derrière le `ComponentProxy` canonique.
+- Le catalogue contient un descripteur par spécialiste racine réellement composé. Un composant exécutant n'obtient pas une identité de spécialiste ou un descripteur autonome simplement parce qu'il fournit une capacité à son propriétaire.
+- La composition SDF illustre cette règle : le composant racine SDF est composé avec les deux composants Love existants qui exécutent ses capacités. Le SDF reçoit les intakes successifs et décide quand mobiliser chaque composant ; les intakes ne sont pas des affectations fixes aux exécutants.
+- Les références historiques de spécialiste présentes dans les contrats internes d'un exécutant sont conservées tant que les moteurs existants les exigent. Elles ne doivent pas être confondues avec l'identité du spécialiste propriétaire dans le catalogue et le Registry.
+- Chaque invocation continue de passer par Scheduler B, `ComponentProxy`, EventBus/CELL_MESSAGE et DataHandle/memfd. La Gare n'ajoute aucun proxy, cycle de vie, Registry, bus, queue, worker, store ou Scheduler parallèle.
+- Pour ajouter un autre spécialiste, réutiliser cette même composition : un descripteur racine et un groupe avec ses composants exécutants réels. Ne pas matérialiser dans la Gare un spécialiste ou un composant qui n'existe pas encore dans les sources.

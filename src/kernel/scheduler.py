@@ -250,12 +250,29 @@ class Scheduler(SchedulerContract):
             )
 
         capability_descriptors = descriptor.get("capabilities")
+
+        def declares_capability(item: object) -> bool:
+            if not isinstance(item, Mapping):
+                return False
+            metadata = item.get("metadata")
+            executor_capabilities = (
+                metadata.get("executor_capabilities")
+                if isinstance(metadata, Mapping)
+                else None
+            )
+            aliases = (
+                tuple(name for name in executor_capabilities.split(";") if name)
+                if isinstance(executor_capabilities, str)
+                else ()
+            )
+            return item.get("capability") == capability or capability in aliases
+
         matches = (
             [
                 item
                 for item in capability_descriptors
                 if isinstance(item, Mapping)
-                and item.get("capability") == capability
+                and declares_capability(item)
                 and declares(
                     item.get("accepted_input_contract_refs"),
                     input_contract_ref,
@@ -287,6 +304,22 @@ class Scheduler(SchedulerContract):
             raise LiveSpecialistComponentResolutionError(
                 "the capability is not explicitly owned and dispatched by Scheduler B"
             )
+        raw_executor_capabilities = capability_metadata.get("executor_capabilities")
+        executor_capabilities = (
+            tuple(name for name in raw_executor_capabilities.split(";") if name)
+            if isinstance(raw_executor_capabilities, str)
+            else ()
+        )
+        if (
+            raw_executor_capabilities is not None
+            and (
+                not executor_capabilities
+                or len(set(executor_capabilities)) != len(executor_capabilities)
+            )
+        ):
+            raise LiveSpecialistComponentResolutionError(
+                "the grouped capability has an invalid executor capability list"
+            )
         component_ref = capability_metadata.get("executor_component_ref")
         if (
             not isinstance(component_ref, str)
@@ -317,7 +350,7 @@ class Scheduler(SchedulerContract):
             )
         except Exception as exc:  # noqa: BLE001
             raise LiveSpecialistComponentResolutionError(
-                "live capability executor context request failed for 
+                f"live capability executor context request failed for "
                 f"{component_ref}: {type(exc).__name__}"
             ) from exc
 
@@ -355,14 +388,21 @@ class Scheduler(SchedulerContract):
                 and context_specialist_ref != specialist_ref
             )
             or not isinstance(capabilities, (tuple, list))
-            or capability not in capabilities
+            or (
+                capability != matches[0].get("capability")
+                and capability not in capabilities
+            )
+            or any(
+                declared_capability not in capabilities
+                for declared_capability in executor_capabilities
+            )
             or (
                 declared_laboratory_ref is not None
                 and context_laboratory_ref != declared_laboratory_ref
             )
         ):
             raise LiveSpecialistComponentResolutionError(
-                "the running component did not confirm the SDF-owned capability: "
+                "the running component did not confirm the specialist-owned capability: "
                 f"{specialist_ref} / {capability} -> {component_ref}"
             )
         return component_ref

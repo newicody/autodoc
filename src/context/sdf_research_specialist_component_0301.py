@@ -90,12 +90,12 @@ class SDFResearchSpecialistComponent(Component):
             "capabilities": (
                 "sdf.intake.validate",
                 "sdf.invocation.persist",
-                "love.evidence_extraction",
-                "love.concept_analysis",
-                "love.affect_mapping",
-                "analysis.local_synthesis",
+                "love.concept_affect",
                 "love.relational_dynamics",
-                "love.source_analysis_validation",
+            ),
+            "executor_component_refs": (
+                "component:specialist-love-concept-affect",
+                "component:specialist-love-relational-dynamics",
             ),
             "sdf_engine": "not_started",
             "gateway": "not_configured",

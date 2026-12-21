@@ -142,47 +142,53 @@
     le gateway réel ou le provider laboratoire réel.
 
 
-16. La composition des exécutants Love est centralisée au point nommé
-    Gare, `build_specialist_station_components()`, dans la composition
-    canonique OpenRC. La Gare instancie les composants cellulaires qui exécutent
-    les capacités Love ; elle n'est pas un composant runtime distinct et ne
-    possède aucun proxy. Le seul spécialiste déclaré est
-    `specialist:sdf`, porté par `component:sdf-research-specialist`. Il est
-    instancié séparément et placé avant les exécutants Love dans l'ordre
-    d'enregistrement afin que son `initialize()` soit exécuté en premier par
-    le démarrage séquentiel actuel de Scheduler B. Tous les composants restent
-    enveloppés par le même `ComponentProxy`. Ne pas ajouter de bus, registre,
-    manager, proxy ou cycle de vie parallèle.
+16. La composition des spécialistes est centralisée au point nommé
+    Gare, `build_specialist_gare_components()`, dans la composition canonique
+    OpenRC. La Gare construit un groupe par spécialiste : le composant racine
+    qui porte son descripteur, suivi de ses composants exécutants existants.
+    Elle n'est pas un composant runtime distinct et ne possède aucun proxy.
+    Aujourd'hui, le seul groupe spécialiste implémenté est le SDF, composé de
+    `component:sdf-research-specialist` puis de ses deux exécutants Love :
+    `component:specialist-love-concept-affect` et
+    `component:specialist-love-relational-dynamics`. Tout autre spécialiste
+    implémenté rejoint la même fabrique sous la forme d'un groupe équivalent.
+    Tous les composants restent enveloppés par le même `ComponentProxy` ;
+    aucun manager, registre, bus ou cycle de vie parallèle n'est ajouté.
 
-    Le catalogue `build_specialist_station_descriptors()` ne contient que le
-    `PortableSpecialistDescriptor` du SDF. Ses `SpecialistCapabilityContract`
-    déclarent les capacités SDF et Love. Chaque capacité porte explicitement
-    `capability_owner_ref=specialist:sdf`,
+    Le catalogue `build_specialist_gare_descriptors()` contient un
+    `PortableSpecialistDescriptor` par spécialiste racine actuellement
+    implémenté. Le descripteur SDF déclare ses deux capacités d'intake et deux
+    contrats regroupant les capacités existantes des exécutants Love, un
+    contrat par composant. Les noms opérationnels détaillés restent exposés
+    dans `executor_capabilities` et dans le contexte des exécutants ; ils ne
+    deviennent pas huit sous-capacités autonomes du catalogue. Chaque contrat
+    de délégation porte explicitement `capability_owner_ref=specialist:sdf`,
     `executor_component_ref`, `dispatch_boundary=scheduler.cell_message`
-    et `activation_intake`. Les capacités Love sont activables au deuxième
-    intake ; les capacités d'accueil SDF correspondent au premier. Le SDF
-    reçoit son descripteur dans son chemin de construction séparé. Les
-    composants Love ne reçoivent aucun descripteur spécialiste et exposent
-    `capability_owner_ref=specialist:sdf` dans leur contexte. Les métadonnées
-    de capacité portent le laboratoire d'exécution éventuel. Aucun profil E5
-    ni backend génératif ne doit être inventé à partir d'une simple configuration.
+    et, pour Love, le laboratoire d'exécution éventuel. Il n'existe pas de
+    correspondance fixe entre « premier/deuxième intake » et les deux
+    exécutants : le SDF reçoit les intakes successifs et décide quand les
+    mobiliser.
 
-17. La résolution live d'une capacité Gare reste une recherche ponctuelle
+17. La résolution live d'une capacité de Gare reste une recherche ponctuelle
     opérée par Scheduler B dans son `Registry` canonique de `ComponentProxy`.
-    Elle retrouve l'unique descripteur propriétaire `specialist:sdf`, vérifie
-    la capability et ses contrats I/O exacts, lit son
+    Elle retrouve l'unique descripteur propriétaire du `specialist_ref`,
+    vérifie le contrat de capacité et ses contrats I/O, lit son
     `executor_component_ref`, puis exige que le proxy exécutant soit
-    `RUNNING` et confirme son identité, sa capacité et son propriétaire par
-    `component.context.request` via `Scheduler.request_cell()`. Le laboratoire
-    demandé doit correspondre aux métadonnées de l'exécuteur. Une cible absente,
-    arrêtée, ambiguë ou divergente échoue fermement ; l'ordre d'enregistrement
-    n'est jamais un critère de choix.
+    `RUNNING` et confirme son identité, son propriétaire, ses capacités
+    déclarées et son laboratoire éventuel par
+    `component.context.request` via `Scheduler.request_cell()`. Pour une
+    capacité regroupée, le nom opérationnel est recherché dans
+    `executor_capabilities` ; le contexte du composant doit confirmer toutes
+    les capacités regroupées. Une cible absente, arrêtée, ambiguë ou divergente
+    échoue fermement ; l'ordre d'enregistrement n'est jamais un critère de
+    choix.
 
-    `availability=declared` dans le descripteur SDF n'est pas une preuve de
-    disponibilité runtime. Le proxy SDF et l'exécuteur sont vérifiés dans la
-    Registry canonique. La référence du composant résolue est éphémère et doit
-    être recalculée au moment du dispatch ; elle ne remplace jamais l'identité
-    stable du propriétaire ou de la capability dans les contrats durables.
+    `availability=declared` dans le descripteur n'est pas une preuve de
+    disponibilité runtime. Le proxy spécialiste et le proxy exécutant sont
+    vérifiés dans la Registry canonique. La référence du composant résolue est
+    éphémère et doit être recalculée au moment du dispatch ; elle ne remplace
+    jamais l'identité stable du propriétaire ou de la capability dans les
+    contrats durables.
 
     Cette résolution n'accorde aucune admission, ne crée aucune tâche ou graphe
     et ne déclenche aucune visite. Elle ne modifie ni le catalogue des handlers

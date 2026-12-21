@@ -8,29 +8,29 @@ SDF = ROOT / "src/context/sdf_research_specialist_component_0301.py"
 RULE = ROOT / "doc/history/code-rules/0291_autonomous_love_specialist_chain_rule.md"
 
 
-def test_love_components_are_capability_executors_owned_by_the_unique_sdf() -> None:
+def test_gare_composes_specialist_roots_with_their_existing_executors() -> None:
     builder = BUILDER.read_text(encoding="utf-8")
     first = FIRST.read_text(encoding="utf-8")
     second = SECOND.read_text(encoding="utf-8")
     sdf = SDF.read_text(encoding="utf-8")
     rule = RULE.read_text(encoding="utf-8")
 
-    assert '"specialist_scope", "unique"' in builder
-    assert (
-        'SDF_RESEARCH_SPECIALIST_COMPONENT_REF: _station_descriptor(' in builder
-    )
-    assert '("capability_owner_ref", "specialist:sdf")' in builder
-    assert 'activation_intake="second"' in builder
-    assert 'executor_component_ref=LOVE_CONCEPT_AFFECT_COMPONENT_REF' in builder
-    assert 'executor_component_ref=LOVE_RELATIONAL_DYNAMICS_COMPONENT_REF' in builder
+    assert "def build_specialist_gare_components(" in builder
+    assert "def build_specialist_gare_descriptors(" in builder
+    assert "SDFResearchSpecialistComponent()" in builder
     assert "LoveConceptAffectSpecialistComponent()" in builder
     assert "LoveRelationalDynamicsSpecialistComponent()" in builder
+    assert "result.append(component)" in builder
     assert "ComponentProxy(component, scheduler)" in builder
+    assert '("executor_capabilities", ";".join(executor_capabilities))' in builder
+    assert "activation_intake=" not in builder
+    assert '"capabilities": (' in sdf
+    assert '"executor_component_refs": (' in sdf
     assert '"capability_owner_ref": "specialist:sdf"' in first
     assert '"capability_owner_ref": "specialist:sdf"' in second
     assert '"specialist_ref": "specialist:sdf"' in sdf
     assert "specialist_descriptor" not in first
     assert "specialist_descriptor" not in second
-    assert "premier avis SDF" in rule
-    assert "deuxième intake" in rule
-    assert "unique SDF" in rule
+    assert "Gare est le point de composition générique" in rule
+    assert "deux intakes successifs" in rule
+    assert "SpecialistCapabilityContract" in rule

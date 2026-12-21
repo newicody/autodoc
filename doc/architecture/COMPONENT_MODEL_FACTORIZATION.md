@@ -421,57 +421,74 @@ La requête de lancement ne doit pas transporter le plan d'admission complet ni 
 Aucun code runtime n'a été modifié dans cet audit complémentaire. Cette précision remplace toute interprétation selon laquelle les transactions SQL seraient à recréer ou leur connexion à déplacer : elles sont déjà liées au composant par le binding ; seul leur point d'invocation doit devenir cellulaire.
 
 
-## Gare et capacités du spécialiste unique SDF dans Scheduler B
+## Gare — composition générique des spécialistes dans Scheduler B
 
-Le point de composition nommé **Gare** reste la fonction
-`build_specialist_station_components()` de
-`context.autonomous_scheduler_openrc_service_0289`. Elle instancie les
-composants Love qui exécutent des capacités du SDF. La Gare n'est ni un
-composant runtime, ni un proxy, ni un registre ou un routeur.
+La **Gare** est le point de composition générique des spécialistes, porté par
+`build_specialist_gare_components()` dans
+`context.autonomous_scheduler_openrc_service_0289`. Elle construit un groupe
+par spécialiste : le composant racine qui reçoit son
+`PortableSpecialistDescriptor`, puis les composants runtime existants qui
+exécutent ses capacités. La Gare retourne les composants du groupe dans leur
+ordre de composition ; elle n'est ni un composant runtime, ni un proxy, ni un
+registre ou un routeur.
 
-Le seul spécialiste déclaré est `specialist:sdf`, porté par
-`component:sdf-research-specialist`. Il est construit séparément et placé
-avant les exécutants Love dans la composition de Scheduler B. Il est donc
-initialisé au démarrage, indépendamment de Git Exchange et de l'arrivée d'un
-intake. Il reste enveloppé par le même `ComponentProxy` canonique.
+Le catalogue `build_specialist_gare_descriptors()` porte un descripteur par
+spécialiste effectivement implémenté. À l'état actuel du dépôt, le seul
+spécialiste racine raccordé est `specialist:sdf`, porté par
+`component:sdf-research-specialist`. Son groupe est composé par la Gare dans
+cet ordre :
 
-La fonction `build_specialist_station_descriptors()` retourne un catalogue
-contenant uniquement le `PortableSpecialistDescriptor` du SDF. Les
-`SpecialistCapabilityContract` imbriqués dans ce descripteur déclarent aussi
-les capacités Love. Chaque capacité désigne son propriétaire
-`specialist:sdf`, son `executor_component_ref`, ses contrats I/O et sa
-frontière `scheduler.cell_message`. Les capacités Love portent
-`activation_intake=second` et leur référence de laboratoire d'exécution ;
-les capacités d'accueil SDF portent `activation_intake=first`.
+- le composant racine SDF, qui conserve l'identité et le descripteur du
+  spécialiste ;
+- `component:specialist-love-concept-affect`, qui réutilise les capacités
+  existantes d'extraction de preuves, d'analyse conceptuelle, de cartographie
+  affective et de synthèse locale ;
+- `component:specialist-love-relational-dynamics`, qui réutilise les capacités
+  existantes de dynamique relationnelle et de validation de l'analyse
+  des sources.
 
-Les composants Love ne reçoivent aucun descripteur spécialiste et n'exposent
-aucun `specialist_ref` autonome dans leur contexte. Ils publient
-`capability_owner_ref=specialist:sdf`, leur liste de capacités et leur
-`execution_laboratory_ref`. Leurs anciennes références internes de spécialiste
-dans les résultats métier restent des identifiants du moteur historique, pas
-des identités autonomes présentes dans le Registry.
+Les deux composants Love ne sont pas des spécialistes autonomes et ne
+reçoivent aucun descripteur spécialiste. Ils publient
+`capability_owner_ref=specialist:sdf`, leurs capacités réellement exécutées
+et leur `execution_laboratory_ref`. Les identifiants de spécialiste encore
+présents dans les anciens contrats métier Love restent des références internes
+historiques exigées par ces moteurs ; ils ne créent pas d'identités spécialiste
+supplémentaires dans le Registry.
 
-Le premier intake métier de cette séquence est dérivé du premier avis SDF ;
-le deuxième intake permet au SDF de mobiliser les capacités Love. Ce jalon
-métier n'est pas une admission. Scheduler B reste seul responsable de
-l'admission, de la réservation et du dispatch effectif.
+Le descripteur SDF porte deux contrats de capacité propres au composant SDF
+pour l'accueil et la persistance des intakes, puis deux contrats regroupant les
+capacités Love existantes, un par composant exécutant. La propriété reste
+`specialist:sdf` ; `executor_component_ref` indique l'exécutant ; les noms
+opérationnels déjà exposés par chaque composant restent listés dans
+`executor_capabilities`. Le catalogue n'expose donc pas huit sous-capacités
+autonomes. Les contrats d'intake ne définissent pas une correspondance
+d'activation entre le premier intake et le premier exécutant, ou entre le
+deuxième intake et le second exécutant : les intakes successifs font partie du
+parcours fonctionnel du SDF, qui décide quand mobiliser chacun de ses deux
+composants.
 
-### Résolution live d'un exécuteur de capacité par Scheduler B
+Scheduler B conserve le cycle de vie, l'admission, l'annulation, l'idempotence
+et le dispatch. Chaque composant racine et chaque composant exécutant est
+enregistré derrière le même `ComponentProxy` canonique. Les messages cellulaires
+passent par Scheduler B, `CELL_MESSAGE`, EventBus et DataHandle/memfd.
+La Gare n'introduit ni proxy, ni manager, ni Registry, ni bus, ni Scheduler
+supplémentaire.
+
+### Résolution live d'un exécuteur par Scheduler B
 
 La résolution d'un exécuteur est opérée par Scheduler B sur son Registry
 canonique :
 
-1. retrouver l'unique proxy portant le descripteur du spécialiste propriétaire
-   `specialist:sdf` ;
-2. vérifier la capacité et les contrats I/O exacts dans le descripteur SDF ;
-3. lire son `executor_component_ref` explicite et vérifier la cohérence du
-   laboratoire demandé avec les métadonnées de cette capacité ;
+1. retrouver l'unique proxy portant le descripteur du spécialiste propriétaire ;
+2. vérifier le contrat de capacité regroupé et ses contrats I/O ;
+3. lire l'`executor_component_ref` explicite ;
 4. exiger que le proxy exécutant soit `RUNNING`, puis demander son contexte
-   par `Scheduler.request_cell()` et vérifier son identité, sa capacité,
-   son `capability_owner_ref` et son laboratoire d'exécution ;
+   par `Scheduler.request_cell()` et vérifier son identité, son
+   `capability_owner_ref`, toutes les capacités détaillées annoncées et son
+   laboratoire d'exécution éventuel ;
 5. refuser toute déclaration absente, ambiguë, arrêtée ou non conforme.
 
-Le proxy SDF et le proxy exécutant sont tous deux des composants ordinaires
+Le proxy spécialiste et les proxys exécutants sont des composants ordinaires
 du Registry et utilisent le même `ComponentProxy`. La référence de l'exécuteur
 retournée est éphémère ; elle ne remplace jamais l'identité stable
 `specialist_ref` dans les contrats durables. La résolution n'accorde aucune
@@ -482,9 +499,3 @@ Cette résolution ne sélectionne pas un `SchedulerHandler` (rôle du
 approuvée. La déclaration d'une capacité ou d'un laboratoire ne prouve pas
 qu'un provider est prêt. Les laboratoires configurés qui déclarent
 `not_connected` / `not_configured` restent non exécutables.
-
-À la frontière des exécutants Love, le résultat de visite reste
-`contract:missipy.laboratory.visit_result.v1`, distinct des contrats de
-domaine d'analyse conceptuelle ou relationnelle. Une capacité qui attend un
-contrat de domaine ne peut pas être déclarée compatible avec l'enveloppe de
-visite sans adaptateur explicite.
