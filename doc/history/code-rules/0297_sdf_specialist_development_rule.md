@@ -101,3 +101,5 @@
 81. `finished_at` doit être reproductible à état final et reçus identiques. Il est dérivé du dernier timestamp UTC déjà présent dans les candidats, consultations et évaluations acquittés ; ne pas utiliser une nouvelle lecture d'horloge qui rendrait un objet final impossible à rejouer après un commit de révision interrompu.
 
 82. À la réhydratation, recalculer le digest de chaque reçu `acknowledged` depuis les valeurs métier typées présentes dans le checkpoint. Une divergence entre reçu, résultats et compteurs bloque la reprise avant toute opération gateway.
+
+83. Un appel dont l'exécution/réponse est ambiguë doit être réconcilié avec le reçu durable correspondant, sa clé, son destinataire et son digest de requête. Si le checkpoint relu contient déjà un reçu `acknowledged`, ce reçu est l'autorité sur la requête exécutée : ne pas recalculer son digest avec les plafonds restants après consommation, ne pas réappliquer le résultat et ne pas recompter son usage. Pour les états `prepared` ou `ambiguous`, le digest doit rester identique avant tout lookup/réessai ; toute divergence bloque la reprise.
