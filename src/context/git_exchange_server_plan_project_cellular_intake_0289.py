@@ -60,9 +60,6 @@ from context.specialist_laboratory_message_v2_0287 import (
 from context.sdf_intake_invocation_persistence_0301 import (
     persist_sdf_intake_invocation_cellular,
 )
-from context.sdf_research_specialist_component_0301 import (
-    SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
-)
 from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_REQUEST_SCHEMA,
     SpecialistTaskRequest,
@@ -75,6 +72,7 @@ from contracts.data_handle import DataHandle
 from contracts.sdf_intake_invocation_0301 import (
     SDF_INTAKE_INVOCATION_COMMAND_KIND,
     SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
+    SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
     build_sdf_intake_invocation_request,
 )
 from contracts.git_artifact_exchange import (
