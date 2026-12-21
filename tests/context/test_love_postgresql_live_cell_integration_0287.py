@@ -108,6 +108,7 @@ from kernel.queue import PriorityQueue
 from kernel.registry import Registry
 from kernel.scheduler import Scheduler
 from runtime.component import ComponentProxy
+from runtime.component_proxy_base import ComponentCellAccess
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("AUTODOC_RUN_POSTGRESQL_INTEGRATION") != "1",
@@ -686,35 +687,48 @@ async def test_live_specialist_memory_space_and_e5_profiles_via_postgresql() -> 
 
 
 @pytest.mark.asyncio
-async def test_live_sdf_intake_provenance_and_subject_readback_via_component_cell() -> None:
-    """Read the SDF source lineage and authoritative CAS body through real memfd cells."""
-    settings = _installed_runtime_settings()
-    registry = Registry()
-    bus = EventBus()
-    dispatcher = Dispatcher(bus)
-    lifecycle = LifecycleManager()
-    lifecycle.register_handlers(dispatcher)
-    scheduler = Scheduler(
-        PriorityQueue(),
-        dispatcher,
-        bus,
-        registry,
-        context_interval=60.0,
-    )
-    requester_component = _LiveCellRequester()
-    requester = ComponentProxy(requester_component, scheduler)
-    postgres_component = LovePostgreSqlAuthorityComponent(
+async def test_live_sdf_intake_provenance_and_subject_readback_via_openrc_scheduler_b() -> None:
+    """Read the SDF source lineage and authoritative CAS body through Scheduler B memfd cells."""
+    application_configuration = load_application_configuration()
+    settings = application_configuration.manual_runtime_settings
+    postgresql_component = LovePostgreSqlAuthorityComponent(
         lambda: open_love_postgresql_authority(settings)
     )
-    postgres = ComponentProxy(postgres_component, scheduler)
-    registry.register(requester.name, requester)
-    registry.register(postgres.name, postgres)
-    scheduler_task = asyncio.create_task(scheduler.run())
+    scheduler = build_autonomous_scheduler(
+        postgresql_component=postgresql_component,
+        application_configuration=application_configuration,
+    )
+    service = AutonomousSchedulerOpenRcService(scheduler)
+    stop_event = asyncio.Event()
+    service_task = asyncio.create_task(service.run(stop_event))
 
     try:
-        await requester.start()
-        await postgres.start()
-        client = PostgreSqlCellClient(requester_component.cell_access)
+        for _ in range(256):
+            if scheduler.running:
+                break
+            await asyncio.sleep(0)
+        assert scheduler.running
+        postgresql_proxy = scheduler.registry.get(
+            "component:love-postgresql-authority"
+        )
+        git_exchange_proxy = scheduler.registry.get("component:git-exchange")
+        assert postgresql_proxy is not None
+        assert git_exchange_proxy is not None
+        for proxy in (postgresql_proxy, git_exchange_proxy):
+            for _ in range(500):
+                if proxy.state in {
+                    ComponentState.STARTED,
+                    ComponentState.RUNNING,
+                    ComponentState.ERROR,
+                }:
+                    break
+                await asyncio.sleep(0.01)
+            assert proxy.state in {
+                ComponentState.STARTED,
+                ComponentState.RUNNING,
+            }, f"component did not start: {proxy.name} {proxy.last_error!r}"
+
+        client = PostgreSqlCellClient(ComponentCellAccess(git_exchange_proxy))
         parent_result = await client.execute(
             "context.revision.get",
             {"revision_ref": settings.base_revision_ref},
@@ -725,9 +739,7 @@ async def test_live_sdf_intake_provenance_and_subject_readback_via_component_cel
 
         issue_number = 987654
         repository = "newicody/projects"
-        origin_frame_id = (
-            f"github-frame:{repository}/issues/{issue_number}"
-        )
+        origin_frame_id = f"github-frame:{repository}/issues/{issue_number}"
         ticket_revision_id = (
             "github-ticket-revision:postgresql-live-sdf-intake-v1"
         )
@@ -813,7 +825,7 @@ async def test_live_sdf_intake_provenance_and_subject_readback_via_component_cel
         subject_text = (
             "Demande humaine source de validation SDF par le CAS PostgreSQL.\n"
         )
-        input_handle = requester_component.cell_access.data_blocks.create(
+        input_handle = git_exchange_proxy.create_data_block(
             subject_text.encode("utf-8"),
             content_schema=SUBJECT_CONTENT_SCHEMA,
             zone="postgresql-live-sdf-intake",
@@ -860,15 +872,10 @@ async def test_live_sdf_intake_provenance_and_subject_readback_via_component_cel
             assert restored.subject_text == subject_text
             assert restored.study["subject_text"] == subject_text
         finally:
-            requester_component.cell_access.data_blocks.release(
-                input_handle.handle_id
-            )
+            git_exchange_proxy.release_data_block(input_handle.handle_id)
     finally:
-        await requester.stop()
-        await postgres.stop()
-        await scheduler.shutdown()
-        await scheduler_task
-        bus.close()
+        stop_event.set()
+        await asyncio.wait_for(service_task, timeout=5)
 
 
 @pytest.mark.asyncio
