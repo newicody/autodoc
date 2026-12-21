@@ -14,7 +14,6 @@ from context.engine import ContextEngine
 from context.handlers import ContextRequestHandler
 from contracts.cell import CellState
 from contracts.component_hierarchy import ComponentResourceBudget
-from contracts.lifecycle import ComponentState
 from contracts.event import (
     SCHEDULER_CLOCK_TICK_SCHEMA,
     SCHEDULER_CLOCK_TICK_SOURCE,
@@ -22,6 +21,7 @@ from contracts.event import (
     EventType,
     Request,
 )
+from contracts.lifecycle import ComponentState
 from contracts.policy import Decision
 from contracts.scheduler import (
     CANONICAL_SCHEDULER_REF,
@@ -150,7 +150,6 @@ class Scheduler(SchedulerContract):
             raise KeyError(component_ref)
         return self.registry.hierarchy.effective_resource_budget_for(component_ref)
 
-
     async def resolve_live_specialist_component(
         self,
         *,
@@ -174,7 +173,9 @@ class Scheduler(SchedulerContract):
         def require_ref(name: str, value: str, prefix: str) -> None:
             if (
                 not isinstance(value, str)
-                or re.fullmatch(rf"{re.escape(prefix)}[^\\s]+", value) is None
+                or not value.startswith(prefix)
+                or not value[len(prefix):]
+                or any(character.isspace() for character in value)
             ):
                 raise ValueError(f"{name} must be a non-empty {prefix} reference")
 
@@ -207,7 +208,7 @@ class Scheduler(SchedulerContract):
                 "the canonical Scheduler must be running before live specialist resolution"
             )
 
-        candidates: list[tuple[str, object]] = []
+        candidates = []
         for component_ref, proxy in self.registry.all().items():
             if (
                 proxy.state is not ComponentState.RUNNING
