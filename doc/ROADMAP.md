@@ -5692,3 +5692,24 @@ Il faut d'abord composer le catalogue et la fabrique adaptés dans le Scheduler
 B canonique, ainsi qu'un handler SDF qui utilise le chemin cellulaire vers les
 composants standards après admission. Aucun blueprint ne doit être débloqué
 avant ce raccord, les profils de ressources et les providers vérifiés.
+
+
+## Mise à jour SDF — injection du catalogue statique dans Scheduler B — 21 décembre 2026
+
+Le bootstrap canonique construit maintenant explicitement
+`SchedulerHandlerCatalog(HANDLER_TYPES)` depuis les dix handlers Love déclarés
+et l'injecte dans `Scheduler.__init__()`. Le noyau expose
+`resolve_handler_binding()` pour la clé exacte
+`command_type + capability_ref + contract_version`. Les descripteurs sont
+disponibles dans l'unique Scheduler B ; aucune instance de handler n'est
+instanciée par ce catalogue.
+
+Cette étape ne raccorde pas l'exécution : aucun
+`ExplicitSchedulerHandlerFactory`, fournisseur d'instance ou pipeline READY /
+lancement / résultat n'est composé dans l'OpenRC canonique. Les dix handlers
+catalogués utilisent `GitHubResearchSchedulerCommand` v1 et leurs contrats
+propres ; ils ne sont pas un mapping SDF. Le flag
+`handler_admission.enabled=false` reste obligatoire et les blueprints SDF
+demeurent bloqués jusqu'à l'existence d'un gateway réel, de tâches typées, d'un
+handler de dispatch cellulaire, de providers confirmés et de profils de
+ressources explicites.
