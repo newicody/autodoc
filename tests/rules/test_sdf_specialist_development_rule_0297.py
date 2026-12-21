@@ -204,6 +204,7 @@ def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
     assert "65." in rule
     assert "92." in rule
     assert "93. Pour un `orientation_work_package.v1`" in rule
+    assert "94. Le work package d'orientation" in rule
     assert "normalize_authoritative_issue_body()" in rule
     assert "request_revision_timestamp" in rule
 
