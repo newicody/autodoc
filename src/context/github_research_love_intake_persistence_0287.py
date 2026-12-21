@@ -23,6 +23,7 @@ from context.context_revision_sql_authority_0287 import (
     ContextRevisionMembership,
 )
 from context.correlated_research_work_package_0287 import (
+    ORIENTATION_WORK_PACKAGE_SCHEMA,
     verified_copilot_source_proposal_ref_from_work_package,
 )
 from contracts.data_handle import DataHandle
@@ -397,6 +398,110 @@ def rehydrate_github_research_love_study(
     return {**study, "subject_text": subject_text}
 
 
+
+
+async def _verify_orientation_source_issue_snapshot(
+    client: PostgreSqlIntakeCellClient,
+    *,
+    provenance: Mapping[str, Any],
+    evidence_refs: Sequence[str],
+    subject_text: str,
+) -> None:
+    """Rehydrate the exact Issue snapshot referenced by an orientation proposal."""
+    if provenance.get("schema") != ORIENTATION_WORK_PACKAGE_SCHEMA:
+        return
+    manifest = provenance.get("correlation_manifest")
+    request = provenance.get("authoritative_request")
+    source_issue = provenance.get("source_issue")
+    if not all(isinstance(item, Mapping) for item in (manifest, request, source_issue)):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "orientation source Issue provenance is incomplete"
+        )
+    source_ref = _required_text(
+        manifest, "source_issue_snapshot_artifact_ref"
+    )
+    source_digest = _required_text(
+        manifest, "source_issue_snapshot_sha256"
+    )
+    if (
+        not source_ref.startswith("artifact:github-source-issue-")
+        or len(source_digest) != 64
+        or any(character not in "0123456789abcdef" for character in source_digest)
+        or source_ref not in evidence_refs
+    ):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "orientation source Issue snapshot is not a valid intake evidence reference"
+        )
+    result = await client.execute(
+        "context.artifact.get",
+        {"artifact_ref": source_ref},
+    )
+    raw_descriptor = result.get("artifact")
+    raw_handle = result.get("artifact_data_handle")
+    if not isinstance(raw_descriptor, Mapping) or not isinstance(raw_handle, Mapping):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "orientation source Issue snapshot CAS descriptor or handle is missing"
+        )
+    try:
+        descriptor = ContextArtifactDescriptor(**dict(raw_descriptor))
+        handle = DataHandle.from_mapping(raw_handle)
+    except (TypeError, ValueError) as exc:
+        raise GitHubResearchLoveIntakePersistenceError(
+            "orientation source Issue snapshot descriptor or handle is invalid"
+        ) from exc
+    if (
+        descriptor.artifact_ref != source_ref
+        or descriptor.content_schema_ref
+        != "missipy.github.issue.source_snapshot.v1"
+        or descriptor.content_digest != "sha256:" + source_digest
+        or handle.content_schema != descriptor.content_schema_ref
+        or handle.hash != descriptor.content_digest
+        or handle.size_bytes != descriptor.byte_count
+    ):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "orientation source Issue snapshot CAS handle differs from its SQL descriptor"
+        )
+    source_bytes = bytearray()
+    try:
+        for chunk in client.iter_artifact_chunks(handle.handle_id):
+            source_bytes.extend(chunk)
+    finally:
+        client.release_artifact(handle.handle_id)
+    if (
+        "sha256:" + hashlib.sha256(source_bytes).hexdigest()
+        != descriptor.content_digest
+        or len(source_bytes) != descriptor.byte_count
+    ):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "orientation source Issue snapshot CAS digest or size mismatch"
+        )
+    try:
+        snapshot = json.loads(source_bytes)
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise GitHubResearchLoveIntakePersistenceError(
+            "orientation source Issue snapshot is not valid UTF-8 JSON"
+        ) from exc
+    request_ref = _required_text(request, "artifact_ref")
+    request_digest = _required_text(request, "body_sha256")
+    body = snapshot.get("body") if isinstance(snapshot, Mapping) else None
+    if (
+        not isinstance(snapshot, Mapping)
+        or snapshot.get("schema") != "missipy.github.issue.source_snapshot.v1"
+        or snapshot.get("repository") != request.get("repository")
+        or snapshot.get("issue_number") != request.get("issue_number")
+        or snapshot.get("html_url") != request.get("issue_url")
+        or snapshot.get("request_artifact_ref") != request_ref
+        or not isinstance(body, str)
+        or body != subject_text
+        or hashlib.sha256(body.encode("utf-8")).hexdigest() != request_digest
+        or source_issue.get("number") != snapshot.get("issue_number")
+        or source_issue.get("url") != snapshot.get("html_url")
+    ):
+        raise GitHubResearchLoveIntakePersistenceError(
+            "orientation source Issue snapshot differs from its authoritative request"
+        )
+
+
 async def load_github_research_love_intake_cellular(
     client: PostgreSqlIntakeCellClient,
     work_package_ref: str,
@@ -643,6 +748,12 @@ async def load_github_research_love_intake_cellular(
         raise GitHubResearchLoveIntakePersistenceError(
             "authoritative subject artifact is not valid UTF-8"
         ) from exc
+    await _verify_orientation_source_issue_snapshot(
+        client,
+        provenance=provenance,
+        evidence_refs=typed_revision.evidence_refs,
+        subject_text=subject_text,
+    )
     study = rehydrate_github_research_love_study(
         intake_object.to_mapping(),
         subject_text,
