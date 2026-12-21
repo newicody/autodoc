@@ -663,6 +663,8 @@ def test_sdf_component_reloads_human_intake_and_persists_blocked_status() -> Non
     assert first.payload["analysis_started"] is False
     assert first.payload["scheduler_admission_granted"] is False
     assert first.payload["readback_verified"] is True
+    assert first.payload["run_ref"].startswith("sdf-run:")
+    assert first.payload["candidate_ref"].startswith("sdf-candidate:intake-")
     assert second.payload["replayed"] is True
     assert second.payload["status_revision_ref"] == first.payload["status_revision_ref"]
     status_revisions = [
