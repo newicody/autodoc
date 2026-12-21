@@ -22,7 +22,9 @@ from context.love_postgresql_authority_component_0287 import (
 from context.postgresql_cell_client_0287 import (
     PostgreSqlCellClient,
     decode_scheduler_handler_close_receipt,
+    encode_scheduler_graph,
     encode_scheduler_handler_close_receipt,
+    encode_scheduler_snapshot,
 )
 from context.scheduler_task_launch_sql_authority_0287 import (
     SCHEDULER_TASK_ADMISSION_SQL_SNAPSHOT_SCHEMA,
@@ -37,12 +39,14 @@ from kernel.lifecycle import LifecycleManager
 from kernel.queue import PriorityQueue
 from kernel.registry import Registry
 from kernel.scheduler import Scheduler
+from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
 from kernel.scheduler_handler_execution import (
     SchedulerHandlerCloseReceipt,
     SchedulerHandlerRecoveryCandidate,
 )
 from kernel.scheduler_task_admission import SchedulerResourceInventoryItem
-from kernel.scheduler_task_model import SchedulerExecutionBoundary
+from kernel.scheduler_task_graph import SchedulerTaskGraph
+from kernel.scheduler_task_model import SchedulerExecutionBoundary, SchedulerTask
 from runtime.component import ComponentProxy
 
 
@@ -274,6 +278,128 @@ async def test_postgresql_component_dispatches_scheduler_command_get() -> None:
         "command": expected
     }
     assert response.payload["operation"] == "scheduler.command.get"
+
+
+
+def _initial_scheduler_graph() -> SchedulerTaskGraph:
+    command_ref = "scheduler-command:initial-graph-test"
+    task = SchedulerTask.plan(
+        task_ref="scheduler-task:initial-graph-test",
+        command_ref=command_ref,
+        task_kind_ref="task-kind:research",
+        capability_ref="capability:research",
+        contract_version=1,
+        priority=50,
+        max_attempts=1,
+        created_at="2026-12-16T18:00:00Z",
+    )
+    return SchedulerTaskGraph.create(
+        graph_ref="scheduler-task-graph:initial-graph-test",
+        command_ref=command_ref,
+        created_at="2026-12-16T18:00:00Z",
+        tasks=(task,),
+    )
+
+
+@pytest.mark.asyncio
+async def test_scheduler_cell_client_registers_initial_graph_through_cell_operation() -> None:
+    graph = _initial_scheduler_graph()
+    expected_snapshot = SchedulerDurableGraphSnapshot.create(
+        command_ref=graph.command_ref,
+        scheduler_ref="scheduler:canonical",
+        durable_revision=1,
+        loaded_at="2026-12-16T18:00:00Z",
+        graph=graph,
+        source_transaction_ref="scheduler-graph-bootstrap:test",
+    )
+
+    class _SchedulerCellAccess:
+        async def request_cell(
+            self,
+            destination,
+            payload,
+            *,
+            timeout=5.0,
+            metadata=None,
+        ):
+            self.destination = destination
+            self.payload = payload
+            self.timeout = timeout
+            self.metadata = metadata
+            return {
+                "ok": True,
+                "kind": "postgresql.result",
+                "schema": "missipy.postgresql.result-envelope.v1",
+                "operation": "scheduler.continuation.graph.initial.put",
+                "result": {"snapshot": encode_scheduler_snapshot(expected_snapshot)},
+            }
+
+    access = _SchedulerCellAccess()
+    client = PostgreSqlCellClient(access)
+    snapshot = await client.put_initial_graph(
+        graph=graph,
+        scheduler_ref="scheduler:canonical",
+        source_transaction_ref="scheduler-graph-bootstrap:test",
+    )
+
+    assert snapshot == expected_snapshot
+    assert access.destination == "component:love-postgresql-authority"
+    assert access.payload["operation"] == "scheduler.continuation.graph.initial.put"
+    assert access.payload["arguments"]["schema"] == (
+        "missipy.scheduler.continuation_graph_initial_put.v1"
+    )
+    assert access.payload["arguments"]["graph"] == encode_scheduler_graph(graph)
+    assert access.metadata["operation"] == "scheduler.continuation.graph.initial.put"
+
+
+@pytest.mark.asyncio
+async def test_postgresql_component_dispatches_initial_graph_write_to_owned_store() -> None:
+    component, blocks, _store = _component()
+    graph = _initial_scheduler_graph()
+    expected_snapshot = SchedulerDurableGraphSnapshot.create(
+        command_ref=graph.command_ref,
+        scheduler_ref="scheduler:canonical",
+        durable_revision=1,
+        loaded_at="2026-12-16T18:00:00Z",
+        graph=graph,
+        source_transaction_ref="scheduler-graph-bootstrap:test",
+    )
+
+    class _ContinuationStore:
+        def __init__(self) -> None:
+            self.calls = []
+
+        def put_initial_graph(self, *, graph, scheduler_ref, source_transaction_ref):
+            self.calls.append((graph, scheduler_ref, source_transaction_ref))
+            return expected_snapshot
+
+    continuation_store = _ContinuationStore()
+    component._binding.scheduler_continuation_store = continuation_store
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source="component:scheduler",
+        dest=component.name,
+        payload={
+            "kind": "postgresql.command",
+            "schema": "missipy.postgresql.command.v1",
+            "operation": "scheduler.continuation.graph.initial.put",
+            "arguments": {
+                "schema": "missipy.scheduler.continuation_graph_initial_put.v1",
+                "graph": encode_scheduler_graph(graph),
+                "scheduler_ref": "scheduler:canonical",
+                "source_transaction_ref": "scheduler-graph-bootstrap:test",
+            },
+        },
+    )
+
+    response = await component.on_cell_message(event)
+
+    result_handle = response.data_handles[0]
+    result = json.loads(blocks.created[result_handle.handle_id])
+    assert result["snapshot"]["graph"]["graph_digest"] == graph.graph_digest
+    assert continuation_store.calls == [
+        (graph, "scheduler:canonical", "scheduler-graph-bootstrap:test")
+    ]
 
 
 @pytest.mark.asyncio
