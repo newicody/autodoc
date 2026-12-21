@@ -530,13 +530,19 @@ class SDFResearchSpecialist:
                 if (
                     receipt.idempotency_key != key
                     or receipt.recipient_ref != recipient
-                    or receipt.request_digest != request_digest
                 ):
                     raise SDFResearchSpecialistError(
-                        "gateway recipient or request changed during SDF recovery"
+                        "gateway recipient or operation identity changed during SDF recovery"
                     )
                 if receipt.state == "acknowledged":
+                    # Its immutable checkpoint already proves which request was
+                    # committed. Remaining-budget values have since changed, so
+                    # recomputing the original request digest would be incorrect.
                     return False
+                if receipt.request_digest != request_digest:
+                    raise SDFResearchSpecialistError(
+                        "gateway request changed during unresolved SDF recovery"
+                    )
             else:
                 receipt = SDFGatewayOperationReceipt(
                     schema=SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA,
@@ -664,6 +670,9 @@ class SDFResearchSpecialist:
 
                     def apply_consult(
                         value: object,
+                        *,
+                        candidate: SDFPlanCandidate = candidate,
+                        remaining_consultations: int = remaining_consultations,
                     ) -> tuple[tuple[str, ...], int, int, int]:
                         if not isinstance(value, tuple) or not all(
                             isinstance(item, SDFConsultation) for item in value
@@ -695,11 +704,14 @@ class SDFResearchSpecialist:
                         )
 
                     async def invoke_consult(
+                        *,
+                        candidate: SDFPlanCandidate = candidate,
+                        max_consultations: int = remaining_consultations,
                         **kwargs: str,
                     ) -> SDFGatewayOperationResult:
                         return await self._gateway.consult(
                             candidate,
-                            max_consultations=remaining_consultations,
+                            max_consultations=max_consultations,
                             **kwargs,
                         )
 
@@ -734,6 +746,10 @@ class SDFResearchSpecialist:
 
                 def apply_assessment(
                     value: object,
+                    *,
+                    candidate: SDFPlanCandidate = candidate,
+                    remaining_models: int = remaining_models,
+                    remaining_tools: int = remaining_tools,
                 ) -> tuple[tuple[str, ...], int, int, int]:
                     if (
                         not isinstance(value, SDFCandidateAssessment)
@@ -762,12 +778,19 @@ class SDFResearchSpecialist:
                         value.tool_call_count,
                     )
 
-                async def invoke_assess(**kwargs: str) -> SDFGatewayOperationResult:
+                async def invoke_assess(
+                    *,
+                    candidate: SDFPlanCandidate = candidate,
+                    active_consultations: tuple[SDFConsultation, ...] = active_consultations,
+                    max_model_calls: int = remaining_models,
+                    max_tool_calls: int = remaining_tools,
+                    **kwargs: str,
+                ) -> SDFGatewayOperationResult:
                     return await self._gateway.assess(
                         candidate,
                         active_consultations,
-                        max_model_calls=remaining_models,
-                        max_tool_calls=remaining_tools,
+                        max_model_calls=max_model_calls,
+                        max_tool_calls=max_tool_calls,
                         **kwargs,
                     )
 
@@ -820,6 +843,11 @@ class SDFResearchSpecialist:
 
                     def apply_variants(
                         value: object,
+                        *,
+                        candidate: SDFPlanCandidate = candidate,
+                        remaining_models: int = remaining_models,
+                        remaining_tools: int = remaining_tools,
+                        max_new_candidates: int = max_new_candidates,
                     ) -> tuple[tuple[str, ...], int, int, int]:
                         if not isinstance(value, SDFVariantBatch):
                             raise SDFResearchSpecialistError(
@@ -868,6 +896,13 @@ class SDFResearchSpecialist:
                         )
 
                     async def invoke_variants(
+                        *,
+                        candidate: SDFPlanCandidate = candidate,
+                        assessment: SDFCandidateAssessment = assessment,
+                        active_consultations: tuple[SDFConsultation, ...] = active_consultations,
+                        max_candidates: int = max_new_candidates,
+                        max_model_calls: int = remaining_models,
+                        max_tool_calls: int = remaining_tools,
                         **kwargs: str,
                     ) -> SDFGatewayOperationResult:
                         return await self._gateway.propose_variants(
@@ -875,9 +910,9 @@ class SDFResearchSpecialist:
                             assessment,
                             active_consultations,
                             next_depth=candidate.depth + 1,
-                            max_candidates=max_new_candidates,
-                            max_model_calls=remaining_models,
-                            max_tool_calls=remaining_tools,
+                            max_candidates=max_candidates,
+                            max_model_calls=max_model_calls,
+                            max_tool_calls=max_tool_calls,
                             **kwargs,
                         )
 
