@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 from collections.abc import AsyncGenerator, Mapping
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from context.github_research_love_intake_persistence_0287 import (
@@ -271,7 +271,7 @@ class SDFResearchSpecialistComponent(Component):
         self._last_run_ref = run_identity.run_ref
         self._last_candidate_ref = candidate.candidate_ref
 
-        observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         status_receipt = await persist_sdf_intake_invocation_status_cellular(
             client,
             request,

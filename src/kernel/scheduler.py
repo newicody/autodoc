@@ -348,7 +348,7 @@ class Scheduler(SchedulerContract):
                 {"kind": "component.context.request"},
                 timeout=float(timeout),
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise LiveSpecialistComponentResolutionError(
                 f"live capability executor context request failed for "
                 f"{component_ref}: {type(exc).__name__}"

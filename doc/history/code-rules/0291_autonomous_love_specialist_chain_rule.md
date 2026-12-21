@@ -29,7 +29,7 @@
    ses contrats I/O et, lorsque nécessaire,
    `executor_laboratory_ref`.
 
-4. Les deux intakes sont des étapes successives du parcours fonctionnel SDF.
+4. Les deux intakes successifs sont des étapes du parcours fonctionnel SDF.
    Ils ne sont pas affectés chacun à un composant Love et ne constituent pas
    des règles d'activation des exécutants. Le SDF décide, selon le contexte et
    les résultats du premier traitement, quand mobiliser l'un ou l'autre des

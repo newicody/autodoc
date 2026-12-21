@@ -309,14 +309,14 @@ def build_specialist_gare_components(
     one specialist component with the components that execute its capabilities.
     Scheduler B wraps every returned component in the canonical ComponentProxy.
     """
-    from context.sdf_research_specialist_component_0301 import (
-        SDFResearchSpecialistComponent,
-    )
     from context.love_concept_affect_specialist_component_0289 import (
         LoveConceptAffectSpecialistComponent,
     )
     from context.love_relational_dynamics_specialist_component_0290 import (
         LoveRelationalDynamicsSpecialistComponent,
+    )
+    from context.sdf_research_specialist_component_0301 import (
+        SDFResearchSpecialistComponent,
     )
 
     catalogue = (

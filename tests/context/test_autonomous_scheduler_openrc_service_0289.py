@@ -99,14 +99,14 @@ def test_gare_declares_sdf_with_two_existing_component_capability_groups():
 
 
 def test_gare_composes_each_specialist_root_with_its_existing_executors():
-    from context.sdf_research_specialist_component_0301 import (
-        SDFResearchSpecialistComponent,
-    )
     from context.love_concept_affect_specialist_component_0289 import (
         LoveConceptAffectSpecialistComponent,
     )
     from context.love_relational_dynamics_specialist_component_0290 import (
         LoveRelationalDynamicsSpecialistComponent,
+    )
+    from context.sdf_research_specialist_component_0301 import (
+        SDFResearchSpecialistComponent,
     )
 
     components = build_specialist_gare_components()
@@ -403,7 +403,6 @@ async def test_scheduler_resolves_live_gare_specialist_capabilities_through_sdf(
         LABORATORY_VISIT_RESULT_SCHEMA,
     )
     from context.love_study_contracts_0287 import (
-        LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
         LOVE_RELATIONAL_DYNAMICS_ANALYSIS_CONTRACT_REF,
         LOVE_STUDIES_LABORATORY_REF,
         LOVE_STUDY_REQUEST_CONTRACT_REF,
@@ -454,7 +453,7 @@ async def test_scheduler_resolves_live_gare_specialist_capabilities_through_sdf(
                 specialist_ref="specialist:sdf",
                 capability="love.concept_analysis",
                 input_contract_ref=LOVE_STUDY_REQUEST_CONTRACT_REF,
-                output_contract_ref=LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
+                output_contract_ref=f"contract:{SDF_INTAKE_INVOCATION_RESULT_SCHEMA}",
                 laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
             )
 
