@@ -9,7 +9,7 @@ import uuid
 from collections.abc import Mapping
 from contextlib import suppress
 from datetime import UTC, datetime
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from context.engine import ContextEngine
 from context.handlers import ContextRequestHandler
@@ -38,6 +38,10 @@ from .dispatcher import Dispatcher, Handler
 from .event_bus import EventBus
 from .queue import PriorityQueue
 from .registry import Registry
+from .scheduler_handler_catalog import (
+    SchedulerHandlerBinding,
+    SchedulerHandlerCatalog,
+)
 
 
 class LiveSpecialistComponentResolutionError(RuntimeError):
@@ -65,6 +69,7 @@ class Scheduler(SchedulerContract):
         telemetry: TelemetryRecorder | None = None,
         cellular_interval: float = 30.0,
         cellular_producers_enabled: bool = True,
+        handler_catalog: SchedulerHandlerCatalog | None = None,
     ) -> None:
         self.queue = queue
         self.dispatcher = dispatcher
@@ -75,6 +80,15 @@ class Scheduler(SchedulerContract):
             raise ValueError("cellular_interval must be positive")
         self.cellular_interval = cellular_interval
         self.cellular_producers_enabled = cellular_producers_enabled
+        if handler_catalog is not None and not isinstance(
+            handler_catalog, SchedulerHandlerCatalog
+        ):
+            raise TypeError("handler_catalog must be SchedulerHandlerCatalog")
+        self._handler_catalog = (
+            handler_catalog
+            if handler_catalog is not None
+            else SchedulerHandlerCatalog()
+        )
         self.policy_engine = policy_engine or PolicyEngine()
         self.telemetry: TelemetryRecorder = telemetry if telemetry is not None else NullTelemetry()
         if EventType.CONTEXT_REQUEST not in self.dispatcher.handlers:
@@ -136,6 +150,25 @@ class Scheduler(SchedulerContract):
     @property
     def running(self) -> bool:
         return self._running
+
+    @property
+    def handler_catalog(self) -> SchedulerHandlerCatalog:
+        """Return the immutable catalogue composed for this Scheduler."""
+        return self._handler_catalog
+
+    def resolve_handler_binding(
+        self,
+        *,
+        command_type: type[Any],
+        capability_ref: str,
+        contract_version: int,
+    ) -> SchedulerHandlerBinding:
+        """Resolve the exact static handler key without instantiation or admission."""
+        return self._handler_catalog.resolve(
+            command_type=command_type,
+            capability_ref=capability_ref,
+            contract_version=contract_version,
+        )
 
     def effective_component_resource_budget(
         self, component_ref: str
