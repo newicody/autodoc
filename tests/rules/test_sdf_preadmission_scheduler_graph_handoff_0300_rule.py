@@ -251,7 +251,7 @@ def test_sdf_handler_resolution_uses_full_key_and_remains_blocked_until_composed
         "Scheduler.__init__()",
         "build_autonomous_scheduler()",
         "ne constituent donc ni le",
-        "aucune admission n'est ouverte",
+        "handler_admission.enabled=false",
     ):
         assert token in rule
     for token in (
