@@ -327,6 +327,7 @@ async def test_shared_qdrant_component_accepts_each_validated_embedding_space() 
     blocks.release(result_handle.handle_id)
     await component.finalize()
 
+
 class _AsyncScopeAuthorizer:
     def __init__(self) -> None:
         self.called = False

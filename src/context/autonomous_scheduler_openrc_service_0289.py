@@ -489,8 +489,10 @@ def build_specialist_memory_qdrant_component(
         qdrant.collection_alias if qdrant.named_vectors_enabled else qdrant.collection
     )
     vector_name = qdrant.dense_vector_name if qdrant.named_vectors_enabled else None
-    if runtime.qdrant_collection != collection_name:
-        raise ValueError("Qdrant collection differs from the installed runtime attestation")
+    if runtime.qdrant_collection != qdrant.physical_collection:
+        raise ValueError(
+            "Qdrant physical collection differs from the installed runtime attestation"
+        )
 
     requested_operations = ["recall"]
     if runtime.qdrant_point_write_allowed:

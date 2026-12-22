@@ -152,11 +152,16 @@ def test_specialist_memory_qdrant_uses_installed_named_collection_and_sql_scope(
         scoped_binding_builder=binding_builder,
     )
     binding = component._binding_factory()
-    configuration = captured["configuration"]
+    configuration = cast(Any, captured["configuration"])
 
     assert component._embedding_space_ref is None
     assert isinstance(component._scope_authorizer, PostgreSqlSpecialistMemoryScopeAuthorizer)
-    assert configuration.target.collection_name == "autodoc_context_hybrid_current"
+    assert configuration.target.collection_name == (
+        application_configuration.manual_runtime_settings.qdrant.collection_alias
+    )
+    assert application_configuration.runtime_factory_settings.qdrant_collection == (
+        application_configuration.manual_runtime_settings.qdrant.physical_collection
+    )
     assert configuration.target.vector_name == "dense_e5_v1"
     assert configuration.target.vector_dimension == 384
     assert configuration.connection.prefer_grpc is True
