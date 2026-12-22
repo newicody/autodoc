@@ -28,7 +28,7 @@ L'audit source détaillé est maintenu dans [SDF_SPECIALIST_WIRING_AUDIT_0297.md
 - `config/components.ini` déclare les laboratoires et leurs logiciels/probes. Une déclaration de capacité ou la présence d'un exécutable ne constitue pas un backend de laboratoire opérationnel.
 - La composition OpenRC et le provider runtime existant réutilisent des ports déjà composés. Le provider manuel ne reconstruit pas un Scheduler ni des composants.
 - La configuration conserve `execution_components =` vide. Cette valeur est volontaire tant que les providers métier réels ne sont pas identifiés et validés.
-- Le transport Copilot existant utilise `autodoc-controlled-research.yml`, `autodoc-copilot-orientation.yml`, `server-context.json` et `copilot-orientation.json`, puis le polling Git Exchange. Cet échange est consultatif et ne vaut pas autorisation d'exécution.
+- Le transport Copilot existant utilise `autodoc-controlled-research.yml`, `autodoc-copilot-orientation.yml`, `server-context.json` et `copilot-orientation.json`. Git Exchange poll le dépôt Git, vérifie et persiste l'intake, puis pousse directement au SDF le payload de l'Issue humaine transformée par `CELL_MESSAGE`. Le SDF ne poll pas d'intake ; l'orientation Copilot reste consultative et ne vaut pas autorisation d'exécution.
 
 ### 2.2 Non démontré / bloquant
 
@@ -36,7 +36,7 @@ L'audit précis distingue les mécanismes génériques déjà disponibles des ra
 
 - Aucun `SDFResearchGateway` de production n'a été identifié dans les fichiers de composition inspectés ; le protocole abstrait seul ne permet pas de consulter les laboratoires ou modèles.
 - Aucun raccord SDF n'apparaît dans le corps inspecté de `build_autonomous_scheduler()`.
-- Le chemin exact entre une proposition Copilot/intake, le contexte scientifique et la construction du `SDFPlanCandidate` doit être établi sur les contrats et sources d'intake actifs.
+- Le SDF reçoit désormais le payload Issue transformé dans son événement cellulaire ; il doit le recouper avec les références et digests de l'intake durable avant de construire le `SDFPlanCandidate`.
 - Les opérations génériques `context.object`, `context.relation`, `context.revision` et `context.artifact` du composant/client PostgreSQL existants sont réutilisables. Les codecs SDF A4, les contrats d'identité/reçus/checkpoints A5 et les méthodes `put_sdf_checkpoint()` / `get_sdf_checkpoint()` A6 sont présents. Un test unitaire et un test opt-in dans la composition Scheduler B/PostgreSQL installée couvrent maintenant écriture, rejeu identique et readback ; ces tests restent à exécuter localement. Le moteur ne consomme toujours pas les checkpoints.
 - Les modèles déclarés ne sont pas interchangeables : OpenVINO/E5 est l'embedder de recherche vectorielle, pas automatiquement le modèle génératif/évaluateur du SDF.
 - Les laboratoires déclarés ne prouvent ni backend configuré, ni logiciel disponible, ni capacité de calcul réellement exécutable.
@@ -55,6 +55,7 @@ Issue humaine GitHub (demande source)
   → choix humain : conserver la demande initiale comme autorité
       OU créer/relire/accepter une Issue distincte issue de la reformulation
   → work package/intake de la demande humaine retenue, PostgreSQL + CAS + readback
+  → Git Exchange transmet le payload Issue transformé au SDF par CELL_MESSAGE
   → décision d'invocation pré-admission pilotée par Scheduler B
   → adaptation vers SDFPlanCandidate + SDFSearchBudget
   → SDFResearchSpecialist

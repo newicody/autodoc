@@ -1,4 +1,9 @@
 from pathlib import Path
+    git_exchange = (ROOT / "src/context/git_exchange_server_plan_project_cellular_intake_0289.py").read_text(encoding="utf-8")
+    sdf = (ROOT / "src/context/sdf_research_specialist_component_0301.py").read_text(encoding="utf-8")
+    assert '"authoritative_issue": authoritative_issue_payload' in git_exchange
+    assert 'payload.get("authoritative_issue")' in sdf
+    assert "intake.subject_text != issue_body" in sdf
 
 ROOT = Path(__file__).resolve().parents[2]
 RULE = (

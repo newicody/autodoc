@@ -10,7 +10,7 @@ from context.git_exchange_artifact_watcher import (
     GitExchangeServerPlanArtifactContext,
 )
 from context.git_exchange_server_plan_project_cellular_intake_0289 import (
-    GitExchangeServerPlanProjectCellularIntake,
+    GitExchangeServerPlanProjectIntakePublisher,
 )
 from context.github_research_love_intake_persistence_0287 import (
     load_github_research_love_intake_cellular,
@@ -262,7 +262,7 @@ def test_cellular_intake_persists_issue_first_snapshot_before_receiver() -> None
     async def receiver(artifact, **references):
         received.append((artifact, references))
 
-    intake = GitExchangeServerPlanProjectCellularIntake(
+    intake = GitExchangeServerPlanProjectIntakePublisher(
         repository="newicody/projects",
         scheduler=scheduler,
         lineage_resolver=_LineageResolver(),
@@ -292,7 +292,7 @@ def test_cellular_intake_rejects_result_issue_outside_source_root() -> None:
             return (41, (42, 41)) if issue_number == 42 else (99, (108, 99))
 
     scheduler = _Scheduler()
-    intake = GitExchangeServerPlanProjectCellularIntake(
+    intake = GitExchangeServerPlanProjectIntakePublisher(
         repository="newicody/projects",
         scheduler=scheduler,
         lineage_resolver=_WrongRootResolver(),
@@ -429,7 +429,7 @@ def test_missing_server_result_issue_reports_canonical_artifact_identity():
         **artifact["lineage_proof"],
         "result_parent": None,
     }
-    intake = GitExchangeServerPlanProjectCellularIntake(
+    intake = GitExchangeServerPlanProjectIntakePublisher(
         repository="newicody/projects",
         scheduler=_Scheduler(),
         lineage_resolver=_LineageResolver(),
@@ -462,7 +462,7 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     async def receiver(received_artifact, **references):
         received.append((received_artifact, references))
 
-    intake = GitExchangeServerPlanProjectCellularIntake(
+    intake = GitExchangeServerPlanProjectIntakePublisher(
         repository="newicody/projects",
         scheduler=scheduler,
         lineage_resolver=_LineageResolver(),
@@ -560,6 +560,14 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert intake.last_sdf_invocation_receipt["status"] == "requested"
     assert intake.last_sdf_invocation_receipt["dispatch_result"]["status"] == "blocked"
     sdf_request = scheduler.sdf_requests[0]["request"]
+    pushed_issue = scheduler.sdf_requests[0]["authoritative_issue"]
+    assert pushed_issue["schema"] == "missipy.github.issue.source_snapshot.v1"
+    assert pushed_issue["issue_ref"] == "github-issue:newicody/projects:42"
+    assert pushed_issue["body"] == _authoritative_issue()["body"]
+    assert pushed_issue["body_sha256"] == hashlib.sha256(
+        pushed_issue["body"].encode("utf-8")
+    ).hexdigest()
+    assert pushed_issue["parsed_request"]["objective"] == "Étudier le système."
     assert sdf_request["intake_ref"] == intake_payload["intake_ref"]
     assert sdf_request["intake_revision_ref"] == (
         intake_payload["intake_ref"].replace(
@@ -622,7 +630,7 @@ def test_sdf_component_reloads_human_intake_and_persists_blocked_status() -> Non
     async def receiver(_artifact, **_references):
         return None
 
-    intake = GitExchangeServerPlanProjectCellularIntake(
+    intake = GitExchangeServerPlanProjectIntakePublisher(
         repository="newicody/projects",
         scheduler=scheduler,
         lineage_resolver=_LineageResolver(),
@@ -687,7 +695,7 @@ def test_source_issue_must_match_the_initial_authoritative_request() -> None:
     scheduler = _Scheduler()
     issue = _authoritative_issue()
     issue["body"] = str(issue["body"]) + "\n\nUne modification tardive."
-    intake = GitExchangeServerPlanProjectCellularIntake(
+    intake = GitExchangeServerPlanProjectIntakePublisher(
         repository="newicody/projects",
         scheduler=scheduler,
         lineage_resolver=_LineageResolver(),
@@ -724,7 +732,7 @@ def test_authoritative_issue_parser_extracts_multiline_constraints() -> None:
         "### Niveau de contexte\nCondensé"
     )
 
-    parsed = GitExchangeServerPlanProjectCellularIntake._parse_authoritative_issue_request(
+    parsed = GitExchangeServerPlanProjectIntakePublisher._parse_authoritative_issue_request(
         issue
     )
 
@@ -744,7 +752,7 @@ def test_authoritative_issue_parser_requires_context_level() -> None:
         "### Résultat attendu\nRapport argumenté."
     )
     try:
-        GitExchangeServerPlanProjectCellularIntake._parse_authoritative_issue_request(
+        GitExchangeServerPlanProjectIntakePublisher._parse_authoritative_issue_request(
             issue
         )
     except ValueError as exc:
@@ -776,7 +784,7 @@ def test_project_activity_projection_does_not_change_authoritative_issue_identit
         + "## Activité du serveur\n\nProjection ProjectV2 mise à jour.\n"
         + "<!-- /missipy:project-activity -->"
     )
-    intake = GitExchangeServerPlanProjectCellularIntake(
+    intake = GitExchangeServerPlanProjectIntakePublisher(
         repository="newicody/projects",
         scheduler=_Scheduler(),
         lineage_resolver=_LineageResolver(),
@@ -807,7 +815,7 @@ def test_project_activity_projection_markers_must_be_unambiguous() -> None:
         "projection\n"
         "<!-- /missipy:project-activity -->"
     )
-    assert GitExchangeServerPlanProjectCellularIntake._remove_project_activity_projection(
+    assert GitExchangeServerPlanProjectIntakePublisher._remove_project_activity_projection(
         valid
     ) == "Demande humaine."
 
@@ -817,7 +825,7 @@ def test_project_activity_projection_markers_must_be_unambiguous() -> None:
         "<!-- /missipy:project-activity -->\n<!-- missipy:project-activity:v1 -->",
     ):
         try:
-            GitExchangeServerPlanProjectCellularIntake._remove_project_activity_projection(
+            GitExchangeServerPlanProjectIntakePublisher._remove_project_activity_projection(
                 invalid
             )
         except ValueError:

@@ -91,7 +91,7 @@ class GitExchangeServerPlanCellularIntakeError(GitExchangeArtifactRejectedError)
     """Raised when a Copilot proposal cannot be bound to durable Issue lineage."""
 
 
-class GitExchangeServerPlanProjectCellularIntake:
+class GitExchangeServerPlanProjectIntakePublisher:
     """Persist Issue-first project snapshots and publish proposals to Scheduler B."""
 
     def __init__(
@@ -403,6 +403,23 @@ class GitExchangeServerPlanProjectCellularIntake:
             PostgreSqlCellClient(self.cell_access),
             invocation,
         )
+        authoritative_issue_payload = {
+            "schema": SOURCE_ISSUE_SNAPSHOT_SCHEMA,
+            "repository": self.repository,
+            "issue_ref": issue_ref(self.repository, source_number),
+            "request_artifact_ref": request_artifact_ref,
+            "title": str(source_issue["title"]),
+            "body": str(source_issue["body"]),
+            "created_at": str(source_issue["created_at"]),
+            "updated_at": str(source_issue["updated_at"]),
+            "body_sha256": invocation.authoritative_request_digest,
+            "parsed_request": {
+                "objective": str(human_request["objective"]),
+                "success_criteria": list(human_request["success_criteria"]),
+                "constraints": list(human_request["constraints"]),
+                "context_level": str(human_request["context_level"]),
+            },
+        }
         response = await self.cell_access.request_cell(
             SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
             {
@@ -410,12 +427,14 @@ class GitExchangeServerPlanProjectCellularIntake:
                 "schema": SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
                 "invocation_ref": invocation.invocation_ref,
                 "request": invocation.to_mapping(),
+                "authoritative_issue": authoritative_issue_payload,
             },
             metadata={
                 "operation": "sdf.intake.invoke",
                 "invocation_ref": invocation.invocation_ref,
                 "intake_ref": invocation.intake_ref,
                 "work_package_ref": invocation.work_package_ref,
+                "authoritative_request_digest": invocation.authoritative_request_digest,
                 "scheduler_authorization_granted": False,
             },
         )
@@ -1281,6 +1300,6 @@ class GitExchangeServerPlanProjectCellularIntake:
 
 __all__ = (
     "GitExchangeServerPlanCellularIntakeError",
-    "GitExchangeServerPlanProjectCellularIntake",
+    "GitExchangeServerPlanProjectIntakePublisher",
     "IssueRootResolver",
 )

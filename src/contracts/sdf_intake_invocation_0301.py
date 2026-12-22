@@ -13,7 +13,7 @@ SDF_INTAKE_INVOCATION_SCHEMA = "missipy.research.sdf_intake_invocation.v1"
 SDF_RESEARCH_SPECIALIST_COMPONENT_REF = "component:sdf-research-specialist"
 SDF_INTAKE_INVOCATION_COMMAND_KIND = "sdf.intake.invoke"
 SDF_INTAKE_INVOCATION_COMMAND_SCHEMA = (
-    "missipy.research.sdf_intake_invocation_command.v1"
+    "missipy.research.sdf_intake_invocation_command.v2"
 )
 SDF_INTAKE_INVOCATION_RESULT_SCHEMA = (
     "missipy.research.sdf_intake_invocation_result.v1"

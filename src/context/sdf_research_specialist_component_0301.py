@@ -417,11 +417,42 @@ class SDFResearchSpecialistComponent(Component):
         if not isinstance(raw_request, Mapping):
             raise TypeError("SDF invocation command must carry a typed request")
         request = sdf_intake_invocation_request_from_mapping(raw_request)
+        authoritative_issue = payload.get("authoritative_issue")
+        if not isinstance(authoritative_issue, Mapping):
+            raise TypeError("SDF invocation must carry the transformed authoritative Issue")
+        parsed_request = authoritative_issue.get("parsed_request")
+        issue_body = authoritative_issue.get("body")
+        issue_digest = (
+            hashlib.sha256(issue_body.encode("utf-8")).hexdigest()
+            if isinstance(issue_body, str) else None
+        )
+        if (
+            authoritative_issue.get("schema") != "missipy.github.issue.source_snapshot.v1"
+            or not isinstance(authoritative_issue.get("repository"), str)
+            or not isinstance(authoritative_issue.get("issue_ref"), str)
+            or not isinstance(authoritative_issue.get("title"), str)
+            or not isinstance(issue_body, str)
+            or not isinstance(parsed_request, Mapping)
+            or not isinstance(parsed_request.get("objective"), str)
+            or not isinstance(parsed_request.get("success_criteria"), list)
+            or not isinstance(parsed_request.get("constraints"), list)
+            or not isinstance(parsed_request.get("context_level"), str)
+            or authoritative_issue.get("request_artifact_ref")
+            != request.authoritative_request_ref
+            or authoritative_issue.get("body_sha256")
+            != request.authoritative_request_digest
+            or issue_digest != request.authoritative_request_digest
+        ):
+            raise SDFResearchSpecialistComponentError(
+                "pushed authoritative Issue payload is malformed or has a mismatched digest"
+            )
         if (
             payload.get("invocation_ref") != request.invocation_ref
             or event.metadata.get("invocation_ref") != request.invocation_ref
             or event.metadata.get("intake_ref") != request.intake_ref
             or event.metadata.get("work_package_ref") != request.work_package_ref
+            or event.metadata.get("authoritative_request_digest")
+            != request.authoritative_request_digest
             or event.metadata.get("scheduler_authorization_granted") is not False
         ):
             raise PermissionError("SDF command metadata does not match the durable request")
@@ -464,6 +495,12 @@ class SDFResearchSpecialistComponent(Component):
             or authoritative_request.get("advisory_content_embedded") is not False
             or intake.work_package.get("request_authoritative") is not True
             or actual_digest != request.authoritative_request_digest
+            or intake.subject_text != issue_body
+            or authoritative_request.get("artifact_ref")
+            != authoritative_issue.get("request_artifact_ref")
+            or authoritative_issue.get("issue_ref")
+            != authoritative_request.get("source_issue_ref")
+            or parsed_request.get("objective") != intake.study.get("objective")
             or orientation.get("proposal_only") is not True
             or orientation.get("execution_authorized") is not False
             or orientation.get("trusted") is not False
@@ -526,8 +563,8 @@ class SDFResearchSpecialistComponent(Component):
             depth=0,
             plans=(plan,),
             rationale=(
-                "Candidat racine dérivé de la demande humaine autoritaire et de "
-                "la tâche proposée par intake ; l'orientation Copilot reste un hint."
+                "Candidat racine dérivé du payload Issue humain transformé et "
+                "recoupé avec l'intake durable ; l'orientation Copilot reste un hint."
             ),
             context_refs=tuple(dict.fromkeys((
                 *task.context_refs,

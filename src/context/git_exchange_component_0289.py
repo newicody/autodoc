@@ -17,7 +17,7 @@ from context.git_exchange_refined_artifact_receiver import (
     GitExchangeRefinedArtifactReceiver,
 )
 from context.git_exchange_server_plan_project_cellular_intake_0289 import (
-    GitExchangeServerPlanProjectCellularIntake,
+    GitExchangeServerPlanProjectIntakePublisher,
 )
 from context.git_exchange_server_processor import GitExchangeServerProcessor
 from context.github_issue_project_graphql_lineage_resolver_0289 import (
@@ -115,7 +115,7 @@ class GitExchangeComponent(Component):
             if project_v2_id is not None and project_v2_status_field_id is not None
             else None
         )
-        self.project_intake = GitExchangeServerPlanProjectCellularIntake(
+        self.project_intake = GitExchangeServerPlanProjectIntakePublisher(
             repository=repository,
             scheduler=scheduler,
             lineage_resolver=self.server_plan_lineage_resolver,
