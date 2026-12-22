@@ -286,7 +286,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         "component:specialist-love-concept-affect",
         "component:specialist-love-relational-dynamics",
         "component:sdf-research-specialist",
-        "component:llm-access-qwen3-1-7b-int4-ov",
+        "component:llm-access",
         "component:kernel-telemetry",
         "component:linux-hardware-collector",
         "component:laboratory-mechanical-analytical",
@@ -314,7 +314,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         "component:specialist-love-relational-dynamics"
     ).parent_component_ref is None
     llm_placement = hierarchy.placement_for(
-        "component:llm-access-qwen3-1-7b-int4-ov"
+        "component:llm-access"
     )
     assert llm_placement.parent_component_ref is None
     assert llm_placement.component_ref in {
@@ -359,7 +359,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         assert sdf_context["component"]["llm_access_components"] == (
             {
                 "model_ref": "model:qwen3-1.7b-int4-ov",
-                "component_ref": "component:llm-access-qwen3-1-7b-int4-ov",
+                "component_ref": "component:llm-access",
                 "qualification": "experimental",
                 "production_qualified": False,
             },
