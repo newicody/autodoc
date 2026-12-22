@@ -48,6 +48,19 @@ SPECIALIST_E5_EMBED_REQUEST_CONTRACT_REF = (
 SPECIALIST_E5_EMBED_RESULT_CONTRACT_REF = (
     f"contract:{SPECIALIST_E5_EMBED_RESULT_SCHEMA}"
 )
+SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND = "e5.specialist_memory.runtime_identity"
+SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA = (
+    "missipy.e5.specialist_memory_runtime_identity_command.v1"
+)
+SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA = (
+    "missipy.e5.specialist_memory_runtime_identity_result.v1"
+)
+SPECIALIST_E5_RUNTIME_IDENTITY_REQUEST_CONTRACT_REF = (
+    f"contract:{SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA}"
+)
+SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_CONTRACT_REF = (
+    f"contract:{SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA}"
+)
 _MAX_TEXT_BYTES = 256 * 1024
 _TOKENIZER_ARTIFACT_NAMES = frozenset(
     {
@@ -233,6 +246,7 @@ class SpecialistE5EmbeddingComponent(Component):
         self._scope_authorizer = scope_authorizer
         self._memory_space_reader = memory_space_reader
         self._data_blocks: Any | None = None
+        self._cell_access: Any | None = None
         self._runtime: SpecialistE5Runtime | None = None
         self._runtime_error: Exception | None = None
         self._runtime_lock = asyncio.Lock()
@@ -255,11 +269,18 @@ class SpecialistE5EmbeddingComponent(Component):
         self._data_blocks = access
 
     def bind_cell_access(self, access: Any) -> None:
+        if self._cell_access is not None:
+            raise RuntimeError("E5 cell access is already bound")
+        if not callable(getattr(access, "request_cell", None)) or not callable(
+            getattr(access, "specialist_ref_for", None)
+        ):
+            raise TypeError("E5 cell access must expose request_cell() and specialist_ref_for()")
         binder = getattr(self._scope_authorizer, "bind_cell_access", None)
         if callable(binder):
             binder(access)
         if self._memory_space_reader is None:
             self._memory_space_reader = PostgreSqlCellClient(access)
+        self._cell_access = access
 
     async def initialize(self) -> None:
         if self._status != "created":
@@ -285,7 +306,11 @@ class SpecialistE5EmbeddingComponent(Component):
             "status": self._status,
             "runtime_status": self._runtime_status,
             "runtime_identity": identity.to_mapping() if identity is not None else None,
-            "capabilities": ("embedding.query", "embedding.passage"),
+            "capabilities": (
+                "embedding.query",
+                "embedding.passage",
+                "runtime.identity.sdf",
+            ),
             "received_requests": self._received,
             "completed_requests": self._completed,
             "failed_requests": self._failed,
@@ -305,6 +330,8 @@ class SpecialistE5EmbeddingComponent(Component):
             payload = event.payload
             if not isinstance(payload, Mapping):
                 raise TypeError("E5 command must be a mapping")
+            if payload.get("kind") == SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND:
+                return await self._handle_runtime_identity_request(event, payload)
             if (
                 payload.get("kind") != "e5.specialist_memory.embed"
                 or payload.get("schema") != SPECIALIST_E5_EMBED_COMMAND_SCHEMA
@@ -451,6 +478,51 @@ class SpecialistE5EmbeddingComponent(Component):
         finally:
             for handle in input_handles:
                 self._data_blocks.release(handle.handle_id)
+
+    async def _handle_runtime_identity_request(
+        self,
+        event: Event,
+        payload: Mapping[str, object],
+    ) -> CellMessageResponse:
+        """Expose the loaded artifact identity only to this specialist's registered root."""
+        if (
+            payload.get("schema") != SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA
+            or payload.get("operation") != "runtime_identity"
+            or set(payload) != {"kind", "schema", "operation"}
+            or event.data_handles
+        ):
+            raise ValueError("invalid E5 runtime-identity command")
+        if (
+            event.metadata.get("request_purpose") != "sdf_memory_profile_provisioning"
+            or event.metadata.get("data_operation")
+            != "e5.specialist_memory.runtime_identity"
+        ):
+            raise PermissionError("E5 runtime identity is restricted to SDF profile provisioning")
+        access = self._cell_access
+        if access is None:
+            raise SpecialistE5ComponentError("E5 component cell identity access is not bound")
+        hierarchy = getattr(access, "component_hierarchy", None)
+        specialist_ref_for = getattr(access, "specialist_ref_for", None)
+        if not callable(specialist_ref_for) or hierarchy is None:
+            raise PermissionError("E5 cannot verify the runtime-identity caller")
+        try:
+            hierarchy.placement_for(event.source)
+        except (KeyError, ValueError) as exc:
+            raise PermissionError("E5 runtime-identity caller is not registered") from exc
+        if specialist_ref_for(event.source) != self.specialist_ref:
+            raise PermissionError("E5 runtime identity is restricted to its owning specialist")
+        runtime = await self._ensure_runtime()
+        self._received += 1
+        self._completed += 1
+        return CellMessageResponse(
+            payload={
+                "kind": "e5.specialist_memory.runtime_identity.result",
+                "schema": SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA,
+                "specialist_ref": self.specialist_ref,
+                "runtime_identity": runtime.identity.to_mapping(),
+                "cloud_fallback": False,
+            }
+        )
 
     async def _ensure_runtime(self) -> SpecialistE5Runtime:
         if self._runtime is not None:
@@ -683,6 +755,11 @@ __all__ = (
     "SPECIALIST_E5_EMBED_REQUEST_CONTRACT_REF",
     "SPECIALIST_E5_EMBED_RESULT_CONTRACT_REF",
     "SPECIALIST_E5_EMBED_RESULT_SCHEMA",
+    "SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND",
+    "SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA",
+    "SPECIALIST_E5_RUNTIME_IDENTITY_REQUEST_CONTRACT_REF",
+    "SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_CONTRACT_REF",
+    "SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA",
     "SPECIALIST_E5_TEXT_UTF8_SCHEMA",
     "SPECIALIST_E5_VECTOR_F32_SCHEMA",
     "SPECIALIST_SDF_E5_COMPONENT_REF",
