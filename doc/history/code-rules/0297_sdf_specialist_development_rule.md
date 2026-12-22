@@ -2,7 +2,7 @@
 
 1. Le périmètre courant est le spécialiste `research-scientist:sdf` / `specialist:sdf` uniquement. Les neuf autres handlers restent hors périmètre.
 2. Préserver le cycle Copilot fonctionnel : `autodoc-controlled-research.yml`, `autodoc-copilot-orientation.yml`, `server-context.json`, `copilot-orientation.json` et polling Git Exchange. Ne pas le reconstruire ni renommer ses artefacts.
-3. SDF instruit, consulte, compare et rapporte. Il ne crée pas de tâche exécutable, n'admet, ne lance et ne publie rien.
+3. Le SDF étudie la demande humaine et l'orientation Copilot hint-only, puis développe la solution proposée : il enrichit les rôles, spécialistes, capacités, outils, contextes et plans métier ; il peut construire les blueprints de ses laboratoires. Ces propositions restent pré-admission. Le SDF ne crée pas le graphe Scheduler exécutable, ne réserve, n'admet, ne lance et n'exécute aucune tâche, et ne publie rien sur GitHub.
 4. Scheduler B construit et possède l'unique autorité d'invocation, d'admission, de graphe, de priorité, de lancement et de clôture.
 5. Le contrat `SDFResearchGateway` abstrait ne prouve pas l'existence d'une implémentation de production. Une passerelle concrète doit être identifiée et testée avant raccordement.
 6. Les consultations passent par les composants/proxies cellulaires existants. EventBus transporte contrôle/corrélation/ACK ; DataHandle/memfd transporte les contenus volumineux.
@@ -209,3 +209,19 @@ puis de relier leurs composants/capacités à des `task_type_ref`,
 `capability_ref`, versions et contrats I/O réellement présents dans le
 HandlerCatalog. Tant que ce mapping/provider n'existe pas, aucun binding
 d'exécution n'est fabriqué et les tâches restent bloquées.
+
+108. **Équipement de naissance et composition déjà retenus :** Relay fournit l'équipement initial du SDF ; Kiosk expose le catalogue immuable des composants et capacités disponibles. Ces éléments sont des composants/objets de composition existants dans l'architecture retenue : ne pas les recréer, les dupliquer ou leur attribuer une responsabilité de Scheduler, Registry ou manager. Une nouvelle capacité validée peut produire une nouvelle version immuable du Kiosk sans altérer les versions précédentes.
+
+109. **Metro Opera :** il est instancié et possédé par le SDF. Il participe à l'initialisation et à l'apprentissage initial du SDF. Le SDF décide ensuite, au cas par cas, s'il équipe un spécialiste descendant avec Metro Opera à sa naissance ; cette utilisation n'est pas obligatoire ni héritée implicitement.
+
+110. **Bibliothèque :** c'est un composant autonome d'enrichissement permanent propre à un laboratoire qui en a besoin. Elle enrichit et entretient ses propres registres, accepte des connaissances volumineuses et répond aux requêtes des composants via le BusEvent/CELL_MESSAGE canonique. Elle n'est ni dans Relay ni dans Metro Opera. Une mise à jour pertinente peut influencer le contexte d'une inférence via les mécanismes existants de révision et d'impact ; elle ne modifie jamais silencieusement le lot déjà engagé et n'introduit aucun gestionnaire de contexte parallèle.
+
+111. **INI et apprentissage sont séparés :** les INI déclarent les composants validés, leurs références de fabrique et leur disponibilité dans l'infrastructure. Ils ne décrivent pas à eux seuls leur initialisation et ne stockent pas les paramètres, méthodes ou préférences appris par un spécialiste. Les paramètres appris restent dans l'environnement d'apprentissage et de mémoire du spécialiste ; ils sont consommés par ses factories/clients lors des traitements selon les contrats existants.
+
+112. Les paramètres d'un laboratoire peuvent influencer le contexte et les paramètres d'utilisation de son spécialiste, notamment la représentation des solutions, les axes de recherche, les hypothèses, les méthodes et la manière d'utiliser les outils. Cette influence est une composition de contextes versionnés ; elle ne modifie ni l'identité ni les capacités autorisées du spécialiste.
+
+113. **État initial machine :** réutiliser le flux existant `ServerComponentStateSnapshot` → `GitExchangeServerProcessor` → `server_context`. Les composants propriétaires restent les sources de leurs observations, notamment `LinuxHardwareCollector` et `KernelTelemetry`. Il n'existe pas de nouvelle autorité d'état machine à introduire : actualiser les producteurs/contextes existants et la collecte Git Exchange. Ne pas transmettre les contrats détaillés ni les contextes internes dans le premier état destiné à Copilot.
+
+114. **Périmètre du premier SDF fonctionnel :** raccorder l'initialisation Relay/Kiosk/Metro Opera telle qu'elle est retenue, l'accès LLM réel et l'apprentissage/mémoire propres au SDF, puis faire traiter par le SDF la proposition Copilot et produire un plan métier structuré et traçable. La réalisation d'un laboratoire exécutable, de ses providers logiciels et de sa Bibliothèque est une phase ultérieure ; ne pas la rendre artificiellement préalable à l'analyse initiale du SDF.
+
+115. Le LLM est un outil d'analyse et de proposition, pas une autorité de preuve. Toute sortie structurée est validée contre les contrats, les références, les capacités et les provenances disponibles. Un modèle `experimental` doit rester explicitement expérimental. Les budgets, timeouts, coûts et politiques de reprise restent explicites et ne sont jamais inventés.

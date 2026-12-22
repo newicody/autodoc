@@ -445,3 +445,47 @@ def test_sdf_checkpoint_persistence_uses_existing_postgresql_cell_authority() ->
     assert "put_sdf_checkpoint" in PLAN.read_text(encoding="utf-8")
     assert "put_sdf_checkpoint" in ROADMAP.read_text(encoding="utf-8")
     assert "put_sdf_checkpoint" in AUDIT.read_text(encoding="utf-8")
+
+def test_sdf_go_scope_reuses_machine_state_and_defers_lab_runtime() -> None:
+    plan = PLAN.read_text(encoding="utf-8")
+    rule = RULE.read_text(encoding="utf-8")
+    audit = AUDIT.read_text(encoding="utf-8")
+    roadmap = ROADMAP.read_text(encoding="utf-8")
+    laboratories = LABORATORIES.read_text(encoding="utf-8")
+    code_rule = (ROOT / "doc/history/code-rules/code_rule.md").read_text(
+        encoding="utf-8"
+    )
+    server_processor = (
+        ROOT / "src/context/git_exchange_server_processor.py"
+    ).read_text(encoding="utf-8")
+    hardware = (
+        ROOT / "src/observability/linux_hardware_collector.py"
+    ).read_text(encoding="utf-8")
+    kernel_telemetry = (
+        ROOT / "src/observability/kernel_telemetry.py"
+    ).read_text(encoding="utf-8")
+
+    for document in (plan, rule, audit, roadmap, code_rule):
+        for token in (
+            "Relay",
+            "Kiosk",
+            "Metro Opera",
+            "Bibliothèque",
+            "paramètres appris",
+            "pré-admission",
+        ):
+            assert token in document
+
+    for token in (
+        "GitExchangeServerProcessor",
+        "ServerComponentStateSnapshot",
+        "CONTEXT_REQUEST",
+        "registered_components",
+    ):
+        assert token in server_processor
+    assert "class LinuxHardwareCollector" in hardware
+    assert "class KernelTelemetry" in kernel_telemetry
+    assert "aucun nouveau composant" in audit.casefold()
+    assert "phase ultérieure" in laboratories.casefold()
+    assert "développe la solution" in plan.casefold()
+    assert "ne crée pas le graphe scheduler exécutable" in rule.casefold()

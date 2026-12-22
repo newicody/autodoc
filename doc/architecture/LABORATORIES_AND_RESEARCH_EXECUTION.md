@@ -1003,3 +1003,17 @@ profil de ressources Scheduler ne sont pas encore résolus. Un plan qui
 nécessiterait plusieurs laboratoires doit être explicitement divisé ; il ne
 peut pas être ramené à un seul binding. Cette tranche ne crée ni
 `ResearchSpecialistPlanBinding`, ni graphe Scheduler, ni visite, ni admission.
+
+## 13. Bibliothèque de laboratoire — composant d'enrichissement permanent
+
+La Bibliothèque est un composant standard autonome attaché à un laboratoire qui en a besoin. Elle n'est ni un simple outil ponctuel de scraping ni un stock passif :
+
+- elle enrichit et entretient en permanence ses propres registres ;
+- elle effectue les recherches documentaires, collecte/scraping et mises à jour autorisées ;
+- elle peut conserver des volumes importants de connaissances, contenus et artefacts avec références, versions, digests et provenance ;
+- elle répond aux requêtes des spécialistes/composants par le BusEvent canonique et les messages `CELL_MESSAGE` ;
+- elle peut fournir de nouvelles informations qui influencent le contexte d'une inférence en cours via les mécanismes de révision et d'impact déjà présents.
+
+La Bibliothèque ne modifie pas silencieusement le contexte d'un lot engagé. Une information nouvelle est datée, versionnée, tracée, puis intégrée à une frontière sûre du calcul ou utilisée pour bifurquer/reprendre un parcours. Les contenus volumineux empruntent les références et transports de données existants ; PostgreSQL reste l'autorité durable, Qdrant une projection reconstructible, E5 le mécanisme d'embedding lorsque pertinent.
+
+La Bibliothèque n'appartient ni au magasin Relay ni à Metro Opera. Elle n'est pas créée dans cette livraison d'initialisation du SDF : son développement intervient avec les laboratoires exécutants lors d'une phase ultérieure.

@@ -5713,3 +5713,35 @@ propres ; ils ne sont pas un mapping SDF. Le flag
 demeurent bloqués jusqu'à l'existence d'un gateway réel, de tâches typées, d'un
 handler de dispatch cellulaire, de providers confirmés et de profils de
 ressources explicites.
+
+## Go SDF — actualisation du périmètre et ordre de livraison — 22 décembre 2026
+
+Le SDF est désormais traité comme le spécialiste qui développe la solution suggérée par Copilot, et non comme un simple évaluateur qui remet un rapport. Depuis l'intake humain vérifié, il exploite ses propres connaissances, capacités, outils et spécialistes pour approfondir l'orientation, développer les éléments proposés et construire des plans/blueprints métier. Ces propositions restent pré-admission ; Scheduler B garde toute autorité sur le graphe exécutable, l'admission, la réservation, le lancement et l'exécution.
+
+### Décisions confirmées
+
+- Relay équipe initialement le SDF ; le SDF décidera lui-même de l'équipement de chaque spécialiste descendant.
+- Kiosk porte le catalogue immuable ; un composant validé enrichit le catalogue par une nouvelle version, sans mutation de l'historique.
+- Metro Opera est instancié par le SDF et participe à son initialisation et à son apprentissage initial. Le SDF choisira si ses descendants l'utilisent à leur naissance.
+- La Bibliothèque est un composant permanent de laboratoire, avec ses propres registres, recherche/scraping, entretien et conservation de connaissances volumineuses. Elle est interrogée par CELL_MESSAGE et peut influencer les contextes via les révisions/impacts existants.
+- Les paramètres appris appartiennent à l'apprentissage/mémoire des spécialistes, pas aux INI. Les INI déclarent les composants validés et leurs fabriques/disponibilités ; ils ne sont pas une représentation complète de leur initialisation.
+- Les paramètres d'un laboratoire peuvent influencer les représentations de solutions, les axes de recherche, les hypothèses et la manière dont le spécialiste utilise ses outils.
+
+### État machine : réutiliser l'existant
+
+Aucun nouveau composant d'agrégation machine ni contrat de snapshot n'est requis. `LinuxHardwareCollector` et `KernelTelemetry` restent des producteurs spécialisés ; chaque composant expose ses observations via son contexte cellulaire ; `GitExchangeServerProcessor` demande les contextes au Scheduler, assemble `ServerComponentStateSnapshot` et publie le `server_context` existant. Actualiser uniquement les producteurs et champs réellement insuffisants à l'installation actuelle. Le premier état Copilot ne diffuse toujours pas les contrats détaillés ni les contextes internes.
+
+### Ordre « Go SDF »
+
+1. **Raccorder l'initialisation déjà retenue** : retrouver et relier les références/factories canoniques Relay et Kiosk à la composition existante ; Metro Opera reste possédé et instancié par le SDF. Ne pas dupliquer ces composants.
+2. **Terminer l'intelligence initiale SDF** : raccorder le LLM global par son client cellulaire, exploiter ses sorties structurées, et maintenir la qualification expérimentale tant que le modèle ne satisfait pas les tests métier.
+3. **Raccorder la mémoire individuelle E5** : composant E5 propre au SDF, profils et mémoire personnelle ; rappel Qdrant avec contenus/provenance réhydratés depuis PostgreSQL.
+4. **Raccorder le moteur SDF** : implémentation réelle de `SDFResearchGateway` à l'intérieur du composant racine, consultations cellulaires réellement disponibles, analyse, variantes, reçus, checkpoints et readback. Les catalogues de capacités ne deviennent pas des avis experts. Les enfants Love qui exigent admission/réservation restent hors consultations pré-admission.
+5. **Développer la proposition Copilot** : le SDF confronte et complète les spécialistes, composants, outils, hypothèses, axes et plans proposés ; il conserve la filiation, les preuves, les inconnues et les limites.
+6. **Remettre le plan à Scheduler B** : après mapping exact command/capability/version/I-O et profil de ressources vérifié, faire projeter et admettre le travail par l'unique Scheduler B.
+
+La construction effective d'un laboratoire exécutable, de ses providers et de sa Bibliothèque est volontairement reportée à une phase ultérieure. Le SDF peut concevoir et préparer des blueprints avant cette phase, mais ne prétend pas qu'un provider déclaré est utilisable.
+
+### Constat de source à résoudre pendant le raccordement
+
+Au HEAD audité `0e27154420d3cd785b47f6fc0495e5521ec7528c`, `build_specialist_gare()` compose le SDF et ses deux enfants Love. Les références runtime Relay/Kiosk/Metro Opera ne sont pas toutes visibles dans le chemin de composition relu ni dans `config/components.ini`. Cette divergence doit être résolue en retrouvant les factories et références canoniques, pas en recréant les composants.

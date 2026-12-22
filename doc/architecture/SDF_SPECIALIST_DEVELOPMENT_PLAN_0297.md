@@ -800,3 +800,51 @@ les types de commande, capabilities, versions, contrats I/O, providers et
 profils de ressources vérifiables. Seulement après cela pourront être composés
 la fabrique explicite et le cycle READY/admission/lancement/exécution durable,
 sans réutiliser artificiellement les dix handlers Love historiques.
+
+## Mise à jour 31 — Go SDF : initialisation, développement et périmètre de la première livraison
+
+Cette mise à jour prévaut sur les formulations plus anciennes de ce plan qui limitaient le SDF à un rôle de cadrage/rapport ou faisaient de la construction d'un laboratoire exécutant le préalable à toute analyse.
+
+### Décisions de composition
+
+- Relay équipe le SDF à sa naissance ; il ne s'agit pas de rééquiper systématiquement tous ses descendants.
+- Kiosk est le catalogue immuable de composition. Il peut recevoir de nouvelles capacités validées par de nouvelles versions, sans muter les versions antérieures.
+- Metro Opera est instancié et possédé par le SDF. Il participe à son initialisation et à son apprentissage initial. Le SDF décide ensuite si ses propres spécialistes descendants utiliseront Metro Opera à leur naissance.
+- La Bibliothèque est un composant autonome d'enrichissement permanent d'un laboratoire qui en a besoin. Elle n'est ni un élément de Relay ni de Metro Opera. Son développement et son exécution dans un premier laboratoire seront traités ultérieurement.
+- Les paramètres appris restent propres à l'apprentissage et à la mémoire du spécialiste. Les INI déclarent les composants validés et leur disponibilité/fabrique ; ils ne représentent pas tous les paramètres d'initialisation et ne stockent pas les acquis.
+
+### État machine et Copilot
+
+Le flux existant est conservé : les composants propriétaires exposent leurs contextes ; Git Exchange utilise le Scheduler pour les demander ; le `GitExchangeServerProcessor` construit les `ServerComponentStateSnapshot` et publie `server_context`. `LinuxHardwareCollector` et `KernelTelemetry` restent les composants spécialisés d'observation. Aucun nouveau composant d'état machine ni nouveau contrat de snapshot n'est à créer. Si le contexte actuel ne décrit pas suffisamment l'évolution de la machine, on actualise les producteurs ou la collecte existants.
+
+Le premier état Copilot reste une vue opérationnelle limitée : il ne transmet pas les contrats I/O détaillés, les paramètres privés ou les contextes internes des composants. Le SDF demande ensuite les informations nécessaires via les frontières cellulaires.
+
+### Première cible fonctionnelle SDF
+
+Le SDF reçoit la demande humaine vérifiée et l'orientation Copilot hint-only. Il exploite l'équipement déjà composé, son Kiosk, Metro Opera, ses connaissances, son LLM, son E5 et sa mémoire pour :
+
+1. comprendre l'objectif et les propositions Copilot ;
+2. confronter les spécialistes, composants et capacités proposés à ce qu'il peut réellement connaître ;
+3. approfondir et développer la proposition, sans remplacer arbitrairement les éléments suggérés ;
+4. produire un plan métier structuré, des hypothèses, critères, axes, dépendances, limites et blueprints pré-admission ;
+5. conserver provenances, versions, évaluations et checkpoints par les mécanismes PostgreSQL existants.
+
+Les plans restent des propositions jusqu'à leur validation par Scheduler B. Le SDF ne crée pas de graphe exécutable, ne réserve aucune ressource, ne lance aucune visite et ne contourne pas l'admission.
+
+### Ordre de réalisation
+
+1. Vérifier/raccorder les références et clients de Relay, Kiosk et Metro Opera dans la composition SDF existante, sans les réinstancier.
+2. Actualiser le contexte machine par les producteurs existants si les champs publiés ne reflètent plus l'installation actuelle.
+3. Raccorder l'appel génératif cellulaire déjà disponible au véritable traitement SDF ; qualifier explicitement le modèle et valider strictement ses sorties structurées.
+4. Raccorder l'E5 individuel et la mémoire personnelle du SDF avec le PostgreSQL/Qdrant cellulaires existants ; le rappel sémantique fournit des références candidates, PostgreSQL réhydrate les contenus et preuves.
+5. Implémenter le gateway interne concret dans le composant SDF, avec destinataires réels, corrélation, idempotence, reçus durables et checkpoints/relecture.
+6. Faire passer le moteur `SDFResearchSpecialist.analyze()` du chemin bloqué au traitement réel de l'intake, sans inventer de consultation experte : les lectures de catalogues restent des lectures de contexte.
+7. Produire et relire le rapport et les plans SDF. Le mapping vers les handlers et le graphe Scheduler B vient après la validation du plan.
+
+### Hors périmètre de cette livraison
+
+La réalisation d'un premier laboratoire exécutable, de ses fournisseurs logiciels, de ses handlers spécialisés et de sa Bibliothèque permanente est reportée à une phase ultérieure. Le SDF doit d'abord être capable d'analyser et de développer une proposition avec les composants déjà composés ; l'absence actuelle d'un provider de laboratoire interdit l'exécution, pas l'analyse pré-admission.
+
+### Écart de preuve de composition
+
+Le HEAD audité `0e27154420d3cd785b47f6fc0495e5521ec7528c` expose dans `build_specialist_gare()` le SDF et ses deux exécutants Love. Les références runtime explicites Relay/Kiosk/Metro Opera ne sont pas toutes visibles dans les sources de composition de ce HEAD, et `config/components.ini` ne les déclare pas. Cette observation est un écart de traçabilité du dépôt, pas une autorisation de recréer ces composants : le raccord suivant doit retrouver leurs identités/factories canoniques ou enregistrer précisément leur absence avant toute modification de composition.
