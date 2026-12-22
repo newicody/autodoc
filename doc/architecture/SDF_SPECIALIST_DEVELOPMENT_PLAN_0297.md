@@ -807,10 +807,10 @@ Cette mise à jour prévaut sur les formulations plus anciennes de ce plan qui l
 
 ### Décisions de composition
 
-- Relay équipe le SDF à sa naissance ; il ne s'agit pas de rééquiper systématiquement tous ses descendants.
-- Kiosk est le catalogue immuable de composition. Il peut recevoir de nouvelles capacités validées par de nouvelles versions, sans muter les versions antérieures.
-- Metro Opera est instancié et possédé par le SDF. Il participe à son initialisation et à son apprentissage initial. Le SDF décide ensuite si ses propres spécialistes descendants utiliseront Metro Opera à leur naissance.
-- La Bibliothèque est un composant autonome d'enrichissement permanent d'un laboratoire qui en a besoin. Elle n'est ni un élément de Relay ni de Metro Opera. Son développement et son exécution dans un premier laboratoire seront traités ultérieurement.
+- Relay, Kiosk et Metro Opera sont des composants standard indépendants ; le SDF ne les instancie ni ne les possède.
+- Le SDF utilise leurs interfaces cellulaires selon ses besoins : Relay pour les capacités d'équipement, Kiosk pour consulter le catalogue immuable, Metro Opera pour les services qu'il expose. Leurs identités et cycles de vie restent indépendants.
+- Une nouvelle capacité validée peut enrichir Kiosk par une nouvelle version immuable, sans modifier les versions antérieures.
+- La Bibliothèque est un composant standard autonome, indépendant et extérieur aux laboratoires. Elle entretient ses propres registres et connaissances ; elle n'est pas instanciée par un laboratoire. Son développement est traité ultérieurement.
 - Les paramètres appris restent propres à l'apprentissage et à la mémoire du spécialiste. Les INI déclarent les composants validés et leur disponibilité/fabrique ; ils ne représentent pas tous les paramètres d'initialisation et ne stockent pas les acquis.
 
 ### État machine et Copilot
@@ -821,7 +821,7 @@ Le premier état Copilot reste une vue opérationnelle limitée : il ne transmet
 
 ### Première cible fonctionnelle SDF
 
-Le SDF reçoit la demande humaine vérifiée et l'orientation Copilot hint-only. Il exploite l'équipement déjà composé, son Kiosk, Metro Opera, ses connaissances, son LLM, son E5 et sa mémoire pour :
+Le SDF reçoit la demande humaine vérifiée et l'orientation Copilot hint-only. Il utilise, via leurs interfaces cellulaires, les composants indépendants Relay, Kiosk et Metro Opera, ainsi que ses connaissances, son LLM, son E5 et sa mémoire, pour :
 
 1. comprendre l'objectif et les propositions Copilot ;
 2. confronter les spécialistes, composants et capacités proposés à ce qu'il peut réellement connaître ;
@@ -833,7 +833,7 @@ Les plans restent des propositions jusqu'à leur validation par Scheduler B. Le 
 
 ### Ordre de réalisation
 
-1. Vérifier/raccorder les références et clients de Relay, Kiosk et Metro Opera dans la composition SDF existante, sans les réinstancier.
+1. Vérifier les références, contrats et clients cellulaires des composants indépendants Relay, Kiosk et Metro Opera dans la composition globale existante ; ne pas les réinstancier ni les rattacher au cycle de vie du SDF.
 2. Actualiser le contexte machine par les producteurs existants si les champs publiés ne reflètent plus l'installation actuelle.
 3. Raccorder l'appel génératif cellulaire déjà disponible au véritable traitement SDF ; qualifier explicitement le modèle et valider strictement ses sorties structurées.
 4. Raccorder l'E5 individuel et la mémoire personnelle du SDF avec le PostgreSQL/Qdrant cellulaires existants ; le rappel sémantique fournit des références candidates, PostgreSQL réhydrate les contenus et preuves.
@@ -843,8 +843,8 @@ Les plans restent des propositions jusqu'à leur validation par Scheduler B. Le 
 
 ### Hors périmètre de cette livraison
 
-La réalisation d'un premier laboratoire exécutable, de ses fournisseurs logiciels, de ses handlers spécialisés et de sa Bibliothèque permanente est reportée à une phase ultérieure. Le SDF doit d'abord être capable d'analyser et de développer une proposition avec les composants déjà composés ; l'absence actuelle d'un provider de laboratoire interdit l'exécution, pas l'analyse pré-admission.
+La réalisation d'un premier laboratoire exécutable, de ses fournisseurs logiciels et de ses handlers spécialisés est reportée à une phase ultérieure. La Bibliothèque est un composant indépendant, extérieur aux laboratoires ; son développement est également différé. Le SDF doit d'abord être capable d'analyser et de développer une proposition avec les composants disponibles ; l'absence actuelle d'un provider de laboratoire interdit l'exécution, pas l'analyse pré-admission.
 
 ### Écart de preuve de composition
 
-Le HEAD audité `0e27154420d3cd785b47f6fc0495e5521ec7528c` expose dans `build_specialist_gare()` le SDF et ses deux exécutants Love. Les références runtime explicites Relay/Kiosk/Metro Opera ne sont pas toutes visibles dans les sources de composition de ce HEAD, et `config/components.ini` ne les déclare pas. Cette observation est un écart de traçabilité du dépôt, pas une autorisation de recréer ces composants : le raccord suivant doit retrouver leurs identités/factories canoniques ou enregistrer précisément leur absence avant toute modification de composition.
+Le HEAD audité `0e27154420d3cd785b47f6fc0495e5521ec7528c` n'expose pas clairement, dans le chemin de composition étudié, les références canoniques des composants indépendants Relay, Kiosk et Metro Opera. Cet écart de traçabilité doit être levé en documentant leurs identités, fabriques et routes cellulaires dans leur composition propre. Il ne remet pas en cause leur statut de composants indépendants et n'autorise ni leur recréation ni leur rattachement au cycle de vie du SDF.

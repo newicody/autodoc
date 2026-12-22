@@ -1004,9 +1004,9 @@ nécessiterait plusieurs laboratoires doit être explicitement divisé ; il ne
 peut pas être ramené à un seul binding. Cette tranche ne crée ni
 `ResearchSpecialistPlanBinding`, ni graphe Scheduler, ni visite, ni admission.
 
-## 13. Bibliothèque de laboratoire — composant d'enrichissement permanent
+## 13. Bibliothèque indépendante — composant d'enrichissement permanent
 
-La Bibliothèque est un composant standard autonome attaché à un laboratoire qui en a besoin. Elle n'est ni un simple outil ponctuel de scraping ni un stock passif :
+La Bibliothèque est un composant standard autonome, indépendant des laboratoires. Elle n'est ni un simple outil ponctuel de scraping ni un stock passif :
 
 - elle enrichit et entretient en permanence ses propres registres ;
 - elle effectue les recherches documentaires, collecte/scraping et mises à jour autorisées ;
@@ -1016,4 +1016,4 @@ La Bibliothèque est un composant standard autonome attaché à un laboratoire q
 
 La Bibliothèque ne modifie pas silencieusement le contexte d'un lot engagé. Une information nouvelle est datée, versionnée, tracée, puis intégrée à une frontière sûre du calcul ou utilisée pour bifurquer/reprendre un parcours. Les contenus volumineux empruntent les références et transports de données existants ; PostgreSQL reste l'autorité durable, Qdrant une projection reconstructible, E5 le mécanisme d'embedding lorsque pertinent.
 
-La Bibliothèque n'appartient ni au magasin Relay ni à Metro Opera. Elle n'est pas créée dans cette livraison d'initialisation du SDF : son développement intervient avec les laboratoires exécutants lors d'une phase ultérieure.
+La Bibliothèque n'appartient ni au magasin Relay, ni à Kiosk, ni à Metro Opera, et n'est pas une sous-partie d'un laboratoire. Elle n'est pas créée dans cette livraison d'initialisation du SDF ; son développement et son raccordement interviennent dans une phase ultérieure, indépendamment de la construction des laboratoires exécutants.

@@ -1,8 +1,0 @@
-# RETIRED TEMPLATE — do not copy to /etc/conf.d or source from OpenRC.
-#
-# The former unit exported runtime paths, Qdrant permissions and a reference
-# to .var/config/love_installed_runtime.ini. Those settings are now owned by
-# the four central INI files and the canonical Python Scheduler composition.
-# Secrets remain in the operator's secret store and are never configured here.
-#
-# Use contrib/openrc/conf.d/autodoc only for system bootstrap values.

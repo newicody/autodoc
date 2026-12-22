@@ -5720,10 +5720,10 @@ Le SDF est désormais traité comme le spécialiste qui développe la solution s
 
 ### Décisions confirmées
 
-- Relay équipe initialement le SDF ; le SDF décidera lui-même de l'équipement de chaque spécialiste descendant.
+- Relay, Kiosk et Metro Opera sont des composants standard indépendants, non instanciés ni possédés par le SDF. Celui-ci les utilise via leurs interfaces cellulaires selon ses besoins ; leurs identités et cycles de vie restent indépendants.
 - Kiosk porte le catalogue immuable ; un composant validé enrichit le catalogue par une nouvelle version, sans mutation de l'historique.
-- Metro Opera est instancié par le SDF et participe à son initialisation et à son apprentissage initial. Le SDF choisira si ses descendants l'utilisent à leur naissance.
-- La Bibliothèque est un composant permanent de laboratoire, avec ses propres registres, recherche/scraping, entretien et conservation de connaissances volumineuses. Elle est interrogée par CELL_MESSAGE et peut influencer les contextes via les révisions/impacts existants.
+- Metro Opera peut être utilisé par le SDF pour les services qu'il expose, sans être instancié ni possédé par lui.
+- La Bibliothèque est un composant standard autonome, extérieur aux laboratoires, avec ses propres registres, recherche/scraping, entretien et conservation de connaissances volumineuses. Elle est interrogée par CELL_MESSAGE et peut influencer les contextes via les révisions/impacts existants.
 - Les paramètres appris appartiennent à l'apprentissage/mémoire des spécialistes, pas aux INI. Les INI déclarent les composants validés et leurs fabriques/disponibilités ; ils ne sont pas une représentation complète de leur initialisation.
 - Les paramètres d'un laboratoire peuvent influencer les représentations de solutions, les axes de recherche, les hypothèses et la manière dont le spécialiste utilise ses outils.
 
@@ -5733,15 +5733,15 @@ Aucun nouveau composant d'agrégation machine ni contrat de snapshot n'est requi
 
 ### Ordre « Go SDF »
 
-1. **Raccorder l'initialisation déjà retenue** : retrouver et relier les références/factories canoniques Relay et Kiosk à la composition existante ; Metro Opera reste possédé et instancié par le SDF. Ne pas dupliquer ces composants.
+1. **Raccorder l'utilisation des composants existants** : retrouver les références, contrats et clients cellulaires canoniques de Relay, Kiosk et Metro Opera dans leur composition indépendante. Ne pas les instancier depuis le SDF ni modifier leur cycle de vie.
 2. **Terminer l'intelligence initiale SDF** : raccorder le LLM global par son client cellulaire, exploiter ses sorties structurées, et maintenir la qualification expérimentale tant que le modèle ne satisfait pas les tests métier.
 3. **Raccorder la mémoire individuelle E5** : composant E5 propre au SDF, profils et mémoire personnelle ; rappel Qdrant avec contenus/provenance réhydratés depuis PostgreSQL.
 4. **Raccorder le moteur SDF** : implémentation réelle de `SDFResearchGateway` à l'intérieur du composant racine, consultations cellulaires réellement disponibles, analyse, variantes, reçus, checkpoints et readback. Les catalogues de capacités ne deviennent pas des avis experts. Les enfants Love qui exigent admission/réservation restent hors consultations pré-admission.
 5. **Développer la proposition Copilot** : le SDF confronte et complète les spécialistes, composants, outils, hypothèses, axes et plans proposés ; il conserve la filiation, les preuves, les inconnues et les limites.
 6. **Remettre le plan à Scheduler B** : après mapping exact command/capability/version/I-O et profil de ressources vérifié, faire projeter et admettre le travail par l'unique Scheduler B.
 
-La construction effective d'un laboratoire exécutable, de ses providers et de sa Bibliothèque est volontairement reportée à une phase ultérieure. Le SDF peut concevoir et préparer des blueprints avant cette phase, mais ne prétend pas qu'un provider déclaré est utilisable.
+La construction effective d'un laboratoire exécutable et de ses providers est volontairement reportée à une phase ultérieure. La Bibliothèque est un composant indépendant, extérieur aux laboratoires, dont le développement est également différé. Le SDF peut concevoir et préparer des blueprints avant cette phase, mais ne prétend pas qu'un provider déclaré est utilisable.
 
 ### Constat de source à résoudre pendant le raccordement
 
-Au HEAD audité `0e27154420d3cd785b47f6fc0495e5521ec7528c`, `build_specialist_gare()` compose le SDF et ses deux enfants Love. Les références runtime Relay/Kiosk/Metro Opera ne sont pas toutes visibles dans le chemin de composition relu ni dans `config/components.ini`. Cette divergence doit être résolue en retrouvant les factories et références canoniques, pas en recréant les composants.
+Au HEAD audité `0e27154420d3cd785b47f6fc0495e5521ec7528c`, `build_specialist_gare()` compose le SDF et ses deux enfants Love. Les références canoniques des composants indépendants Relay/Kiosk/Metro Opera ne sont pas toutes visibles dans le chemin de composition relu ni dans `config/components.ini`. Cette divergence de traçabilité doit être résolue en documentant leur composition indépendante et leurs routes cellulaires, sans les recréer ni les rattacher au SDF.

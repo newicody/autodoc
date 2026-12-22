@@ -1,8 +1,0 @@
-# RETIRED TEMPLATE — do not copy to /etc/conf.d or source from OpenRC.
-#
-# These AUTODOC_EXCHANGE_* variables were not consumed by Scheduler B.
-# Git Exchange repository, branch, polling interval and ProjectV2 identifiers
-# are loaded by Python from components.ini [git_exchange][scan].
-#
-# Use contrib/openrc/conf.d/autodoc only for account, checkout, interpreter,
-# GitHub CLI home and cgroup bootstrap settings.

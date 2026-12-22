@@ -788,7 +788,7 @@ version, profils de ressources, fabrique et continuation READY intégrée.
 
 Le périmètre fonctionnel a évolué : le SDF doit étudier l'intake humain et l'orientation Copilot hint-only, puis développer la solution proposée en s'appuyant sur son équipement, son apprentissage, ses composants et les spécialistes qu'il peut mobiliser. Il ne se limite donc pas à produire un rapport de cadrage. Ses plans restent pré-admission ; Scheduler B conserve exclusivement le graphe exécutable, l'admission, les ressources et le lancement.
 
-Les décisions de composition sont : Relay équipe le SDF initialement ; Kiosk est le catalogue immuable évolutif par versions ; Metro Opera est instancié par le SDF pour son apprentissage initial ; le SDF décidera si ses descendants en héritent à leur naissance. Les paramètres appris ne sont pas des INI : ils appartiennent à l'environnement d'apprentissage et de mémoire du spécialiste. Les INI déclarent les composants validés et leurs fabriques/disponibilités, pas l'ensemble de leur initialisation.
+Relay, Kiosk et Metro Opera sont trois composants standard indépendants, non instanciés ni possédés par le SDF. Celui-ci les utilise via leurs interfaces cellulaires lorsque nécessaire ; leurs identités, fabriques et cycles de vie restent propres. Kiosk porte le catalogue immuable évolutif par versions. La Bibliothèque est également un composant autonome indépendant, extérieur aux laboratoires. Les paramètres appris ne sont pas des INI : ils appartiennent à l'environnement d'apprentissage et de mémoire du spécialiste. Les INI déclarent les composants validés et leurs fabriques/disponibilités, pas l'ensemble de leur initialisation.
 
 ### 27.1 État machine existant — aucun nouveau composant agrégateur
 
@@ -798,14 +798,14 @@ Le travail éventuel consiste à actualiser les contextes des producteurs et les
 
 ### 27.2 Bibliothèque et laboratoires — livraison ultérieure
 
-La Bibliothèque est définie comme un composant standard d'enrichissement permanent d'un laboratoire : elle entretient ses propres registres, accepte des volumes importants de connaissances et répond aux requêtes par les messages cellulaires du BusEvent. Ses mises à jour peuvent nourrir ou influencer un contexte d'inférence via les mécanismes existants de révision et d'impact. Elle n'est ni un composant de Relay ni un élément de Metro Opera. Aucun laboratoire exécutant ni provider logiciel n'est livré dans la tranche d'initialisation/analyse SDF.
+La Bibliothèque est un composant standard autonome, indépendant et extérieur aux laboratoires. Elle entretient ses propres registres, accepte des volumes importants de connaissances et répond aux requêtes par les messages cellulaires du BusEvent. Ses mises à jour peuvent nourrir ou influencer un contexte d'inférence via les mécanismes existants de révision et d'impact. Elle n'est ni un composant de Relay, Kiosk ou Metro Opera, ni une sous-partie d'un laboratoire. Aucun laboratoire exécutant ni provider logiciel n'est livré dans la tranche d'initialisation/analyse SDF.
 
 ### 27.3 Écart de preuve de composition
 
-Dans le HEAD audité, `build_specialist_gare()` compose le SDF et expose les deux exécutants Love possédés par celui-ci. Les noms/références de Relay, Kiosk et Metro Opera ne sont pas tous retrouvés dans les sources de composition et `config/components.ini`. Cette différence entre la composition annoncée et les sources doit être résolue par repérage des factories/références canoniques avant leur raccordement ; elle ne justifie pas leur duplication ou leur recréation.
+Dans le HEAD audité, `build_specialist_gare()` compose le SDF et expose les deux exécutants Love possédés par celui-ci. Les références canoniques des composants indépendants Relay, Kiosk et Metro Opera ne sont pas toutes visibles dans le chemin de composition étudié ni dans `config/components.ini`. Cette différence de traçabilité doit être résolue en documentant leur composition indépendante et leurs routes cellulaires ; elle ne justifie ni leur duplication, ni leur recréation, ni leur rattachement au SDF.
 
 ### 27.4 Première cible SDF
 
 La priorité est désormais le vrai cycle pré-admission : intake durable relu → contexte/Kiosk et apprentissage initial → génération LLM réelle et qualifiée → exploitation de la mémoire E5 personnelle → analyse et développement structuré de l'orientation Copilot → plan SDF versionné, checkpointé et relu. Le gateway concret doit avoir des cibles réelles, des reçus idempotents et une voie de reprise vérifiable. Les lectures de catalogues ne sont pas des consultations expertes et les enfants Love qui exigent admission/réservation ne sont pas appelés avant admission.
 
-La construction du laboratoire exécutant, de la Bibliothèque de ce laboratoire, des providers et des handlers d'exécution est reportée à l'étape suivante. Cela n'empêche pas l'analyse et la conception métier du laboratoire par le SDF.
+La construction du laboratoire exécutant, des providers et des handlers d'exécution est reportée à l'étape suivante. La Bibliothèque reste un composant indépendant, extérieur aux laboratoires, et son développement est différé séparément. Cela n'empêche pas l'analyse et la conception métier du laboratoire par le SDF.
