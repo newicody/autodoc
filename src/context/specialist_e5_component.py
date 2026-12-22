@@ -35,10 +35,7 @@ from inference.e5_profile import (
     MultilingualE5SmallLocalConfig,
 )
 from inference.e5_text import E5Text, detect_e5_role
-from inference.transformers_tokenizer import (
-    TransformersAutoTokenizer,
-    TransformersTokenizerAdapterConfig,
-)
+from inference.transformers_tokenizer import TransformersAutoTokenizer
 
 SPECIALIST_SDF_E5_COMPONENT_REF = "component:specialist-sdf-e5"
 SPECIALIST_E5_EMBED_COMMAND_SCHEMA = "missipy.e5.specialist_memory_embed_command.v1"
@@ -320,7 +317,7 @@ class SpecialistE5EmbeddingComponent(Component):
             memory_metadata = _string_mapping(arguments.get("memory_metadata"))
             access_context = event.metadata.get("memory_space_access")
             if not isinstance(access_context, Mapping):
-                raise ValueError("E5 request requires memory_space_access metadata")
+                raise TypeError("E5 request requires memory_space_access metadata")
             request_ref = arguments.get("request_ref")
             role = arguments.get("role")
             if not _typed_ref(request_ref):
@@ -682,16 +679,16 @@ def _typed_ref(value: object, prefix: str | None = None) -> bool:
 
 
 __all__ = (
-    "SPECIALIST_SDF_E5_COMPONENT_REF",
     "SPECIALIST_E5_EMBED_COMMAND_SCHEMA",
+    "SPECIALIST_E5_EMBED_REQUEST_CONTRACT_REF",
+    "SPECIALIST_E5_EMBED_RESULT_CONTRACT_REF",
     "SPECIALIST_E5_EMBED_RESULT_SCHEMA",
     "SPECIALIST_E5_TEXT_UTF8_SCHEMA",
     "SPECIALIST_E5_VECTOR_F32_SCHEMA",
-    "SPECIALIST_E5_EMBED_REQUEST_CONTRACT_REF",
-    "SPECIALIST_E5_EMBED_RESULT_CONTRACT_REF",
+    "SPECIALIST_SDF_E5_COMPONENT_REF",
     "SpecialistE5ComponentError",
-    "SpecialistE5RuntimeIdentity",
-    "SpecialistE5Runtime",
     "SpecialistE5EmbeddingComponent",
+    "SpecialistE5Runtime",
+    "SpecialistE5RuntimeIdentity",
     "build_specialist_sdf_e5_component",
 )

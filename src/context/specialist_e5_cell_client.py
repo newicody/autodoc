@@ -9,10 +9,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from contracts.data_handle import DataHandle
-from contracts.event import Event, EventType
-from contracts.specialist_e5_profile import SpecialistE5Profile
-from contracts.specialist_memory_space import SpecialistMemorySpace
 from context.specialist_e5_component import (
     SPECIALIST_E5_EMBED_COMMAND_SCHEMA,
     SPECIALIST_E5_EMBED_RESULT_SCHEMA,
@@ -20,6 +16,10 @@ from context.specialist_e5_component import (
     SPECIALIST_E5_VECTOR_F32_SCHEMA,
     SPECIALIST_SDF_E5_COMPONENT_REF,
 )
+from contracts.data_handle import DataHandle
+from contracts.event import Event, EventType
+from contracts.specialist_e5_profile import SpecialistE5Profile
+from contracts.specialist_memory_space import SpecialistMemorySpace
 from inference.e5_text import E5Text, detect_e5_role
 
 SPECIALIST_E5_EMBED_COMMAND_KIND = "e5.specialist_memory.embed"
@@ -229,9 +229,9 @@ class SpecialistE5CellClient:
 __all__ = (
     "SPECIALIST_E5_EMBED_COMMAND_KIND",
     "SPECIALIST_E5_MAX_TEXT_BYTES",
+    "SpecialistE5CellClient",
     "SpecialistE5CellClientError",
     "SpecialistE5Embedding",
-    "SpecialistE5CellClient",
 )
 
 
