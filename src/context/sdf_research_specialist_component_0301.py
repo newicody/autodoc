@@ -61,8 +61,10 @@ from contracts.sdf_specialist import SDF_CANDIDATE_SCHEMA, SDFPlanCandidate
 from contracts.sdf_specialist_recovery import build_sdf_intake_run_identity
 from contracts.sdf_specialist_recovery_codec import sdf_canonical_mapping_digest
 from contracts.specialist_e5_profile import (
+    E5DistanceMetric,
     E5EmbeddingSpace,
     E5MemoryType,
+    E5Pooling,
     SpecialistE5Profile,
 )
 from contracts.specialist_memory_space import SpecialistMemorySpace
@@ -432,12 +434,16 @@ class SDFResearchSpecialistComponent(Component):
             or not math.isfinite(timeout)
             or timeout <= 0
         ):
-            raise ValueError("SDF memory provisioning timeout must be finite and positive")
+            raise ValueError(
+                "SDF memory provisioning timeout must be finite and positive"
+            )
         provenance = tuple(dict.fromkeys(provenance_refs))
         if not provenance or any(
             not isinstance(item, str) or not item.strip() for item in provenance
         ):
-            raise ValueError("SDF memory provisioning requires typed provenance references")
+            raise ValueError(
+                "SDF memory provisioning requires typed provenance references"
+            )
         if not isinstance(created_at, str) or not created_at.endswith("Z"):
             raise ValueError("SDF memory provisioning created_at must be UTC ISO-8601")
 
@@ -489,7 +495,26 @@ class SDFResearchSpecialistComponent(Component):
         try:
             embedding_space = E5EmbeddingSpace(
                 embedding_space_ref=embedding_space_ref,
-                **identity_mapping,
+                model_id=cast(str, identity_mapping["model_id"]),
+                model_revision=cast(str, identity_mapping["model_revision"]),
+                tokenizer_id=cast(str, identity_mapping["tokenizer_id"]),
+                tokenizer_revision=cast(
+                    str, identity_mapping["tokenizer_revision"]
+                ),
+                preprocessing_revision=cast(
+                    str, identity_mapping["preprocessing_revision"]
+                ),
+                pooling=cast(E5Pooling, identity_mapping["pooling"]),
+                dimension=cast(int, identity_mapping["dimension"]),
+                normalized=cast(bool, identity_mapping["normalized"]),
+                query_prefix=cast(str, identity_mapping["query_prefix"]),
+                passage_prefix=cast(str, identity_mapping["passage_prefix"]),
+                max_sequence_length=cast(
+                    int, identity_mapping["max_sequence_length"]
+                ),
+                distance_metric=cast(
+                    E5DistanceMetric, identity_mapping["distance_metric"]
+                ),
             )
         except (TypeError, ValueError) as exc:
             raise SDFResearchSpecialistComponentError(
