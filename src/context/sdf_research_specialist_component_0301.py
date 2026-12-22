@@ -37,7 +37,6 @@ from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_PLAN_SCHEMA,
     SpecialistTaskPlan,
 )
-from contracts.component import Component
 from contracts.event import CellMessageResponse, Event, EventType
 from contracts.inference import InferenceResult
 from contracts.sdf_intake_invocation_0301 import (
@@ -73,18 +72,23 @@ class SDFResearchSpecialistComponent(Component):
         self,
         *,
         llm_access_bindings: tuple[tuple[str, str, str], ...] = (),
+        executor_component_refs: tuple[str, ...] = (
+            "component:specialist-love-concept-affect",
+            "component:specialist-love-relational-dynamics",
+        ),
     ) -> None:
-        from context.love_concept_affect_specialist_component_0289 import (
-            LoveConceptAffectSpecialistComponent,
-        )
-        from context.love_relational_dynamics_specialist_component_0290 import (
-            LoveRelationalDynamicsSpecialistComponent,
-        )
-
-        self._owned_components: tuple[Component, ...] = (
-            LoveConceptAffectSpecialistComponent(),
-            LoveRelationalDynamicsSpecialistComponent(),
-        )
+        executor_refs = tuple(executor_component_refs)
+        if (
+            any(
+                not isinstance(ref, str)
+                or not ref.startswith("component:")
+                or any(character.isspace() for character in ref)
+                for ref in executor_refs
+            )
+            or len(executor_refs) != len(set(executor_refs))
+        ):
+            raise ValueError("executor_component_refs must be unique component references")
+        self._executor_component_refs = executor_refs
         bindings = tuple(llm_access_bindings)
         seen_models: set[str] = set()
         seen_components: set[str] = set()
@@ -121,11 +125,6 @@ class SDFResearchSpecialistComponent(Component):
         self._last_laboratory_blueprints: (
             SDFResearchLaboratoryBlueprintSnapshot | None
         ) = None
-
-    @property
-    def owned_components(self) -> tuple[Component, ...]:
-        """Return the two standard Love components instantiated by this SDF."""
-        return self._owned_components
 
     def bind_cell_access(self, cell_access: Any) -> None:
         """Receive the proxy-owned PostgreSQL/memfd request surface."""
@@ -206,14 +205,14 @@ class SDFResearchSpecialistComponent(Component):
         self._last_laboratory_catalog = snapshot
         return snapshot
 
-    async def discover_owned_executor_catalog(
+    async def discover_executor_catalog(
         self,
         *,
         invocation_ref: str,
         captured_at: str | None = None,
         timeout: float = 5.0,
     ) -> SDFOwnedExecutorCatalogSnapshot:
-        """Read the SDF-owned executors through their existing ComponentProxy cells.
+        """Read independent Gare-composed executors through Scheduler B cells.
 
         This obtains component context only. It never submits a specialist visit
         or treats a running proxy as Scheduler admission.
@@ -229,9 +228,11 @@ class SDFResearchSpecialistComponent(Component):
             or timeout <= 0
         ):
             raise ValueError(
-                "owned executor catalogue timeout must be finite and positive"
+                "executor catalogue timeout must be finite and positive"
             )
-        component_refs = tuple(item.name for item in self._owned_components)
+        component_refs = self._executor_component_refs
+        if not component_refs:
+            raise RuntimeError("no independent executor components are configured")
         replies = await asyncio.gather(
             *(
                 self._cell_access.request_cell(
@@ -239,7 +240,7 @@ class SDFResearchSpecialistComponent(Component):
                     {"kind": "component.context.request"},
                     timeout=timeout,
                     metadata={
-                        "request_purpose": "sdf_owned_executor_context_discovery",
+                        "request_purpose": "sdf_executor_context_discovery",
                         "sdf_invocation_ref": invocation_ref,
                     },
                 )
@@ -288,7 +289,7 @@ class SDFResearchSpecialistComponent(Component):
                 "love.relational_dynamics",
             ),
             "executor_component_refs": tuple(
-                component.name for component in self._owned_components
+                self._executor_component_refs
             ),
             "sdf_engine": "not_started",
             "gateway": "not_configured",
@@ -621,7 +622,7 @@ class SDFResearchSpecialistComponent(Component):
         laboratory_catalog = await self.discover_laboratory_catalog(
             invocation_ref=request.invocation_ref,
         )
-        owned_executor_catalog = await self.discover_owned_executor_catalog(
+        owned_executor_catalog = await self.discover_executor_catalog(
             invocation_ref=request.invocation_ref,
         )
         blueprints = build_sdf_research_laboratory_blueprint_snapshot(

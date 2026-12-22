@@ -95,11 +95,7 @@ def test_gare_declares_sdf_with_two_existing_component_capability_groups():
         "component:specialist-love-concept-affect",
         "component:specialist-love-relational-dynamics",
     )
-    assert tuple(parent for _, parent in components) == (
-        None,
-        "component:sdf-research-specialist",
-        "component:sdf-research-specialist",
-    )
+    assert tuple(parent for _, parent in components) == (None, None, None)
     assert gare.specialists[0].specialist_descriptor is sdf
     assert all(
         getattr(component, "specialist_descriptor", None) is None
@@ -123,10 +119,11 @@ def test_gare_composes_each_specialist_root_with_its_existing_executors():
         SDFResearchSpecialistComponent,
     )
     sdf = gare.specialists[0]
-    assert tuple(type(component) for component in sdf.owned_components) == (
+    assert tuple(type(component) for component, _ in gare.registered_components()[1:]) == (
         LoveConceptAffectSpecialistComponent,
         LoveRelationalDynamicsSpecialistComponent,
     )
+    assert not hasattr(sdf, "owned_components")
     assert sdf.specialist_descriptor.specialist_ref == "specialist:sdf"
 
 
@@ -173,16 +170,17 @@ def test_canonical_scheduler_injects_and_resolves_exact_handler_catalog():
     assert load_scheduler_runtime_settings().handler_admission_enabled is False
 
 
-def test_scheduler_registers_sdf_owned_components_as_hierarchical_children():
+def test_scheduler_registers_gare_executors_as_independent_roots():
     scheduler = _build_scheduler()
-    children = scheduler.registry.hierarchy.children_of(
+    assert scheduler.registry.hierarchy.children_of(
         "component:sdf-research-specialist"
-    )
-
-    assert {item.component_ref for item in children} == {
-        "component:specialist-love-concept-affect",
-        "component:specialist-love-relational-dynamics",
-    }
+    ) == ()
+    assert scheduler.registry.hierarchy.placement_for(
+        "component:specialist-love-concept-affect"
+    ).parent_component_ref is None
+    assert scheduler.registry.hierarchy.placement_for(
+        "component:specialist-love-relational-dynamics"
+    ).parent_component_ref is None
 
 
 def _build_scheduler(**kwargs: Any) -> Scheduler:
@@ -306,18 +304,15 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
     assert {item.component_ref for item in hierarchy.placements} == set(components)
     assert {item.component_ref for item in hierarchy.roots()} == (
         set(components)
-        - {
-            "component:specialist-love-concept-affect",
-            "component:specialist-love-relational-dynamics",
-        }
+        - set()
     )
-    assert {
-        item.component_ref
-        for item in hierarchy.children_of("component:sdf-research-specialist")
-    } == {
-        "component:specialist-love-concept-affect",
-        "component:specialist-love-relational-dynamics",
-    }
+    assert hierarchy.children_of("component:sdf-research-specialist") == ()
+    assert hierarchy.placement_for(
+        "component:specialist-love-concept-affect"
+    ).parent_component_ref is None
+    assert hierarchy.placement_for(
+        "component:specialist-love-relational-dynamics"
+    ).parent_component_ref is None
     llm_placement = hierarchy.placement_for(
         "component:llm-access-qwen3-1-7b-int4-ov"
     )

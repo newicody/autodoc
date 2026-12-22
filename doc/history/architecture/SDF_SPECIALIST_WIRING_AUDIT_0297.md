@@ -811,3 +811,31 @@ Dans le HEAD audité, `build_specialist_gare()` compose le SDF et expose les deu
 La priorité est désormais le vrai cycle pré-admission : intake durable relu → contexte/Kiosk et apprentissage initial → génération LLM réelle et qualifiée → exploitation de la mémoire E5 personnelle → analyse et développement structuré de l'orientation Copilot → plan SDF versionné, checkpointé et relu. Le gateway concret doit avoir des cibles réelles, des reçus idempotents et une voie de reprise vérifiable. Les lectures de catalogues ne sont pas des consultations expertes et les enfants Love qui exigent admission/réservation ne sont pas appelés avant admission.
 
 La construction du laboratoire exécutant, des providers et des handlers d'exécution est reportée à l'étape suivante. La Bibliothèque reste un composant indépendant, extérieur aux laboratoires, et son développement est différé séparément. Cela n'empêche pas l'analyse et la conception métier du laboratoire par le SDF.
+
+
+## 28. Correction de la frontière intake et composition indépendante — 22 décembre 2026
+
+Les composants principaux d'intake ne relèvent pas de la propriété du SDF.
+Ils sont des composants standard indépendants : chacun collecte depuis sa source,
+valide et persiste l'intake selon son contrat, puis transmet au SDF l'intake
+validé par `CELL_MESSAGE`. Le SDF n'en instancie aucun, ne les possède pas,
+ne les interroge pas pour collecter des demandes et ne refait pas leur
+validation initiale. Il vérifie la provenance et la cohérence avec les données
+durables reçues, puis assume le traitement scientifique. Git Exchange est
+composé séparément du SDF dans le bootstrap Scheduler B et conserve son rôle
+de producteur d'intake.
+
+La même règle de composition indépendante s'applique aux exécutants Love
+déclarés dans le descripteur SDF : la Gare instancie les composants standards
+et les expose comme racines indépendantes du Registry. Le SDF ne conserve que
+leurs références de composants et leurs contrats de capacité. Aucun lien
+parent/enfant de propriété runtime ne les rattache au SDF. Le champ
+`capability_owner_ref=specialist:sdf` désigne le propriétaire métier de la
+capacité, pas le parent du composant ni le propriétaire de son cycle de vie.
+
+Le bootstrap enregistre donc la racine SDF, les exécutants Love et les
+producteurs d'intake comme composants indépendants sous Scheduler B. Chaque
+composant conserve son propre ComponentProxy géré par Scheduler B, son identité
+et son cycle de vie. Le bus EventBus et le protocole `CELL_MESSAGE` existants
+restent le seul chemin de communication ; aucun nouveau bus, proxy, manager,
+dispatcher ou Scheduler n'est introduit.

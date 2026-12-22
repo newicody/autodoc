@@ -150,34 +150,45 @@
 16. La composition des spécialistes est centralisée au point nommé Gare,
     `build_specialist_gare()` et `SpecialistGare.registered_components()`,
     dans le module de composition canonique
-    `src/context/autonomous_scheduler_openrc_service_0289.py`. La fabrique
-    instancie les spécialistes racines ; `registered_components()` expose
-    chaque racine qui porte son descripteur, suivie des composants standard
-    que ce spécialiste possède et instancie. La Gare n'est ni un composant
-    runtime distinct, ni un proxy, ni un constructeur de laboratoires.
+    `src/context/autonomous_scheduler_openrc_service_0289.py`. La Gare
+    instancie les spécialistes racines et les composants standards indépendants
+    qui participent à leur composition. Elle les expose comme pairs à
+    `build_autonomous_scheduler()` ; aucun composant standard n'est enfant ou
+    propriété runtime d'un spécialiste. La Gare n'est ni un composant runtime,
+    ni un proxy, ni un constructeur de laboratoires.
 
-    Aujourd'hui, le seul groupe spécialiste implémenté est le SDF, composé de
-    `component:sdf-research-specialist` puis de ses deux exécutants Love :
-    `component:specialist-love-concept-affect` et
-    `component:specialist-love-relational-dynamics`. Ce sont deux composants
-    standard existants de la famille Love, chacun enregistré derrière son
-    propre `ComponentProxy` et enfant du SDF dans la hiérarchie du Registry.
-    Tout autre spécialiste implémenté rejoint la même fabrique sous la forme
-    d'un groupe équivalent. E5, lorsqu'il est composé pour un spécialiste,
-    suit la même règle de propriété individuelle : un composant E5 standard
-    propre à ce spécialiste, et non un service E5 global partagé.
+    Les composants principaux d'intake sont indépendants du SDF. Ils collectent
+    les demandes depuis leurs sources, effectuent leur validation et leur
+    persistance initiales, puis transmettent au SDF uniquement les intake
+    validés par `CELL_MESSAGE`. Le SDF ne les instancie pas, ne les possède
+    pas, ne les poll pas et ne refait pas leur validation initiale. Il vérifie
+    ensuite la cohérence du message reçu avec les références et preuves
+    durables avant son traitement scientifique. Git Exchange est actuellement
+    un producteur d'intake optionnel composé séparément dans
+    `build_autonomous_scheduler()`, hors de la racine SDF.
+
+    Le seul groupe spécialiste actuellement implémenté comprend la racine
+    `component:sdf-research-specialist` et deux composants Love standards
+    indépendants : `component:specialist-love-concept-affect` et
+    `component:specialist-love-relational-dynamics`. La Gare les instancie
+    séparément et les enregistre comme racines du Registry, chacun derrière
+    son propre `ComponentProxy`. Le SDF conserve leurs références et leurs
+    contrats de capacité ; il ne les instancie ni ne les possède. Tout autre
+    composant standard utilisé par le SDF suit la même frontière. E5, lorsqu'il
+    est composé pour un spécialiste, reste une instance standard dédiée à ce
+    spécialiste, sans devenir un enfant runtime de celui-ci.
 
     Le catalogue `build_specialist_gare_descriptors()` contient un
     `PortableSpecialistDescriptor` par spécialiste racine actuellement
     implémenté. Le descripteur SDF déclare ses capacités d'intake et ses
     contrats regroupant les capacités existantes des exécutants Love, un
     contrat par composant. Les noms opérationnels détaillés restent exposés
-    dans `executor_capabilities` et dans le contexte des exécutants ; ils ne
-    deviennent pas huit sous-capacités autonomes du catalogue. Chaque contrat
-    de délégation porte explicitement `capability_owner_ref=specialist:sdf`,
+    dans `executor_capabilities` et dans le contexte des exécutants. Chaque
+    contrat de délégation porte explicitement
+    `capability_owner_ref=specialist:sdf`,
     `executor_component_ref`, `dispatch_boundary=scheduler.cell_message`
-    et, pour Love, le laboratoire d'exécution éventuel. Le SDF reçoit les
-    intakes successifs et décide scientifiquement quels exécutants mobiliser.
+    et, pour Love, le laboratoire d'exécution éventuel. Le SDF décide
+    scientifiquement quels exécutants indépendants mobiliser.
 
     **Construction des laboratoires de recherche :** elle appartient au SDF,
     pas à la Gare. Pour chaque work package, le SDF construit une ou plusieurs
@@ -189,22 +200,6 @@
     ou un composant proxy. Ses composants exécutants restent des composants
     distincts sous Scheduler B.
 
-    La sortie SDF doit relier explicitement chaque plan spécialiste au
-    `laboratory_ref` et aux capabilities/version/contracts nécessaires pour
-    que Scheduler B puisse construire `ResearchSpecialistPlanBinding`,
-    valider le tout contre le HandlerCatalog actif et projeter le graphe
-    canonique. Cette association est une proposition pré-admission : elle ne
-    réserve, n'admet et ne lance rien. Les neuf
-    `ConfiguredLaboratoryComponent` actuels ne fournissent que le catalogue,
-    les capacités déclarées et les probes logiciels ; avec
-    `load.status=not_connected` et `execution_backend=not_configured`, ils
-    ne prouvent aucun provider de visite opérationnel. Les deux composants
-    Love exigent une admission et une réservation Scheduler pour leurs visites ;
-    ils ne sont donc pas appelés comme visites pré-admission.
-
-    Tous les composants restent enregistrés derrière le `ComponentProxy`
-    canonique ; aucun manager, registre, bus ou cycle de vie parallèle n'est
-    ajouté.
 
 17. La résolution live d'une capacité de Gare reste une recherche ponctuelle
     opérée par Scheduler B dans son `Registry` canonique de `ComponentProxy`.
@@ -258,8 +253,8 @@ sont libérés. Ces composants restent des catalogues, pas des providers de
 visite.
 
 21. Le SDF appelle
-`SDFResearchSpecialistComponent.discover_owned_executor_catalog()` pour lire
-le contexte live de chacun de ses composants enfants possédés au moyen de
+`SDFResearchSpecialistComponent.discover_executor_catalog()` pour lire
+le contexte live de chacun de les composants exécutants indépendants composés par la Gare au moyen de
 `component.context.request` sur le même chemin cellulaire. Le contrat
 `SDFOwnedExecutorCatalogSnapshot` vérifie l'identité, le
 `proxy_state=RUNNING`, le propriétaire `specialist:sdf`, le laboratoire,
