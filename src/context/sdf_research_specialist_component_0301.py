@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import math
+from dataclasses import replace
 from collections.abc import AsyncGenerator, Mapping
 from datetime import UTC, datetime
 from typing import Any
@@ -513,11 +514,24 @@ class SDFResearchSpecialistComponent(Component):
             )
 
         task = specialist_task_request_from_mapping(intake.specialist_task)
+        # The plan is owned by SDF; its task remains delegated to the
+        # specialist named by the durable intake. Give the SDF plan its own
+        # stable identity without rewriting the delegated task identity.
+        sdf_plan_digest = hashlib.sha256(
+            (
+                request.invocation_ref
+                + "\\0"
+                + task.plan_ref
+                + "\\0specialist:sdf"
+            ).encode("utf-8")
+        ).hexdigest()[:24]
+        sdf_plan_ref = f"specialist-task-plan:sdf-intake-{sdf_plan_digest}"
+        task = replace(task, plan_ref=sdf_plan_ref)
         plan = SpecialistTaskPlan(
             schema=SPECIALIST_TASK_PLAN_SCHEMA,
-            plan_ref=task.plan_ref,
+            plan_ref=sdf_plan_ref,
             mission_ref=task.mission_ref,
-            specialist_ref=task.specialist_ref,
+            specialist_ref="specialist:sdf",
             tasks=(task,),
             requested_parallelism=1,
         )

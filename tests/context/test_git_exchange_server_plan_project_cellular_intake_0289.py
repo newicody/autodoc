@@ -678,6 +678,14 @@ def test_sdf_component_reloads_human_intake_and_persists_blocked_status() -> Non
     assert first.payload["readback_verified"] is True
     assert first.payload["run_ref"].startswith("sdf-run:")
     assert first.payload["candidate_ref"].startswith("sdf-candidate:intake-")
+    blueprints = component._last_laboratory_blueprints
+    assert blueprints is not None
+    root_plan = blueprints.candidate.plans[0]
+    assert root_plan.specialist_ref == "specialist:sdf"
+    assert root_plan.tasks[0].specialist_ref == (
+        "specialist:love-concept-and-affect-analyst"
+    )
+    assert root_plan.tasks[0].plan_ref == root_plan.plan_ref
     assert second.payload["replayed"] is True
     assert second.payload["status_revision_ref"] == first.payload["status_revision_ref"]
     status_revisions = [
