@@ -273,8 +273,10 @@ def test_e5_component_is_dedicated_to_its_declared_specialist() -> None:
     assert component.name == "component:specialist-sdf-e5"
     assert component.specialist_ref == "specialist:sdf"
 
+
 @pytest.mark.asyncio
-async def test_runtime_identity_is_exposed_only_to_the_registered_owner_specialist() -> None:
+async def test_runtime_identity_is_exposed_only_to_the_registered_owner_specialist(
+) -> None:
     profile = _profile()
     space = _space(profile)
     component = SpecialistE5EmbeddingComponent(
