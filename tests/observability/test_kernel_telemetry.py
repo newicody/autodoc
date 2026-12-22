@@ -275,6 +275,7 @@ async def test_kernel_telemetry_is_a_component_with_requestable_context() -> Non
     assert context["freshness"]["state"] == "unknown"
     assert context["process_tracking_scope"] == "observed_since_attach"
     assert context["retained_events"] == 0
+    assert context["available_data"] == ()
     assert "kernel.process_lifecycle.observe" in context["capabilities"]
     assert "kernel.telemetry.selection.request" in context["interfaces"]
     await component.finalize()

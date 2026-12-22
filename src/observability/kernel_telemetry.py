@@ -255,10 +255,14 @@ tracepoint:sched:sched_process_exit
                 "kernel.telemetry.selection.request",
             ),
             "available_data": (
-                "process.lifecycle.fork",
-                "process.lifecycle.exec",
-                "process.lifecycle.exit",
-                "process.active_snapshot",
+                (
+                    "process.lifecycle.fork",
+                    "process.lifecycle.exec",
+                    "process.lifecycle.exit",
+                    "process.active_snapshot",
+                )
+                if running
+                else ()
             ),
             "tracked_processes": len(self._processes),
             "retained_events": self.retained_event_count,
