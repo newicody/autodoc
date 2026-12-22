@@ -682,10 +682,12 @@ def test_sdf_component_reloads_human_intake_and_persists_blocked_status() -> Non
     assert blueprints is not None
     root_plan = blueprints.candidate.plans[0]
     assert root_plan.specialist_ref == "specialist:sdf"
-    assert root_plan.tasks[0].specialist_ref == (
+    assert root_plan.tasks[0].specialist_ref == "specialist:sdf"
+    assert root_plan.tasks[0].plan_ref == root_plan.plan_ref
+    assert root_plan.tasks[0].capability == "love.concept_analysis"
+    assert root_plan.tasks[0].metadata["source_specialist_ref"] == (
         "specialist:love-concept-and-affect-analyst"
     )
-    assert root_plan.tasks[0].plan_ref == root_plan.plan_ref
     assert second.payload["replayed"] is True
     assert second.payload["status_revision_ref"] == first.payload["status_revision_ref"]
     status_revisions = [

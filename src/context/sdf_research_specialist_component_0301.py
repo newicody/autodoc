@@ -514,18 +514,32 @@ class SDFResearchSpecialistComponent(Component):
             )
 
         task = specialist_task_request_from_mapping(intake.specialist_task)
-        # The plan is owned by SDF; its task remains delegated to the
-        # specialist named by the durable intake. Give the SDF plan its own
-        # stable identity without rewriting the delegated task identity.
-        sdf_plan_digest = sdf_canonical_mapping_digest(
+        # The durable Love task supplies the scientific request and
+        # capability contract. Adapt it into an SDF-owned research-plan task;
+        # the source specialist identity remains explicit provenance.
+        sdf_task_digest = sdf_canonical_mapping_digest(
             {
                 "invocation_ref": request.invocation_ref,
-                "delegated_plan_ref": task.plan_ref,
+                "source_task_ref": task.task_ref,
+                "source_specialist_ref": task.specialist_ref,
                 "specialist_ref": "specialist:sdf",
             }
         )[:24]
-        sdf_plan_ref = f"specialist-task-plan:sdf-intake-{sdf_plan_digest}"
-        task = replace(task, plan_ref=sdf_plan_ref)
+        sdf_plan_ref = f"specialist-task-plan:sdf-intake-{sdf_task_digest}"
+        sdf_task_ref = f"specialist-task:sdf-intake-{sdf_task_digest}"
+        task = replace(
+            task,
+            task_ref=sdf_task_ref,
+            plan_ref=sdf_plan_ref,
+            specialist_ref="specialist:sdf",
+            idempotency_key=f"sdf-intake:{sdf_task_digest}",
+            metadata={
+                **task.metadata,
+                "source_task_ref": task.task_ref,
+                "source_specialist_ref": task.specialist_ref,
+                "sdf_plan_owner": "specialist:sdf",
+            },
+        )
         plan = SpecialistTaskPlan(
             schema=SPECIALIST_TASK_PLAN_SCHEMA,
             plan_ref=sdf_plan_ref,
