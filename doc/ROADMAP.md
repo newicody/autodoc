@@ -634,7 +634,7 @@ La seconde boucle reste active après le départ du SDF et n'est ni remplacée n
 1. Finaliser le modèle commun, les contrats d'entrée/sortie, l'identité durable et le profil de mission du SDF.
 2. Composer un composant E5 standard dédié au SDF, propriétaire de son identité, de sa configuration, de ses profils et de sa mémoire ; réutiliser le pipeline E5 existant. Les profils sont des contrats de données, pas des composants autonomes par rôle mémoire. Chaque autre spécialiste consommateur possédera sa propre instance E5.
 3. Raccorder Qdrant comme composant de service global partagé dans OpenRC, avec binding qdrant-client réel et `PostgreSqlSpecialistMemoryScopeAuthorizer`. Étendre dans ce composant unique la sélection multi-espaces/collections compatibles ; conserver provenance et références SQL, séparer provisoire/validé et reconstruire depuis PostgreSQL. Une recherche vectorielle retrouve des candidats ; elle ne valide ni connaissance ni preuve.
-4. Raccorder la capacité générative au chemin d'inférence existant (`InferenceRequest`, `InferenceAdapter`, `BackendRegistry`, `InferenceRequestHandler` et EventBus), avec un profil `generation` distinct du profil E5. Les `LLMAccessComponent` restent globaux, un par modèle génératif configuré ; qualifier un backend/pipeline GenAI réellement installé. Ne créer ni second bus ni orchestrateur LLM parallèle.
+4. Raccorder la capacité générative au chemin d'inférence existant (`InferenceRequest`, `InferenceAdapter`, `BackendRegistry`, `InferenceRequestHandler` et EventBus), avec un profil `generation` distinct du profil E5. Un unique `LLMAccessComponent` global route les requêtes vers tous les modèles configurés via `model_ref` ; qualifier un backend/pipeline GenAI réellement installé. Ne créer ni second bus ni orchestrateur LLM parallèle.
 5. Faire implémenter par le composant racine SDF le port interne `SDFResearchGateway` avec ses clients cellulaires : réception, contexte, rappel E5/Qdrant avec réhydratation SQL, consultations cellulaires, analyses LLM sourcées, évaluations multidimensionnelles, variantes bornées et plan consolidé. La composition initiale des blueprints de laboratoires est présente. Le binding Scheduler doit fournir pour chaque tâche le type Python de commande, la capability, la version positive et les contrats I/O exacts ; le `SchedulerHandlerCatalog` doit être réellement composé dans le Scheduler B canonique avant validation/projection. Les profils de ressources restent à résoudre. Une sortie LLM reste une proposition et ne vaut jamais résultat expérimental ni autorisation.
 6. Raccorder le retour du SDF au chemin d'autorisation et de commande durable, sans transformer une proposition en commande autorisée implicitement.
 7. Composer le `SchedulerHandlerCatalog` immuable et sa fabrique dans le Scheduler B canonique, avec un type de commande et un handler SDF dont le dispatch cellulaire vise les composants standards après admission ; ne pas réutiliser les bootstraps GitHub Research Love historiques. Ensuite, raccorder les plans validés au catalogue actif, projeter tous les plans dans un unique SchedulerTaskGraph et persister ce graphe via la continuation SQL canonique.
@@ -5644,8 +5644,8 @@ raccordé.
 `SDFResearchGateway` est uniquement le port fonctionnel interne du moteur
 pur ; le composant racine SDF doit l'implémenter avec ses clients cellulaires.
 Aucun composant/service Gateway n'est créé. E5 est un composant standard
-dédié à chaque spécialiste consommateur ; LLMAccess demeure global, un
-composant par modèle génératif ; Qdrant est un composant de service partagé
+dédié à chaque spécialiste consommateur ; LLMAccess est un unique composant
+global multi-modèle accessible aux spécialistes racines via CELL_MESSAGE ; Qdrant est un composant de service partagé
 unique, à raccorder avec binding qdrant-client et authorizer PostgreSQL réels.
 
 ## État d'avancement SDF — catalogue cellulaire des laboratoires — 21 décembre 2026

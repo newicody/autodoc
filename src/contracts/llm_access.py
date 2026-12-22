@@ -1,4 +1,4 @@
-"""Typed cellular access contract for one configured language model."""
+"""Typed cellular request/result contract for the global multi-model LLM component."""
 
 from __future__ import annotations
 

@@ -591,18 +591,19 @@ Elle complète les règles 0295–0299 sans les remplacer.
 La première tranche de priorité 1 ajoute une frontière d'accès cellulaire
 réutilisable pour les modèles génératifs :
 
-- LLMAccessComponent est un composant global, racine du Registry canonique
-  de Scheduler B, créé une fois par modèle génératif explicitement activé ;
-  chaque instance utilise son propre ComponentProxy.
-- Chaque composant réutilise InferenceAdapter, BackendRegistry et le runtime
-  du modèle. OpenVINO GenAI est le premier backend concret ; la frontière
-  reste indépendante du backend.
+- Un unique LLMAccessComponent global est une racine du Registry canonique
+  de Scheduler B, derrière un seul ComponentProxy. Son BackendRegistry et son
+  InferenceAdapter hébergent tous les modèles génératifs activés ; chaque
+  CELL_MESSAGE sélectionne le modèle par model_ref.
+- L'allowlist du service est dérivée des références de spécialistes racines
+  réellement composés dans la Gare. Tous les spécialistes peuvent le solliciter ;
+  le SDF en est le premier consommateur, sans le posséder.
 - Le texte du prompt passe par DataHandle/memfd. Le résultat texte revient
   par un DataHandle distinct, avec digest, modèle, révision, backend et
   qualification. Aucune persistance métier n'est effectuée par ce composant.
-- Le SDF garde un LLMAccessCellClient pour chaque modèle configuré. Il ne
-  possède pas le runtime, ne construit pas un second registre et ne réalise
-  aucun appel Python direct au composant global.
+- Le SDF garde ses adaptateurs/clients cellulaires vers la référence globale,
+  disponibles par modèle. Il ne possède aucun runtime et ne réalise aucun
+  appel Python direct au composant global.
 - Le premier modèle déclaré est model:qwen3-1.7b-int4-ov, révision locale
   local-installation-unpinned, qualification experimental. Le SDF refuse son emploi par
   défaut ; l'appel expérimental doit être explicite. Ce modèle n'est pas
@@ -663,8 +664,9 @@ réservation Scheduler.
 La cible d'inférence est corrigée : chaque spécialiste qui utilise E5 possède
 son composant E5 standard dédié, ses profils/configuration/mémoire et son
 cycle de vie ; il n'y a ni E5 global mutualisé ni composant par profil de
-mémoire. Les modèles LLM génératifs conservent un `LLMAccessComponent`
-global par modèle. Qdrant est un composant de service global partagé ; son
+mémoire. Tous les modèles génératifs passent par l'unique `LLMAccessComponent`
+global, qui sélectionne chaque backend par `model_ref`. Qdrant est un composant
+de service global partagé ; son
 binding qdrant-client réel et son authorizer PostgreSQL doivent encore être
 composés dans OpenRC. Le binding mono-espace actuel doit évoluer dans le même
 composant partagé pour sélectionner les espaces vectoriels compatibles.

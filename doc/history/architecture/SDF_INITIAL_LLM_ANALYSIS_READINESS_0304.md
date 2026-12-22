@@ -5,12 +5,13 @@ Branche : `docs/unification-027x`
 
 ## Conclusion
 
-Le transport cellulaire LLM est déjà disponible et le composant SDF possède un client pour l'utiliser. En revanche, la première analyse d'intake ne l'appelle pas encore. Le raccordement ne doit pas consister à ajouter un simple appel de génération dans `on_cell_message()` : la configuration opérationnelle, le contrat de sortie et la preuve durable du résultat doivent être définis avant l'activation.
+Le service LLM global et son transport cellulaire sont déjà composés. Le SDF est le premier spécialiste consommateur et lui adresse des CELL_MESSAGE ; il ne possède pas le composant LLM. En revanche, la première analyse d'intake ne l'appelle pas encore. Le raccordement ne doit pas consister à ajouter un simple appel de génération dans `on_cell_message()` : la configuration opérationnelle, le contrat de sortie et la preuve durable du résultat doivent être définis avant l'activation.
 
 ## Éléments présents
 
-- `build_autonomous_scheduler()` compose les `LLMAccessComponent` globaux depuis `config/language_models.ini`, puis transmet au SDF les références modèle/composant et la qualification.
-- `SDFResearchSpecialistComponent.bind_cell_access()` construit un `LLMAccessCellClient` pour chaque binding reçu.
+- `build_autonomous_scheduler()` compose un unique `LLMAccessComponent` global depuis `config/language_models.ini`. Son `BackendRegistry` héberge les modèles génératifs activés et choisit le backend par `model_ref`.
+- L'allowlist du service est dérivée des références de spécialistes racines de la Gare ; tous peuvent l'appeler via `CELL_MESSAGE`. Le SDF est le premier consommateur.
+- `SDFResearchSpecialistComponent.bind_cell_access()` construit des clients/adaptateurs cellulaires vers cette même référence globale, un par modèle utilisable ; il ne possède ni composant LLM ni runtime.
 - `SDFResearchSpecialistComponent.generate_with_llm()` utilise ce client sur `CELL_MESSAGE` et vérifie la qualification, le statut de production et la révision du modèle.
 - Le garde-fou refuse par défaut un modèle qui n'est pas `qualified` ; l'appelant doit explicitement autoriser un modèle expérimental.
 - `LLMAccessCellClient.generate()` transporte le prompt et le résultat par DataHandle/memfd et vérifie l'identité, la corrélation, la taille et les digests.

@@ -721,19 +721,20 @@ handoff d'admission n'est simulé par la seule découverte des capacités.
 
 ### 25.1 Position architecturale
 
-Un LLMAccessComponent est créé par modèle génératif activé dans le
-catalogue applicatif. Chaque instance est un service global racine du Registry
-de Scheduler B, derrière son propre ComponentProxy. Le composant possède
-son adaptateur, son BackendRegistry existant et le runtime du modèle ; il
-ne possède ni Scheduler ni EventBus. Les paramètres descriptifs et la
-qualification viennent de language_models.ini, et le chemin du modèle de
-paths.ini.
+Un unique LLMAccessComponent est une racine globale du Registry de
+Scheduler B, derrière un seul ComponentProxy. Il possède un BackendRegistry
+et un InferenceAdapter communs à tous les modèles génératifs configurés ;
+chaque CELL_MESSAGE sélectionne le backend par model_ref. Les paramètres et
+qualifications restent propres à chaque modèle, et les chemins proviennent
+de paths.ini. Aucun composant LLM n'est créé par modèle ou par spécialiste.
 
-Le SDF reçoit uniquement les références des services LLM actifs et construit
-un LLMAccessCellClient depuis son ComponentCellAccess. Le prompt UTF-8
-est transporté par DataHandle/memfd et la génération retourne le texte par
-un DataHandle de résultat. Les composants Love restent les seuls enfants
-runtime du SDF ; le composant LLM est une racine globale.
+L'allowlist du service est dérivée des spécialistes racines réellement
+composés dans la Gare. Le SDF en est le premier consommateur et construit
+ses adaptateurs/clients cellulaires depuis ComponentCellAccess ; les autres
+spécialistes racines peuvent adresser la même référence globale. Le prompt
+UTF-8 est transporté par DataHandle/memfd et le résultat revient par un
+DataHandle distinct. Les composants Love restent les seuls enfants runtime
+du SDF ; le composant LLM demeure une racine globale indépendante.
 
 ### 25.2 Premier modèle configuré et garde de qualification
 
