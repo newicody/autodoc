@@ -339,13 +339,13 @@ class _OwnedExecutorCellAccess:
         )
 
 
-def test_sdf_reads_owned_executor_contexts_through_component_cell_access() -> None:
+def test_sdf_reads_independent_executor_contexts_through_component_cell_access() -> None:
     component = SDFResearchSpecialistComponent()
     access = _OwnedExecutorCellAccess()
     component.bind_cell_access(access)
 
     snapshot = asyncio.run(
-        component.discover_owned_executor_catalog(
+        component.discover_executor_catalog(
             invocation_ref=INVOCATION_REF,
             captured_at=STAMP,
         )
@@ -359,7 +359,7 @@ def test_sdf_reads_owned_executor_contexts_through_component_cell_access() -> No
         for _, payload, _ in access.requests
     )
     assert all(
-        metadata["request_purpose"] == "sdf_owned_executor_context_discovery"
+        metadata["request_purpose"] == "sdf_executor_context_discovery"
         and metadata["sdf_invocation_ref"] == INVOCATION_REF
         for _, _, metadata in access.requests
     )

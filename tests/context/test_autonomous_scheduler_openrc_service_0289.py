@@ -103,7 +103,7 @@ def test_gare_declares_sdf_with_two_existing_component_capability_groups():
     )
 
 
-def test_gare_composes_each_specialist_root_with_its_existing_executors():
+def test_gare_composes_specialist_and_independent_standard_executors():
     from context.love_concept_affect_specialist_component_0289 import (
         LoveConceptAffectSpecialistComponent,
     )
@@ -458,6 +458,9 @@ async def test_git_exchange_is_registered_as_a_scheduler_component(tmp_path):
     assert proxy is not None
     assert type(proxy).__name__ == "ComponentProxy"
     assert proxy.name == GitExchangeComponent.name
+    assert scheduler.registry.hierarchy.placement_for(
+        "component:git-exchange"
+    ).parent_component_ref is None
     context = await proxy.context()
     assert context["component"]["schema"] == "missipy.git_exchange_component_context.v2"
     assert context["component"]["interval_seconds"] == 12.0
