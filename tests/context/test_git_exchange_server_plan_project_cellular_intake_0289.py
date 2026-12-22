@@ -683,7 +683,7 @@ def test_sdf_component_reloads_human_intake_and_persists_blocked_status() -> Non
     status_revisions = [
         item for item in scheduler.revisions.values()
         if item.get("context_ref") == (
-            f"context:sdf-intake-invocation-"
+            "context:sdf-intake-invocation-"
             + str(request["invocation_ref"]).removeprefix("sdf-intake-invocation:")
         )
     ]
@@ -740,8 +740,10 @@ def test_authoritative_issue_parser_extracts_multiline_constraints() -> None:
     assert parsed["objective"] == "Étudier le système."
     assert parsed["success_criteria"] == ("Rapport argumenté.",)
     assert parsed["constraints"] == (
-        "Contraintes :\nRespecter la traçabilité.\n"
-        "Hypothèses :\nLes mesures sont versionnées.",
+        (
+            "Contraintes :\nRespecter la traçabilité.\n"
+            "Hypothèses :\nLes mesures sont versionnées."
+        ),
     )
     assert parsed["context_level"] == "Condensé"
 

@@ -6,8 +6,9 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
+from collections.abc import Mapping
 from datetime import datetime
-from typing import Any, Mapping
+from typing import Any
 
 SDF_INTAKE_INVOCATION_SCHEMA = "missipy.research.sdf_intake_invocation.v1"
 SDF_RESEARCH_SPECIALIST_COMPONENT_REF = "component:sdf-research-specialist"
@@ -121,7 +122,7 @@ class SDFIntakeInvocationRequest:
                 "created_at must be an explicit UTC timestamp"
             )
         try:
-            datetime.fromisoformat(self.created_at.replace("Z", "+00:00"))
+            datetime.fromisoformat(self.created_at)
         except ValueError as exc:
             raise SDFIntakeInvocationContractError(
                 "created_at must be an ISO-8601 UTC timestamp"
@@ -235,12 +236,12 @@ def sdf_intake_invocation_request_from_mapping(
 
 __all__ = (
     "SDF_INTAKE_INVOCATION_COMMAND_KIND",
-    "SDF_RESEARCH_SPECIALIST_COMPONENT_REF",
     "SDF_INTAKE_INVOCATION_COMMAND_SCHEMA",
     "SDF_INTAKE_INVOCATION_RESULT_SCHEMA",
     "SDF_INTAKE_INVOCATION_SCHEMA",
     "SDF_INTAKE_INVOCATION_STATES",
     "SDF_INTAKE_INVOCATION_STATUS_SCHEMA",
+    "SDF_RESEARCH_SPECIALIST_COMPONENT_REF",
     "SDFIntakeInvocationContractError",
     "SDFIntakeInvocationRequest",
     "build_sdf_intake_invocation_request",
