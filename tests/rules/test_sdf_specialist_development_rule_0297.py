@@ -515,7 +515,7 @@ def test_sdf_initial_llm_path_stays_gated_until_durable_result_contract() -> Non
     assert "allow_experimental: bool = False" in component
     assert "timeout=timeout" in llm_component
     assert "persist_sdf_intake_invocation_status_cellular" in persistence
-    assert "qualification=experimental" in models
+    assert "qualification = experimental" in models
     assert "model_revision = local-installation-unpinned" in models
     assert "116." in rule
     for token in (
@@ -523,6 +523,6 @@ def test_sdf_initial_llm_path_stays_gated_until_durable_result_contract() -> Non
         "reçu durable",
         "budget d'appels",
         "readback exact",
-        "issue est ambiguë",
+        "résultat ambigu",
     ):
         assert token in audit
