@@ -848,3 +848,16 @@ La réalisation d'un premier laboratoire exécutable, de ses fournisseurs logici
 ### Écart de preuve de composition
 
 Le HEAD audité `0e27154420d3cd785b47f6fc0495e5521ec7528c` n'expose pas clairement, dans le chemin de composition étudié, les références canoniques des composants indépendants Relay, Kiosk et Metro Opera. Cet écart de traçabilité doit être levé en documentant leurs identités, fabriques et routes cellulaires dans leur composition propre. Il ne remet pas en cause leur statut de composants indépendants et n'autorise ni leur recréation ni leur rattachement au cycle de vie du SDF.
+
+
+### Verrou préalable à la première interprétation LLM
+
+L'audit [SDF_INITIAL_LLM_ANALYSIS_READINESS_0304.md](../history/architecture/SDF_INITIAL_LLM_ANALYSIS_READINESS_0304.md)
+distingue le client cellulaire déjà disponible de son usage métier, encore
+absent de `on_cell_message()`. Le premier appel ne sera activé qu'après
+déclaration explicite du modèle, de son opt-in expérimental, du délai et du
+budget d'appels, puis mise en place d'un contrat JSON strict et d'une
+persistance append-only avec readback. Le composant LLM ne fournit pas encore
+de reçu durable réconciliable : une génération commencée mais non persistée
+doit rester ambiguë et ne pas être répétée automatiquement. Aucun timeout ni
+budget n'est ajouté par défaut.
