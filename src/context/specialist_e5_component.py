@@ -49,6 +49,9 @@ SPECIALIST_E5_EMBED_RESULT_CONTRACT_REF = (
     f"contract:{SPECIALIST_E5_EMBED_RESULT_SCHEMA}"
 )
 SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND = "e5.specialist_memory.runtime_identity"
+SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_KIND = (
+    "e5.specialist_memory.runtime_identity.result"
+)
 SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA = (
     "missipy.e5.specialist_memory_runtime_identity_command.v1"
 )
@@ -516,7 +519,7 @@ class SpecialistE5EmbeddingComponent(Component):
         self._completed += 1
         return CellMessageResponse(
             payload={
-                "kind": "e5.specialist_memory.runtime_identity.result",
+                "kind": SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_KIND,
                 "schema": SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA,
                 "specialist_ref": self.specialist_ref,
                 "runtime_identity": runtime.identity.to_mapping(),
@@ -759,6 +762,7 @@ __all__ = (
     "SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA",
     "SPECIALIST_E5_RUNTIME_IDENTITY_REQUEST_CONTRACT_REF",
     "SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_CONTRACT_REF",
+    "SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_KIND",
     "SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA",
     "SPECIALIST_E5_TEXT_UTF8_SCHEMA",
     "SPECIALIST_E5_VECTOR_F32_SCHEMA",
