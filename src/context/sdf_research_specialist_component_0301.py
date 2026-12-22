@@ -517,15 +517,13 @@ class SDFResearchSpecialistComponent(Component):
         # The plan is owned by SDF; its task remains delegated to the
         # specialist named by the durable intake. Give the SDF plan its own
         # stable identity without rewriting the delegated task identity.
-        sdf_plan_digest = hashlib.sha256(
-            (
-                request.invocation_ref
-                + "\0"
-                + task.plan_ref
-                + "\\0"
-                + "specialist:sdf"
-            ).encode("utf-8")
-        ).hexdigest()[:24]
+        sdf_plan_digest = sdf_canonical_mapping_digest(
+            {
+                "invocation_ref": request.invocation_ref,
+                "delegated_plan_ref": task.plan_ref,
+                "specialist_ref": "specialist:sdf",
+            }
+        )[:24]
         sdf_plan_ref = f"specialist-task-plan:sdf-intake-{sdf_plan_digest}"
         task = replace(task, plan_ref=sdf_plan_ref)
         plan = SpecialistTaskPlan(
