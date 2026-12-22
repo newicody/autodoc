@@ -201,6 +201,23 @@
     distincts sous Scheduler B.
 
 
+    La sortie SDF doit relier explicitement chaque plan spécialiste au
+    `laboratory_ref` et aux capabilities/version/contracts nécessaires pour
+    que Scheduler B puisse construire `ResearchSpecialistPlanBinding`,
+    valider le tout contre le HandlerCatalog actif et projeter le graphe
+    canonique. Cette association est une proposition pré-admission : elle ne
+    réserve, n'admet et ne lance rien. Les neuf
+    `ConfiguredLaboratoryComponent` actuels ne fournissent que le catalogue,
+    les capacités déclarées et les probes logiciels ; avec
+    `load.status=not_connected` et `execution_backend=not_configured`, ils
+    ne prouvent aucun provider de visite opérationnel. Les deux composants
+    Love exigent une admission et une réservation Scheduler pour leurs visites ;
+    ils ne sont donc pas appelés comme visites pré-admission.
+
+    Tous les composants restent enregistrés derrière le `ComponentProxy`
+    canonique ; aucun manager, registre, bus ou cycle de vie parallèle n'est
+    ajouté.
+
 17. La résolution live d'une capacité de Gare reste une recherche ponctuelle
     opérée par Scheduler B dans son `Registry` canonique de `ComponentProxy`.
     Elle retrouve l'unique descripteur propriétaire du `specialist_ref`,
