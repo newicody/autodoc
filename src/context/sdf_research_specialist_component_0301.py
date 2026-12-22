@@ -87,7 +87,9 @@ class SDFResearchSpecialistComponent(Component):
             )
             or len(executor_refs) != len(set(executor_refs))
         ):
-            raise ValueError("executor_component_refs must be unique component references")
+            raise ValueError(
+                "executor_component_refs must be unique component references"
+            )
         self._executor_component_refs = executor_refs
         bindings = tuple(llm_access_bindings)
         seen_models: set[str] = set()
@@ -288,9 +290,7 @@ class SDFResearchSpecialistComponent(Component):
                 "love.concept_affect",
                 "love.relational_dynamics",
             ),
-            "executor_component_refs": tuple(
-                self._executor_component_refs
-            ),
+            "executor_component_refs": self._executor_component_refs,
             "sdf_engine": "not_started",
             "gateway": "not_configured",
             "generation_backend": "not_configured",
