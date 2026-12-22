@@ -37,6 +37,7 @@ from context.specialist_e5_cell_client import (
 from context.specialist_e5_component import (
     SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND,
     SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA,
+    SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_KIND,
     SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA,
     SPECIALIST_SDF_E5_COMPONENT_REF,
 )
@@ -474,7 +475,7 @@ class SDFResearchSpecialistComponent(Component):
         identity = identity_payload.get("runtime_identity")
         if (
             identity_payload.get("kind")
-            != "e5.specialist_memory.runtime_identity.result"
+            != SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_KIND
             or identity_payload.get("schema")
             != SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA
             or identity_payload.get("specialist_ref") != "specialist:sdf"
