@@ -71,7 +71,7 @@ def test_llm_access_is_one_cell_component_per_model() -> None:
         "llm_access_bindings",
         "generate_with_llm",
         "allow_experimental",
-        "service_component_refs",
+        "seen_components",
     ):
         assert token in sdf
     for token in (
