@@ -487,5 +487,5 @@ def test_sdf_go_scope_reuses_machine_state_and_defers_lab_runtime() -> None:
     assert "class KernelTelemetry" in kernel_telemetry
     assert "aucun nouveau composant" in audit.casefold()
     assert "phase ultérieure" in laboratories.casefold()
-    assert "développe la solution" in plan.casefold()
+    assert "développer la proposition" in plan.casefold()
     assert "ne crée pas le graphe scheduler exécutable" in rule.casefold()
