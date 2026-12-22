@@ -26,7 +26,7 @@ from runtime.component import ComponentProxy
 
 
 class TelemetryProbe(Component):
-    name = "TelemetryProbe"
+    name = "component:telemetry-probe"
 
     def __init__(self) -> None:
         self.result: Any = None
