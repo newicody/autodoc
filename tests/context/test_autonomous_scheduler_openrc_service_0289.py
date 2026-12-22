@@ -398,6 +398,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
             "love.concept_affect",
             "love.relational_dynamics",
             "sdf.semantic_memory.embedding",
+            "sdf.semantic_memory.profile_identity",
         }
         assert set(sdf_context["component"]["capabilities"]) == {
             "sdf.intake.validate",
@@ -405,6 +406,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
             "love.concept_affect",
             "love.relational_dynamics",
             "sdf.semantic_memory.embedding",
+            "sdf.semantic_memory.profile_identity",
         }
         assert sdf_context["component"]["executor_component_refs"] == (
             "component:specialist-love-concept-affect",
@@ -681,6 +683,8 @@ def test_gare_composes_dedicated_sdf_e5_as_an_independent_peer():
     from context.specialist_e5_component import (
         SPECIALIST_E5_EMBED_REQUEST_CONTRACT_REF,
         SPECIALIST_E5_EMBED_RESULT_CONTRACT_REF,
+        SPECIALIST_E5_RUNTIME_IDENTITY_REQUEST_CONTRACT_REF,
+        SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_CONTRACT_REF,
         SpecialistE5Runtime,
         build_specialist_sdf_e5_component,
     )
@@ -703,6 +707,19 @@ def test_gare_composes_dedicated_sdf_e5_as_an_independent_peer():
         SPECIALIST_E5_EMBED_RESULT_CONTRACT_REF,
     )
     assert dict(embedding_capability.metadata)["executor_component_ref"] == (
+        "component:specialist-sdf-e5"
+    )
+    identity_capability = next(
+        item for item in sdf.capabilities
+        if item.capability == "sdf.semantic_memory.profile_identity"
+    )
+    assert identity_capability.accepted_input_contract_refs == (
+        SPECIALIST_E5_RUNTIME_IDENTITY_REQUEST_CONTRACT_REF,
+    )
+    assert identity_capability.produced_output_contract_refs == (
+        SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_CONTRACT_REF,
+    )
+    assert dict(identity_capability.metadata)["executor_component_ref"] == (
         "component:specialist-sdf-e5"
     )
 
