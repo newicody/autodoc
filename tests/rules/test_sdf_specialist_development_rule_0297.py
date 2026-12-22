@@ -489,3 +489,40 @@ def test_sdf_go_scope_reuses_machine_state_and_defers_lab_runtime() -> None:
     assert "phase ultérieure" in laboratories.casefold()
     assert "développer la proposition" in plan.casefold()
     assert "ne crée pas le graphe scheduler exécutable" in rule.casefold()
+
+
+def test_sdf_initial_llm_path_stays_gated_until_durable_result_contract() -> None:
+    component = (
+        ROOT / "src/context/sdf_research_specialist_component_0301.py"
+    ).read_text(encoding="utf-8")
+    llm_component = (
+        ROOT / "src/context/llm_access_component_0302.py"
+    ).read_text(encoding="utf-8")
+    persistence = (
+        ROOT / "src/context/sdf_intake_invocation_persistence_0301.py"
+    ).read_text(encoding="utf-8")
+    models = (ROOT / "config/language_models.ini").read_text(encoding="utf-8")
+    audit = (
+        ROOT / "doc/history/architecture/SDF_INITIAL_LLM_ANALYSIS_READINESS_0304.md"
+    ).read_text(encoding="utf-8")
+    rule = RULE.read_text(encoding="utf-8")
+
+    intake_handler = component.split(
+        "async def on_cell_message", maxsplit=1
+    )[1]
+    assert "generate_with_llm(" not in intake_handler
+    assert "timeout: float" in component
+    assert "allow_experimental: bool = False" in component
+    assert "timeout=timeout" in llm_component
+    assert "persist_sdf_intake_invocation_status_cellular" in persistence
+    assert "qualification=experimental" in models
+    assert "model_revision = local-installation-unpinned" in models
+    assert "116." in rule
+    for token in (
+        "ne l'appelle pas encore",
+        "reçu durable",
+        "budget d'appels",
+        "readback exact",
+        "issue est ambiguë",
+    ):
+        assert token in audit
