@@ -37,6 +37,7 @@ from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_PLAN_SCHEMA,
     SpecialistTaskPlan,
 )
+from contracts.component import Component
 from contracts.event import CellMessageResponse, Event, EventType
 from contracts.inference import InferenceResult
 from contracts.sdf_intake_invocation_0301 import (
