@@ -339,6 +339,7 @@ class SDFResearchSpecialistComponent(Component):
                 "love.concept_affect",
                 "love.relational_dynamics",
                 "sdf.semantic_memory.embedding",
+                "sdf.semantic_memory.profile_identity",
             ),
             "executor_component_refs": self._executor_component_refs,
             "e5_component_ref": SPECIALIST_SDF_E5_COMPONENT_REF,
