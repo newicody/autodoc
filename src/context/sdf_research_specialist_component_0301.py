@@ -86,7 +86,7 @@ class SDFResearchSpecialistComponent(Component):
         )
         bindings = tuple(llm_access_bindings)
         seen_models: set[str] = set()
-        seen_components: set[str] = set()
+        service_component_refs: set[str] = set()
         for binding in bindings:
             if (
                 not isinstance(binding, tuple)
@@ -97,11 +97,15 @@ class SDFResearchSpecialistComponent(Component):
                 or not binding[1].startswith("component:")
                 or binding[2] not in {"experimental", "qualified"}
             ):
-                raise ValueError("LLM access bindings must be (model_ref, component_ref, qualification)")
-            if binding[0] in seen_models or binding[1] in seen_components:
-                raise ValueError("LLM access model and component references must be unique")
+                raise ValueError(
+                    "LLM access bindings must be (model_ref, component_ref, qualification)"
+                )
+            if binding[0] in seen_models:
+                raise ValueError("LLM model references must be unique")
             seen_models.add(binding[0])
-            seen_components.add(binding[1])
+            service_component_refs.add(binding[1])
+        if len(service_component_refs) > 1:
+            raise ValueError("all LLM models must use the one global access component")
         self._llm_access_bindings = bindings
         self._llm_access_clients: dict[str, LLMAccessCellClient] = {}
         self._cell_access: Any | None = None
@@ -367,7 +371,7 @@ class SDFResearchSpecialistComponent(Component):
             None,
         )
         if binding is None:
-            raise LookupError(f"LLM model is not configured for SDF: {model_ref}")
+            raise LookupError(f"LLM model is not configured for this specialist: {model_ref}")
         if binding[2] != "qualified" and not allow_experimental:
             raise PermissionError(
                 f"LLM model is not production-qualified: {model_ref}"

@@ -16,7 +16,7 @@ from context.application_configuration_0293 import ApplicationConfiguration
 from context.configured_laboratory_component_0289 import (
     build_configured_laboratory_components,
 )
-from context.llm_access_component_0302 import build_llm_access_components
+from context.llm_access_component_0302 import build_llm_access_component
 from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
 )
@@ -482,16 +482,23 @@ def build_autonomous_scheduler(
             )
         )
     )
-    # LLM access components are global model services. Each configured LLM
-    # gets its own root ComponentProxy; SDF owns only the cellular client.
-    llm_access_components = build_llm_access_components(application_configuration)
-    llm_access_bindings = tuple(
-        (component.model_ref, component.name, component.qualification)
-        for component in llm_access_components
+    # LLM access is one global service. Its caller allowlist is derived from
+    # the specialist roots composed by the Gare, never from each model's INI.
+    specialist_descriptors = build_specialist_gare_descriptors()
+    llm_access_component = build_llm_access_component(
+        application_configuration,
+        allowed_caller_component_refs=tuple(specialist_descriptors),
+    )
+    llm_access_components = (
+        () if llm_access_component is None else (llm_access_component,)
+    )
+    llm_access_bindings = (
+        ()
+        if llm_access_component is None
+        else llm_access_component.model_bindings
     )
 
     # Gare holds specialist roots; each root owns and instantiates its components.
-    specialist_descriptors = build_specialist_gare_descriptors()
     specialist_gare = build_specialist_gare(
         descriptors=specialist_descriptors,
         llm_access_bindings=llm_access_bindings,
