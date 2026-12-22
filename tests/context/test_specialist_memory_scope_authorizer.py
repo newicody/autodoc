@@ -191,7 +191,11 @@ def _request_values(
             "profile_ref": profile.profile_ref,
             "specialist_ref": profile.specialist_ref,
             "embedding_space_ref": profile.embedding_space_ref,
-            "data_operation": f"qdrant.specialist_memory.{operation}",
+            "data_operation": (
+                "e5.specialist_memory.embed"
+                if operation == "embed"
+                else f"qdrant.specialist_memory.{operation}"
+            ),
         },
     }
 
@@ -226,6 +230,27 @@ def test_owner_specialist_child_is_authorized_from_durable_scope_and_ancestry() 
     )
 
     assert allowed is True
+    assert reader.reads == [space.memory_space_ref]
+
+
+def test_owner_specialist_child_is_authorized_to_embed_from_its_e5_component() -> None:
+    profile = _profile()
+    space = _space(profile)
+    reader = _Reader(_snapshot(space, profile))
+    authorizer = PostgreSqlSpecialistMemoryScopeAuthorizer(
+        memory_space_reader=reader
+    )
+    authorizer.bind_cell_access(
+        _CellAccess(_registry(), "component:specialist-sdf-e5")
+    )
+    values = _request_values(space, profile, operation="embed")
+
+    allowed = asyncio.run(authorizer.authorize_memory_scope(**values))
+
+    assert allowed is True
+    assert values["message_metadata"]["data_operation"] == (
+        "e5.specialist_memory.embed"
+    )
     assert reader.reads == [space.memory_space_ref]
 
 

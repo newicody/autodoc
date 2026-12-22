@@ -46,10 +46,10 @@ SPECIALIST_E5_EMBED_RESULT_SCHEMA = "missipy.e5.specialist_memory_embed_result.v
 SPECIALIST_E5_TEXT_UTF8_SCHEMA = "missipy.e5.specialist_memory_text.utf8.v1"
 SPECIALIST_E5_VECTOR_F32_SCHEMA = "missipy.e5.embedding.float32le.v1"
 SPECIALIST_E5_EMBED_REQUEST_CONTRACT_REF = (
-    "contract:missipy.e5.specialist_memory_embed_request.v1"
+    f"contract:{SPECIALIST_E5_EMBED_COMMAND_SCHEMA}"
 )
 SPECIALIST_E5_EMBED_RESULT_CONTRACT_REF = (
-    "contract:missipy.e5.specialist_memory_embed_result.v1"
+    f"contract:{SPECIALIST_E5_EMBED_RESULT_SCHEMA}"
 )
 _MAX_TEXT_BYTES = 256 * 1024
 _TOKENIZER_ARTIFACT_NAMES = frozenset(

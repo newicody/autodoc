@@ -93,6 +93,13 @@ class SpecialistE5CellClient:
             raise TypeError("profile must be SpecialistE5Profile")
         if not isinstance(request_ref, str) or ":" not in request_ref:
             raise ValueError("request_ref must be a typed reference")
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not math.isfinite(timeout)
+            or timeout <= 0
+        ):
+            raise ValueError("E5 request timeout must be finite and positive")
         prefixed_role = detect_e5_role(text) if isinstance(text, str) else None
         if prefixed_role is not None and prefixed_role != role:
             raise ValueError("E5 text prefix conflicts with its declared role")
