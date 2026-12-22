@@ -282,6 +282,8 @@ def build_specialist_gare_descriptors(
         from context.specialist_e5_component import (
             SPECIALIST_E5_EMBED_REQUEST_CONTRACT_REF,
             SPECIALIST_E5_EMBED_RESULT_CONTRACT_REF,
+            SPECIALIST_E5_RUNTIME_IDENTITY_REQUEST_CONTRACT_REF,
+            SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_CONTRACT_REF,
             SPECIALIST_SDF_E5_COMPONENT_REF,
         )
 
@@ -356,6 +358,15 @@ def build_specialist_gare_descriptors(
     )
     if include_e5:
         capabilities += (
+            _specialist_capability(
+                "sdf.semantic_memory.profile_identity",
+                "Read the dedicated local E5 identity to provision the specialist-owned memory profile.",
+                (SPECIALIST_E5_RUNTIME_IDENTITY_REQUEST_CONTRACT_REF,),
+                (SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_CONTRACT_REF,),
+                specialist_ref=SDF_SPECIALIST_REF,
+                executor_component_ref=SPECIALIST_SDF_E5_COMPONENT_REF,
+                executor_capabilities=("runtime.identity.sdf",),
+            ),
             _specialist_capability(
                 "sdf.semantic_memory.embedding",
                 "Generate query and passage vectors through the SDF-owned local E5 component.",
