@@ -3,6 +3,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PLAN = ROOT / "doc/architecture/SDF_SPECIALIST_DEVELOPMENT_PLAN_0297.md"
 RULE = ROOT / "doc/history/code-rules/0297_sdf_specialist_development_rule.md"
+CODE_RULE = ROOT / "doc/history/code-rules/code_rule.md"
 AUDIT = ROOT / "doc/history/architecture/SDF_SPECIALIST_WIRING_AUDIT_0297.md"
 ROADMAP = ROOT / "doc/ROADMAP.md"
 KERNEL = ROOT / "doc/architecture/KERNEL_AND_SCHEDULER.md"
@@ -526,3 +527,16 @@ def test_sdf_initial_llm_path_stays_gated_until_durable_result_contract() -> Non
         "résultat ambigu",
     ):
         assert token in audit
+
+
+
+def test_sdf_equipment_and_library_remain_independent_components() -> None:
+    code_rule = CODE_RULE.read_text(encoding="utf-8")
+
+    assert "Relay, Kiosk et Metro Opera sont trois composants standard indépendants" in code_rule
+    assert "Le SDF ne les instancie ni ne les possède" in code_rule
+    assert "Bibliothèque est un composant standard autonome, indépendant et extérieur aux laboratoires" in code_rule
+    assert "Metro Opera est un composant possédé par le SDF" not in code_rule
+    assert "propre à un laboratoire qui en a besoin" not in code_rule
+    assert "GitExchangeServerProcessor" in code_rule
+    assert "KernelTelemetry" in code_rule

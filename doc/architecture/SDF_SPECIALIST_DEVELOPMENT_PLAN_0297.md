@@ -817,9 +817,14 @@ Cette mise à jour prévaut sur les formulations plus anciennes de ce plan qui l
 
 ### État machine et Copilot
 
-Le flux existant est conservé : les composants propriétaires exposent leurs contextes ; Git Exchange utilise le Scheduler pour les demander ; le `GitExchangeServerProcessor` construit les `ServerComponentStateSnapshot` et publie `server_context`. `LinuxHardwareCollector` et `KernelTelemetry` restent les composants spécialisés d'observation. Aucun nouveau composant d'état machine ni nouveau contrat de snapshot n'est à créer. Si le contexte actuel ne décrit pas suffisamment l'évolution de la machine, on actualise les producteurs ou la collecte existants.
+Le flux existant est conservé, sans agrégateur runtime supplémentaire :
 
-Le premier état Copilot reste une vue opérationnelle limitée : il ne transmet pas les contrats I/O détaillés, les paramètres privés ou les contextes internes des composants. Le SDF demande ensuite les informations nécessaires via les frontières cellulaires.
+- `LinuxHardwareCollector` est une racine standard de la composition Scheduler B. Son `tick()` collecte en mémoire à intervalle de 30 secondes ; son contexte expose le dernier échantillon horodaté et sa capacité d'historique, tandis que les requêtes cellulaires `hardware.snapshot.request`, `hardware.metrics.request` et `hardware.history.request` exposent les données retenues. Les mesures présentes couvrent le nombre de CPU logiques, les moyennes de charge 1/5/15 minutes, la fréquence CPU si sysfs la fournit, la mémoire totale/libre/utilisée estimée et les températures exposées par thermal sysfs. L'échantillon porte son statut et ses erreurs ; `GitExchangeServerProcessor` recalcule sa fraîcheur à partir de `observed_at` et de l'intervalle de collecte (frais jusqu'à deux intervalles).
+- `KernelTelemetry` est une autre racine standard indépendante. Il observe les tracepoints eBPF fork/exec/exit depuis son attachement, conserve un historique borné, et ne publie ni état ni lots automatiquement. Son contexte expose désormais disponibilité, fraîcheur, capacités, interfaces de requête et compteurs ; la sélection cellulaire fournit les événements détaillés, avec âge et score d'intérêt décroissant (demi-vie configurée), sans donner de contrôle sur les processus.
+- `GitExchangeServerProcessor` demande au Scheduler les contextes de tous les composants enregistrés par `CONTEXT_REQUEST`, transforme les réponses en `ServerComponentStateSnapshot` et publie l'artefact Git `server_context`. Il ajoute séparément les compteurs de télémétrie du Scheduler. Pour `KernelTelemetry`, ce snapshot générique contient le contexte et les compteurs, pas le lot d'événements eBPF ; celui-ci reste accessible par la requête cellulaire dédiée. Git Exchange demeure une intégration facultative indépendante, hors du SDF.
+- Le SDF dispose de sa frontière cellulaire générique, mais `SDFResearchSpecialistComponent` ne demande pas encore directement les snapshots matériels ni les sélections eBPF. Lorsqu'il en aura besoin pour son analyse, il adressera les producteurs indépendants par leurs interfaces cellulaires existantes ; il ne dépendra pas de l'artefact Git `server_context` et ne les possédera.
+
+Le premier état Copilot reste une vue opérationnelle limitée : il ne transmet pas les contrats I/O détaillés, les paramètres privés ou les contextes internes des composants. Aucun nouveau composant d'état machine ni nouveau contrat de snapshot n'est nécessaire.
 
 ### Première cible fonctionnelle SDF
 
@@ -849,7 +854,7 @@ La réalisation d'un premier laboratoire exécutable, de ses fournisseurs logici
 
 ### Écart de preuve de composition
 
-Le HEAD audité `0e27154420d3cd785b47f6fc0495e5521ec7528c` n'expose pas clairement, dans le chemin de composition étudié, les références canoniques des composants indépendants Relay, Kiosk et Metro Opera. Cet écart de traçabilité doit être levé en documentant leurs identités, fabriques et routes cellulaires dans leur composition propre. Il ne remet pas en cause leur statut de composants indépendants et n'autorise ni leur recréation ni leur rattachement au cycle de vie du SDF.
+Au HEAD audité `3d7ae072066ea30499a5f9f1520a68864f17ac4c`, le chemin canonique visible dans `build_autonomous_scheduler()`, `build_specialist_gare()` et `config/components.ini` n'expose toujours pas les références de composition ni les routes cellulaires de Relay, Kiosk et Metro Opera. La composition étudiée enregistre bien les producteurs matériels/eBPF, les racines spécialistes et les laboratoires configurés, mais aucune référence Relay/Kiosk/Metro Opera n'y apparaît. Leur emplacement réel reste donc à localiser avant de valider l'étape 1 ; ce constat n'autorise ni leur recréation ni leur rattachement au cycle de vie du SDF.
 
 
 ### Verrou préalable à la première interprétation LLM

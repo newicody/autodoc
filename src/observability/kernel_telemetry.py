@@ -227,10 +227,39 @@ tracepoint:sched:sched_process_exit
         return {"ok": False, "error": "unsupported_request"}
 
     async def context(self) -> dict[str, Any]:
+        observed_at = _utc_now()
+        running = self._status == "running"
+        availability = (
+            "available" if running
+            else "unavailable"
+            if self._status in {"unavailable", "error", "stopped"}
+            else "unknown"
+        )
         return {
             "status": self._status,
+            "availability": availability,
+            "freshness": {
+                "state": "fresh" if running else "unknown",
+                "observed_at": observed_at,
+            },
+            "observed_at": observed_at,
             "backend": "bpftrace",
             "observed_events": ("fork", "exec", "exit"),
+            "capabilities": (
+                "kernel.tracepoint.observe",
+                "kernel.process_lifecycle.observe",
+            ),
+            "interfaces": (
+                "kernel.telemetry.status.request",
+                "kernel.process.snapshot.request",
+                "kernel.telemetry.selection.request",
+            ),
+            "available_data": (
+                "process.lifecycle.fork",
+                "process.lifecycle.exec",
+                "process.lifecycle.exit",
+                "process.active_snapshot",
+            ),
             "tracked_processes": len(self._processes),
             "retained_events": self.retained_event_count,
             "event_history_capacity": self.max_history,

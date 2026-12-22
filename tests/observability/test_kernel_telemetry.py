@@ -271,9 +271,31 @@ async def test_kernel_telemetry_is_a_component_with_requestable_context() -> Non
     context = await component.context()
     assert context["backend"] == "bpftrace"
     assert context["status"] == "unavailable"
+    assert context["availability"] == "unavailable"
+    assert context["freshness"]["state"] == "unknown"
     assert context["process_tracking_scope"] == "observed_since_attach"
     assert context["retained_events"] == 0
+    assert "kernel.process_lifecycle.observe" in context["capabilities"]
+    assert "kernel.telemetry.selection.request" in context["interfaces"]
     await component.finalize()
+
+
+@pytest.mark.asyncio
+async def test_kernel_telemetry_context_marks_running_source_fresh() -> None:
+    component = KernelTelemetry()
+    component._status = "running"
+
+    context = await component.context()
+
+    assert context["availability"] == "available"
+    assert context["freshness"]["state"] == "fresh"
+    assert context["freshness"]["observed_at"] == context["observed_at"]
+    assert context["available_data"] == (
+        "process.lifecycle.fork",
+        "process.lifecycle.exec",
+        "process.lifecycle.exit",
+        "process.active_snapshot",
+    )
 
 
 
