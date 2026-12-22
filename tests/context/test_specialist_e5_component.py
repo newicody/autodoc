@@ -11,6 +11,7 @@ from context.specialist_e5_cell_client import SpecialistE5CellClient
 from context.specialist_e5_component import (
     SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND,
     SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA,
+    SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_KIND,
     SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA,
     SPECIALIST_SDF_E5_COMPONENT_REF,
     SpecialistE5EmbeddingComponent,
@@ -306,6 +307,9 @@ async def test_runtime_identity_is_exposed_only_to_the_registered_owner_speciali
 
         await asyncio.wait_for(caller.request_runtime_identity(), timeout=3.0)
         assert caller.identity_result is not None
+        assert caller.identity_result["kind"] == (
+            SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_KIND
+        )
         assert caller.identity_result["schema"] == (
             SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA
         )
