@@ -45,8 +45,6 @@ from context.specialist_multitask_model_0287 import (
 from contracts.component import Component
 from contracts.event import CellMessageResponse, Event, EventType
 from contracts.inference import InferenceResult
-from contracts.specialist_e5_profile import SpecialistE5Profile
-from contracts.specialist_memory_space import SpecialistMemorySpace
 from contracts.sdf_intake_invocation_0301 import (
     SDF_INTAKE_INVOCATION_COMMAND_KIND,
     SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
@@ -57,6 +55,8 @@ from contracts.sdf_intake_invocation_0301 import (
 from contracts.sdf_specialist import SDF_CANDIDATE_SCHEMA, SDFPlanCandidate
 from contracts.sdf_specialist_recovery import build_sdf_intake_run_identity
 from contracts.sdf_specialist_recovery_codec import sdf_canonical_mapping_digest
+from contracts.specialist_e5_profile import SpecialistE5Profile
+from contracts.specialist_memory_space import SpecialistMemorySpace
 
 GIT_EXCHANGE_COMPONENT_REF = "component:git-exchange"
 
