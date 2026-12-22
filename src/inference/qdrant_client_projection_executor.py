@@ -306,7 +306,11 @@ class QdrantClientProjectionExecutor:
             qdrant_points.append(
                 self._models.PointStruct(
                     id=_qdrant_storage_id(point.point_id),
-                    vector=list(point.vector),
+                    vector=(
+                        {target.vector_name: list(point.vector)}
+                        if target.vector_name is not None
+                        else list(point.vector)
+                    ),
                     payload=payload,
                 )
             )
@@ -494,15 +498,18 @@ class QdrantClientProjectionExecutor:
         if len(values) != target.vector_dimension:
             raise self._failure("search", "dimension_mismatch", "query dimension does not match target")
         limit = min(query.limit, policy.max_recall_hits)
+        query_arguments: dict[str, object] = {
+            "collection_name": target.collection_name,
+            "query": list(values),
+            "query_filter": _sdk_filter(self._models, query.filter_mapping),
+            "limit": limit,
+            "with_payload": True,
+            "with_vectors": False,
+        }
+        if target.vector_name is not None:
+            query_arguments["using"] = target.vector_name
         try:
-            response = self._client.query_points(
-                collection_name=target.collection_name,
-                query=list(values),
-                query_filter=_sdk_filter(self._models, query.filter_mapping),
-                limit=limit,
-                with_payload=True,
-                with_vectors=False,
-            )
+            response = self._client.query_points(**query_arguments)
         except Exception as exc:  # SDK exception families vary by transport/version.
             raise self._wrapped_failure("search", exc) from exc
         raw_hits = tuple(getattr(response, "points", response) or ())

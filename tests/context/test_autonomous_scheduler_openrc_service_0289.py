@@ -12,12 +12,16 @@ from context.autonomous_scheduler_openrc_service_0289 import (
     build_autonomous_scheduler,
     build_specialist_gare,
     build_specialist_gare_descriptors,
+    build_specialist_memory_qdrant_component,
 )
 from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
 )
 from context.love_postgresql_authority_component_0287 import (
     LovePostgreSqlAuthorityComponent,
+)
+from context.specialist_memory_scope_authorizer import (
+    PostgreSqlSpecialistMemoryScopeAuthorizer,
 )
 from contracts.component_hierarchy import ComponentResourceBudget
 from kernel.scheduler import (
@@ -125,6 +129,46 @@ def test_gare_composes_specialist_and_independent_standard_executors():
     )
     assert not hasattr(sdf, "owned_components")
     assert sdf.specialist_descriptor.specialist_ref == "specialist:sdf"
+
+
+def test_specialist_memory_qdrant_uses_installed_named_collection_and_sql_scope():
+    application_configuration = load_application_configuration()
+    captured: dict[str, object] = {}
+
+    class _Binding:
+        def __init__(self, configuration):
+            self.configuration = configuration
+            self.executor = object()
+
+        def close(self):
+            return None
+
+    def binding_builder(configuration):
+        captured["configuration"] = configuration
+        return _Binding(configuration)
+
+    component = build_specialist_memory_qdrant_component(
+        application_configuration,
+        scoped_binding_builder=binding_builder,
+    )
+    binding = component._binding_factory()
+    configuration = captured["configuration"]
+
+    assert component._embedding_space_ref is None
+    assert isinstance(component._scope_authorizer, PostgreSqlSpecialistMemoryScopeAuthorizer)
+    assert configuration.target.collection_name == "autodoc_context_hybrid_current"
+    assert configuration.target.vector_name == "dense_e5_v1"
+    assert configuration.target.vector_dimension == 384
+    assert configuration.connection.prefer_grpc is True
+    assert configuration.connection.grpc_port == 6334
+    assert configuration.requested_operations == ("projection", "recall")
+    assert configuration.sql_authority_scope.store_kind == "postgresql"
+    assert configuration.sql_authority_scope.authority_ref == (
+        application_configuration.manual_runtime_settings.sql_authority_ref
+    )
+    assert configuration.effect_gate.allow_write is True
+    assert configuration.effect_gate.allow_search is True
+    binding.close()
 
 
 def test_canonical_scheduler_injects_and_resolves_exact_handler_catalog():

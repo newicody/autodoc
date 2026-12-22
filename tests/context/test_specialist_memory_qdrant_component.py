@@ -289,6 +289,44 @@ async def test_recall_uses_memfd_vector_and_filters_to_personal_memory_space() -
     assert binding.close_count == 1
 
 
+@pytest.mark.asyncio
+async def test_shared_qdrant_component_accepts_each_validated_embedding_space() -> None:
+    binding = _Binding()
+    blocks = _DataBlocks()
+    component = SpecialistMemoryQdrantComponent(
+        lambda: binding,
+        scope_authorizer=_ScopeAuthorizer(),
+    )
+    component.bind_data_blocks_access(blocks)
+    await component.initialize()
+    memory_metadata = _memory_metadata(
+        embedding_space_ref="embedding-space:mechanics-e5-v2"
+    )
+    handle = blocks.add_input(_vector_bytes())
+
+    response = await component.on_cell_message(
+        _event(
+            handle,
+            operation="recall",
+            arguments={
+                "query_ref": "qdrant-query:mechanics-methods",
+                "memory_metadata": memory_metadata,
+            },
+        )
+    )
+
+    result_handle = response.data_handles[0]
+    result = json.loads(blocks.read(result_handle.handle_id))
+    assert result["embedding_space_ref"] == "embedding-space:mechanics-e5-v2"
+    assert result["memory_metadata"]["embedding_space_ref"] == (
+        "embedding-space:mechanics-e5-v2"
+    )
+    assert dict(binding.executor.recall_calls[0]["query"].payload_filters)[
+        "embedding_space_ref"
+    ] == "embedding-space:mechanics-e5-v2"
+    blocks.release(result_handle.handle_id)
+    await component.finalize()
+
 class _AsyncScopeAuthorizer:
     def __init__(self) -> None:
         self.called = False

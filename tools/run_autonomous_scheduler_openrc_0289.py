@@ -28,6 +28,7 @@ from context.autonomous_scheduler_cell_lens_0289 import (
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
+    build_specialist_memory_qdrant_component,
 )
 from context.love_manual_runtime_configuration_0287 import (
     ManualInstalledRuntimeSettings,
@@ -151,6 +152,9 @@ async def _run(
     postgresql_component = LovePostgreSqlAuthorityComponent(
         lambda: open_love_postgresql_authority(settings)
     )
+    specialist_memory_qdrant_component = (
+        build_specialist_memory_qdrant_component(application_configuration)
+    )
     exchange = application_configuration.components.get("git_exchange", {})
     exchange_scan = exchange.get("scan", {}) if isinstance(exchange, Mapping) else {}
     repository = str(exchange_scan.get("repository", "newicody/projects")).strip()
@@ -166,6 +170,7 @@ async def _run(
     cgroup_mount_point = str(application_configuration.paths["cgroup_mount_point"])
     scheduler = build_autonomous_scheduler(
         postgresql_component=postgresql_component,
+        specialist_memory_qdrant_component=specialist_memory_qdrant_component,
         application_configuration=application_configuration,
         git_exchange_repository=repository,
         git_exchange_branch=branch,

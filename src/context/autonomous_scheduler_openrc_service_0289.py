@@ -6,7 +6,7 @@ cooperative component in the canonical Scheduler B composition.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -33,8 +33,33 @@ from context.portable_specialist_contract_0284 import (
 from context.specialist_memory_qdrant_component import (
     SpecialistMemoryQdrantComponent,
 )
+from context.specialist_memory_scope_authorizer import (
+    PostgreSqlSpecialistMemoryScopeAuthorizer,
+)
 from contracts.component import Component
 from contracts.component_hierarchy import ComponentResourceBudget
+from inference.qdrant_client_projection_executor import (
+    QdrantClientConnectionConfig,
+    QdrantClientEffectGate,
+)
+from inference.qdrant_projection_adapter import (
+    QdrantProjectionPolicy,
+    QdrantProjectionTarget,
+)
+from inference.qdrant_real_binding_configuration_0283 import (
+    QdrantRealBindingConfigurationCommand,
+    QdrantRealBindingConfigurationPolicy,
+    QdrantRealBindingConfigurationResult,
+    build_qdrant_real_binding_configuration,
+)
+from inference.qdrant_scoped_executor_factory_0283 import (
+    QdrantScopedExecutorBinding,
+    build_qdrant_scoped_executor_binding,
+)
+from inference.qdrant_sql_authority_scope import (
+    QdrantSqlAuthorityScope,
+    QdrantStrictGrpcTransportPolicy,
+)
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
@@ -434,6 +459,101 @@ def build_specialist_gare(
     gare = SpecialistGare(specialists, executor_components)
     gare.registered_components()
     return gare
+
+
+def build_specialist_memory_qdrant_component(
+    application_configuration: ApplicationConfiguration,
+    *,
+    scoped_binding_builder: Callable[
+        [QdrantRealBindingConfigurationResult], QdrantScopedExecutorBinding
+    ] | None = None,
+) -> SpecialistMemoryQdrantComponent:
+    """Compose the shared Qdrant service from the validated installed runtime.
+
+    The SDK client remains lazy: the binding factory is invoked by the component
+    during its normal ComponentProxy initialization. Specialist embedding spaces
+    are checked per request against their SQL-backed profile, not pinned globally.
+    """
+
+    manual = application_configuration.manual_runtime_settings
+    runtime = application_configuration.runtime_factory_settings
+    qdrant = manual.qdrant
+    if manual.sql_authority_ref != runtime.sql_authority_ref:
+        raise ValueError("Qdrant and installed runtime SQL authority refs differ")
+    if runtime.embedding_dimension != qdrant.dimension:
+        raise ValueError("Qdrant dimension differs from the installed E5 dimension")
+    if runtime.qdrant_search_allowed is not True:
+        raise ValueError("specialist-memory Qdrant requires the configured search effect")
+
+    collection_name = (
+        qdrant.collection_alias if qdrant.named_vectors_enabled else qdrant.collection
+    )
+    vector_name = qdrant.dense_vector_name if qdrant.named_vectors_enabled else None
+    if runtime.qdrant_collection != collection_name:
+        raise ValueError("Qdrant collection differs from the installed runtime attestation")
+
+    requested_operations = ["recall"]
+    if runtime.qdrant_point_write_allowed:
+        requested_operations.append("projection")
+    connection = QdrantClientConnectionConfig(
+        url=qdrant.url,
+        timeout_seconds=qdrant.timeout_seconds,
+        prefer_grpc=True,
+        grpc_port=qdrant.grpc_port,
+        wait_for_write=True,
+        check_compatibility=True,
+    )
+    effect_gate = QdrantClientEffectGate(
+        policy_decision_id=runtime.service_policy_decision_id,
+        allow_write=runtime.qdrant_point_write_allowed,
+        allow_search=runtime.qdrant_search_allowed,
+    )
+    transport_policy = QdrantStrictGrpcTransportPolicy(
+        rest_admin_url=qdrant.url,
+        grpc_port=qdrant.grpc_port,
+        prefer_grpc=True,
+        strict_data_grpc=True,
+    )
+    target = QdrantProjectionTarget(
+        collection_name=collection_name,
+        endpoint_ref=runtime.retrieval_backend_ref,
+        vector_dimension=qdrant.dimension,
+        distance=qdrant.distance,
+        vector_name=vector_name,
+    )
+    command = QdrantRealBindingConfigurationCommand(
+        connection=connection,
+        effect_gate=effect_gate,
+        sql_authority_scope=QdrantSqlAuthorityScope(
+            authority_ref=manual.sql_authority_ref,
+            store_kind="postgresql",
+            namespace=manual.runtime_ref,
+        ),
+        transport_policy=transport_policy,
+        target=target,
+        projection_policy=QdrantProjectionPolicy(),
+        requested_operations=tuple(requested_operations),
+        api_key_env_var=qdrant.api_key_env,
+        recall_oversample_factor=4,
+    )
+    configuration = build_qdrant_real_binding_configuration(
+        command,
+        QdrantRealBindingConfigurationPolicy(
+            allowed_collection_names=(collection_name,),
+            allowed_vector_dimensions=(qdrant.dimension,),
+        ),
+    )
+    if not configuration.valid:
+        raise ValueError(
+            "Qdrant real binding configuration is invalid: "
+            + "; ".join(configuration.issues)
+        )
+
+    binding_builder = scoped_binding_builder or build_qdrant_scoped_executor_binding
+    return SpecialistMemoryQdrantComponent(
+        binding_factory=lambda: binding_builder(configuration),
+        scope_authorizer=PostgreSqlSpecialistMemoryScopeAuthorizer(),
+    )
 
 
 def build_autonomous_scheduler(

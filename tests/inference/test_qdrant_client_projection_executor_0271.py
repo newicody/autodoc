@@ -192,6 +192,26 @@ def test_search_passes_shared_memory_scope_filters_to_qdrant() -> None:
     }
 
 
+def test_named_vector_target_is_used_for_upsert_and_search() -> None:
+    executor, client = _executor()
+    target = QdrantProjectionTarget(
+        collection_name="autodoc_named_test",
+        vector_dimension=2,
+        vector_name="dense_e5_v1",
+    )
+
+    executor.upsert_points((_point(),), target=target, policy=QdrantProjectionPolicy())
+    stored = cast(Any, client.upserts[0]["points"])[0]
+    assert stored.vector == {"dense_e5_v1": [1.0, 0.0]}
+
+    executor.search_vector(
+        (1.0, 0.0),
+        target=target,
+        policy=QdrantProjectionPolicy(),
+        query=QdrantRecallQuery(query_ref="qdrant-query:named-vector"),
+    )
+    assert client.queries[0]["using"] == "dense_e5_v1"
+
 def test_gate_denies_effects_before_sdk_call() -> None:
     executor, client = _executor(write=False, search=False)
 

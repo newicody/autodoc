@@ -68,6 +68,7 @@ class QdrantProjectionTarget:
     distance: str = "Cosine"
     storage_path: str = "/srv/autodoc/qdrant/storage"
     snapshots_path: str = "/srv/autodoc/qdrant/snapshots"
+    vector_name: str | None = None
 
     def __post_init__(self) -> None:
         _require_non_empty("collection_name", self.collection_name)
@@ -76,6 +77,10 @@ class QdrantProjectionTarget:
             raise ValueError("vector_dimension must be > 0")
         if self.distance not in _ALLOWED_DISTANCES:
             raise ValueError("distance must be Cosine, Dot, or Euclid")
+        if self.vector_name is not None and not re.fullmatch(
+            r"[a-z][a-z0-9_.-]*", self.vector_name
+        ):
+            raise ValueError("vector_name must be a stable Qdrant vector identifier")
         _require_non_empty("storage_path", self.storage_path)
         _require_non_empty("snapshots_path", self.snapshots_path)
 
@@ -84,7 +89,7 @@ class QdrantProjectionTarget:
         return f"qdrant:collection:{self.collection_name}"
 
     def to_mapping(self) -> dict[str, object]:
-        return {
+        result: dict[str, object] = {
             "schema": _TARGET_SCHEMA,
             "collection_name": self.collection_name,
             "endpoint_ref": self.endpoint_ref,
@@ -95,6 +100,9 @@ class QdrantProjectionTarget:
             "snapshots_path": self.snapshots_path,
             "runtime_import": "external adapter only; no qdrant-client import here",
         }
+        if self.vector_name is not None:
+            result["vector_name"] = self.vector_name
+        return result
 
 
 @dataclass(frozen=True, slots=True)

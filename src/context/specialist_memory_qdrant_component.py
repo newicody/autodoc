@@ -102,13 +102,15 @@ class SpecialistMemoryQdrantComponent(Component):
         self,
         binding_factory: Callable[[], SpecialistMemoryQdrantBinding],
         *,
-        embedding_space_ref: str,
+        embedding_space_ref: str | None = None,
         scope_authorizer: SpecialistMemoryScopeAuthorizer,
         idle_interval_seconds: float = 30.0,
     ) -> None:
         if not callable(binding_factory):
             raise TypeError("binding_factory must be callable")
-        if not _typed_ref(embedding_space_ref, "embedding-space:"):
+        if embedding_space_ref is not None and not _typed_ref(
+            embedding_space_ref, "embedding-space:"
+        ):
             raise ValueError(
                 "embedding_space_ref must be a typed embedding-space reference"
             )
@@ -381,7 +383,7 @@ class SpecialistMemoryQdrantComponent(Component):
                 raise TypeError("Qdrant executor returned an invalid recall result")
             return {
                 "schema": SPECIALIST_MEMORY_QDRANT_RECALL_RESULT_SCHEMA,
-                "embedding_space_ref": self._embedding_space_ref,
+                "embedding_space_ref": memory_metadata["embedding_space_ref"],
                 "memory_metadata": dict(memory_metadata),
                 "recall_filters": {
                     "exact": dict(query.payload_filters),
@@ -416,7 +418,7 @@ class SpecialistMemoryQdrantComponent(Component):
             raise TypeError("Qdrant executor returned an invalid projection receipt")
         return {
             "schema": SPECIALIST_MEMORY_PROJECTION_RESULT_SCHEMA,
-            "embedding_space_ref": self._embedding_space_ref,
+            "embedding_space_ref": memory_metadata["embedding_space_ref"],
             "memory_metadata": dict(memory_metadata),
             "projection": written.to_mapping(),
             "authoritative_content_included": False,
@@ -495,7 +497,10 @@ class SpecialistMemoryQdrantComponent(Component):
             raise ValueError("profile_ref must identify a SpecialistE5Profile")
         if not metadata["specialist_ref"].startswith("specialist:"):
             raise ValueError("specialist_ref must identify a specialist")
-        if metadata["embedding_space_ref"] != self._embedding_space_ref:
+        if (
+            self._embedding_space_ref is not None
+            and metadata["embedding_space_ref"] != self._embedding_space_ref
+        ):
             raise ValueError(
                 "embedding_space_ref does not match this Qdrant collection binding"
             )
