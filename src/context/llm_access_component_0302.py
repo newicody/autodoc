@@ -67,10 +67,6 @@ class LLMAccessModelBinding:
             raise ValueError("model_revision must be non-empty text")
 
 
-class LLMAccessComponentError(RuntimeError):
-    """Raised when a configured model cannot service a cellular request."""
-
-
 class LLMAccessComponent(Component):
     """One global cell boundary routes requests to all configured LLM models."""
 
@@ -329,7 +325,7 @@ class LLMAccessComponent(Component):
 
 
 class LLMAccessCellClient:
-    """SDF-owned client adapter for one globally composed LLM component."""
+    """Specialist-side adapter to the one global LLM access component."""
 
     def __init__(
         self,
