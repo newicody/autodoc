@@ -98,7 +98,7 @@ class SDFResearchSpecialistComponent(Component):
                 or binding[2] not in {"experimental", "qualified"}
             ):
                 raise ValueError(
-                    "LLM access bindings must be (model_ref, component_ref, qualification)"
+                    "LLM bindings must be (model_ref, service_ref, qualification)"
                 )
             if binding[0] in seen_models:
                 raise ValueError("LLM model references must be unique")
@@ -371,7 +371,9 @@ class SDFResearchSpecialistComponent(Component):
             None,
         )
         if binding is None:
-            raise LookupError(f"LLM model is not configured for this specialist: {model_ref}")
+            raise LookupError(
+                f"LLM model is not configured for this specialist: {model_ref}"
+            )
         if binding[2] != "qualified" and not allow_experimental:
             raise PermissionError(
                 f"LLM model is not production-qualified: {model_ref}"
