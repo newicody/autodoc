@@ -522,7 +522,8 @@ class SDFResearchSpecialistComponent(Component):
                 request.invocation_ref
                 + "\0"
                 + task.plan_ref
-                + "\\0specialist:sdf"
+                + "\\0"
+                + "specialist:sdf"
             ).encode("utf-8")
         ).hexdigest()[:24]
         sdf_plan_ref = f"specialist-task-plan:sdf-intake-{sdf_plan_digest}"
