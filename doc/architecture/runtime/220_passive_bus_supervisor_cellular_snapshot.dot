@@ -1,0 +1,21 @@
+digraph PassiveBusSupervisorCellularSnapshot0220 {
+  rankdir=LR;
+  graph [label="0220 — Passive Bus Supervisor Cellular Snapshot", labelloc="t"];
+  node [shape=box];
+
+  scheduler [label="Scheduler"];
+  event_bus [label="Canonical EventBus"];
+  sink [label="PassiveSupervisorSink"];
+  state [label="In-memory CellularState"];
+  snapshot [label="Cellular snapshot"];
+  audit [label="Optional audit / replay"];
+
+  scheduler -> event_bus [label="emits events"];
+  event_bus -> sink [label="delivers events"];
+  sink -> state [label="updates observed state"];
+  state -> snapshot [label="snapshot on demand"];
+  state -> audit [label="optional JSONL"];
+
+  supervisor_boundary [shape=note, label="Passive only\nNo scheduling, dispatch, policy, SQL, Qdrant, GitHub or proxy authority"];
+  sink -> supervisor_boundary [style=dashed, arrowhead=none];
+}

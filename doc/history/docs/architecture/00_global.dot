@@ -1,0 +1,754 @@
+digraph Global {
+    // ROADMAP_ID: global
+
+    rankdir=TB;
+
+    // ROADMAP_NOTE[phase2_5]:
+    // BackendRegistry est ajouté au layer inference pour préparer
+    // l’enregistrement explicite d’OpenVINO sans modifier le Scheduler.
+
+    // ROADMAP_NOTE[phase3_0]:
+    // OpenVINOModelProfileRegistry est ajouté pour décrire un ou plusieurs
+    // modèles OpenVINO possibles avant de créer les backends exécutables.
+    // ROADMAP_NOTE[phase0155]:
+    // Canonical graph refresh: 00_global.dot is kept as the master graph.
+    // P1 current live pipeline 0138..0152 is now visible from the global graph:
+    // artifact intake -> dynamic route refs -> RouteProxy frames -> OpenVINO/E5
+    // full vector -> Qdrant projection -> SQL handoff -> DbApiSqlContextStore
+    // controlled write -> SQL readback. Changelogs become mandatory for each
+    // significant architecture/runtime/doc/code-rule step.
+    // ROADMAP_NOTE[phase0270]:
+    // The canonical graph now exposes the validated 0260..0269 prototype axis.
+    // SQL remains durable authority; Qdrant is projection/recall; OpenVINO/E5 is
+    // explicit; EventBus and PassiveSupervisor are observation only; GitHub has
+    // no implicit remote mutation; OpenRC/OS/admin owns external processes.
+
+    // ROADMAP_NOTE[phase0272_r7]:
+    // ProjectV2 is the project-native query-only source. Repository-Issue
+    // GitHub Actions remain an optional bridge. Immutable r6 handoffs now pass
+    // through an explicit local SourceCandidateDecision gate; r7 still performs
+    // no GitHub mutation, SQL write or Qdrant projection.
+
+    compound=true;
+    splines=ortho;
+    nodesep=0.5;
+    ranksep=0.8;
+
+    graph [fontname="Arial", fontsize=11];
+    node [shape=box, style="rounded,filled", fontname="Arial", fontsize=10];
+    edge [fontname="Arial", fontsize=9, arrowsize=0.7];
+
+    // ROADMAP_NOTE[phase2_4]:
+// ReplayReportBundleWriter ajoute un dossier de replay contrôlé :
+// report.txt, report.json et manifest.json avec sha256. La roadmap DOT
+// est aussi vérifiée par tests/docs/test_dot_links.py afin que les liens
+// descente/remontée pointent vers des sources DOT existantes.
+    // Le Layer 9 ajoute ReplayReportFileWriter après ReplayReportExport.
+    // Cette étape persiste les exports texte/JSON vers chemins explicites.
+    // Aucun répertoire n'est créé ni aucun fichier écrasé sans demande explicite.
+    // Le writer reste passif et ne commande jamais le Scheduler vivant.
+
+
+    // ROADMAP_NOTE[phase4_18_r2]:
+    // GitHub Project Orchestrator est visible dans l'architecture globale.
+    // Cette couche reste future et documentaire : pas d'API GitHub, pas de token,
+    // pas de polling réseau et pas de dépendance Copilot dans le coeur.
+
+    // ROADMAP_NOTE[phase4_19]:
+    // La Phase 4 se clôt par un audit du moteur local E5 : corpus, recherche,
+    // diagnostics, gates, rapports, contexte, consommation et prompt packet.
+    // Le stack E5 reste hors Scheduler, hors Qdrant et hors backend de réponse.
+
+    // ROADMAP_NOTE[phase4_20]:
+    // Phase 4 clôturée : le moteur local E5 produit des artefacts déterministes
+    // de recherche, contexte consommé et prompt packet. La Phase 5 peut brancher
+    // ce socle au serveur local ou au Context Engine sans changer ces frontières.
+
+    // ROADMAP_NOTE[phase5_2]:
+    // E5RuntimeArtifactDirectoryLoader ajoute la bordure IO locale pour lire un
+    // artifact-dir Phase 4 et réutiliser le pont pur E5RuntimeBridge. Aucun daemon,
+    // réseau, Scheduler vivant, Qdrant ou LLM n'est introduit.
+
+
+    // ROADMAP_NOTE[phase5_4]:
+    // E5LocalContextRuntime ajoute une façade runtime locale stable au-dessus
+    // du loader 5.2 et du bridge 5.1. Elle retourne un statut typé et un
+    // InferenceContext sans CLI, daemon, réseau, Scheduler vivant, Qdrant ou LLM.
+
+    // ROADMAP_NOTE[phase5_5]:
+    // E5ContextAttachment fusionne explicitement un résultat runtime E5 local
+    // avec un InferenceContext existant. Cette étape prépare l'intake futur du
+    // ContextEngine sans lancer Scheduler, daemon, réseau, Qdrant ou LLM.
+
+    // ROADMAP_NOTE[phase5_6]:
+    // ContextEngine reçoit une entrée E5 explicite : artifact-dir ou runtime result
+    // -> attachement -> last_inference_context. Aucun autoload, aucun Scheduler
+    // vivant, aucun daemon, réseau, Qdrant ou LLM n'est introduit.
+
+    // ROADMAP_NOTE[phase5_7]:
+    // E5ContextEngineStatus ajoute une projection passive et sérialisable
+    // de l'état E5 attaché au ContextEngine. Elle ne lit aucun fichier,
+    // ne mute aucun contexte et ne déclenche aucun Scheduler/backend.
+
+    // ROADMAP_NOTE[phase5_8]:
+    // E5ContextEngineCLI ajoute une bordure manuelle : artifact-dir ->
+    // ContextEngine.attach_e5_artifact_dir() -> E5ContextEngineStatus. Elle
+    // ne lance aucun Scheduler vivant, daemon, réseau, Qdrant ou LLM.
+
+
+    // ROADMAP_NOTE[phase5_10]:
+    // Phase 5.10 audite le bloc d'intake manuel local : artifact-dir Phase 4,
+    // ContextEngine E5 CLI, report JSON et projection status. Elle ne modifie
+    // pas le runtime et prépare seulement la bascule future vers serveur/local loop.
+
+    // ROADMAP_NOTE[phase5_9]:
+    // E5ContextEngineCLIReport ajoute --report-file à la bordure CLI 5.8.
+    // La commande existante peut persister son payload intake + status en JSON
+    // atomique sans nouvelle surface CLI, Scheduler vivant, réseau, Qdrant ou LLM.
+
+
+
+
+
+
+
+    // ROADMAP_NOTE[phase5_17]:
+    // LocalServerBoundary formalise une surface serveur local future pour
+    // SourceCandidate, reports et ContextEngine intake. Cette étape reste
+    // contract-only : pas de serveur, socket, framework, réseau, GitHub API,
+    // token, Scheduler autoload, Qdrant, LLM ou appel OpenVINO.
+
+
+
+
+    // ROADMAP_NOTE[phase6_1_r1]:
+    // la CLI produit une commande typée qui traverse Scheduler -> Dispatcher
+    // -> SourceCandidateIntakeHandler -> store JSON réel -> événement observable.
+    // ROADMAP_NOTE[phase6_1]:
+    // SourceCandidateIntakeCLI démarre Phase 6 : une entrée opérateur locale
+    // crée ou remplace une SourceCandidate dans le store JSON atomique. Aucun
+    // serveur, daemon, réseau, API GitHub, token, Qdrant, LLM ou OpenVINO.
+
+    // ROADMAP_NOTE[phase5_18]:
+    // Phase 5 se clôt sur l'intégration locale contrôlée : artifact-dir E5,
+    // runtime bridge/facade, ContextEngine intake explicite, status/report,
+    // SourceCandidate local, projection GitHub documentaire et frontière
+    // adapter serveur futur non choisie. Aucun daemon, réseau, GitHub API,
+    // token, Qdrant, LLM ou appel OpenVINO caché n'est introduit.
+
+    // ROADMAP_NOTE[phase5_17_r1]:
+    // LocalServerBoundaryClarification précise que la frontière serveur est
+    // un contrat d'adapter futur non choisi : adapter_kind=undecided et
+    // framework_choice=undecided. FastAPI/Flask ne sont pas recommandés ici.
+
+    // ROADMAP_NOTE[phase5_16]:
+    // GitHubProjectionDesign formalise la projection future entre le store
+    // local SourceCandidate et newicody/autodoc. Cette étape reste documentaire :
+    // aucun token, réseau, polling, GitHub API, serveur, Qdrant ou LLM.
+
+    // ROADMAP_NOTE[phase5_15]:
+    // SourceCandidateStorageReport ajoute un store JSON local explicite pour
+    // SourceCandidate : load, upsert atomique, snapshot et rapport optionnel.
+    // La valeur newicody/autodoc reste une projection future sans API GitHub,
+    // réseau, token, daemon, Qdrant, LLM ou base de données.
+
+    // ROADMAP_NOTE[phase5_14]:
+    // SourceCandidateContract ajoute le contrat local d'une entrée candidate :
+    // origin/input/policy/status/decision/transition immuable. La valeur
+    // newicody/autodoc prépare la projection GitHub future sans API, réseau ou token.
+
+    // ROADMAP_NOTE[phase5_13]:
+    // LocalContextLoopCLI ajoute une orchestration manuelle mince : artifact-dir
+    // Phase 4 -> ContextEngine intake -> status -> report + next_action opérateur.
+    // Elle ne relance pas E5/OpenVINO, ne mute aucune décision et n'ajoute aucun
+    // daemon, serveur, réseau, Qdrant, LLM ou stockage persistant.
+
+    // ROADMAP_NOTE[phase5_12]:
+    // LocalContextLoopDesign formalise la boucle locale manuelle : artifact-dir
+    // Phase 4 -> runtime local -> intake explicite ContextEngine -> status/report
+    // -> décision humaine. Aucun serveur, daemon, réseau, stockage persistant,
+    // Qdrant, LLM ou appel OpenVINO caché n'est introduit.
+
+    // ROADMAP_NOTE[phase5_3]:
+    // E5 artifact context CLI ajoute une bordure de vérification locale pour
+    // afficher l'InferenceContext construit depuis un artifact-dir, sans daemon,
+    // réseau, Scheduler vivant, Qdrant ou LLM.
+
+    subgraph cluster_L0 {
+        label="Layer 0 — Hardware target";
+        color="#c62828";
+        bgcolor="#ffebee";
+        node [fillcolor="#ffebee", color="#c62828"];
+        CPU [label="Intel i5-11400\nCPU"];
+        RAM [label="128GB DDR4"];
+        Storage [label="ZFS\nNVMe + RAIDZ2 SATA"];
+        GPU [label="Intel iGPU\nOpenVINO future"];
+    }
+
+    subgraph cluster_L1 {
+        label="Layer 1 — MissiPy Micro-Kernel Phase 2.3";
+        color="#512da8";
+        bgcolor="#ede7f6";
+        node [fillcolor="#ede7f6", color="#512da8"];
+        Launcher [URL="scheduler/10_scheduler.svg", tooltip="Zoom Scheduler"];
+        Registry [URL="scheduler/10_scheduler.svg", tooltip="Registry"];
+        Proxy [label="ComponentProxy\nstateful", URL="scheduler/component_proxy/14_component_proxy.svg", tooltip="Runtime proxy"];
+        Scheduler [URL="scheduler/10_scheduler.svg", tooltip="Zoom Scheduler"];
+        Policy [label="PolicyEngine\npre-queue gate", URL="scheduler/10_scheduler.svg"];
+        Queue [label="PriorityQueue\nFIFO same priority", URL="scheduler/priority_queue/13_priority_queue.svg"];
+        Dispatcher [label="Dispatcher\nno handler = no block", URL="scheduler/dispatcher/11_dispatcher.svg"];
+        EventBus [label="EventBus\nobservation only", URL="scheduler/event_bus/12_event_bus.svg"];
+        Lifecycle [label="LifecycleManager\nComponentState", URL="scheduler/10_scheduler.svg"];
+    }
+
+    subgraph cluster_L2 {
+        label="Layer 2 — Contracts";
+        color="#455a64";
+        bgcolor="#eceff1";
+        node [fillcolor="#eceff1", color="#455a64"];
+        EventContract [label="Event + Request\nuuid id"];
+        LifecycleContract [label="ComponentState"];
+        ComponentContract [label="Component"];
+        ContextContract [label="ContextSnapshot"];
+        InferenceContract [label="InferenceRequest\nInferenceResult"];
+        PolicyContract [label="Decision\nallowed / denied"];
+        TelemetryContract [label="TelemetrySnapshot\nimmutable"];
+    }
+
+    subgraph cluster_L3 {
+        label="Layer 3 — Context Fabric active";
+        color="#ef6c00";
+        bgcolor="#fff3e0";
+        node [fillcolor="#fff3e0", color="#ef6c00"];
+        ContextEngine [label="ContextEngine", URL="context/20_context.svg"];
+        Collector [label="ContextCollector", URL="context/20_context.svg"];
+        Reducer [label="ContextReducer", URL="context/20_context.svg"];
+        Snapshot [label="GlobalContextSnapshot", URL="context/20_context.svg"];
+        InferenceCtx [label="InferenceContext", URL="context/20_context.svg"];
+        E5RuntimeBridge [label="E5RuntimeBridge\nPhase 5.1", URL="context/25_e5_runtime_bridge.svg"];
+        E5ArtifactLoader [label="E5RuntimeArtifactDirectoryLoader\nPhase 5.2", URL="context/26_e5_artifact_directory_loader.svg"];
+        E5ArtifactContextCLI [label="E5 artifact context CLI\nPhase 5.3", URL="context/27_e5_artifact_context_cli.svg"];
+        E5LocalRuntime [label="E5LocalContextRuntime\nPhase 5.4", URL="context/28_e5_local_context_runtime.svg"];
+        E5ContextAttachment [label="E5ContextAttachment\nPhase 5.5", URL="context/29_e5_context_attachment.svg"];
+        E5ContextEngineIntake [label="ContextEngine E5 intake\nPhase 5.6", URL="context/30_e5_context_engine_intake.svg"];
+        E5ContextEngineStatus [label="ContextEngine E5 status\nPhase 5.7", URL="context/31_e5_context_engine_status.svg"];
+        E5ContextEngineCLI [label="ContextEngine E5 CLI\nPhase 5.8", URL="context/32_e5_context_engine_cli.svg"];
+        E5ContextEngineCLIReport [label="ContextEngine E5 CLI report\nPhase 5.9", URL="context/33_e5_context_engine_cli_report.svg"];
+        E5ContextEngineIntakeAudit [label="ContextEngine local intake audit\nPhase 5.10", URL="context/34_e5_context_engine_intake_audit.svg"];
+        ContextEngineContractLock [label="ContextEngine contract lock\nPhase 5.11", URL="context/35_context_engine_contract_lock.svg"];
+        LocalContextLoopDesign [label="Local context loop design\nPhase 5.12", URL="context/36_local_context_loop_design.svg"];
+        LocalContextLoopCLI [label="Local context loop CLI\nPhase 5.13", URL="context/37_local_context_loop_cli.svg"];
+        SourceCandidateContract [label="SourceCandidate contract\nPhase 5.14", URL="context/38_source_candidate_contract.svg"];
+        SourceCandidateStore [label="SourceCandidate local store/report\nPhase 5.15", URL="context/39_source_candidate_storage_report.svg"];
+        GitHubProjectionDesign [label="GitHub projection design\nnewicody/autodoc\nPhase 5.16", URL="context/40_github_projection_design.svg"];
+        LocalServerBoundary [label="Local server boundary\ncontract-only\nPhase 5.17", URL="context/41_local_server_boundary.svg"];
+        Decision [label="DecisionEngine\nfuture", URL="context/20_context.svg"];
+        SourceCandidateIntakeLivePath [label="SourceCandidate intake live path\nPhase 6.1-r1", URL="context/44_source_candidate_intake_live_path.svg"];
+    }
+
+    E5ContextEngineIntake -> E5ContextEngineStatus [label="status projection"];
+    E5ContextEngineCLI -> E5ContextEngineIntake [label="manual artifact-dir intake"];
+    E5ContextEngineCLI -> E5ContextEngineStatus [label="renders status"];
+    E5ContextEngineCLI -> E5ContextEngineCLIReport [label="optional --report-file"];
+    E5ContextEngineCLIReport -> E5ContextEngineStatus [label="persists status payload"];
+    E5ContextEngineCLIReport -> E5ContextEngineIntakeAudit [style=dashed, label="audited boundary"];
+    E5ContextEngineIntakeAudit -> ContextEngineContractLock [style=dashed, label="contracts locked"];
+    ContextEngineContractLock -> ContextEngine [style=dashed, label="legacy constructor + tick contract"];
+    E5ContextEngineIntakeAudit -> ContextEngine [style=dashed, label="manual local intake only"];
+    ContextEngineContractLock -> LocalContextLoopDesign [style=dashed, label="enables local loop design"];
+    LocalContextLoopDesign -> E5ContextEngineCLIReport [style=dashed, label="uses existing report boundary"];
+    LocalContextLoopDesign -> LocalContextLoopCLI [style=dashed, label="manual loop boundary"];
+    LocalContextLoopCLI -> E5ContextEngineCLIReport [style=dashed, label="uses existing artifact/status chain"];
+    LocalContextLoopCLI -> SourceCandidateContract [style=dashed, label="next_action vocabulary"];
+    SourceCandidateContract -> SourceCandidateStore [style=dashed, label="explicit local JSON store"];
+    SourceCandidateStore -> Decision [style=dashed, label="stored candidate decisions"];
+    SourceCandidateIntakeLivePath -> SourceCandidateStore [style=dashed, label="Scheduler handler writes JSON store"];
+    SourceCandidateStore -> GitHubProjectionDesign [style=dashed, label="future projection payload"];
+    SourceCandidateContract -> Decision [style=dashed, label="operator decision contract"];
+    LocalContextLoopDesign -> Decision [style=dashed, label="human decision future"];
+
+
+    subgraph cluster_P1_CURRENT_0155 {
+        label="P1 current live pipeline — 0138..0152";
+        color="#2e7d32";
+        bgcolor="#e8f5e9";
+        node [fillcolor="#e8f5e9", color="#2e7d32"];
+
+        P1Artifact [label="Local artifact\nartifact_input.md", URL="runtime/145_local_artifact_vector_indexing_runner.svg"];
+        P1Intake [label="ArtifactIntakeContract\n015146", URL="runtime/146_artifact_intake_contract.svg"];
+        P1RouteRefs [label="Dynamic artifact route refs\n015147", URL="runtime/147_dynamic_artifact_route_refs.svg"];
+        P1SchedulerRoute [label="Scheduler-shaped route frame\nRouteProxy request/result\n0143..0144", URL="runtime/143_scheduler_vector_indexing_smoke.svg"];
+        P1OpenVINO [label="OpenVINO/E5 full vector\n0138 + 0142", URL="runtime/142_machine_vector_handoff.svg"];
+        P1Qdrant [label="Qdrant projection/search\n0139..0141", URL="runtime/140_qdrant_projection_operator_rest_smoke.svg"];
+        P1SqlHandoff [label="SQL persistence handoff\n0148", URL="runtime/148_sql_persistence_handoff.svg"];
+        P1SqlStore [label="DbApiSqlContextStore.upsert_record\n0151", URL="runtime/151_sql_context_store_controlled_write.svg"];
+        P1ConfiguredDb [label="Configured SQL context DB\n0152", URL="runtime/152_sql_context_store_configured_db_path.svg"];
+        P1DocsAudit [label="Docs/surface audit\n0153", URL="runtime/153_architecture_docs_surface_audit.svg"];
+        P1DocsRefresh [label="Current-state docs refresh\n0154", URL="runtime/154_current_p1_pipeline.svg"];
+        P1RehydrationNext [label="Next: Qdrant recall -> sql_ref -> SQL get_record\n0156 planned", style="rounded,dashed,filled"];
+    }
+
+    P1Artifact -> P1Intake [label="typed intake"];
+    P1Intake -> P1RouteRefs [label="artifact_ref + job_ref"];
+    P1RouteRefs -> P1SchedulerRoute [label="dynamic refs"];
+    P1SchedulerRoute -> P1OpenVINO [label="embedding request"];
+    P1OpenVINO -> P1Qdrant [label="strict vector handoff"];
+    P1Qdrant -> P1SqlHandoff [label="projection metadata + sql_ref"];
+    P1SqlHandoff -> P1SqlStore [label="SqlContextRecord"];
+    P1SqlStore -> P1ConfiguredDb [label="stable local DB path"];
+    P1ConfiguredDb -> P1RehydrationNext [style=dashed, label="close P1 with hydration"];
+    P1DocsAudit -> P1DocsRefresh [style=dashed, label="current-state docs"];
+
+
+    subgraph cluster_L4 {
+        label="Layer 4 — Independent Services future";
+        color="#0288d1";
+        bgcolor="#e1f5fe";
+        node [fillcolor="#e1f5fe", color="#0288d1"];
+        Router [URL="services/30_services.svg"];
+        SQLiteProd [label="SQLite Production", URL="services/30_services.svg"];
+        SQLiteMaint [label="SQLite Maintenance", URL="services/30_services.svg"];
+        Qdrant [URL="services/30_services.svg"];
+        Cache [URL="services/30_services.svg"];
+        Knowledge [label="Knowledge Manager", URL="services/30_services.svg"];
+    }
+
+    subgraph cluster_L5 {
+        label="Layer 5 — Inference Phase 3.0";
+        color="#f9a825";
+        bgcolor="#fffde7";
+        node [fillcolor="#fffde7", color="#f9a825"];
+        InferenceHandler [label="InferenceRequestHandler", URL="inference/40_inference.svg"];
+        InferenceAdapter [label="InferenceAdapter\nexecution membrane", URL="inference/40_inference.svg"];
+        BackendRegistry [label="BackendRegistry\ncurrent", URL="inference/40_inference.svg"];
+        DummyBackend [label="DummyInferenceBackend\ncurrent", URL="inference/40_inference.svg"];
+        InferenceResult [label="INFERENCE_RESULT\nobservable", URL="inference/40_inference.svg"];
+        OpenVINO [label="OpenVINOBackend\nfuture", URL="inference/40_inference.svg"];
+        MCTS [label="MCTS proposer\nfuture"];
+    }
+
+    subgraph cluster_L6 {
+        label="Layer 6 — Experts";
+        color="#388e3c";
+        bgcolor="#e8f5e9";
+        node [fillcolor="#e8f5e9", color="#388e3c"];
+        Dummy [label="DummyExpert\ncurrent", URL="experts/40_experts.svg"];
+        ExpertsFuture [label="Python / C / KiCad / Web\nfuture", URL="experts/40_experts.svg"];
+    }
+
+    subgraph cluster_L7 {
+        label="Layer 7 — Validation future";
+        color="#7b1fa2";
+        bgcolor="#f3e5f5";
+        node [fillcolor="#f3e5f5", color="#7b1fa2"];
+        Validation [label="Compiler -> Tests -> Validator", URL="validation/50_validation.svg"];
+    }
+
+    subgraph cluster_L8 {
+        label="Layer 8 — Learning future";
+        color="#6d4c41";
+        bgcolor="#efebe9";
+        node [fillcolor="#efebe9", color="#6d4c41"];
+        Learning [label="Metrics / Ranking / Patterns", URL="learning/60_learning.svg"];
+    }
+
+    subgraph cluster_L9 {
+        label="Layer 9 — Observability Phase 2.4";
+        color="#666666";
+        bgcolor="#f5f5f5";
+        node [fillcolor="#f5f5f5", color="#666666"];
+        Logger [URL="observability/70_observability.svg"];
+        KernelTelemetry [label="KernelTelemetry
+current", URL="observability/70_observability.svg"];
+        TelemetrySnapshot [label="TelemetrySnapshot", URL="observability/70_observability.svg"];
+        EventRecorder [label="EventRecorder
+current", URL="observability/70_observability.svg"];
+        EventLogSnapshot [label="EventLogSnapshot", URL="observability/70_observability.svg"];
+        ReplayReader [label="ReplayReader
+current", URL="observability/70_observability.svg"];
+        ReplayPlan [label="ReplayPlan
+controlled", URL="observability/70_observability.svg"];
+        ReplaySandbox [label="ReplaySandbox
+isolated", URL="observability/70_observability.svg"];
+        ReplaySandboxResult [label="ReplaySandboxResult
+immutable", URL="observability/70_observability.svg"];
+        ReplayScenario [label="ReplayScenario
+controlled", URL="observability/70_observability.svg"];
+        ReplayScenarioRunner [label="ReplayScenarioRunner
+passive", URL="observability/70_observability.svg"];
+        ReplayReport [label="ReplayReport
+deterministic", URL="observability/70_observability.svg"];
+        ReplayReportExporter [label="ReplayReportExporter
+text/json", URL="observability/70_observability.svg"];
+        ReplayReportExport [label="ReplayReportExport
+immutable", URL="observability/70_observability.svg"];
+        ReplayReportFileWriter [label="ReplayReportFileWriter
+controlled files", URL="observability/70_observability.svg"];
+        ReplayReportWriteResult [label="ReplayReportWriteResult
+sha256", URL="observability/70_observability.svg"];
+        ReplayReportBundleWriter [label="ReplayReportBundleWriter
+controlled bundle", URL="observability/70_observability.svg"];
+        ReplayBundleWriteResult [label="ReplayBundleWriteResult
+manifest + sha256", URL="observability/70_observability.svg"];
+        Metrics [URL="observability/70_observability.svg"];
+        Replay [URL="observability/70_observability.svg"];
+        Dashboard [URL="observability/70_observability.svg"];
+        Watchdog [URL="observability/70_observability.svg"];
+    }
+
+    subgraph cluster_L10 {
+        label="Layer 10 — Test Harness Phase 2.4";
+        color="#1565c0";
+        bgcolor="#e3f2fd";
+        node [fillcolor="#e3f2fd", color="#1565c0"];
+        Pytest [label="pytest suite\n22 tests", URL="tests/80_tests.svg"];
+        CompileAll [label="compileall"];
+        DotRender [label="Graphviz render"];
+    }
+
+
+
+    subgraph cluster_L11 {
+        label="Layer 11 — Remote Work Intake future";
+        color="#00897b";
+        bgcolor="#e0f2f1";
+        node [fillcolor="#e0f2f1", color="#00897b"];
+        GitHubProject [label="GitHub Project
+kanban / issues", URL="integrations/90_github_project_orchestrator.svg"];
+        GitHubAction [label="GitHub Action
+triage artifact", URL="integrations/90_github_project_orchestrator.svg"];
+        CopilotMetadata [label="Copilot metadata
+optionnel", URL="integrations/90_github_project_orchestrator.svg"];
+        SourceCandidate [label="SourceCandidate
+cycle de vie", URL="integrations/91_source_candidate_lifecycle.svg"];
+        LocalAuthority [label="source autoritative
+serveur local", URL="integrations/91_source_candidate_lifecycle.svg"];
+        GitHubFeedback [label="retour GitHub
+status / commentaire / PR", URL="integrations/90_github_project_orchestrator.svg"];
+    }
+
+    subgraph cluster_L12 {
+        label="Layer 12 — E5 local context stack — Phase 4 closed";
+        color="#3949ab";
+        bgcolor="#e8eaf6";
+        node [fillcolor="#e8eaf6", color="#3949ab"];
+        E5LocalStack [label="E5 local context stack
+Phase 4 closed", URL="inference/74_e5_phase4_closure.svg"];
+        E5Corpus [label="corpus JSON
+missipy.e5.corpus.v1", URL="inference/73_e5_phase4_final_audit.svg"];
+        E5Reports [label="report/context/consumed/prompt
+JSON artifacts", URL="inference/74_e5_phase4_closure.svg"];
+    }
+
+    Launcher -> Registry;
+    Registry -> Proxy;
+    Proxy -> Scheduler [label="emit(Event)"];
+    Scheduler -> Policy [label="decide(Event)"];
+    Policy -> Queue [label="allowed -> put(priority, event)"];
+    Policy -> EventBus [label="denied -> POLICY_DENIED", style=dashed];
+    Policy -> Proxy [label="denied -> Decision", style=dashed];
+    Queue -> Dispatcher [label="get(), FIFO if same priority"];
+    Dispatcher -> Lifecycle [label="handler"];
+    Dispatcher -> EventBus [label="publish copy"];
+    Dispatcher -> Proxy [label="Request.reply", style=dashed];
+
+    Lifecycle -> LifecycleContract [style=dotted];
+    Proxy -> LifecycleContract [style=dotted];
+
+    Scheduler -> ContextEngine [label="clock tick"];
+    ContextEngine -> Collector;
+    Collector -> Scheduler [label="CONTEXT_REQUEST"];
+    Dispatcher -> Collector [label="Request.reply", style=dashed];
+    Collector -> Reducer;
+    Reducer -> Snapshot;
+    Snapshot -> InferenceCtx;
+    InferenceCtx -> Decision [style=dashed, label="future"];
+
+    Scheduler -> EventContract [style=dotted];
+    Policy -> PolicyContract [style=dotted];
+    KernelTelemetry -> TelemetryContract [style=dotted];
+    Proxy -> ComponentContract [style=dotted];
+    ContextEngine -> ContextContract [style=dotted];
+    InferenceHandler -> InferenceContract [style=dotted];
+    ReplayReader -> ReplayContract [style=dotted];
+    InferenceAdapter -> InferenceContract [style=dotted];
+    BackendRegistry -> InferenceContract [style=dotted];
+
+    Proxy -> Dummy [label="tick/asend"];
+
+    Dispatcher -> InferenceHandler [label="INFERENCE_REQUEST"];
+    InferenceHandler -> InferenceAdapter [label="infer(request)"];
+    InferenceAdapter -> BackendRegistry [label="select_backend"];
+    BackendRegistry -> DummyBackend [label="model=dummy"];
+    DummyBackend -> InferenceAdapter [label="InferenceResult"];
+    InferenceAdapter -> InferenceHandler [label="InferenceResult"];
+    InferenceHandler -> InferenceResult [label="publish copy"];
+    InferenceHandler -> Proxy [label="Request.reply", style=dashed];
+    InferenceResult -> EventBus [style=dashed];
+    OpenVINOProfiles -> OpenVINO [style=dashed, label="to_backend_config"];
+    OpenVINO -> GPU [style=dashed, label="future"];
+    E5Corpus -> E5LocalStack [style=dashed, label="feeds"];
+    E5LocalStack -> E5Reports [style=dashed, label="produces"];
+    E5Reports -> E5ArtifactLoader [style=dashed, label="Phase 5.2 artifact-dir"];
+    E5ArtifactLoader -> E5RuntimeBridge [style=dashed, label="loaded bundle"];
+    E5ArtifactLoader -> E5ArtifactContextCLI [style=dashed, label="local check"];
+    E5ArtifactContextCLI -> E5RuntimeBridge [style=dashed, label="uses bridge"];
+    E5ArtifactLoader -> E5LocalRuntime [style=dashed, label="runtime facade"];
+    E5RuntimeBridge -> E5LocalRuntime [style=dashed, label="bridge result"];
+    E5LocalRuntime -> E5ContextAttachment [style=dashed, label="explicit attach"];
+    E5ContextAttachment -> InferenceCtx [style=dashed, label="merged context"];
+    E5RuntimeBridge -> InferenceCtx [style=dashed, label="features / priorities"];
+    E5ContextAttachment -> E5ContextEngineIntake [style=dashed, label="explicit intake"];
+    E5ContextEngineIntake -> ContextEngine [style=dashed, label="updates last context"];
+    E5ContextEngineStatus -> ContextEngine [style=dashed, label="passive inspection"];
+    E5ContextEngineCLI -> ContextEngine [style=dashed, label="manual CLI intake"];
+    E5RuntimeBridge -> ContextEngine [style=dashed, label="future intake"];
+    E5RuntimeBridge -> Knowledge [style=dashed, label="future enriched context"];
+    E5LocalStack -> Knowledge [style=dashed, label="future enriched context"];
+
+    Scheduler -> KernelTelemetry [style=dashed, label="measure enqueue/dequeue/latency"];
+    Policy -> KernelTelemetry [style=dashed, label="denied count"];
+    ContextEngine -> KernelTelemetry [style=dashed, label="context ticks"];
+    KernelTelemetry -> TelemetrySnapshot [label="snapshot()"];
+    TelemetrySnapshot -> Metrics [style=dashed];
+
+    EventBus -> Logger [style=dashed];
+    EventBus -> Metrics [style=dashed];
+    EventBus -> EventRecorder [style=dashed, label="record copy"];
+    EventRecorder -> EventLogSnapshot [label="snapshot()"];
+    EventLogSnapshot -> ReplayReader [label="read/filter"];
+    ReplayReader -> ReplayPlan [label="to_replay_plan()"];
+    ReplayPlan -> ReplaySandbox [label="replay(plan)"];
+    ReplaySandbox -> ReplaySandboxResult [label="result"];
+    ReplayPlan -> ReplayScenario [label="scenario(plan)"];
+    ReplayScenario -> ReplayScenarioRunner [label="run/report"];
+    ReplayScenarioRunner -> ReplaySandbox [label="uses isolated sandbox"];
+    ReplaySandboxResult -> ReplayScenarioRunner [label="collect result"];
+    ReplayScenarioRunner -> ReplayReport [label="deterministic report"];
+    ReplayReport -> ReplayReportExporter [label="export"];
+    ReplayReportExporter -> ReplayReportExport [label="text/json"];
+    ReplayReportExport -> ReplayReportFileWriter [label="write explicit path"];
+    ReplayReportFileWriter -> ReplayReportWriteResult [label="bytes + sha256"];
+    ReplayReportFileWriter -> ReplayReportBundleWriter [style=dashed, label="used by bundle"];
+    ReplayReportBundleWriter -> ReplayBundleWriteResult [label="manifest + files"];
+    ReplayReportWriteResult -> Replay [style=dashed];
+    Metrics -> Dashboard [style=dashed];
+    Watchdog -> Scheduler [style=dashed];
+
+    Pytest -> EventContract [style=dotted];
+    Pytest -> Dispatcher [style=dotted];
+    Pytest -> Proxy [style=dotted];
+    Pytest -> ContextEngine [style=dotted];
+    Pytest -> InferenceHandler [style=dotted];
+    Pytest -> BackendRegistry [style=dotted];
+    Pytest -> OpenVINOProfiles [style=dotted];
+    Pytest -> Policy [style=dotted];
+    Pytest -> KernelTelemetry [style=dotted];
+    Pytest -> EventRecorder [style=dotted];
+    Pytest -> ReplayReader [style=dotted];
+    Pytest -> ReplaySandbox [style=dotted];
+    Pytest -> ReplayScenarioRunner [style=dotted];
+    Pytest -> ReplayReport [style=dotted];
+    Pytest -> ReplayReportExporter [style=dotted];
+    Pytest -> ReplayReportExport [style=dotted];
+    Pytest -> ReplayReportFileWriter [style=dotted];
+    Pytest -> ReplayReportBundleWriter [style=dotted];
+    Pytest -> ReplayReportWriteResult [style=dotted];
+    CompileAll -> Scheduler [style=dotted];
+    DotRender -> Scheduler [style=dotted];
+
+    EventBus -> Router [style=dashed, label="future events"];
+    EventBus -> SQLiteProd [style=dashed];
+    EventBus -> SQLiteMaint [style=dashed];
+    EventBus -> Qdrant [style=dashed];
+    EventBus -> Cache [style=dashed];
+    EventBus -> Knowledge [style=dashed];
+    Decision -> OpenVINO [style=dashed];
+    Decision -> MCTS [style=dashed];
+    Dummy -> Validation [style=dashed, label="future"];
+    Metrics -> Learning [style=dashed];
+
+    GitHubProject -> GitHubAction [style=dashed, label="issue / push / ticket"];
+    GitHubAction -> CopilotMetadata [style=dashed, label="triage optionnel"];
+    CopilotMetadata -> SourceCandidate [style=dashed, label="metadata"];
+    GitHubAction -> SourceCandidate [style=dashed, label="artifact"];
+    SourceCandidate -> LocalAuthority [style=dashed, label="promote / merge"];
+    LocalAuthority -> E5LocalStack [style=dashed, label="future local analysis"];
+    LocalAuthority -> ContextEngine [style=dashed, label="future context intake"];
+    LocalAuthority -> Knowledge [style=dashed, label="future enriched source"];
+    LocalAuthority -> GitHubFeedback [style=dashed, label="projection"];
+    GitHubProjectionDesign -> GitHubProject [style=dashed, label="target namespace newicody/autodoc"];
+    GitHubProjectionDesign -> GitHubFeedback [style=dashed, label="status/comment/PR payload future"];
+    SourceCandidateStore -> LocalServerBoundary [style=dashed, label="future local endpoints"];
+    GitHubProjectionDesign -> LocalServerBoundary [style=dashed, label="server must not call GitHub API yet"];
+    LocalServerBoundary -> ContextEngine [style=dashed, label="future explicit intake endpoint"];
+    LocalServerBoundary -> SourceCandidateStore [style=dashed, label="future explicit store endpoint"];
+    GitHubFeedback -> GitHubProject [style=dashed, label="status loop"];
+    Pytest -> GitHubProject [style=dotted];
+    Pytest -> E5LocalStack [style=dotted];
+    Pytest -> E5RuntimeBridge [style=dotted];
+    Pytest -> E5ArtifactLoader [style=dotted];
+    Pytest -> E5ArtifactContextCLI [style=dotted];
+    Pytest -> E5LocalRuntime [style=dotted];
+    Pytest -> E5ContextAttachment [style=dotted];
+    Pytest -> E5ContextEngineIntake [style=dotted];
+    Pytest -> E5ContextEngineStatus [style=dotted];
+    Pytest -> E5ContextEngineCLI [style=dotted];
+    Pytest -> E5ContextEngineCLIReport [style=dotted];
+    Pytest -> E5ContextEngineIntakeAudit [style=dotted];
+    Pytest -> SourceCandidateStore [style=dotted];
+    Pytest -> SourceCandidateIntakeLivePath [style=dotted];
+    Pytest -> GitHubProjectionDesign [style=dotted];
+    Pytest -> LocalServerBoundary [style=dotted];
+    DotRender -> GitHubProject [style=dotted];
+    DotRender -> E5LocalStack [style=dotted];
+    DotRender -> E5RuntimeBridge [style=dotted];
+    DotRender -> E5ArtifactLoader [style=dotted];
+    DotRender -> E5ArtifactContextCLI [style=dotted];
+    DotRender -> E5LocalRuntime [style=dotted];
+    DotRender -> E5ContextAttachment [style=dotted];
+    DotRender -> E5ContextEngineIntake [style=dotted];
+    DotRender -> E5ContextEngineStatus [style=dotted];
+    DotRender -> E5ContextEngineCLI [style=dotted];
+    DotRender -> E5ContextEngineCLIReport [style=dotted];
+    DotRender -> E5ContextEngineIntakeAudit [style=dotted];
+    DotRender -> SourceCandidateStore [style=dotted];
+    DotRender -> SourceCandidateIntakeLivePath [style=dotted];
+    DotRender -> GitHubProjectionDesign [style=dotted];
+    DotRender -> LocalServerBoundary [style=dotted];
+
+   // ROADMAP_NOTE[phase0156_r1]:
+   // 0156-r1 updates the canonical global graph from the exact local
+   // 00_global.dot state. It adds a status inventory view without deleting
+   // historical graph branches and without creating runtime code.
+
+   subgraph cluster_0156_R1_GLOBAL_STATUS {
+       label="0156-r1 — Canonical surface status map";
+       color="#37474f";
+       bgcolor="#eceff1";
+       node [fillcolor="#eceff1", color="#37474f"];
+
+       StatusCurrent0156R1 [label="current\nactive development axis"];
+       StatusValidated0156R1 [label="validated\nsmoke/readback tested"];
+       StatusPartial0156R1 [label="partial\nsurface exists, loop incomplete"];
+       StatusPlanned0156R1 [label="planned\nfuture direction"];
+       StatusHistorical0156R1 [label="historical\nkept for traceability"];
+       StatusSuperseded0156R1 [label="superseded\nreplaced, do not extend first"];
+       StatusDeprecated0156R1 [label="deprecated\nretained until safe removal"];
+       StatusBlocked0156R1 [label="blocked\nmissing decision/dependency"];
+
+       P1CurrentAxis0156R1 [label="P1 current validated axis\n0138..0152"];
+       P1Next0156R1 [label="next P1 closure\nsingle runner + Qdrant recall -> SQL rehydrate"];
+       ReusableSurfaces0156R1 [label="reusable partial surfaces\nControlFS / RouteProxy / SQL / E5 / Qdrant / replay"];
+       PlannedSurfaces0156R1 [label="planned surfaces\nGitHub / specialists / distributed / hardware"];
+       FamilyRefresh0156R1 [label="family-by-family graph refresh\ncontext / inference / runtime / scheduler / services / integrations / observability"];
+
+       StatusCurrent0156R1 -> P1CurrentAxis0156R1;
+       StatusValidated0156R1 -> P1CurrentAxis0156R1;
+       StatusPartial0156R1 -> ReusableSurfaces0156R1;
+       StatusHistorical0156R1 -> ReusableSurfaces0156R1;
+       StatusSuperseded0156R1 -> ReusableSurfaces0156R1;
+       StatusDeprecated0156R1 -> ReusableSurfaces0156R1;
+       StatusBlocked0156R1 -> ReusableSurfaces0156R1;
+       StatusPlanned0156R1 -> PlannedSurfaces0156R1;
+
+       P1CurrentAxis0156R1 -> P1Next0156R1 [style=dashed, label="after 0156-r1"];
+       P1CurrentAxis0156R1 -> FamilyRefresh0156R1 [style=dashed, label="anchor current graph"];
+       ReusableSurfaces0156R1 -> FamilyRefresh0156R1 [style=dashed, label="classify before reuse"];
+       PlannedSurfaces0156R1 -> FamilyRefresh0156R1 [style=dashed, label="future, not current authority"];
+   }
+
+
+   subgraph cluster_0270_PROTOTYPE_OPERATIONAL_BASELINE {
+       label="0270 — Validated production prototype baseline";
+       color="#00695c";
+       bgcolor="#e0f2f1";
+       node [fillcolor="#e0f2f1", color="#00695c"];
+
+       PrototypeSql0260 [label="0260\nreal SQL write\nDbApiSqlContextStore"];
+       PrototypeEmbedding0261 [label="0261\nSQL rehydrate\nreal OpenVINO/E5"];
+       PrototypeProjection0262 [label="0262\nQdrant projection\npayload.sql_ref"];
+       PrototypeRecall0263 [label="0263\nrecall refs\nSQL rehydrate"];
+       PrototypeClosedFrame0264 [label="0264\nclosed ResultFrame"];
+       PrototypeEventBus0265 [label="0265\nEventBus facts\nobservation only"];
+       PrototypeSupervisor0266 [label="0266\nPassiveSupervisor\nread only"];
+       PrototypeGitHub0267 [label="0267\nlocal GitHub handoff\nno remote mutation"];
+       PrototypeReadiness0268 [label="0268\nOpenRC readiness\nno service start"];
+       PrototypeSmoke0269 [label="0269\none-shot smoke\n9/9 steps"];
+       PrototypeDocs0270 [label="0270\ncanonical docs + graph\noperational roadmap"];
+
+       PrototypeSql0260 -> PrototypeEmbedding0261 [label="sql_ref"];
+       PrototypeEmbedding0261 -> PrototypeProjection0262 [label="embedding_ref"];
+       PrototypeProjection0262 -> PrototypeRecall0263 [label="recall refs"];
+       PrototypeRecall0263 -> PrototypeClosedFrame0264 [label="hydrated context"];
+       PrototypeClosedFrame0264 -> PrototypeEventBus0265 [label="facts"];
+       PrototypeEventBus0265 -> PrototypeSupervisor0266 [label="observe"];
+       PrototypeSupervisor0266 -> PrototypeGitHub0267 [label="closed read model"];
+       PrototypeGitHub0267 -> PrototypeReadiness0268 [label="local handoff"];
+       PrototypeReadiness0268 -> PrototypeSmoke0269 [label="readiness_ref"];
+       PrototypeSmoke0269 -> PrototypeDocs0270 [label="green baseline"];
+   }
+
+   P1DocsRefresh -> PrototypeSql0260 [style=dashed, label="reuse and close current path"];
+
+
+
+   subgraph cluster_0272_GITHUB_PROJECT_INBOUND_READINESS {
+       label="0272 — Project-native GitHub inbound + optional Actions bridge";
+       color="#455a64";
+       bgcolor="#eceff1";
+       node [fillcolor="#eceff1", color="#455a64"];
+
+       ProjectV2Snapshot0272 [label="0272-r3\nProjectV2 query-only\nimmutable snapshot"];
+       ProjectV2Changes0272 [label="0272-r4\nlocal snapshot diff\nno network"];
+       DeploymentReadiness0272 [label="0272-r5/r7\nProject-native readiness\nActions optional"];
+       ActionsTemplate0272 [label="optional GitHub Actions template\nrepository-Issue bridge"];
+       ExternalWorkflow0272 [label="optional deployed workflow\nread-only verification"];
+
+       ProjectV2Snapshot0272 -> ProjectV2Changes0272 [label="snapshots"];
+       ProjectV2Snapshot0272 -> DeploymentReadiness0272 [style=dashed, label="mandatory identity check"];
+       ActionsTemplate0272 -> DeploymentReadiness0272 [style=dotted, label="optional expected digest"];
+       ExternalWorkflow0272 -> DeploymentReadiness0272 [style=dotted, label="--check-actions-bridge"];
+   }
+
+   PrototypeDocs0270 -> ProjectV2Snapshot0272 [style=dashed, label="GitHub read path"];
+
+   subgraph cluster_0272_R6_PROJECT_CHANGE_HANDOFF {
+       label="0272-r6 — ProjectV2 changes to SourceCandidate handoffs";
+       color="#5d4037";
+       bgcolor="#efebe9";
+       node [fillcolor="#efebe9", color="#5d4037"];
+
+       ProjectChangeSet0272R6 [label="immutable local change set\nadded / changed / removed"];
+       SourceCandidateReuse0272R6 [label="reuse SourceCandidate\nbounded max_handoffs"];
+       HandoffBatch0272R6 [label="immutable handoff batch\nrequires operator gate"];
+       SourceCandidateGate0272R7 [label="0272-r7\nexplicit local decision\ninspect / reject / promote / merge"];
+       GateRecord0272R7 [label="immutable gate record\ndurable permission only"];
+       FutureDurable0272R6 [label="0272-r8 future\nSQL authority -> Qdrant sql_ref", style="rounded,dashed"];
+
+       ProjectChangeSet0272R6 -> SourceCandidateReuse0272R6 [label="local only"];
+       SourceCandidateReuse0272R6 -> HandoffBatch0272R6 [label="deterministic candidates"];
+       HandoffBatch0272R6 -> SourceCandidateGate0272R7 [label="candidate_id + decision_id"];
+       SourceCandidateGate0272R7 -> GateRecord0272R7 [label="content-addressed"];
+       GateRecord0272R7 -> FutureDurable0272R6 [style=dashed, label="promote / merge only"];
+   }
+
+   ProjectV2Changes0272 -> ProjectChangeSet0272R6 [label="change_set_ref"];
+
+    
+    subgraph cluster_0288_HARDWARE_OBSERVATION_CONTRACTS {
+        label="0288 — Hardware observation contracts (contract-only)";
+        color="#607d8b";
+        bgcolor="#eceff1";
+        node [fillcolor="#eceff1", color="#607d8b"];
+
+        HardwareSample0288 [label="HardwareSample\nmissipy.hardware_sample.v1"];
+        HardwareCell0288 [label="HardwareCell\nmissipy.hardware_cell.v1"];
+        HardwareBoundaries0288 [label="physical snapshot != Scheduler snapshot\nunknown != zero\nno OS collector / poller / runtime wiring"];
+        
+        HardwareSample0288 -> HardwareCell0288 [label="typed source evidence"];
+        HardwareCell0288 -> HardwareBoundaries0288 [label="separate planes + freshness"];
+    }
+
+}
+

@@ -1,0 +1,158 @@
+digraph MissiPy {
+  graph [label="Autodoc / MissiPy — architecture fonctionnelle et cible de raccordement", labelloc=t, rankdir=LR, compound=true, fontname="sans-serif"];
+  node [shape=box, style="rounded,filled", fillcolor="#F3F4F6", color="#64748B", fontcolor="#1F2937", fontname="sans-serif"];
+  edge [fontname="sans-serif", fontsize=9];
+
+  subgraph cluster_exchange {
+    label="Échange Git / Copilot — asynchrone";
+    GitInitial [label="copilot-initial.json\nobjectif + identité signée", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    GitResponse [label="server-response.json\ncapacités + ressources + provenance", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    GitRefined [label="copilot-refined.json\ndemande précisée + signature", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    GitInitial -> GitResponse [label="collecte serveur puis commit/push"];
+    GitResponse -> GitRefined [label="reformulation Copilot"];
+  }
+
+  subgraph cluster_security {
+    label="Sécurité des artefacts";
+    SignatureContracts [label="Contrats de preuve\ncanonicalisation + empreinte SHA-256", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
+    SignatureVerifier [label="Port ArtifactSignatureVerifier\nimplémentation concrète absente", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
+    XKMS [label="Résolution / découverte XKMS\nsource ouverte optionnelle", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
+    LocalPolicy [label="Politique locale\nclé → principal → groupes → permissions", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+    SignatureContracts -> SignatureVerifier [style=dashed,label="adaptateur à raccorder"];
+    XKMS -> SignatureVerifier [style=dashed,label="résolution de clé"];
+    SignatureVerifier -> LocalPolicy [style=dashed,label="identité vérifiée"];
+  }
+  GitInitial -> SignatureContracts [style=dashed,label="vérification requise, non raccordée"];
+  GitRefined -> SignatureContracts [style=dashed,label="signature renouvelée requise, non raccordée"];
+
+  subgraph cluster_kernel {
+    RouteRequestHandler [label="Handler SCHEDULER_ROUTE_REQUEST", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    ReceivedRouteRequests [label="received_route_requests\nmémoire volatile", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
+    label="Kernel — autorité unique";
+    Scheduler [label="Scheduler\nadmission + décision + orchestration", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    PolicyEngine [label="PolicyEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    PriorityQueue [label="PriorityQueue", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    Dispatcher [label="Dispatcher", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    Registry [label="Registry / composants composés", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    EventBus [label="EventBus\nmessages cellulaires + enveloppes JSON memfd", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    ComponentProxy [label="ComponentProxy\ncontrat commun / inbox / coroutine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    SchedulerTelemetry [label="SchedulerTelemetry\ncompteurs queue / dispatch", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    KernelTelemetry [label="KernelTelemetry\ncomposant utilisant eBPF", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    LinuxHardwareCollector [label="LinuxHardwareCollector\nmesures locales sysconf / sysfs\nstockage mémoire, sans publication spontanée", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    ContextEngine [label="ContextEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    Scheduler -> PolicyEngine [label="autorisation/admission"];
+    Scheduler -> PriorityQueue [label="queue"];
+    Scheduler -> Dispatcher [label="dispatch"];
+    Scheduler -> Registry;
+    Scheduler -> ComponentProxy [label="cycle de vie uniforme"];
+    Scheduler -> SchedulerTelemetry [label="compteurs internes"];
+    ComponentProxy -> KernelTelemetry [label="initialize / tick / inbox"];
+    ComponentProxy -> LinuxHardwareCollector [label="initialize / tick / inbox"];
+    KernelTelemetry -> EventBus [label="lots sélectionnés / réponse explicite"];
+    LinuxHardwareCollector -> EventBus [label="historique matériel sélectionné / réponse explicite"];
+    EventBus -> KernelTelemetry [label="requêtes de sélection / acquittements explicites"];
+    EventBus -> LinuxHardwareCollector [label="requêtes d'historique / acquittements explicites"];
+    Scheduler -> ContextEngine;
+    Dispatcher -> EventBus [label="publication"];
+    Scheduler -> RouteRequestHandler [label="dispatch demande raffinée"];
+    RouteRequestHandler -> ReceivedRouteRequests [label="conservation mémoire"];
+  }
+
+  subgraph cluster_context {
+    label="Recherche, contexte et capacités";
+    ServerProcessor [label="GitExchangeServerProcessor\ncollecte ponctuelle", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    ComponentSnapshots [label="Snapshots composants\nétat + capacités + fraîcheur", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    Labs [label="Laboratoires\nmodules présents / non composés", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
+    Specialists [label="Spécialistes / handlers\nmodules présents / non composés", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
+    ServerProcessor -> ComponentSnapshots;
+    Registry -> ComponentSnapshots [label="requêtes aux proxies"];
+    Scheduler -> Labs [style=dashed,label="dispatch autorisé"];
+    Scheduler -> Specialists [style=dashed,label="handlers sélectionnés"];
+  }
+
+  subgraph cluster_data {
+    label="Données et inférence";
+    NVMe [label="NVMe\nstockage + préchargement asynchrone", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
+    RAM [label="RAM\nbuffers + lots + données de travail", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    Memfd [label="memfd\nenveloppe JSON + blocs binaires bruts / DataHandle", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    PostgreSQL [label="PostgreSQL Authority Component\nconnexion + transactions + opérations allowlistées", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    OpenVINO_E5 [label="OpenVINO / E5\nembeddings 384-D + inférence", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    Qdrant [label="Qdrant\nprojection vectorielle reconstructible", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    NVMe -> RAM [label="lecture anticipée"];
+    PostgreSQL -> RAM [label="lecture / réhydratation"];
+    RAM -> Memfd [label="blocs partagés selon besoin"];
+    RAM -> OpenVINO_E5 [label="lots préparés"];
+    OpenVINO_E5 -> Qdrant [label="indexation vectorielle"];
+    Qdrant -> PostgreSqlCellClient [label="références à réhydrater"];
+    Qdrant -> RAM [label="rappel des références"];
+    PostgreSQL -> NVMe [label="persistance"];
+  }
+
+  subgraph cluster_postgresql_cas {
+    label="Service PostgreSQL autonome et artefacts";
+    PostgreSqlCellClient [label="PostgreSqlCellClient\nopérations typées / réhydratation SQL", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    CAS [label="CAS local\ncas:sha256:<digest>\nblob opaque / mode privé", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    ComponentProxy -> EventBus [label="CELL_MESSAGE : enveloppe JSON memfd"];
+    PostgreSqlCellClient -> EventBus [label="requête cellulaire typée"];
+    EventBus -> PostgreSQL [label="commande typée + DataHandle"];
+    PostgreSQL -> EventBus [label="résultat JSON + blocs memfd"];
+    PostgreSQL -> CAS [label="context.artifact.put/get"];
+    CAS -> NVMe [label="octets immuables adressés par digest"];
+  }
+
+  subgraph cluster_prepare {
+    label="Préparation anticipée — cible non autoritative";
+    Prepare [label="Préparer ressources candidates\nmodèles, index, références, buffers", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
+    Prepared [label="Ressources chaudes réutilisables\nTTL + quotas + portée projet", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
+    ServerProcessor -> Prepare [style=dashed,label="après autorisation prepare"];
+    Prepare -> Prepared [style=dashed];
+    Prepared -> OpenVINO_E5 [style=dashed,label="modèle candidat"];
+    Prepared -> Qdrant [style=dashed,label="collection vérifiée"];
+    Prepared -> RAM [style=dashed,label="buffers bornés"];
+    GitRefined -> Scheduler [label="Scheduler.emit(SCHEDULER_ROUTE_REQUEST)"];
+    Scheduler -> Prepared [style=dashed,label="réutiliser ou libérer"];
+  }
+
+  subgraph cluster_architecture_navigation {
+    label="Navigation hiérarchique de l’architecture (cible)";
+    ArchitectureOverview [label="Vue globale\narchitecture logicielle", fillcolor="#E2E8F0", color="#475569", fontcolor="#0F172A"];
+    ArchitectureDomain [label="Sous-graphes par domaine\nKernel / échanges / recherche / données / runtime", fillcolor="#E2E8F0", color="#475569", fontcolor="#0F172A"];
+    ArchitectureDetail [label="Détails locaux\ncontrats / classes / flux / états", fillcolor="#E2E8F0", color="#475569", fontcolor="#0F172A"];
+    ArchitectureOverview -> ArchitectureDomain [style=dashed,label="sélection / zoom sémantique"];
+    ArchitectureDomain -> ArchitectureDetail [style=dashed,label="ouvrir le détail"];
+
+    label="Navigation des diagrammes d’architecture";
+    GraphvizViews [label="6 vues Graphviz\nstatiques / multi-échelles", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    ArchitectureGraphDrilldown [label="Zoom sémantique\ndomaine → sous-graphe détaillé", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
+    GraphvizViews -> ArchitectureGraphDrilldown [style=dashed,label="à concevoir"];
+  }
+
+  subgraph cluster_observation {
+    label="Observation passive";
+    CellLensBridge [label="Cell Lens Bridge", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    CellJournal [label="Journal append-only", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    CellProjection [label="Projection / replay", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    VisualReadModel [label="Read model visuel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    VisPyCellLens [label="VisPy Cell Lens\ncomposants / processus / ressources / transports", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    PassiveLinuxObserver [label="Observateur Linux passif\naucune collecte / aucune republication", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    EventBus -> CellLensBridge [label="subscribe"];
+    CellLensBridge -> CellJournal [label="append"];
+    CellJournal -> CellProjection [label="replay/read"];
+    CellProjection -> VisualReadModel;
+    VisualReadModel -> VisPyCellLens;
+    EventBus -> PassiveLinuxObserver [label="observation seule"];
+  }
+
+
+  subgraph cluster_status_legend {
+    label="Maturité du code et du raccordement"; color="#AAB4C0"; fontsize=10;
+    LegendActive [label="Raccordé / opérationnel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];
+    LegendWired [label="Implémenté, non raccordé", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];
+    LegendDormant [label="Présent, dormant / non composé", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];
+    LegendReview [label="À réexaminer", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];
+    LegendAbandoned [label="Abandonné explicitement", fillcolor="#F8DDDD", color="#B54747", fontcolor="#681F1F"];
+    LegendPlanned [label="Cible / non implémenté", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];
+    LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];
+  }
+  note [shape=note,label="Le zoom architectural concerne la navigation entre graphes logiciels globaux, domaines et détails ; ce drill-down interactif reste à réaliser. Il est distinct du zoom caméra de Cell Lens.\nLe flux Git raffiné est conservé en mémoire par le handler natif : pas de persistance métier via ce chemin.\nLe parcours ready_run / commande SQL / runtime externe est distinct et dépend de sa composition/configuration.\nSignature/XKMS et préparation anticipée ne sont pas raccordés. Aucun élément n'est déclaré abandonné sans preuve explicite. Scheduler reste l'autorité unique."];
+}

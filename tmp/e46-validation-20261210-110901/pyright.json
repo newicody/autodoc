@@ -1,0 +1,270 @@
+{
+    "version": "1.1.414",
+    "time": "1796897432713",
+    "generalDiagnostics": [
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/context/test_love_openvino_e5_async_query_adapter_0287_r7_r15_r3_r7.py",
+            "severity": "error",
+            "message": "\"__getitem__\" method not defined on type \"object\"",
+            "range": {
+                "start": {
+                    "line": 146,
+                    "character": 11
+                },
+                "end": {
+                    "line": 146,
+                    "character": 32
+                }
+            },
+            "rule": "reportIndexIssue"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/context/test_specialists_laboratories_reuse_audit_0284.py",
+            "severity": "error",
+            "message": "\"object\" is not iterable\n  \"__iter__\" method not defined",
+            "range": {
+                "start": {
+                    "line": 19,
+                    "character": 36
+                },
+                "end": {
+                    "line": 19,
+                    "character": 55
+                }
+            },
+            "rule": "reportGeneralTypeIssues"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/rules/test_resolve_github_research_project_target_0287_rule.py",
+            "severity": "error",
+            "message": "Argument of type \"type[FakeAdapter]\" cannot be assigned to parameter \"adapter_factory\" of type \"type[RepositoryOwnerGitHubCliFinalDeliverablePublicationAdapter]\" in function \"resolve_project_target_report\"\n  \"type[FakeAdapter]\" is not assignable to \"type[RepositoryOwnerGitHubCliFinalDeliverablePublicationAdapter]\"\n  Type \"type[FakeAdapter]\" is not assignable to type \"type[RepositoryOwnerGitHubCliFinalDeliverablePublicationAdapter]\"",
+            "range": {
+                "start": {
+                    "line": 161,
+                    "character": 28
+                },
+                "end": {
+                    "line": 161,
+                    "character": 39
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tests/test_controlproxy_sizing_prepare.py",
+            "severity": "error",
+            "message": "\"slot_size\" is not a known attribute of \"None\"",
+            "range": {
+                "start": {
+                    "line": 183,
+                    "character": 35
+                },
+                "end": {
+                    "line": 183,
+                    "character": 44
+                }
+            },
+            "rule": "reportOptionalMemberAccess"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tools/plan_context_recall_integration.py",
+            "severity": "error",
+            "message": "Object of type \"None\" cannot be used as iterable value",
+            "range": {
+                "start": {
+                    "line": 309,
+                    "character": 57
+                },
+                "end": {
+                    "line": 309,
+                    "character": 63
+                }
+            },
+            "rule": "reportOptionalIterable"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/tools/plan_sql_qdrant_projection.py",
+            "severity": "error",
+            "message": "Object of type \"None\" cannot be used as iterable value",
+            "range": {
+                "start": {
+                    "line": 292,
+                    "character": 59
+                },
+                "end": {
+                    "line": 292,
+                    "character": 65
+                }
+            },
+            "rule": "reportOptionalIterable"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/typings/vispy/scene/visuals.pyi",
+            "severity": "error",
+            "message": "\"transform\" incorrectly overrides property of same name in class \"BaseVisual\"\n  Property method \"fset\" is incompatible\n    Parameter 2 name mismatch: base parameter is named \"tr\", override parameter is named \"value\"",
+            "range": {
+                "start": {
+                    "line": 20,
+                    "character": 6
+                },
+                "end": {
+                    "line": 20,
+                    "character": 10
+                }
+            },
+            "rule": "reportIncompatibleMethodOverride"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/typings/vispy/scene/visuals.pyi",
+            "severity": "error",
+            "message": "\"visible\" incorrectly overrides property of same name in class \"BaseVisual\"\n  Property method \"fset\" is incompatible\n    Parameter 2 name mismatch: base parameter is named \"v\", override parameter is named \"value\"",
+            "range": {
+                "start": {
+                    "line": 20,
+                    "character": 6
+                },
+                "end": {
+                    "line": 20,
+                    "character": 10
+                }
+            },
+            "rule": "reportIncompatibleMethodOverride"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/typings/vispy/scene/visuals.pyi",
+            "severity": "error",
+            "message": "\"transform\" incorrectly overrides property of same name in class \"BaseVisual\"\n  Property method \"fset\" is incompatible\n    Parameter 2 name mismatch: base parameter is named \"tr\", override parameter is named \"value\"",
+            "range": {
+                "start": {
+                    "line": 43,
+                    "character": 6
+                },
+                "end": {
+                    "line": 43,
+                    "character": 13
+                }
+            },
+            "rule": "reportIncompatibleMethodOverride"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/typings/vispy/scene/visuals.pyi",
+            "severity": "error",
+            "message": "\"visible\" incorrectly overrides property of same name in class \"BaseVisual\"\n  Property method \"fset\" is incompatible\n    Parameter 2 name mismatch: base parameter is named \"v\", override parameter is named \"value\"",
+            "range": {
+                "start": {
+                    "line": 43,
+                    "character": 6
+                },
+                "end": {
+                    "line": 43,
+                    "character": 13
+                }
+            },
+            "rule": "reportIncompatibleMethodOverride"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/typings/vispy/scene/visuals.pyi",
+            "severity": "error",
+            "message": "\"transform\" incorrectly overrides property of same name in class \"BaseVisual\"\n  Property method \"fset\" is incompatible\n    Parameter 2 name mismatch: base parameter is named \"tr\", override parameter is named \"value\"",
+            "range": {
+                "start": {
+                    "line": 72,
+                    "character": 6
+                },
+                "end": {
+                    "line": 72,
+                    "character": 10
+                }
+            },
+            "rule": "reportIncompatibleMethodOverride"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/typings/vispy/scene/visuals.pyi",
+            "severity": "error",
+            "message": "\"visible\" incorrectly overrides property of same name in class \"BaseVisual\"\n  Property method \"fset\" is incompatible\n    Parameter 2 name mismatch: base parameter is named \"v\", override parameter is named \"value\"",
+            "range": {
+                "start": {
+                    "line": 72,
+                    "character": 6
+                },
+                "end": {
+                    "line": 72,
+                    "character": 10
+                }
+            },
+            "rule": "reportIncompatibleMethodOverride"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/typings/vispy/scene/visuals.pyi",
+            "severity": "error",
+            "message": "\"transform\" incorrectly overrides property of same name in class \"BaseVisual\"\n  Property method \"fset\" is incompatible\n    Parameter 2 name mismatch: base parameter is named \"tr\", override parameter is named \"value\"",
+            "range": {
+                "start": {
+                    "line": 88,
+                    "character": 6
+                },
+                "end": {
+                    "line": 88,
+                    "character": 15
+                }
+            },
+            "rule": "reportIncompatibleMethodOverride"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/typings/vispy/scene/visuals.pyi",
+            "severity": "error",
+            "message": "\"visible\" incorrectly overrides property of same name in class \"BaseVisual\"\n  Property method \"fset\" is incompatible\n    Parameter 2 name mismatch: base parameter is named \"v\", override parameter is named \"value\"",
+            "range": {
+                "start": {
+                    "line": 88,
+                    "character": 6
+                },
+                "end": {
+                    "line": 88,
+                    "character": 15
+                }
+            },
+            "rule": "reportIncompatibleMethodOverride"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/typings/vispy/scene/visuals.pyi",
+            "severity": "error",
+            "message": "\"transform\" incorrectly overrides property of same name in class \"BaseVisual\"\n  Property method \"fset\" is incompatible\n    Parameter 2 name mismatch: base parameter is named \"tr\", override parameter is named \"value\"",
+            "range": {
+                "start": {
+                    "line": 104,
+                    "character": 6
+                },
+                "end": {
+                    "line": 104,
+                    "character": 10
+                }
+            },
+            "rule": "reportIncompatibleMethodOverride"
+        },
+        {
+            "file": "/home/eric/projet/git/autodoc/typings/vispy/scene/visuals.pyi",
+            "severity": "error",
+            "message": "\"visible\" incorrectly overrides property of same name in class \"BaseVisual\"\n  Property method \"fset\" is incompatible\n    Parameter 2 name mismatch: base parameter is named \"v\", override parameter is named \"value\"",
+            "range": {
+                "start": {
+                    "line": 104,
+                    "character": 6
+                },
+                "end": {
+                    "line": 104,
+                    "character": 10
+                }
+            },
+            "rule": "reportIncompatibleMethodOverride"
+        }
+    ],
+    "summary": {
+        "filesAnalyzed": 1809,
+        "errorCount": 16,
+        "warningCount": 0,
+        "informationCount": 0,
+        "timeInSec": 36.539
+    }
+}
+

@@ -1,0 +1,1179 @@
+........................................................................ [  1%]
+........................................................................ [  3%]
+.........................F.............................................. [  4%]
+........................................................................ [  6%]
+........................................................................ [  7%]
+........................................................................ [  9%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 13%]
+........................................................................ [ 15%]
+........................................................................ [ 16%]
+..........F.......F..................................................... [ 18%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 28%]
+........................................................................ [ 30%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 34%]
+........................................................................ [ 36%]
+.........................................s.............................. [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 40%]
+............F........................................................... [ 42%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+...........................................F..........F....FFFF..F...... [ 46%]
+............................F........................................... [ 48%]
+........................................................................ [ 49%]
+................................................F....................F.. [ 51%]
+...............F..................................F..................... [ 52%]
+........................................................................ [ 54%]
+....F..........................F.F...................................... [ 55%]
+........................................................................ [ 57%]
+..............................F......................................... [ 58%]
+..........F............................F...................F.F..F.....F. [ 60%]
+......F.................F....................................F.......... [ 61%]
+......................F.........................................F....F.. [ 63%]
+F...F...F.............FF.........F....F................................. [ 64%]
+........................................................................ [ 66%]
+........................................................................ [ 67%]
+........................................................................ [ 69%]
+...FF................................................................... [ 70%]
+..................................................................F....F [ 72%]
+.......F................................................................ [ 73%]
+........................................................................ [ 75%]
+.......F......F...............F...F.....F................F....F....FF... [ 76%]
+.........F.................F.......F...F....F........................... [ 78%]
+..............................F...F...F....F...F........................ [ 79%]
+........................................................................ [ 81%]
+........................................................................ [ 82%]
+........................................................................ [ 84%]
+..............F......................................................... [ 85%]
+........................................................................ [ 87%]
+........................................................................ [ 88%]
+........................................................................ [ 90%]
+........................................................................ [ 91%]
+........................................................................ [ 93%]
+........................................................................ [ 94%]
+........................................................................ [ 96%]
+........................................................................ [ 97%]
+........................................................................ [ 99%]
+........................................                                 [100%]
+=================================== FAILURES ===================================
+______ test_binding_appends_to_existing_registry_and_replay_is_idempotent ______
+
+    def test_binding_appends_to_existing_registry_and_replay_is_idempotent() -> None:
+        registry = build_scheduler_owned_runtime_registry()
+>       bound = bind_deterministic_fake_laboratory_registration(registry)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/context/test_deterministic_fake_laboratory_provider_0273.py:168: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = SchedulerOwnedRuntimeRegistry(registrations=(SchedulerOwnedRuntimeComponentRegistration(component_id='eventbus', surfa...nical_cellular_transport=True, no_cli_per_component=True, creates_runtime_manager=False, instantiates_components=False)
+
+    def bind_deterministic_fake_laboratory_registration(
+        registry: SchedulerOwnedRuntimeRegistry,
+    ) -> SchedulerOwnedRuntimeRegistry:
+        """Return the existing registry value with the fake registration appended.
+    
+        Exact replay is idempotent.  A conflicting registration with the same
+        component id is rejected.  No registry object is mutated in place.
+        """
+    
+        registration = build_deterministic_fake_laboratory_registration()
+        by_id = {item.component_id: item for item in registry.registrations}
+        existing = by_id.get(registration.component_id)
+        if existing is not None:
+            if existing == registration:
+                return registry
+            raise LaboratoryContractError(
+                "conflicting laboratory provider registration already exists"
+            )
+        updated = SchedulerOwnedRuntimeRegistry(
+            registrations=registry.registrations + (registration,),
+            source_map_complete=registry.source_map_complete,
+            owner=registry.owner,
+            launcher_bootstrap_only=registry.launcher_bootstrap_only,
+>           eventbus_observation_only=registry.eventbus_observation_only,
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            no_cli_per_component=registry.no_cli_per_component,
+            creates_runtime_manager=registry.creates_runtime_manager,
+            instantiates_components=registry.instantiates_components,
+        )
+E       AttributeError: 'SchedulerOwnedRuntimeRegistry' object has no attribute 'eventbus_observation_only'
+
+src/context/deterministic_fake_laboratory_provider_0273.py:265: AttributeError
+_________ test_registration_extends_existing_scheduler_owned_registry __________
+
+    def test_registration_extends_existing_scheduler_owned_registry() -> None:
+        registry = build_scheduler_owned_runtime_registry()
+>       updated = bind_native_love_laboratory_registration(registry)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/context/test_native_love_laboratory_first_specialist_0287_r7_r10.py:138: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = SchedulerOwnedRuntimeRegistry(registrations=(SchedulerOwnedRuntimeComponentRegistration(component_id='eventbus', surfa...nical_cellular_transport=True, no_cli_per_component=True, creates_runtime_manager=False, instantiates_components=False)
+
+    def bind_native_love_laboratory_registration(
+        registry: SchedulerOwnedRuntimeRegistry,
+    ) -> SchedulerOwnedRuntimeRegistry:
+        """Append the provider registration immutably and idempotently."""
+    
+        registration = build_native_love_laboratory_registration()
+        existing = {
+            item.component_id: item for item in registry.registrations
+        }.get(registration.component_id)
+        if existing is not None:
+            if existing == registration:
+                return registry
+            raise LaboratoryContractError(
+                "conflicting native love laboratory registration exists"
+            )
+        updated = SchedulerOwnedRuntimeRegistry(
+            registrations=registry.registrations + (registration,),
+            source_map_complete=registry.source_map_complete,
+            owner=registry.owner,
+            launcher_bootstrap_only=registry.launcher_bootstrap_only,
+>           eventbus_observation_only=registry.eventbus_observation_only,
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            no_cli_per_component=registry.no_cli_per_component,
+            creates_runtime_manager=registry.creates_runtime_manager,
+            instantiates_components=registry.instantiates_components,
+        )
+E       AttributeError: 'SchedulerOwnedRuntimeRegistry' object has no attribute 'eventbus_observation_only'
+
+src/context/native_love_laboratory_first_specialist_0287.py:463: AttributeError
+_______ test_collaborative_registration_upgrades_one_existing_component ________
+
+    def test_collaborative_registration_upgrades_one_existing_component() -> None:
+>       registry = bind_native_love_laboratory_registration(
+            build_scheduler_owned_runtime_registry()
+        )
+
+tests/context/test_native_love_laboratory_second_specialist_0287_r7_r11.py:184: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+registry = SchedulerOwnedRuntimeRegistry(registrations=(SchedulerOwnedRuntimeComponentRegistration(component_id='eventbus', surfa...nical_cellular_transport=True, no_cli_per_component=True, creates_runtime_manager=False, instantiates_components=False)
+
+    def bind_native_love_laboratory_registration(
+        registry: SchedulerOwnedRuntimeRegistry,
+    ) -> SchedulerOwnedRuntimeRegistry:
+        """Append the provider registration immutably and idempotently."""
+    
+        registration = build_native_love_laboratory_registration()
+        existing = {
+            item.component_id: item for item in registry.registrations
+        }.get(registration.component_id)
+        if existing is not None:
+            if existing == registration:
+                return registry
+            raise LaboratoryContractError(
+                "conflicting native love laboratory registration exists"
+            )
+        updated = SchedulerOwnedRuntimeRegistry(
+            registrations=registry.registrations + (registration,),
+            source_map_complete=registry.source_map_complete,
+            owner=registry.owner,
+            launcher_bootstrap_only=registry.launcher_bootstrap_only,
+>           eventbus_observation_only=registry.eventbus_observation_only,
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            no_cli_per_component=registry.no_cli_per_component,
+            creates_runtime_manager=registry.creates_runtime_manager,
+            instantiates_components=registry.instantiates_components,
+        )
+E       AttributeError: 'SchedulerOwnedRuntimeRegistry' object has no attribute 'eventbus_observation_only'
+
+src/context/native_love_laboratory_first_specialist_0287.py:463: AttributeError
+_____________ test_r16_r24_docs_lock_canonical_scheduler_boundary ______________
+
+    def test_r16_r24_docs_lock_canonical_scheduler_boundary() -> None:
+        architecture = ARCH.read_text(encoding="utf-8")
+        rule = RULE.read_text(encoding="utf-8")
+        readme = README.read_text(encoding="utf-8")
+        for token in [
+            "un seul Scheduler local canonique",
+            "Dispatcher du noyau reste un routeur mécanique interne",
+            "scheduler.route_requests.jsonl",
+            "EventBus reste une surface d’observation",
+            "Le consommateur serveur fera l’objet de l’unité suivante",
+        ]:
+            assert token in architecture
+        for token in [
+            "Ne jamais démarrer un Scheduler tool-bounded",
+            "Ne pas appeler le Dispatcher",
+            "Exiger `repository`, `run_id` et `policy_decision_id`",
+            "Rejouer sans dupliquer un `request_id` identique",
+        ]:
+            assert token in rule
+>       assert "Remise locale au Scheduler canonique — r16-r24" in readme
+E       assert 'Remise locale au Scheduler canonique — r16-r24' in "# Ancien guide d'installation — conservé pour historique\n\nCe document cumulait des procédures de plusieurs générati...stent à réaliser ;\nne pas interpréter les anciens exemples de ce fichier comme une procédure\nactuellement validée.\n"
+
+tests/rules/test_authorized_github_research_scheduler_intake_queue_0287_r16_r24_rule.py:77: AssertionError
+__________________ test_0101_manifest_and_report_are_present ___________________
+
+    def test_0101_manifest_and_report_are_present() -> None:
+        manifest = _read(MANIFEST)
+        report = _read(REPORT)
+        required_manifest_entries = [
+            "doc/architecture/CONTROLPROXY_SIMPLIFICATION_LOCK_0101.md",
+            "doc/architecture/CONTROLPROXY_OPERATIONAL_PLAN_0101.md",
+            "doc/docs/architecture/runtime/91_controlproxy_simplification_lock.dot",
+            "doc/history/legacy-root/CHANGELOG_0101_CONTROLPROXY_SIMPLIFICATION_LOCK.md",
+            "tests/rules/test_controlproxy_simplification_lock_0101_rule.py",
+            "PHASE0101_TEST_REPORT.md",
+        ]
+        for entry in required_manifest_entries:
+>           assert entry in manifest
+E           AssertionError: assert 'doc/history/legacy-root/CHANGELOG_0101_CONTROLPROXY_SIMPLIFICATION_LOCK.md' in '# Manifest 0101 — changed files\n\n```text\ndoc/architecture/CONTROLPROXY_SIMPLIFICATION_LOCK_0101.md\ndoc/architectu...rule.py\nPHASE0101_TEST_REPORT.md\n```\n\n0101 is a documentation and rule-lock patch. It does not add runtime code.\n'
+
+tests/rules/test_controlproxy_simplification_lock_0101_rule.py:90: AssertionError
+________ test_v2_runbook_and_report_lock_non_reinterpretation_boundary _________
+
+    def test_v2_runbook_and_report_lock_non_reinterpretation_boundary() -> None:
+        runbook = RUNBOOK.read_text(encoding="utf-8")
+        report = REPORT.read_text(encoding="utf-8")
+    
+        for token in (
+            "never maps `summary` to `concrete_objective`",
+            "Le schéma v2 est validé strictement",
+            "advisory_schema",
+            "advisory_content_copied",
+            "live_path_status: transition",
+            "code_rule_review: done",
+        ):
+>           assert token in runbook or token in report
+E           AssertionError: assert ('Le schéma v2 est validé strictement' in '# Contrat du premier avis Copilot v2\n\nLe premier avis Copilot est un cadrage consultatif destiné à préciser la form.... Voir\n[`doc/architecture/COPILOT_SCIENTIFIC_FRAMING.md`](../../../doc/architecture/COPILOT_SCIENTIFIC_FRAMING.md).\n' or 'Le schéma v2 est validé strictement' in '# Phase 0287-r7-r3 — Copilot advisory v1/v2 intake compatibility\n\n## Objective\n\nExtend the existing dual-artifact...oratory preview and controlled publication remain subsequent\npatches; no end-to-end operational closure is claimed.\n')
+
+tests/rules/test_copilot_advisory_v1_v2_intake_compatibility_0287_r7_r3_rule.py:45: AssertionError
+______ test_phase_delivers_systematic_artifacts_and_updates_installation _______
+
+    def test_phase_delivers_systematic_artifacts_and_updates_installation() -> None:
+        report = ROOT / "PHASE0287_R7_R6_COPILOT_ADVISORY_V2_BOARD_ISSUE_PUBLICATION_REPORT.md"
+        architecture = ROOT / 'doc' / 'history' / 'architecture' / 'COPILOT_ADVISORY_V2_BOARD_ISSUE_PUBLICATION_0287_R7_R6.md'
+        manifest = ROOT / 'doc' / 'history' / 'manifests' / 'MANIFEST_0287_R7_R6_COPILOT_ADVISORY_V2_BOARD_ISSUE_PUBLICATION.md'
+        guide = ROOT / "templates/github/projects-repository/INSTALLATION.md"
+        runbook = ROOT / "templates/github/projects-repository/COPILOT_ADVISORY_V2.md"
+        current = ROOT / 'doc' / 'history' / 'legacy-root' / 'README_CURRENT.md'
+        for path in (report, architecture, manifest):
+            assert path.exists()
+>       assert "0287-r7-r6" in guide.read_text(encoding="utf-8")
+E       assert '0287-r7-r6' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+E        +  where "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n" = read_text(encoding='utf-8')
+E        +    where read_text = PosixPath('/home/eric/projet/git/autodoc/templates/github/projects-repository/INSTALLATION.md').read_text
+
+tests/rules/test_copilot_advisory_v2_board_issue_publication_0287_r7_r6_rule.py:69: AssertionError
+_____________ test_installation_stays_below_the_locked_line_budget _____________
+
+    def test_installation_stays_below_the_locked_line_budget() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+        assert len(text.splitlines()) < 380
+>       assert "0287-r7-r6" in text
+E       assert '0287-r7-r6' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_copilot_advisory_v2_installation_budget_0287_r7_r6_r1_rule.py:12: AssertionError
+__________ test_detailed_r6_operations_live_in_the_copilot_v2_runbook __________
+
+    def test_detailed_r6_operations_live_in_the_copilot_v2_runbook() -> None:
+        text = RUNBOOK.read_text(encoding="utf-8")
+        for marker in (
+            "build_copilot_advisory_v2_publication_preview.py",
+            "project_copilot_advisory_v2_fields.py",
+            "publish_github_copilot_advisory_v2_issue_comment_0287.py",
+            "AUTODOC_REMOTE_MUTATION_ALLOWED",
+            "AUTODOC_PROJECT_PROJECTION_ALLOWED",
+            "AUTODOC_ISSUE_PUBLICATION_ALLOWED",
+            "--confirm-plan-digest",
+            "readback",
+        ):
+>           assert marker in text
+E           AssertionError: assert 'build_copilot_advisory_v2_publication_preview.py' in '# Contrat du premier avis Copilot v2\n\nLe premier avis Copilot est un cadrage consultatif destiné à préciser la form.... Voir\n[`doc/architecture/COPILOT_SCIENTIFIC_FRAMING.md`](../../../doc/architecture/COPILOT_SCIENTIFIC_FRAMING.md).\n'
+
+tests/rules/test_copilot_advisory_v2_installation_budget_0287_r7_r6_r1_rule.py:28: AssertionError
+______________ test_installation_keeps_cumulative_safety_markers _______________
+
+    def test_installation_keeps_cumulative_safety_markers() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+        for marker in (
+            "Version du guide : `0287-r5-r1`.",
+            "Version actuelle du guide : `0287-r5`.",
+            "Ne pas utiliser `--delete`",
+            "Ne pas créer de secret `AUTODOC_COPILOT_TOKEN`",
+            "ne déclenche aucun dispatch",
+        ):
+>           assert marker in text
+E           assert 'Version du guide : `0287-r5-r1`.' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_copilot_advisory_v2_installation_budget_0287_r7_r6_r1_rule.py:40: AssertionError
+_____________ test_runbook_and_report_lock_the_transition_boundary _____________
+
+    def test_runbook_and_report_lock_the_transition_boundary() -> None:
+        runbook = RUNBOOK.read_text(encoding="utf-8")
+        report = REPORT.read_text(encoding="utf-8")
+    
+        for token in (
+            "Projection opérateur/laboratoire",
+            "publication preview v2",
+            "aucun champ v1",
+            "live_path_status: transition",
+            "code_rule_review: done",
+        ):
+>           assert token in runbook or token in report
+E           AssertionError: assert ('Projection opérateur/laboratoire' in '# Contrat du premier avis Copilot v2\n\nLe premier avis Copilot est un cadrage consultatif destiné à préciser la form.... Voir\n[`doc/architecture/COPILOT_SCIENTIFIC_FRAMING.md`](../../../doc/architecture/COPILOT_SCIENTIFIC_FRAMING.md).\n' or 'Projection opérateur/laboratoire' in '# Phase 0287-r7-r4 — Copilot advisory v2 operator/laboratory projection\n\n## Objective\n\nExtend the existing 0281 o...tor/laboratory projection only. Controlled publication\nrendering and planning for preview v2 remain the next patch.\n')
+
+tests/rules/test_copilot_advisory_v2_operator_laboratory_projection_0287_r7_r4_rule.py:75: AssertionError
+_______ test_installation_keeps_stable_markers_and_records_v2_extension ________
+
+    def test_installation_keeps_stable_markers_and_records_v2_extension() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+    
+>       assert "Version du guide : `0287-r5-r1`." in text
+E       assert 'Version du guide : `0287-r5-r1`.' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_documentation_compatibility_markers_0287_r7_r2_r2_rule.py:13: AssertionError
+____________ test_projects_bundle_has_cumulative_installation_guide ____________
+
+    def test_projects_bundle_has_cumulative_installation_guide() -> None:
+        readme = BUNDLE_README.read_text(encoding="utf-8")
+        installation = INSTALLATION.read_text(encoding="utf-8")
+    
+        assert "INSTALLATION.md" in readme
+>       assert "mode opératoire cumulatif" in installation
+E       assert 'mode opératoire cumulatif' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_github_project_connector_config_split_0284_rule.py:45: AssertionError
+_________ test_operational_dot_is_refreshed_but_heritage_is_unchanged __________
+
+    def test_operational_dot_is_refreshed_but_heritage_is_unchanged() -> None:
+        operational = OPERATIONAL_DOT.read_text(encoding="utf-8")
+        assert "0282-r4 current operational architecture" in operational
+        for required in (
+            "ProjectV2 append-only cycle history",
+            "0282-r3 parent/theme normalization",
+            "0282-r2 cycle lineage contract",
+            "existing-Scheduler fake laboratory",
+            "SQL durable authority",
+            "Observation only",
+        ):
+            assert required in operational
+    
+        actual = hashlib.sha256(HERITAGE_DOT.read_bytes()).hexdigest()
+>       assert actual == HERITAGE_SHA256
+E       AssertionError: assert 'a7214cd97176...1c0fea7a1d2b1' == '65f279b7eb4e...eaf084675070c'
+E         
+E         - 65f279b7eb4e522e445e88749d55dd729bc17e9e964a9a8f873eaf084675070c
+E         + a7214cd97176e6ffc57ff34e1af953b8cdbd2918fa1b12216871c0fea7a1d2b1
+
+tests/rules/test_github_project_v2_append_only_cycle_history_0282_rule.py:110: AssertionError
+____________ test_0275_r8_reuses_0272_and_keeps_scheduler_untouched ____________
+
+    def test_0275_r8_reuses_0272_and_keeps_scheduler_untouched() -> None:
+        contract = CONTRACT.read_text(encoding="utf-8")
+        dispatch = DISPATCH.read_text(encoding="utf-8")
+        run_once = RUN_ONCE.read_text(encoding="utf-8")
+        readme = README.read_text(encoding="utf-8")
+    
+        assert "consumes_existing_0272_change_set" in contract
+        assert "scheduler_modified" in contract
+        assert "scheduler_run_modified" in contract
+        assert "run_github_project_v2_query_only_snapshot_0272.py" in run_once
+        assert "detect_github_project_v2_snapshot_changes_0272.py" in run_once
+        assert "while " not in run_once
+        assert "urlopen" in dispatch
+        assert "aucune synchronisation distante" in readme
+>       assert "deux scripts indépendants" in readme
+E       assert 'deux scripts indépendants' in "# Bundle GitHub Projects — source Autodoc\n\nCe répertoire est la source canonique du bundle destiné à une installati...es, les jetons requis et les confirmations. Aucun déploiement\nn'est lancé automatiquement pendant le développement.\n"
+
+tests/rules/test_github_project_v2_en_cours_dispatch_copilot_groups_0275_r8_rule.py:90: AssertionError
+___________ test_project_native_mode_does_not_require_actions_bridge ___________
+
+    def test_project_native_mode_does_not_require_actions_bridge() -> None:
+        readme = README.read_text(encoding="utf-8")
+        operator = OPERATOR.read_text(encoding="utf-8")
+>       assert "Actions workflow are not\nrequired" in readme
+E       AssertionError: assert 'Actions workflow are not\nrequired' in '# Autodoc / MissiPy\n\nAutodoc / MissiPy is a local-first research and context system evolving toward a **cellular au...d readers or claim inter-process memfd descriptor transfer. Roadmap items are not claims of delivered functionality.\n'
+
+tests/rules/test_github_project_v2_source_candidate_gate_0272_rule.py:45: AssertionError
+________________ test_r16_r56_normalizes_only_for_sql_evidence _________________
+
+    def test_r16_r56_normalizes_only_for_sql_evidence() -> None:
+        source = SOURCE.read_text(encoding="utf-8")
+    
+        assert "typed_plan_digest = _typed_sha256_digest(" in source
+>       assert '"plan_digest": typed_plan_digest' in source
+E       assert '"plan_digest": typed_plan_digest' in '"""Persist exact remote publication evidence and close the research cycle.\n\nThis unit consumes:\n- the durable fina...   "execute_github_research_love_publication_evidence",\n    "inspect_github_research_love_publication_evidence",\n)\n'
+
+tests/rules/test_github_research_love_publication_evidence_digest_boundary_0287_r16_r56_rule.py:31: AssertionError
+____________ test_r16_r25_locks_relational_typed_command_authority _____________
+
+    def test_r16_r25_locks_relational_typed_command_authority() -> None:
+        module = MODULE.read_text(encoding="utf-8")
+        binding = BINDING.read_text(encoding="utf-8")
+        architecture = ARCH.read_text(encoding="utf-8")
+        rule = RULE.read_text(encoding="utf-8")
+        readme = README.read_text(encoding="utf-8")
+    
+        for token in [
+            "class DbApiGitHubResearchSchedulerCommandStore",
+            "scheduler_command_authorizations",
+            "scheduler_command_github_correlations",
+            "scheduler_command_context_refs",
+            "scheduler_command_evidence_refs",
+            '"pending"',
+        ]:
+            assert token in module
+    
+        ddl = module[module.index("statements = (") : module.index("def put_command")]
+        assert "payload_json" not in ddl
+        assert "metadata_json" not in ddl
+        assert " JSON" not in ddl.upper()
+    
+        assert "scheduler_command_store.initialize_schema()" in binding
+        assert '"scheduler_command_json_storage_used": False' in binding
+        assert "Aucune de ces tables ne contient de colonne JSON" in architecture
+        assert "Réserver JSON aux frontières GitHub" in rule
+>       assert "Persistance PostgreSQL relationnelle — r16-r25" in readme
+E       assert 'Persistance PostgreSQL relationnelle — r16-r25' in "# Ancien guide d'installation — conservé pour historique\n\nCe document cumulait des procédures de plusieurs générati...stent à réaliser ;\nne pas interpréter les anciens exemples de ce fichier comme une procédure\nactuellement validée.\n"
+
+tests/rules/test_github_research_scheduler_command_sql_authority_0287_r16_r25_rule.py:39: AssertionError
+_______________ test_transition_docs_make_r16_r24_non_canonical ________________
+
+    def test_transition_docs_make_r16_r24_non_canonical() -> None:
+        architecture = (
+            ROOT / 'doc' / 'history' / 'architecture' / 'GITHUB_RESEARCH_AUTHORIZED_INTAKE_LOCAL_QUEUE_0287.md'
+        ).read_text(encoding="utf-8")
+        readme = (
+            ROOT / "templates/github/projects-repository/README_INSTALLATION.md"
+        ).read_text(encoding="utf-8")
+        legacy_tool = (
+            ROOT / "tools/queue_authorized_github_research_scheduler_intake_0287.py"
+        ).read_text(encoding="utf-8")
+    
+        assert "non canonique" in architecture
+        assert "PostgreSQL" in architecture
+>       assert "Ne plus lancer" in readme
+E       assert 'Ne plus lancer' in "# Ancien guide d'installation — conservé pour historique\n\nCe document cumulait des procédures de plusieurs générati...stent à réaliser ;\nne pas interpréter les anciens exemples de ce fichier comme une procédure\nactuellement validée.\n"
+
+tests/rules/test_github_research_scheduler_command_transition_0287_r16_r24_r1_rule.py:52: AssertionError
+________ test_cumulative_installation_documents_the_short_preview_path _________
+
+    def test_cumulative_installation_documents_the_short_preview_path() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+        for required in (
+            "love_actions_closed_loop.example.ini",
+            "Preview final sans identifiants ProjectV2 manuels",
+            "PROJECT_ITEM_ID",
+            "python tools/run_love_actions_closed_loop_0287.py",
+            "--candidate-decision promote",
+            "Le preview ne réalise aucune mutation distante",
+        ):
+>           assert required in text
+E           assert 'love_actions_closed_loop.example.ini' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_love_actions_closed_loop_resolution_0287_r7_r15_r2_r1_rule.py:127: AssertionError
+_________ test_r12_systematic_deliverables_are_present_and_consistent __________
+
+    def test_r12_systematic_deliverables_are_present_and_consistent() -> None:
+        for path in (REPORT, ARCH, DOT, CHANGELOG, MANIFEST):
+            assert path.is_file(), path
+            text = path.read_text(encoding="utf-8")
+            assert "0287-r7-r12" in text
+        manifest = MANIFEST.read_text(encoding="utf-8")
+        for path in (MODULE, REPORT, ARCH, DOT, CHANGELOG):
+>           assert str(path.relative_to(ROOT)) in manifest
+E           AssertionError: assert 'doc/history/architecture/LOVE_MEMORY_EVIDENCE_LIAISON_SYNTHESIS_0287_R7_R12.md' in '# Manifest — 0287-r7-r12\n\n## Added files\n\n- `src/context/love_memory_evidence_liaison_synthesis_0287.py`\n- `test...ontains text files only. It must contain no `.pyc`, `__pycache__`,\n`GIT binary patch` or generated binary artifact.\n'
+E            +  where 'doc/history/architecture/LOVE_MEMORY_EVIDENCE_LIAISON_SYNTHESIS_0287_R7_R12.md' = str(PosixPath('doc/history/architecture/LOVE_MEMORY_EVIDENCE_LIAISON_SYNTHESIS_0287_R7_R12.md'))
+E            +    where PosixPath('doc/history/architecture/LOVE_MEMORY_EVIDENCE_LIAISON_SYNTHESIS_0287_R7_R12.md') = relative_to(PosixPath('/home/eric/projet/git/autodoc'))
+E            +      where relative_to = PosixPath('/home/eric/projet/git/autodoc/doc/history/architecture/LOVE_MEMORY_EVIDENCE_LIAISON_SYNTHESIS_0287_R7_R12.md').relative_to
+
+tests/rules/test_love_memory_evidence_liaison_synthesis_0287_r7_r12_rule.py:67: AssertionError
+__________ test_code_rule_records_exact_scheduler_ownership_boundary ___________
+
+    def test_code_rule_records_exact_scheduler_ownership_boundary() -> None:
+>       rule = _RULE.read_text(encoding="utf-8")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/rules/test_love_tool_bounded_scheduler_owner_0287_r16_r42_rule.py:50: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.14/pathlib/__init__.py:787: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/home/eric/projet/git/autodoc/doc/code-rules/0287_r16_r42_tool_bounded_scheduler_ownership_rule.md')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/eric/projet/git/autodoc/doc/code-rules/0287_r16_r42_tool_bounded_scheduler_ownership_rule.md'
+
+/usr/lib/python3.14/pathlib/__init__.py:771: FileNotFoundError
+________________ test_installation_was_reviewed_without_change _________________
+
+    def test_installation_was_reviewed_without_change() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+>       assert "Version du guide : `0286-r4`." in text
+E       assert 'Version du guide : `0286-r4`.' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_multi_laboratory_evidence_aggregation_contract_0287_rule.py:101: AssertionError
+__________ test_actual_repository_reuse_audit_progresses_cumulatively __________
+
+    def test_actual_repository_reuse_audit_progresses_cumulatively() -> None:
+        result = audit_multi_laboratory_evidence_aggregation_reuse(
+            load_audit_sources(ROOT)
+        )
+        phases = tuple(result.completed_phases)
+        r2 = "0287-r2-multi-laboratory-evidence-aggregation-contract"
+        r3 = "0287-r3-multi-laboratory-evidence-provenance-contract"
+        r4 = "0287-r4-multi-laboratory-evidence-digest-deduplication"
+        r5 = "0287-r5-multi-laboratory-evidence-contradiction-detection"
+        r6 = "0287-r6-multi-laboratory-evidence-operator-weighting-policy"
+        r7 = "0287-r7-multi-laboratory-evidence-durable-history"
+>       assert result.valid is True
+E       AssertionError: assert False is True
+E        +  where False = MultiLaboratoryEvidenceAggregationReuseAuditResult(schema='missipy.multi_laboratory.evidence_aggregation_reuse_audit.v...alse, new_scheduler_required=False, new_laboratory_manager_required=False, new_global_evidence_registry_required=False).valid
+
+tests/rules/test_multi_laboratory_evidence_aggregation_reuse_audit_0287_rule.py:57: AssertionError
+_____________ test_installation_guide_was_reviewed_without_change ______________
+
+    def test_installation_guide_was_reviewed_without_change() -> None:
+        installation = INSTALLATION.read_text(encoding="utf-8")
+>       assert "Version du guide : `0286-r4`." in installation
+E       assert 'Version du guide : `0286-r4`.' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_multi_laboratory_evidence_aggregation_reuse_audit_0287_rule.py:105: AssertionError
+___________ test_installation_guide_is_now_shorter_and_token_focused ___________
+
+    def test_installation_guide_is_now_shorter_and_token_focused() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+>       assert "Version actuelle du guide : `0287-r5`." in text
+E       assert 'Version actuelle du guide : `0287-r5`.' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_multi_laboratory_evidence_contradiction_detection_0287_rule.py:104: AssertionError
+________________ test_installation_was_reviewed_without_change _________________
+
+    def test_installation_was_reviewed_without_change() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+>       assert "Version du guide : `0286-r4`." in text
+E       assert 'Version du guide : `0286-r4`.' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_multi_laboratory_evidence_digest_deduplication_0287_rule.py:109: AssertionError
+________________ test_installation_was_reviewed_without_change _________________
+
+    def test_installation_was_reviewed_without_change() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+>       assert "Version du guide : `0286-r4`." in text
+E       assert 'Version du guide : `0286-r4`.' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_multi_laboratory_evidence_provenance_contract_0287_rule.py:84: AssertionError
+___________________ test_0220_traceability_docs_are_present ____________________
+
+    def test_0220_traceability_docs_are_present() -> None:
+        required_paths = [
+            "doc/architecture/PASSIVE_BUS_SUPERVISOR_CELLULAR_SNAPSHOT_0220.md",
+            "doc/code-rules/0220_passive_bus_supervisor_cellular_snapshot_rule.md",
+            "doc/docs/architecture/runtime/220_passive_bus_supervisor_cellular_snapshot.dot",
+            "doc/CHANGELOG_0220_PASSIVE_BUS_SUPERVISOR_CELLULAR_SNAPSHOT.md",
+            "doc/manifests/MANIFEST_0220_CHANGED_FILES.md",
+            "PHASE0220_TEST_REPORT.md",
+        ]
+        for relative_path in required_paths:
+>           assert (ROOT / relative_path).exists(), relative_path
+E           AssertionError: doc/architecture/PASSIVE_BUS_SUPERVISOR_CELLULAR_SNAPSHOT_0220.md
+E           assert False
+E            +  where False = exists()
+E            +    where exists = (PosixPath('/home/eric/projet/git/autodoc') / 'doc/architecture/PASSIVE_BUS_SUPERVISOR_CELLULAR_SNAPSHOT_0220.md').exists
+
+tests/rules/test_passive_bus_supervisor_cellular_snapshot_0220_rule.py:60: AssertionError
+____ test_root_readme_points_to_current_roadmap_without_becoming_phase_doc _____
+
+    def test_root_readme_points_to_current_roadmap_without_becoming_phase_doc() -> None:
+        text = README.read_text(encoding="utf-8")
+    
+>       assert "doc/README_CURRENT.md" in text
+E       AssertionError: assert 'doc/README_CURRENT.md' in '# Autodoc / MissiPy\n\nAutodoc / MissiPy is a local-first research and context system evolving toward a **cellular au...d readers or claim inter-process memfd descriptor transfer. Roadmap items are not claims of delivered functionality.\n'
+
+tests/rules/test_post_copilot_roadmap_refresh_0281_rule.py:34: AssertionError
+______________ test_bundle_documentation_names_manifest_and_audit ______________
+
+    def test_bundle_documentation_names_manifest_and_audit() -> None:
+        readme = (BUNDLE / "README.md").read_text(encoding="utf-8")
+        installation = (BUNDLE / "INSTALLATION.md").read_text(encoding="utf-8")
+        runbook = (BUNDLE / "PROJECTS_BUNDLE_DRIFT_AUDIT.md").read_text(encoding="utf-8")
+    
+        assert len(installation.splitlines()) < 380
+        for marker in (
+            "Ne pas utiliser `--delete`",
+            "PROJECTS_BUNDLE_DRIFT_AUDIT.md",
+            "projects_bundle_manifest.json",
+            "audit_projects_bundle_drift.py",
+            "safe_delete_candidates",
+        ):
+>           assert marker in installation
+E           assert 'PROJECTS_BUNDLE_DRIFT_AUDIT.md' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_projects_bundle_manifest_drift_audit_0287_r7_r15_r3_r16_r2_rule.py:84: AssertionError
+_______ test_installation_uses_real_preview_digest_and_readiness_command _______
+
+    def test_installation_uses_real_preview_digest_and_readiness_command() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+        for required in (
+            "/tmp/projectv2-configuration-preview.json",
+            "jq -r '.plan_digest // empty'",
+            '--confirm-plan-digest "$PLAN_DIGEST"',
+            "check_projects_bundle_readiness.py",
+            "projectv2_exact",
+            "authoritative_ready",
+            "copilot_ready",
+            "manual_dispatch_only",
+            "github_owned_allowed",
+        ):
+>           assert required in text
+E           assert '/tmp/projectv2-configuration-preview.json' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_projects_bundle_readiness_0287_r7_r15_r2_r2_rule.py:99: AssertionError
+______________ test_manifest_and_runbook_expose_transient_policy _______________
+
+    def test_manifest_and_runbook_expose_transient_policy() -> None:
+        payload = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        policy = payload["ownership_policy"]["ignored_transient_files"]
+        assert policy == {
+            "directory_names": ["__pycache__"],
+            "file_suffixes": [".pyc", ".pyo"],
+            "report_field": "ignored_transient_files",
+            "review_required": False,
+        }
+>       assert payload["bundle_version"] == (
+            "0287-r7-r15-r3-r16-r2-r2"
+        )
+E       AssertionError: assert '0295-git-artifact-exchange' == '0287-r7-r15-r3-r16-r2-r2'
+E         
+E         - 0287-r7-r15-r3-r16-r2-r2
+E         + 0295-git-artifact-exchange
+
+tests/rules/test_projects_bundle_transient_python_ignore_0287_r7_r15_r3_r16_r2_r2_rule.py:42: AssertionError
+_________ test_mutation_adapters_require_operator_gates_and_reuse_0281 _________
+
+    def test_mutation_adapters_require_operator_gates_and_reuse_0281() -> None:
+        combined = RECONCILE.read_text(encoding="utf-8") + PROJECT.read_text(encoding="utf-8")
+        for token in (
+            "--execute",
+            "--confirm-plan-digest",
+            "AUTODOC_REMOTE_MUTATION_ALLOWED",
+            "AUTODOC_PROJECT_CONFIGURATION_ALLOWED",
+            "AUTODOC_PROJECT_PROJECTION_ALLOWED",
+            "policy_decision_id must start with policy:",
+            "operator_decision must be approve",
+        ):
+            assert token in combined
+        installation = INSTALLATION.read_text(encoding="utf-8")
+>       assert "publish_github_advisory_issue_comment_0281.py" in installation
+E       assert 'publish_github_advisory_issue_comment_0281.py' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_projects_bundle_views_and_copilot_projection_0284_rule.py:62: AssertionError
+_____________ test_installation_links_short_runbook_within_budget ______________
+
+    def test_installation_links_short_runbook_within_budget():
+        text = INSTALLATION.read_text(encoding="utf-8")
+>       assert "COPILOT_ADVISORY_PUBLICATION.md" in text
+E       assert 'COPILOT_ADVISORY_PUBLICATION.md' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_projects_copilot_advisory_publication_0287_rule.py:69: AssertionError
+________________ test_installation_starts_with_copilot_disabled ________________
+
+    def test_installation_starts_with_copilot_disabled() -> None:
+        source = INSTALLATION.read_text(encoding="utf-8")
+        assert "Version du guide : `0284-r1-r5`." in source
+        assert "AUTODOC_COPILOT_ADVISORY_ENABLED=false" in source
+>       assert "Cette valeur est le défaut d'installation" in source
+E       assert "Cette valeur est le défaut d'installation" in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_projects_installation_copilot_safe_default_0284_rule.py:35: AssertionError
+_________ test_installation_and_workflow_use_ephemeral_authentication __________
+
+    def test_installation_and_workflow_use_ephemeral_authentication() -> None:
+        installation = INSTALLATION.read_text(encoding="utf-8")
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        assert "copilot-requests: write" in workflow
+        assert "GITHUB_TOKEN: ${{ github.token }}" in workflow
+        assert 'AUTODOC_COPILOT_REQUIRED_RESOLVED: "true"' in workflow
+        assert "AUTODOC_COPILOT_ADVISORY_ENABLED" not in workflow
+        assert "secrets.AUTODOC_COPILOT_TOKEN" not in workflow
+>       assert "Ne pas créer de secret `AUTODOC_COPILOT_TOKEN`" in installation
+E       assert 'Ne pas créer de secret `AUTODOC_COPILOT_TOKEN`' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_projects_installation_copilot_safe_default_0284_rule.py:51: AssertionError
+______ test_installation_documents_current_issue_and_projectv2_boundaries ______
+
+    def test_installation_documents_current_issue_and_projectv2_boundaries() -> None:
+        installation = INSTALLATION.read_text(encoding="utf-8")
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        board = (ROOT / "templates/github/projects-repository/PROJECT_BOARD_TEMPLATE.md").read_text(encoding="utf-8")
+        readme = README.read_text(encoding="utf-8")
+    
+        assert "newicody/projects" in installation
+        assert "issues:" in workflow and "- opened" in workflow
+        assert "[Recherche]" in workflow
+        assert "- name: Upload authoritative request" in workflow
+        assert "- name: Upload optional Copilot advisory" in workflow
+        assert "- name: Upload manifest" in workflow
+        assert "AUTODOC_ISSUE_COMMENT_TOKEN" in workflow
+        assert "## Vue `Résultats`" in board
+        assert "## Vue `Recherches`" in board
+>       assert "Aucun déploiement n'est lancé automatiquement pendant le développement." in readme
+E       assert "Aucun déploiement n'est lancé automatiquement pendant le développement." in "# Bundle GitHub Projects — source Autodoc\n\nCe répertoire est la source canonique du bundle destiné à une installati...es, les jetons requis et les confirmations. Aucun déploiement\nn'est lancé automatiquement pendant le développement.\n"
+
+tests/rules/test_projects_new_research_issue_artifacts_0287_rule.py:150: AssertionError
+_______________ test_remaining_installation_markers_are_restored _______________
+
+    def test_remaining_installation_markers_are_restored() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+    
+        for marker in (
+            "Version actuelle du guide : `0287-r5`.",
+            "AUTODOC_COPILOT_ADVISORY_ENABLED=true",
+            "Après un premier dispatch validé sans Copilot",
+            "| `0284-r9` |",
+        ):
+>           assert marker in text
+E           assert 'Version actuelle du guide : `0287-r5`.' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_projects_view_owner_endpoint_finalization_0287_r5_r2_r2_rule.py:38: AssertionError
+_____________ test_0173_existing_code_surfaces_anchor_the_rebuild ______________
+
+    def test_0173_existing_code_surfaces_anchor_the_rebuild() -> None:
+        vis_adapter = VIS_ADAPTER.read_text(encoding="utf-8")
+        scheduler_adapter = SCHEDULER_ADAPTER.read_text(encoding="utf-8")
+        scheduler_handler = SCHEDULER_HANDLER.read_text(encoding="utf-8")
+        shm_schema = SHM_SCHEMA.read_text(encoding="utf-8")
+    
+        for token in [
+            "event_bus.subscribe()",
+            "read_existing_bus_visualization_snapshot",
+            "The adapter reads existing event.bus/context.bus objects",
+            "The adapter does not create a parallel bus",
+        ]:
+            assert token in vis_adapter
+    
+        for token in [
+            "SchedulerRouteRequest",
+            "prepare_route_for_scheduler(...)",
+            "SchedulerRouteReply",
+            "publish adapter facts to event.bus/context.bus",
+            "not the Scheduler loop itself",
+        ]:
+            assert token in scheduler_adapter
+    
+        for token in [
+            "SchedulerRouteHandlerCommand",
+            "event_bus_observation_only",
+            "extends_existing_scheduler_route_handler",
+        ]:
+>           assert token in scheduler_handler
+E           assert 'event_bus_observation_only' in '"""Minimal Scheduler route handler.\n\n0131 is the first handler-shaped bridge between Scheduler-owned command data a...mpty("metadata value", value)\n        normalized.append((key.strip(), value.strip()))\n    return tuple(normalized)\n'
+
+tests/rules/test_runtime_graph_rebuild_from_code_audit_0173_rule.py:99: AssertionError
+___ test_0173_global_dot_is_present_but_not_modified_by_this_patch_contract ____
+
+    def test_0173_global_dot_is_present_but_not_modified_by_this_patch_contract() -> None:
+        global_dot = GLOBAL_DOT.read_text(encoding="utf-8")
+>       assert "digraph Global" in global_dot
+E       assert 'digraph Global' in 'digraph MissiPy { graph [label="Autodoc/MissiPy — architecture fonctionnelle actuelle",labelloc=t,rankdir=LR,compound...="Le graphe de recherche adaptatif, le collecteur matériel et le snapshot serveur Copilot complet restent futurs."]; }'
+
+tests/rules/test_runtime_graph_rebuild_from_code_audit_0173_rule.py:110: AssertionError
+______ test_0144_manifest_lists_changed_files_without_runtime_duplication ______
+
+    def test_0144_manifest_lists_changed_files_without_runtime_duplication() -> None:
+        text = MANIFEST.read_text(encoding="utf-8")
+        required = [
+            "tools/run_scheduler_vector_indexing_smoke.py",
+            "tests/tools/test_scheduler_vector_indexing_result_frame_0144.py",
+            "tests/rules/test_scheduler_vector_indexing_result_frame_0144_rule.py",
+            "doc/history/architecture/SCHEDULER_VECTOR_INDEXING_RESULT_FRAME_0144.md",
+        ]
+        for phrase in required:
+>           assert phrase in text
+E           AssertionError: assert 'doc/history/architecture/SCHEDULER_VECTOR_INDEXING_RESULT_FRAME_0144.md' in '# Manifest 0144 — changed files\n\n- tools/run_scheduler_vector_indexing_smoke.py\n- src/runtime/scheduler_route_hand... note: 0144 extends the existing scheduler vector smoke tool and does not add a parallel runtime or backend adapter.\n'
+
+tests/rules/test_scheduler_vector_indexing_result_frame_0144_rule.py:91: AssertionError
+_________________ test_0143_manifest_lists_operator_tool_only __________________
+
+    def test_0143_manifest_lists_operator_tool_only() -> None:
+        text = MANIFEST.read_text(encoding="utf-8")
+        required = [
+            "tools/run_scheduler_vector_indexing_smoke.py",
+            "tests/tools/test_scheduler_vector_indexing_smoke_0143.py",
+            "tests/rules/test_scheduler_vector_indexing_smoke_0143_rule.py",
+            "doc/history/architecture/SCHEDULER_VECTOR_INDEXING_SMOKE_0143.md",
+        ]
+        for phrase in required:
+>           assert phrase in text
+E           AssertionError: assert 'doc/history/architecture/SCHEDULER_VECTOR_INDEXING_SMOKE_0143.md' in '# Manifest 0143 — changed files\n\n- tools/run_scheduler_vector_indexing_smoke.py\n- tests/tools/test_scheduler_vecto...ndler/runtime/vector smoke surfaces. It does not edit kernel, inference adapter, or RouteProxy implementation files.\n'
+
+tests/rules/test_scheduler_vector_indexing_smoke_0143_rule.py:91: AssertionError
+_______ test_0124_manifest_does_not_touch_kernel_or_add_runtime_clients ________
+
+    def test_0124_manifest_does_not_touch_kernel_or_add_runtime_clients() -> None:
+        text = MANIFEST.read_text(encoding="utf-8")
+        required = [
+            "src/context/server_oriented_deliberation_cycle.py",
+            "tests/runtime/test_server_oriented_deliberation_cycle.py",
+            "tests/rules/test_server_oriented_deliberation_cycle_0124_rule.py",
+            "doc/history/architecture/SERVER_ORIENTED_DELIBERATION_CYCLE_0124.md",
+        ]
+        for phrase in required:
+>           assert phrase in text
+E           AssertionError: assert 'doc/history/architecture/SERVER_ORIENTED_DELIBERATION_CYCLE_0124.md' in '# Manifest — 0124 Server-oriented deliberation cycle\n\nChanged files:\n\n- src/context/server_oriented_deliberation_...added\n- no kernel, policy, event bus, dispatcher, queue, route runtime manager, watcher, or service file is changed\n'
+
+tests/rules/test_server_oriented_deliberation_cycle_0124_rule.py:40: AssertionError
+___________________ test_projects_installation_remains_at_r4 ___________________
+
+    def test_projects_installation_remains_at_r4() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+>       assert "Version du guide : `0286-r4`." in text
+E       assert 'Version du guide : `0286-r4`.' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_specialist_capability_growth_projects_cli_audit_alignment_0286_rule.py:58: AssertionError
+______ test_projects_installation_was_reviewed_without_unnecessary_change ______
+
+    def test_projects_installation_was_reviewed_without_unnecessary_change() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+>       assert "Version du guide : `0286-r4`." in text
+E       assert 'Version du guide : `0286-r4`.' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_specialist_capability_growth_projects_closed_loop_smoke_0286_rule.py:112: AssertionError
+______ test_projects_installation_was_reviewed_without_unnecessary_change ______
+
+    def test_projects_installation_was_reviewed_without_unnecessary_change() -> None:
+        installation = INSTALLATION.read_text(encoding="utf-8")
+>       assert "Version du guide : `0286-r4`." in installation
+E       assert 'Version du guide : `0286-r4`.' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_specialist_capability_growth_projects_publication_plan_0286_rule.py:103: AssertionError
+_________________ test_projects_installation_remains_unchanged _________________
+
+    def test_projects_installation_remains_unchanged() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+>       assert "Version du guide : `0286-r4`." in text
+E       assert 'Version du guide : `0286-r4`.' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_specialist_capability_growth_projects_readback_artifact_chain_0286_rule.py:46: AssertionError
+______ test_projects_installation_was_reviewed_without_unnecessary_change ______
+
+    def test_projects_installation_was_reviewed_without_unnecessary_change() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+>       assert "Version du guide : `0286-r4`." in text
+E       assert 'Version du guide : `0286-r4`.' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_specialist_capability_growth_projects_readback_readiness_0286_rule.py:110: AssertionError
+______________ test_installation_is_cumulative_and_preview_first _______________
+
+    def test_installation_is_cumulative_and_preview_first() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+>       assert "Version du guide : `0286-r4`." in text
+E       assert 'Version du guide : `0286-r4`.' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_specialist_capability_growth_projectv2_fields_views_0286_rule.py:44: AssertionError
+___________ test_r2_systematic_deliverables_exist_and_manifest_them ____________
+
+    def test_r2_systematic_deliverables_exist_and_manifest_them() -> None:
+        deliverables = (SOURCE, CONTEXT_TEST, REPORT, ARCHITECTURE, DOT, CHANGELOG)
+        for path in (*deliverables, MANIFEST):
+            assert path.is_file()
+        manifest = MANIFEST.read_text(encoding="utf-8")
+        for path in deliverables:
+>           assert path.relative_to(ROOT).as_posix() in manifest
+E           AssertionError: assert 'doc/history/architecture/SPECIALIST_CAPABILITY_GROWTH_PROPOSAL_CONTRACT_0285.md' in '# Manifest — 0285-r2 specialist capability growth proposal contract\n\nPatch: `0285-r2-specialist-capability-growth-p...INSTALLATION.md`\n\n## Runtime impact\n\nNone. This is a pure immutable-contract phase with `live_path_status: n/a`.\n'
+E            +  where 'doc/history/architecture/SPECIALIST_CAPABILITY_GROWTH_PROPOSAL_CONTRACT_0285.md' = as_posix()
+E            +    where as_posix = PosixPath('doc/history/architecture/SPECIALIST_CAPABILITY_GROWTH_PROPOSAL_CONTRACT_0285.md').as_posix
+E            +      where PosixPath('doc/history/architecture/SPECIALIST_CAPABILITY_GROWTH_PROPOSAL_CONTRACT_0285.md') = relative_to(PosixPath('/home/eric/projet/git/autodoc'))
+E            +        where relative_to = PosixPath('/home/eric/projet/git/autodoc/doc/history/architecture/SPECIALIST_CAPABILITY_GROWTH_PROPOSAL_CONTRACT_0285.md').relative_to
+
+tests/rules/test_specialist_capability_growth_proposal_contract_0285_rule.py:91: AssertionError
+_______ test_systematic_deliverables_exist_and_reference_the_same_patch ________
+
+    def test_systematic_deliverables_exist_and_reference_the_same_patch() -> None:
+        for path in (REPORT, ARCHITECTURE, PLAN, DOT, MANIFEST, CHANGELOG):
+            assert path.is_file()
+            assert "0285-r1" in path.read_text(encoding="utf-8")
+    
+        manifest = MANIFEST.read_text(encoding="utf-8")
+        for path in (SOURCE, CLI, REPORT, ARCHITECTURE, PLAN, DOT, CHANGELOG):
+>           assert path.relative_to(ROOT).as_posix() in manifest
+E           AssertionError: assert 'doc/history/architecture/SPECIALIST_CAPABILITY_GROWTH_REUSE_AUDIT_0285.md' in '# Manifest — 0285-r1 specialist capability growth reuse audit\n\nPatch: `0285-r1-specialist-capability-growth-reuse-a... 0285-r1 changes no deployment surface.\n\n## Next patch\n\n`0285-r2-specialist-capability-growth-proposal-contract`\n'
+E            +  where 'doc/history/architecture/SPECIALIST_CAPABILITY_GROWTH_REUSE_AUDIT_0285.md' = as_posix()
+E            +    where as_posix = PosixPath('doc/history/architecture/SPECIALIST_CAPABILITY_GROWTH_REUSE_AUDIT_0285.md').as_posix
+E            +      where PosixPath('doc/history/architecture/SPECIALIST_CAPABILITY_GROWTH_REUSE_AUDIT_0285.md') = relative_to(PosixPath('/home/eric/projet/git/autodoc'))
+E            +        where relative_to = PosixPath('/home/eric/projet/git/autodoc/doc/history/architecture/SPECIALIST_CAPABILITY_GROWTH_REUSE_AUDIT_0285.md').relative_to
+
+tests/rules/test_specialist_capability_growth_reuse_audit_0285_rule.py:91: AssertionError
+__ test_projects_installation_was_reviewed_and_needs_no_r1_deployment_change ___
+
+    def test_projects_installation_was_reviewed_and_needs_no_r1_deployment_change() -> None:
+        guide = INSTALLATION.read_text(encoding="utf-8")
+        report = REPORT.read_text(encoding="utf-8")
+    
+        assert "Version du guide : `0284-r9`." in guide
+        assert "AUTODOC_COPILOT_ADVISORY_ENABLED=false" in guide
+>       assert "verify_specialists_laboratories_live_path_evidence_0284.py" in guide
+E       assert 'verify_specialists_laboratories_live_path_evidence_0284.py' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_specialist_capability_growth_reuse_audit_0285_rule.py:100: AssertionError
+_ test_0123_r2_manifest_does_not_touch_kernel_or_add_github_publication_review _
+
+    def test_0123_r2_manifest_does_not_touch_kernel_or_add_github_publication_review() -> None:
+        text = MANIFEST.read_text(encoding="utf-8")
+        required = [
+            "src/context/specialist_liaison_synthesis.py",
+            "tests/runtime/test_specialist_liaison_synthesis.py",
+            "tests/rules/test_specialist_liaison_synthesis_0123_r2_rule.py",
+            "doc/history/architecture/SPECIALIST_LIAISON_SYNTHESIS_0123_R2.md",
+        ]
+        for phrase in required:
+>           assert phrase in text
+E           AssertionError: assert 'doc/history/architecture/SPECIALIST_LIAISON_SYNTHESIS_0123_R2.md' in '# Manifest — 0123-r2 Specialist Liaison Synthesis\n\nChanged files:\n\n- src/context/specialist_liaison_synthesis.py\...le for GitHub review is added\n- no kernel, policy, runtime manager, or live observability authority file is changed\n'
+
+tests/rules/test_specialist_liaison_synthesis_0123_r2_rule.py:39: AssertionError
+_______ test_installation_keeps_current_version_before_historical_marker _______
+
+    def test_installation_keeps_current_version_before_historical_marker() -> None:
+        source = INSTALLATION.read_text(encoding="utf-8")
+        current = re.search(
+            r"^Version du guide : `(?P<version>[^`]+)`\.$",
+            source,
+            flags=re.MULTILINE,
+        )
+        assert current is not None
+        assert current.group("version") != "0284-r1-r5"
+    
+        historical = "Version du guide : `0284-r1-r5`."
+        assert historical in source[current.end() :]
+>       assert "| `0284-r9` |" in source
+E       assert '| `0284-r9` |' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_specialists_laboratories_documentation_compatibility_markers_0284_rule.py:58: AssertionError
+____________ test_projects_installation_remains_cumulative_and_safe ____________
+
+    def test_projects_installation_remains_cumulative_and_safe() -> None:
+        text = INSTALLATION.read_text(encoding="utf-8")
+    
+        assert "Version du guide : `0284-r9`." in text
+        assert "AUTODOC_COPILOT_ADVISORY_ENABLED=false" in text
+>       assert "verify_specialists_laboratories_live_path_evidence_0284.py" in text
+E       assert 'verify_specialists_laboratories_live_path_evidence_0284.py' in "# Installation du bundle GitHub Projects\n\nVersion du guide : `0295-git-artifact-exchange`.\n\n## Deux installations...on\nprise en charge par l'installateur et aucune suppression distante n'est\nnécessaire à l'installation cumulative.\n"
+
+tests/rules/test_specialists_laboratories_live_path_evidence_0284_rule.py:43: AssertionError
+________ test_0117_manifest_does_not_touch_kernel_or_runtime_authority _________
+
+    def test_0117_manifest_does_not_touch_kernel_or_runtime_authority() -> None:
+        text = MANIFEST.read_text(encoding="utf-8")
+        required = [
+            "src/context/sql_context_hydrator.py",
+            "tests/runtime/test_sql_context_hydrator.py",
+            "tests/rules/test_sql_context_hydrator_0117_rule.py",
+            "doc/history/architecture/SQL_CONTEXT_HYDRATOR_0117.md",
+            "doc/history/docs/architecture/runtime/110_sql_context_hydrator.dot",
+        ]
+        for phrase in required:
+>           assert phrase in text
+E           AssertionError: assert 'doc/history/architecture/SQL_CONTEXT_HYDRATOR_0117.md' in '# 0117 changed files\n\nPatch id: `0117-sql_context_hydrator`\n\n## Added\n\n- `src/context/sql_context_hydrator.py`\...ger\n- ControlProxy runtime code\n- Qdrant runtime code\n- OpenVINO runtime code\n- PostgreSQL service configuration\n'
+
+tests/rules/test_sql_context_hydrator_0117_rule.py:40: AssertionError
+__________ test_0116_manifest_does_not_touch_kernel_or_route_runtime ___________
+
+    def test_0116_manifest_does_not_touch_kernel_or_route_runtime() -> None:
+        text = MANIFEST.read_text(encoding="utf-8")
+        required = [
+            "src/context/sql_context_store.py",
+            "tests/runtime/test_sql_context_store_minimal.py",
+            "tests/rules/test_sql_context_store_0116_rule.py",
+            "doc/history/architecture/SQL_CONTEXT_STORE_0116.md",
+            "doc/history/docs/architecture/runtime/109_sql_context_store_minimal.dot",
+        ]
+        for phrase in required:
+>           assert phrase in text
+E           AssertionError: assert 'doc/history/architecture/SQL_CONTEXT_STORE_0116.md' in '# 0116 changed files\n\nPatch id: `0116-sql_context_store_minimal`\n\n## Added\n\n- `src/context/sql_context_store.py... loop\n- PriorityQueue\n- Dispatcher\n- PolicyEngine\n- EventBus\n- RouteRuntimeManager\n- ControlProxy runtime code\n'
+
+tests/rules/test_sql_context_store_0116_rule.py:38: AssertionError
+_________ test_0127_manifest_does_not_touch_kernel_or_runtime_clients __________
+
+    def test_0127_manifest_does_not_touch_kernel_or_runtime_clients() -> None:
+        text = MANIFEST.read_text(encoding="utf-8")
+        required = [
+            "src/context/vector_collection_registry.py",
+            "tests/runtime/test_vector_collection_registry.py",
+            "tests/rules/test_vector_collection_registry_0127_rule.py",
+            "doc/history/architecture/VECTOR_COLLECTION_REGISTRY_0127.md",
+        ]
+        for phrase in required:
+>           assert phrase in text
+E           AssertionError: assert 'doc/history/architecture/VECTOR_COLLECTION_REGISTRY_0127.md' in '# Manifest 0127 — Vector collection registry\n\nChanged files:\n\n- `src/context/vector_collection_registry.py`\n- `t..._0127_VECTOR_COLLECTION_REGISTRY.md`\n- `doc/manifests/MANIFEST_0127_CHANGED_FILES.md`\n- `PHASE0127_TEST_REPORT.md`\n'
+
+tests/rules/test_vector_collection_registry_0127_rule.py:40: AssertionError
+_________ test_0126_manifest_does_not_touch_kernel_or_runtime_clients __________
+
+    def test_0126_manifest_does_not_touch_kernel_or_runtime_clients() -> None:
+        text = MANIFEST.read_text(encoding="utf-8")
+        required = [
+            "src/context/vector_contract_indexing_plan.py",
+            "tests/runtime/test_vector_contract_indexing_plan.py",
+            "tests/rules/test_vector_contract_indexing_plan_0126_rule.py",
+            "doc/history/architecture/VECTOR_CONTRACT_INDEXING_PLAN_0126.md",
+        ]
+        for phrase in required:
+>           assert phrase in text
+E           AssertionError: assert 'doc/history/architecture/VECTOR_CONTRACT_INDEXING_PLAN_0126.md' in '# 0126 changed files\n\n- src/context/vector_contract_indexing_plan.py\n- tests/runtime/test_vector_contract_indexing...drant client, OpenVINO runtime, PostgreSQL driver, LLM SDK, service, daemon, watcher, or VisPy renderer is modified.\n'
+
+tests/rules/test_vector_contract_indexing_plan_0126_rule.py:41: AssertionError
+_________ test_0128_manifest_does_not_touch_kernel_or_runtime_clients __________
+
+    def test_0128_manifest_does_not_touch_kernel_or_runtime_clients() -> None:
+        text = MANIFEST.read_text(encoding="utf-8")
+        required = [
+            "src/context/vector_indexing_job_plan.py",
+            "tests/runtime/test_vector_indexing_job_plan.py",
+            "tests/rules/test_vector_indexing_job_plan_0128_rule.py",
+            "doc/history/architecture/VECTOR_INDEXING_JOB_PLAN_0128.md",
+        ]
+        for phrase in required:
+>           assert phrase in text
+E           AssertionError: assert 'doc/history/architecture/VECTOR_INDEXING_JOB_PLAN_0128.md' in '# Manifest 0128 — changed files\n\n- src/context/vector_indexing_job_plan.py\n- tests/runtime/test_vector_indexing_jo...REPORT.md\n\nBoundary note: 0128 adds only the files listed above and no runtime backend client or kernel-loop edit.\n'
+
+tests/rules/test_vector_indexing_job_plan_0128_rule.py:39: AssertionError
+________________ test_0135_manifest_changes_tests_and_docs_only ________________
+
+    def test_0135_manifest_changes_tests_and_docs_only() -> None:
+        text = MANIFEST.read_text(encoding="utf-8")
+        required = [
+            "tests/inference/test_vector_indexing_openvino_existing_path_0135.py",
+            "tests/rules/test_vector_indexing_openvino_existing_path_0135_rule.py",
+            "doc/history/architecture/VECTOR_INDEXING_OPENVINO_EXISTING_PATH_0135.md",
+            "doc/history/code-rules/0135_vector_indexing_openvino_existing_path_rule.md",
+        ]
+        for phrase in required:
+>           assert phrase in text
+E           AssertionError: assert 'doc/history/architecture/VECTOR_INDEXING_OPENVINO_EXISTING_PATH_0135.md' in '# Manifest 0135 — changed files\n\n- tests/inference/test_vector_indexing_openvino_existing_path_0135.py\n- tests/rul...oves reuse of the existing vector-indexing and OpenVINO/E5 embedding surfaces before any production bridge is added.\n'
+
+tests/rules/test_vector_indexing_openvino_existing_path_0135_rule.py:53: AssertionError
+________________ test_0136_manifest_changes_tests_and_docs_only ________________
+
+    def test_0136_manifest_changes_tests_and_docs_only() -> None:
+        text = MANIFEST.read_text(encoding="utf-8")
+        required = [
+            "tests/inference/test_vector_indexing_qdrant_existing_path_0136.py",
+            "tests/rules/test_vector_indexing_qdrant_existing_path_0136_rule.py",
+            "doc/history/architecture/VECTOR_INDEXING_QDRANT_EXISTING_PATH_0136.md",
+            "doc/history/code-rules/0136_vector_indexing_qdrant_existing_path_rule.md",
+        ]
+        for phrase in required:
+>           assert phrase in text
+E           AssertionError: assert 'doc/history/architecture/VECTOR_INDEXING_QDRANT_EXISTING_PATH_0136.md' in '# Manifest 0136 — changed files\n\n- tests/inference/test_vector_indexing_qdrant_existing_path_0136.py\n- tests/rules...existing vector-indexing, collection registry, and Qdrant projection surfaces before any production bridge is added.\n'
+
+tests/rules/test_vector_indexing_qdrant_existing_path_0136_rule.py:54: AssertionError
+_____ test_handler_result_mapping_locks_scheduler_and_eventbus_boundaries ______
+
+tmp_path = PosixPath('/tmp/pytest-of-eric/pytest-126/test_handler_result_mapping_lo0')
+
+    def test_handler_result_mapping_locks_scheduler_and_eventbus_boundaries(tmp_path: Path) -> None:
+        command = build_single_frame_route_command(
+            command_ref="scheduler-command:vector-request-1",
+            route_ref="route:vector-indexing/default/embedding-request",
+            owner_ref="scheduler-command:vector-request-1",
+            context_ref="cycle-state:vector-1",
+            context_generation=2,
+            priority=600,
+            frame_kind="vector_embedding_request",
+            payload={"text_for_embedding": "query: cuillere bebe"},
+            runtime_policy=make_policy(tmp_path / "routes"),
+        )
+    
+        mapping = handle_scheduler_route_command(command).to_mapping()
+    
+        assert mapping["scheduler_is_orchestrator"] is True
+        assert mapping["handler_is_executor"] is True
+>       assert mapping["event_bus_observation_only"] is True
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'event_bus_observation_only'
+
+tests/runtime/test_scheduler_route_handler_minimal.py:76: KeyError
+=========================== short test summary info ============================
+FAILED tests/context/test_deterministic_fake_laboratory_provider_0273.py::test_binding_appends_to_existing_registry_and_replay_is_idempotent
+FAILED tests/context/test_native_love_laboratory_first_specialist_0287_r7_r10.py::test_registration_extends_existing_scheduler_owned_registry
+FAILED tests/context/test_native_love_laboratory_second_specialist_0287_r7_r11.py::test_collaborative_registration_upgrades_one_existing_component
+FAILED tests/rules/test_authorized_github_research_scheduler_intake_queue_0287_r16_r24_rule.py::test_r16_r24_docs_lock_canonical_scheduler_boundary
+FAILED tests/rules/test_controlproxy_simplification_lock_0101_rule.py::test_0101_manifest_and_report_are_present
+FAILED tests/rules/test_copilot_advisory_v1_v2_intake_compatibility_0287_r7_r3_rule.py::test_v2_runbook_and_report_lock_non_reinterpretation_boundary
+FAILED tests/rules/test_copilot_advisory_v2_board_issue_publication_0287_r7_r6_rule.py::test_phase_delivers_systematic_artifacts_and_updates_installation
+FAILED tests/rules/test_copilot_advisory_v2_installation_budget_0287_r7_r6_r1_rule.py::test_installation_stays_below_the_locked_line_budget
+FAILED tests/rules/test_copilot_advisory_v2_installation_budget_0287_r7_r6_r1_rule.py::test_detailed_r6_operations_live_in_the_copilot_v2_runbook
+FAILED tests/rules/test_copilot_advisory_v2_installation_budget_0287_r7_r6_r1_rule.py::test_installation_keeps_cumulative_safety_markers
+FAILED tests/rules/test_copilot_advisory_v2_operator_laboratory_projection_0287_r7_r4_rule.py::test_runbook_and_report_lock_the_transition_boundary
+FAILED tests/rules/test_documentation_compatibility_markers_0287_r7_r2_r2_rule.py::test_installation_keeps_stable_markers_and_records_v2_extension
+FAILED tests/rules/test_github_project_connector_config_split_0284_rule.py::test_projects_bundle_has_cumulative_installation_guide
+FAILED tests/rules/test_github_project_v2_append_only_cycle_history_0282_rule.py::test_operational_dot_is_refreshed_but_heritage_is_unchanged
+FAILED tests/rules/test_github_project_v2_en_cours_dispatch_copilot_groups_0275_r8_rule.py::test_0275_r8_reuses_0272_and_keeps_scheduler_untouched
+FAILED tests/rules/test_github_project_v2_source_candidate_gate_0272_rule.py::test_project_native_mode_does_not_require_actions_bridge
+FAILED tests/rules/test_github_research_love_publication_evidence_digest_boundary_0287_r16_r56_rule.py::test_r16_r56_normalizes_only_for_sql_evidence
+FAILED tests/rules/test_github_research_scheduler_command_sql_authority_0287_r16_r25_rule.py::test_r16_r25_locks_relational_typed_command_authority
+FAILED tests/rules/test_github_research_scheduler_command_transition_0287_r16_r24_r1_rule.py::test_transition_docs_make_r16_r24_non_canonical
+FAILED tests/rules/test_love_actions_closed_loop_resolution_0287_r7_r15_r2_r1_rule.py::test_cumulative_installation_documents_the_short_preview_path
+FAILED tests/rules/test_love_memory_evidence_liaison_synthesis_0287_r7_r12_rule.py::test_r12_systematic_deliverables_are_present_and_consistent
+FAILED tests/rules/test_love_tool_bounded_scheduler_owner_0287_r16_r42_rule.py::test_code_rule_records_exact_scheduler_ownership_boundary
+FAILED tests/rules/test_multi_laboratory_evidence_aggregation_contract_0287_rule.py::test_installation_was_reviewed_without_change
+FAILED tests/rules/test_multi_laboratory_evidence_aggregation_reuse_audit_0287_rule.py::test_actual_repository_reuse_audit_progresses_cumulatively
+FAILED tests/rules/test_multi_laboratory_evidence_aggregation_reuse_audit_0287_rule.py::test_installation_guide_was_reviewed_without_change
+FAILED tests/rules/test_multi_laboratory_evidence_contradiction_detection_0287_rule.py::test_installation_guide_is_now_shorter_and_token_focused
+FAILED tests/rules/test_multi_laboratory_evidence_digest_deduplication_0287_rule.py::test_installation_was_reviewed_without_change
+FAILED tests/rules/test_multi_laboratory_evidence_provenance_contract_0287_rule.py::test_installation_was_reviewed_without_change
+FAILED tests/rules/test_passive_bus_supervisor_cellular_snapshot_0220_rule.py::test_0220_traceability_docs_are_present
+FAILED tests/rules/test_post_copilot_roadmap_refresh_0281_rule.py::test_root_readme_points_to_current_roadmap_without_becoming_phase_doc
+FAILED tests/rules/test_projects_bundle_manifest_drift_audit_0287_r7_r15_r3_r16_r2_rule.py::test_bundle_documentation_names_manifest_and_audit
+FAILED tests/rules/test_projects_bundle_readiness_0287_r7_r15_r2_r2_rule.py::test_installation_uses_real_preview_digest_and_readiness_command
+FAILED tests/rules/test_projects_bundle_transient_python_ignore_0287_r7_r15_r3_r16_r2_r2_rule.py::test_manifest_and_runbook_expose_transient_policy
+FAILED tests/rules/test_projects_bundle_views_and_copilot_projection_0284_rule.py::test_mutation_adapters_require_operator_gates_and_reuse_0281
+FAILED tests/rules/test_projects_copilot_advisory_publication_0287_rule.py::test_installation_links_short_runbook_within_budget
+FAILED tests/rules/test_projects_installation_copilot_safe_default_0284_rule.py::test_installation_starts_with_copilot_disabled
+FAILED tests/rules/test_projects_installation_copilot_safe_default_0284_rule.py::test_installation_and_workflow_use_ephemeral_authentication
+FAILED tests/rules/test_projects_new_research_issue_artifacts_0287_rule.py::test_installation_documents_current_issue_and_projectv2_boundaries
+FAILED tests/rules/test_projects_view_owner_endpoint_finalization_0287_r5_r2_r2_rule.py::test_remaining_installation_markers_are_restored
+FAILED tests/rules/test_runtime_graph_rebuild_from_code_audit_0173_rule.py::test_0173_existing_code_surfaces_anchor_the_rebuild
+FAILED tests/rules/test_runtime_graph_rebuild_from_code_audit_0173_rule.py::test_0173_global_dot_is_present_but_not_modified_by_this_patch_contract
+FAILED tests/rules/test_scheduler_vector_indexing_result_frame_0144_rule.py::test_0144_manifest_lists_changed_files_without_runtime_duplication
+FAILED tests/rules/test_scheduler_vector_indexing_smoke_0143_rule.py::test_0143_manifest_lists_operator_tool_only
+FAILED tests/rules/test_server_oriented_deliberation_cycle_0124_rule.py::test_0124_manifest_does_not_touch_kernel_or_add_runtime_clients
+FAILED tests/rules/test_specialist_capability_growth_projects_cli_audit_alignment_0286_rule.py::test_projects_installation_remains_at_r4
+FAILED tests/rules/test_specialist_capability_growth_projects_closed_loop_smoke_0286_rule.py::test_projects_installation_was_reviewed_without_unnecessary_change
+FAILED tests/rules/test_specialist_capability_growth_projects_publication_plan_0286_rule.py::test_projects_installation_was_reviewed_without_unnecessary_change
+FAILED tests/rules/test_specialist_capability_growth_projects_readback_artifact_chain_0286_rule.py::test_projects_installation_remains_unchanged
+FAILED tests/rules/test_specialist_capability_growth_projects_readback_readiness_0286_rule.py::test_projects_installation_was_reviewed_without_unnecessary_change
+FAILED tests/rules/test_specialist_capability_growth_projectv2_fields_views_0286_rule.py::test_installation_is_cumulative_and_preview_first
+FAILED tests/rules/test_specialist_capability_growth_proposal_contract_0285_rule.py::test_r2_systematic_deliverables_exist_and_manifest_them
+FAILED tests/rules/test_specialist_capability_growth_reuse_audit_0285_rule.py::test_systematic_deliverables_exist_and_reference_the_same_patch
+FAILED tests/rules/test_specialist_capability_growth_reuse_audit_0285_rule.py::test_projects_installation_was_reviewed_and_needs_no_r1_deployment_change
+FAILED tests/rules/test_specialist_liaison_synthesis_0123_r2_rule.py::test_0123_r2_manifest_does_not_touch_kernel_or_add_github_publication_review
+FAILED tests/rules/test_specialists_laboratories_documentation_compatibility_markers_0284_rule.py::test_installation_keeps_current_version_before_historical_marker
+FAILED tests/rules/test_specialists_laboratories_live_path_evidence_0284_rule.py::test_projects_installation_remains_cumulative_and_safe
+FAILED tests/rules/test_sql_context_hydrator_0117_rule.py::test_0117_manifest_does_not_touch_kernel_or_runtime_authority
+FAILED tests/rules/test_sql_context_store_0116_rule.py::test_0116_manifest_does_not_touch_kernel_or_route_runtime
+FAILED tests/rules/test_vector_collection_registry_0127_rule.py::test_0127_manifest_does_not_touch_kernel_or_runtime_clients
+FAILED tests/rules/test_vector_contract_indexing_plan_0126_rule.py::test_0126_manifest_does_not_touch_kernel_or_runtime_clients
+FAILED tests/rules/test_vector_indexing_job_plan_0128_rule.py::test_0128_manifest_does_not_touch_kernel_or_runtime_clients
+FAILED tests/rules/test_vector_indexing_openvino_existing_path_0135_rule.py::test_0135_manifest_changes_tests_and_docs_only
+FAILED tests/rules/test_vector_indexing_qdrant_existing_path_0136_rule.py::test_0136_manifest_changes_tests_and_docs_only
+FAILED tests/runtime/test_scheduler_route_handler_minimal.py::test_handler_result_mapping_locks_scheduler_and_eventbus_boundaries
+64 failed, 4727 passed, 1 skipped in 53.52s

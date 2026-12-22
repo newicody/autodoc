@@ -1,0 +1,9 @@
+=== GIT ===
+7db034ae518da7ebbf98467257dde93d6059028e
+?? rapport-ruff.txt
+
+=== PYTHON ===
+Python 3.14.7
+
+=== PYRIGHT ===
+pyright 1.1.414

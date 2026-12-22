@@ -1,0 +1,1104 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.7, pytest-9.1.1, pluggy-1.6.0 -- /home/eric/python/bin/python
+cachedir: .pytest_cache
+rootdir: /home/eric/projet/git/autodoc
+configfile: pytest.ini
+plugins: trio-0.8.0, anyio-4.14.1, twisted-1.14.3, typeguard-4.6.0, asyncio-1.4.0, cov-7.1.0, tornasync-0.6.0.post2
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 46 items
+
+tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py::test_composition_builds_one_service_with_ten_handlers FAILED
+tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py::test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus FAILED
+tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py::test_tool_bounded_configuration_is_rejected PASSED
+tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py::test_scheduler_reference_mismatch_is_rejected PASSED
+tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py::test_installed_runtime_exposes_component_owned_scientific_assessment FAILED
+tests/rules/test_github_research_love_externally_managed_installed_composition_0287_r16_r58_rule.py::test_r16_r58_keeps_architecture_boundaries_explicit PASSED
+tests/rules/test_github_research_love_externally_managed_installed_composition_0287_r16_r58_rule.py::test_r16_r58_does_not_create_parallel_runtime_authorities PASSED
+tests/rules/test_github_research_love_externally_managed_installed_composition_0287_r16_r58_rule.py::test_r16_r58_uses_typed_existing_runtime_ports FAILED
+tests/observability/test_cellular_producers.py::test_scheduler_telemetry_stays_local_and_distinct_from_kernel_telemetry PASSED
+tests/observability/test_cellular_producers.py::test_scheduler_manages_hardware_and_ebpf_components_independently FAILED
+tests/observability/test_cellular_producers.py::test_kernel_process_snapshot_request_uses_the_cellular_event_bus PASSED
+tests/observability/test_cellular_producers.py::test_component_request_and_reply_use_only_the_cellular_event_bus PASSED
+tests/observability/test_cellular_producers.py::test_component_hardware_cells_reach_the_canonical_cell_lens_journal FAILED
+tests/observability/test_cellular_producers.py::test_cellular_broadcast_is_fire_and_forget_but_reaches_subscribers PASSED
+tests/observability/test_linux_hardware_collector.py::test_hardware_collector_uses_sysconf_and_sysfs_without_procfs PASSED
+tests/observability/test_linux_hardware_collector.py::test_hardware_cells_keep_scheduler_capacity_unknown PASSED
+tests/observability/test_linux_hardware_collector.py::test_hardware_collector_stores_samples_without_automatic_publication FAILED
+tests/observability/test_linux_hardware_collector.py::test_hardware_history_saturation_does_not_evict_samples PASSED
+tests/observability/test_linux_hardware_collector.py::test_hardware_context_reports_unknown_when_not_sampled PASSED
+tests/context/test_event_bus_cell_lens_live_bridge_0284.py::test_event_projection_reuses_existing_cell_contract PASSED
+tests/context/test_event_bus_cell_lens_live_bridge_0284.py::test_live_bridge_records_scheduler_events_without_projecting_them_as_cells PASSED
+tests/context/test_event_bus_cell_lens_live_bridge_0284.py::test_live_bridge_observes_correlated_request_and_reply_round_trip PASSED
+tests/context/test_event_bus_cell_lens_live_bridge_0284.py::test_live_bridge_write_failure_never_propagates_to_event_producer PASSED
+tests/context/test_event_bus_cell_lens_live_bridge_0284.py::test_explicit_valid_lifecycle_wins_and_negative_visual_costs_are_clamped PASSED
+tests/context/test_event_bus_cell_lens_live_bridge_0284.py::test_live_bridge_preserves_rich_component_cell_state PASSED
+tests/context/test_event_bus_cell_lens_live_bridge_0284.py::test_live_bridge_records_real_cell_message_source_and_destination PASSED
+tests/context/test_event_bus_cell_lens_live_bridge_0284.py::test_live_bridge_journals_only_cells_selected_by_kernel_telemetry PASSED
+tests/context/test_event_bus_cell_lens_live_bridge_0284.py::test_selected_python_execution_cells_flow_from_telemetry_to_vispy_journal [Lifecycle] LOAD: component:kernel-telemetry -> scheduler payload=None
+[Lifecycle] START: component:kernel-telemetry -> scheduler payload=None
+FAILED
+tests/observability/test_component_correlation.py::test_component_correlation_joins_python_and_kernel_observations PASSED
+tests/observability/test_component_correlation.py::test_component_correlation_deduplicates_replayed_observations PASSED
+tests/observability/test_component_correlation.py::test_event_bus_delivers_python_and_bpf_cells_to_correlation_proxy PASSED
+tests/observability/test_component_correlation.py::test_component_proxy_can_transmit_one_bounded_batch_at_completion FAILED
+tests/observability/test_component_correlation.py::test_component_proxy_transmits_execution_observations_only_on_request FAILED
+tests/observability/test_component_correlation.py::test_component_correlation_results_are_retrievable_and_acknowledged PASSED
+tests/rules/test_operational_documentation_consolidation_0270_rule.py::test_current_entrypoints_expose_the_0260_0269_baseline PASSED
+tests/rules/test_operational_documentation_consolidation_0270_rule.py::test_authority_boundaries_are_locked_in_current_docs PASSED
+tests/rules/test_operational_documentation_consolidation_0270_rule.py::test_master_graph_contains_the_current_architecture FAILED
+tests/rules/test_operational_documentation_consolidation_0270_rule.py::test_phase_graph_and_manifest_are_documentation_only PASSED
+tests/rules/test_operational_documentation_consolidation_0270_rule.py::test_0270_preserves_stable_readme_and_0154_compatibility_contracts PASSED
+tests/rules/test_runtime_graph_rebuild_from_code_audit_0173_rule.py::test_0173_doc_prioritizes_code_over_stale_graphs_and_changelog_holes PASSED
+tests/rules/test_runtime_graph_rebuild_from_code_audit_0173_rule.py::test_0173_doc_locks_rebuilt_global_chain_and_subgraphs PASSED
+tests/rules/test_runtime_graph_rebuild_from_code_audit_0173_rule.py::test_0173_rule_blocks_stale_global_graph_refreshes PASSED
+tests/rules/test_runtime_graph_rebuild_from_code_audit_0173_rule.py::test_0173_existing_code_surfaces_anchor_the_rebuild PASSED
+tests/rules/test_runtime_graph_rebuild_from_code_audit_0173_rule.py::test_0173_global_dot_is_present_but_not_modified_by_this_patch_contract FAILED
+tests/rules/test_runtime_graph_rebuild_from_code_audit_0173_rule.py::test_0173_dot_contains_rebuild_source_priority_and_forbidden_edges PASSED
+tests/rules/test_runtime_graph_rebuild_from_code_audit_0173_rule.py::test_0173_manifest_lists_only_audit_contract_files PASSED
+
+=================================== FAILURES ===================================
+____________ test_composition_builds_one_service_with_ten_handlers _____________
+
+    def test_composition_builds_one_service_with_ten_handlers() -> None:
+        components = _components()
+>       bundle = compose_github_research_love_externally_managed_service(
+            settings=_settings(),
+            components=components,
+            service_settings=OpenRcSchedulerServiceSettings(
+                scheduler_ref="scheduler:main"
+            ),
+            clock=lambda: "2026-07-20T08:00:00Z",
+            environment={"AUTODOC_ROOT": "/tmp/autodoc-cell-lens-test"},
+        )
+
+tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py:159: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+settings = InstalledRuntimeFactorySettings(schema='missipy.love.installed_runtime_factory_configuration.v1', config_path='/tmp/lo...ve', base_revision_ref='context-revision:base', evidence_refs=('evidence:installed-runtime',), embedding_dimension=384)
+components = GitHubResearchLoveExternallyManagedInstalledComponents(schema='missipy.github.research_love_externally_managed_installed_components.v1', scheduler_ref='scheduler:main', evidence_refs=('evidence:externally-managed-components',))
+service_settings = OpenRcSchedulerServiceSettings(schema='missipy.github.research_love_openrc_scheduler_service.v1', service_ref='service...heduler', cause_ref='cause:openrc-service-tick', poll_interval_seconds=1.0, max_task_steps=16, startup_yield_limit=128)
+clock = <function test_composition_builds_one_service_with_ten_handlers.<locals>.<lambda> at 0x7f9add490b40>
+environment = {'AUTODOC_ROOT': '/tmp/autodoc-cell-lens-test'}
+
+    def compose_github_research_love_externally_managed_service(
+        *,
+        settings: InstalledRuntimeFactorySettings,
+        components: GitHubResearchLoveExternallyManagedInstalledComponents,
+        service_settings: OpenRcSchedulerServiceSettings,
+        clock: Callable[[], str] | None = None,
+        environment: Mapping[str, str] | None = None,
+    ) -> GitHubResearchLoveOpenRcServiceBundle:
+        """Compose one durable service from one already-built component set."""
+    
+        if not isinstance(settings, InstalledRuntimeFactorySettings):
+            raise TypeError("settings doit être InstalledRuntimeFactorySettings")
+        if settings.scheduler_lifecycle != "externally-managed":
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "la composition OpenRC exige scheduler lifecycle externally-managed"
+            )
+        if not isinstance(
+            components,
+            GitHubResearchLoveExternallyManagedInstalledComponents,
+        ):
+            raise TypeError(
+                "components doit être GitHubResearchLoveExternallyManagedInstalledComponents"
+            )
+        if components.scheduler_ref != settings.scheduler_ref:
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "scheduler_ref des composants diverge de la configuration installée"
+            )
+        if service_settings.scheduler_ref != settings.scheduler_ref:
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "scheduler_ref du service diverge de la configuration installée"
+            )
+    
+        env = os.environ if environment is None else environment
+        _configure_operational_reporting(components.scheduler, env)
+        runtime_clock = clock or _utc_now
+        bootstrap = build_github_research_love_full_grouped_scheduler_bootstrap(
+            components.first_visit_input_provider,
+            components.grouped_input_provider,
+            components.downstream_input_provider,
+            components.publication_input_provider,
+        )
+        if len(bootstrap.handler_refs) != 10 or len(bootstrap.capability_refs) != 10:
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "le bootstrap installé doit exposer exactement dix handlers"
+            )
+    
+        components.observation_store.initialize_schema()
+        event_bus_value = getattr(components.scheduler, "event_bus", None)
+        if event_bus_value is not None and not isinstance(event_bus_value, EventBus):
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "le Scheduler expose un EventBus non canonique"
+            )
+        event_bus: EventBus | None = event_bus_value
+        information_sink = BufferedPersistentHandlerInformationSink(
+            scheduler_ref=settings.scheduler_ref,
+            clock=runtime_clock,
+            event_bus=event_bus,
+        )
+        step_runner = components.step_runner_builder(
+            **_supported_keywords(
+                components.step_runner_builder,
+                {
+                    "bootstrap": bootstrap,
+                    "information_sink": information_sink,
+                    "scheduler_ref": settings.scheduler_ref,
+                    # The existing canonical bus is offered to providers that
+                    # construct direct E5 adapters; no replacement bus is made.
+                    "event_bus": event_bus,
+                },
+            )
+        )
+        _method(step_runner, "run_ready_task")
+    
+        cycle = SchedulerCanonicalBoundedCycle(
+            store=components.continuation_store,
+            step_runner=step_runner,
+            clock=runtime_clock,
+            running_probe=lambda: bool(components.scheduler.running),
+        )
+        runtime = GitHubResearchLoveExternallyManagedRuntime(
+            scheduler=components.scheduler,
+            scheduler_ref=settings.scheduler_ref,
+            command_store=components.command_store,
+            bootstrap=bootstrap,
+            cycle=cycle,
+            observation_sink=information_sink,
+            observation_store=components.observation_store,
+            clock=runtime_clock,
+            component_state_provider=components.component_state_provider,
+        )
+        observers: tuple[RuntimePassiveObserver, ...] = ()
+        journal_value = str(env.get(CELL_LENS_JOURNAL_PATH_ENV, "")).strip()
+        root_value = str(env.get(AUTODOC_ROOT_ENV, "")).strip()
+        if journal_value or root_value:
+            if event_bus is None:
+                raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                    "le Scheduler doit exposer son EventBus existant pour Cell Lens"
+                )
+            hardware_collector = getattr(
+                components.scheduler,
+                "hardware_collector",
+                None,
+            )
+            if not isinstance(hardware_collector, LinuxHardwareCollector):
+                raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                    "le Scheduler doit exposer son collecteur matériel Linux"
+                )
+            journal_path = (
+                Path(journal_value)
+                if journal_value
+                else Path(root_value) / ".var" / "state" / "cell-lens" / "cells.jsonl"
+            )
+            observers = (
+                EventBusCellLensLiveBridge(event_bus, journal_path),
+>               CellLensLinuxRuntimeObserver(
+                    event_bus,
+                    hardware_collector=hardware_collector,
+                ),
+            )
+E           TypeError: CellLensLinuxRuntimeObserver.__init__() got an unexpected keyword argument 'hardware_collector'
+
+src/context/github_research_love_externally_managed_installed_composition_0287.py:332: TypeError
+___ test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus ____
+
+tmp_path = PosixPath('/tmp/pytest-of-eric/pytest-252/test_composition_bridge_observ0')
+
+    def test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus(tmp_path: Path) -> None:
+        components = _components()
+        root = tmp_path / "installed"
+>       bundle = compose_github_research_love_externally_managed_service(
+            settings=_settings(),
+            components=components,
+            service_settings=OpenRcSchedulerServiceSettings(
+                scheduler_ref="scheduler:main"
+            ),
+            clock=lambda: "2026-11-30T12:00:00Z",
+            environment={"AUTODOC_ROOT": str(root)},
+        )
+
+tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py:199: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+settings = InstalledRuntimeFactorySettings(schema='missipy.love.installed_runtime_factory_configuration.v1', config_path='/tmp/lo...ve', base_revision_ref='context-revision:base', evidence_refs=('evidence:installed-runtime',), embedding_dimension=384)
+components = GitHubResearchLoveExternallyManagedInstalledComponents(schema='missipy.github.research_love_externally_managed_installed_components.v1', scheduler_ref='scheduler:main', evidence_refs=('evidence:externally-managed-components',))
+service_settings = OpenRcSchedulerServiceSettings(schema='missipy.github.research_love_openrc_scheduler_service.v1', service_ref='service...heduler', cause_ref='cause:openrc-service-tick', poll_interval_seconds=1.0, max_task_steps=16, startup_yield_limit=128)
+clock = <function test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus.<locals>.<lambda> at 0x7f9add493ed0>
+environment = {'AUTODOC_ROOT': '/tmp/pytest-of-eric/pytest-252/test_composition_bridge_observ0/installed'}
+
+    def compose_github_research_love_externally_managed_service(
+        *,
+        settings: InstalledRuntimeFactorySettings,
+        components: GitHubResearchLoveExternallyManagedInstalledComponents,
+        service_settings: OpenRcSchedulerServiceSettings,
+        clock: Callable[[], str] | None = None,
+        environment: Mapping[str, str] | None = None,
+    ) -> GitHubResearchLoveOpenRcServiceBundle:
+        """Compose one durable service from one already-built component set."""
+    
+        if not isinstance(settings, InstalledRuntimeFactorySettings):
+            raise TypeError("settings doit être InstalledRuntimeFactorySettings")
+        if settings.scheduler_lifecycle != "externally-managed":
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "la composition OpenRC exige scheduler lifecycle externally-managed"
+            )
+        if not isinstance(
+            components,
+            GitHubResearchLoveExternallyManagedInstalledComponents,
+        ):
+            raise TypeError(
+                "components doit être GitHubResearchLoveExternallyManagedInstalledComponents"
+            )
+        if components.scheduler_ref != settings.scheduler_ref:
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "scheduler_ref des composants diverge de la configuration installée"
+            )
+        if service_settings.scheduler_ref != settings.scheduler_ref:
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "scheduler_ref du service diverge de la configuration installée"
+            )
+    
+        env = os.environ if environment is None else environment
+        _configure_operational_reporting(components.scheduler, env)
+        runtime_clock = clock or _utc_now
+        bootstrap = build_github_research_love_full_grouped_scheduler_bootstrap(
+            components.first_visit_input_provider,
+            components.grouped_input_provider,
+            components.downstream_input_provider,
+            components.publication_input_provider,
+        )
+        if len(bootstrap.handler_refs) != 10 or len(bootstrap.capability_refs) != 10:
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "le bootstrap installé doit exposer exactement dix handlers"
+            )
+    
+        components.observation_store.initialize_schema()
+        event_bus_value = getattr(components.scheduler, "event_bus", None)
+        if event_bus_value is not None and not isinstance(event_bus_value, EventBus):
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "le Scheduler expose un EventBus non canonique"
+            )
+        event_bus: EventBus | None = event_bus_value
+        information_sink = BufferedPersistentHandlerInformationSink(
+            scheduler_ref=settings.scheduler_ref,
+            clock=runtime_clock,
+            event_bus=event_bus,
+        )
+        step_runner = components.step_runner_builder(
+            **_supported_keywords(
+                components.step_runner_builder,
+                {
+                    "bootstrap": bootstrap,
+                    "information_sink": information_sink,
+                    "scheduler_ref": settings.scheduler_ref,
+                    # The existing canonical bus is offered to providers that
+                    # construct direct E5 adapters; no replacement bus is made.
+                    "event_bus": event_bus,
+                },
+            )
+        )
+        _method(step_runner, "run_ready_task")
+    
+        cycle = SchedulerCanonicalBoundedCycle(
+            store=components.continuation_store,
+            step_runner=step_runner,
+            clock=runtime_clock,
+            running_probe=lambda: bool(components.scheduler.running),
+        )
+        runtime = GitHubResearchLoveExternallyManagedRuntime(
+            scheduler=components.scheduler,
+            scheduler_ref=settings.scheduler_ref,
+            command_store=components.command_store,
+            bootstrap=bootstrap,
+            cycle=cycle,
+            observation_sink=information_sink,
+            observation_store=components.observation_store,
+            clock=runtime_clock,
+            component_state_provider=components.component_state_provider,
+        )
+        observers: tuple[RuntimePassiveObserver, ...] = ()
+        journal_value = str(env.get(CELL_LENS_JOURNAL_PATH_ENV, "")).strip()
+        root_value = str(env.get(AUTODOC_ROOT_ENV, "")).strip()
+        if journal_value or root_value:
+            if event_bus is None:
+                raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                    "le Scheduler doit exposer son EventBus existant pour Cell Lens"
+                )
+            hardware_collector = getattr(
+                components.scheduler,
+                "hardware_collector",
+                None,
+            )
+            if not isinstance(hardware_collector, LinuxHardwareCollector):
+                raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                    "le Scheduler doit exposer son collecteur matériel Linux"
+                )
+            journal_path = (
+                Path(journal_value)
+                if journal_value
+                else Path(root_value) / ".var" / "state" / "cell-lens" / "cells.jsonl"
+            )
+            observers = (
+                EventBusCellLensLiveBridge(event_bus, journal_path),
+>               CellLensLinuxRuntimeObserver(
+                    event_bus,
+                    hardware_collector=hardware_collector,
+                ),
+            )
+E           TypeError: CellLensLinuxRuntimeObserver.__init__() got an unexpected keyword argument 'hardware_collector'
+
+src/context/github_research_love_externally_managed_installed_composition_0287.py:332: TypeError
+_____ test_installed_runtime_exposes_component_owned_scientific_assessment _____
+
+    def test_installed_runtime_exposes_component_owned_scientific_assessment() -> None:
+        components = _components(ComponentStateProvider())
+>       bundle = compose_github_research_love_externally_managed_service(
+            settings=_settings(),
+            components=components,
+            service_settings=OpenRcSchedulerServiceSettings(
+                scheduler_ref="scheduler:main"
+            ),
+            clock=lambda: "2026-11-28T12:01:00Z",
+        )
+
+tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py:321: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+settings = InstalledRuntimeFactorySettings(schema='missipy.love.installed_runtime_factory_configuration.v1', config_path='/tmp/lo...ve', base_revision_ref='context-revision:base', evidence_refs=('evidence:installed-runtime',), embedding_dimension=384)
+components = GitHubResearchLoveExternallyManagedInstalledComponents(schema='missipy.github.research_love_externally_managed_installed_components.v1', scheduler_ref='scheduler:main', evidence_refs=('evidence:externally-managed-components',))
+service_settings = OpenRcSchedulerServiceSettings(schema='missipy.github.research_love_openrc_scheduler_service.v1', service_ref='service...heduler', cause_ref='cause:openrc-service-tick', poll_interval_seconds=1.0, max_task_steps=16, startup_yield_limit=128)
+clock = <function test_installed_runtime_exposes_component_owned_scientific_assessment.<locals>.<lambda> at 0x7f9add490b40>
+environment = None
+
+    def compose_github_research_love_externally_managed_service(
+        *,
+        settings: InstalledRuntimeFactorySettings,
+        components: GitHubResearchLoveExternallyManagedInstalledComponents,
+        service_settings: OpenRcSchedulerServiceSettings,
+        clock: Callable[[], str] | None = None,
+        environment: Mapping[str, str] | None = None,
+    ) -> GitHubResearchLoveOpenRcServiceBundle:
+        """Compose one durable service from one already-built component set."""
+    
+        if not isinstance(settings, InstalledRuntimeFactorySettings):
+            raise TypeError("settings doit être InstalledRuntimeFactorySettings")
+        if settings.scheduler_lifecycle != "externally-managed":
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "la composition OpenRC exige scheduler lifecycle externally-managed"
+            )
+        if not isinstance(
+            components,
+            GitHubResearchLoveExternallyManagedInstalledComponents,
+        ):
+            raise TypeError(
+                "components doit être GitHubResearchLoveExternallyManagedInstalledComponents"
+            )
+        if components.scheduler_ref != settings.scheduler_ref:
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "scheduler_ref des composants diverge de la configuration installée"
+            )
+        if service_settings.scheduler_ref != settings.scheduler_ref:
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "scheduler_ref du service diverge de la configuration installée"
+            )
+    
+        env = os.environ if environment is None else environment
+        _configure_operational_reporting(components.scheduler, env)
+        runtime_clock = clock or _utc_now
+        bootstrap = build_github_research_love_full_grouped_scheduler_bootstrap(
+            components.first_visit_input_provider,
+            components.grouped_input_provider,
+            components.downstream_input_provider,
+            components.publication_input_provider,
+        )
+        if len(bootstrap.handler_refs) != 10 or len(bootstrap.capability_refs) != 10:
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "le bootstrap installé doit exposer exactement dix handlers"
+            )
+    
+        components.observation_store.initialize_schema()
+        event_bus_value = getattr(components.scheduler, "event_bus", None)
+        if event_bus_value is not None and not isinstance(event_bus_value, EventBus):
+            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                "le Scheduler expose un EventBus non canonique"
+            )
+        event_bus: EventBus | None = event_bus_value
+        information_sink = BufferedPersistentHandlerInformationSink(
+            scheduler_ref=settings.scheduler_ref,
+            clock=runtime_clock,
+            event_bus=event_bus,
+        )
+        step_runner = components.step_runner_builder(
+            **_supported_keywords(
+                components.step_runner_builder,
+                {
+                    "bootstrap": bootstrap,
+                    "information_sink": information_sink,
+                    "scheduler_ref": settings.scheduler_ref,
+                    # The existing canonical bus is offered to providers that
+                    # construct direct E5 adapters; no replacement bus is made.
+                    "event_bus": event_bus,
+                },
+            )
+        )
+        _method(step_runner, "run_ready_task")
+    
+        cycle = SchedulerCanonicalBoundedCycle(
+            store=components.continuation_store,
+            step_runner=step_runner,
+            clock=runtime_clock,
+            running_probe=lambda: bool(components.scheduler.running),
+        )
+        runtime = GitHubResearchLoveExternallyManagedRuntime(
+            scheduler=components.scheduler,
+            scheduler_ref=settings.scheduler_ref,
+            command_store=components.command_store,
+            bootstrap=bootstrap,
+            cycle=cycle,
+            observation_sink=information_sink,
+            observation_store=components.observation_store,
+            clock=runtime_clock,
+            component_state_provider=components.component_state_provider,
+        )
+        observers: tuple[RuntimePassiveObserver, ...] = ()
+        journal_value = str(env.get(CELL_LENS_JOURNAL_PATH_ENV, "")).strip()
+        root_value = str(env.get(AUTODOC_ROOT_ENV, "")).strip()
+        if journal_value or root_value:
+            if event_bus is None:
+                raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                    "le Scheduler doit exposer son EventBus existant pour Cell Lens"
+                )
+            hardware_collector = getattr(
+                components.scheduler,
+                "hardware_collector",
+                None,
+            )
+            if not isinstance(hardware_collector, LinuxHardwareCollector):
+                raise GitHubResearchLoveExternallyManagedInstalledCompositionError(
+                    "le Scheduler doit exposer son collecteur matériel Linux"
+                )
+            journal_path = (
+                Path(journal_value)
+                if journal_value
+                else Path(root_value) / ".var" / "state" / "cell-lens" / "cells.jsonl"
+            )
+            observers = (
+                EventBusCellLensLiveBridge(event_bus, journal_path),
+>               CellLensLinuxRuntimeObserver(
+                    event_bus,
+                    hardware_collector=hardware_collector,
+                ),
+            )
+E           TypeError: CellLensLinuxRuntimeObserver.__init__() got an unexpected keyword argument 'hardware_collector'
+
+src/context/github_research_love_externally_managed_installed_composition_0287.py:332: TypeError
+________________ test_r16_r58_uses_typed_existing_runtime_ports ________________
+
+    def test_r16_r58_uses_typed_existing_runtime_ports() -> None:
+        source = MODULE.read_text(encoding="utf-8")
+        runtime = RUNTIME.read_text(encoding="utf-8")
+    
+        assert "component_state_provider: ComponentStateSnapshotProvider | None" in source
+        assert "observers: tuple[RuntimePassiveObserver, ...]" in source
+        assert "isinstance(event_bus_value, EventBus)" in source
+        assert "isinstance(hardware_collector, LinuxHardwareCollector)" in source
+>       assert "setattr(scheduler, \"operational_publisher\"" in source
+E       assert 'setattr(scheduler, "operational_publisher"' in '"""Assemble the installed externally-managed GitHub research runtime.\n\nThis module is a composition boundary.  It receives one already-built\nprocess-local component bundle, assembles the existing ten Scheduler handlers,\nthe durable bounded cycle and the OpenRC service owner, then returns the r57\nservice bundle.\n\nIt does not create a second Scheduler, a parallel dispatcher, an internal JSON\nstore or a JSONL queue.  PostgreSQL remains the durable authority; Qdrant and\nOpenVINO remain injected projection/recall components; OpenRC owns only the\nprocess lifecycle.\n"""\n\nfrom __future__ import annotations\n\nimport inspect\nimport os\nfrom collections.abc import Awaitable, Callable, Mapping\nfrom dataclasses import dataclass, field\nfrom datetime import UTC, datetime\nfrom importlib import import_module\nfrom pathlib import Path\nfrom types import MappingProxyType\n\nfrom context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge\nfrom context.github_research_love_externally_managed_runtime_0287 import (\n    BufferedPersistentHandlerInformationSink,\n    ComponentStateSnapshotProvider,\n    GitHubResearchLoveExternallyManagedRuntime,\n    RuntimePassiveObserver,\n    SchedulerTemporalObservationStore,\n)\nfrom context.github_research_love_grouped_publication_closure_0287 import (\n    GitHubResearchLoveGroupedPublicationInputProvider,\n    build_github_research_love_full_grouped_scheduler_bootstrap,\n)\nfrom context.github_research_love_grouped_recall_synthesis_deliverable_0287 import (\n    GitHubResearchLoveGroupedDownstreamInputProvider,\n)\nfrom context.github_research_love_grouped_specialist_pipeline_0287 import (\n    GitHubResearchLoveGroupedInputProvider,\n)\nfrom context.github_research_love_openrc_scheduler_service_0287 import (\n    OPENRC_SCHEDULER_SERVICE_BUNDLE_SCHEMA,\n    CanonicalSchedulerProcess,\n    GitHubResearchLoveOpenRcSchedulerService,\n    GitHubResearchLoveOpenRcServiceBundle,\n    OpenRcSchedulerServiceSettings,\n)\nfrom context.github_research_love_scheduler_bootstrap_0287 import (\n    GitHubResearchLoveFirstVisitInputProvider,\n)\nfrom context.github_research_scheduler_command_claim_0287 import (\n    SchedulerCommandClaimStore,\n)\nfrom context.love_installed_runtime_factory_0287 import (\n    InstalledRuntimeFactorySettings,\n    load_installed_runtime_factory_settings,\n)\nfrom kernel.event_bus import EventBus\nfrom kernel.scheduler_canonical_continuation import (\n    SchedulerCanonicalBoundedCycle,\n    SchedulerDurableContinuationStore,\n    SchedulerReadyTaskStepRunner,\n)\nfrom observability.cell_lens_linux_runtime_observer import CellLensLinuxRuntimeObserver\nfrom observability.git_operational_report_publisher import GitOperationalReportPublisher\nfrom observability.linux_hardware_collector import LinuxHardwareCollector\n\nEXTERNALLY_MANAGED_INSTALLED_COMPOSITION_SCHEMA = (\n    "missipy.github.research_love_externally_managed_installed_composition.v1"\n)\nEXTERNALLY_MANAGED_COMPONENTS_SCHEMA = (\n    "missipy.github.research_love_externally_managed_installed_components.v1"\n)\nCOMPONENT_FACTORY_ENV = (\n    "AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_COMPONENT_FACTORY"\n)\nSERVICE_REF_ENV = "AUTODOC_GITHUB_RESEARCH_SERVICE_REF"\nACTOR_REF_ENV = "AUTODOC_GITHUB_RESEARCH_SERVICE_ACTOR_REF"\nCAUSE_REF_ENV = "AUTODOC_GITHUB_RESEARCH_SERVICE_CAUSE_REF"\nPOLL_INTERVAL_ENV = "AUTODOC_GITHUB_RESEARCH_POLL_INTERVAL_SECONDS"\nMAX_TASK_STEPS_ENV = "AUTODOC_GITHUB_RESEARCH_MAX_TASK_STEPS"\nSTARTUP_YIELD_LIMIT_ENV = "AUTODOC_GITHUB_RESEARCH_STARTUP_YIELD_LIMIT"\nOPERATIONAL_GIT_WORKTREE_ENV = "AUTODOC_OPERATIONAL_GIT_WORKTREE"\nOPERATIONAL_GIT_BRANCH_ENV = "AUTODOC_OPERATIONAL_GIT_BRANCH"\nOPERATIONAL_GIT_REMOTE_ENV = "AUTODOC_OPERATIONAL_GIT_REMOTE"\nOPERATIONAL_GIT_PATH_ENV = "AUTODOC_OPERATIONAL_GIT_PATH"\nCELL_LENS_JOURNAL_PATH_ENV = "AUTODOC_CELL_LENS_JOURNAL_PATH"\nAUTODOC_ROOT_ENV = "AUTODOC_ROOT"\n\n\nclass GitHubResearchLoveExternallyManagedInstalledCompositionError(RuntimeError):\n    """Raised when the installed long-lived composition cannot fail closed."""\n\n\nStepRunnerBuilder = Callable[..., SchedulerReadyTaskStepRunner]\nCloseCallback = Callable[[], object | Awaitable[object]]\n\n\n@dataclass(frozen=True, slots=True)\nclass GitHubResearchLoveExternallyManagedInstalledComponents:\n    """One process-local component set supplied by the installed server binding."""\n\n    schema: str\n    scheduler: CanonicalSchedulerProcess = field(repr=False, compare=False)\n    scheduler_ref: str\n    command_store: SchedulerCommandClaimStore = field(repr=False, compare=False)\n    continuation_store: SchedulerDurableContinuationStore = field(\n        repr=False,\n        compare=False,\n    )\n    step_runner_builder: StepRunnerBuilder = field(repr=False, compare=False)\n    first_visit_input_provider: GitHubResearchLoveFirstVisitInputProvider = field(\n        repr=False,\n        compare=False,\n    )\n    grouped_input_provider: GitHubResearchLoveGroupedInputProvider = field(\n        repr=False,\n        compare=False,\n    )\n    downstream_input_provider: GitHubResearchLoveGroupedDownstreamInputProvider = field(\n        repr=False,\n        compare=False,\n    )\n    publication_input_provider: GitHubResearchLoveGroupedPublicationInputProvider = field(\n        repr=False,\n        compare=False,\n    )\n    observation_store: SchedulerTemporalObservationStore = field(\n        repr=False,\n        compare=False,\n    )\n    close_callbacks: tuple[CloseCallback, ...] = field(\n        default=(),\n        repr=False,\n        compare=False,\n    )\n    evidence_refs: tuple[str, ...] = ()\n    component_state_provider: ComponentStateSnapshotProvider | None = field(\n        default=None,\n        repr=False,\n        compare=False,\n    )\n\n    def __post_init__(self) -> None:\n        if self.schema != EXTERNALLY_MANAGED_COMPONENTS_SCHEMA:\n            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n                "sch\xe9ma de composants externally-managed non pris en charge"\n            )\n        if not isinstance(self.scheduler, CanonicalSchedulerProcess):\n            raise TypeError("scheduler ne respecte pas CanonicalSchedulerProcess")\n        _typed_ref("scheduler_ref", self.scheduler_ref, "scheduler:")\n        _method(self.command_store, "claim_next_pending")\n        for name in ("load_snapshot", "commit_promotion"):\n            _method(self.continuation_store, name)\n        if not callable(self.step_runner_builder):\n            raise TypeError("step_runner_builder doit \xeatre callable")\n        _provider_methods(self.first_visit_input_provider, ("load",))\n        _provider_methods(\n            self.grouped_input_provider,\n            (\n                "load_first_dispatch_command",\n                "load_second_dispatch_command",\n                "load_pair_stage_input",\n            ),\n        )\n        _provider_methods(\n            self.downstream_input_provider,\n            (\n                "load_recall_command",\n                "load_synthesis_command",\n                "load_final_deliverable_command",\n            ),\n        )\n        _provider_methods(\n            self.publication_input_provider,\n            (\n                "load_publication_command",\n                "load_publication_authorization",\n                "load_cycle_closure_result",\n            ),\n        )\n        for name in ("initialize_schema", "append_many"):\n            _method(self.observation_store, name)\n        if self.component_state_provider is not None:\n            _method(\n                self.component_state_provider,\n                "collect_component_state_snapshots",\n            )\n        for callback in self.close_callbacks:\n            if not callable(callback):\n                raise TypeError("chaque close_callback doit \xeatre callable")\n        if not self.evidence_refs:\n            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n                "les composants doivent exposer au moins une preuve d\'installation"\n            )\n        for value in self.evidence_refs:\n            _typed_ref("evidence_ref", value)\n\n    def to_mapping(self) -> Mapping[str, object]:\n        return MappingProxyType(\n            {\n                "schema": self.schema,\n                "scheduler_ref": self.scheduler_ref,\n                "close_callback_count": len(self.close_callbacks),\n                "evidence_refs": self.evidence_refs,\n                "postgresql_durable_authority": True,\n                "qdrant_projection_and_recall": True,\n                "openvino_e5_injected": True,\n                "component_state_provider_injected": self.component_state_provider is not None,\n                "internal_json_storage_created": False,\n                "jsonl_queue_created": False,\n            }\n        )\n\n\ndef compose_github_research_love_externally_managed_service(\n    *,\n    settings: InstalledRuntimeFactorySettings,\n    components: GitHubResearchLoveExternallyManagedInstalledComponents,\n    service_settings: OpenRcSchedulerServiceSettings,\n    clock: Callable[[], str] | None = None,\n    environment: Mapping[str, str] | None = None,\n) -> GitHubResearchLoveOpenRcServiceBundle:\n    """Compose one durable service from one already-built component set."""\n\n    if not isinstance(settings, InstalledRuntimeFactorySettings):\n        raise TypeError("settings doit \xeatre InstalledRuntimeFactorySettings")\n    if settings.scheduler_lifecycle != "externally-managed":\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            "la composition OpenRC exige scheduler lifecycle externally-managed"\n        )\n    if not isinstance(\n        components,\n        GitHubResearchLoveExternallyManagedInstalledComponents,\n    ):\n        raise TypeError(\n            "components doit \xeatre GitHubResearchLoveExternallyManagedInstalledComponents"\n        )\n    if components.scheduler_ref != settings.scheduler_ref:\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            "scheduler_ref des composants diverge de la configuration install\xe9e"\n        )\n    if service_settings.scheduler_ref != settings.scheduler_ref:\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            "scheduler_ref du service diverge de la configuration install\xe9e"\n        )\n\n    env = os.environ if environment is None else environment\n    _configure_operational_reporting(components.scheduler, env)\n    runtime_clock = clock or _utc_now\n    bootstrap = build_github_research_love_full_grouped_scheduler_bootstrap(\n        components.first_visit_input_provider,\n        components.grouped_input_provider,\n        components.downstream_input_provider,\n        components.publication_input_provider,\n    )\n    if len(bootstrap.handler_refs) != 10 or len(bootstrap.capability_refs) != 10:\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            "le bootstrap install\xe9 doit exposer exactement dix handlers"\n        )\n\n    components.observation_store.initialize_schema()\n    event_bus_value = getattr(components.scheduler, "event_bus", None)\n    if event_bus_value is not None and not isinstance(event_bus_value, EventBus):\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            "le Scheduler expose un EventBus non canonique"\n        )\n    event_bus: EventBus | None = event_bus_value\n    information_sink = BufferedPersistentHandlerInformationSink(\n        scheduler_ref=settings.scheduler_ref,\n        clock=runtime_clock,\n        event_bus=event_bus,\n    )\n    step_runner = components.step_runner_builder(\n        **_supported_keywords(\n            components.step_runner_builder,\n            {\n                "bootstrap": bootstrap,\n                "information_sink": information_sink,\n                "scheduler_ref": settings.scheduler_ref,\n                # The existing canonical bus is offered to providers that\n                # construct direct E5 adapters; no replacement bus is made.\n                "event_bus": event_bus,\n            },\n        )\n    )\n    _method(step_runner, "run_ready_task")\n\n    cycle = SchedulerCanonicalBoundedCycle(\n        store=components.continuation_store,\n        step_runner=step_runner,\n        clock=runtime_clock,\n        running_probe=lambda: bool(components.scheduler.running),\n    )\n    runtime = GitHubResearchLoveExternallyManagedRuntime(\n        scheduler=components.scheduler,\n        scheduler_ref=settings.scheduler_ref,\n        command_store=components.command_store,\n        bootstrap=bootstrap,\n        cycle=cycle,\n        observation_sink=information_sink,\n        observation_store=components.observation_store,\n        clock=runtime_clock,\n        component_state_provider=components.component_state_provider,\n    )\n    observers: tuple[RuntimePassiveObserver, ...] = ()\n    journal_value = str(env.get(CELL_LENS_JOURNAL_PATH_ENV, "")).strip()\n    root_value = str(env.get(AUTODOC_ROOT_ENV, "")).strip()\n    if journal_value or root_value:\n        if event_bus is None:\n            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n                "le Scheduler doit exposer son EventBus existant pour Cell Lens"\n            )\n        hardware_collector = getattr(\n            components.scheduler,\n            "hardware_collector",\n            None,\n        )\n        if not isinstance(hardware_collector, LinuxHardwareCollector):\n            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n                "le Scheduler doit exposer son collecteur mat\xe9riel Linux"\n            )\n        journal_path = (\n            Path(journal_value)\n            if journal_value\n            else Path(root_value) / ".var" / "state" / "cell-lens" / "cells.jsonl"\n        )\n        observers = (\n            EventBusCellLensLiveBridge(event_bus, journal_path),\n            CellLensLinuxRuntimeObserver(\n                event_bus,\n                hardware_collector=hardware_collector,\n            ),\n        )\n\n    runtime.passive_observers = observers\n\n    service = GitHubResearchLoveOpenRcSchedulerService(\n        scheduler=components.scheduler,\n        runtime=runtime,\n        settings=service_settings,\n        clock=runtime_clock,\n    )\n    evidence_refs = _unique_refs(settings.evidence_refs + components.evidence_refs)\n    return GitHubResearchLoveOpenRcServiceBundle(\n        schema=OPENRC_SCHEDULER_SERVICE_BUNDLE_SCHEMA,\n        service=service,\n        close_callbacks=components.close_callbacks,\n        evidence_refs=evidence_refs,\n    )\n\n\ndef _configure_operational_reporting(scheduler: CanonicalSchedulerProcess, environment: Mapping[str, str]) -> None:\n    """Attach reporting to the already-owned Scheduler through its explicit runtime surface."""\n    required = ("operational_interval", "hardware_collector", "operational_publisher", "telemetry")\n    missing = [name for name in required if not hasattr(scheduler, name)]\n    if missing:\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            "le Scheduler canonique ne fournit pas le port de rapport op\xe9rationnel requis: "\n            + ", ".join(missing)\n        )\n    scheduler.operational_interval = 30.0\n    scheduler.hardware_collector = LinuxHardwareCollector()\n    worktree = str(environment.get(OPERATIONAL_GIT_WORKTREE_ENV, "")).strip()\n    branch = str(environment.get(OPERATIONAL_GIT_BRANCH_ENV, "")).strip()\n    if bool(worktree) != bool(branch):\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            f"configurer ensemble {OPERATIONAL_GIT_WORKTREE_ENV} et {OPERATIONAL_GIT_BRANCH_ENV}"\n        )\n    if worktree and branch:\n        scheduler.operational_publisher = GitOperationalReportPublisher(Path(worktree), branch=branch, remote=str(environment.get(OPERATIONAL_GIT_REMOTE_ENV, "origin")).strip() or "origin", relative_path=str(environment.get(OPERATIONAL_GIT_PATH_ENV, "autodoc/operational/server-report.json")).strip())\n    else:\n        scheduler.operational_publisher = None\n\n\ndef build_github_research_love_openrc_service_bundle(\n    *,\n    config_path: str | os.PathLike[str] | None = None,\n    environment: Mapping[str, str] | None = None,\n) -> GitHubResearchLoveOpenRcServiceBundle:\n    """Installed factory consumed by the r57 OpenRC CLI."""\n\n    env = os.environ if environment is None else environment\n    settings = load_installed_runtime_factory_settings(config_path)\n    if settings.scheduler_lifecycle != "externally-managed":\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            "[scheduler] lifecycle doit \xeatre externally-managed pour OpenRC"\n        )\n    factory_ref = str(env.get(COMPONENT_FACTORY_ENV, "")).strip()\n    if not factory_ref:\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            f"fabrique de composants absente: d\xe9finir {COMPONENT_FACTORY_ENV}"\n        )\n    component_factory = _load_factory(factory_ref)\n    provided = component_factory(\n        **_supported_keywords(\n            component_factory,\n            {\n                "settings": settings,\n                "config_path": Path(settings.config_path),\n                "environment": env,\n            },\n        )\n    )\n    if not isinstance(\n        provided,\n        GitHubResearchLoveExternallyManagedInstalledComponents,\n    ):\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            "la fabrique de composants doit retourner le bundle typ\xe9 r16-r58"\n        )\n    return compose_github_research_love_externally_managed_service(\n        settings=settings,\n        components=provided,\n        service_settings=_service_settings(settings, env),\n        environment=env,\n    )\n\n\ndef _service_settings(\n    settings: InstalledRuntimeFactorySettings,\n    environment: Mapping[str, str],\n) -> OpenRcSchedulerServiceSettings:\n    return OpenRcSchedulerServiceSettings(\n        service_ref=str(\n            environment.get(\n                SERVICE_REF_ENV,\n                "service:autodoc-github-research-scheduler",\n            )\n        ).strip(),\n        scheduler_ref=settings.scheduler_ref,\n        actor_ref=str(\n            environment.get(\n                ACTOR_REF_ENV,\n                "actor:openrc-autodoc-scheduler",\n            )\n        ).strip(),\n        cause_ref=str(\n            environment.get(\n                CAUSE_REF_ENV,\n                "cause:openrc-service-tick",\n            )\n        ).strip(),\n        poll_interval_seconds=_float_setting(\n            environment,\n            POLL_INTERVAL_ENV,\n            1.0,\n        ),\n        max_task_steps=_int_setting(environment, MAX_TASK_STEPS_ENV, 16),\n        startup_yield_limit=_int_setting(\n            environment,\n            STARTUP_YIELD_LIMIT_ENV,\n            128,\n        ),\n    )\n\n\ndef _load_factory(reference: str) -> Callable[..., object]:\n    module_name, separator, function_name = reference.partition(":")\n    if not separator or not module_name.strip() or not function_name.strip():\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            f"{COMPONENT_FACTORY_ENV} doit utiliser module:function"\n        )\n    try:\n        module = import_module(module_name.strip())\n    except Exception as exc:\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            f"impossible d\'importer la fabrique de composants {module_name.strip()}"\n        ) from exc\n    factory = getattr(module, function_name.strip(), None)\n    if factory is None or not callable(factory):\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            "la fabrique de composants configur\xe9e n\'est pas callable"\n        )\n    return factory\n\n\ndef _supported_keywords(\n    factory: Callable[..., object],\n    available: Mapping[str, object],\n) -> Mapping[str, object]:\n    try:\n        signature = inspect.signature(factory)\n    except (TypeError, ValueError):\n        return available\n    if any(\n        value.kind is inspect.Parameter.VAR_KEYWORD\n        for value in signature.parameters.values()\n    ):\n        return available\n    names = {\n        name\n        for name, value in signature.parameters.items()\n        if value.kind\n        in {\n            inspect.Parameter.POSITIONAL_OR_KEYWORD,\n            inspect.Parameter.KEYWORD_ONLY,\n        }\n    }\n    return MappingProxyType(\n        {name: value for name, value in available.items() if name in names}\n    )\n\n\ndef _provider_methods(value: object, names: tuple[str, ...]) -> None:\n    for name in names:\n        _method(value, name)\n\n\ndef _method(value: object, name: str) -> None:\n    if not callable(getattr(value, name, None)):\n        raise TypeError(f"{type(value).__name__} doit exposer {name}")\n\n\ndef _int_setting(\n    environment: Mapping[str, str],\n    name: str,\n    default: int,\n) -> int:\n    raw = str(environment.get(name, "")).strip()\n    if not raw:\n        return default\n    try:\n        return int(raw)\n    except ValueError as exc:\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            f"{name} doit \xeatre un entier"\n        ) from exc\n\n\ndef _float_setting(\n    environment: Mapping[str, str],\n    name: str,\n    default: float,\n) -> float:\n    raw = str(environment.get(name, "")).strip()\n    if not raw:\n        return default\n    try:\n        return float(raw)\n    except ValueError as exc:\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            f"{name} doit \xeatre un nombre"\n        ) from exc\n\n\ndef _unique_refs(values: tuple[str, ...]) -> tuple[str, ...]:\n    result: list[str] = []\n    for value in values:\n        _typed_ref("evidence_ref", value)\n        if value not in result:\n            result.append(value)\n    return tuple(result)\n\n\ndef _typed_ref(name: str, value: object, prefix: str = "") -> None:\n    if not isinstance(value, str) or ":" not in value or any(ch.isspace() for ch in value):\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            f"{name} doit \xeatre une r\xe9f\xe9rence typ\xe9e"\n        )\n    if prefix and not value.startswith(prefix):\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            f"{name} doit commencer par {prefix}"\n        )\n\n\ndef _utc_now() -> str:\n    return datetime.now(tz=UTC).isoformat(timespec="seconds").replace("+00:00", "Z")\n\n\n__all__ = (\n    "ACTOR_REF_ENV",\n    "AUTODOC_ROOT_ENV",\n    "CAUSE_REF_ENV",\n    "CELL_LENS_JOURNAL_PATH_ENV",\n    "COMPONENT_FACTORY_ENV",\n    "EXTERNALLY_MANAGED_COMPONENTS_SCHEMA",\n    "EXTERNALLY_MANAGED_INSTALLED_COMPOSITION_SCHEMA",\n    "MAX_TASK_STEPS_ENV",\n    "POLL_INTERVAL_ENV",\n    "SERVICE_REF_ENV",\n    "STARTUP_YIELD_LIMIT_ENV",\n    "GitHubResearchLoveExternallyManagedInstalledComponents",\n    "GitHubResearchLoveExternallyManagedInstalledCompositionError",\n    "build_github_research_love_openrc_service_bundle",\n    "compose_github_research_love_externally_managed_service",\n)\n'
+
+tests/rules/test_github_research_love_externally_managed_installed_composition_0287_r16_r58_rule.py:50: AssertionError
+______ test_scheduler_manages_hardware_and_ebpf_components_independently _______
+
+fut = <coroutine object Queue.get at 0x7f9add497300>, timeout = 2.0
+
+    async def wait_for(fut, timeout):
+        """Wait for the single Future or coroutine to complete, with timeout.
+    
+        Coroutine will be wrapped in Task.
+    
+        Returns result of the Future or coroutine.  When a timeout occurs,
+        it cancels the task and raises TimeoutError.  To avoid the task
+        cancellation, wrap it in shield().
+    
+        If the wait is cancelled, the task is also cancelled.
+    
+        If the task suppresses the cancellation and returns a value instead,
+        that value is returned.
+    
+        This function is a coroutine.
+        """
+        # The special case for timeout <= 0 is for the following case:
+        #
+        # async def test_waitfor():
+        #     func_started = False
+        #
+        #     async def func():
+        #         nonlocal func_started
+        #         func_started = True
+        #
+        #     try:
+        #         await asyncio.wait_for(func(), 0)
+        #     except asyncio.TimeoutError:
+        #         assert not func_started
+        #     else:
+        #         assert False
+        #
+        # asyncio.run(test_waitfor())
+    
+    
+        if timeout is not None and timeout <= 0:
+            fut = ensure_future(fut)
+    
+            if fut.done():
+                return fut.result()
+    
+            await _cancel_and_wait(fut)
+            try:
+                return fut.result()
+            except exceptions.CancelledError as exc:
+                raise TimeoutError from exc
+    
+        async with timeouts.timeout(timeout):
+>           return await fut
+                   ^^^^^^^^^
+
+/usr/lib/python3.14/asyncio/tasks.py:488: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Queue at 0x7f9add508f50 maxsize=0 _queue=[Event(type=<EventType.CELL_MESSAGE: 6>, source='scheduler:main', dest='obse...ata=mappingproxy({}), timestamp_ns=2078468561515419, id='d746de93a38c468a9b04cf5d4cc01f21', data_handles=())] tasks=39>
+
+    async def get(self):
+        """Remove and return an item from the queue.
+    
+        If queue is empty, wait until an item is available.
+    
+        Raises QueueShutDown if the queue has been shut down and is empty,
+        or if the queue has been shut down immediately.
+        """
+        while self.empty():
+            if self._is_shutdown and self.empty():
+                raise QueueShutDown
+            getter = self._get_loop().create_future()
+            self._getters.append(getter)
+            try:
+>               await getter
+E               asyncio.exceptions.CancelledError
+
+/usr/lib/python3.14/asyncio/queues.py:186: CancelledError
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f9add60f5c0>
+
+    @pytest.mark.asyncio
+    async def test_scheduler_manages_hardware_and_ebpf_components_independently(
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(os, "sysconf", lambda name: {
+            "SC_PAGE_SIZE": 4096,
+            "SC_PHYS_PAGES": 1000,
+            "SC_AVPHYS_PAGES": 500,
+        }[name])
+        monkeypatch.setattr(os, "cpu_count", lambda: 8)
+        monkeypatch.setattr(os, "getloadavg", lambda: (0.3, 0.2, 0.1))
+        bus = EventBus()
+        events = bus.subscribe(EventType.CELL_MESSAGE)
+        registry = Registry()
+        scheduler = Scheduler(
+            PriorityQueue(), Dispatcher(bus), bus, registry, context_interval=60.0
+        )
+        components = (
+            KernelTelemetry(executable="missipy-bpftrace-not-installed"),
+            LinuxHardwareCollector(interval_seconds=0.05),
+        )
+        proxies = tuple(ComponentProxy(component, scheduler) for component in components)
+        for proxy in proxies:
+            registry.register(proxy.name, proxy)
+    
+        running = asyncio.create_task(scheduler.run())
+        observed: set[str] = set()
+        hardware_types: set[str] = set()
+        try:
+            while not hardware_types:
+>               event = await asyncio.wait_for(events.get(), timeout=2.0)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/observability/test_cellular_producers.py:86: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.14/asyncio/tasks.py:487: in wait_for
+    async with timeouts.timeout(timeout):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Timeout [expired]>
+exc_type = <class 'asyncio.exceptions.CancelledError'>
+exc_val = CancelledError(), exc_tb = <traceback object at 0x7f9ade73b580>
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> bool | None:
+        assert self._state in (_State.ENTERED, _State.EXPIRING)
+    
+        if self._timeout_handler is not None:
+            self._timeout_handler.cancel()
+            self._timeout_handler = None
+    
+        if self._state is _State.EXPIRING:
+            self._state = _State.EXPIRED
+    
+            if self._task.uncancel() <= self._cancelling and exc_type is not None:
+                # Since there are no new cancel requests, we're
+                # handling this.
+                if issubclass(exc_type, exceptions.CancelledError):
+>                   raise TimeoutError from exc_val
+E                   TimeoutError
+
+/usr/lib/python3.14/asyncio/timeouts.py:115: TimeoutError
+_____ test_component_hardware_cells_reach_the_canonical_cell_lens_journal ______
+
+fut = <coroutine object Queue.get at 0x7f9add497840>, timeout = 2.0
+
+    async def wait_for(fut, timeout):
+        """Wait for the single Future or coroutine to complete, with timeout.
+    
+        Coroutine will be wrapped in Task.
+    
+        Returns result of the Future or coroutine.  When a timeout occurs,
+        it cancels the task and raises TimeoutError.  To avoid the task
+        cancellation, wrap it in shield().
+    
+        If the wait is cancelled, the task is also cancelled.
+    
+        If the task suppresses the cancellation and returns a value instead,
+        that value is returned.
+    
+        This function is a coroutine.
+        """
+        # The special case for timeout <= 0 is for the following case:
+        #
+        # async def test_waitfor():
+        #     func_started = False
+        #
+        #     async def func():
+        #         nonlocal func_started
+        #         func_started = True
+        #
+        #     try:
+        #         await asyncio.wait_for(func(), 0)
+        #     except asyncio.TimeoutError:
+        #         assert not func_started
+        #     else:
+        #         assert False
+        #
+        # asyncio.run(test_waitfor())
+    
+    
+        if timeout is not None and timeout <= 0:
+            fut = ensure_future(fut)
+    
+            if fut.done():
+                return fut.result()
+    
+            await _cancel_and_wait(fut)
+            try:
+                return fut.result()
+            except exceptions.CancelledError as exc:
+                raise TimeoutError from exc
+    
+        async with timeouts.timeout(timeout):
+>           return await fut
+                   ^^^^^^^^^
+
+/usr/lib/python3.14/asyncio/tasks.py:488: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Queue at 0x7f9add4ab550 maxsize=0 _queue=[Event(type=<EventType.CELL_MESSAGE: 6>, source='scheduler:main', dest='obse...ata=mappingproxy({}), timestamp_ns=2078470619159078, id='f294817cd318468bb44227aa098cde3c', data_handles=())] tasks=26>
+
+    async def get(self):
+        """Remove and return an item from the queue.
+    
+        If queue is empty, wait until an item is available.
+    
+        Raises QueueShutDown if the queue has been shut down and is empty,
+        or if the queue has been shut down immediately.
+        """
+        while self.empty():
+            if self._is_shutdown and self.empty():
+                raise QueueShutDown
+            getter = self._get_loop().create_future()
+            self._getters.append(getter)
+            try:
+>               await getter
+E               asyncio.exceptions.CancelledError
+
+/usr/lib/python3.14/asyncio/queues.py:186: CancelledError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = PosixPath('/tmp/pytest-of-eric/pytest-252/test_component_hardware_cells_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f9add4abe50>
+
+    @pytest.mark.asyncio
+    async def test_component_hardware_cells_reach_the_canonical_cell_lens_journal(
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        import json
+    
+        from context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge
+    
+        monkeypatch.setattr(os, "sysconf", lambda name: {
+            "SC_PAGE_SIZE": 4096,
+            "SC_PHYS_PAGES": 1000,
+            "SC_AVPHYS_PAGES": 500,
+        }[name])
+        monkeypatch.setattr(os, "cpu_count", lambda: 4)
+        monkeypatch.setattr(os, "getloadavg", lambda: (0.2, 0.1, 0.05))
+        journal = tmp_path / "cells.jsonl"
+        bus = EventBus()
+        events = bus.subscribe(EventType.CELL_MESSAGE)
+        bridge = EventBusCellLensLiveBridge(bus, journal)
+        await bridge.start()
+        registry = Registry()
+        scheduler = Scheduler(PriorityQueue(), Dispatcher(bus), bus, registry, context_interval=60.0)
+        proxy = ComponentProxy(LinuxHardwareCollector(interval_seconds=60.0), scheduler)
+        registry.register(proxy.name, proxy)
+        running = asyncio.create_task(scheduler.run())
+    
+        try:
+            while True:
+>               event = await asyncio.wait_for(events.get(), timeout=2.0)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/observability/test_cellular_producers.py:239: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.14/asyncio/tasks.py:487: in wait_for
+    async with timeouts.timeout(timeout):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Timeout [expired]>
+exc_type = <class 'asyncio.exceptions.CancelledError'>
+exc_val = CancelledError(), exc_tb = <traceback object at 0x7f9add152700>
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> bool | None:
+        assert self._state in (_State.ENTERED, _State.EXPIRING)
+    
+        if self._timeout_handler is not None:
+            self._timeout_handler.cancel()
+            self._timeout_handler = None
+    
+        if self._state is _State.EXPIRING:
+            self._state = _State.EXPIRED
+    
+            if self._task.uncancel() <= self._cancelling and exc_type is not None:
+                # Since there are no new cancel requests, we're
+                # handling this.
+                if issubclass(exc_type, exceptions.CancelledError):
+>                   raise TimeoutError from exc_val
+E                   TimeoutError
+
+/usr/lib/python3.14/asyncio/timeouts.py:115: TimeoutError
+_____ test_hardware_collector_stores_samples_without_automatic_publication _____
+
+tmp_path = PosixPath('/tmp/pytest-of-eric/pytest-252/test_hardware_collector_stores0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f9add17ce20>
+
+    @pytest.mark.asyncio
+    async def test_hardware_collector_stores_samples_without_automatic_publication(
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(os, "sysconf", _sysconf)
+        monkeypatch.setattr(os, "cpu_count", lambda: 4)
+        monkeypatch.setattr(os, "getloadavg", lambda: (0.1, 0.2, 0.3))
+        collector = LinuxHardwareCollector(sys_root=tmp_path, interval_seconds=0.01)
+    
+        assert isinstance(collector, Component)
+        generator = collector.tick()
+        pending_next = asyncio.create_task(generator.__anext__())
+        await asyncio.sleep(0.02)
+        assert not pending_next.done()
+        assert collector._last_sample is not None
+    
+        too_small = await collector.on_cell_message(Event(
+            EventType.CELL_MESSAGE,
+            source="component:requester",
+            dest=collector.COMPONENT_ID,
+            payload=HardwareHistoryRequest(limit=2, max_bytes=1),
+        ))
+        assert too_small["ok"] is False
+        assert too_small["error"] == "hardware_sample_exceeds_selection_byte_budget"
+    
+        history = await collector.on_cell_message(Event(
+            EventType.CELL_MESSAGE,
+            source="component:requester",
+            dest=collector.COMPONENT_ID,
+            payload=HardwareHistoryRequest(limit=2),
+        ))
+        assert history["ok"] is True
+>       assert history["selected_count"] == 1
+E       assert 2 == 1
+
+tests/observability/test_linux_hardware_collector.py:116: AssertionError
+__ test_selected_python_execution_cells_flow_from_telemetry_to_vispy_journal ___
+
+tmp_path = PosixPath('/tmp/pytest-of-eric/pytest-252/test_selected_python_execution0')
+
+    def test_selected_python_execution_cells_flow_from_telemetry_to_vispy_journal(
+        tmp_path: Path,
+    ) -> None:
+        from contracts.telemetry import KernelTelemetrySelectionRequest
+        from kernel.dispatcher import Dispatcher
+        from kernel.lifecycle import LifecycleManager
+        from kernel.queue import PriorityQueue
+        from kernel.registry import Registry
+        from kernel.scheduler import Scheduler
+        from observability.kernel_telemetry import KernelTelemetry
+        from runtime.component import ComponentProxy
+    
+        journal_path = tmp_path / "cells.jsonl"
+    
+        async def scenario() -> tuple[EventBusCellLensLiveBridge, dict[str, object]]:
+            registry = Registry()
+            event_bus = EventBus()
+            dispatcher = Dispatcher(event_bus)
+            lifecycle = LifecycleManager()
+            lifecycle.register_handlers(dispatcher)
+            scheduler = Scheduler(
+                PriorityQueue(), dispatcher, event_bus, registry,
+                context_interval=60.0,
+            )
+            telemetry = KernelTelemetry(executable="missipy-bpftrace-not-installed")
+            proxy = ComponentProxy(telemetry, scheduler)
+            registry.register(telemetry.COMPONENT_ID, proxy)
+            bridge = EventBusCellLensLiveBridge(event_bus, journal_path)
+            await bridge.start()
+            scheduler_task = asyncio.create_task(scheduler.run())
+            await proxy.start()
+    
+            accepted = await event_bus.request(
+                source="component:probe",
+                dest=telemetry.COMPONENT_ID,
+                payload={
+                    "kind": "python.execution.observations",
+                    "observations": [
+                        {
+                            "observation_ref": "python-execution:coroutine-suspend",
+                            "kind": "coroutine.suspend",
+                            "component_ref": "component:worker",
+                            "execution_ref": "execution:worker-1",
+                            "parent_execution_ref": "execution:parent",
+                            "function_ref": "worker:run",
+                            "observed_at_ns": 123456,
+                        }
+                    ],
+                },
+            )
+            selection = await event_bus.request(
+                source="component:cell-lens",
+                dest=telemetry.COMPONENT_ID,
+                payload=KernelTelemetrySelectionRequest(limit=10),
+            )
+            assert len(proxy._execution_recorder) == 0
+            await bridge.flush()
+            await proxy.stop()
+            await scheduler.shutdown()
+            await scheduler_task
+            await bridge.stop()
+            return bridge, {
+                "accepted": accepted.payload,
+                "selection": selection.payload,
+            }
+    
+>       bridge, result = asyncio.run(scenario())
+                         ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/context/test_event_bus_cell_lens_live_bridge_0284.py:427: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.14/asyncio/runners.py:205: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:128: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/base_events.py:720: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def scenario() -> tuple[EventBusCellLensLiveBridge, dict[str, object]]:
+        registry = Registry()
+        event_bus = EventBus()
+        dispatcher = Dispatcher(event_bus)
+        lifecycle = LifecycleManager()
+        lifecycle.register_handlers(dispatcher)
+        scheduler = Scheduler(
+            PriorityQueue(), dispatcher, event_bus, registry,
+            context_interval=60.0,
+        )
+        telemetry = KernelTelemetry(executable="missipy-bpftrace-not-installed")
+        proxy = ComponentProxy(telemetry, scheduler)
+        registry.register(telemetry.COMPONENT_ID, proxy)
+        bridge = EventBusCellLensLiveBridge(event_bus, journal_path)
+        await bridge.start()
+        scheduler_task = asyncio.create_task(scheduler.run())
+        await proxy.start()
+    
+        accepted = await event_bus.request(
+            source="component:probe",
+            dest=telemetry.COMPONENT_ID,
+            payload={
+                "kind": "python.execution.observations",
+                "observations": [
+                    {
+                        "observation_ref": "python-execution:coroutine-suspend",
+                        "kind": "coroutine.suspend",
+                        "component_ref": "component:worker",
+                        "execution_ref": "execution:worker-1",
+                        "parent_execution_ref": "execution:parent",
+                        "function_ref": "worker:run",
+                        "observed_at_ns": 123456,
+                    }
+                ],
+            },
+        )
+        selection = await event_bus.request(
+            source="component:cell-lens",
+            dest=telemetry.COMPONENT_ID,
+            payload=KernelTelemetrySelectionRequest(limit=10),
+        )
+>       assert len(proxy._execution_recorder) == 0
+E       assert 26 == 0
+E        +  where 26 = len(<contracts.execution.ExecutionRecorder object at 0x7f9add380e50>)
+E        +    where <contracts.execution.ExecutionRecorder object at 0x7f9add380e50> = <runtime.component.ComponentProxy object at 0x7f9add405c70>._execution_recorder
+
+tests/context/test_event_bus_cell_lens_live_bridge_0284.py:416: AssertionError
+______ test_component_proxy_can_transmit_one_bounded_batch_at_completion _______
+
+    @pytest.mark.asyncio
+    async def test_component_proxy_can_transmit_one_bounded_batch_at_completion() -> None:
+        registry = Registry()
+        event_bus = EventBus()
+        scheduler = Scheduler(
+            PriorityQueue(),
+            Dispatcher(event_bus),
+            event_bus,
+            registry,
+            context_interval=60.0,
+        )
+        correlation = ComponentCorrelation()
+        correlation_proxy = ComponentProxy(correlation, scheduler)
+        worker_proxy = ComponentProxy(
+            CompletionObservationProbe(correlation.COMPONENT_ID),
+            scheduler,
+            execution_observation_destination=correlation.COMPONENT_ID,
+            publish_observations_on_completion=True,
+            completion_batch_limit=32,
+            completion_batch_max_bytes=32_768,
+        )
+        registry.register(correlation_proxy.name, correlation_proxy)
+        registry.register(worker_proxy.name, worker_proxy)
+        scheduler_task = asyncio.create_task(scheduler.run())
+    
+        await worker_proxy.wait()
+    
+>       assert correlation._python_observations
+E       assert deque([])
+E        +  where deque([]) = <observability.component_correlation.ComponentCorrelation object at 0x7f9add60efd0>._python_observations
+
+tests/observability/test_component_correlation.py:211: AssertionError
+____ test_component_proxy_transmits_execution_observations_only_on_request _____
+
+    @pytest.mark.asyncio
+    async def test_component_proxy_transmits_execution_observations_only_on_request() -> None:
+        registry = Registry()
+        event_bus = EventBus()
+        scheduler = Scheduler(
+            PriorityQueue(),
+            Dispatcher(event_bus),
+            event_bus,
+            registry,
+            context_interval=60.0,
+        )
+        correlation = ComponentCorrelation()
+        correlation_proxy = ComponentProxy(correlation, scheduler)
+        worker_proxy = ComponentProxy(PassiveCorrelationProbe(), scheduler)
+        registry.register(correlation_proxy.name, correlation_proxy)
+        registry.register(worker_proxy.name, worker_proxy)
+        scheduler_task = asyncio.create_task(scheduler.run())
+    
+        async def wait_for_inboxes() -> None:
+            while (
+                correlation_proxy._cell_message_queue is None
+                or worker_proxy._cell_message_queue is None
+            ):
+                await asyncio.sleep(0.01)
+    
+        await asyncio.wait_for(wait_for_inboxes(), timeout=2.0)
+        await worker_proxy.context()
+    
+        assert not correlation._python_observations
+        result = await worker_proxy.transmit_execution_observations(
+            correlation_proxy.name,
+            limit=100,
+            max_bytes=65_536,
+        )
+>       assert result["ok"] is True
+E       assert False is True
+
+tests/observability/test_component_correlation.py:264: AssertionError
+_____________ test_master_graph_contains_the_current_architecture ______________
+
+    def test_master_graph_contains_the_current_architecture() -> None:
+        text = GLOBAL.read_text(encoding="utf-8")
+    
+        for token in (
+            "Scheduler;",
+            "PostgreSQL;",
+            "OpenVINO_E5;",
+            "Qdrant;",
+            "EventBus;",
+            "CellLensBridge;",
+            "Dispatcher->EventBus",
+        ):
+>           assert token in text
+E           assert 'Scheduler;' in 'digraph MissiPy {\n  graph [label="Autodoc / MissiPy \u2014 architecture fonctionnelle et cible de raccordement", labelloc=t, rankdir=LR, compound=true, fontname="sans-serif"];\n  node [shape=box, style="rounded,filled", fillcolor="#F3F4F6", color="#64748B", fontcolor="#1F2937", fontname="sans-serif"];\n  edge [fontname="sans-serif", fontsize=9];\n\n  subgraph cluster_exchange {\n    label="\xc9change Git / Copilot \u2014 asynchrone";\n    GitInitial [label="copilot-initial.json\\nobjectif + identit\xe9 sign\xe9e", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    GitResponse [label="server-response.json\\ncapacit\xe9s + ressources + provenance", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    GitRefined [label="copilot-refined.json\\ndemande pr\xe9cis\xe9e + signature", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    GitInitial -> GitResponse [label="collecte serveur puis commit/push"];\n    GitResponse -> GitRefined [label="reformulation Copilot"];\n  }\n\n  subgraph cluster_security {\n    label="S\xe9curit\xe9 des artefacts";\n    SignatureContracts [label="Contrats de preuve\\ncanonicalisation + empreinte SHA-256", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];\n    SignatureVerifier [label="Port ArtifactSignatureVerifier\\\\nimpl\xe9mentation concr\xe8te absente", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];\n    XKMS [label="R\xe9solution / d\xe9couverte XKMS\\nsource ouverte optionnelle", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    LocalPolicy [label="Politique locale\\ncl\xe9 \u2192 principal \u2192 groupes \u2192 permissions", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];\n    SignatureContracts -> SignatureVerifier [style=dashed,label="adaptateur \xe0 raccorder"];\n    XKMS -> SignatureVerifier [style=dashed,label="r\xe9solution de cl\xe9"];\n    SignatureVerifier -> LocalPolicy [style=dashed,label="identit\xe9 v\xe9rifi\xe9e"];\n  }\n  GitInitial -> SignatureContracts [style=dashed,label="v\xe9rification requise, non raccord\xe9e"];\n  GitRefined -> SignatureContracts [style=dashed,label="signature renouvel\xe9e requise, non raccord\xe9e"];\n\n  subgraph cluster_kernel {\n    RouteRequestHandler [label="Handler SCHEDULER_ROUTE_REQUEST", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ReceivedRouteRequests [label="received_route_requests\\nm\xe9moire volatile", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    label="Kernel \u2014 autorit\xe9 unique";\n    Scheduler [label="Scheduler\\nadmission + d\xe9cision + orchestration", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    PolicyEngine [label="PolicyEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    PriorityQueue [label="PriorityQueue", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Dispatcher [label="Dispatcher", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Registry [label="Registry / composants compos\xe9s", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    EventBus [label="EventBus\\nmessages cellulaires + observations", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ComponentProxy [label="ComponentProxy\\ncontrat commun / inbox / coroutine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    SchedulerTelemetry [label="SchedulerTelemetry\\ncompteurs queue / dispatch", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    KernelTelemetry [label="KernelTelemetry\\ncomposant utilisant eBPF", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    LinuxHardwareCollector [label="LinuxHardwareCollector\\nmesures sysconf / sysfs", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ContextEngine [label="ContextEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Scheduler -> PolicyEngine [label="autorisation/admission"];\n    Scheduler -> PriorityQueue [label="queue"];\n    Scheduler -> Dispatcher [label="dispatch"];\n    Scheduler -> Registry;\n    Scheduler -> ComponentProxy [label="cycle de vie uniforme"];\n    Scheduler -> SchedulerTelemetry [label="compteurs internes"];\n    ComponentProxy -> KernelTelemetry [label="initialize / tick / inbox"];\n    ComponentProxy -> LinuxHardwareCollector [label="initialize / tick / inbox"];\n    KernelTelemetry -> EventBus [label="\xe9v\xe9nements processus eBPF"];\n    LinuxHardwareCollector -> EventBus [label="CellState CPU / m\xe9moire / thermique"];\n    EventBus -> KernelTelemetry [label="requ\xeates cibl\xe9es / r\xe9ponses corr\xe9l\xe9es"];\n    EventBus -> LinuxHardwareCollector [label="requ\xeates cibl\xe9es / r\xe9ponses corr\xe9l\xe9es"];\n    Scheduler -> ContextEngine;\n    Dispatcher -> EventBus [label="publication"];\n    Scheduler -> RouteRequestHandler [label="dispatch demande raffin\xe9e"];\n    RouteRequestHandler -> ReceivedRouteRequests [label="conservation m\xe9moire"];\n  }\n\n  subgraph cluster_context {\n    label="Recherche, contexte et capacit\xe9s";\n    ServerProcessor [label="GitExchangeServerProcessor\\ncollecte ponctuelle", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ComponentSnapshots [label="Snapshots composants\\n\xe9tat + capacit\xe9s + fra\xeecheur", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Labs [label="Laboratoires\\\\nmodules pr\xe9sents / non compos\xe9s", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    Specialists [label="Sp\xe9cialistes / handlers\\\\nmodules pr\xe9sents / non compos\xe9s", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    ServerProcessor -> ComponentSnapshots;\n    Registry -> ComponentSnapshots [label="requ\xeates aux proxies"];\n    Scheduler -> Labs [style=dashed,label="dispatch autoris\xe9"];\n    Scheduler -> Specialists [style=dashed,label="handlers s\xe9lectionn\xe9s"];\n  }\n\n  subgraph cluster_data {\n    label="Donn\xe9es et inf\xe9rence";\n    NVMe [label="NVMe\\nstockage + pr\xe9chargement asynchrone", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    RAM [label="RAM\\nbuffers + lots + donn\xe9es de travail", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Memfd [label="memfd / DataHandle\\npartage local processuel pr\xe9sent", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    PostgreSQL [label="PostgreSQL\\nautorit\xe9 durable", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    OpenVINO [label="OpenVINO / E5\\nembeddings 384-D + inf\xe9rence", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];\n    Qdrant [label="Qdrant\\nprojection vectorielle reconstructible", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];\n    NVMe -> RAM [label="lecture anticip\xe9e"];\n    PostgreSQL -> RAM [label="lecture / r\xe9hydratation"];\n    RAM -> Memfd [label="blocs partag\xe9s selon besoin"];\n    RAM -> OpenVINO [label="lots pr\xe9par\xe9s"];\n    OpenVINO -> Qdrant [label="indexation vectorielle"];\n    Qdrant -> PostgreSQL [label="r\xe9f\xe9rences \xe0 r\xe9hydrater"];\n    Qdrant -> RAM [label="rappel des r\xe9f\xe9rences"];\n    PostgreSQL -> NVMe [label="persistance"];\n  }\n\n  subgraph cluster_prepare {\n    label="Pr\xe9paration anticip\xe9e \u2014 cible non autoritative";\n    Prepare [label="Pr\xe9parer ressources candidates\\nmod\xe8les, index, r\xe9f\xe9rences, buffers", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    Prepared [label="Ressources chaudes r\xe9utilisables\\nTTL + quotas + port\xe9e projet", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    ServerProcessor -> Prepare [style=dashed,label="apr\xe8s autorisation prepare"];\n    Prepare -> Prepared [style=dashed];\n    Prepared -> OpenVINO [style=dashed,label="mod\xe8le candidat"];\n    Prepared -> Qdrant [style=dashed,label="collection v\xe9rifi\xe9e"];\n    Prepared -> RAM [style=dashed,label="buffers born\xe9s"];\n    GitRefined -> Scheduler [label="Scheduler.emit(SCHEDULER_ROUTE_REQUEST)"];\n    Scheduler -> Prepared [style=dashed,label="r\xe9utiliser ou lib\xe9rer"];\n  }\n\n  subgraph cluster_architecture_navigation {\n    label="Navigation hi\xe9rarchique de l\u2019architecture (cible)";\n    ArchitectureOverview [label="Vue globale\\narchitecture logicielle", fillcolor="#E2E8F0", color="#475569", fontcolor="#0F172A"];\n    ArchitectureDomain [label="Sous-graphes par domaine\\nKernel / \xe9changes / recherche / donn\xe9es / runtime", fillcolor="#E2E8F0", color="#475569", fontcolor="#0F172A"];\n    ArchitectureDetail [label="D\xe9tails locaux\\ncontrats / classes / flux / \xe9tats", fillcolor="#E2E8F0", color="#475569", fontcolor="#0F172A"];\n    ArchitectureOverview -> ArchitectureDomain [style=dashed,label="s\xe9lection / zoom s\xe9mantique"];\n    ArchitectureDomain -> ArchitectureDetail [style=dashed,label="ouvrir le d\xe9tail"];\n\n    label="Navigation des diagrammes d\u2019architecture";\n    GraphvizViews [label="6 vues Graphviz\\nstatiques / multi-\xe9chelles", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ArchitectureGraphDrilldown [label="Zoom s\xe9mantique\\ndomaine \u2192 sous-graphe d\xe9taill\xe9", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    GraphvizViews -> ArchitectureGraphDrilldown [style=dashed,label="\xe0 concevoir"];\n  }\n\n  subgraph cluster_observation {\n    label="Observation passive";\n    CellLensBridge [label="Cell Lens Bridge", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    CellJournal [label="Journal append-only", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    CellProjection [label="Projection / replay", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    VisualReadModel [label="Read model visuel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    VisPyCellLens [label="VisPy Cell Lens\\ncomposants / processus / ressources / transports", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];\n    PassiveLinuxObserver [label="Observateur Linux passif\\naucune collecte / aucune republication", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    EventBus -> CellLensBridge [label="subscribe"];\n    CellLensBridge -> CellJournal [label="append"];\n    CellJournal -> CellProjection [label="replay/read"];\n    CellProjection -> VisualReadModel;\n    VisualReadModel -> VisPyCellLens;\n    EventBus -> PassiveLinuxObserver [label="observation seule"];\n  }\n\n\n  subgraph cluster_status_legend {\n    label="Maturit\xe9 du code et du raccordement"; color="#AAB4C0"; fontsize=10;\n    LegendActive [label="Raccord\xe9 / op\xe9rationnel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    LegendWired [label="Impl\xe9ment\xe9, non raccord\xe9", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];\n    LegendDormant [label="Pr\xe9sent, dormant / non compos\xe9", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    LegendReview [label="\xc0 r\xe9examiner", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];\n    LegendAbandoned [label="Abandonn\xe9 explicitement", fillcolor="#F8DDDD", color="#B54747", fontcolor="#681F1F"];\n    LegendPlanned [label="Cible / non impl\xe9ment\xe9", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];\n  }\n  note [shape=note,label="Le zoom architectural concerne la navigation entre graphes logiciels globaux, domaines et d\xe9tails ; ce drill-down interactif reste \xe0 r\xe9aliser. Il est distinct du zoom cam\xe9ra de Cell Lens.\\\\nLe flux Git raffin\xe9 est conserv\xe9 en m\xe9moire par le handler natif : pas de persistance m\xe9tier via ce chemin.\\nLe parcours ready_run / commande SQL / runtime externe est distinct et d\xe9pend de sa composition/configuration.\\nSignature/XKMS et pr\xe9paration anticip\xe9e ne sont pas raccord\xe9s. Aucun \xe9l\xe9ment n\'est d\xe9clar\xe9 abandonn\xe9 sans preuve explicite. Scheduler reste l\'autorit\xe9 unique."];\n}'
+
+tests/rules/test_operational_documentation_consolidation_0270_rule.py:60: AssertionError
+___ test_0173_global_dot_is_present_but_not_modified_by_this_patch_contract ____
+
+    def test_0173_global_dot_is_present_but_not_modified_by_this_patch_contract() -> None:
+        global_dot = GLOBAL_DOT.read_text(encoding="utf-8")
+        assert "digraph MissiPy" in global_dot
+        for token in ("Scheduler", "EventBus", "PostgreSQL", "OpenVINO_E5", "Qdrant"):
+>           assert token in global_dot
+E           assert 'OpenVINO_E5' in 'digraph MissiPy {\n  graph [label="Autodoc / MissiPy \u2014 architecture fonctionnelle et cible de raccordement", labelloc=t, rankdir=LR, compound=true, fontname="sans-serif"];\n  node [shape=box, style="rounded,filled", fillcolor="#F3F4F6", color="#64748B", fontcolor="#1F2937", fontname="sans-serif"];\n  edge [fontname="sans-serif", fontsize=9];\n\n  subgraph cluster_exchange {\n    label="\xc9change Git / Copilot \u2014 asynchrone";\n    GitInitial [label="copilot-initial.json\\nobjectif + identit\xe9 sign\xe9e", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    GitResponse [label="server-response.json\\ncapacit\xe9s + ressources + provenance", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    GitRefined [label="copilot-refined.json\\ndemande pr\xe9cis\xe9e + signature", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    GitInitial -> GitResponse [label="collecte serveur puis commit/push"];\n    GitResponse -> GitRefined [label="reformulation Copilot"];\n  }\n\n  subgraph cluster_security {\n    label="S\xe9curit\xe9 des artefacts";\n    SignatureContracts [label="Contrats de preuve\\ncanonicalisation + empreinte SHA-256", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];\n    SignatureVerifier [label="Port ArtifactSignatureVerifier\\\\nimpl\xe9mentation concr\xe8te absente", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];\n    XKMS [label="R\xe9solution / d\xe9couverte XKMS\\nsource ouverte optionnelle", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    LocalPolicy [label="Politique locale\\ncl\xe9 \u2192 principal \u2192 groupes \u2192 permissions", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];\n    SignatureContracts -> SignatureVerifier [style=dashed,label="adaptateur \xe0 raccorder"];\n    XKMS -> SignatureVerifier [style=dashed,label="r\xe9solution de cl\xe9"];\n    SignatureVerifier -> LocalPolicy [style=dashed,label="identit\xe9 v\xe9rifi\xe9e"];\n  }\n  GitInitial -> SignatureContracts [style=dashed,label="v\xe9rification requise, non raccord\xe9e"];\n  GitRefined -> SignatureContracts [style=dashed,label="signature renouvel\xe9e requise, non raccord\xe9e"];\n\n  subgraph cluster_kernel {\n    RouteRequestHandler [label="Handler SCHEDULER_ROUTE_REQUEST", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ReceivedRouteRequests [label="received_route_requests\\nm\xe9moire volatile", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    label="Kernel \u2014 autorit\xe9 unique";\n    Scheduler [label="Scheduler\\nadmission + d\xe9cision + orchestration", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    PolicyEngine [label="PolicyEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    PriorityQueue [label="PriorityQueue", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Dispatcher [label="Dispatcher", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Registry [label="Registry / composants compos\xe9s", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    EventBus [label="EventBus\\nmessages cellulaires + observations", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ComponentProxy [label="ComponentProxy\\ncontrat commun / inbox / coroutine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    SchedulerTelemetry [label="SchedulerTelemetry\\ncompteurs queue / dispatch", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    KernelTelemetry [label="KernelTelemetry\\ncomposant utilisant eBPF", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    LinuxHardwareCollector [label="LinuxHardwareCollector\\nmesures sysconf / sysfs", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ContextEngine [label="ContextEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Scheduler -> PolicyEngine [label="autorisation/admission"];\n    Scheduler -> PriorityQueue [label="queue"];\n    Scheduler -> Dispatcher [label="dispatch"];\n    Scheduler -> Registry;\n    Scheduler -> ComponentProxy [label="cycle de vie uniforme"];\n    Scheduler -> SchedulerTelemetry [label="compteurs internes"];\n    ComponentProxy -> KernelTelemetry [label="initialize / tick / inbox"];\n    ComponentProxy -> LinuxHardwareCollector [label="initialize / tick / inbox"];\n    KernelTelemetry -> EventBus [label="\xe9v\xe9nements processus eBPF"];\n    LinuxHardwareCollector -> EventBus [label="CellState CPU / m\xe9moire / thermique"];\n    EventBus -> KernelTelemetry [label="requ\xeates cibl\xe9es / r\xe9ponses corr\xe9l\xe9es"];\n    EventBus -> LinuxHardwareCollector [label="requ\xeates cibl\xe9es / r\xe9ponses corr\xe9l\xe9es"];\n    Scheduler -> ContextEngine;\n    Dispatcher -> EventBus [label="publication"];\n    Scheduler -> RouteRequestHandler [label="dispatch demande raffin\xe9e"];\n    RouteRequestHandler -> ReceivedRouteRequests [label="conservation m\xe9moire"];\n  }\n\n  subgraph cluster_context {\n    label="Recherche, contexte et capacit\xe9s";\n    ServerProcessor [label="GitExchangeServerProcessor\\ncollecte ponctuelle", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ComponentSnapshots [label="Snapshots composants\\n\xe9tat + capacit\xe9s + fra\xeecheur", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Labs [label="Laboratoires\\\\nmodules pr\xe9sents / non compos\xe9s", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    Specialists [label="Sp\xe9cialistes / handlers\\\\nmodules pr\xe9sents / non compos\xe9s", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    ServerProcessor -> ComponentSnapshots;\n    Registry -> ComponentSnapshots [label="requ\xeates aux proxies"];\n    Scheduler -> Labs [style=dashed,label="dispatch autoris\xe9"];\n    Scheduler -> Specialists [style=dashed,label="handlers s\xe9lectionn\xe9s"];\n  }\n\n  subgraph cluster_data {\n    label="Donn\xe9es et inf\xe9rence";\n    NVMe [label="NVMe\\nstockage + pr\xe9chargement asynchrone", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    RAM [label="RAM\\nbuffers + lots + donn\xe9es de travail", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Memfd [label="memfd / DataHandle\\npartage local processuel pr\xe9sent", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    PostgreSQL [label="PostgreSQL\\nautorit\xe9 durable", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    OpenVINO [label="OpenVINO / E5\\nembeddings 384-D + inf\xe9rence", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];\n    Qdrant [label="Qdrant\\nprojection vectorielle reconstructible", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];\n    NVMe -> RAM [label="lecture anticip\xe9e"];\n    PostgreSQL -> RAM [label="lecture / r\xe9hydratation"];\n    RAM -> Memfd [label="blocs partag\xe9s selon besoin"];\n    RAM -> OpenVINO [label="lots pr\xe9par\xe9s"];\n    OpenVINO -> Qdrant [label="indexation vectorielle"];\n    Qdrant -> PostgreSQL [label="r\xe9f\xe9rences \xe0 r\xe9hydrater"];\n    Qdrant -> RAM [label="rappel des r\xe9f\xe9rences"];\n    PostgreSQL -> NVMe [label="persistance"];\n  }\n\n  subgraph cluster_prepare {\n    label="Pr\xe9paration anticip\xe9e \u2014 cible non autoritative";\n    Prepare [label="Pr\xe9parer ressources candidates\\nmod\xe8les, index, r\xe9f\xe9rences, buffers", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    Prepared [label="Ressources chaudes r\xe9utilisables\\nTTL + quotas + port\xe9e projet", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    ServerProcessor -> Prepare [style=dashed,label="apr\xe8s autorisation prepare"];\n    Prepare -> Prepared [style=dashed];\n    Prepared -> OpenVINO [style=dashed,label="mod\xe8le candidat"];\n    Prepared -> Qdrant [style=dashed,label="collection v\xe9rifi\xe9e"];\n    Prepared -> RAM [style=dashed,label="buffers born\xe9s"];\n    GitRefined -> Scheduler [label="Scheduler.emit(SCHEDULER_ROUTE_REQUEST)"];\n    Scheduler -> Prepared [style=dashed,label="r\xe9utiliser ou lib\xe9rer"];\n  }\n\n  subgraph cluster_architecture_navigation {\n    label="Navigation hi\xe9rarchique de l\u2019architecture (cible)";\n    ArchitectureOverview [label="Vue globale\\narchitecture logicielle", fillcolor="#E2E8F0", color="#475569", fontcolor="#0F172A"];\n    ArchitectureDomain [label="Sous-graphes par domaine\\nKernel / \xe9changes / recherche / donn\xe9es / runtime", fillcolor="#E2E8F0", color="#475569", fontcolor="#0F172A"];\n    ArchitectureDetail [label="D\xe9tails locaux\\ncontrats / classes / flux / \xe9tats", fillcolor="#E2E8F0", color="#475569", fontcolor="#0F172A"];\n    ArchitectureOverview -> ArchitectureDomain [style=dashed,label="s\xe9lection / zoom s\xe9mantique"];\n    ArchitectureDomain -> ArchitectureDetail [style=dashed,label="ouvrir le d\xe9tail"];\n\n    label="Navigation des diagrammes d\u2019architecture";\n    GraphvizViews [label="6 vues Graphviz\\nstatiques / multi-\xe9chelles", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ArchitectureGraphDrilldown [label="Zoom s\xe9mantique\\ndomaine \u2192 sous-graphe d\xe9taill\xe9", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    GraphvizViews -> ArchitectureGraphDrilldown [style=dashed,label="\xe0 concevoir"];\n  }\n\n  subgraph cluster_observation {\n    label="Observation passive";\n    CellLensBridge [label="Cell Lens Bridge", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    CellJournal [label="Journal append-only", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    CellProjection [label="Projection / replay", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    VisualReadModel [label="Read model visuel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    VisPyCellLens [label="VisPy Cell Lens\\ncomposants / processus / ressources / transports", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];\n    PassiveLinuxObserver [label="Observateur Linux passif\\naucune collecte / aucune republication", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    EventBus -> CellLensBridge [label="subscribe"];\n    CellLensBridge -> CellJournal [label="append"];\n    CellJournal -> CellProjection [label="replay/read"];\n    CellProjection -> VisualReadModel;\n    VisualReadModel -> VisPyCellLens;\n    EventBus -> PassiveLinuxObserver [label="observation seule"];\n  }\n\n\n  subgraph cluster_status_legend {\n    label="Maturit\xe9 du code et du raccordement"; color="#AAB4C0"; fontsize=10;\n    LegendActive [label="Raccord\xe9 / op\xe9rationnel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    LegendWired [label="Impl\xe9ment\xe9, non raccord\xe9", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];\n    LegendDormant [label="Pr\xe9sent, dormant / non compos\xe9", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    LegendReview [label="\xc0 r\xe9examiner", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];\n    LegendAbandoned [label="Abandonn\xe9 explicitement", fillcolor="#F8DDDD", color="#B54747", fontcolor="#681F1F"];\n    LegendPlanned [label="Cible / non impl\xe9ment\xe9", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];\n  }\n  note [shape=note,label="Le zoom architectural concerne la navigation entre graphes logiciels globaux, domaines et d\xe9tails ; ce drill-down interactif reste \xe0 r\xe9aliser. Il est distinct du zoom cam\xe9ra de Cell Lens.\\\\nLe flux Git raffin\xe9 est conserv\xe9 en m\xe9moire par le handler natif : pas de persistance m\xe9tier via ce chemin.\\nLe parcours ready_run / commande SQL / runtime externe est distinct et d\xe9pend de sa composition/configuration.\\nSignature/XKMS et pr\xe9paration anticip\xe9e ne sont pas raccord\xe9s. Aucun \xe9l\xe9ment n\'est d\xe9clar\xe9 abandonn\xe9 sans preuve explicite. Scheduler reste l\'autorit\xe9 unique."];\n}'
+
+tests/rules/test_runtime_graph_rebuild_from_code_audit_0173_rule.py:111: AssertionError
+=========================== short test summary info ============================
+FAILED tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py::test_composition_builds_one_service_with_ten_handlers - TypeError: CellLensLinuxRuntimeObserver.__init__() got an unexpected keyword argument 'hardware_collector'
+FAILED tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py::test_composition_bridge_observes_cellular_messages_on_the_scheduler_bus - TypeError: CellLensLinuxRuntimeObserver.__init__() got an unexpected keyword argument 'hardware_collector'
+FAILED tests/context/test_github_research_love_externally_managed_installed_composition_0287_r16_r58.py::test_installed_runtime_exposes_component_owned_scientific_assessment - TypeError: CellLensLinuxRuntimeObserver.__init__() got an unexpected keyword argument 'hardware_collector'
+FAILED tests/rules/test_github_research_love_externally_managed_installed_composition_0287_r16_r58_rule.py::test_r16_r58_uses_typed_existing_runtime_ports - assert 'setattr(scheduler, "operational_publisher"' in '"""Assemble the installed externally-managed GitHub research runtime.\n\nThis module is a composition boundary.  It receives one already-built\nprocess-local component bundle, assembles the existing ten Scheduler handlers,\nthe durable bounded cycle and the OpenRC service owner, then returns the r57\nservice bundle.\n\nIt does not create a second Scheduler, a parallel dispatcher, an internal JSON\nstore or a JSONL queue.  PostgreSQL remains the durable authority; Qdrant and\nOpenVINO remain injected projection/recall components; OpenRC owns only the\nprocess lifecycle.\n"""\n\nfrom __future__ import annotations\n\nimport inspect\nimport os\nfrom collections.abc import Awaitable, Callable, Mapping\nfrom dataclasses import dataclass, field\nfrom datetime import UTC, datetime\nfrom importlib import import_module\nfrom pathlib import Path\nfrom types import MappingProxyType\n\nfrom context.event_bus_cell_lens_live_bridge_0284 import EventBusCellLensLiveBridge\nfrom context.github_research_love_externally_managed_runtime_0287 import (\n    BufferedPersistentHandlerInformationSink,\n    ComponentStateSnapshotProvider,\n    GitHubResearchLoveExternallyManagedRuntime,\n    RuntimePassiveObserver,\n    SchedulerTemporalObservationStore,\n)\nfrom context.github_research_love_grouped_publication_closure_0287 import (\n    GitHubResearchLoveGroupedPublicationInputProvider,\n    build_github_research_love_full_grouped_scheduler_bootstrap,\n)\nfrom context.github_research_love_grouped_recall_synthesis_deliverable_0287 import (\n    GitHubResearchLoveGroupedDownstreamInputProvider,\n)\nfrom context.github_research_love_grouped_specialist_pipeline_0287 import (\n    GitHubResearchLoveGroupedInputProvider,\n)\nfrom context.github_research_love_openrc_scheduler_service_0287 import (\n    OPENRC_SCHEDULER_SERVICE_BUNDLE_SCHEMA,\n    CanonicalSchedulerProcess,\n    GitHubResearchLoveOpenRcSchedulerService,\n    GitHubResearchLoveOpenRcServiceBundle,\n    OpenRcSchedulerServiceSettings,\n)\nfrom context.github_research_love_scheduler_bootstrap_0287 import (\n    GitHubResearchLoveFirstVisitInputProvider,\n)\nfrom context.github_research_scheduler_command_claim_0287 import (\n    SchedulerCommandClaimStore,\n)\nfrom context.love_installed_runtime_factory_0287 import (\n    InstalledRuntimeFactorySettings,\n    load_installed_runtime_factory_settings,\n)\nfrom kernel.event_bus import EventBus\nfrom kernel.scheduler_canonical_continuation import (\n    SchedulerCanonicalBoundedCycle,\n    SchedulerDurableContinuationStore,\n    SchedulerReadyTaskStepRunner,\n)\nfrom observability.cell_lens_linux_runtime_observer import CellLensLinuxRuntimeObserver\nfrom observability.git_operational_report_publisher import GitOperationalReportPublisher\nfrom observability.linux_hardware_collector import LinuxHardwareCollector\n\nEXTERNALLY_MANAGED_INSTALLED_COMPOSITION_SCHEMA = (\n    "missipy.github.research_love_externally_managed_installed_composition.v1"\n)\nEXTERNALLY_MANAGED_COMPONENTS_SCHEMA = (\n    "missipy.github.research_love_externally_managed_installed_components.v1"\n)\nCOMPONENT_FACTORY_ENV = (\n    "AUTODOC_GITHUB_RESEARCH_EXTERNALLY_MANAGED_COMPONENT_FACTORY"\n)\nSERVICE_REF_ENV = "AUTODOC_GITHUB_RESEARCH_SERVICE_REF"\nACTOR_REF_ENV = "AUTODOC_GITHUB_RESEARCH_SERVICE_ACTOR_REF"\nCAUSE_REF_ENV = "AUTODOC_GITHUB_RESEARCH_SERVICE_CAUSE_REF"\nPOLL_INTERVAL_ENV = "AUTODOC_GITHUB_RESEARCH_POLL_INTERVAL_SECONDS"\nMAX_TASK_STEPS_ENV = "AUTODOC_GITHUB_RESEARCH_MAX_TASK_STEPS"\nSTARTUP_YIELD_LIMIT_ENV = "AUTODOC_GITHUB_RESEARCH_STARTUP_YIELD_LIMIT"\nOPERATIONAL_GIT_WORKTREE_ENV = "AUTODOC_OPERATIONAL_GIT_WORKTREE"\nOPERATIONAL_GIT_BRANCH_ENV = "AUTODOC_OPERATIONAL_GIT_BRANCH"\nOPERATIONAL_GIT_REMOTE_ENV = "AUTODOC_OPERATIONAL_GIT_REMOTE"\nOPERATIONAL_GIT_PATH_ENV = "AUTODOC_OPERATIONAL_GIT_PATH"\nCELL_LENS_JOURNAL_PATH_ENV = "AUTODOC_CELL_LENS_JOURNAL_PATH"\nAUTODOC_ROOT_ENV = "AUTODOC_ROOT"\n\n\nclass GitHubResearchLoveExternallyManagedInstalledCompositionError(RuntimeError):\n    """Raised when the installed long-lived composition cannot fail closed."""\n\n\nStepRunnerBuilder = Callable[..., SchedulerReadyTaskStepRunner]\nCloseCallback = Callable[[], object | Awaitable[object]]\n\n\n@dataclass(frozen=True, slots=True)\nclass GitHubResearchLoveExternallyManagedInstalledComponents:\n    """One process-local component set supplied by the installed server binding."""\n\n    schema: str\n    scheduler: CanonicalSchedulerProcess = field(repr=False, compare=False)\n    scheduler_ref: str\n    command_store: SchedulerCommandClaimStore = field(repr=False, compare=False)\n    continuation_store: SchedulerDurableContinuationStore = field(\n        repr=False,\n        compare=False,\n    )\n    step_runner_builder: StepRunnerBuilder = field(repr=False, compare=False)\n    first_visit_input_provider: GitHubResearchLoveFirstVisitInputProvider = field(\n        repr=False,\n        compare=False,\n    )\n    grouped_input_provider: GitHubResearchLoveGroupedInputProvider = field(\n        repr=False,\n        compare=False,\n    )\n    downstream_input_provider: GitHubResearchLoveGroupedDownstreamInputProvider = field(\n        repr=False,\n        compare=False,\n    )\n    publication_input_provider: GitHubResearchLoveGroupedPublicationInputProvider = field(\n        repr=False,\n        compare=False,\n    )\n    observation_store: SchedulerTemporalObservationStore = field(\n        repr=False,\n        compare=False,\n    )\n    close_callbacks: tuple[CloseCallback, ...] = field(\n        default=(),\n        repr=False,\n        compare=False,\n    )\n    evidence_refs: tuple[str, ...] = ()\n    component_state_provider: ComponentStateSnapshotProvider | None = field(\n        default=None,\n        repr=False,\n        compare=False,\n    )\n\n    def __post_init__(self) -> None:\n        if self.schema != EXTERNALLY_MANAGED_COMPONENTS_SCHEMA:\n            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n                "sch\xe9ma de composants externally-managed non pris en charge"\n            )\n        if not isinstance(self.scheduler, CanonicalSchedulerProcess):\n            raise TypeError("scheduler ne respecte pas CanonicalSchedulerProcess")\n        _typed_ref("scheduler_ref", self.scheduler_ref, "scheduler:")\n        _method(self.command_store, "claim_next_pending")\n        for name in ("load_snapshot", "commit_promotion"):\n            _method(self.continuation_store, name)\n        if not callable(self.step_runner_builder):\n            raise TypeError("step_runner_builder doit \xeatre callable")\n        _provider_methods(self.first_visit_input_provider, ("load",))\n        _provider_methods(\n            self.grouped_input_provider,\n            (\n                "load_first_dispatch_command",\n                "load_second_dispatch_command",\n                "load_pair_stage_input",\n            ),\n        )\n        _provider_methods(\n            self.downstream_input_provider,\n            (\n                "load_recall_command",\n                "load_synthesis_command",\n                "load_final_deliverable_command",\n            ),\n        )\n        _provider_methods(\n            self.publication_input_provider,\n            (\n                "load_publication_command",\n                "load_publication_authorization",\n                "load_cycle_closure_result",\n            ),\n        )\n        for name in ("initialize_schema", "append_many"):\n            _method(self.observation_store, name)\n        if self.component_state_provider is not None:\n            _method(\n                self.component_state_provider,\n                "collect_component_state_snapshots",\n            )\n        for callback in self.close_callbacks:\n            if not callable(callback):\n                raise TypeError("chaque close_callback doit \xeatre callable")\n        if not self.evidence_refs:\n            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n                "les composants doivent exposer au moins une preuve d\'installation"\n            )\n        for value in self.evidence_refs:\n            _typed_ref("evidence_ref", value)\n\n    def to_mapping(self) -> Mapping[str, object]:\n        return MappingProxyType(\n            {\n                "schema": self.schema,\n                "scheduler_ref": self.scheduler_ref,\n                "close_callback_count": len(self.close_callbacks),\n                "evidence_refs": self.evidence_refs,\n                "postgresql_durable_authority": True,\n                "qdrant_projection_and_recall": True,\n                "openvino_e5_injected": True,\n                "component_state_provider_injected": self.component_state_provider is not None,\n                "internal_json_storage_created": False,\n                "jsonl_queue_created": False,\n            }\n        )\n\n\ndef compose_github_research_love_externally_managed_service(\n    *,\n    settings: InstalledRuntimeFactorySettings,\n    components: GitHubResearchLoveExternallyManagedInstalledComponents,\n    service_settings: OpenRcSchedulerServiceSettings,\n    clock: Callable[[], str] | None = None,\n    environment: Mapping[str, str] | None = None,\n) -> GitHubResearchLoveOpenRcServiceBundle:\n    """Compose one durable service from one already-built component set."""\n\n    if not isinstance(settings, InstalledRuntimeFactorySettings):\n        raise TypeError("settings doit \xeatre InstalledRuntimeFactorySettings")\n    if settings.scheduler_lifecycle != "externally-managed":\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            "la composition OpenRC exige scheduler lifecycle externally-managed"\n        )\n    if not isinstance(\n        components,\n        GitHubResearchLoveExternallyManagedInstalledComponents,\n    ):\n        raise TypeError(\n            "components doit \xeatre GitHubResearchLoveExternallyManagedInstalledComponents"\n        )\n    if components.scheduler_ref != settings.scheduler_ref:\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            "scheduler_ref des composants diverge de la configuration install\xe9e"\n        )\n    if service_settings.scheduler_ref != settings.scheduler_ref:\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            "scheduler_ref du service diverge de la configuration install\xe9e"\n        )\n\n    env = os.environ if environment is None else environment\n    _configure_operational_reporting(components.scheduler, env)\n    runtime_clock = clock or _utc_now\n    bootstrap = build_github_research_love_full_grouped_scheduler_bootstrap(\n        components.first_visit_input_provider,\n        components.grouped_input_provider,\n        components.downstream_input_provider,\n        components.publication_input_provider,\n    )\n    if len(bootstrap.handler_refs) != 10 or len(bootstrap.capability_refs) != 10:\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            "le bootstrap install\xe9 doit exposer exactement dix handlers"\n        )\n\n    components.observation_store.initialize_schema()\n    event_bus_value = getattr(components.scheduler, "event_bus", None)\n    if event_bus_value is not None and not isinstance(event_bus_value, EventBus):\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            "le Scheduler expose un EventBus non canonique"\n        )\n    event_bus: EventBus | None = event_bus_value\n    information_sink = BufferedPersistentHandlerInformationSink(\n        scheduler_ref=settings.scheduler_ref,\n        clock=runtime_clock,\n        event_bus=event_bus,\n    )\n    step_runner = components.step_runner_builder(\n        **_supported_keywords(\n            components.step_runner_builder,\n            {\n                "bootstrap": bootstrap,\n                "information_sink": information_sink,\n                "scheduler_ref": settings.scheduler_ref,\n                # The existing canonical bus is offered to providers that\n                # construct direct E5 adapters; no replacement bus is made.\n                "event_bus": event_bus,\n            },\n        )\n    )\n    _method(step_runner, "run_ready_task")\n\n    cycle = SchedulerCanonicalBoundedCycle(\n        store=components.continuation_store,\n        step_runner=step_runner,\n        clock=runtime_clock,\n        running_probe=lambda: bool(components.scheduler.running),\n    )\n    runtime = GitHubResearchLoveExternallyManagedRuntime(\n        scheduler=components.scheduler,\n        scheduler_ref=settings.scheduler_ref,\n        command_store=components.command_store,\n        bootstrap=bootstrap,\n        cycle=cycle,\n        observation_sink=information_sink,\n        observation_store=components.observation_store,\n        clock=runtime_clock,\n        component_state_provider=components.component_state_provider,\n    )\n    observers: tuple[RuntimePassiveObserver, ...] = ()\n    journal_value = str(env.get(CELL_LENS_JOURNAL_PATH_ENV, "")).strip()\n    root_value = str(env.get(AUTODOC_ROOT_ENV, "")).strip()\n    if journal_value or root_value:\n        if event_bus is None:\n            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n                "le Scheduler doit exposer son EventBus existant pour Cell Lens"\n            )\n        hardware_collector = getattr(\n            components.scheduler,\n            "hardware_collector",\n            None,\n        )\n        if not isinstance(hardware_collector, LinuxHardwareCollector):\n            raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n                "le Scheduler doit exposer son collecteur mat\xe9riel Linux"\n            )\n        journal_path = (\n            Path(journal_value)\n            if journal_value\n            else Path(root_value) / ".var" / "state" / "cell-lens" / "cells.jsonl"\n        )\n        observers = (\n            EventBusCellLensLiveBridge(event_bus, journal_path),\n            CellLensLinuxRuntimeObserver(\n                event_bus,\n                hardware_collector=hardware_collector,\n            ),\n        )\n\n    runtime.passive_observers = observers\n\n    service = GitHubResearchLoveOpenRcSchedulerService(\n        scheduler=components.scheduler,\n        runtime=runtime,\n        settings=service_settings,\n        clock=runtime_clock,\n    )\n    evidence_refs = _unique_refs(settings.evidence_refs + components.evidence_refs)\n    return GitHubResearchLoveOpenRcServiceBundle(\n        schema=OPENRC_SCHEDULER_SERVICE_BUNDLE_SCHEMA,\n        service=service,\n        close_callbacks=components.close_callbacks,\n        evidence_refs=evidence_refs,\n    )\n\n\ndef _configure_operational_reporting(scheduler: CanonicalSchedulerProcess, environment: Mapping[str, str]) -> None:\n    """Attach reporting to the already-owned Scheduler through its explicit runtime surface."""\n    required = ("operational_interval", "hardware_collector", "operational_publisher", "telemetry")\n    missing = [name for name in required if not hasattr(scheduler, name)]\n    if missing:\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            "le Scheduler canonique ne fournit pas le port de rapport op\xe9rationnel requis: "\n            + ", ".join(missing)\n        )\n    scheduler.operational_interval = 30.0\n    scheduler.hardware_collector = LinuxHardwareCollector()\n    worktree = str(environment.get(OPERATIONAL_GIT_WORKTREE_ENV, "")).strip()\n    branch = str(environment.get(OPERATIONAL_GIT_BRANCH_ENV, "")).strip()\n    if bool(worktree) != bool(branch):\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            f"configurer ensemble {OPERATIONAL_GIT_WORKTREE_ENV} et {OPERATIONAL_GIT_BRANCH_ENV}"\n        )\n    if worktree and branch:\n        scheduler.operational_publisher = GitOperationalReportPublisher(Path(worktree), branch=branch, remote=str(environment.get(OPERATIONAL_GIT_REMOTE_ENV, "origin")).strip() or "origin", relative_path=str(environment.get(OPERATIONAL_GIT_PATH_ENV, "autodoc/operational/server-report.json")).strip())\n    else:\n        scheduler.operational_publisher = None\n\n\ndef build_github_research_love_openrc_service_bundle(\n    *,\n    config_path: str | os.PathLike[str] | None = None,\n    environment: Mapping[str, str] | None = None,\n) -> GitHubResearchLoveOpenRcServiceBundle:\n    """Installed factory consumed by the r57 OpenRC CLI."""\n\n    env = os.environ if environment is None else environment\n    settings = load_installed_runtime_factory_settings(config_path)\n    if settings.scheduler_lifecycle != "externally-managed":\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            "[scheduler] lifecycle doit \xeatre externally-managed pour OpenRC"\n        )\n    factory_ref = str(env.get(COMPONENT_FACTORY_ENV, "")).strip()\n    if not factory_ref:\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            f"fabrique de composants absente: d\xe9finir {COMPONENT_FACTORY_ENV}"\n        )\n    component_factory = _load_factory(factory_ref)\n    provided = component_factory(\n        **_supported_keywords(\n            component_factory,\n            {\n                "settings": settings,\n                "config_path": Path(settings.config_path),\n                "environment": env,\n            },\n        )\n    )\n    if not isinstance(\n        provided,\n        GitHubResearchLoveExternallyManagedInstalledComponents,\n    ):\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            "la fabrique de composants doit retourner le bundle typ\xe9 r16-r58"\n        )\n    return compose_github_research_love_externally_managed_service(\n        settings=settings,\n        components=provided,\n        service_settings=_service_settings(settings, env),\n        environment=env,\n    )\n\n\ndef _service_settings(\n    settings: InstalledRuntimeFactorySettings,\n    environment: Mapping[str, str],\n) -> OpenRcSchedulerServiceSettings:\n    return OpenRcSchedulerServiceSettings(\n        service_ref=str(\n            environment.get(\n                SERVICE_REF_ENV,\n                "service:autodoc-github-research-scheduler",\n            )\n        ).strip(),\n        scheduler_ref=settings.scheduler_ref,\n        actor_ref=str(\n            environment.get(\n                ACTOR_REF_ENV,\n                "actor:openrc-autodoc-scheduler",\n            )\n        ).strip(),\n        cause_ref=str(\n            environment.get(\n                CAUSE_REF_ENV,\n                "cause:openrc-service-tick",\n            )\n        ).strip(),\n        poll_interval_seconds=_float_setting(\n            environment,\n            POLL_INTERVAL_ENV,\n            1.0,\n        ),\n        max_task_steps=_int_setting(environment, MAX_TASK_STEPS_ENV, 16),\n        startup_yield_limit=_int_setting(\n            environment,\n            STARTUP_YIELD_LIMIT_ENV,\n            128,\n        ),\n    )\n\n\ndef _load_factory(reference: str) -> Callable[..., object]:\n    module_name, separator, function_name = reference.partition(":")\n    if not separator or not module_name.strip() or not function_name.strip():\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            f"{COMPONENT_FACTORY_ENV} doit utiliser module:function"\n        )\n    try:\n        module = import_module(module_name.strip())\n    except Exception as exc:\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            f"impossible d\'importer la fabrique de composants {module_name.strip()}"\n        ) from exc\n    factory = getattr(module, function_name.strip(), None)\n    if factory is None or not callable(factory):\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            "la fabrique de composants configur\xe9e n\'est pas callable"\n        )\n    return factory\n\n\ndef _supported_keywords(\n    factory: Callable[..., object],\n    available: Mapping[str, object],\n) -> Mapping[str, object]:\n    try:\n        signature = inspect.signature(factory)\n    except (TypeError, ValueError):\n        return available\n    if any(\n        value.kind is inspect.Parameter.VAR_KEYWORD\n        for value in signature.parameters.values()\n    ):\n        return available\n    names = {\n        name\n        for name, value in signature.parameters.items()\n        if value.kind\n        in {\n            inspect.Parameter.POSITIONAL_OR_KEYWORD,\n            inspect.Parameter.KEYWORD_ONLY,\n        }\n    }\n    return MappingProxyType(\n        {name: value for name, value in available.items() if name in names}\n    )\n\n\ndef _provider_methods(value: object, names: tuple[str, ...]) -> None:\n    for name in names:\n        _method(value, name)\n\n\ndef _method(value: object, name: str) -> None:\n    if not callable(getattr(value, name, None)):\n        raise TypeError(f"{type(value).__name__} doit exposer {name}")\n\n\ndef _int_setting(\n    environment: Mapping[str, str],\n    name: str,\n    default: int,\n) -> int:\n    raw = str(environment.get(name, "")).strip()\n    if not raw:\n        return default\n    try:\n        return int(raw)\n    except ValueError as exc:\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            f"{name} doit \xeatre un entier"\n        ) from exc\n\n\ndef _float_setting(\n    environment: Mapping[str, str],\n    name: str,\n    default: float,\n) -> float:\n    raw = str(environment.get(name, "")).strip()\n    if not raw:\n        return default\n    try:\n        return float(raw)\n    except ValueError as exc:\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            f"{name} doit \xeatre un nombre"\n        ) from exc\n\n\ndef _unique_refs(values: tuple[str, ...]) -> tuple[str, ...]:\n    result: list[str] = []\n    for value in values:\n        _typed_ref("evidence_ref", value)\n        if value not in result:\n            result.append(value)\n    return tuple(result)\n\n\ndef _typed_ref(name: str, value: object, prefix: str = "") -> None:\n    if not isinstance(value, str) or ":" not in value or any(ch.isspace() for ch in value):\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            f"{name} doit \xeatre une r\xe9f\xe9rence typ\xe9e"\n        )\n    if prefix and not value.startswith(prefix):\n        raise GitHubResearchLoveExternallyManagedInstalledCompositionError(\n            f"{name} doit commencer par {prefix}"\n        )\n\n\ndef _utc_now() -> str:\n    return datetime.now(tz=UTC).isoformat(timespec="seconds").replace("+00:00", "Z")\n\n\n__all__ = (\n    "ACTOR_REF_ENV",\n    "AUTODOC_ROOT_ENV",\n    "CAUSE_REF_ENV",\n    "CELL_LENS_JOURNAL_PATH_ENV",\n    "COMPONENT_FACTORY_ENV",\n    "EXTERNALLY_MANAGED_COMPONENTS_SCHEMA",\n    "EXTERNALLY_MANAGED_INSTALLED_COMPOSITION_SCHEMA",\n    "MAX_TASK_STEPS_ENV",\n    "POLL_INTERVAL_ENV",\n    "SERVICE_REF_ENV",\n    "STARTUP_YIELD_LIMIT_ENV",\n    "GitHubResearchLoveExternallyManagedInstalledComponents",\n    "GitHubResearchLoveExternallyManagedInstalledCompositionError",\n    "build_github_research_love_openrc_service_bundle",\n    "compose_github_research_love_externally_managed_service",\n)\n'
+FAILED tests/observability/test_cellular_producers.py::test_scheduler_manages_hardware_and_ebpf_components_independently - TimeoutError
+FAILED tests/observability/test_cellular_producers.py::test_component_hardware_cells_reach_the_canonical_cell_lens_journal - TimeoutError
+FAILED tests/observability/test_linux_hardware_collector.py::test_hardware_collector_stores_samples_without_automatic_publication - assert 2 == 1
+FAILED tests/context/test_event_bus_cell_lens_live_bridge_0284.py::test_selected_python_execution_cells_flow_from_telemetry_to_vispy_journal - assert 26 == 0
+ +  where 26 = len(<contracts.execution.ExecutionRecorder object at 0x7f9add380e50>)
+ +    where <contracts.execution.ExecutionRecorder object at 0x7f9add380e50> = <runtime.component.ComponentProxy object at 0x7f9add405c70>._execution_recorder
+FAILED tests/observability/test_component_correlation.py::test_component_proxy_can_transmit_one_bounded_batch_at_completion - assert deque([])
+ +  where deque([]) = <observability.component_correlation.ComponentCorrelation object at 0x7f9add60efd0>._python_observations
+FAILED tests/observability/test_component_correlation.py::test_component_proxy_transmits_execution_observations_only_on_request - assert False is True
+FAILED tests/rules/test_operational_documentation_consolidation_0270_rule.py::test_master_graph_contains_the_current_architecture - assert 'Scheduler;' in 'digraph MissiPy {\n  graph [label="Autodoc / MissiPy \u2014 architecture fonctionnelle et cible de raccordement", labelloc=t, rankdir=LR, compound=true, fontname="sans-serif"];\n  node [shape=box, style="rounded,filled", fillcolor="#F3F4F6", color="#64748B", fontcolor="#1F2937", fontname="sans-serif"];\n  edge [fontname="sans-serif", fontsize=9];\n\n  subgraph cluster_exchange {\n    label="\xc9change Git / Copilot \u2014 asynchrone";\n    GitInitial [label="copilot-initial.json\\nobjectif + identit\xe9 sign\xe9e", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    GitResponse [label="server-response.json\\ncapacit\xe9s + ressources + provenance", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    GitRefined [label="copilot-refined.json\\ndemande pr\xe9cis\xe9e + signature", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    GitInitial -> GitResponse [label="collecte serveur puis commit/push"];\n    GitResponse -> GitRefined [label="reformulation Copilot"];\n  }\n\n  subgraph cluster_security {\n    label="S\xe9curit\xe9 des artefacts";\n    SignatureContracts [label="Contrats de preuve\\ncanonicalisation + empreinte SHA-256", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];\n    SignatureVerifier [label="Port ArtifactSignatureVerifier\\\\nimpl\xe9mentation concr\xe8te absente", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];\n    XKMS [label="R\xe9solution / d\xe9couverte XKMS\\nsource ouverte optionnelle", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    LocalPolicy [label="Politique locale\\ncl\xe9 \u2192 principal \u2192 groupes \u2192 permissions", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];\n    SignatureContracts -> SignatureVerifier [style=dashed,label="adaptateur \xe0 raccorder"];\n    XKMS -> SignatureVerifier [style=dashed,label="r\xe9solution de cl\xe9"];\n    SignatureVerifier -> LocalPolicy [style=dashed,label="identit\xe9 v\xe9rifi\xe9e"];\n  }\n  GitInitial -> SignatureContracts [style=dashed,label="v\xe9rification requise, non raccord\xe9e"];\n  GitRefined -> SignatureContracts [style=dashed,label="signature renouvel\xe9e requise, non raccord\xe9e"];\n\n  subgraph cluster_kernel {\n    RouteRequestHandler [label="Handler SCHEDULER_ROUTE_REQUEST", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ReceivedRouteRequests [label="received_route_requests\\nm\xe9moire volatile", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    label="Kernel \u2014 autorit\xe9 unique";\n    Scheduler [label="Scheduler\\nadmission + d\xe9cision + orchestration", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    PolicyEngine [label="PolicyEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    PriorityQueue [label="PriorityQueue", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Dispatcher [label="Dispatcher", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Registry [label="Registry / composants compos\xe9s", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    EventBus [label="EventBus\\nmessages cellulaires + observations", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ComponentProxy [label="ComponentProxy\\ncontrat commun / inbox / coroutine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    SchedulerTelemetry [label="SchedulerTelemetry\\ncompteurs queue / dispatch", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    KernelTelemetry [label="KernelTelemetry\\ncomposant utilisant eBPF", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    LinuxHardwareCollector [label="LinuxHardwareCollector\\nmesures sysconf / sysfs", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ContextEngine [label="ContextEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Scheduler -> PolicyEngine [label="autorisation/admission"];\n    Scheduler -> PriorityQueue [label="queue"];\n    Scheduler -> Dispatcher [label="dispatch"];\n    Scheduler -> Registry;\n    Scheduler -> ComponentProxy [label="cycle de vie uniforme"];\n    Scheduler -> SchedulerTelemetry [label="compteurs internes"];\n    ComponentProxy -> KernelTelemetry [label="initialize / tick / inbox"];\n    ComponentProxy -> LinuxHardwareCollector [label="initialize / tick / inbox"];\n    KernelTelemetry -> EventBus [label="\xe9v\xe9nements processus eBPF"];\n    LinuxHardwareCollector -> EventBus [label="CellState CPU / m\xe9moire / thermique"];\n    EventBus -> KernelTelemetry [label="requ\xeates cibl\xe9es / r\xe9ponses corr\xe9l\xe9es"];\n    EventBus -> LinuxHardwareCollector [label="requ\xeates cibl\xe9es / r\xe9ponses corr\xe9l\xe9es"];\n    Scheduler -> ContextEngine;\n    Dispatcher -> EventBus [label="publication"];\n    Scheduler -> RouteRequestHandler [label="dispatch demande raffin\xe9e"];\n    RouteRequestHandler -> ReceivedRouteRequests [label="conservation m\xe9moire"];\n  }\n\n  subgraph cluster_context {\n    label="Recherche, contexte et capacit\xe9s";\n    ServerProcessor [label="GitExchangeServerProcessor\\ncollecte ponctuelle", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ComponentSnapshots [label="Snapshots composants\\n\xe9tat + capacit\xe9s + fra\xeecheur", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Labs [label="Laboratoires\\\\nmodules pr\xe9sents / non compos\xe9s", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    Specialists [label="Sp\xe9cialistes / handlers\\\\nmodules pr\xe9sents / non compos\xe9s", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    ServerProcessor -> ComponentSnapshots;\n    Registry -> ComponentSnapshots [label="requ\xeates aux proxies"];\n    Scheduler -> Labs [style=dashed,label="dispatch autoris\xe9"];\n    Scheduler -> Specialists [style=dashed,label="handlers s\xe9lectionn\xe9s"];\n  }\n\n  subgraph cluster_data {\n    label="Donn\xe9es et inf\xe9rence";\n    NVMe [label="NVMe\\nstockage + pr\xe9chargement asynchrone", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    RAM [label="RAM\\nbuffers + lots + donn\xe9es de travail", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Memfd [label="memfd / DataHandle\\npartage local processuel pr\xe9sent", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    PostgreSQL [label="PostgreSQL\\nautorit\xe9 durable", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    OpenVINO [label="OpenVINO / E5\\nembeddings 384-D + inf\xe9rence", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];\n    Qdrant [label="Qdrant\\nprojection vectorielle reconstructible", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];\n    NVMe -> RAM [label="lecture anticip\xe9e"];\n    PostgreSQL -> RAM [label="lecture / r\xe9hydratation"];\n    RAM -> Memfd [label="blocs partag\xe9s selon besoin"];\n    RAM -> OpenVINO [label="lots pr\xe9par\xe9s"];\n    OpenVINO -> Qdrant [label="indexation vectorielle"];\n    Qdrant -> PostgreSQL [label="r\xe9f\xe9rences \xe0 r\xe9hydrater"];\n    Qdrant -> RAM [label="rappel des r\xe9f\xe9rences"];\n    PostgreSQL -> NVMe [label="persistance"];\n  }\n\n  subgraph cluster_prepare {\n    label="Pr\xe9paration anticip\xe9e \u2014 cible non autoritative";\n    Prepare [label="Pr\xe9parer ressources candidates\\nmod\xe8les, index, r\xe9f\xe9rences, buffers", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    Prepared [label="Ressources chaudes r\xe9utilisables\\nTTL + quotas + port\xe9e projet", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    ServerProcessor -> Prepare [style=dashed,label="apr\xe8s autorisation prepare"];\n    Prepare -> Prepared [style=dashed];\n    Prepared -> OpenVINO [style=dashed,label="mod\xe8le candidat"];\n    Prepared -> Qdrant [style=dashed,label="collection v\xe9rifi\xe9e"];\n    Prepared -> RAM [style=dashed,label="buffers born\xe9s"];\n    GitRefined -> Scheduler [label="Scheduler.emit(SCHEDULER_ROUTE_REQUEST)"];\n    Scheduler -> Prepared [style=dashed,label="r\xe9utiliser ou lib\xe9rer"];\n  }\n\n  subgraph cluster_architecture_navigation {\n    label="Navigation hi\xe9rarchique de l\u2019architecture (cible)";\n    ArchitectureOverview [label="Vue globale\\narchitecture logicielle", fillcolor="#E2E8F0", color="#475569", fontcolor="#0F172A"];\n    ArchitectureDomain [label="Sous-graphes par domaine\\nKernel / \xe9changes / recherche / donn\xe9es / runtime", fillcolor="#E2E8F0", color="#475569", fontcolor="#0F172A"];\n    ArchitectureDetail [label="D\xe9tails locaux\\ncontrats / classes / flux / \xe9tats", fillcolor="#E2E8F0", color="#475569", fontcolor="#0F172A"];\n    ArchitectureOverview -> ArchitectureDomain [style=dashed,label="s\xe9lection / zoom s\xe9mantique"];\n    ArchitectureDomain -> ArchitectureDetail [style=dashed,label="ouvrir le d\xe9tail"];\n\n    label="Navigation des diagrammes d\u2019architecture";\n    GraphvizViews [label="6 vues Graphviz\\nstatiques / multi-\xe9chelles", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ArchitectureGraphDrilldown [label="Zoom s\xe9mantique\\ndomaine \u2192 sous-graphe d\xe9taill\xe9", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    GraphvizViews -> ArchitectureGraphDrilldown [style=dashed,label="\xe0 concevoir"];\n  }\n\n  subgraph cluster_observation {\n    label="Observation passive";\n    CellLensBridge [label="Cell Lens Bridge", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    CellJournal [label="Journal append-only", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    CellProjection [label="Projection / replay", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    VisualReadModel [label="Read model visuel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    VisPyCellLens [label="VisPy Cell Lens\\ncomposants / processus / ressources / transports", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];\n    PassiveLinuxObserver [label="Observateur Linux passif\\naucune collecte / aucune republication", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    EventBus -> CellLensBridge [label="subscribe"];\n    CellLensBridge -> CellJournal [label="append"];\n    CellJournal -> CellProjection [label="replay/read"];\n    CellProjection -> VisualReadModel;\n    VisualReadModel -> VisPyCellLens;\n    EventBus -> PassiveLinuxObserver [label="observation seule"];\n  }\n\n\n  subgraph cluster_status_legend {\n    label="Maturit\xe9 du code et du raccordement"; color="#AAB4C0"; fontsize=10;\n    LegendActive [label="Raccord\xe9 / op\xe9rationnel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    LegendWired [label="Impl\xe9ment\xe9, non raccord\xe9", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];\n    LegendDormant [label="Pr\xe9sent, dormant / non compos\xe9", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    LegendReview [label="\xc0 r\xe9examiner", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];\n    LegendAbandoned [label="Abandonn\xe9 explicitement", fillcolor="#F8DDDD", color="#B54747", fontcolor="#681F1F"];\n    LegendPlanned [label="Cible / non impl\xe9ment\xe9", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];\n  }\n  note [shape=note,label="Le zoom architectural concerne la navigation entre graphes logiciels globaux, domaines et d\xe9tails ; ce drill-down interactif reste \xe0 r\xe9aliser. Il est distinct du zoom cam\xe9ra de Cell Lens.\\\\nLe flux Git raffin\xe9 est conserv\xe9 en m\xe9moire par le handler natif : pas de persistance m\xe9tier via ce chemin.\\nLe parcours ready_run / commande SQL / runtime externe est distinct et d\xe9pend de sa composition/configuration.\\nSignature/XKMS et pr\xe9paration anticip\xe9e ne sont pas raccord\xe9s. Aucun \xe9l\xe9ment n\'est d\xe9clar\xe9 abandonn\xe9 sans preuve explicite. Scheduler reste l\'autorit\xe9 unique."];\n}'
+FAILED tests/rules/test_runtime_graph_rebuild_from_code_audit_0173_rule.py::test_0173_global_dot_is_present_but_not_modified_by_this_patch_contract - assert 'OpenVINO_E5' in 'digraph MissiPy {\n  graph [label="Autodoc / MissiPy \u2014 architecture fonctionnelle et cible de raccordement", labelloc=t, rankdir=LR, compound=true, fontname="sans-serif"];\n  node [shape=box, style="rounded,filled", fillcolor="#F3F4F6", color="#64748B", fontcolor="#1F2937", fontname="sans-serif"];\n  edge [fontname="sans-serif", fontsize=9];\n\n  subgraph cluster_exchange {\n    label="\xc9change Git / Copilot \u2014 asynchrone";\n    GitInitial [label="copilot-initial.json\\nobjectif + identit\xe9 sign\xe9e", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    GitResponse [label="server-response.json\\ncapacit\xe9s + ressources + provenance", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    GitRefined [label="copilot-refined.json\\ndemande pr\xe9cis\xe9e + signature", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    GitInitial -> GitResponse [label="collecte serveur puis commit/push"];\n    GitResponse -> GitRefined [label="reformulation Copilot"];\n  }\n\n  subgraph cluster_security {\n    label="S\xe9curit\xe9 des artefacts";\n    SignatureContracts [label="Contrats de preuve\\ncanonicalisation + empreinte SHA-256", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];\n    SignatureVerifier [label="Port ArtifactSignatureVerifier\\\\nimpl\xe9mentation concr\xe8te absente", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];\n    XKMS [label="R\xe9solution / d\xe9couverte XKMS\\nsource ouverte optionnelle", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    LocalPolicy [label="Politique locale\\ncl\xe9 \u2192 principal \u2192 groupes \u2192 permissions", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];\n    SignatureContracts -> SignatureVerifier [style=dashed,label="adaptateur \xe0 raccorder"];\n    XKMS -> SignatureVerifier [style=dashed,label="r\xe9solution de cl\xe9"];\n    SignatureVerifier -> LocalPolicy [style=dashed,label="identit\xe9 v\xe9rifi\xe9e"];\n  }\n  GitInitial -> SignatureContracts [style=dashed,label="v\xe9rification requise, non raccord\xe9e"];\n  GitRefined -> SignatureContracts [style=dashed,label="signature renouvel\xe9e requise, non raccord\xe9e"];\n\n  subgraph cluster_kernel {\n    RouteRequestHandler [label="Handler SCHEDULER_ROUTE_REQUEST", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ReceivedRouteRequests [label="received_route_requests\\nm\xe9moire volatile", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    label="Kernel \u2014 autorit\xe9 unique";\n    Scheduler [label="Scheduler\\nadmission + d\xe9cision + orchestration", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    PolicyEngine [label="PolicyEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    PriorityQueue [label="PriorityQueue", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Dispatcher [label="Dispatcher", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Registry [label="Registry / composants compos\xe9s", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    EventBus [label="EventBus\\nmessages cellulaires + observations", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ComponentProxy [label="ComponentProxy\\ncontrat commun / inbox / coroutine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    SchedulerTelemetry [label="SchedulerTelemetry\\ncompteurs queue / dispatch", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    KernelTelemetry [label="KernelTelemetry\\ncomposant utilisant eBPF", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    LinuxHardwareCollector [label="LinuxHardwareCollector\\nmesures sysconf / sysfs", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ContextEngine [label="ContextEngine", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Scheduler -> PolicyEngine [label="autorisation/admission"];\n    Scheduler -> PriorityQueue [label="queue"];\n    Scheduler -> Dispatcher [label="dispatch"];\n    Scheduler -> Registry;\n    Scheduler -> ComponentProxy [label="cycle de vie uniforme"];\n    Scheduler -> SchedulerTelemetry [label="compteurs internes"];\n    ComponentProxy -> KernelTelemetry [label="initialize / tick / inbox"];\n    ComponentProxy -> LinuxHardwareCollector [label="initialize / tick / inbox"];\n    KernelTelemetry -> EventBus [label="\xe9v\xe9nements processus eBPF"];\n    LinuxHardwareCollector -> EventBus [label="CellState CPU / m\xe9moire / thermique"];\n    EventBus -> KernelTelemetry [label="requ\xeates cibl\xe9es / r\xe9ponses corr\xe9l\xe9es"];\n    EventBus -> LinuxHardwareCollector [label="requ\xeates cibl\xe9es / r\xe9ponses corr\xe9l\xe9es"];\n    Scheduler -> ContextEngine;\n    Dispatcher -> EventBus [label="publication"];\n    Scheduler -> RouteRequestHandler [label="dispatch demande raffin\xe9e"];\n    RouteRequestHandler -> ReceivedRouteRequests [label="conservation m\xe9moire"];\n  }\n\n  subgraph cluster_context {\n    label="Recherche, contexte et capacit\xe9s";\n    ServerProcessor [label="GitExchangeServerProcessor\\ncollecte ponctuelle", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ComponentSnapshots [label="Snapshots composants\\n\xe9tat + capacit\xe9s + fra\xeecheur", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Labs [label="Laboratoires\\\\nmodules pr\xe9sents / non compos\xe9s", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    Specialists [label="Sp\xe9cialistes / handlers\\\\nmodules pr\xe9sents / non compos\xe9s", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    ServerProcessor -> ComponentSnapshots;\n    Registry -> ComponentSnapshots [label="requ\xeates aux proxies"];\n    Scheduler -> Labs [style=dashed,label="dispatch autoris\xe9"];\n    Scheduler -> Specialists [style=dashed,label="handlers s\xe9lectionn\xe9s"];\n  }\n\n  subgraph cluster_data {\n    label="Donn\xe9es et inf\xe9rence";\n    NVMe [label="NVMe\\nstockage + pr\xe9chargement asynchrone", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    RAM [label="RAM\\nbuffers + lots + donn\xe9es de travail", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    Memfd [label="memfd / DataHandle\\npartage local processuel pr\xe9sent", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    PostgreSQL [label="PostgreSQL\\nautorit\xe9 durable", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    OpenVINO [label="OpenVINO / E5\\nembeddings 384-D + inf\xe9rence", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];\n    Qdrant [label="Qdrant\\nprojection vectorielle reconstructible", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];\n    NVMe -> RAM [label="lecture anticip\xe9e"];\n    PostgreSQL -> RAM [label="lecture / r\xe9hydratation"];\n    RAM -> Memfd [label="blocs partag\xe9s selon besoin"];\n    RAM -> OpenVINO [label="lots pr\xe9par\xe9s"];\n    OpenVINO -> Qdrant [label="indexation vectorielle"];\n    Qdrant -> PostgreSQL [label="r\xe9f\xe9rences \xe0 r\xe9hydrater"];\n    Qdrant -> RAM [label="rappel des r\xe9f\xe9rences"];\n    PostgreSQL -> NVMe [label="persistance"];\n  }\n\n  subgraph cluster_prepare {\n    label="Pr\xe9paration anticip\xe9e \u2014 cible non autoritative";\n    Prepare [label="Pr\xe9parer ressources candidates\\nmod\xe8les, index, r\xe9f\xe9rences, buffers", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    Prepared [label="Ressources chaudes r\xe9utilisables\\nTTL + quotas + port\xe9e projet", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    ServerProcessor -> Prepare [style=dashed,label="apr\xe8s autorisation prepare"];\n    Prepare -> Prepared [style=dashed];\n    Prepared -> OpenVINO [style=dashed,label="mod\xe8le candidat"];\n    Prepared -> Qdrant [style=dashed,label="collection v\xe9rifi\xe9e"];\n    Prepared -> RAM [style=dashed,label="buffers born\xe9s"];\n    GitRefined -> Scheduler [label="Scheduler.emit(SCHEDULER_ROUTE_REQUEST)"];\n    Scheduler -> Prepared [style=dashed,label="r\xe9utiliser ou lib\xe9rer"];\n  }\n\n  subgraph cluster_architecture_navigation {\n    label="Navigation hi\xe9rarchique de l\u2019architecture (cible)";\n    ArchitectureOverview [label="Vue globale\\narchitecture logicielle", fillcolor="#E2E8F0", color="#475569", fontcolor="#0F172A"];\n    ArchitectureDomain [label="Sous-graphes par domaine\\nKernel / \xe9changes / recherche / donn\xe9es / runtime", fillcolor="#E2E8F0", color="#475569", fontcolor="#0F172A"];\n    ArchitectureDetail [label="D\xe9tails locaux\\ncontrats / classes / flux / \xe9tats", fillcolor="#E2E8F0", color="#475569", fontcolor="#0F172A"];\n    ArchitectureOverview -> ArchitectureDomain [style=dashed,label="s\xe9lection / zoom s\xe9mantique"];\n    ArchitectureDomain -> ArchitectureDetail [style=dashed,label="ouvrir le d\xe9tail"];\n\n    label="Navigation des diagrammes d\u2019architecture";\n    GraphvizViews [label="6 vues Graphviz\\nstatiques / multi-\xe9chelles", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    ArchitectureGraphDrilldown [label="Zoom s\xe9mantique\\ndomaine \u2192 sous-graphe d\xe9taill\xe9", style="rounded,dashed,filled", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    GraphvizViews -> ArchitectureGraphDrilldown [style=dashed,label="\xe0 concevoir"];\n  }\n\n  subgraph cluster_observation {\n    label="Observation passive";\n    CellLensBridge [label="Cell Lens Bridge", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    CellJournal [label="Journal append-only", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    CellProjection [label="Projection / replay", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    VisualReadModel [label="Read model visuel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    VisPyCellLens [label="VisPy Cell Lens\\ncomposants / processus / ressources / transports", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];\n    PassiveLinuxObserver [label="Observateur Linux passif\\naucune collecte / aucune republication", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    EventBus -> CellLensBridge [label="subscribe"];\n    CellLensBridge -> CellJournal [label="append"];\n    CellJournal -> CellProjection [label="replay/read"];\n    CellProjection -> VisualReadModel;\n    VisualReadModel -> VisPyCellLens;\n    EventBus -> PassiveLinuxObserver [label="observation seule"];\n  }\n\n\n  subgraph cluster_status_legend {\n    label="Maturit\xe9 du code et du raccordement"; color="#AAB4C0"; fontsize=10;\n    LegendActive [label="Raccord\xe9 / op\xe9rationnel", fillcolor="#DDF3E4", color="#25834D", fontcolor="#153B25"];\n    LegendWired [label="Impl\xe9ment\xe9, non raccord\xe9", fillcolor="#DCEBFA", color="#3978B8", fontcolor="#193C62"];\n    LegendDormant [label="Pr\xe9sent, dormant / non compos\xe9", fillcolor="#E5E7EB", color="#737B86", fontcolor="#333A43"];\n    LegendReview [label="\xc0 r\xe9examiner", fillcolor="#FCE8CC", color="#C27A22", fontcolor="#633C0D"];\n    LegendAbandoned [label="Abandonn\xe9 explicitement", fillcolor="#F8DDDD", color="#B54747", fontcolor="#681F1F"];\n    LegendPlanned [label="Cible / non impl\xe9ment\xe9", fillcolor="#E9DDFC", color="#805AD5", fontcolor="#43276F"];\n    LegendContract [label="Contrat seul / interface", fillcolor="#D8F1EF", color="#2A8C82", fontcolor="#164D48"];\n  }\n  note [shape=note,label="Le zoom architectural concerne la navigation entre graphes logiciels globaux, domaines et d\xe9tails ; ce drill-down interactif reste \xe0 r\xe9aliser. Il est distinct du zoom cam\xe9ra de Cell Lens.\\\\nLe flux Git raffin\xe9 est conserv\xe9 en m\xe9moire par le handler natif : pas de persistance m\xe9tier via ce chemin.\\nLe parcours ready_run / commande SQL / runtime externe est distinct et d\xe9pend de sa composition/configuration.\\nSignature/XKMS et pr\xe9paration anticip\xe9e ne sont pas raccord\xe9s. Aucun \xe9l\xe9ment n\'est d\xe9clar\xe9 abandonn\xe9 sans preuve explicite. Scheduler reste l\'autorit\xe9 unique."];\n}'
+======================== 12 failed, 34 passed in 5.43s =========================

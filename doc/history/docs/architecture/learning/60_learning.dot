@@ -1,0 +1,11 @@
+digraph Learning {
+    rankdir=LR;
+    node [shape=box, style="rounded,filled", fontname="Arial", fontsize=10, fillcolor="#efebe9", color="#6d4c41"];
+    edge [fontname="Arial", fontsize=9];
+
+    Metrics -> Patterns -> Ranking -> NegativeKnowledge -> Benchmarks -> MCTS;
+    MCTS -> ProposalEvent [label="future"];
+    ProposalEvent -> PolicyEngine [style=dashed];
+
+    Nav_Global [label="Global", shape=plaintext, URL="../00_global.svg", fillcolor="white", color="white"];
+}

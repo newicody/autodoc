@@ -1,0 +1,7 @@
+filesAnalyzed: 1809
+errors: 2
+warnings: 0
+information: 0
+
+Diagnostics by rule:
+reportAssignmentType: 2

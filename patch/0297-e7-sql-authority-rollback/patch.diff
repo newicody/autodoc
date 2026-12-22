@@ -1,0 +1,236 @@
+diff --git a/doc/DEVELOPMENT_CONTRACT.md b/doc/DEVELOPMENT_CONTRACT.md
+--- a/doc/DEVELOPMENT_CONTRACT.md
++++ b/doc/DEVELOPMENT_CONTRACT.md
+@@ -1,6 +1,6 @@
+ # Document directeur de reprise — développement Autodoc / MissiPy
+ 
+-> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; baseline globale E-5 établie ; cartographie du reliquat à poursuivre  
++> **Statut :** A2 et consolidations B–F terminés ; G4.3.3-A à D et E-1 à E-4 clôturés ; E-5 mesuré, E-6 cartographié ; E-7 en correction et validation locale attendue  
+ > **Référence de travail consolidée :** ce document ; les règles historiques sont intégrées par synthèse et traçabilité  
+ > **Source d'origine :** `doc/history/code-rules/code_rule.md` et ses évolutions pertinentes  
+ > **Branche :** `docs/unification-027x`  
+@@ -14397,4 +14397,49 @@ code_rule_review: done
+ code_rule_update_required: false
+ code_rule_reason: E-6 établit une cartographie et propose un lot ; aucune
+                   modification du code ou de la politique d'analyse.
++
++#### E-7 — correction de l'autorité SQL de fin de handler (en cours)
++
++Le mainteneur a validé l'ouverture du lot E-7. La correction est limitée au
++module `src/context/scheduler_handler_execution_sql_authority_0287.py` et à
++son test comportemental existant.
++
++Modifications publiées sur `docs/unification-027x` :
++- Les colonnes SQL utilisées comme entiers (`reserved`, `amount`,
++  `state_version` et `task_state_version`) passent par un contrôle explicite
++  qui n'accepte que les valeurs Python `int`, en excluant `bool`. Aucune
++  coercition de chaîne, valeur flottante ou objet arbitraire n'est effectuée.
++- Les exceptions DB-API restent interceptées aux frontières de transaction :
++  les hiérarchies concrètes diffèrent selon les pilotes. Les trois exceptions
++  larges sont bornées et justifiées localement par `BLE001`, sans changer le
++  contrat des pilotes.
++- Le rollback n'ignore plus ses propres échecs. Si le rollback échoue, une
++  `SchedulerHandlerExecutionSqlAuthorityError` indique que l'état
++  transactionnel est indéterminé et chaîne un `ExceptionGroup` contenant
++  l'erreur primaire et l'erreur de rollback.
++- Les tests ciblés couvrent le rejet de valeurs SQL non entières et la
++  conservation des deux erreurs lorsque commit et rollback échouent.
++
++Preuves et limites :
++- Code publié : commits `985169b8`, `8d1b18d0` puis `7a7aa8ae` (alignement final des imports Ruff).
++- Tests ajoutés : commit `3aeb1394`.
++- Les tests n'ont pas été exécutés par l'assistant. La validation locale du
++  mainteneur reste requise avant de clore E-7.
++- Pyright et Ruff ciblés doivent confirmer la disparition des sept diagnostics
++  Pyright et le traitement des cinq diagnostics Ruff. Les suppressions
++  `BLE001` sont des exceptions locales motivées, pas une désactivation globale.
++- L'atomicité, le rejeu idempotent, les collisions de reçu, les styles
++  `qmark`/`format` et l'autorité exclusive du Scheduler restent inchangés.
++
++Prochaine action : récupérer la branche, exécuter les deux tests ciblés, puis
++les contrôles Pyright/Ruff sur le module. Si un résultat diverge, corriger ce
++seul lot avant de passer au candidat suivant.
++
++```text
++code_rule_review: in_progress
++code_rule_update_required: false
++code_rule_reason: E-7 corrige le contrat de lecture des entiers SQL et rend
++                  explicite l'échec du rollback ; validation locale en attente.
++```
++
+ ```
+diff --git a/src/context/scheduler_handler_execution_sql_authority_0287.py b/src/context/scheduler_handler_execution_sql_authority_0287.py
+--- a/src/context/scheduler_handler_execution_sql_authority_0287.py
++++ b/src/context/scheduler_handler_execution_sql_authority_0287.py
+@@ -5,7 +5,9 @@
+ from typing import Protocol
+ 
+ from kernel.scheduler_handler_execution import SchedulerHandlerExecutionOutcome
+-from kernel.scheduler_handler_execution_completion import SchedulerHandlerExecutionCommit
++from kernel.scheduler_handler_execution_completion import (
++    SchedulerHandlerExecutionCommit,
++)
+ 
+ 
+ class SchedulerHandlerExecutionSqlAuthorityError(RuntimeError):
+@@ -51,8 +53,11 @@ def initialize_schema(self) -> None:
+         try:
+             for sql in statements: self._execute(sql)
+             self._connection.commit()
+-        except Exception as exc:
+-            self._rollback(); raise SchedulerHandlerExecutionSqlAuthorityError(f"initialisation impossible ({type(exc).__name__})") from None
++        except Exception as exc:  # noqa: BLE001 — frontière DB-API multi-driver.
++            self._rollback(exc)
++            raise SchedulerHandlerExecutionSqlAuthorityError(
++                f"initialisation impossible ({type(exc).__name__})"
++            ) from None
+ 
+     def commit_outcome(self, *, outcome: SchedulerHandlerExecutionOutcome[object], released_at: str) -> SchedulerHandlerExecutionCommit:
+         ticket = outcome.lease.created.ticket
+@@ -79,10 +84,14 @@ def commit_outcome(self, *, outcome: SchedulerHandlerExecutionOutcome[object], r
+                 ("transaction_ref","scheduler_ref","command_ref","task_ref","attempt_ref","reservation_ref","outcome_ref","outcome_digest","terminal_ref","task_state","task_state_version","close_succeeded","released_at","commit_digest"),
+                 (expected.transaction_ref,expected.scheduler_ref,expected.command_ref,expected.task_ref,expected.attempt_ref,expected.reservation_ref,outcome.outcome_ref,outcome.outcome_digest,outcome.terminal_ref,expected.task_state,expected.task_state_version,outcome.close_receipt.closed,released_at,expected.commit_digest))
+             self._connection.commit(); return expected
+-        except SchedulerHandlerExecutionSqlAuthorityError:
+-            self._rollback(); raise
+-        except Exception as exc:
+-            self._rollback(); raise SchedulerHandlerExecutionSqlAuthorityError(f"transaction de fin annulée ({type(exc).__name__})") from None
++        except SchedulerHandlerExecutionSqlAuthorityError as exc:
++            self._rollback(exc)
++            raise
++        except Exception as exc:  # noqa: BLE001 — les pilotes DB-API ont des hiérarchies distinctes.
++            self._rollback(exc)
++            raise SchedulerHandlerExecutionSqlAuthorityError(
++                f"transaction de fin annulée ({type(exc).__name__})"
++            ) from None
+ 
+     def _terminal_bundle(self, outcome):
+         return outcome.completion or outcome.failure_outcome or outcome.interruption
+@@ -130,8 +139,20 @@ def _release_resources(self, outcome, released_at: str) -> None:
+         reqs=self._fetchall("SELECT resource_ref, amount FROM scheduler_resource_reservation_requirements WHERE reservation_ref="+self._p+" ORDER BY ordinal",(ref,))
+         for resource_ref, amount in reqs:
+             current=self._fetchone("SELECT reserved, state_version FROM scheduler_resource_inventory WHERE resource_ref="+self._p,(resource_ref,))
+-            if current is None or int(current[0]) < int(amount): raise SchedulerHandlerExecutionSqlAuthorityError("inventaire incohérent")
+-            changed=self._count("UPDATE scheduler_resource_inventory SET reserved="+self._p+", state_version=state_version+1, updated_at="+self._p+" WHERE resource_ref="+self._p+" AND reserved="+self._p+" AND state_version="+self._p,(int(current[0])-int(amount),released_at,resource_ref,int(current[0]),int(current[1])))
++            if current is None:
++                raise SchedulerHandlerExecutionSqlAuthorityError("inventaire incohérent")
++            reserved = self._sql_integer(current[0], "reserved")
++            required = self._sql_integer(amount, "amount")
++            version = self._sql_integer(current[1], "state_version")
++            if reserved < required:
++                raise SchedulerHandlerExecutionSqlAuthorityError("inventaire incohérent")
++            changed = self._count(
++                "UPDATE scheduler_resource_inventory SET reserved=" + self._p
++                + ", state_version=state_version+1, updated_at=" + self._p
++                + " WHERE resource_ref=" + self._p + " AND reserved=" + self._p
++                + " AND state_version=" + self._p,
++                (reserved - required, released_at, resource_ref, reserved, version),
++            )
+             if changed != 1: raise SchedulerHandlerExecutionSqlAuthorityError("conflit de libération")
+         if self._count("UPDATE scheduler_resource_reservations SET status='released' WHERE reservation_ref="+self._p+" AND status='active'",(ref,)) != 1: raise SchedulerHandlerExecutionSqlAuthorityError("conflit de réservation")
+ 
+@@ -142,7 +163,17 @@ def _touch_command(self, outcome, released_at: str) -> None:
+     def _load(self, transaction_ref: str):
+         row=self._fetchone("SELECT scheduler_ref,command_ref,task_ref,attempt_ref,reservation_ref,outcome_ref,task_state,task_state_version,released_at FROM scheduler_handler_execution_transactions WHERE transaction_ref="+self._p,(transaction_ref,))
+         if row is None: return None
+-        return SchedulerHandlerExecutionCommit.create(scheduler_ref=str(row[0]),command_ref=str(row[1]),task_ref=str(row[2]),attempt_ref=str(row[3]),reservation_ref=str(row[4]),outcome_ref=str(row[5]),task_state=str(row[6]),task_state_version=int(row[7]),released_at=str(row[8]))
++        return SchedulerHandlerExecutionCommit.create(
++            scheduler_ref=str(row[0]),
++            command_ref=str(row[1]),
++            task_ref=str(row[2]),
++            attempt_ref=str(row[3]),
++            reservation_ref=str(row[4]),
++            outcome_ref=str(row[5]),
++            task_state=str(row[6]),
++            task_state_version=self._sql_integer(row[7], "task_state_version"),
++            released_at=str(row[8]),
++        )
+ 
+     def _insert(self, table, columns, values): self._execute(f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join(self._p for _ in columns)})",values)
+     def _execute(self, sql, params=()):
+@@ -161,9 +192,25 @@ def _fetchall(self, sql, params):
+         c=self._connection.cursor()
+         try: c.execute(sql,params); return c.fetchall()
+         finally: c.close()
+-    def _rollback(self):
+-        try: self._connection.rollback()
+-        except Exception: pass
++    @staticmethod
++    def _sql_integer(value: object, field: str) -> int:
++        if isinstance(value, bool) or not isinstance(value, int):
++            raise SchedulerHandlerExecutionSqlAuthorityError(
++                f"valeur SQL entière invalide pour {field}: {type(value).__name__}"
++            )
++        return value
++
++    def _rollback(self, primary_error: Exception) -> None:
++        try:
++            self._connection.rollback()
++        except Exception as rollback_error:  # noqa: BLE001 — même frontière DB-API.
++            failures = ExceptionGroup(
++                "échec primaire et échec du rollback SQL",
++                [primary_error, rollback_error],
++            )
++            raise SchedulerHandlerExecutionSqlAuthorityError(
++                "rollback impossible ; état transactionnel indéterminé"
++            ) from failures
+ 
+ 
+ __all__=["DbApiSchedulerHandlerExecutionTransaction","SchedulerHandlerExecutionSqlAuthorityError"]
+diff --git a/tests/context/test_scheduler_handler_execution_sql_authority_0287_r16_r33_r1.py b/tests/context/test_scheduler_handler_execution_sql_authority_0287_r16_r33_r1.py
+--- a/tests/context/test_scheduler_handler_execution_sql_authority_0287_r16_r33_r1.py
++++ b/tests/context/test_scheduler_handler_execution_sql_authority_0287_r16_r33_r1.py
+@@ -1,7 +1,12 @@
+-from types import SimpleNamespace
+ import sqlite3
++from types import SimpleNamespace
+ 
+-from context.scheduler_handler_execution_sql_authority_0287 import DbApiSchedulerHandlerExecutionTransaction
++import pytest
++
++from context.scheduler_handler_execution_sql_authority_0287 import (
++    DbApiSchedulerHandlerExecutionTransaction,
++    SchedulerHandlerExecutionSqlAuthorityError,
++)
+ from kernel.scheduler_task_model import SchedulerTaskState, SchedulerTaskAttemptState
+ 
+ 
+@@ -40,3 +45,38 @@ def test_success_is_persisted_and_resources_are_released_atomically():
+     assert c.execute('SELECT status FROM scheduler_resource_reservations').fetchone() == ('released',)
+     assert c.execute('SELECT reserved FROM scheduler_resource_inventory').fetchone() == (0,)
+     assert tx.commit_outcome(outcome=outcome,released_at='2026-07-19T10:01:01Z') == receipt
++
++
++class _FailingRollbackConnection:
++    def __init__(self, connection: sqlite3.Connection) -> None:
++        self._connection = connection
++
++    def cursor(self) -> sqlite3.Cursor:
++        return self._connection.cursor()
++
++    def commit(self) -> None:
++        raise RuntimeError("commit failed")
++
++    def rollback(self) -> None:
++        raise RuntimeError("rollback failed")
++
++
++@pytest.mark.parametrize("value", [True, "1", None])
++def test_sql_integer_rejects_values_outside_db_integer_contract(value: object) -> None:
++    with pytest.raises(SchedulerHandlerExecutionSqlAuthorityError):
++        DbApiSchedulerHandlerExecutionTransaction._sql_integer(value, "reserved")
++
++
++def test_failed_rollback_preserves_primary_and_rollback_errors() -> None:
++    connection = _FailingRollbackConnection(sqlite3.connect(":memory:"))
++    transaction = DbApiSchedulerHandlerExecutionTransaction(connection)
++
++    with pytest.raises(SchedulerHandlerExecutionSqlAuthorityError) as captured:
++        transaction.initialize_schema()
++
++    cause = captured.value.__cause__
++    assert isinstance(cause, ExceptionGroup)
++    assert [str(error) for error in cause.exceptions] == [
++        "commit failed",
++        "rollback failed",
++    ]

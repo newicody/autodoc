@@ -1,0 +1,88 @@
+digraph OpenVINOProfiles {
+    // ROADMAP_ID: inference.openvino_profiles
+    // ROADMAP_PARENT: inference/40_inference.dot
+    // ROADMAP_NOTE[phase3_0]:
+    // Cette page sépare le choix déclaratif des modèles OpenVINO de leur
+    // exécution. Un profil peut décrire embedding, generation ou raw sans
+    // charger OpenVINO et sans enregistrer de backend exécutable.
+
+    // ROADMAP_NOTE[phase3_1]:
+    // OpenVINOBackendFactory active explicitement un profil en construisant le
+    // backend correspondant et en l'enregistrant dans BackendRegistry.
+
+    // ROADMAP_NOTE[phase3_2]:
+    // OpenVINOEmbeddingProfileConfig ajoute une spécialisation déclarative pour
+    // décrire un modèle embedding local sans le charger ni choisir de tokenizer.
+
+    rankdir=TB;
+    splines=ortho;
+
+    graph [fontname="Arial", fontsize=11];
+    node [shape=box, style="rounded,filled", fontname="Arial", fontsize=10];
+    edge [fontname="Arial", fontsize=9, arrowsize=0.7];
+
+    subgraph cluster_profiles {
+        label="Profils déclaratifs Phase 3.0";
+        color="#00838f";
+        bgcolor="#e0f7fa";
+        node [fillcolor="#e0f7fa", color="#00838f"];
+
+        Profile [label="OpenVINOModelProfile\nname/model_path/task/device"];
+        ProfileRegistry [label="OpenVINOModelProfileRegistry\nprofiles only, no runtime"];
+        ProfileSnapshot [label="OpenVINOModelProfileRegistrySnapshot\nprofile_names/tasks/count"];
+        SupportedTasks [label="SUPPORTED_OPENVINO_TASKS\nembedding / generation / raw"];
+    }
+
+    subgraph cluster_backend_bridge {
+        label="Pont vers backend réel";
+        color="#6d4c41";
+        bgcolor="#efebe9";
+        node [fillcolor="#efebe9", color="#6d4c41"];
+
+        BackendConfig [label="OpenVINOBackendConfig\nfrom profile", URL="41_openvino_backend.svg"];
+        BackendFactory [label="OpenVINOBackendFactory\nexplicit activation"];
+        BuildResult [label="OpenVINOBackendBuildResult\nimmutable trace"];
+        BackendRegistry [label="BackendRegistry\nexecutable backends", URL="40_inference.svg"];
+        Runtime [label="RealOpenVINORuntime\nraw-input execution", URL="42_openvino_runtime.svg"];
+    }
+
+    subgraph cluster_decision {
+        label="Choix non imposé";
+        color="#b71c1c";
+        bgcolor="#ffebee";
+        node [fillcolor="#ffebee", color="#b71c1c"];
+
+        NoDefaultModel [label="pas de modèle par défaut forcé"];
+        NoTokenizer [label="pas de tokenizer ici"];
+        NoQdrant [label="pas de Qdrant ici"];
+    }
+
+    Embedding [label="profil possible\nopenvino.embedding", fillcolor="#f1f8e9", color="#558b2f"];
+    Generation [label="profil possible\nopenvino.generation", fillcolor="#f1f8e9", color="#558b2f"];
+    Raw [label="profil possible\nopenvino.raw", fillcolor="#f1f8e9", color="#558b2f"];
+
+    SupportedTasks -> Profile;
+    EmbeddingConfig -> Profile [label="to_model_profile"];
+    Profile -> ProfileRegistry [label="register"];
+    ProfileRegistry -> ProfileSnapshot [label="snapshot"];
+    ProfileRegistry -> Embedding [style=dotted, label="by_task('embedding')"];
+    ProfileRegistry -> Generation [style=dotted, label="by_task('generation')"];
+    ProfileRegistry -> Raw [style=dotted, label="by_task('raw')"];
+    ProfileRegistry -> BackendFactory [label="select(profile_name)"];
+    BackendFactory -> BackendConfig [label="to_backend_config"];
+    BackendFactory -> BackendRegistry [style=dashed, label="register backend"];
+    BackendFactory -> BuildResult [style=dotted, label="trace"];
+    BackendRegistry -> Runtime [style=dashed, label="selected profile backend"];
+
+    Profile -> NoDefaultModel [style=dotted];
+    Profile -> NoTokenizer [style=dotted];
+    Profile -> NoQdrant [style=dotted];
+
+    Nav_Inference [label="Inference", shape=plaintext, URL="40_inference.svg"];
+    Nav_Backend [label="OpenVINOBackend", shape=plaintext, URL="41_openvino_backend.svg"];
+    Nav_Runtime [label="RealOpenVINORuntime", shape=plaintext, URL="42_openvino_runtime.svg"];
+    Nav_Embedding [label="Embedding profile", shape=plaintext, URL="44_openvino_embedding_profile.svg"];
+    Nav_Global [label="Global", shape=plaintext, URL="../00_global.svg"];
+
+    { rank=sink; Nav_Inference; Nav_Backend; Nav_Runtime; Nav_Embedding; Nav_Global; }
+}

@@ -1,0 +1,177 @@
+.TH MISSIPY 7 "30 novembre 2026" "Autodoc / MissiPy" "Manuel technique"
+.SH NOM
+missipy \- composants et fonctionnement d'Autodoc / MissiPy
+.SH DESCRIPTION
+Ce manuel décrit les responsabilités présentes dans le code et leurs raccordements connus. Il est actualisé avec le code ; il ne constitue pas un historique de développement. La
+.BR doc/ROADMAP.md
+décrit les étapes du parcours de développement.
+.SH PRINCIPES D'ARCHITECTURE
+.IP \(bu 2
+Le Scheduler est l'unique autorité d'admission, de sélection et d'orchestration.
+.IP \(bu 2
+PostgreSQL conserve l'état métier durable. Qdrant est une projection de recherche et de rappel.
+.IP \(bu 2
+Les laboratoires et spécialistes travaillent sous l'autorité du Scheduler.
+.IP \(bu 2
+EventBus, PassiveSupervisor et les vues VisPy sont des mécanismes d'observation, sans autorité de commande.
+.IP \(bu 2
+GitHub Actions et ProjectV2 sont des surfaces externes de workflow et de consultation ; ils ne remplacent ni le Scheduler ni PostgreSQL.
+.SH SERVICE LINUX ET AUTHENTIFICATION GITHUB
+.SS Privilèges OpenRC
+Le script
+.B contrib/openrc/init.d/autodoc
+est lancé par OpenRC en root, mais démarre le processus Python avec
+.B start-stop-daemon --chuid eric:eric .
+Le Scheduler, les handlers, Cell Lens et le watcher Git s'exécutent donc sous
+l'identité non privilégiée
+.BR eric .
+Les paramètres locaux sont fournis dans
+.BR contrib/openrc/conf.d/autodoc ;
+ils sont à installer dans
+.BR /etc/conf.d/autodoc .
+Le script init.d est à installer dans
+.BR /etc/init.d/autodoc .
+Les chemins du checkout et du venv doivent correspondre à l'installation.
+.PP
+Le service transmet
+.B HOME=/home/eric
+et
+.B GH_CONFIG_DIR=/home/eric/.config/gh
+au processus. L'authentification est configurée une seule fois avec GitHub CLI
+sous l'identité eric ; aucun compte root ni token dans le dépôt n'est requis.
+Le répertoire gh doit rester privé à eric. Les secrets ne sont jamais placés
+dans le fichier conf.d versionné.
+.PP
+Les paramètres d'échange par défaut sont
+.B AUTODOC_EXCHANGE_GIT_REPOSITORY=newicody/projects ,
+.B AUTODOC_EXCHANGE_GIT_BRANCH=master
+et
+.BR AUTODOC_EXCHANGE_SCAN_INTERVAL_SECONDS=30 .
+Ils sont transmis au watcher Git par l'environnement du service.
+
+.SH ÉTAPE 01 : ENTRÉE GITHUB ET PREMIER ARTEFACT COPILOT
+.SS Composants
+.TP
+.B GitHub Issues
+Porte la demande de recherche. Le formulaire est fourni par le bundle destiné à
+.BR newicody/projects .
+.TP
+.B GitHub ProjectV2
+Présente les recherches sous forme de cartes, champs et vues. La création d'une carte ne vaut pas admission d'une tâche.
+.TP
+.B GitHub Actions
+Le workflow
+.B autodoc-controlled-research.yml
+réagit à l'ouverture d'une Issue de recherche. Il construit la demande autoritative et déclenche le cadrage initial.
+.TP
+.B Copilot
+Produit le premier avis consultatif : objectif, résultat attendu, contraintes, critères, représentations scientifiques, données, analyses, visualisations, preuves et plan du rapport. Il ne vérifie pas les capacités du serveur et n'autorise pas l'exécution.
+.TP
+.B Contrats d'échange Git
+Lient les artefacts à l'Issue, au cycle, à leur provenance et à leurs digests. Un chemin publié ne peut pas être remplacé par un contenu différent.
+.TP
+.B Publication et restauration
+Les outils
+.B tools/publish_git_exchange_artifact.py ,
+.B tools/fetch_git_exchange_artifact.py
+et
+.B tools/restore_git_exchange_artifact.py
+publient, récupèrent et restaurent les artefacts. Le rejeu d'un contenu identique est idempotent.
+.TP
+.B Commentaire consultatif
+Le workflow publie un commentaire lisible sur l'Issue. Il reste informatif et distinct de l'artefact Git.
+.SS Authentification
+Dans
+.BR newicody/projects ,
+le secret
+.B AUTODOC_EXCHANGE_GIT_TOKEN
+est utilisé pour la publication Git (Contents: read/write) et
+.B AUTODOC_ISSUE_COMMENT_TOKEN
+pour le commentaire (Issues: read/write). Ils se configurent dans Settings, Secrets and variables, Actions, Repository secrets. Aucun secret n'est versionné.
+.PP
+Le jeton automatique
+.B github.token
+est fourni par Actions et limité par le bloc
+.B permissions
+du workflow. Les variables
+.B GH_TOKEN
+et
+.B GITHUB_TOKEN
+ne sont que des noms d'environnement de réception. En local, les outils ProjectV2 utilisent l'authentification GitHub CLI ; le diagnostic de readiness et le réconciliateur attendent par défaut
+.BR AUTODOC_PROJECT_TOKEN .
+.SS Installation du bundle et configuration ProjectV2
+Le script
+.B tools/install_github_projects_bundle.py
+installe les fichiers gérés depuis le manifeste, après présentation du plan et confirmation. Le script
+.B tools/install_github_projectv2.py
+réconcilie séparément les champs et vues ProjectV2, avec saisie masquée du jeton et confirmation du digest. Aucun des deux ne configure les secrets Actions.
+.SS Réconciliation déclarative ProjectV2
+La déclaration des champs et vues est
+.BR templates/github/projects-repository/projectv2_views.json .
+Le script
+.B templates/github/projects-repository/scripts/reconcile_projectv2_configuration.py
+prépare puis applique, sous autorisation et confirmation du digest, les ressources ProjectV2 manquantes. Il ne copie pas le bundle.
+.PP
+La source du bundle est
+.BR templates/github/projects-repository/ .
+Le guide
+.B templates/github/projects-repository/INSTALLATION.md
+décrit sa copie et son paramétrage. Les deux installateurs interactifs sont décrits dans le guide du bundle.
+.SS Limites
+Le périmètre validé couvre l'ouverture de l'Issue, le premier avis Copilot, sa publication Git, la restauration/reprise idempotente et le commentaire. Le publisher serveur et le workflow de reformulation existent dans le code source, mais leur raccordement vivant et leur validation de bout en bout ne sont pas établis.
+.PP
+La transition ProjectV2 vers
+.B En cours
+reste une demande distincte traitée par le dispatch et le Scheduler. La publication d'un artefact Copilot n'autorise jamais l'exécution.
+.SS Validation
+.B templates/github/projects-repository/scripts/check_projects_bundle_readiness.py
+effectue un diagnostic de préparation en lecture seule. Il ne déclenche pas de workflow. Un script d'acceptation fonctionnelle doit encore être créé pour tester le parcours de manière reproductible ; les numéros ponctuels d'Issue et de run ne sont pas une procédure.
+.SH OBSERVATION OPÉRATIONNELLE
+.SS Scheduler et rapport périodique
+Le Scheduler lance une horloge opérationnelle distincte de l'horloge du
+.B ContextEngine
+. Sa cadence par défaut est de 30 secondes. Chaque cycle sollicite la collecte de contexte par la requête Scheduler corrélée, relève
+.B TelemetryRecorder
+et assemble un rapport
+.B missipy.server.operational_report.v1
+. L'événement
+.B OPERATIONAL_REPORT
+est publié sur l'EventBus pour les observateurs.
+.PP
+.B ComponentProxy
+expose les dispatchs commencés, réussis, échoués, en cours et leurs durées. Ces valeurs mesurent l'activité traversant le proxy ; elles ne constituent pas une mesure de charge CPU.
+.SS Matériel Linux
+.B LinuxHardwareCollector
+lit
+.BR /proc/stat
+et
+.BR /proc/meminfo .
+Il produit un
+.B HardwareSample
+et des
+.BR HardwareCell .
+Les mesures physiques CPU et mémoire sont séparées des réservations et capacités Scheduler, qui restent inconnues tant qu'elles ne sont pas explicitement fournies. Le premier relevé CPU est partiel car le calcul d'utilisation nécessite deux échantillons.
+.PP
+Les capteurs GPU, hwmon, stockage et réseau ne sont pas encore raccordés.
+.SS Publication Git
+.B GitOperationalReportPublisher
+écrit
+.B autodoc/operational/server-report.json
+dans un worktree Git préconfiguré, crée un commit limité à ce fichier et pousse la branche configurée. Le worktree doit déjà être initialisé, propre côté index et positionné sur la branche cible ; l'adaptateur ne configure ni identifiants ni remote.
+.PP
+La composition installée active le collecteur matériel et la télémétrie kernel. La publication nécessite les variables
+.B AUTODOC_OPERATIONAL_GIT_WORKTREE
+et
+.BR AUTODOC_OPERATIONAL_GIT_BRANCH .
+Les variables facultatives
+.B AUTODOC_OPERATIONAL_GIT_REMOTE
+et
+.B AUTODOC_OPERATIONAL_GIT_PATH
+permettent de préciser le remote et le chemin du rapport. Sans les deux variables obligatoires, le rapport est seulement observé localement et le statut de publication est
+.BR not_configured .
+.PP
+Le code et les tests de cette première tranche sont présents ; le raccordement réel dans une installation, la configuration du worktree et la vérification d'un push périodique restent à effectuer. Les rapports ne constituent pas encore une validation de l'étape 09.
+.SH VOIR AUSSI
+.BR doc/README.md ,
+.BR doc/ROADMAP.md ,
+.BR templates/github/projects-repository/INSTALLATION.md

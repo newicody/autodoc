@@ -1,0 +1,219 @@
+name: Autodoc Copilot research orientation
+
+on:
+  push:
+    branches:
+      - "**"
+    paths:
+      - "autodoc/exchanges/issues/**/sources/**/server-context.json"
+  workflow_dispatch:
+    inputs:
+      root_issue_number:
+        description: Issue racine du projet
+        required: true
+        type: string
+      cycle_ordinal:
+        description: Numéro du cycle existant
+        required: true
+        type: string
+      source_issue_number:
+        description: Issue source du cycle
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  issues: read
+  copilot-requests: write
+
+concurrency:
+  group: autodoc-copilot-orientation-${{ github.repository }}-${{ github.ref_name }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  publish-orientation-candidate:
+    if: ${{ github.repository == 'newicody/projects' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: read
+      copilot-requests: write
+    env:
+      AUTODOC_COPILOT_CLI_VERSION: "1.0.70"
+      AUTODOC_COPILOT_CLI_PREFIX: ${{ github.workspace }}/.cache/copilot-cli
+
+    steps:
+      - name: Checkout Projects repository
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Checkout Autodoc runtime
+        uses: actions/checkout@v6
+        with:
+          repository: newicody/autodoc
+          ref: docs/unification-027x
+          path: autodoc-runtime
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Resolve root, source Issue and cycle
+        id: exchange
+        shell: bash
+        env:
+          ROOT_ISSUE_NUMBER: ${{ inputs.root_issue_number || '' }}
+          CYCLE_ORDINAL: ${{ inputs.cycle_ordinal || '' }}
+          SOURCE_ISSUE_NUMBER: ${{ inputs.source_issue_number || '' }}
+        run: |
+          set -euo pipefail
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import os
+          import re
+          import subprocess
+
+          pattern = re.compile(
+              r"^autodoc/exchanges/issues/([1-9][0-9]*)/cycles/"
+              r"([1-9][0-9]*)/sources/([1-9][0-9]*)/server-context\.json$"
+          )
+          if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
+              root = os.environ["ROOT_ISSUE_NUMBER"]
+              cycle = os.environ["CYCLE_ORDINAL"]
+              source = os.environ["SOURCE_ISSUE_NUMBER"]
+              if not all(re.fullmatch(r"[1-9][0-9]*", value) for value in (root, cycle, source)):
+                  raise SystemExit("workflow_dispatch requires positive root, cycle and source numbers")
+              path = (
+                  f"autodoc/exchanges/issues/{root}/cycles/{cycle}/"
+                  f"sources/{source}/server-context.json"
+              )
+              matches = [(path, pattern.fullmatch(path))]
+          else:
+              diff = subprocess.run(
+                  ["git", "show", "--format=", "--name-only", os.environ["GITHUB_SHA"]],
+                  check=False, capture_output=True, text=True,
+              )
+              if diff.returncode:
+                  raise SystemExit("cannot inspect the exact triggering Git commit")
+              paths = diff.stdout.splitlines()
+              matches = [(path, pattern.fullmatch(path)) for path in paths]
+              matches = [(path, match) for path, match in matches if match is not None]
+          if len(matches) != 1:
+              raise SystemExit(
+                  f"expected one server_context v2 path in triggering commit; found {len(matches)}"
+              )
+          _path, match = matches[0]
+          root, cycle, source = match.groups()
+          print(f"root_issue_number={root}")
+          print(f"cycle_ordinal={cycle}")
+          print(f"source_issue_number={source}")
+          PY
+
+      - name: Restore pinned Copilot CLI
+        id: copilot-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.AUTODOC_COPILOT_CLI_PREFIX }}
+          key: autodoc-copilot-cli-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.AUTODOC_COPILOT_CLI_VERSION }}
+
+      - name: Install pinned Copilot CLI on cache miss
+        if: ${{ steps.copilot-cache.outputs.cache-hit != 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$AUTODOC_COPILOT_CLI_PREFIX" --no-audit --no-fund --omit=dev "@github/copilot@$AUTODOC_COPILOT_CLI_VERSION"
+
+      - name: Verify pinned Copilot CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual_version="$(node -p "require(process.env.AUTODOC_COPILOT_CLI_PREFIX + '/node_modules/@github/copilot/package.json').version")"
+          test "$actual_version" = "$AUTODOC_COPILOT_CLI_VERSION"
+          test -x "$AUTODOC_COPILOT_CLI_PREFIX/node_modules/.bin/copilot"
+
+      - name: Fetch exact server_context v2 from Git
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: autodoc-runtime/src
+        run: |
+          set -euo pipefail
+          python autodoc-runtime/tools/fetch_git_exchange_artifact.py \
+            --repository "$GITHUB_REPOSITORY" \
+            --branch "$GITHUB_REF_NAME" \
+            --issue-number "${{ steps.exchange.outputs.source_issue_number }}" \
+            --cycle-ordinal "${{ steps.exchange.outputs.cycle_ordinal }}" \
+            --root-issue-number "${{ steps.exchange.outputs.root_issue_number }}" \
+            --v2-role server_context \
+            --output out/server-context.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          context = json.loads(Path("out/server-context.json").read_text())
+          expected_root = int("${{ steps.exchange.outputs.root_issue_number }}")
+          actual_root = int(context["root_issue_ref"].rsplit("/", 1)[-1])
+          if actual_root != expected_root:
+              raise SystemExit("fetched server_context root differs from pushed Git path")
+          PY
+
+      - name: Fetch server response Issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          issue_number="$(python - <<'PY'
+          import json
+          from pathlib import Path
+          context = json.loads(Path("out/server-context.json").read_text())
+          result_ref = context.get("result_issue_ref")
+          if not isinstance(result_ref, str):
+              raise SystemExit("server_context has no server response Issue")
+          print(result_ref.rsplit("/", 1)[-1])
+          PY
+          )"
+          gh api "repos/$GITHUB_REPOSITORY/issues/$issue_number" > out/server-response-issue.json
+
+      - name: Refuse to overwrite an existing orientation candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          candidate_path="autodoc/exchange-candidates/copilot-orientation/issues/${{ steps.exchange.outputs.root_issue_number }}/cycles/${{ steps.exchange.outputs.cycle_ordinal }}/sources/${{ steps.exchange.outputs.source_issue_number }}/candidate.json"
+          if gh api "repos/$GITHUB_REPOSITORY/contents/$candidate_path?ref=$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "The immutable orientation candidate already exists; refusing to overwrite it." >&2
+            exit 1
+          fi
+
+      - name: Ask Copilot for one research orientation
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COPILOT_AUTO_UPDATE: "false"
+          AUTODOC_COPILOT_COMMAND: ${{ env.AUTODOC_COPILOT_CLI_PREFIX }}/node_modules/.bin/copilot
+        run: |
+          set -euo pipefail
+          python autodoc-runtime/tools/run_autodoc_copilot_orientation.py \
+            --repository "$GITHUB_REPOSITORY" \
+            --server-context-envelope out/server-context.json \
+            --server-issue-envelope out/server-response-issue.json \
+            --output out/copilot-orientation-candidate.json
+
+      - name: Require Git exchange publication token
+        env:
+          AUTODOC_EXCHANGE_GIT_TOKEN: ${{ secrets.AUTODOC_EXCHANGE_GIT_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$AUTODOC_EXCHANGE_GIT_TOKEN"
+
+      - name: Commit non-authoritative orientation candidate to Git
+        env:
+          GH_TOKEN: ${{ secrets.AUTODOC_EXCHANGE_GIT_TOKEN }}
+        run: |
+          set -euo pipefail
+          candidate_path="$(python -c 'import json; print(json.load(open("out/copilot-orientation-candidate.json"))["candidate_path"])')"
+          encoded="$(base64 -w0 out/copilot-orientation-candidate.json)"
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$candidate_path" \
+            -f message="autodoc: submit Copilot orientation candidate issue ${{ steps.exchange.outputs.source_issue_number }} cycle ${{ steps.exchange.outputs.cycle_ordinal }}" \
+            -f content="$encoded" \
+            -f branch="$GITHUB_REF_NAME"

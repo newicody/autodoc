@@ -1,0 +1,627 @@
+"""Cellular intake boundary for the first SDF analysis request."""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import math
+from collections.abc import AsyncGenerator, Mapping
+from datetime import UTC, datetime
+from typing import Any
+
+from context.github_research_love_intake_persistence_0287 import (
+    load_github_research_love_intake_cellular,
+)
+from context.llm_access_component_0302 import LLMAccessCellClient
+from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from context.sdf_intake_invocation_persistence_0301 import (
+    load_sdf_intake_invocation_cellular,
+    persist_sdf_intake_invocation_status_cellular,
+)
+from context.sdf_laboratory_catalog_0303 import (
+    SDF_LABORATORY_COMPONENT_REFS,
+    SDFLaboratoryCatalogSnapshot,
+    build_sdf_laboratory_catalog_snapshot,
+)
+from context.sdf_research_laboratory_blueprint import (
+    SDFOwnedExecutorCatalogSnapshot,
+    SDFResearchLaboratoryBlueprintSnapshot,
+    build_sdf_owned_executor_catalog_snapshot,
+    build_sdf_research_laboratory_blueprint_snapshot,
+)
+from context.specialist_laboratory_request_codec_0289 import (
+    specialist_task_request_from_mapping,
+)
+from context.specialist_multitask_model_0287 import (
+    SPECIALIST_TASK_PLAN_SCHEMA,
+    SpecialistTaskPlan,
+)
+from contracts.component import Component
+from contracts.event import CellMessageResponse, Event, EventType
+from contracts.inference import InferenceResult
+from contracts.sdf_intake_invocation_0301 import (
+    SDF_INTAKE_INVOCATION_COMMAND_KIND,
+    SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
+    SDF_INTAKE_INVOCATION_RESULT_SCHEMA,
+    SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+    sdf_intake_invocation_request_from_mapping,
+)
+from contracts.sdf_specialist import SDF_CANDIDATE_SCHEMA, SDFPlanCandidate
+from contracts.sdf_specialist_recovery import build_sdf_intake_run_identity
+from contracts.sdf_specialist_recovery_codec import sdf_canonical_mapping_digest
+
+GIT_EXCHANGE_COMPONENT_REF = "component:git-exchange"
+
+
+class SDFResearchSpecialistComponentError(RuntimeError):
+    """Raised when an SDF intake message fails its durable provenance checks."""
+
+
+class SDFResearchSpecialistComponent(Component):
+    """Validate intake and coordinate SDF-owned cellular research preparation.
+
+    The pure SDF engine receives an internal functional port implemented by
+    this component. Until its real cellular adapters and provider bindings are
+    composed, the intake remains durably blocked rather than inventing visits,
+    consultations, or model evaluations.
+    """
+
+    name = SDF_RESEARCH_SPECIALIST_COMPONENT_REF
+
+    def __init__(
+        self,
+        *,
+        llm_access_bindings: tuple[tuple[str, str, str], ...] = (),
+    ) -> None:
+        from context.love_concept_affect_specialist_component_0289 import (
+            LoveConceptAffectSpecialistComponent,
+        )
+        from context.love_relational_dynamics_specialist_component_0290 import (
+            LoveRelationalDynamicsSpecialistComponent,
+        )
+
+        self._owned_components: tuple[Component, ...] = (
+            LoveConceptAffectSpecialistComponent(),
+            LoveRelationalDynamicsSpecialistComponent(),
+        )
+        bindings = tuple(llm_access_bindings)
+        seen_models: set[str] = set()
+        seen_components: set[str] = set()
+        for binding in bindings:
+            if (
+                not isinstance(binding, tuple)
+                or len(binding) != 3
+                or not isinstance(binding[0], str)
+                or not binding[0].startswith("model:")
+                or not isinstance(binding[1], str)
+                or not binding[1].startswith("component:")
+                or binding[2] not in {"experimental", "qualified"}
+            ):
+                raise ValueError("LLM access bindings must be (model_ref, component_ref, qualification)")
+            if binding[0] in seen_models or binding[1] in seen_components:
+                raise ValueError("LLM access model and component references must be unique")
+            seen_models.add(binding[0])
+            seen_components.add(binding[1])
+        self._llm_access_bindings = bindings
+        self._llm_access_clients: dict[str, LLMAccessCellClient] = {}
+        self._cell_access: Any | None = None
+        self._status = "created"
+        self._received = 0
+        self._blocked = 0
+        self._last_receipt: dict[str, object] | None = None
+        self._last_run_ref: str | None = None
+        self._last_candidate_ref: str | None = None
+        self._last_laboratory_catalog: SDFLaboratoryCatalogSnapshot | None = None
+        self._last_owned_executor_catalog: SDFOwnedExecutorCatalogSnapshot | None = None
+        self._last_laboratory_blueprints: (
+            SDFResearchLaboratoryBlueprintSnapshot | None
+        ) = None
+
+    @property
+    def owned_components(self) -> tuple[Component, ...]:
+        """Return the two standard Love components instantiated by this SDF."""
+        return self._owned_components
+
+    def bind_cell_access(self, cell_access: Any) -> None:
+        """Receive the proxy-owned PostgreSQL/memfd request surface."""
+        if not callable(getattr(cell_access, "request_cell", None)):
+            raise TypeError("cell_access must expose request_cell()")
+        data_blocks = getattr(cell_access, "data_blocks", None)
+        if not callable(getattr(data_blocks, "iter_chunks", None)):
+            raise TypeError("cell_access must expose component-scoped memfd access")
+        if self._cell_access is not None:
+            raise RuntimeError("SDF component cell access is already bound")
+        self._cell_access = cell_access
+        self._llm_access_clients = {
+            model_ref: LLMAccessCellClient(
+                cell_access,
+                component_ref=component_ref,
+                model_ref=model_ref,
+            )
+            for model_ref, component_ref, _qualification in self._llm_access_bindings
+        }
+
+    async def discover_laboratory_catalog(
+        self,
+        *,
+        invocation_ref: str,
+        captured_at: str | None = None,
+        timeout: float = 5.0,
+    ) -> SDFLaboratoryCatalogSnapshot:
+        """Read the nine configured lab catalogues over the canonical cell bus.
+
+        This is catalogue discovery only. It never treats a software probe or
+        declared capability as an active provider or scheduler handler.
+        """
+        if self._cell_access is None:
+            raise RuntimeError("SDF component cell access is not bound")
+        if not isinstance(invocation_ref, str) or not invocation_ref.strip():
+            raise ValueError("invocation_ref must be non-empty")
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not math.isfinite(timeout)
+            or timeout <= 0
+        ):
+            raise ValueError(
+                "laboratory catalogue timeout must be finite and positive"
+            )
+        replies = await asyncio.gather(
+            *(
+                self._cell_access.request_cell(
+                    component_ref,
+                    {"kind": "laboratory.context.request"},
+                    timeout=timeout,
+                    metadata={
+                        "request_purpose": "sdf_laboratory_catalog_discovery",
+                        "sdf_invocation_ref": invocation_ref,
+                    },
+                )
+                for component_ref in SDF_LABORATORY_COMPONENT_REFS
+            ),
+            return_exceptions=True,
+        )
+        response_by_component: dict[str, object] = {}
+        for component_ref, reply in zip(
+            SDF_LABORATORY_COMPONENT_REFS, replies, strict=True
+        ):
+            if isinstance(reply, asyncio.CancelledError):
+                raise reply
+            if isinstance(reply, Event) and reply.data_handles:
+                for handle in reply.data_handles:
+                    self._cell_access.data_blocks.release(handle.handle_id)
+            response_by_component[component_ref] = reply
+        observed_at = captured_at or datetime.now(UTC).isoformat()
+        snapshot = build_sdf_laboratory_catalog_snapshot(
+            invocation_ref,
+            response_by_component,
+            captured_at=observed_at,
+            sdf_component_ref=self.name,
+        )
+        self._last_laboratory_catalog = snapshot
+        return snapshot
+
+    async def discover_owned_executor_catalog(
+        self,
+        *,
+        invocation_ref: str,
+        captured_at: str | None = None,
+        timeout: float = 5.0,
+    ) -> SDFOwnedExecutorCatalogSnapshot:
+        """Read the SDF-owned executors through their existing ComponentProxy cells.
+
+        This obtains component context only. It never submits a specialist visit
+        or treats a running proxy as Scheduler admission.
+        """
+        if self._cell_access is None:
+            raise RuntimeError("SDF component cell access is not bound")
+        if not isinstance(invocation_ref, str) or not invocation_ref.strip():
+            raise ValueError("invocation_ref must be non-empty")
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not math.isfinite(timeout)
+            or timeout <= 0
+        ):
+            raise ValueError(
+                "owned executor catalogue timeout must be finite and positive"
+            )
+        component_refs = tuple(item.name for item in self._owned_components)
+        replies = await asyncio.gather(
+            *(
+                self._cell_access.request_cell(
+                    component_ref,
+                    {"kind": "component.context.request"},
+                    timeout=timeout,
+                    metadata={
+                        "request_purpose": "sdf_owned_executor_context_discovery",
+                        "sdf_invocation_ref": invocation_ref,
+                    },
+                )
+                for component_ref in component_refs
+            ),
+            return_exceptions=True,
+        )
+        response_by_component: dict[str, object] = {}
+        for component_ref, reply in zip(component_refs, replies, strict=True):
+            if isinstance(reply, asyncio.CancelledError):
+                raise reply
+            if isinstance(reply, Event) and reply.data_handles:
+                for handle in reply.data_handles:
+                    self._cell_access.data_blocks.release(handle.handle_id)
+            response_by_component[component_ref] = reply
+        observed_at = captured_at or datetime.now(UTC).isoformat()
+        snapshot = build_sdf_owned_executor_catalog_snapshot(
+            invocation_ref,
+            response_by_component,
+            expected_component_refs=component_refs,
+            captured_at=observed_at,
+            sdf_component_ref=self.name,
+            specialist_ref="specialist:sdf",
+        )
+        self._last_owned_executor_catalog = snapshot
+        return snapshot
+
+    async def initialize(self) -> None:
+        self._status = "ready"
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        if False:
+            yield Event(EventType.TICK, source=self.name)
+        await asyncio.Event().wait()
+
+    async def context(self) -> dict[str, Any]:
+        return {
+            "schema": "missipy.sdf.specialist_component_context.v1",
+            "component_ref": self.name,
+            "specialist_ref": "specialist:sdf",
+            "status": self._status,
+            "capabilities": (
+                "sdf.intake.validate",
+                "sdf.invocation.persist",
+                "love.concept_affect",
+                "love.relational_dynamics",
+            ),
+            "executor_component_refs": tuple(
+                component.name for component in self._owned_components
+            ),
+            "sdf_engine": "not_started",
+            "gateway": "not_configured",
+            "generation_backend": "not_configured",
+            "consultation_targets": (),
+            "laboratory_catalog": (
+                self._last_laboratory_catalog.to_mapping()
+                if self._last_laboratory_catalog is not None
+                else None
+            ),
+            "laboratory_catalog_status": (
+                "not_loaded"
+                if self._last_laboratory_catalog is None
+                else "complete"
+                if self._last_laboratory_catalog.complete
+                else "partial"
+            ),
+            "owned_executor_catalog": (
+                self._last_owned_executor_catalog.to_mapping()
+                if self._last_owned_executor_catalog is not None
+                else None
+            ),
+            "owned_executor_catalog_status": (
+                "not_loaded"
+                if self._last_owned_executor_catalog is None
+                else "complete"
+                if self._last_owned_executor_catalog.complete
+                else "partial"
+            ),
+            "laboratory_blueprints": (
+                self._last_laboratory_blueprints.to_mapping()
+                if self._last_laboratory_blueprints is not None
+                else None
+            ),
+            "laboratory_blueprints_status": (
+                "not_built"
+                if self._last_laboratory_blueprints is None
+                else "blocked"
+            ),
+            "received_invocations": self._received,
+            "blocked_invocations": self._blocked,
+            "last_run_ref": self._last_run_ref,
+            "last_candidate_ref": self._last_candidate_ref,
+            "last_invocation_receipt": (
+                dict(self._last_receipt)
+                if self._last_receipt is not None
+                else None
+            ),
+            "llm_access_components": tuple(
+                {
+                    "model_ref": model_ref,
+                    "component_ref": component_ref,
+                    "qualification": qualification,
+                    "production_qualified": qualification == "qualified",
+                }
+                for model_ref, component_ref, qualification in self._llm_access_bindings
+            ),
+            "llm_access_clients_bound": len(self._llm_access_clients),
+            "scheduler_admission_authority": "scheduler",
+        }
+
+    async def generate_with_llm(
+        self,
+        *,
+        model_ref: str,
+        request_ref: str,
+        prompt: str,
+        context: Mapping[str, Any] | None = None,
+        timeout: float,
+        allow_experimental: bool = False,
+    ) -> InferenceResult:
+        """Use one globally composed LLM through this component's cellular identity."""
+        if self._cell_access is None:
+            raise RuntimeError("SDF component cell access is not bound")
+        binding = next(
+            (
+                item
+                for item in self._llm_access_bindings
+                if item[0] == model_ref
+            ),
+            None,
+        )
+        if binding is None:
+            raise LookupError(f"LLM model is not configured for SDF: {model_ref}")
+        if binding[2] != "qualified" and not allow_experimental:
+            raise PermissionError(
+                f"LLM model is not production-qualified: {model_ref}"
+            )
+        client = self._llm_access_clients.get(model_ref)
+        if client is None:
+            raise RuntimeError("SDF LLM access client is not bound")
+        result = await client.generate(
+            request_ref=request_ref,
+            prompt=prompt,
+            context=context,
+            timeout=timeout,
+        )
+        if (
+            result.metadata.get("qualification") != binding[2]
+            or result.metadata.get("production_qualified") != (
+                binding[2] == "qualified"
+            )
+            or result.metadata.get("model_revision") is None
+        ):
+            raise RuntimeError("LLM response qualification or model provenance mismatch")
+        return result
+
+    async def on_cell_message(self, event: Event) -> CellMessageResponse:
+        """Verify and record one durable SDF request without granting admission."""
+        if self._cell_access is None:
+            raise RuntimeError("SDF component cell access is not bound")
+        if event.dest != self.name:
+            raise ValueError("SDF invocation targets another component")
+        if event.source != GIT_EXCHANGE_COMPONENT_REF:
+            raise PermissionError("SDF intake invocations must originate from Git Exchange")
+        payload = event.payload
+        if not isinstance(payload, Mapping):
+            raise TypeError("SDF invocation command must be an object")
+        if (
+            payload.get("kind") != SDF_INTAKE_INVOCATION_COMMAND_KIND
+            or payload.get("schema") != SDF_INTAKE_INVOCATION_COMMAND_SCHEMA
+        ):
+            raise ValueError("unsupported SDF intake invocation command")
+        raw_request = payload.get("request")
+        if not isinstance(raw_request, Mapping):
+            raise TypeError("SDF invocation command must carry a typed request")
+        request = sdf_intake_invocation_request_from_mapping(raw_request)
+        if (
+            payload.get("invocation_ref") != request.invocation_ref
+            or event.metadata.get("invocation_ref") != request.invocation_ref
+            or event.metadata.get("intake_ref") != request.intake_ref
+            or event.metadata.get("work_package_ref") != request.work_package_ref
+            or event.metadata.get("scheduler_authorization_granted") is not False
+        ):
+            raise PermissionError("SDF command metadata does not match the durable request")
+
+        client = PostgreSqlCellClient(self._cell_access)
+        durable_request = await load_sdf_intake_invocation_cellular(
+            client,
+            request.invocation_ref,
+        )
+        if durable_request != request:
+            raise SDFResearchSpecialistComponentError(
+                "cellular request differs from the immutable PostgreSQL invocation"
+            )
+        intake = await load_github_research_love_intake_cellular(
+            client,
+            request.work_package_ref,
+        )
+        authoritative_request = intake.work_package.get("authoritative_request")
+        if not isinstance(authoritative_request, Mapping):
+            raise SDFResearchSpecialistComponentError(
+                "verified intake lacks its authoritative human request reference"
+            )
+        orientation = intake.work_package.get("copilot_orientation")
+        if not isinstance(orientation, Mapping):
+            raise SDFResearchSpecialistComponentError(
+                "verified intake lacks its separate Copilot hint provenance"
+            )
+        actual_digest = hashlib.sha256(intake.subject_text.encode("utf-8")).hexdigest()
+        if (
+            intake.intake_ref != request.intake_ref
+            or intake.revision_ref != request.intake_revision_ref
+            or intake.work_package_ref != request.work_package_ref
+            or intake.source_proposal_ref != request.source_proposal_ref
+            or intake.subject_artifact_ref != request.subject_artifact_ref
+            or authoritative_request.get("artifact_ref")
+            != request.authoritative_request_ref
+            or authoritative_request.get("body_sha256")
+            != request.authoritative_request_digest
+            or authoritative_request.get("authoritative") is not True
+            or authoritative_request.get("advisory_content_embedded") is not False
+            or intake.work_package.get("request_authoritative") is not True
+            or actual_digest != request.authoritative_request_digest
+            or orientation.get("proposal_only") is not True
+            or orientation.get("execution_authorized") is not False
+            or orientation.get("trusted") is not False
+            or orientation.get("usable_as_hint") is not True
+            or orientation.get("usable_as_authority") is not False
+            or intake.work_package.get("orientation_used_as_hint_only") is not True
+        ):
+            raise SDFResearchSpecialistComponentError(
+                "SDF request does not match the verified human-authoritative intake"
+            )
+
+        task = specialist_task_request_from_mapping(intake.specialist_task)
+        plan = SpecialistTaskPlan(
+            schema=SPECIALIST_TASK_PLAN_SCHEMA,
+            plan_ref=task.plan_ref,
+            mission_ref=task.mission_ref,
+            specialist_ref=task.specialist_ref,
+            tasks=(task,),
+            requested_parallelism=1,
+        )
+        provenance_digest = sdf_canonical_mapping_digest(
+            {
+                "schema": "missipy.research.sdf_intake_provenance_root.v1",
+                "intake_ref": request.intake_ref,
+                "intake_revision_ref": request.intake_revision_ref,
+                "work_package_ref": request.work_package_ref,
+                "authoritative_request_ref": request.authoritative_request_ref,
+                "authoritative_request_digest": request.authoritative_request_digest,
+                "subject_artifact_ref": request.subject_artifact_ref,
+                "source_proposal_ref": request.source_proposal_ref,
+                "copilot_orientation_hint_only": True,
+            }
+        )
+        run_identity = build_sdf_intake_run_identity(
+            intake_ref=request.intake_ref,
+            intake_revision_ref=request.intake_revision_ref,
+            authoritative_request_ref=request.authoritative_request_ref,
+            authoritative_request_digest=request.authoritative_request_digest,
+            work_package_ref=request.work_package_ref,
+            source_proposal_ref=request.source_proposal_ref,
+            provenance_root_digest=provenance_digest,
+            scientist_ref=request.scientist_ref,
+        )
+        candidate_seed = sdf_canonical_mapping_digest(
+            {
+                "schema": SDF_CANDIDATE_SCHEMA,
+                "invocation_ref": request.invocation_ref,
+                "plan_ref": plan.plan_ref,
+                "task_ref": task.task_ref,
+                "source_proposal_ref": request.source_proposal_ref,
+                "work_package_ref": request.work_package_ref,
+            }
+        )
+        candidate = SDFPlanCandidate(
+            schema=SDF_CANDIDATE_SCHEMA,
+            candidate_ref=f"sdf-candidate:intake-{candidate_seed[:24]}",
+            source_proposal_ref=request.source_proposal_ref,
+            work_package_ref=request.work_package_ref,
+            created_at=request.created_at,
+            depth=0,
+            plans=(plan,),
+            rationale=(
+                "Candidat racine dérivé de la demande humaine autoritaire et de "
+                "la tâche proposée par intake ; l'orientation Copilot reste un hint."
+            ),
+            context_refs=tuple(dict.fromkeys((
+                *task.context_refs,
+                request.intake_revision_ref,
+                request.revision_ref,
+            ))),
+            evidence_refs=tuple(dict.fromkeys((
+                *task.evidence_refs,
+                request.intake_revision_ref,
+                request.authoritative_request_ref,
+                request.subject_artifact_ref,
+            ))),
+        )
+        if (
+            candidate.source_proposal_ref != run_identity.source_proposal_ref
+            or candidate.work_package_ref != run_identity.work_package_ref
+            or task.objective != intake.study.get("objective")
+            or task.metadata.get("proposal_only") is not True
+            or task.metadata.get("execution_authorized") is not False
+            or request.authoritative_request_digest != actual_digest
+        ):
+            raise SDFResearchSpecialistComponentError(
+                "SDF root candidate does not match the human-authoritative intake"
+            )
+        self._last_run_ref = run_identity.run_ref
+        self._last_candidate_ref = candidate.candidate_ref
+        laboratory_catalog = await self.discover_laboratory_catalog(
+            invocation_ref=request.invocation_ref,
+        )
+        owned_executor_catalog = await self.discover_owned_executor_catalog(
+            invocation_ref=request.invocation_ref,
+        )
+        blueprints = build_sdf_research_laboratory_blueprint_snapshot(
+            invocation_ref=request.invocation_ref,
+            candidate=candidate,
+            laboratory_catalog=laboratory_catalog,
+            owned_executor_catalog=owned_executor_catalog,
+            specialist_descriptor=getattr(self, "specialist_descriptor", None),
+            captured_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+            sdf_component_ref=self.name,
+            specialist_ref="specialist:sdf",
+        )
+        self._last_laboratory_blueprints = blueprints
+
+        observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+        status_receipt = await persist_sdf_intake_invocation_status_cellular(
+            client,
+            request,
+            status="blocked",
+            reason="sdf_gateway_not_composed",
+            observed_at=observed_at,
+        )
+        self._received += 1
+        self._blocked += 1
+        self._status = "gateway_unavailable"
+        self._last_receipt = {
+            **status_receipt.to_mapping(),
+            "run_ref": run_identity.run_ref,
+            "candidate_ref": candidate.candidate_ref,
+            "laboratory_catalog_digest": laboratory_catalog.digest,
+            "laboratory_catalog_complete": laboratory_catalog.complete,
+            "laboratory_catalog_entry_count": len(laboratory_catalog.entries),
+            "laboratory_catalog_failed_component_refs": list(
+                laboratory_catalog.failed_component_refs
+            ),
+            "owned_executor_catalog_digest": owned_executor_catalog.digest,
+            "owned_executor_catalog_complete": owned_executor_catalog.complete,
+            "owned_executor_catalog_entry_count": len(owned_executor_catalog.entries),
+            "owned_executor_catalog_failed_component_refs": list(
+                owned_executor_catalog.failed_component_refs
+            ),
+            "laboratory_blueprint_digest": blueprints.digest,
+            "laboratory_blueprint_plan_count": len(blueprints.plans),
+            "laboratory_blueprint_blocked_plan_refs": list(
+                blueprints.blocked_plan_refs
+            ),
+        }
+        return CellMessageResponse(
+            payload={
+                "kind": "sdf.intake.invocation.result",
+                "schema": SDF_INTAKE_INVOCATION_RESULT_SCHEMA,
+                "invocation_ref": request.invocation_ref,
+                "intake_ref": request.intake_ref,
+                "run_ref": run_identity.run_ref,
+                "candidate_ref": candidate.candidate_ref,
+                "status": "blocked",
+                "reason": "sdf_gateway_not_composed",
+                "status_revision_ref": status_receipt.revision_ref,
+                "status_sequence": status_receipt.sequence,
+                "readback_verified": status_receipt.readback_verified,
+                "replayed": status_receipt.replayed,
+                "analysis_started": False,
+                "scheduler_admission_granted": False,
+            }
+        )
+
+
+__all__ = (
+    "SDF_INTAKE_INVOCATION_COMMAND_KIND",
+    "SDF_RESEARCH_SPECIALIST_COMPONENT_REF",
+    "SDFResearchSpecialistComponent",
+    "SDFResearchSpecialistComponentError",
+)

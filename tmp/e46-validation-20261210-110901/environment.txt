@@ -1,0 +1,8 @@
+cc26b488e236cfd40e9f08d11ed5fe6830ac776f
+?? tmp/e46-validation-20261210-105205.tar.gz
+?? tmp/e46-validation-20261210-105205/
+?? tmp/e46-validation-20261210-110901/
+?? tmp/e46-validation/
+Python 3.14.7
+pyright 1.1.414
+ruff 0.17.6

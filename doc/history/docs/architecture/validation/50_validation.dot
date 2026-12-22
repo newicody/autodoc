@@ -1,0 +1,9 @@
+digraph Validation {
+    rankdir=LR;
+    node [shape=box, style="rounded,filled", fontname="Arial", fontsize=10, fillcolor="#f3e5f5", color="#7b1fa2"];
+    edge [fontname="Arial", fontsize=9];
+
+    Compiler -> Tests -> SemanticValidator -> Confidence -> Conflict -> VersionManager;
+
+    Nav_Global [label="Global", shape=plaintext, URL="../00_global.svg", fillcolor="white", color="white"];
+}
