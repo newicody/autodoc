@@ -7,8 +7,8 @@ Branche : `docs/unification-027x`
 
 L'instance LLM configurée et son transport cellulaire sont déjà
 composés comme composant racine indépendant du SDF. Chaque modèle activé
-possède sa propre instance et son propre ComponentProxy ; le Scheduler construit
-actuellement une seule instance, car un seul modèle génératif est activé. Le
+possède sa propre instance, enregistrée par Scheduler B sur l'EventBus partagé ;
+le Scheduler construit actuellement une seule instance, car un seul modèle génératif est activé. Le
 SDF est le premier spécialiste consommateur et l'adresse par CELL_MESSAGE ; il
 ne possède pas le composant LLM. En revanche, la première analyse d'intake ne
 l'appelle pas encore. La configuration opérationnelle, le contrat de sortie
@@ -26,7 +26,7 @@ et la preuve durable du résultat doivent être définis avant l'activation.
 
 ## Éléments absents ou non raccordés
 
-- `on_cell_message()` vérifie l'intake, reconstruit le candidat racine, lit les catalogues et construit les blueprints, puis persiste `blocked / sdf_gateway_not_composed`. Il n'appelle pas `generate_with_llm()`.
+- `on_cell_message()` vérifie l'intake, reconstruit le candidat racine, lit les catalogues et construit les blueprints, puis persiste `blocked / sdf_gateway_not_composed`. Il ne l'appelle pas encore : il n'appelle pas `generate_with_llm()`.
 - Aucun contrat de sortie propre à l'interprétation initiale ne valide encore un objet structuré (compréhension, propositions Copilot, inconnues, hypothèses, axes, questions et prochaines étapes).
 - `config/language_models.ini` ne fournit pas de délai d'appel SDF. Le client cellulaire exige pourtant un `timeout` explicite. Aucun délai ne doit être repris arbitrairement du polling Git Exchange ou du Scheduler.
 - Aucun budget d'appels LLM propre à cette première interprétation n'est défini. `max_new_tokens` borne la taille de génération, pas le nombre d'appels ni le budget de recherche SDF.

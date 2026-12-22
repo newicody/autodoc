@@ -28,8 +28,10 @@ def test_llm_access_is_one_cell_component_per_model() -> None:
     architecture = ARCHITECTURE.read_text(encoding="utf-8")
 
     for token in (
-        "un `LLMAccessComponent` par modèle",
-        "un `BackendRegistry` et un `InferenceAdapter` par instance",
+        "Il y a un `LLMAccessComponent` par modèle génératif activé.",
+        "son propre `BackendRegistry`",
+        "son propre `InferenceAdapter`",
+        "ComponentProxy",
         "`model_ref`",
         "spécialistes racines",
         "CELL_MESSAGE",
@@ -77,6 +79,7 @@ def test_llm_access_is_one_cell_component_per_model() -> None:
     for token in (
         "build_llm_access_components",
         "llm_access_components",
+        "ComponentProxy(component, scheduler)",
         "allowed_caller_component_refs=tuple(specialist_descriptors)",
     ):
         assert token in composition

@@ -592,8 +592,8 @@ La première tranche de priorité 1 ajoute une frontière d'accès cellulaire
 réutilisable pour les modèles génératifs :
 
 - Chaque modèle génératif activé est une instance LLMAccessComponent racine
-  indépendante du Registry canonique de Scheduler B, derrière son propre
-  ComponentProxy. Chaque instance possède un seul runtime, un BackendRegistry
+  indépendante du Registry canonique de Scheduler B et raccordée à l'EventBus
+  partagé. Chaque instance possède un seul runtime, un BackendRegistry
   et un InferenceAdapter limités à son modèle.
 - La Gare fournit à chaque instance l'allowlist des spécialistes racines
   réellement composés. Tous les spécialistes peuvent l'adresser par

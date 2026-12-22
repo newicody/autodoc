@@ -166,8 +166,9 @@ explicites.
 dédié et ses propres profils/configuration/mémoire/cycle de vie. E5 n'est
 pas un service global mutualisé ni un composant par type de mémoire. Chaque
 modèle génératif activé possède sa propre instance `LLMAccessComponent`,
-racine indépendante de Scheduler B, avec son runtime, son BackendRegistry et
-son InferenceAdapter dédiés. Tous les spécialistes racines de la Gare peuvent
+racine indépendante de Scheduler B, enregistrée sur l'EventBus partagé, avec
+son runtime, son BackendRegistry et son InferenceAdapter dédiés. Aucun
+composant ne possède son propre ComponentProxy. Tous les spécialistes racines de la Gare peuvent
 l'adresser par CELL_MESSAGE/EventBus ; le SDF est le premier consommateur,
 pas son propriétaire. Qdrant est un composant de service partagé, raccordé
 par un binding réel et un authorizer PostgreSQL cellulaire ; il n'est pas

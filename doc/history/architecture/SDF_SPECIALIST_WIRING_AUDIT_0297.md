@@ -722,8 +722,9 @@ handoff d'admission n'est simulé par la seule découverte des capacités.
 ### 25.1 Position architecturale
 
 Chaque modèle génératif activé est une instance LLMAccessComponent, racine
-indépendante du Registry de Scheduler B derrière son propre ComponentProxy.
-Chaque instance possède un seul runtime, un BackendRegistry et un
+indépendante du Registry de Scheduler B et raccordée à l'EventBus partagé.
+Scheduler B assure l'enregistrement et le dispatch cellulaire ; le composant ne
+possède pas de proxy. Chaque instance possède un seul runtime, un BackendRegistry et un
 InferenceAdapter limités à ce modèle. Aucun routeur multi-modèles n'est placé
 dans une instance.
 
