@@ -9,18 +9,15 @@ import pytest
 
 from context.specialist_e5_cell_client import SpecialistE5CellClient
 from context.specialist_e5_component import (
-    SPECIALIST_E5_VECTOR_F32_SCHEMA,
     SPECIALIST_SDF_E5_COMPONENT_REF,
     SpecialistE5EmbeddingComponent,
     SpecialistE5Runtime,
     SpecialistE5RuntimeIdentity,
 )
 from contracts.component import Component
-from contracts.data_handle import DataHandle
 from contracts.event import Event, EventType
 from contracts.specialist_e5_profile import E5EmbeddingSpace, SpecialistE5Profile
 from contracts.specialist_memory_space import SpecialistMemorySpace
-from inference.embedding_pipeline import OpenVINOEmbeddingPipelineResult
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue

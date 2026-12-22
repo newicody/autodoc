@@ -230,6 +230,9 @@ def test_scheduler_registers_gare_executors_as_independent_roots():
     assert scheduler.registry.hierarchy.placement_for(
         "component:specialist-love-relational-dynamics"
     ).parent_component_ref is None
+    assert scheduler.registry.hierarchy.placement_for(
+        "component:specialist-sdf-e5"
+    ).parent_component_ref is None
 
 
 def _build_scheduler(**kwargs: Any) -> Scheduler:
@@ -334,6 +337,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
     assert set(components) == {
         "component:specialist-love-concept-affect",
         "component:specialist-love-relational-dynamics",
+        "component:specialist-sdf-e5",
         "component:sdf-research-specialist",
         "component:llm-access",
         "component:kernel-telemetry",
@@ -393,12 +397,14 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
             "sdf.invocation.persist",
             "love.concept_affect",
             "love.relational_dynamics",
+            "sdf.semantic_memory.embedding",
         }
         assert set(sdf_context["component"]["capabilities"]) == {
             "sdf.intake.validate",
             "sdf.invocation.persist",
             "love.concept_affect",
             "love.relational_dynamics",
+            "sdf.semantic_memory.embedding",
         }
         assert sdf_context["component"]["executor_component_refs"] == (
             "component:specialist-love-concept-affect",
@@ -414,6 +420,13 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
             },
         )
         assert sdf_context["component"]["llm_access_clients_bound"] == 1
+        assert sdf_context["component"]["e5_client_bound"] is True
+        e5_proxy = scheduler.registry.get("component:specialist-sdf-e5")
+        assert e5_proxy is not None
+        e5_context = await e5_proxy.context()
+        assert e5_context["component"]["specialist_ref"] == "specialist:sdf"
+        assert e5_context["component"]["runtime_status"] == "not_loaded"
+        assert e5_context["component"]["pipeline_loaded"] is False
         assert (
             sdf_context["portable_specialist_descriptor"]["laboratory_bindings"]
             == []
@@ -662,3 +675,50 @@ async def test_scheduler_resolves_live_gare_specialist_capabilities_through_sdf(
     finally:
         stop_event.set()
         await asyncio.wait_for(service_task, timeout=3)
+
+
+def test_gare_composes_dedicated_sdf_e5_as_an_independent_peer():
+    from context.specialist_e5_component import (
+        SPECIALIST_E5_EMBED_REQUEST_CONTRACT_REF,
+        SPECIALIST_E5_EMBED_RESULT_CONTRACT_REF,
+        SpecialistE5Runtime,
+        build_specialist_sdf_e5_component,
+    )
+
+    application_configuration = load_application_configuration()
+    e5_component = build_specialist_sdf_e5_component(
+        application_configuration,
+        runtime_factory=lambda: cast(SpecialistE5Runtime, object()),
+    )
+    descriptors = build_specialist_gare_descriptors(include_e5=True)
+    sdf = descriptors["component:sdf-research-specialist"]
+    embedding_capability = next(
+        item for item in sdf.capabilities
+        if item.capability == "sdf.semantic_memory.embedding"
+    )
+    assert embedding_capability.accepted_input_contract_refs == (
+        SPECIALIST_E5_EMBED_REQUEST_CONTRACT_REF,
+    )
+    assert embedding_capability.produced_output_contract_refs == (
+        SPECIALIST_E5_EMBED_RESULT_CONTRACT_REF,
+    )
+    assert dict(embedding_capability.metadata)["executor_component_ref"] == (
+        "component:specialist-sdf-e5"
+    )
+
+    gare = build_specialist_gare(
+        descriptors=descriptors,
+        e5_component=e5_component,
+    )
+    registered = gare.registered_components()
+    assert tuple(component.name for component, _ in registered) == (
+        "component:sdf-research-specialist",
+        "component:specialist-love-concept-affect",
+        "component:specialist-love-relational-dynamics",
+        "component:specialist-sdf-e5",
+    )
+    assert tuple(parent for _, parent in registered) == (None, None, None, None)
+    assert gare.specialists[0]._executor_component_refs == (
+        "component:specialist-love-concept-affect",
+        "component:specialist-love-relational-dynamics",
+    )

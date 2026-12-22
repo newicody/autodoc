@@ -246,7 +246,9 @@ class SpecialistGare:
         return tuple(entries)
 
 
-def build_specialist_gare_descriptors() -> Mapping[str, PortableSpecialistDescriptor]:
+def build_specialist_gare_descriptors(
+    *, include_e5: bool = False
+) -> Mapping[str, PortableSpecialistDescriptor]:
     """Describe each implemented specialist at its root component boundary."""
     from context.laboratory_framework_contract_0273 import (
         LABORATORY_VISIT_REQUEST_SCHEMA,
@@ -275,6 +277,13 @@ def build_specialist_gare_descriptors() -> Mapping[str, PortableSpecialistDescri
         SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
     )
     from experts.sdf_research_specialist import SDF_SPECIALIST_REF
+
+    if include_e5:
+        from context.specialist_e5_component import (
+            SPECIALIST_E5_EMBED_REQUEST_CONTRACT_REF,
+            SPECIALIST_E5_EMBED_RESULT_CONTRACT_REF,
+            SPECIALIST_SDF_E5_COMPONENT_REF,
+        )
 
     task_request = f"contract:{SPECIALIST_TASK_REQUEST_SCHEMA}"
     visit_request = f"contract:{LABORATORY_VISIT_REQUEST_SCHEMA}"
@@ -345,6 +354,18 @@ def build_specialist_gare_descriptors() -> Mapping[str, PortableSpecialistDescri
             executor_laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
         ),
     )
+    if include_e5:
+        capabilities += (
+            _specialist_capability(
+                "sdf.semantic_memory.embedding",
+                "Generate query and passage vectors through the SDF-owned local E5 component.",
+                (SPECIALIST_E5_EMBED_REQUEST_CONTRACT_REF,),
+                (SPECIALIST_E5_EMBED_RESULT_CONTRACT_REF,),
+                specialist_ref=SDF_SPECIALIST_REF,
+                executor_component_ref=SPECIALIST_SDF_E5_COMPONENT_REF,
+                executor_capabilities=("embedding.query", "embedding.passage"),
+            ),
+        )
     return MappingProxyType({
         SDF_RESEARCH_SPECIALIST_COMPONENT_REF: _specialist_descriptor(
             component_ref=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
@@ -358,7 +379,10 @@ def build_specialist_gare_descriptors() -> Mapping[str, PortableSpecialistDescri
                 ("pre_admission", "true"),
                 ("gateway", "not_configured"),
                 ("generation_backend", "not_configured"),
-                ("e5_profile", "not_configured"),
+                (
+                    "e5_profile",
+                    "dedicated_component" if include_e5 else "not_configured",
+                ),
             ),
         ),
     })
@@ -382,6 +406,7 @@ def build_specialist_gare(
     *,
     descriptors: Mapping[str, PortableSpecialistDescriptor] | None = None,
     llm_access_bindings: tuple[tuple[str, str, str], ...] = (),
+    e5_component: Component | None = None,
 ) -> SpecialistGare:
     """Build the receptacle of implemented specialist roots."""
     from context.love_concept_affect_specialist_component_0289 import (
@@ -393,9 +418,21 @@ def build_specialist_gare(
     from context.sdf_research_specialist_component_0301 import (
         SDFResearchSpecialistComponent,
     )
+    from context.specialist_e5_component import (
+        SPECIALIST_SDF_E5_COMPONENT_REF,
+        SpecialistE5EmbeddingComponent,
+    )
 
+    if e5_component is not None and (
+        not isinstance(e5_component, SpecialistE5EmbeddingComponent)
+        or e5_component.name != SPECIALIST_SDF_E5_COMPONENT_REF
+        or e5_component.specialist_ref != "specialist:sdf"
+    ):
+        raise TypeError("Gare E5 component must be the dedicated SDF embedding component")
     catalogue = (
-        build_specialist_gare_descriptors() if descriptors is None else descriptors
+        build_specialist_gare_descriptors(include_e5=e5_component is not None)
+        if descriptors is None
+        else descriptors
     )
     if not isinstance(catalogue, Mapping):
         raise TypeError("the Gare descriptor catalogue must be a mapping")
@@ -404,8 +441,14 @@ def build_specialist_gare(
     executor_components: tuple[Component, ...] = (
         LoveConceptAffectSpecialistComponent(),
         LoveRelationalDynamicsSpecialistComponent(),
+        *((e5_component,) if e5_component is not None else ()),
     )
-    executor_component_refs = tuple(component.name for component in executor_components)
+    # E5 is an embedding service, not a laboratory visit executor.
+    executor_component_refs = tuple(
+        component.name
+        for component in executor_components
+        if component.name != SPECIALIST_SDF_E5_COMPONENT_REF
+    )
     specialists: tuple[Component, ...] = (
         SDFResearchSpecialistComponent(
             llm_access_bindings=llm_access_bindings,
@@ -622,7 +665,10 @@ def build_autonomous_scheduler(
     # Each enabled generation model is a separate root component.
     # Scheduler B registers components for cellular EventBus dispatch; the
     # components do not own proxies. Each LLM instance gets the Gare allowlist.
-    specialist_descriptors = build_specialist_gare_descriptors()
+    from context.specialist_e5_component import build_specialist_sdf_e5_component
+
+    sdf_e5_component = build_specialist_sdf_e5_component(application_configuration)
+    specialist_descriptors = build_specialist_gare_descriptors(include_e5=True)
     llm_access_components = build_llm_access_components(
         application_configuration,
         allowed_caller_component_refs=tuple(specialist_descriptors),
@@ -635,6 +681,7 @@ def build_autonomous_scheduler(
     specialist_gare = build_specialist_gare(
         descriptors=specialist_descriptors,
         llm_access_bindings=llm_access_bindings,
+        e5_component=sdf_e5_component,
     )
     specialist_component_entries = specialist_gare.registered_components()
     specialist_components = tuple(

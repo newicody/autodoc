@@ -377,10 +377,11 @@ class SpecialistE5EmbeddingComponent(Component):
                 raise PermissionError("E5 memory metadata differs from its SQL profile")
 
             handle = _single_input_handle(event, payload)
+            if handle.size_bytes > self._max_text_bytes:
+                raise ValueError("E5 text memfd exceeds the configured byte limit")
             raw_text = self._data_blocks.read(handle.handle_id)
             if (
                 len(raw_text) != handle.size_bytes
-                or handle.size_bytes > self._max_text_bytes
                 or "sha256:" + hashlib.sha256(raw_text).hexdigest() != handle.hash
             ):
                 raise ValueError("E5 text memfd size or digest is invalid")
@@ -473,7 +474,7 @@ class SpecialistE5EmbeddingComponent(Component):
                 runtime = await asyncio.to_thread(self._runtime_factory)
                 if not isinstance(runtime, SpecialistE5Runtime):
                     raise TypeError("runtime_factory must return SpecialistE5Runtime")
-            except BaseException as exc:
+            except Exception as exc:
                 self._runtime_error = exc
                 self._runtime_status = "failed"
                 raise SpecialistE5ComponentError(

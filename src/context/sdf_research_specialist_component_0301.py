@@ -14,6 +14,11 @@ from context.github_research_love_intake_persistence_0287 import (
     load_github_research_love_intake_cellular,
 )
 from context.llm_access_component_0302 import LLMAccessCellClient
+from context.specialist_e5_cell_client import (
+    SpecialistE5CellClient,
+    SpecialistE5Embedding,
+)
+from context.specialist_e5_component import SPECIALIST_SDF_E5_COMPONENT_REF
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from context.sdf_intake_invocation_persistence_0301 import (
     load_sdf_intake_invocation_cellular,
@@ -40,6 +45,8 @@ from context.specialist_multitask_model_0287 import (
 from contracts.component import Component
 from contracts.event import CellMessageResponse, Event, EventType
 from contracts.inference import InferenceResult
+from contracts.specialist_e5_profile import SpecialistE5Profile
+from contracts.specialist_memory_space import SpecialistMemorySpace
 from contracts.sdf_intake_invocation_0301 import (
     SDF_INTAKE_INVOCATION_COMMAND_KIND,
     SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
@@ -116,6 +123,7 @@ class SDFResearchSpecialistComponent(Component):
             seen_components.add(binding[1])
         self._llm_access_bindings = bindings
         self._llm_access_clients: dict[str, LLMAccessCellClient] = {}
+        self._e5_client: SpecialistE5CellClient | None = None
         self._cell_access: Any | None = None
         self._status = "created"
         self._received = 0
@@ -147,6 +155,10 @@ class SDFResearchSpecialistComponent(Component):
             )
             for model_ref, component_ref, _qualification in self._llm_access_bindings
         }
+        self._e5_client = SpecialistE5CellClient(
+            cell_access,
+            component_ref=SPECIALIST_SDF_E5_COMPONENT_REF,
+        )
 
     async def discover_laboratory_catalog(
         self,
@@ -290,8 +302,11 @@ class SDFResearchSpecialistComponent(Component):
                 "sdf.invocation.persist",
                 "love.concept_affect",
                 "love.relational_dynamics",
+                "sdf.semantic_memory.embedding",
             ),
             "executor_component_refs": self._executor_component_refs,
+            "e5_component_ref": SPECIALIST_SDF_E5_COMPONENT_REF,
+            "e5_client_bound": self._e5_client is not None,
             "sdf_engine": "not_started",
             "gateway": "not_configured",
             "generation_backend": "not_configured",
@@ -351,6 +366,63 @@ class SDFResearchSpecialistComponent(Component):
             "llm_access_clients_bound": len(self._llm_access_clients),
             "scheduler_admission_authority": "scheduler",
         }
+
+    async def embed_specialist_memory_text(
+        self,
+        *,
+        memory_space_ref: str,
+        profile_ref: str,
+        request_ref: str,
+        text: str,
+        role: str,
+        timeout: float,
+    ) -> SpecialistE5Embedding:
+        """Read an accepted personal profile from PostgreSQL and use SDF's E5 peer."""
+        if self._cell_access is None or self._e5_client is None:
+            raise RuntimeError("SDF E5 cell client is not bound")
+        if (
+            not isinstance(timeout, (int, float))
+            or isinstance(timeout, bool)
+            or not math.isfinite(timeout)
+            or timeout <= 0
+        ):
+            raise ValueError("E5 request timeout must be finite and positive")
+        snapshot = await PostgreSqlCellClient(
+            self._cell_access
+        ).get_specialist_memory_space(memory_space_ref)
+        if snapshot is None:
+            raise LookupError("SDF specialist memory space is not present in PostgreSQL")
+        memory_space = snapshot.memory_space
+        profiles = tuple(snapshot.profiles)
+        if (
+            not isinstance(memory_space, SpecialistMemorySpace)
+            or memory_space.scope != "personal"
+            or memory_space.owner_specialist_ref != "specialist:sdf"
+            or memory_space.owner_scientist_ref is not None
+            or snapshot.revision.validation_status != "accepted"
+            or not snapshot.provenance_refs
+            or snapshot.provenance_refs != snapshot.revision.evidence_refs
+        ):
+            raise PermissionError("SDF E5 requires an accepted personal memory space")
+        memory_space.validate_profiles(profiles)
+        profile = next(
+            (
+                item for item in profiles
+                if isinstance(item, SpecialistE5Profile)
+                and item.profile_ref == profile_ref
+            ),
+            None,
+        )
+        if profile is None or profile.specialist_ref != "specialist:sdf":
+            raise LookupError("requested E5 profile does not belong to SDF")
+        return await self._e5_client.embed_text(
+            text,
+            role=role,
+            request_ref=request_ref,
+            memory_space=memory_space,
+            profile=profile,
+            timeout=float(timeout),
+        )
 
     async def generate_with_llm(
         self,
