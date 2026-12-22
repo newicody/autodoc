@@ -86,7 +86,7 @@ class SDFResearchSpecialistComponent(Component):
         )
         bindings = tuple(llm_access_bindings)
         seen_models: set[str] = set()
-        service_component_refs: set[str] = set()
+        seen_components: set[str] = set()
         for binding in bindings:
             if (
                 not isinstance(binding, tuple)
@@ -98,14 +98,14 @@ class SDFResearchSpecialistComponent(Component):
                 or binding[2] not in {"experimental", "qualified"}
             ):
                 raise ValueError(
-                    "LLM bindings must be (model_ref, service_ref, qualification)"
+                    "LLM bindings must be (model_ref, component_ref, qualification)"
                 )
             if binding[0] in seen_models:
                 raise ValueError("LLM model references must be unique")
             seen_models.add(binding[0])
-            service_component_refs.add(binding[1])
-        if len(service_component_refs) > 1:
-            raise ValueError("all LLM models must use the one global access component")
+            if binding[1] in seen_components:
+                raise ValueError("each LLM model must have its own component")
+            seen_components.add(binding[1])
         self._llm_access_bindings = bindings
         self._llm_access_clients: dict[str, LLMAccessCellClient] = {}
         self._cell_access: Any | None = None
@@ -359,7 +359,7 @@ class SDFResearchSpecialistComponent(Component):
         timeout: float,
         allow_experimental: bool = False,
     ) -> InferenceResult:
-        """Use one globally composed LLM through this component's cellular identity."""
+        """Use a selected model component through this specialist's cell identity."""
         if self._cell_access is None:
             raise RuntimeError("SDF component cell access is not bound")
         binding = next(

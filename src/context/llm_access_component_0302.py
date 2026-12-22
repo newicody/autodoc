@@ -1,4 +1,4 @@
-"""One global cellular component routes requests to configured LLM models."""
+"""One cellular component instance serves one configured LLM model."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ class LLMAccessComponentError(RuntimeError):
 
 @dataclass(frozen=True, slots=True)
 class LLMAccessModelBinding:
-    """One configured model hosted by the global LLM access component."""
+    """One configured model and its runtime, owned by one LLM component."""
 
     model_ref: str
     runtime: LLMAccessRuntime
@@ -68,13 +68,13 @@ class LLMAccessModelBinding:
 
 
 class LLMAccessComponent(Component):
-    """One global cell boundary routes requests to all configured LLM models."""
+    """Cellular component instance dedicated to one configured LLM model."""
 
     def __init__(
         self,
         *,
         component_ref: str,
-        model_bindings: tuple[LLMAccessModelBinding, ...],
+        model_binding: LLMAccessModelBinding,
         allowed_caller_component_refs: tuple[str, ...],
         max_prompt_chars: int,
     ) -> None:
@@ -84,14 +84,8 @@ class LLMAccessComponent(Component):
             or any(character.isspace() for character in component_ref)
         ):
             raise ValueError("component_ref must be a valid component reference")
-        bindings = tuple(model_bindings)
-        if not bindings or any(
-            not isinstance(item, LLMAccessModelBinding) for item in bindings
-        ):
-            raise ValueError("global LLM component requires model bindings")
-        model_refs = tuple(item.model_ref for item in bindings)
-        if len(model_refs) != len(set(model_refs)):
-            raise ValueError("global LLM model references must be unique")
+        if not isinstance(model_binding, LLMAccessModelBinding):
+            raise TypeError("model_binding must be an LLMAccessModelBinding")
         callers = tuple(allowed_caller_component_refs)
         if not callers or any(
             not isinstance(item, str)
@@ -110,33 +104,24 @@ class LLMAccessComponent(Component):
             raise ValueError("max_prompt_chars must be a positive integer")
 
         self.name = component_ref
+        self.model_binding = model_binding
+        self.model_ref = model_binding.model_ref
         self.allowed_caller_component_refs = callers
         self.max_prompt_chars = max_prompt_chars
-        self._model_bindings = {item.model_ref: item for item in bindings}
         self._backend_registry = BackendRegistry()
-        for binding in bindings:
-            self._backend_registry.register(binding.runtime)
+        self._backend_registry.register(model_binding.runtime)
         self._inference_adapter = InferenceAdapter(self._backend_registry)
         self._data_blocks: Any | None = None
         self._status = "created"
-        self._model_statuses = {
-            model_ref: "created" for model_ref in self._model_bindings
-        }
+        self._model_status = "created"
         self._generation_count = 0
         self._failed_count = 0
-        self._generation_count_by_model = {
-            model_ref: 0 for model_ref in self._model_bindings
-        }
         self._last_request_ref: str | None = None
-        self._last_model_ref: str | None = None
 
     @property
-    def model_bindings(self) -> tuple[tuple[str, str, str], ...]:
-        """Bindings exposed to specialist-side clients."""
-        return tuple(
-            (model_ref, self.name, binding.qualification)
-            for model_ref, binding in sorted(self._model_bindings.items())
-        )
+    def cell_binding(self) -> tuple[str, str, str]:
+        """Expose the model-to-component target for specialist-side clients."""
+        return (self.model_ref, self.name, self.model_binding.qualification)
 
     def bind_data_blocks_access(self, access: Any) -> None:
         if self._data_blocks is not None:
@@ -151,31 +136,24 @@ class LLMAccessComponent(Component):
         self._data_blocks = access
 
     async def initialize(self) -> None:
-        for model_ref, binding in self._model_bindings.items():
-            model_path = getattr(
-                getattr(binding.runtime, "config", None), "model_path", ""
-            )
-            self._model_statuses[model_ref] = (
-                "ready"
-                if isinstance(model_path, str) and Path(model_path).is_dir()
-                else "model_unavailable"
-            )
-        self._status = (
-            "ready"
-            if any(state == "ready" for state in self._model_statuses.values())
-            else "models_unavailable"
+        model_path = getattr(
+            getattr(self.model_binding.runtime, "config", None),
+            "model_path",
+            "",
         )
+        self._model_status = (
+            "ready"
+            if isinstance(model_path, str) and Path(model_path).is_dir()
+            else "model_unavailable"
+        )
+        self._status = self._model_status
 
     async def finalize(self) -> None:
-        failure: Exception | None = None
-        for binding in self._model_bindings.values():
-            try:
-                binding.runtime.close()
-            except Exception as exc:
-                failure = failure or exc
-        self._status = "stopped"
-        if failure is not None:
-            raise failure
+        try:
+            self.model_binding.runtime.close()
+        finally:
+            self._model_status = "stopped"
+            self._status = "stopped"
 
     async def tick(self) -> AsyncGenerator[Event, Any]:
         if False:
@@ -183,30 +161,23 @@ class LLMAccessComponent(Component):
         await asyncio.Event().wait()
 
     async def context(self) -> dict[str, Any]:
-        models = tuple(
-            {
-                "model_ref": model_ref,
-                "model_revision": binding.model_revision,
-                "qualification": binding.qualification,
-                "production_qualified": binding.qualification == "qualified",
-                "status": self._model_statuses[model_ref],
-                "runtime_loaded": bool(
-                    getattr(binding.runtime.state(), "loaded", False)
-                ),
-                "generation_count": self._generation_count_by_model[model_ref],
-            }
-            for model_ref, binding in sorted(self._model_bindings.items())
-        )
         return {
-            "schema": "missipy.llm.access_component_context.v2",
+            "schema": "missipy.llm.access_component_context.v1",
             "component_ref": self.name,
+            "model_ref": self.model_ref,
+            "model_revision": self.model_binding.model_revision,
+            "qualification": self.model_binding.qualification,
+            "production_qualified": (
+                self.model_binding.qualification == "qualified"
+            ),
             "status": self._status,
-            "models": models,
-            "model_count": len(models),
+            "model_status": self._model_status,
+            "runtime_loaded": bool(
+                getattr(self.model_binding.runtime.state(), "loaded", False)
+            ),
             "generation_count": self._generation_count,
             "failed_count": self._failed_count,
             "last_request_ref": self._last_request_ref,
-            "last_model_ref": self._last_model_ref,
             "allowed_caller_component_refs": self.allowed_caller_component_refs,
             "capabilities": ("llm.generate.text",),
             "scheduler_authority": "scheduler",
@@ -234,15 +205,13 @@ class LLMAccessComponent(Component):
                 raise PermissionError(
                     "LLM access request identity or metadata mismatch"
                 )
-            binding = self._model_bindings.get(command.model_ref)
-            if binding is None:
+            if command.model_ref != self.model_ref:
                 raise PermissionError(
-                    f"model is not configured in the global LLM component: "
-                    f"{command.model_ref}"
+                    "requested model does not match this LLM component"
                 )
-            if self._model_statuses[command.model_ref] != "ready":
+            if self._model_status != "ready":
                 raise LLMAccessComponentError(
-                    f"configured LLM model is unavailable: {command.model_ref}"
+                    f"configured LLM model is unavailable: {self.model_ref}"
                 )
             if len(input_handles) != 1:
                 raise ValueError("LLM access requires exactly one prompt DataHandle")
@@ -269,11 +238,11 @@ class LLMAccessComponent(Component):
                 InferenceRequest(
                     prompt=prompt,
                     context=command.context,
-                    model=command.model_ref,
+                    model=self.model_ref,
                     metadata={
                         "request_ref": command.request_ref,
                         "component_ref": self.name,
-                        "model_revision": binding.model_revision,
+                        "model_revision": self.model_binding.model_revision,
                     },
                 )
             )
@@ -293,7 +262,7 @@ class LLMAccessComponent(Component):
             )
             receipt = LLMAccessResult(
                 request_ref=command.request_ref,
-                model_ref=command.model_ref,
+                model_ref=self.model_ref,
                 backend=result.backend,
                 prompt_digest=handle.hash,
                 output_handle_id=output_handle.handle_id,
@@ -301,15 +270,15 @@ class LLMAccessComponent(Component):
                 output_size_bytes=output_handle.size_bytes,
                 metadata={
                     **result_metadata,
-                    "model_revision": binding.model_revision,
-                    "qualification": binding.qualification,
-                    "production_qualified": binding.qualification == "qualified",
+                    "model_revision": self.model_binding.model_revision,
+                    "qualification": self.model_binding.qualification,
+                    "production_qualified": (
+                        self.model_binding.qualification == "qualified"
+                    ),
                 },
             )
             self._generation_count += 1
-            self._generation_count_by_model[command.model_ref] += 1
             self._last_request_ref = command.request_ref
-            self._last_model_ref = command.model_ref
             return CellMessageResponse(
                 payload=receipt.to_mapping(),
                 data_handles=(output_handle,),
@@ -322,10 +291,8 @@ class LLMAccessComponent(Component):
                 self._data_blocks.release(handle.handle_id)
 
 
-
-
 class LLMAccessCellClient:
-    """Specialist-side adapter to the one global LLM access component."""
+    """Specialist-side cellular client for one model component instance."""
 
     def __init__(
         self,
@@ -445,12 +412,12 @@ class LLMAccessCellClient:
                 self._cell_access.data_blocks.release(handle.handle_id)
 
 
-def build_llm_access_component(
+def build_llm_access_components(
     application_configuration: Any,
     *,
     allowed_caller_component_refs: tuple[str, ...],
-) -> LLMAccessComponent | None:
-    """Build one global component hosting all enabled generation models."""
+) -> tuple[LLMAccessComponent, ...]:
+    """Build one Scheduler component for each enabled generation model."""
 
     catalogue = getattr(application_configuration, "language_models", None)
     paths = getattr(application_configuration, "paths", None)
@@ -459,7 +426,13 @@ def build_llm_access_component(
             "application configuration must expose language_models and paths"
         )
 
-    model_bindings: list[LLMAccessModelBinding] = []
+    max_prompt_chars = _config_positive_int(
+        catalogue.get("max_prompt_chars", 32768),
+        field="max_prompt_chars",
+    )
+    components: list[LLMAccessComponent] = []
+    model_refs: set[str] = set()
+    component_refs: set[str] = set()
     for catalogue_name, raw in sorted(catalogue.items()):
         if not isinstance(raw, Mapping):
             continue
@@ -474,12 +447,26 @@ def build_llm_access_component(
                 f"backend {backend!r}"
             )
         model_ref = str(raw.get("ref", "")).strip()
+        component_ref = str(raw.get("component_ref", "")).strip()
         path_key = str(raw.get("path_key", "")).strip()
         model_path = str(paths.get(path_key, "")).strip() if path_key else ""
         if not model_ref.startswith("model:"):
             raise ValueError(
                 f"enabled generation model {catalogue_name!r} requires ref=model:..."
             )
+        if not component_ref.startswith("component:"):
+            raise ValueError(
+                f"enabled generation model {catalogue_name!r} requires "
+                "its own component_ref"
+            )
+        if model_ref in model_refs:
+            raise ValueError(f"duplicate enabled generation model_ref: {model_ref}")
+        if component_ref in component_refs:
+            raise ValueError(
+                f"duplicate enabled generation component_ref: {component_ref}"
+            )
+        model_refs.add(model_ref)
+        component_refs.add(component_ref)
         if not path_key or not model_path:
             raise ValueError(
                 f"enabled generation model {catalogue_name!r} requires a "
@@ -512,32 +499,22 @@ def build_llm_access_component(
                 },
             )
         )
-        model_bindings.append(
-            LLMAccessModelBinding(
-                model_ref=model_ref,
-                runtime=runtime,
-                qualification=qualification,
-                model_revision=model_revision,
+        binding = LLMAccessModelBinding(
+            model_ref=model_ref,
+            runtime=runtime,
+            qualification=qualification,
+            model_revision=model_revision,
+        )
+        components.append(
+            LLMAccessComponent(
+                component_ref=component_ref,
+                model_binding=binding,
+                allowed_caller_component_refs=allowed_caller_component_refs,
+                max_prompt_chars=max_prompt_chars,
             )
         )
 
-    if not model_bindings:
-        return None
-    component_ref = str(catalogue.get("component_ref", "")).strip()
-    if not component_ref.startswith("component:"):
-        raise ValueError(
-            "language_models.ini [models] requires the global component_ref"
-        )
-    max_prompt_chars = _config_positive_int(
-        catalogue.get("max_prompt_chars", 32768),
-        field="max_prompt_chars",
-    )
-    return LLMAccessComponent(
-        component_ref=component_ref,
-        model_bindings=tuple(model_bindings),
-        allowed_caller_component_refs=allowed_caller_component_refs,
-        max_prompt_chars=max_prompt_chars,
-    )
+    return tuple(components)
 
 
 def _config_bool(value: object, *, field: str) -> bool:
@@ -568,5 +545,5 @@ __all__ = (
     "LLMAccessComponent",
     "LLMAccessComponentError",
     "LLMAccessModelBinding",
-    "build_llm_access_component",
+    "build_llm_access_components",
 )

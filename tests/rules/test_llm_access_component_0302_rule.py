@@ -15,7 +15,7 @@ PATHS = ROOT / "config/paths.ini"
 ARCHITECTURE = ROOT / "doc/architecture/DATA_INFERENCE_OBSERVABILITY.md"
 
 
-def test_llm_access_is_one_global_multi_model_cell_component() -> None:
+def test_llm_access_is_one_cell_component_per_model() -> None:
     rule = RULE.read_text(encoding="utf-8")
     index = CODE_RULE.read_text(encoding="utf-8")
     component = COMPONENT.read_text(encoding="utf-8")
@@ -28,8 +28,8 @@ def test_llm_access_is_one_global_multi_model_cell_component() -> None:
     architecture = ARCHITECTURE.read_text(encoding="utf-8")
 
     for token in (
-        "un seul `LLMAccessComponent` global",
-        "un `BackendRegistry` et un `InferenceAdapter`",
+        "un `LLMAccessComponent` par modèle",
+        "un `BackendRegistry` et un `InferenceAdapter` par instance",
         "`model_ref`",
         "spécialistes racines",
         "CELL_MESSAGE",
@@ -50,6 +50,8 @@ def test_llm_access_is_one_global_multi_model_cell_component() -> None:
         "on_cell_message",
         "allowed_caller_component_refs",
         "command.model_ref",
+        "build_llm_access_components",
+        "cell_binding",
         "LLM_PROMPT_TEXT_SCHEMA",
         "LLM_RESULT_TEXT_SCHEMA",
         "finally:",
@@ -73,8 +75,8 @@ def test_llm_access_is_one_global_multi_model_cell_component() -> None:
     ):
         assert token in sdf
     for token in (
-        "build_llm_access_component",
-        "llm_access_component",
+        "build_llm_access_components",
+        "llm_access_components",
         "allowed_caller_component_refs=tuple(specialist_descriptors)",
     ):
         assert token in composition

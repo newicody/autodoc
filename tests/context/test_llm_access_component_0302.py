@@ -9,7 +9,7 @@ import pytest
 from context.llm_access_component_0302 import (
     LLMAccessComponent,
     LLMAccessModelBinding,
-    build_llm_access_component,
+    build_llm_access_components,
 )
 from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
 from contracts.event import Event, EventType
@@ -25,6 +25,7 @@ class _MemoryBlocks:
     def __init__(self) -> None:
         self.values: dict[str, bytes] = {}
         self._counter = 0
+        self.default_producer = "component:llm-access"
 
     def create(
         self,
@@ -32,7 +33,7 @@ class _MemoryBlocks:
         *,
         content_schema: str,
         zone: str,
-        producer: str = "component:llm-access",
+        producer: str | None = None,
     ) -> DataHandle:
         self._counter += 1
         handle_id = f"block:test-{self._counter}"
@@ -45,7 +46,7 @@ class _MemoryBlocks:
             content_schema=content_schema,
             size_bytes=len(raw),
             hash="sha256:" + hashlib.sha256(raw).hexdigest(),
-            producer=producer,
+            producer=self.default_producer if producer is None else producer,
             zone=zone,
             created_at="2026-12-21T00:00:00Z",
         )
@@ -96,7 +97,7 @@ def _model_binding(
 
 
 @pytest.mark.asyncio
-async def test_one_global_component_routes_to_selected_models_for_any_gare_specialist(
+async def test_each_model_has_its_own_component_and_registry(
     tmp_path: Path,
 ) -> None:
     first_dir = tmp_path / "model-a"
@@ -105,23 +106,37 @@ async def test_one_global_component_routes_to_selected_models_for_any_gare_speci
     second_dir.mkdir()
     first = _model_binding("model:test-a", first_dir, qualification="experimental")
     second = _model_binding("model:test-b", second_dir, qualification="qualified")
-    component = LLMAccessComponent(
-        component_ref="component:llm-access",
-        model_bindings=(first, second),
-        allowed_caller_component_refs=(
-            "component:sdf-research-specialist",
-            "component:specialist-other",
+    callers = (
+        "component:sdf-research-specialist",
+        "component:specialist-other",
+    )
+    components = (
+        LLMAccessComponent(
+            component_ref="component:llm-a",
+            model_binding=first,
+            allowed_caller_component_refs=callers,
+            max_prompt_chars=128,
         ),
-        max_prompt_chars=128,
+        LLMAccessComponent(
+            component_ref="component:llm-b",
+            model_binding=second,
+            allowed_caller_component_refs=callers,
+            max_prompt_chars=128,
+        ),
     )
     blocks = _MemoryBlocks()
-    component.bind_data_blocks_access(blocks)
-    await component.initialize()
+    for component in components:
+        component.bind_data_blocks_access(blocks)
+        await component.initialize()
 
-    for index, (caller, binding) in enumerate((
-        ("component:sdf-research-specialist", first),
-        ("component:specialist-other", second),
+    assert components[0]._backend_registry is not components[1]._backend_registry
+    assert components[0]._inference_adapter is not components[1]._inference_adapter
+
+    for index, (caller, binding, component) in enumerate((
+        ("component:sdf-research-specialist", first, components[0]),
+        ("component:specialist-other", second, components[1]),
     )):
+        blocks.default_producer = component.name
         prompt_handle = blocks.create(
             f"prompt-{index}".encode(),
             content_schema=LLM_PROMPT_TEXT_SCHEMA,
@@ -153,24 +168,72 @@ async def test_one_global_component_routes_to_selected_models_for_any_gare_speci
         assert response.payload["metadata"]["qualification"] == binding.qualification
         output_handle = response.data_handles[0]
         assert output_handle.content_schema == LLM_RESULT_TEXT_SCHEMA
+        assert output_handle.producer == component.name
         assert blocks.read(output_handle.handle_id).decode() == (
             f"generated:prompt-{index}"
         )
         assert prompt_handle.handle_id not in blocks.values
         assert binding.runtime.requests[0].model == binding.model_ref
         assert binding.runtime.requests[0].context == {"language": "fr"}
+        context = await component.context()
+        assert context["model_ref"] == binding.model_ref
+        assert context["generation_count"] == 1
 
-    context = await component.context()
-    assert context["model_count"] == 2
-    assert context["generation_count"] == 2
-    assert context["last_model_ref"] == "model:test-b"
-    await component.finalize()
+    for component in components:
+        await component.finalize()
     assert first.runtime.closed is True
     assert second.runtime.closed is True
 
 
 @pytest.mark.asyncio
-async def test_global_component_releases_input_when_caller_is_not_a_gare_specialist(
+async def test_model_component_rejects_a_request_for_another_model(
+    tmp_path: Path,
+) -> None:
+    model_dir = tmp_path / "model"
+    model_dir.mkdir()
+    binding = _model_binding("model:test-only", model_dir)
+    component = LLMAccessComponent(
+        component_ref="component:llm-only",
+        model_binding=binding,
+        allowed_caller_component_refs=("component:sdf-research-specialist",),
+        max_prompt_chars=128,
+    )
+    blocks = _MemoryBlocks()
+    component.bind_data_blocks_access(blocks)
+    await component.initialize()
+    prompt_handle = blocks.create(
+        b"wrong model",
+        content_schema=LLM_PROMPT_TEXT_SCHEMA,
+        zone="llm-prompt",
+        producer="component:sdf-research-specialist",
+    )
+    command = LLMAccessCommand(
+        request_ref="llm-request:wrong-model",
+        model_ref="model:other",
+        prompt_handle_id=prompt_handle.handle_id,
+        context={},
+    )
+    with pytest.raises(PermissionError, match="does not match"):
+        await component.on_cell_message(
+            Event(
+                type=EventType.CELL_MESSAGE,
+                source="component:sdf-research-specialist",
+                dest=component.name,
+                payload=command.to_mapping(),
+                metadata={
+                    "operation": "llm.access.generate",
+                    "llm_request_ref": command.request_ref,
+                    "llm_model_ref": command.model_ref,
+                },
+                data_handles=(prompt_handle,),
+            )
+        )
+    assert binding.runtime.requests == []
+    assert prompt_handle.handle_id not in blocks.values
+
+
+@pytest.mark.asyncio
+async def test_model_component_releases_input_when_caller_is_not_a_gare_specialist(
     tmp_path: Path,
 ) -> None:
     model_dir = tmp_path / "model"
@@ -178,7 +241,7 @@ async def test_global_component_releases_input_when_caller_is_not_a_gare_special
     binding = _model_binding("model:test-generation", model_dir)
     component = LLMAccessComponent(
         component_ref="component:llm-access",
-        model_bindings=(binding,),
+        model_binding=binding,
         allowed_caller_component_refs=("component:sdf-research-specialist",),
         max_prompt_chars=128,
     )
@@ -216,7 +279,7 @@ async def test_global_component_releases_input_when_caller_is_not_a_gare_special
     assert prompt_handle.handle_id not in blocks.values
 
 
-def test_builder_creates_one_global_component_for_all_enabled_generation_models(
+def test_builder_creates_one_component_per_enabled_generation_model(
     tmp_path: Path,
 ) -> None:
     first_dir = tmp_path / "qwen"
@@ -225,7 +288,6 @@ def test_builder_creates_one_global_component_for_all_enabled_generation_models(
     second_dir.mkdir()
     configuration = SimpleNamespace(
         language_models={
-            "component_ref": "component:llm-access",
             "max_prompt_chars": 4096,
             "multilingual-e5-small": {
                 "ref": "model:multilingual-e5-small",
@@ -234,6 +296,7 @@ def test_builder_creates_one_global_component_for_all_enabled_generation_models(
             },
             "qwen3": {
                 "ref": "model:qwen3-test",
+                "component_ref": "component:llm-qwen3",
                 "backend": "openvino-genai",
                 "task": "generation",
                 "path_key": "qwen3_model_dir",
@@ -244,6 +307,7 @@ def test_builder_creates_one_global_component_for_all_enabled_generation_models(
             },
             "alternative": {
                 "ref": "model:alternative-test",
+                "component_ref": "component:llm-alternative",
                 "backend": "openvino-genai",
                 "task": "generation",
                 "path_key": "alternative_model_dir",
@@ -254,6 +318,7 @@ def test_builder_creates_one_global_component_for_all_enabled_generation_models(
             },
             "disabled": {
                 "ref": "model:disabled",
+                "component_ref": "component:llm-disabled",
                 "backend": "openvino-genai",
                 "task": "generation",
                 "path_key": "disabled_model_dir",
@@ -265,24 +330,25 @@ def test_builder_creates_one_global_component_for_all_enabled_generation_models(
             "alternative_model_dir": str(second_dir),
         },
     )
-
-    component = build_llm_access_component(
+    components = build_llm_access_components(
         configuration,
         allowed_caller_component_refs=(
             "component:sdf-research-specialist",
             "component:specialist-other",
         ),
     )
-
-    assert isinstance(component, LLMAccessComponent)
-    assert component.name == "component:llm-access"
-    assert component.model_bindings == (
-        ("model:alternative-test", "component:llm-access", "qualified"),
-        ("model:qwen3-test", "component:llm-access", "experimental"),
+    assert tuple(component.name for component in components) == (
+        "component:llm-alternative",
+        "component:llm-qwen3",
     )
-    assert component.allowed_caller_component_refs == (
-        "component:sdf-research-specialist",
-        "component:specialist-other",
+    assert tuple(component.cell_binding for component in components) == (
+        ("model:alternative-test", "component:llm-alternative", "qualified"),
+        ("model:qwen3-test", "component:llm-qwen3", "experimental"),
+    )
+    assert all(
+        component.allowed_caller_component_refs
+        == ("component:sdf-research-specialist", "component:specialist-other")
+        for component in components
     )
 
 
@@ -313,7 +379,7 @@ class _SdfCellAccess:
 
 
 @pytest.mark.asyncio
-async def test_sdf_binds_multiple_models_to_the_same_global_component() -> None:
+async def test_sdf_binds_multiple_models_to_their_own_components() -> None:
     from context.sdf_research_specialist_component_0301 import (
         SDFResearchSpecialistComponent,
     )
@@ -322,12 +388,12 @@ async def test_sdf_binds_multiple_models_to_the_same_global_component() -> None:
         llm_access_bindings=(
             (
                 "model:qwen3-1.7b-int4-ov",
-                "component:llm-access",
+                "component:llm-qwen3",
                 "experimental",
             ),
             (
                 "model:other-generation",
-                "component:llm-access",
+                "component:llm-other",
                 "qualified",
             ),
         )
