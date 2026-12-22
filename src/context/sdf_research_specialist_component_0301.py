@@ -8,7 +8,7 @@ import math
 from collections.abc import AsyncGenerator, Mapping
 from dataclasses import replace
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 from context.github_research_love_intake_persistence_0287 import (
     load_github_research_love_intake_cellular,
@@ -34,7 +34,12 @@ from context.specialist_e5_cell_client import (
     SpecialistE5CellClient,
     SpecialistE5Embedding,
 )
-from context.specialist_e5_component import SPECIALIST_SDF_E5_COMPONENT_REF
+from context.specialist_e5_component import (
+    SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND,
+    SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA,
+    SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA,
+    SPECIALIST_SDF_E5_COMPONENT_REF,
+)
 from context.specialist_laboratory_request_codec_0289 import (
     specialist_task_request_from_mapping,
 )
@@ -55,10 +60,38 @@ from contracts.sdf_intake_invocation_0301 import (
 from contracts.sdf_specialist import SDF_CANDIDATE_SCHEMA, SDFPlanCandidate
 from contracts.sdf_specialist_recovery import build_sdf_intake_run_identity
 from contracts.sdf_specialist_recovery_codec import sdf_canonical_mapping_digest
-from contracts.specialist_e5_profile import SpecialistE5Profile
+from contracts.specialist_e5_profile import (
+    E5EmbeddingSpace,
+    E5MemoryType,
+    SpecialistE5Profile,
+)
 from contracts.specialist_memory_space import SpecialistMemorySpace
 
 GIT_EXCHANGE_COMPONENT_REF = "component:git-exchange"
+_SDF_E5_MEMORY_TYPES = (
+    "concepts",
+    "methods",
+    "evidence",
+    "experiences",
+    "problems",
+    "evaluation",
+)
+_SDF_E5_IDENTITY_FIELDS = frozenset(
+    {
+        "model_id",
+        "model_revision",
+        "tokenizer_id",
+        "tokenizer_revision",
+        "preprocessing_revision",
+        "pooling",
+        "dimension",
+        "normalized",
+        "query_prefix",
+        "passage_prefix",
+        "max_sequence_length",
+        "distance_metric",
+    }
+)
 
 
 class SDFResearchSpecialistComponentError(RuntimeError):
@@ -136,6 +169,9 @@ class SDFResearchSpecialistComponent(Component):
         self._last_laboratory_blueprints: (
             SDFResearchLaboratoryBlueprintSnapshot | None
         ) = None
+        self._memory_space_ref: str | None = None
+        self._memory_profile_refs: tuple[str, ...] = ()
+        self._memory_provision_receipt: dict[str, object] | None = None
 
     def bind_cell_access(self, cell_access: Any) -> None:
         """Receive the proxy-owned PostgreSQL/memfd request surface."""
@@ -307,6 +343,18 @@ class SDFResearchSpecialistComponent(Component):
             "executor_component_refs": self._executor_component_refs,
             "e5_component_ref": SPECIALIST_SDF_E5_COMPONENT_REF,
             "e5_client_bound": self._e5_client is not None,
+            "memory_space_ref": self._memory_space_ref,
+            "memory_profile_refs": self._memory_profile_refs,
+            "memory_space_provision_status": (
+                "not_provisioned"
+                if self._memory_provision_receipt is None
+                else "accepted"
+            ),
+            "memory_space_provision_receipt": (
+                dict(self._memory_provision_receipt)
+                if self._memory_provision_receipt is not None
+                else None
+            ),
             "sdf_engine": "not_started",
             "gateway": "not_configured",
             "generation_backend": "not_configured",
@@ -366,6 +414,166 @@ class SDFResearchSpecialistComponent(Component):
             "llm_access_clients_bound": len(self._llm_access_clients),
             "scheduler_admission_authority": "scheduler",
         }
+
+    async def provision_personal_memory_space(
+        self,
+        *,
+        provenance_refs: tuple[str, ...],
+        created_at: str,
+        timeout: float = 10.0,
+    ) -> dict[str, object]:
+        """Create or verify SDF's immutable personal E5 space through cell services."""
+        if self._cell_access is None:
+            raise RuntimeError("SDF component cell access is not bound")
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not math.isfinite(timeout)
+            or timeout <= 0
+        ):
+            raise ValueError("SDF memory provisioning timeout must be finite and positive")
+        provenance = tuple(dict.fromkeys(provenance_refs))
+        if not provenance or any(
+            not isinstance(item, str) or not item.strip() for item in provenance
+        ):
+            raise ValueError("SDF memory provisioning requires typed provenance references")
+        if not isinstance(created_at, str) or not created_at.endswith("Z"):
+            raise ValueError("SDF memory provisioning created_at must be UTC ISO-8601")
+
+        identity_response = await self._cell_access.request_cell(
+            SPECIALIST_SDF_E5_COMPONENT_REF,
+            {
+                "kind": SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND,
+                "schema": SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA,
+                "operation": "runtime_identity",
+            },
+            timeout=float(timeout),
+            metadata={
+                "request_purpose": "sdf_memory_profile_provisioning",
+                "data_operation": "e5.specialist_memory.runtime_identity",
+            },
+        )
+        if (
+            not isinstance(identity_response, Event)
+            or identity_response.type is not EventType.CELL_MESSAGE
+            or identity_response.source != SPECIALIST_SDF_E5_COMPONENT_REF
+            or identity_response.data_handles
+            or not isinstance(identity_response.payload, Mapping)
+        ):
+            raise SDFResearchSpecialistComponentError(
+                "SDF E5 runtime-identity response has an invalid cellular envelope"
+            )
+        identity_payload = identity_response.payload
+        identity = identity_payload.get("runtime_identity")
+        if (
+            identity_payload.get("kind")
+            != "e5.specialist_memory.runtime_identity.result"
+            or identity_payload.get("schema")
+            != SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA
+            or identity_payload.get("specialist_ref") != "specialist:sdf"
+            or identity_payload.get("cloud_fallback") is not False
+            or not isinstance(identity, Mapping)
+            or set(identity) != _SDF_E5_IDENTITY_FIELDS
+        ):
+            raise SDFResearchSpecialistComponentError(
+                "SDF E5 runtime identity does not match the declared contract"
+            )
+
+        identity_mapping = dict(identity)
+        identity_digest = sdf_canonical_mapping_digest(identity_mapping)
+        version = identity_digest[:20]
+        embedding_space_ref = (
+            f"embedding-space:sdf-multilingual-e5-small-{version}"
+        )
+        try:
+            embedding_space = E5EmbeddingSpace(
+                embedding_space_ref=embedding_space_ref,
+                **identity_mapping,
+            )
+        except (TypeError, ValueError) as exc:
+            raise SDFResearchSpecialistComponentError(
+                "SDF E5 runtime identity is not a valid embedding-space contract"
+            ) from exc
+
+        profiles = tuple(
+            SpecialistE5Profile(
+                profile_ref=(
+                    f"specialist-e5-profile:sdf-{memory_type}-{version}"
+                ),
+                specialist_ref="specialist:sdf",
+                instance_ref=f"e5-instance:sdf-{memory_type}-{version}",
+                memory_type=cast(E5MemoryType, memory_type),
+                embedding_space=embedding_space,
+            )
+            for memory_type in _SDF_E5_MEMORY_TYPES
+        )
+        memory_space = SpecialistMemorySpace(
+            memory_space_ref=f"specialist-memory-space:sdf-personal-e5-{version}",
+            scope="personal",
+            profile_refs=tuple(profile.profile_ref for profile in profiles),
+            owner_specialist_ref="specialist:sdf",
+        )
+        client = PostgreSqlCellClient(self._cell_access)
+        existing = await client.get_specialist_memory_space(
+            memory_space.memory_space_ref
+        )
+        if existing is None:
+            receipt = await client.put_specialist_memory_space(
+                memory_space,
+                profiles,
+                created_at=created_at,
+                provenance_refs=provenance,
+            )
+            snapshot = await client.get_specialist_memory_space(
+                memory_space.memory_space_ref
+            )
+            if snapshot is None:
+                raise SDFResearchSpecialistComponentError(
+                    "SDF memory-space provisioning did not produce an accepted SQL readback"
+                )
+            if (
+                snapshot.memory_space != memory_space
+                or snapshot.profiles != profiles
+                or snapshot.revision.validation_status != "accepted"
+                or not snapshot.provenance_refs
+            ):
+                raise SDFResearchSpecialistComponentError(
+                    "SDF memory-space provisioning readback differs from its immutable definition"
+                )
+            result = {
+                **receipt,
+                "embedding_space_ref": embedding_space_ref,
+                "identity_digest": f"sha256:{identity_digest}",
+                "profile_count": len(profiles),
+                "created": True,
+            }
+        else:
+            if (
+                existing.memory_space != memory_space
+                or existing.profiles != profiles
+                or existing.revision.validation_status != "accepted"
+                or not existing.provenance_refs
+            ):
+                raise SDFResearchSpecialistComponentError(
+                    "existing SDF personal memory space conflicts with the local E5 identity"
+                )
+            result = {
+                "memory_space_ref": memory_space.memory_space_ref,
+                "revision_ref": existing.revision.revision_ref,
+                "profile_refs": list(memory_space.profile_refs),
+                "provenance_refs": list(existing.provenance_refs),
+                "validation_status": existing.revision.validation_status,
+                "idempotent_readback": True,
+                "embedding_space_ref": embedding_space_ref,
+                "identity_digest": f"sha256:{identity_digest}",
+                "profile_count": len(profiles),
+                "created": False,
+            }
+
+        self._memory_space_ref = memory_space.memory_space_ref
+        self._memory_profile_refs = memory_space.profile_refs
+        self._memory_provision_receipt = dict(result)
+        return dict(result)
 
     async def embed_specialist_memory_text(
         self,
@@ -692,6 +900,22 @@ class SDFResearchSpecialistComponent(Component):
             )
         self._last_run_ref = run_identity.run_ref
         self._last_candidate_ref = candidate.candidate_ref
+        memory_provision_receipt: dict[str, object] | None = None
+        memory_provision_error_type: str | None = None
+        try:
+            memory_provision_receipt = await self.provision_personal_memory_space(
+                provenance_refs=(
+                    request.intake_revision_ref,
+                    request.authoritative_request_ref,
+                    request.subject_artifact_ref,
+                    request.work_package_ref,
+                    request.source_proposal_ref,
+                ),
+                created_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+            )
+        except Exception as exc:  # noqa: BLE001 - preserve a durable blocked intake receipt
+            memory_provision_error_type = type(exc).__name__
+
         laboratory_catalog = await self.discover_laboratory_catalog(
             invocation_ref=request.invocation_ref,
         )
@@ -711,20 +935,35 @@ class SDFResearchSpecialistComponent(Component):
         self._last_laboratory_blueprints = blueprints
 
         observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+        blocked_reason = (
+            "sdf_gateway_not_composed"
+            if memory_provision_receipt is not None
+            else "sdf_memory_provisioning_failed"
+        )
         status_receipt = await persist_sdf_intake_invocation_status_cellular(
             client,
             request,
             status="blocked",
-            reason="sdf_gateway_not_composed",
+            reason=blocked_reason,
             observed_at=observed_at,
         )
         self._received += 1
         self._blocked += 1
-        self._status = "gateway_unavailable"
+        self._status = (
+            "gateway_unavailable"
+            if memory_provision_receipt is not None
+            else "memory_provisioning_failed"
+        )
         self._last_receipt = {
             **status_receipt.to_mapping(),
             "run_ref": run_identity.run_ref,
             "candidate_ref": candidate.candidate_ref,
+            "memory_space_provisioning": (
+                dict(memory_provision_receipt)
+                if memory_provision_receipt is not None
+                else None
+            ),
+            "memory_space_provisioning_error_type": memory_provision_error_type,
             "laboratory_catalog_digest": laboratory_catalog.digest,
             "laboratory_catalog_complete": laboratory_catalog.complete,
             "laboratory_catalog_entry_count": len(laboratory_catalog.entries),
@@ -752,7 +991,13 @@ class SDFResearchSpecialistComponent(Component):
                 "run_ref": run_identity.run_ref,
                 "candidate_ref": candidate.candidate_ref,
                 "status": "blocked",
-                "reason": "sdf_gateway_not_composed",
+                "reason": blocked_reason,
+                "memory_space_provisioning": (
+                    dict(memory_provision_receipt)
+                    if memory_provision_receipt is not None
+                    else None
+                ),
+                "memory_space_provisioning_error_type": memory_provision_error_type,
                 "status_revision_ref": status_receipt.revision_ref,
                 "status_sequence": status_receipt.sequence,
                 "readback_verified": status_receipt.readback_verified,
