@@ -6,8 +6,8 @@
    `CELL_MESSAGE` sur l'EventBus partagé. Le `ComponentProxy` est un adaptateur
    de dispatch géré par Scheduler B, pas un proxy possédé par le composant.
    Le composant LLM n'est jamais enfant d'un spécialiste.
-2. Une instance ne possède qu'un seul modèle et son runtime. Elle possède son
-   propre `BackendRegistry` et son propre `InferenceAdapter`, tous deux
+2. Une instance ne possède qu'un seul modèle et son runtime. Elle possède
+   son propre `BackendRegistry` et son propre `InferenceAdapter`, tous deux
    limités à ce modèle. Il n'existe aucun routeur multi-modèles dans une
    instance LLM.
 3. `config/language_models.ini [models]` porte les paramètres communs
