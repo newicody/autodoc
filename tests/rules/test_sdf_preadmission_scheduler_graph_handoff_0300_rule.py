@@ -44,13 +44,12 @@ def test_rule_locks_immediate_sdf_invocation_to_durable_intake() -> None:
         < orientation_intake.index("await self.receiver(")
     )
     assert "def build_specialist_gare(" in scheduler
-    assert (
-        "SDFResearchSpecialistComponent(llm_access_bindings=llm_access_bindings)"
-        in scheduler
-    )
+    assert "SDFResearchSpecialistComponent(" in scheduler
+    assert "executor_component_refs=executor_component_refs" in scheduler
     assert "def registered_components(" in scheduler
-    assert 'owned_components = getattr(specialist, "owned_components", ())' in scheduler
-    assert "for component, parent_ref in ((specialist, None), *owned_entries)" in scheduler
+    assert "standard_components: tuple[Component, ...]" in scheduler
+    assert "for component in (*self.specialists, *self.standard_components)" in scheduler
+    assert "owned_components" not in scheduler
     assert "specialist_gare = build_specialist_gare(" in scheduler
     assert "specialist_component_entries = specialist_gare.registered_components()" in scheduler
     assert "specialist_components = tuple(" in scheduler
@@ -61,7 +60,9 @@ def test_rule_locks_immediate_sdf_invocation_to_durable_intake() -> None:
     assert "components: list[Component]" in scheduler
     assert "build_specialist_gare()" in rule
     assert "SpecialistGare.registered_components()" in rule
+    assert "Les composants principaux d'intake sont indépendants du SDF" in rule
     assert "SDF_RESEARCH_SPECIALIST_COMPONENT_REF" in component
+    assert "owned_components" not in component
     assert '"component:sdf-research-specialist"' in contract
     assert "sdf_gateway_not_composed" in component
     assert "analysis_started" in component
@@ -195,13 +196,13 @@ def test_pareto_selection_and_graph_projection_fail_closed_before_admission() ->
     assert "ne doit pas être appelé directement" in rule
 
 
-def test_sdf_blueprints_use_live_owned_executor_context_and_fail_closed() -> None:
+def test_sdf_blueprints_use_live_independent_executor_context_and_fail_closed() -> None:
     rule = RULE.read_text(encoding="utf-8")
     component = SDF_COMPONENT.read_text(encoding="utf-8")
     blueprint = BLUEPRINT.read_text(encoding="utf-8")
 
     for token in (
-        "discover_owned_executor_catalog()",
+        "discover_executor_catalog()",
         "component.context.request",
         "SDFOwnedExecutorCatalogSnapshot",
         "SDFResearchLaboratoryBlueprintSnapshot",
@@ -213,7 +214,7 @@ def test_sdf_blueprints_use_live_owned_executor_context_and_fail_closed() -> Non
     ):
         assert token in rule
     for token in (
-        "async def discover_owned_executor_catalog(",
+        "async def discover_executor_catalog(",
         '{"kind": "component.context.request"}',
         "build_sdf_owned_executor_catalog_snapshot(",
         "build_sdf_research_laboratory_blueprint_snapshot(",
