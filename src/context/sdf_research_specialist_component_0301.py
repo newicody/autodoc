@@ -336,7 +336,7 @@ class SDFResearchSpecialistComponent(Component):
                 if self._last_receipt is not None
                 else None
             ),
-            "llm_access_components": tuple(
+            "llm_access_model_bindings": tuple(
                 {
                     "model_ref": model_ref,
                     "component_ref": component_ref,

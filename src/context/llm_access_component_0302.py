@@ -1,4 +1,4 @@
-"""One globally composed cellular access component per configured LLM model."""
+"""One global cellular component routes requests to configured LLM models."""
 
 from __future__ import annotations
 
@@ -149,7 +149,9 @@ class LLMAccessComponent(Component):
             callable(getattr(access, name, None))
             for name in ("read", "create", "release")
         ):
-            raise TypeError("LLM component requires read/create/release data-block access")
+            raise TypeError(
+                "LLM component requires read/create/release data-block access"
+            )
         self._data_blocks = access
 
     async def initialize(self) -> None:
@@ -220,7 +222,9 @@ class LLMAccessComponent(Component):
         input_handles = tuple(event.data_handles)
         try:
             if event.type is not EventType.CELL_MESSAGE or event.dest != self.name:
-                raise ValueError("LLM access accepts CELL_MESSAGE requests for itself only")
+                raise ValueError(
+                    "LLM access accepts CELL_MESSAGE requests for itself only"
+                )
             if event.source not in self.allowed_caller_component_refs:
                 raise PermissionError("caller is not allowed to use this LLM component")
             if not isinstance(event.payload, Mapping):
@@ -231,7 +235,9 @@ class LLMAccessComponent(Component):
                 or event.metadata.get("llm_model_ref") != command.model_ref
                 or event.metadata.get("operation") != "llm.access.generate"
             ):
-                raise PermissionError("LLM access request identity or metadata mismatch")
+                raise PermissionError(
+                    "LLM access request identity or metadata mismatch"
+                )
             binding = self._model_bindings.get(command.model_ref)
             if binding is None:
                 raise PermissionError(
@@ -340,7 +346,10 @@ class LLMAccessCellClient:
             for name in ("create", "read", "release")
         ):
             raise TypeError("cell access must expose create/read/release data blocks")
-        if not component_ref.startswith("component:") or not model_ref.startswith("model:"):
+        if (
+            not component_ref.startswith("component:")
+            or not model_ref.startswith("model:")
+        ):
             raise ValueError("LLM client component_ref and model_ref must be typed")
         self._cell_access = cell_access
         self.component_ref = component_ref
@@ -364,7 +373,9 @@ class LLMAccessCellClient:
         output_handles: tuple[Any, ...] = ()
         try:
             if prompt_handle.producer != self._cell_access.component_ref:
-                raise LLMAccessComponentError("prompt DataHandle producer is not the SDF caller")
+                raise LLMAccessComponentError(
+                    "prompt DataHandle producer is not the specialist caller"
+                )
             command = LLMAccessCommand(
                 request_ref=request_ref,
                 model_ref=self.model_ref,
@@ -407,11 +418,14 @@ class LLMAccessCellClient:
                 or payload.get("output_digest") != output_handle.hash
                 or payload.get("output_size_bytes") != output_handle.size_bytes
             ):
-                raise LLMAccessComponentError("LLM result DataHandle does not match its receipt")
+                raise LLMAccessComponentError(
+                    "LLM result DataHandle does not match its receipt"
+                )
             raw_output = self._cell_access.data_blocks.read(output_handle.handle_id)
             if (
                 len(raw_output) != output_handle.size_bytes
-                or "sha256:" + hashlib.sha256(raw_output).hexdigest() != output_handle.hash
+                or "sha256:" + hashlib.sha256(raw_output).hexdigest()
+                != output_handle.hash
             ):
                 raise LLMAccessComponentError("LLM result DataHandle digest mismatch")
             if (
@@ -420,7 +434,9 @@ class LLMAccessCellClient:
                 or not isinstance(payload.get("backend"), str)
                 or not payload.get("backend", "").strip()
             ):
-                raise LLMAccessComponentError("LLM result metadata differs from the request")
+                raise LLMAccessComponentError(
+                    "LLM result metadata differs from the request"
+                )
             text = raw_output.decode("utf-8", errors="strict")
             return InferenceResult(
                 text=text,
@@ -443,7 +459,9 @@ def build_llm_access_component(
     catalogue = getattr(application_configuration, "language_models", None)
     paths = getattr(application_configuration, "paths", None)
     if not isinstance(catalogue, Mapping) or not isinstance(paths, Mapping):
-        raise TypeError("application configuration must expose language_models and paths")
+        raise TypeError(
+            "application configuration must expose language_models and paths"
+        )
 
     model_bindings: list[LLMAccessModelBinding] = []
     for catalogue_name, raw in sorted(catalogue.items()):
@@ -546,18 +564,6 @@ def _config_positive_int(value: object, *, field: str) -> int:
         raise ValueError(f"{field} must be an integer") from exc
     if result <= 0:
         raise ValueError(f"{field} must be positive")
-    return result
-
-
-def _string_tuple(value: object) -> tuple[str, ...]:
-    if isinstance(value, str):
-        result = tuple(item.strip() for item in value.split(",") if item.strip())
-    elif isinstance(value, (tuple, list)):
-        result = tuple(value)
-    else:
-        raise TypeError("allowed_callers must be a string or sequence")
-    if any(not isinstance(item, str) or not item.startswith("component:") for item in result):
-        raise ValueError("allowed_callers must contain component references")
     return result
 
 

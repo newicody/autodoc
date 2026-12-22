@@ -32,7 +32,7 @@ class _MemoryBlocks:
         *,
         content_schema: str,
         zone: str,
-        producer: str = "component:sdf-research-specialist",
+        producer: str = "component:llm-access",
     ) -> DataHandle:
         self._counter += 1
         handle_id = f"block:test-{self._counter}"
@@ -153,7 +153,9 @@ async def test_one_global_component_routes_to_selected_models_for_any_gare_speci
         assert response.payload["metadata"]["qualification"] == binding.qualification
         output_handle = response.data_handles[0]
         assert output_handle.content_schema == LLM_RESULT_TEXT_SCHEMA
-        assert blocks.read(output_handle.handle_id).decode() == f"generated:prompt-{index}"
+        assert blocks.read(output_handle.handle_id).decode() == (
+            f"generated:prompt-{index}"
+        )
         assert prompt_handle.handle_id not in blocks.values
         assert binding.runtime.requests[0].model == binding.model_ref
         assert binding.runtime.requests[0].context == {"language": "fr"}
