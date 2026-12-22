@@ -9,6 +9,9 @@ import pytest
 
 from context.specialist_e5_cell_client import SpecialistE5CellClient
 from context.specialist_e5_component import (
+    SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND,
+    SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA,
+    SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA,
     SPECIALIST_SDF_E5_COMPONENT_REF,
     SpecialistE5EmbeddingComponent,
     SpecialistE5Runtime,
@@ -134,9 +137,27 @@ class _Caller(Component):
         self.profile = profile
         self.cell_access: Any | None = None
         self.result = None
+        self.identity_result = None
+        self.specialist_ref = "specialist:sdf"
 
     def bind_cell_access(self, access: Any) -> None:
         self.cell_access = access
+
+    async def request_runtime_identity(self) -> None:
+        assert self.cell_access is not None
+        response = await self.cell_access.request_cell(
+            SPECIALIST_SDF_E5_COMPONENT_REF,
+            {
+                "kind": SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND,
+                "schema": SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA,
+                "operation": "runtime_identity",
+            },
+            metadata={
+                "request_purpose": "sdf_memory_profile_provisioning",
+                "data_operation": "e5.specialist_memory.runtime_identity",
+            },
+        )
+        self.identity_result = response.payload
 
     async def embed(self, *, role: str = "query") -> None:
         assert self.cell_access is not None
@@ -251,3 +272,51 @@ def test_e5_component_is_dedicated_to_its_declared_specialist() -> None:
 
     assert component.name == "component:specialist-sdf-e5"
     assert component.specialist_ref == "specialist:sdf"
+
+@pytest.mark.asyncio
+async def test_runtime_identity_is_exposed_only_to_the_registered_owner_specialist() -> None:
+    profile = _profile()
+    space = _space(profile)
+    component = SpecialistE5EmbeddingComponent(
+        component_ref=SPECIALIST_SDF_E5_COMPONENT_REF,
+        specialist_ref="specialist:sdf",
+        runtime_factory=lambda: SpecialistE5Runtime(_Pipeline(), _identity()),
+        scope_authorizer=_AllowScope(),
+        memory_space_reader=_MemoryReader(space, profile),
+    )
+    caller = _Caller(space, profile)
+    foreign = _Caller(space, profile)
+    foreign.name = "component:foreign-specialist-caller"
+    foreign.specialist_ref = "specialist:other"
+    scheduler, _bus = _scheduler()
+    e5_proxy = ComponentProxy(component, scheduler)
+    caller_proxy = ComponentProxy(caller, scheduler)
+    foreign_proxy = ComponentProxy(foreign, scheduler)
+    scheduler.registry.register(e5_proxy.name, e5_proxy)
+    scheduler.registry.register(caller_proxy.name, caller_proxy)
+    scheduler.registry.register(foreign_proxy.name, foreign_proxy)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    try:
+        await e5_proxy.start()
+        await caller_proxy.start()
+        await foreign_proxy.start()
+
+        await asyncio.wait_for(caller.request_runtime_identity(), timeout=3.0)
+        assert caller.identity_result is not None
+        assert caller.identity_result["schema"] == (
+            SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA
+        )
+        assert caller.identity_result["specialist_ref"] == "specialist:sdf"
+        assert caller.identity_result["runtime_identity"] == _identity().to_mapping()
+        assert caller_proxy.active_data_handles == ()
+
+        await asyncio.wait_for(foreign.request_runtime_identity(), timeout=3.0)
+        assert foreign.identity_result["error"] == "component_cell_message_failed"
+        assert foreign_proxy.active_data_handles == ()
+    finally:
+        await foreign_proxy.stop()
+        await caller_proxy.stop()
+        await e5_proxy.stop()
+        await scheduler.shutdown()
+        await scheduler_task
