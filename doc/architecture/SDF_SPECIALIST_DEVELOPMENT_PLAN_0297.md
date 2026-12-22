@@ -656,12 +656,12 @@ La frontière `SDFResearchGateway` reste le protocole interne du moteur pur.
 Le composant racine SDF doit en fournir l'implémentation à travers ses clients
 cellulaires ; aucun composant ou service runtime distinct n'est créé.
 L'implémentation réelle et l'appel à `SDFResearchSpecialist.analyze()`
-restent à faire. Les deux composants Love enfants du SDF sont des exécutants
-standards de leur propre famille et leurs visites requièrent admission et
-réservation Scheduler.
+restent à faire. Les deux composants Love sont des exécutants standards indépendants
+composés par la Gare, chacun avec son propre ComponentProxy et son cycle de vie.
+Leurs visites requièrent admission et réservation Scheduler.
 
-La cible d'inférence est corrigée : chaque spécialiste qui utilise E5 possède
-son composant E5 standard dédié, ses profils/configuration/mémoire et son
+La cible d'inférence est corrigée : chaque spécialiste qui utilise E5 dispose d'un composant E5 standard dédié,
+indépendant et composé par la Gare, ses profils/configuration/mémoire et son
 cycle de vie ; il n'y a ni E5 global mutualisé ni composant par profil de
 mémoire. Tous les modèles génératifs passent par l'unique `LLMAccessComponent`
 global, qui sélectionne chaque backend par `model_ref`. Qdrant est un composant
@@ -706,10 +706,11 @@ seul contrôler la validation finale, le graphe, l'admission et le lancement.
 
 ## Mise à jour 28 — blueprints de laboratoires SDF pré-admission — 21 décembre 2026
 
-Le SDF lit maintenant, via `ComponentCellAccess`, le contexte live de ses
-deux composants enfants Love au moyen de `component.context.request`. Le
+Le SDF lit maintenant, via `ComponentCellAccess`, le contexte live des
+deux composants Love indépendants composés par la Gare au moyen de
+`component.context.request`. Le
 snapshot valide l'identité de chaque composant, son ComponentProxy
-`RUNNING`, son propriétaire `specialist:sdf`, son laboratoire, ses
+`RUNNING`, son propriétaire de capacité `specialist:sdf`, son laboratoire, ses
 capacités et l'autorité Scheduler. Il ne soumet aucune visite.
 
 Le module `context.sdf_research_laboratory_blueprint` compose ensuite un
@@ -862,3 +863,19 @@ persistance append-only avec readback. Le composant LLM ne fournit pas encore
 de reçu durable réconciliable : une génération commencée mais non persistée
 doit rester ambiguë et ne pas être répétée automatiquement. Aucun timeout ni
 budget n'est ajouté par défaut.
+
+
+## Correction de composition — 22 décembre 2026
+
+Les composants principaux d'intake sont indépendants du SDF. Ils collectent,
+valident et persistent les demandes selon leurs contrats, puis transmettent au
+SDF uniquement les intake validés par `CELL_MESSAGE`. Le SDF ne les instancie
+pas, ne les possède pas et ne les poll pas ; il contrôle la provenance et la
+cohérence durable de l'intake reçu avant son traitement scientifique.
+
+La Gare compose ces producteurs indépendamment du spécialiste. Git Exchange,
+actuellement producteur d'intake du flux décrit, est enregistré séparément de
+la racine SDF. Les exécutants Love et tout autre composant standard mobilisable
+par le SDF sont eux aussi composés comme composants indépendants ; le SDF ne
+possède aucun composant runtime. `capability_owner_ref` désigne le propriétaire
+métier d'une capacité et ne crée pas de relation parent/enfant dans le Registry.
