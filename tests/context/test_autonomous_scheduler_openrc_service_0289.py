@@ -356,7 +356,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
             "component:specialist-love-relational-dynamics",
         )
         assert sdf_context["component"]["specialist_ref"] == "specialist:sdf"
-        assert sdf_context["component"]["llm_access_components"] == (
+        assert sdf_context["component"]["llm_access_model_bindings"] == (
             {
                 "model_ref": "model:qwen3-1.7b-int4-ov",
                 "component_ref": "component:llm-access",
