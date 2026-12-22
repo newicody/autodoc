@@ -16,7 +16,11 @@ from context.love_concept_affect_specialist_component_0289 import (
 from context.love_relational_dynamics_specialist_component_0290 import (
     LOVE_RELATIONAL_DYNAMICS_COMPONENT_REF,
 )
-from context.love_study_contracts_0287 import LOVE_STUDY_REQUEST_CONTRACT_REF
+from context.love_study_contracts_0287 import (
+    LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
+    LOVE_RELATIONAL_DYNAMICS_ANALYSIS_CONTRACT_REF,
+    LOVE_STUDY_REQUEST_CONTRACT_REF,
+)
 from context.sdf_laboratory_catalog_0303 import (
     SDF_LABORATORY_COMPONENT_REFS,
     build_sdf_laboratory_catalog_snapshot,
@@ -380,7 +384,7 @@ def test_love_blueprint_uses_exact_live_gare_capability_and_group_contracts() ->
         suffix="love-concept",
         capability="love.concept_analysis",
         input_contract_ref=LOVE_STUDY_REQUEST_CONTRACT_REF,
-        output_contract_ref=f"contract:{LABORATORY_VISIT_RESULT_SCHEMA}",
+        output_contract_ref=LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
     )
 
     snapshot = _blueprint(task=task)
@@ -517,7 +521,7 @@ def test_plan_blueprint_preserves_task_dependency_edges_without_admitting() -> N
         suffix="love-relational-dependency",
         capability="love.relational_dynamics",
         input_contract_ref=LOVE_STUDY_REQUEST_CONTRACT_REF,
-        output_contract_ref=f"contract:{LABORATORY_VISIT_RESULT_SCHEMA}",
+        output_contract_ref=LOVE_RELATIONAL_DYNAMICS_ANALYSIS_CONTRACT_REF,
     )
     dependency = SpecialistTaskDependency(
         schema=SPECIALIST_TASK_DEPENDENCY_SCHEMA,

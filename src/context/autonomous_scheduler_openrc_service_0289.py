@@ -287,7 +287,10 @@ def build_specialist_gare_descriptors() -> Mapping[str, PortableSpecialistDescri
                 task_request,
                 LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
             ),
-            (visit_result,),
+            (
+                visit_result,
+                LOVE_CONCEPT_AFFECT_ANALYSIS_CONTRACT_REF,
+            ),
             specialist_ref=SDF_SPECIALIST_REF,
             executor_component_ref=LOVE_CONCEPT_AFFECT_COMPONENT_REF,
             executor_capabilities=(
@@ -308,7 +311,10 @@ def build_specialist_gare_descriptors() -> Mapping[str, PortableSpecialistDescri
                 visit_request,
                 task_request,
             ),
-            (visit_result,),
+            (
+                visit_result,
+                LOVE_RELATIONAL_DYNAMICS_ANALYSIS_CONTRACT_REF,
+            ),
             specialist_ref=SDF_SPECIALIST_REF,
             executor_component_ref=LOVE_RELATIONAL_DYNAMICS_COMPONENT_REF,
             executor_capabilities=(
