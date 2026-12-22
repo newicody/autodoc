@@ -562,7 +562,7 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     sdf_request = scheduler.sdf_requests[0]["request"]
     pushed_issue = scheduler.sdf_requests[0]["authoritative_issue"]
     assert pushed_issue["schema"] == "missipy.github.issue.source_snapshot.v1"
-    assert pushed_issue["issue_ref"] == "github-issue:newicody/projects:42"
+    assert pushed_issue["issue_ref"] == "github-issue:newicody/projects#42"
     assert pushed_issue["body"] == _authoritative_issue()["body"]
     assert pushed_issue["body_sha256"] == hashlib.sha256(
         pushed_issue["body"].encode("utf-8")

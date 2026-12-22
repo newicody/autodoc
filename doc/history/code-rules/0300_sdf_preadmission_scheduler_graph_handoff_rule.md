@@ -35,8 +35,7 @@
    `CELL_MESSAGE`. Le SDF le consomme comme entrée de traitement, puis le
    recoupe avec l'intake et le work package durables relus via le
    `PostgreSqlCellClient` existant. Il vérifie l'identité, les références et le
-   digest exact du corps humain. Les octets volumineux restent sur le chemin
-   `DataHandle`/memfd ; le message JSON ne devient pas un store parallèle.
+   digest exact du corps humain. Le contenu est transmis dans le payload cellulaire ; les artefacts CAS restent accessibles par les références et le chemin `DataHandle`/memfd existant. Le message ne devient pas un store parallèle.
 
 5. Le composant `component:sdf-research-specialist` est un composant
    spécialiste du noyau pré-admission de l'unique Scheduler B. Il est toujours
