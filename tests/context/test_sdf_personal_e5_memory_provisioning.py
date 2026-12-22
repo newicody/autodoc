@@ -12,6 +12,7 @@ from context.sdf_research_specialist_component_0301 import (
 from context.specialist_e5_component import (
     SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND,
     SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA,
+    SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_KIND,
     SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA,
     SPECIALIST_SDF_E5_COMPONENT_REF,
 )
@@ -71,7 +72,7 @@ class _CellAccess:
             source=SPECIALIST_SDF_E5_COMPONENT_REF,
             dest=self.component_ref,
             payload={
-                "kind": "e5.specialist_memory.runtime_identity.result",
+                "kind": SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_KIND,
                 "schema": SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA,
                 "specialist_ref": "specialist:sdf",
                 "runtime_identity": dict(_RUNTIME_IDENTITY),
