@@ -15,7 +15,7 @@ PATHS = ROOT / "config/paths.ini"
 ARCHITECTURE = ROOT / "doc/architecture/DATA_INFERENCE_OBSERVABILITY.md"
 
 
-def test_llm_access_component_uses_global_cellular_model_boundary() -> None:
+def test_llm_access_is_one_global_multi_model_cell_component() -> None:
     rule = RULE.read_text(encoding="utf-8")
     index = CODE_RULE.read_text(encoding="utf-8")
     component = COMPONENT.read_text(encoding="utf-8")
@@ -28,10 +28,12 @@ def test_llm_access_component_uses_global_cellular_model_boundary() -> None:
     architecture = ARCHITECTURE.read_text(encoding="utf-8")
 
     for token in (
-        "composant d'accès global",
-        "racine dans le Registry",
-        "BackendRegistry",
-        "ComponentCellAccess.request_cell()",
+        "un seul `LLMAccessComponent` global",
+        "un `BackendRegistry` et un `InferenceAdapter`",
+        "`model_ref`",
+        "spécialistes racines",
+        "CELL_MESSAGE",
+        "premier consommateur",
         "DataHandle",
         "qualification",
         "experimental",
@@ -42,10 +44,12 @@ def test_llm_access_component_uses_global_cellular_model_boundary() -> None:
 
     for token in (
         "class LLMAccessComponent(Component)",
+        "class LLMAccessModelBinding",
         "BackendRegistry()",
         "InferenceAdapter(",
         "on_cell_message",
         "allowed_caller_component_refs",
+        "command.model_ref",
         "LLM_PROMPT_TEXT_SCHEMA",
         "LLM_RESULT_TEXT_SCHEMA",
         "finally:",
@@ -65,18 +69,20 @@ def test_llm_access_component_uses_global_cellular_model_boundary() -> None:
         "llm_access_bindings",
         "generate_with_llm",
         "allow_experimental",
+        "service_component_refs",
     ):
         assert token in sdf
     for token in (
-        "build_llm_access_components",
-        "llm_access_components",
-        "llm_access_bindings",
+        "build_llm_access_component",
+        "llm_access_component",
+        "allowed_caller_component_refs=tuple(specialist_descriptors)",
     ):
         assert token in composition
     assert "def name(self) -> str" in runtime
-    assert "model:qwen3-1.7b-int4-ov" in models
+    assert "component_ref = component:llm-access" in models
     assert "qualification = experimental" in models
     assert "model_revision = local-installation-unpinned" in models
+    assert "allowed_callers =" not in models
     assert "qwen3_model_dir =" in paths
     assert "LLMAccessComponent" in architecture
     assert "sdf_gateway_not_composed" in architecture

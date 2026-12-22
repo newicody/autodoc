@@ -139,42 +139,39 @@ pipeline E5 et `BackendRegistry` existants, reste nécessaire pour rendre ce
 trajet texte UTF-8 observable comme transport réel.
 
 
-## Accès cellulaire aux modèles génératifs
+## Accès cellulaire global aux modèles génératifs
 
-Chaque modèle génératif activé dans config/language_models.ini possède un
-LLMAccessComponent global, enregistré comme racine du Registry canonique
-de Scheduler B et doté de son propre ComponentProxy. Il ne devient pas un
-enfant du spécialiste qui l'utilise : plusieurs spécialistes pourront ainsi
-consommer le même modèle sans posséder son runtime.
+Un unique `LLMAccessComponent` est composé comme racine du Registry
+canonique de Scheduler B, derrière un seul `ComponentProxy`. Il héberge
+tous les modèles génératifs activés dans son `BackendRegistry` et utilise
+un `InferenceAdapter` partagé. La commande `LLMAccessCommand` porte le
+`model_ref` explicite qui sélectionne le backend ; ajouter un modèle ne crée
+pas un nouveau composant.
 
-Le composant réutilise InferenceAdapter, BackendRegistry et le runtime
-configuré. Il reçoit uniquement des références de composants explicitement
-autorisés. Le prompt UTF-8 traverse CELL_MESSAGE avec un DataHandle/memfd
-dédié ; le résultat texte revient dans un autre DataHandle, accompagné de
-son modèle, sa révision, son backend, ses digests et son statut de
-qualification. Le composant ne persiste pas le résultat et ne décide ni de
-sa validité scientifique ni de l'admission.
+L'allowlist des appelants est dérivée des spécialistes racines effectivement
+décrits par la Gare. Chaque spécialiste peut solliciter le service par
+`CELL_MESSAGE` via Scheduler B/EventBus. Le SDF est le premier consommateur,
+pas son propriétaire. Les spécialistes gardent uniquement leur adaptateur
+client cellulaire vers la référence globale ; aucun runtime ni registre de
+backend n'est dupliqué dans leur composition.
 
-Le SDF est composé comme spécialiste racine par la Gare ; il possède ses
-deux composants Love et doit posséder son composant E5 standard dédié. Il
-conserve uniquement des clients cellulaires vers le service LLM global et le
-service Qdrant global ; il n'appelle directement aucun runtime/service. La
-hiérarchie reflète ces portées : les composants Love et E5 sont enfants du
-SDF ; les LLMAccessComponent et Qdrant sont des racines globales de Scheduler B.
+Les paramètres propres à chaque modèle (backend, chemin, révision,
+qualification et génération) restent définis dans `language_models.ini`,
+et les chemins physiques dans `paths.ini`. Le plafond de prompt est une
+limite du service global. Le prompt UTF-8 traverse un DataHandle/memfd ;
+le texte généré revient dans un autre DataHandle, avec références,
+corrélation, digests, modèle sélectionné, révision, backend et qualification.
+Le composant ne persiste pas le résultat et ne décide ni de sa validité
+scientifique ni de l'admission.
 
-Le premier profil génératif configuré est model:qwen3-1.7b-int4-ov,
-backend OpenVINO GenAI, révision locale local-installation-unpinned, qualification
-experimental. Le chargement du répertoire et la production d'une chaîne ne
-constituent pas une qualification métier : le SDF refuse ce modèle par défaut
-et exige un appel qui autorise explicitement l'usage expérimental. Le modèle
-ne doit pas encore être présenté comme backend de production qualifié.
+Le premier profil génératif configuré est
+`model:qwen3-1.7b-int4-ov`, backend OpenVINO GenAI, révision locale
+`local-installation-unpinned`, qualification `experimental`. Le SDF
+refuse ce modèle par défaut et exige un opt-in explicite pour l'usage
+expérimental. Une génération réussie ne constitue pas une qualification
+métier.
 
-Cette tranche fournit la frontière cellulaire LLM et son raccord de client au
-SDF ; elle ne met pas en place le SDFResearchGateway comme service, car ce
-nom désigne seulement le port interne du moteur pur. Le composant racine SDF
-n'implémente pas encore ce port et ne déclenche pas
-SDFResearchSpecialist.analyze() : le statut source reste
-`sdf_gateway_not_composed`. L'accès via un composant E5 dédié au SDF,
-l'appel Qdrant global avec binding réel et l'usage de ces capacités dans
-l'analyse restent des étapes distinctes. E5 reste une opération d'embedding,
-pas un backend de génération.
+La frontière cellulaire est disponible, mais le SDF ne l'appelle pas encore
+dans son intake et ne compose pas encore son `SDFResearchGateway`. Le statut
+`sdf_gateway_not_composed` reste exact. E5 demeure un embedder distinct ;
+il n'est pas un backend de génération.
