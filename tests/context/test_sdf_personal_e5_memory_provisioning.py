@@ -38,6 +38,15 @@ _RUNTIME_IDENTITY = {
 
 
 class _DataBlocks:
+    def create(self, *_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("memory provisioning does not allocate data blocks")
+
+    def read(self, *_args: Any, **_kwargs: Any) -> bytes:
+        raise AssertionError("memory provisioning does not read data blocks")
+
+    def release(self, *_args: Any, **_kwargs: Any) -> None:
+        raise AssertionError("memory provisioning does not release data blocks")
+
     def iter_chunks(self, *_args: Any, **_kwargs: Any) -> Any:
         return iter(())
 
