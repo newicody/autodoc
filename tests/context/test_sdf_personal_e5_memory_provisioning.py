@@ -16,6 +16,8 @@ from context.specialist_e5_component import (
     SPECIALIST_SDF_E5_COMPONENT_REF,
 )
 from contracts.event import Event, EventType
+from contracts.specialist_e5_profile import SpecialistE5Profile
+from contracts.specialist_memory_space import SpecialistMemorySpace
 
 
 _RUNTIME_IDENTITY = {
@@ -35,7 +37,7 @@ _RUNTIME_IDENTITY = {
 
 
 class _DataBlocks:
-    def iter_chunks(self, *_args: Any, **_kwargs: Any):
+    def iter_chunks(self, *_args: Any, **_kwargs: Any) -> Any:
         return iter(())
 
 
@@ -87,13 +89,13 @@ class _PostgreSqlCellClient:
     def __init__(self, _access: object) -> None:
         pass
 
-    async def get_specialist_memory_space(self, memory_space_ref: str):
+    async def get_specialist_memory_space(self, memory_space_ref: str) -> Any | None:
         return self.store.snapshots.get(memory_space_ref)
 
     async def put_specialist_memory_space(
         self,
-        memory_space,
-        profiles,
+        memory_space: SpecialistMemorySpace,
+        profiles: tuple[SpecialistE5Profile, ...],
         *,
         created_at: str,
         provenance_refs: tuple[str, ...],
@@ -123,7 +125,7 @@ class _PostgreSqlCellClient:
 
 class _MemoryStore:
     def __init__(self) -> None:
-        self.snapshots: dict[str, object] = {}
+        self.snapshots: dict[str, Any] = {}
         self.put_calls = 0
         self.created_at: str | None = None
         self.provenance_refs: tuple[str, ...] = ()
@@ -158,9 +160,9 @@ async def test_sdf_provisions_versioned_personal_memory_and_replays_idempotently
     assert first["created"] is True
     assert first["validation_status"] == "accepted"
     assert first["profile_count"] == 6
-    assert first["memory_space_ref"].startswith(
-        "specialist-memory-space:sdf-personal-e5-"
-    )
+    memory_space_ref = first["memory_space_ref"]
+    assert isinstance(memory_space_ref, str)
+    assert memory_space_ref.startswith("specialist-memory-space:sdf-personal-e5-")
     assert store.put_calls == 1
     assert store.provenance_refs == provenance
     assert store.created_at == "2026-12-22T21:00:00Z"
@@ -200,6 +202,9 @@ async def test_sdf_provisions_versioned_personal_memory_and_replays_idempotently
     assert cell_access.identity_requests == 2
 
 
-def _set_store_and_build_client(store: _MemoryStore, access: object):
+def _set_store_and_build_client(
+    store: _MemoryStore,
+    access: object,
+) -> _PostgreSqlCellClient:
     _PostgreSqlCellClient.store = store
     return _PostgreSqlCellClient(access)
