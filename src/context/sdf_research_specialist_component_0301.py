@@ -499,7 +499,10 @@ class SDFResearchSpecialistComponent(Component):
             or authoritative_request.get("artifact_ref")
             != authoritative_issue.get("request_artifact_ref")
             or authoritative_issue.get("issue_ref")
-            != authoritative_request.get("source_issue_ref")
+            != (
+                f"github-issue:{authoritative_request.get('repository')}"
+                f"#{authoritative_request.get('issue_number')}"
+            )
             or parsed_request.get("objective") != intake.study.get("objective")
             or orientation.get("proposal_only") is not True
             or orientation.get("execution_authorized") is not False

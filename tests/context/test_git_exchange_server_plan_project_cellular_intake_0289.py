@@ -657,6 +657,7 @@ def test_sdf_component_reloads_human_intake_and_persists_blocked_status() -> Non
         "invocation_ref": request["invocation_ref"],
         "intake_ref": request["intake_ref"],
         "work_package_ref": request["work_package_ref"],
+        "authoritative_request_digest": request["authoritative_request_digest"],
         "scheduler_authorization_granted": False,
     }
     event = Event(

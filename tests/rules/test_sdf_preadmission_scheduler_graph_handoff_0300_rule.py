@@ -1,9 +1,4 @@
 from pathlib import Path
-    git_exchange = (ROOT / "src/context/git_exchange_server_plan_project_cellular_intake_0289.py").read_text(encoding="utf-8")
-    sdf = (ROOT / "src/context/sdf_research_specialist_component_0301.py").read_text(encoding="utf-8")
-    assert '"authoritative_issue": authoritative_issue_payload' in git_exchange
-    assert 'payload.get("authoritative_issue")' in sdf
-    assert "intake.subject_text != issue_body" in sdf
 
 ROOT = Path(__file__).resolve().parents[2]
 RULE = (
@@ -32,6 +27,9 @@ def test_rule_locks_immediate_sdf_invocation_to_durable_intake() -> None:
     scheduler = SCHEDULER.read_text(encoding="utf-8")
     component = SDF_COMPONENT.read_text(encoding="utf-8")
     contract = SDF_CONTRACT.read_text(encoding="utf-8")
+    assert '"authoritative_issue": authoritative_issue_payload' in intake
+    assert 'payload.get("authoritative_issue")' in component
+    assert "intake.subject_text != issue_body" in component
 
     assert "Aucun `run_tick()`" in rule
     assert "accept_orientation()" in rule

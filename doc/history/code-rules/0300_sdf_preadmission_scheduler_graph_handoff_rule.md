@@ -1,12 +1,14 @@
 # Règle 0300 — Déclenchement SDF à l'intake et handoff pré-admission vers Scheduler B
 
-1. Le premier déclenchement SDF appartient au chemin d'intake Git Exchange, pas au
-   tick Scheduler. Le point d'intégration est
-   `GitExchangeServerPlanProjectCellularIntake.accept_orientation()`, après le
-   readback vérifié de l'intake humain PostgreSQL/CAS et avant l'appel au
-   `GitExchangeServerPlanArtifactReceiver` qui publie la proposition à
-   Scheduler B. Aucun `run_tick()`, claim ou tick horloge n'est requis pour
-   commencer cette analyse pré-admission.
+1. Le premier déclenchement SDF appartient au chemin de publication Git Exchange,
+   pas au tick Scheduler. Le point d'intégration est
+   `GitExchangeServerPlanIntakePublisher.accept_orientation()`, après le
+   readback vérifié de l'intake humain PostgreSQL/CAS. Git Exchange transmet au
+   SDF, par le bus commun et `CELL_MESSAGE`, le payload structuré de l'Issue
+   humaine transformée avant l'appel au `GitExchangeServerPlanArtifactReceiver`
+   qui publie la proposition à Scheduler B. Le SDF ne poll aucune boîte d'intake.
+   Aucun `run_tick()`, claim ou tick horloge n'est requis pour commencer
+   l'analyse pré-admission.
 
 2. L'intake produit une `SDFIntakeInvocationRequest` déterministe, ancrée sur
    `intake_ref`, `intake_revision_ref`, `work_package_ref`,
@@ -28,17 +30,17 @@
    aucune connexion, table, queue, worker SQL ou store parallèle ne doit être
    ajouté.
 
-4. Le corps humain et les contenus CAS sont relus par un composant enregistré
-   utilisant son `ComponentCellAccess` et le `PostgreSqlCellClient` existant,
-   avec `supports_artifact_streams=True`. Le client Scheduler JSON-only ne
-   doit pas transporter ou reconstituer le contenu CAS. Les références et le
-   contrôle passent par `CELL_MESSAGE`, les octets volumineux par
-   `DataHandle`/memfd. Le SDF relit la demande et l'intake durable puis vérifie
-   que le texte relu correspond au digest du corps humain.
+4. Le payload Issue transformé (identité source, titre, corps, date, digest et
+   champs métier structurés) est transmis directement au SDF dans le
+   `CELL_MESSAGE`. Le SDF le consomme comme entrée de traitement, puis le
+   recoupe avec l'intake et le work package durables relus via le
+   `PostgreSqlCellClient` existant. Il vérifie l'identité, les références et le
+   digest exact du corps humain. Les octets volumineux restent sur le chemin
+   `DataHandle`/memfd ; le message JSON ne devient pas un store parallèle.
 
 5. Le composant `component:sdf-research-specialist` est un composant
    spécialiste du noyau pré-admission de l'unique Scheduler B. Il est toujours
-   enregistré derrière son `ComponentProxy` dans
+   enregistré dans
    `build_autonomous_scheduler()` et initialisé au démarrage du Scheduler,
    indépendamment de Git Exchange, de l'existence d'un intake et de toute
    demande particulière. Son initialisation prépare sa frontière de service ;
