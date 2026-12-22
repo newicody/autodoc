@@ -591,23 +591,21 @@ Elle complète les règles 0295–0299 sans les remplacer.
 La première tranche de priorité 1 ajoute une frontière d'accès cellulaire
 réutilisable pour les modèles génératifs :
 
-- Un unique LLMAccessComponent global est une racine du Registry canonique
-  de Scheduler B, derrière un seul ComponentProxy. Son BackendRegistry et son
-  InferenceAdapter hébergent tous les modèles génératifs activés ; chaque
-  CELL_MESSAGE sélectionne le modèle par model_ref.
-- L'allowlist du service est dérivée des références de spécialistes racines
-  réellement composés dans la Gare. Tous les spécialistes peuvent le solliciter ;
-  le SDF en est le premier consommateur, sans le posséder.
+- Chaque modèle génératif activé est une instance LLMAccessComponent racine
+  indépendante du Registry canonique de Scheduler B, derrière son propre
+  ComponentProxy. Chaque instance possède un seul runtime, un BackendRegistry
+  et un InferenceAdapter limités à son modèle.
+- La Gare fournit à chaque instance l'allowlist des spécialistes racines
+  réellement composés. Tous les spécialistes peuvent l'adresser par
+  CELL_MESSAGE/EventBus ; le SDF en est le premier consommateur, sans le
+  posséder.
 - Le texte du prompt passe par DataHandle/memfd. Le résultat texte revient
-  par un DataHandle distinct, avec digest, modèle, révision, backend et
+  par un DataHandle distinct, avec digest, modèle servi, révision, backend et
   qualification. Aucune persistance métier n'est effectuée par ce composant.
-- Le SDF garde ses adaptateurs/clients cellulaires vers la référence globale,
-  disponibles par modèle. Il ne possède aucun runtime et ne réalise aucun
-  appel Python direct au composant global.
-- Le premier modèle déclaré est model:qwen3-1.7b-int4-ov, révision locale
-  local-installation-unpinned, qualification experimental. Le SDF refuse son emploi par
-  défaut ; l'appel expérimental doit être explicite. Ce modèle n'est pas
-  considéré comme qualifié pour le cadrage scientifique de production.
+- Chaque entrée de modèle porte sa propre component_ref dans
+  language_models.ini. Le SDF garde un client cellulaire léger par modèle,
+  associant model_ref et component_ref. Il ne possède aucun runtime et ne
+  réalise aucun appel Python direct à un autre composant.
 
 La méthode d'accès LLM est désormais disponible sur le composant SDF, mais
 elle n'est pas encore appelée par un SDFResearchGateway de production.

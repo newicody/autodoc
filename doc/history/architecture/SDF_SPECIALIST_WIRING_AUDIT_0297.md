@@ -721,20 +721,20 @@ handoff d'admission n'est simulé par la seule découverte des capacités.
 
 ### 25.1 Position architecturale
 
-Un unique LLMAccessComponent est une racine globale du Registry de
-Scheduler B, derrière un seul ComponentProxy. Il possède un BackendRegistry
-et un InferenceAdapter communs à tous les modèles génératifs configurés ;
-chaque CELL_MESSAGE sélectionne le backend par model_ref. Les paramètres et
-qualifications restent propres à chaque modèle, et les chemins proviennent
-de paths.ini. Aucun composant LLM n'est créé par modèle ou par spécialiste.
+Chaque modèle génératif activé est une instance LLMAccessComponent, racine
+indépendante du Registry de Scheduler B derrière son propre ComponentProxy.
+Chaque instance possède un seul runtime, un BackendRegistry et un
+InferenceAdapter limités à ce modèle. Aucun routeur multi-modèles n'est placé
+dans une instance.
 
-L'allowlist du service est dérivée des spécialistes racines réellement
-composés dans la Gare. Le SDF en est le premier consommateur et construit
-ses adaptateurs/clients cellulaires depuis ComponentCellAccess ; les autres
-spécialistes racines peuvent adresser la même référence globale. Le prompt
-UTF-8 est transporté par DataHandle/memfd et le résultat revient par un
-DataHandle distinct. Les composants Love restent les seuls enfants runtime
-du SDF ; le composant LLM demeure une racine globale indépendante.
+L'allowlist de chaque instance est dérivée des spécialistes racines réellement
+composés dans la Gare. Le SDF en est le premier consommateur et construit un
+client cellulaire léger par modèle depuis ComponentCellAccess ; les autres
+spécialistes racines peuvent adresser chaque instance par EventBus. Le
+`model_ref` de la commande confirme le modèle servi par le composant ciblé.
+Le prompt UTF-8 est transporté par DataHandle/memfd et le résultat revient par
+un DataHandle distinct. Les composants Love restent les seuls enfants runtime
+du SDF ; chaque composant LLM demeure une racine indépendante de Scheduler B.
 
 ### 25.2 Premier modèle configuré et garde de qualification
 
@@ -746,7 +746,7 @@ une génération réussie ne valide pas la qualité scientifique du résultat.
 
 ### 25.3 Limites restantes
 
-Cette tranche fournit le contrat, le composant global, le client SDF et le
+Cette tranche fournit le contrat, les composants LLM par modèle, le client SDF et le
 raccord de composition OpenRC. Les tests de contrat, de traitement cellulaire,
 d'allowlist, de nettoyage DataHandle et de composition ont été ajoutés ; ils
 restent à exécuter localement. Aucune génération métier n'est encore appelée

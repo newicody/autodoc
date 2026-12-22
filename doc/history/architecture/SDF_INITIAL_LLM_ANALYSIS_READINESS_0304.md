@@ -5,13 +5,20 @@ Branche : `docs/unification-027x`
 
 ## Conclusion
 
-Le service LLM global et son transport cellulaire sont déjà composés. Le SDF est le premier spécialiste consommateur et lui adresse des CELL_MESSAGE ; il ne possède pas le composant LLM. En revanche, la première analyse d'intake ne l'appelle pas encore. Le raccordement ne doit pas consister à ajouter un simple appel de génération dans `on_cell_message()` : la configuration opérationnelle, le contrat de sortie et la preuve durable du résultat doivent être définis avant l'activation.
+L'instance LLM configurée et son transport cellulaire sont déjà
+composés comme composant racine indépendant du SDF. Chaque modèle activé
+possède sa propre instance et son propre ComponentProxy ; le Scheduler construit
+actuellement une seule instance, car un seul modèle génératif est activé. Le
+SDF est le premier spécialiste consommateur et l'adresse par CELL_MESSAGE ; il
+ne possède pas le composant LLM. En revanche, la première analyse d'intake ne
+l'appelle pas encore. La configuration opérationnelle, le contrat de sortie
+et la preuve durable du résultat doivent être définis avant l'activation.
 
 ## Éléments présents
 
-- `build_autonomous_scheduler()` compose un unique `LLMAccessComponent` global depuis `config/language_models.ini`. Son `BackendRegistry` héberge les modèles génératifs activés et choisit le backend par `model_ref`.
-- L'allowlist du service est dérivée des références de spécialistes racines de la Gare ; tous peuvent l'appeler via `CELL_MESSAGE`. Le SDF est le premier consommateur.
-- `SDFResearchSpecialistComponent.bind_cell_access()` construit des clients/adaptateurs cellulaires vers cette même référence globale, un par modèle utilisable ; il ne possède ni composant LLM ni runtime.
+- `build_autonomous_scheduler()` compose une instance `LLMAccessComponent` par modèle génératif activé depuis `config/language_models.ini`. Chaque instance possède un seul runtime, son `BackendRegistry` et son `InferenceAdapter`.
+- Chaque instance reçoit l'allowlist dérivée des spécialistes racines réellement décrits par la Gare ; tous peuvent l'appeler via `CELL_MESSAGE`. Le SDF est le premier consommateur.
+- `SDFResearchSpecialistComponent.bind_cell_access()` construit un client cellulaire léger par modèle et cible la `component_ref` correspondante ; il ne possède ni composant LLM ni runtime.
 - `SDFResearchSpecialistComponent.generate_with_llm()` utilise ce client sur `CELL_MESSAGE` et vérifie la qualification, le statut de production et la révision du modèle.
 - Le garde-fou refuse par défaut un modèle qui n'est pas `qualified` ; l'appelant doit explicitement autoriser un modèle expérimental.
 - `LLMAccessCellClient.generate()` transporte le prompt et le résultat par DataHandle/memfd et vérifie l'identité, la corrélation, la taille et les digests.

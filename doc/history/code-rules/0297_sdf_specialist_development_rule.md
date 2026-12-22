@@ -164,13 +164,14 @@ explicites.
 
 102. Chaque spécialiste qui utilise E5 possède un composant E5 standard
 dédié et ses propres profils/configuration/mémoire/cycle de vie. E5 n'est
-pas un service global mutualisé ni un composant par type de mémoire. Tous les
-modèles génératifs passent par un unique `LLMAccessComponent` global, racine
-de Scheduler B, qui les sélectionne par `model_ref` via son BackendRegistry.
-Tous les spécialistes racines de la Gare peuvent le consommer par
-CELL_MESSAGE/EventBus ; le SDF est le premier consommateur, pas son propriétaire.
-Qdrant est un composant de service partagé, raccordé par un binding réel et
-un authorizer PostgreSQL cellulaire ; il n'est pas instancié par spécialiste.
+pas un service global mutualisé ni un composant par type de mémoire. Chaque
+modèle génératif activé possède sa propre instance `LLMAccessComponent`,
+racine indépendante de Scheduler B, avec son runtime, son BackendRegistry et
+son InferenceAdapter dédiés. Tous les spécialistes racines de la Gare peuvent
+l'adresser par CELL_MESSAGE/EventBus ; le SDF est le premier consommateur,
+pas son propriétaire. Qdrant est un composant de service partagé, raccordé
+par un binding réel et un authorizer PostgreSQL cellulaire ; il n'est pas
+instancié par spécialiste.
 
 103. Réutiliser les briques existantes
 `MultilingualE5SmallPipelineFactory`,

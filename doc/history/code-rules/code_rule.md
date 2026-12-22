@@ -1573,13 +1573,14 @@ puis transmet le contexte applicatif aux fabriques et composants.
 - Pour ajouter un autre spécialiste, l'ajouter au réceptacle avec son descripteur ; ses composants exécutants restent instanciés et possédés par ce spécialiste. Ne pas matérialiser dans la Gare un spécialiste ou un composant qui n'existe pas dans les sources.
 
 
-## Règle — Accès cellulaire global aux modèles LLM
+## Règle — Accès cellulaire aux modèles LLM
 
-- Un unique `LLMAccessComponent` global, racine du Registry Scheduler B, héberge tous les modèles génératifs configurés dans un même BackendRegistry/InferenceAdapter ; `model_ref` sélectionne le backend demandé.
-- La Gare fournit au composant l'allowlist de tous les spécialistes racines présents. Chaque spécialiste peut le solliciter via CELL_MESSAGE/EventBus ; le SDF est le premier consommateur, sans posséder le service.
-- Le client cellulaire appartient au spécialiste consommateur et reste un adaptateur léger. Les prompts et résultats utilisent DataHandle/memfd.
+- Chaque modèle génératif activé possède son propre `LLMAccessComponent`, racine indépendante du Registry Scheduler B derrière son propre ComponentProxy.
+- Chaque instance possède un seul runtime, un BackendRegistry et un InferenceAdapter limités à ce modèle. Le `model_ref` confirme l'identité du modèle servi ; il ne sélectionne pas un backend dans une instance multi-modèles.
+- La Gare fournit à chaque instance l'allowlist de tous les spécialistes racines présents. Chaque spécialiste peut l'adresser via CELL_MESSAGE/EventBus ; le SDF est le premier consommateur, sans posséder le composant.
+- Le spécialiste conserve un client cellulaire léger par modèle, associant `model_ref` et `component_ref`. Les prompts et résultats utilisent DataHandle/memfd.
 - La qualification experimental ou qualified reste propre à chaque modèle et ne se déduit jamais du simple chargement.
-- Ajouter un modèle n'ajoute pas un composant LLM. Le contrat normatif détaillé est la règle 0302 — accès cellulaire global aux modèles LLM (0302_llm_access_component_rule.md).
+- Ajouter un modèle ajoute une instance LLM indépendante. Le contrat normatif détaillé est la règle 0302 — accès cellulaire aux modèles LLM (0302_llm_access_component_rule.md).
 
 ## Addendum — SDF développeur pré-admission, équipement et apprentissage
 

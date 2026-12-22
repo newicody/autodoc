@@ -139,30 +139,30 @@ pipeline E5 et `BackendRegistry` existants, reste nécessaire pour rendre ce
 trajet texte UTF-8 observable comme transport réel.
 
 
-## Accès cellulaire global aux modèles génératifs
+## Accès cellulaire aux modèles génératifs
 
-Un unique `LLMAccessComponent` est composé comme racine du Registry
-canonique de Scheduler B, derrière un seul `ComponentProxy`. Il héberge
-tous les modèles génératifs activés dans son `BackendRegistry` et utilise
-un `InferenceAdapter` partagé. La commande `LLMAccessCommand` porte le
-`model_ref` explicite qui sélectionne le backend ; ajouter un modèle ne crée
-pas un nouveau composant.
+Chaque modèle génératif activé est une instance indépendante de
+`LLMAccessComponent`, composée comme racine du Registry canonique de
+Scheduler B derrière son propre `ComponentProxy`. Une instance possède un seul
+modèle, son runtime, son `BackendRegistry` et son `InferenceAdapter` ; elle
+n'héberge aucun autre modèle et ne route pas entre plusieurs runtimes.
 
-L'allowlist des appelants est dérivée des spécialistes racines effectivement
-décrits par la Gare. Chaque spécialiste peut solliciter le service par
-`CELL_MESSAGE` via Scheduler B/EventBus. Le SDF est le premier consommateur,
-pas son propriétaire. Les spécialistes gardent uniquement leur adaptateur
-client cellulaire vers la référence globale ; aucun runtime ni registre de
-backend n'est dupliqué dans leur composition.
+La composition OpenRC construit une instance par entrée de modèle activée dans
+`language_models.ini`. La `component_ref` est donc portée par l'entrée de
+modèle, tandis que les paramètres d'accès réellement communs, comme
+`max_prompt_chars`, restent dans `[models]`. Chaque instance reçoit
+l'allowlist des spécialistes racines effectivement décrits par la Gare.
+Chaque spécialiste peut adresser l'instance choisie par `CELL_MESSAGE` via
+Scheduler B/EventBus. Le SDF est le premier consommateur, pas le propriétaire
+du composant. Son client cellulaire léger associe chaque `model_ref` à la
+`component_ref` de l'instance correspondante.
 
-Les paramètres propres à chaque modèle (backend, chemin, révision,
-qualification et génération) restent définis dans `language_models.ini`,
-et les chemins physiques dans `paths.ini`. Le plafond de prompt est une
-limite du service global. Le prompt UTF-8 traverse un DataHandle/memfd ;
-le texte généré revient dans un autre DataHandle, avec références,
-corrélation, digests, modèle sélectionné, révision, backend et qualification.
-Le composant ne persiste pas le résultat et ne décide ni de sa validité
-scientifique ni de l'admission.
+Le `model_ref` présent dans `LLMAccessCommand` confirme le modèle servi par
+le composant destinataire ; il ne sélectionne pas un runtime parmi plusieurs.
+Le prompt UTF-8 traverse un DataHandle/memfd ; le texte généré revient dans
+un autre DataHandle, avec références, corrélation, digests, modèle servi,
+révision, backend et qualification. Le composant ne persiste pas le résultat
+et ne décide ni de sa validité scientifique ni de l'admission.
 
 Le premier profil génératif configuré est
 `model:qwen3-1.7b-int4-ov`, backend OpenVINO GenAI, révision locale
