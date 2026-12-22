@@ -1575,7 +1575,7 @@ puis transmet le contexte applicatif aux fabriques et composants.
 
 ## Règle — Accès cellulaire aux modèles LLM
 
-- Chaque modèle génératif activé possède son propre `LLMAccessComponent`, racine indépendante du Registry Scheduler B derrière son propre ComponentProxy.
+- Chaque modèle génératif activé possède son propre `LLMAccessComponent`, racine indépendante du Registry Scheduler B et raccordée à l'EventBus partagé par le dispatch géré par Scheduler B. Aucun composant ne possède son propre ComponentProxy.
 - Chaque instance possède un seul runtime, un BackendRegistry et un InferenceAdapter limités à ce modèle. Le `model_ref` confirme l'identité du modèle servi ; il ne sélectionne pas un backend dans une instance multi-modèles.
 - La Gare fournit à chaque instance l'allowlist de tous les spécialistes racines présents. Chaque spécialiste peut l'adresser via CELL_MESSAGE/EventBus ; le SDF est le premier consommateur, sans posséder le composant.
 - Le spécialiste conserve un client cellulaire léger par modèle, associant `model_ref` et `component_ref`. Les prompts et résultats utilisent DataHandle/memfd.

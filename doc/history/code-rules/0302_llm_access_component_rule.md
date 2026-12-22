@@ -1,9 +1,11 @@
 # Règle 0302 — Accès cellulaire aux modèles LLM
 
-1. Chaque modèle génératif activé possède sa propre instance de
-   `LLMAccessComponent`, déclarée comme racine du Registry canonique de
-   Scheduler B et placée derrière son propre `ComponentProxy`. Le composant
-   n'est jamais enfant d'un spécialiste.
+1. Il y a un `LLMAccessComponent` par modèle génératif activé. Chaque modèle
+   possède sa propre instance, déclarée comme racine du Registry canonique de
+   Scheduler B. C'est un composant ordinaire qui communique par
+   `CELL_MESSAGE` sur l'EventBus partagé. Le `ComponentProxy` est un adaptateur
+   de dispatch géré par Scheduler B, pas un proxy possédé par le composant.
+   Le composant LLM n'est jamais enfant d'un spécialiste.
 2. Une instance ne possède qu'un seul modèle et son runtime. Elle possède son
    propre `BackendRegistry` et son propre `InferenceAdapter`, tous deux
    limités à ce modèle. Il n'existe aucun routeur multi-modèles dans une
@@ -44,5 +46,6 @@
 
 Le SDF est le premier consommateur actuellement raccordé. Il ne possède aucun
 composant LLM : il adresse par EventBus l'instance correspondant au modèle
-choisi. Son gateway scientifique, ses prompts métier, l'évaluation structurée,
+choisi. Aucun composant ne possède de proxy ; Scheduler B assure l'enregistrement
+et le dispatch cellulaire. Son gateway scientifique, ses prompts métier, l'évaluation structurée,
 les budgets et les reçus durables restent spécifiés séparément dans le plan SDF.

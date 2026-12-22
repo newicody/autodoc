@@ -179,8 +179,9 @@ class SpecialistGare:
     """Receptacle of specialist roots and their already-owned runtime components.
 
     The Gare holds specialist instances. A specialist may instantiate standard
-    components that it owns; Scheduler B still registers every runtime
-    component separately behind its canonical ComponentProxy.
+    components that it owns; Scheduler B registers runtime components in its
+    Registry and connects them to the shared EventBus. ComponentProxy is a
+    Scheduler-managed dispatch boundary, not a proxy owned by a component.
     """
 
     specialists: tuple[Component, ...]
@@ -482,8 +483,9 @@ def build_autonomous_scheduler(
             )
         )
     )
-    # Each enabled generation model has its own root component and proxy.
-    # Every instance receives the specialist-root allowlist from the Gare.
+    # Each enabled generation model is a separate root component.
+    # Scheduler B registers components for cellular EventBus dispatch; the
+    # components do not own proxies. Each LLM instance gets the Gare allowlist.
     specialist_descriptors = build_specialist_gare_descriptors()
     llm_access_components = build_llm_access_components(
         application_configuration,
@@ -600,6 +602,8 @@ def build_autonomous_scheduler(
         )
 
     for component in components:
+        # Scheduler B owns the dispatch adapter; the component itself only
+        # participates in the shared cellular EventBus contract.
         proxy = ComponentProxy(component, scheduler)
         if proxy.name == "component:local-process":
             registry.register(

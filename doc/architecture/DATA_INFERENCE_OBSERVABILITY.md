@@ -143,9 +143,11 @@ trajet texte UTF-8 observable comme transport réel.
 
 Chaque modèle génératif activé est une instance indépendante de
 `LLMAccessComponent`, composée comme racine du Registry canonique de
-Scheduler B derrière son propre `ComponentProxy`. Une instance possède un seul
+Scheduler B et raccordée à l'EventBus partagé. Une instance possède un seul
 modèle, son runtime, son `BackendRegistry` et son `InferenceAdapter` ; elle
 n'héberge aucun autre modèle et ne route pas entre plusieurs runtimes.
+Les composants ne possèdent pas de proxy : Scheduler B assure leur
+enregistrement et le dispatch cellulaire.
 
 La composition OpenRC construit une instance par entrée de modèle activée dans
 `language_models.ini`. La `component_ref` est donc portée par l'entrée de
