@@ -5,8 +5,8 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import math
-from dataclasses import replace
 from collections.abc import AsyncGenerator, Mapping
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -520,7 +520,7 @@ class SDFResearchSpecialistComponent(Component):
         sdf_plan_digest = hashlib.sha256(
             (
                 request.invocation_ref
-                + "\\0"
+                + "\0"
                 + task.plan_ref
                 + "\\0specialist:sdf"
             ).encode("utf-8")
