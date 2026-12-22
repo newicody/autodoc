@@ -433,20 +433,22 @@ class LLMAccessCellClient:
                 self._cell_access.data_blocks.release(handle.handle_id)
 
 
-def build_llm_access_components(
+def build_llm_access_component(
     application_configuration: Any,
-) -> tuple[LLMAccessComponent, ...]:
-    """Build one global access component for each explicitly enabled LLM model."""
+    *,
+    allowed_caller_component_refs: tuple[str, ...],
+) -> LLMAccessComponent | None:
+    """Build one global component hosting all enabled generation models."""
 
     catalogue = getattr(application_configuration, "language_models", None)
     paths = getattr(application_configuration, "paths", None)
     if not isinstance(catalogue, Mapping) or not isinstance(paths, Mapping):
         raise TypeError("application configuration must expose language_models and paths")
 
-    components: list[LLMAccessComponent] = []
+    model_bindings: list[LLMAccessModelBinding] = []
     for catalogue_name, raw in sorted(catalogue.items()):
         if not isinstance(raw, Mapping):
-            raise TypeError(f"language model {catalogue_name!r} must be a mapping")
+            continue
         if str(raw.get("task", "")).strip().casefold() != "generation":
             continue
         if not _config_bool(raw.get("enabled", False), field="enabled"):
@@ -454,41 +456,23 @@ def build_llm_access_components(
         backend = str(raw.get("backend", "")).strip().casefold()
         if backend != "openvino-genai":
             raise ValueError(
-                f"enabled generation model {catalogue_name!r} has unsupported backend {backend!r}"
+                f"enabled generation model {catalogue_name!r} has unsupported "
+                f"backend {backend!r}"
             )
         model_ref = str(raw.get("ref", "")).strip()
-        component_ref = str(raw.get("component_ref", "")).strip()
         path_key = str(raw.get("path_key", "")).strip()
         model_path = str(paths.get(path_key, "")).strip() if path_key else ""
         if not model_ref.startswith("model:"):
-            raise ValueError(f"enabled generation model {catalogue_name!r} requires ref=model:...")
-        if not component_ref.startswith("component:"):
             raise ValueError(
-                f"enabled generation model {catalogue_name!r} requires component_ref"
+                f"enabled generation model {catalogue_name!r} requires ref=model:..."
             )
         if not path_key or not model_path:
             raise ValueError(
-                f"enabled generation model {catalogue_name!r} requires a configured paths.ini path_key"
+                f"enabled generation model {catalogue_name!r} requires a "
+                "configured paths.ini path_key"
             )
-        callers = _string_tuple(raw.get("allowed_callers"))
         qualification = str(raw.get("qualification", "")).strip().casefold()
         model_revision = str(raw.get("model_revision", "")).strip()
-        if not model_revision:
-            raise ValueError(
-                f"enabled generation model {catalogue_name!r} requires model_revision"
-            )
-        if not callers:
-            raise ValueError(
-                f"enabled generation model {catalogue_name!r} requires allowed_callers"
-            )
-        if qualification not in {"experimental", "qualified"}:
-            raise ValueError(
-                f"enabled generation model {catalogue_name!r} requires qualification"
-            )
-        max_prompt_chars = _config_positive_int(
-            raw.get("max_prompt_chars", 32768),
-            field="max_prompt_chars",
-        )
         runtime = OpenVINOGenAIRuntime(
             OpenVINOGenAIModelConfig(
                 model_ref=model_ref,
@@ -509,26 +493,37 @@ def build_llm_access_components(
                 ),
                 metadata={
                     "catalogue_name": str(catalogue_name),
-                    "model_revision": str(raw.get("model_revision", "")).strip(),
+                    "model_revision": model_revision,
                     "qualification": qualification,
                 },
             )
         )
-        components.append(
-            LLMAccessComponent(
-                component_ref=component_ref,
+        model_bindings.append(
+            LLMAccessModelBinding(
                 model_ref=model_ref,
                 runtime=runtime,
-                allowed_caller_component_refs=callers,
                 qualification=qualification,
                 model_revision=model_revision,
-                max_prompt_chars=max_prompt_chars,
             )
         )
-    refs = tuple(item.name for item in components)
-    if len(refs) != len(set(refs)):
-        raise ValueError("enabled LLM models produce duplicate component references")
-    return tuple(components)
+
+    if not model_bindings:
+        return None
+    component_ref = str(catalogue.get("component_ref", "")).strip()
+    if not component_ref.startswith("component:"):
+        raise ValueError(
+            "language_models.ini [models] requires the global component_ref"
+        )
+    max_prompt_chars = _config_positive_int(
+        catalogue.get("max_prompt_chars", 32768),
+        field="max_prompt_chars",
+    )
+    return LLMAccessComponent(
+        component_ref=component_ref,
+        model_bindings=tuple(model_bindings),
+        allowed_caller_component_refs=allowed_caller_component_refs,
+        max_prompt_chars=max_prompt_chars,
+    )
 
 
 def _config_bool(value: object, *, field: str) -> bool:
@@ -570,5 +565,6 @@ __all__ = (
     "LLMAccessCellClient",
     "LLMAccessComponent",
     "LLMAccessComponentError",
-    "build_llm_access_components",
+    "LLMAccessModelBinding",
+    "build_llm_access_component",
 )
