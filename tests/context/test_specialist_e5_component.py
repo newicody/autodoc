@@ -138,14 +138,14 @@ class _Caller(Component):
     def bind_cell_access(self, access: Any) -> None:
         self.cell_access = access
 
-    async def embed(self) -> None:
+    async def embed(self, *, role: str = "query") -> None:
         assert self.cell_access is not None
         self.result = await SpecialistE5CellClient(
             self.cell_access,
             component_ref=SPECIALIST_SDF_E5_COMPONENT_REF,
         ).embed_text(
             "relation durable",
-            role="query",
+            role=role,
             request_ref="qdrant-query:sdf-methods",
             memory_space=self.space,
             profile=self.profile,
@@ -176,8 +176,18 @@ def _scheduler() -> tuple[Scheduler, EventBus]:
     return scheduler, bus
 
 
+@pytest.mark.parametrize(
+    ("role", "expected_text"),
+    (
+        ("query", "query: relation durable"),
+        ("passage", "passage: relation durable"),
+    ),
+)
 @pytest.mark.asyncio
-async def test_specialist_e5_uses_cell_message_and_memfd_for_real_proxy_round_trip() -> None:
+async def test_specialist_e5_uses_cell_message_and_memfd_for_real_proxy_round_trip(
+    role: str,
+    expected_text: str,
+) -> None:
     profile = _profile()
     space = _space(profile)
     pipeline = _Pipeline()
@@ -200,12 +210,12 @@ async def test_specialist_e5_uses_cell_message_and_memfd_for_real_proxy_round_tr
     try:
         await e5_proxy.start()
         await caller_proxy.start()
-        await asyncio.wait_for(caller.embed(), timeout=3.0)
+        await asyncio.wait_for(caller.embed(role=role), timeout=3.0)
 
         assert caller.result is not None
         assert caller.result.values == (1.0, *([0.0] * 383))
         assert caller.result.dimension == 384
-        assert pipeline.texts == ["query: relation durable"]
+        assert pipeline.texts == [expected_text]
         assert authorizer.calls[0]["operation"] == "embed"
         assert authorizer.calls[0]["message_metadata"]["data_operation"] == (
             "e5.specialist_memory.embed"

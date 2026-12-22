@@ -91,7 +91,7 @@ class SpecialistE5CellClient:
             raise TypeError("memory_space must be SpecialistMemorySpace")
         if not isinstance(profile, SpecialistE5Profile):
             raise TypeError("profile must be SpecialistE5Profile")
-        if not isinstance(request_ref, str) or ":" not in request_ref:
+        if not _typed_ref(request_ref):
             raise ValueError("request_ref must be a typed reference")
         if (
             isinstance(timeout, bool)
@@ -233,3 +233,10 @@ __all__ = (
     "SpecialistE5Embedding",
     "SpecialistE5CellClient",
 )
+
+
+def _typed_ref(value: object) -> bool:
+    if not isinstance(value, str) or ":" not in value:
+        return False
+    prefix, suffix = value.split(":", 1)
+    return bool(prefix and suffix.strip() and prefix[0].islower())

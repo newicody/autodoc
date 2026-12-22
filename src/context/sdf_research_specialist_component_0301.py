@@ -14,11 +14,6 @@ from context.github_research_love_intake_persistence_0287 import (
     load_github_research_love_intake_cellular,
 )
 from context.llm_access_component_0302 import LLMAccessCellClient
-from context.specialist_e5_cell_client import (
-    SpecialistE5CellClient,
-    SpecialistE5Embedding,
-)
-from context.specialist_e5_component import SPECIALIST_SDF_E5_COMPONENT_REF
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from context.sdf_intake_invocation_persistence_0301 import (
     load_sdf_intake_invocation_cellular,
@@ -35,6 +30,11 @@ from context.sdf_research_laboratory_blueprint import (
     build_sdf_owned_executor_catalog_snapshot,
     build_sdf_research_laboratory_blueprint_snapshot,
 )
+from context.specialist_e5_cell_client import (
+    SpecialistE5CellClient,
+    SpecialistE5Embedding,
+)
+from context.specialist_e5_component import SPECIALIST_SDF_E5_COMPONENT_REF
 from context.specialist_laboratory_request_codec_0289 import (
     specialist_task_request_from_mapping,
 )

@@ -237,7 +237,7 @@ class SpecialistE5EmbeddingComponent(Component):
         self._memory_space_reader = memory_space_reader
         self._data_blocks: Any | None = None
         self._runtime: SpecialistE5Runtime | None = None
-        self._runtime_error: BaseException | None = None
+        self._runtime_error: Exception | None = None
         self._runtime_lock = asyncio.Lock()
         self._runtime_status = "not_loaded"
         self._status = "created"
