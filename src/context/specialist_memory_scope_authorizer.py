@@ -91,7 +91,7 @@ class PostgreSqlSpecialistMemoryScopeAuthorizer:
             return False
         if (
             not isinstance(caller_component_ref, str)
-            or operation not in {"recall", "project"}
+            or operation not in {"recall", "project", "embed"}
             or not isinstance(memory_metadata, Mapping)
             or not isinstance(memory_access_context, Mapping)
             or not isinstance(message_metadata, Mapping)
@@ -152,7 +152,11 @@ class PostgreSqlSpecialistMemoryScopeAuthorizer:
             "profile_ref": profile.profile_ref,
             "specialist_ref": profile.specialist_ref,
             "embedding_space_ref": profile.embedding_space_ref,
-            "data_operation": f"qdrant.specialist_memory.{operation}",
+            "data_operation": (
+                "e5.specialist_memory.embed"
+                if operation == "embed"
+                else f"qdrant.specialist_memory.{operation}"
+            ),
         }
         if any(
             message_metadata.get(key) != value
