@@ -90,12 +90,12 @@ from context.specialist_multitask_model_0287 import (
     SpecialistTaskRequest,
 )
 from contracts.component import Component
+from contracts.event import Event, EventType
 from contracts.git_artifact_exchange import (
     LINEAGE_PROOF_SCHEMA,
     build_git_exchange_artifact,
     build_git_exchange_artifact_v2,
 )
-from contracts.event import Event, EventType
 from contracts.lifecycle import ComponentState
 from contracts.research_hierarchy import (
     ResearchCampaign,
