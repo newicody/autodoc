@@ -81,7 +81,8 @@ from contracts.sdf_intake_invocation_0301 import (
 )
 
 SOURCE_ISSUE_SNAPSHOT_SCHEMA = "missipy.github.issue.source_snapshot.v1"
-SDF_INTAKE_CELL_REQUEST_TIMEOUT_SECONDS = 240.0
+# Covers the 180-second cold E5 identity load plus PostgreSQL/readback work.
+SDF_INTAKE_CELL_REQUEST_TIMEOUT_SECONDS = 300.0
 
 
 class IssueRootResolver(Protocol):
