@@ -126,7 +126,7 @@ class LovePostgreSqlAuthorityComponent(Component):
         if self._cell_access is not None:
             raise RuntimeError("l'identité cellulaire PostgreSQL est déjà liée")
         if (
-            not isinstance(getattr(access, "component_ref", None), str)
+            getattr(access, "component_ref", None) != self.name
             or not callable(getattr(access, "specialist_ref_for", None))
             or not callable(getattr(access, "request_cell", None))
         ):
