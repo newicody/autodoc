@@ -15,10 +15,10 @@ from context.context_revision_sql_authority_0287 import (
     CONTEXT_AUTHORITY_OBJECT_SCHEMA,
     CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
     CONTEXT_REVISION_SCHEMA,
+    VECTOR_PROJECTION_METADATA_SCHEMA,
     ContextAuthorityObject,
     ContextRevision,
     ContextRevisionMembership,
-    VECTOR_PROJECTION_METADATA_SCHEMA,
     VectorProjectionMetadata,
 )
 from context.github_research_love_intake_persistence_0287 import (
@@ -45,9 +45,6 @@ from context.specialist_e5_cell_client import (
     SpecialistE5CellClient,
     SpecialistE5Embedding,
 )
-from context.specialist_memory_qdrant_cell_client import (
-    SpecialistMemoryQdrantCellClient,
-)
 from context.specialist_e5_component import (
     SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND,
     SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA,
@@ -57,6 +54,9 @@ from context.specialist_e5_component import (
 )
 from context.specialist_laboratory_request_codec_0289 import (
     specialist_task_request_from_mapping,
+)
+from context.specialist_memory_qdrant_cell_client import (
+    SpecialistMemoryQdrantCellClient,
 )
 from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_PLAN_SCHEMA,
@@ -820,9 +820,6 @@ class SDFResearchSpecialistComponent(Component):
                 "specialist_ref": "specialist:sdf",
                 "specialist_memory_space_ref": memory_space.memory_space_ref,
                 "memory_profile_ref": profile.profile_ref,
-                "context_ref": context_ref,
-                "revision_ref": revision_ref,
-                "projection_ref": projection_ref,
                 "memory_type": "problems",
                 "source_field": "study.objective",
                 "source_authority": "human",
@@ -1078,7 +1075,11 @@ class SDFResearchSpecialistComponent(Component):
                         projection_write.get("idempotent_replay")
                     ),
                 }
-            except Exception as exc:
+            # Projection is deliberately best-effort after the accepted SQL
+            # revision is committed. Cell transport and the optional external
+            # Qdrant SDK may raise provider-specific Exception subclasses;
+            # cancellation remains outside Exception and is not swallowed.
+            except Exception as exc:  # noqa: BLE001
                 qdrant_projection = {
                     "status": (
                         "sql_metadata_failed"
@@ -1279,18 +1280,21 @@ class SDFResearchSpecialistComponent(Component):
             ):
                 rejected_candidates += 1
                 continue
-            revision_ref = object_metadata.get("revision_ref")
-            context_ref = object_metadata.get("context_ref")
-            projection_ref = object_metadata.get("projection_ref")
+            source_suffix = source_ref.removeprefix("sdf-memory-passage:")
             if (
-                not isinstance(revision_ref, str)
-                or not revision_ref.startswith("context-revision:")
-                or not isinstance(context_ref, str)
-                or not isinstance(projection_ref, str)
-                or not projection_ref.startswith("vector-projection:")
+                len(source_suffix) != 32
+                or any(
+                    character not in "0123456789abcdef"
+                    for character in source_suffix
+                )
             ):
                 rejected_candidates += 1
                 continue
+            context_ref = f"context:sdf-problem-memory-{source_suffix}"
+            revision_ref = (
+                f"context-revision:sdf-problem-memory-{source_suffix}"
+            )
+            projection_ref = f"vector-projection:sdf-problem-{source_suffix}"
 
             bundle = await sql_client.execute(
                 "context.revision.bundle.read",
