@@ -436,13 +436,19 @@ réutilisent exclusivement les opérations génériques existantes
 - l'écriture de cette première tranche est limitée à la portée
   `personal` et permise uniquement à un composant lui-même ou descendant du
   spécialiste propriétaire, vérifié via le `Registry`/`ComponentHierarchy` ;
-  les portées `project` et `shared` restent à la phase 2 ; le client refuse
-  également toute association `owner_scientist_ref` qui n'est pas
-  explicitement vérifiée ;
+  ce contrôle est appliqué dans `LovePostgreSqlAuthorityComponent` à la
+  réception des `context.object.put` et `context.revision.put`, en utilisant
+  la source réelle du `CELL_MESSAGE` ; le client conserve le même contrôle
+  en défense en profondeur ; les portées `project` et `shared` restent à la
+  phase 2 ; le client et l'autorité refusent également toute association
+  `owner_scientist_ref` qui n'est pas explicitement vérifiée ;
 - une révision-manifeste regroupe l'espace, ses profils, leur provenance et
   leur statut de validation ;
 - les objets sont écrits avant la révision ; la révision est le marqueur de
   commit du lot, pas une transaction atomique qui englobe ces écritures ;
+  l'autorité PostgreSQL relit les objets mémoire déjà écrits et contrôle que
+  la révision engage exactement cet espace, ses profils, son propriétaire et
+  sa provenance avant d'accepter le manifeste ;
 - la lecture relit la révision et son bundle, puis vérifie les références,
   memberships, schémas, corps JSON canoniques, tailles, digests, identités E5
   et provenance avant de reconstruire les contrats ;
