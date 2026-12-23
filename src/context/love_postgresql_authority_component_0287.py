@@ -174,7 +174,7 @@ class LovePostgreSqlAuthorityComponent(Component):
             for component_ref in ancestry_refs
         ):
             raise PermissionError(
-                "PostgreSQL memory writer is not below the declared owner specialist"
+                "PostgreSQL memory writer is not a child of the owner specialist"
             )
 
     @staticmethod
