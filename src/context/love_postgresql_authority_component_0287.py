@@ -8,6 +8,7 @@ connection or executes caller-supplied SQL.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 from collections.abc import AsyncGenerator, Callable, Mapping
 from typing import Any
@@ -44,8 +45,18 @@ from context.postgresql_cell_client_0287 import (
     encode_scheduler_snapshot,
 )
 from contracts.component import Component
+from contracts.component_hierarchy import ComponentHierarchy
 from contracts.data_handle import DataHandle
 from contracts.event import CellMessageResponse, Event, EventType
+from contracts.specialist_e5_profile import (
+    E5EmbeddingSpace,
+    SPECIALIST_E5_PROFILE_SCHEMA,
+    SpecialistE5Profile,
+)
+from contracts.specialist_memory_space import (
+    SPECIALIST_MEMORY_SPACE_SCHEMA,
+    SpecialistMemorySpace,
+)
 from kernel.linux_process_identity import LinuxProcessIdentity
 from kernel.scheduler_handler_execution import SchedulerHandlerRecoveryStatus
 from kernel.scheduler_task_model import SchedulerExecutionBoundary
@@ -74,6 +85,7 @@ class LovePostgreSqlAuthorityComponent(Component):
         self._idle_interval_seconds = idle_interval_seconds
         self._binding: LovePostgreSqlAuthorityBinding | None = None
         self._data_blocks: Any | None = None
+        self._cell_access: Any | None = None
 
     @property
     def binding(self) -> LovePostgreSqlAuthorityBinding:
@@ -109,6 +121,294 @@ class LovePostgreSqlAuthorityComponent(Component):
             raise RuntimeError("l'accès memfd PostgreSQL est déjà lié")
         self._data_blocks = access
 
+    def bind_cell_access(self, access: Any) -> None:
+        """Bind the proxy-owned identity view used for memory-write authorization."""
+        if self._cell_access is not None:
+            raise RuntimeError("l'identité cellulaire PostgreSQL est déjà liée")
+        hierarchy = getattr(access, "component_hierarchy", None)
+        if (
+            not isinstance(getattr(access, "component_ref", None), str)
+            or not callable(getattr(access, "specialist_ref_for", None))
+            or not callable(getattr(access, "request_cell", None))
+            or not isinstance(hierarchy, ComponentHierarchy)
+        ):
+            raise TypeError(
+                "l'accès cellulaire PostgreSQL doit exposer l'identité, "
+                "la hiérarchie et request_cell()"
+            )
+        self._cell_access = access
+
+    def _require_specialist_memory_writer(
+        self,
+        caller_component_ref: str,
+        owner_specialist_ref: str,
+    ) -> None:
+        """Verify the actual CELL_MESSAGE source and its registered ancestry."""
+        access = self._cell_access
+        if access is None:
+            raise PermissionError(
+                "PostgreSQL memory writes require proxy-bound caller identity"
+            )
+        if (
+            not isinstance(caller_component_ref, str)
+            or not isinstance(owner_specialist_ref, str)
+            or not owner_specialist_ref.startswith("specialist:")
+        ):
+            raise PermissionError("PostgreSQL memory writer identity is malformed")
+        hierarchy = access.component_hierarchy
+        try:
+            hierarchy.placement_for(caller_component_ref)
+            ancestors = hierarchy.ancestors_of(caller_component_ref)
+        except (KeyError, ValueError) as exc:
+            raise PermissionError(
+                "PostgreSQL memory writer is not registered in ComponentHierarchy"
+            ) from exc
+        ancestry_refs = (
+            caller_component_ref,
+            *(placement.component_ref for placement in ancestors),
+        )
+        if not any(
+            access.specialist_ref_for(component_ref) == owner_specialist_ref
+            for component_ref in ancestry_refs
+        ):
+            raise PermissionError(
+                "PostgreSQL memory writer is not a child of its declared owner specialist"
+            )
+
+    @staticmethod
+    def _specialist_memory_contract_from_object(
+        item: ContextAuthorityObject,
+    ) -> SpecialistMemorySpace | SpecialistE5Profile | None:
+        """Decode memory definitions and reject disguised or malformed writes."""
+        raw: object = None
+        if item.body:
+            try:
+                raw = json.loads(item.body)
+            except json.JSONDecodeError:
+                raw = None
+        raw_schema = raw.get("schema") if isinstance(raw, Mapping) else None
+        space_hint = (
+            item.object_kind == "specialist_memory_space"
+            or item.object_ref.startswith("specialist-memory-space:")
+            or item.content_schema_ref == SPECIALIST_MEMORY_SPACE_SCHEMA
+            or raw_schema == SPECIALIST_MEMORY_SPACE_SCHEMA
+        )
+        profile_hint = (
+            item.object_kind == "specialist_e5_profile"
+            or item.object_ref.startswith("specialist-e5-profile:")
+            or item.content_schema_ref == SPECIALIST_E5_PROFILE_SCHEMA
+            or raw_schema == SPECIALIST_E5_PROFILE_SCHEMA
+        )
+        if not space_hint and not profile_hint:
+            return None
+        if space_hint == profile_hint or not isinstance(raw, Mapping):
+            raise PermissionError(
+                "PostgreSQL specialist-memory object is malformed or ambiguously typed"
+            )
+        if space_hint:
+            memory_space = SpecialistMemorySpace.from_mapping(raw)
+            if (
+                item.object_kind != "specialist_memory_space"
+                or item.object_ref != memory_space.memory_space_ref
+                or item.content_schema_ref != SPECIALIST_MEMORY_SPACE_SCHEMA
+                or memory_space.scope != "personal"
+                or memory_space.owner_specialist_ref is None
+                or memory_space.owner_scientist_ref is not None
+            ):
+                raise PermissionError(
+                    "PostgreSQL accepts only coherent personal specialist-memory definitions"
+                )
+            return memory_space
+
+        raw_embedding = raw.get("embedding_space")
+        if not isinstance(raw_embedding, Mapping):
+            raise PermissionError("PostgreSQL specialist E5 profile has no embedding space")
+        try:
+            profile = SpecialistE5Profile(
+                profile_ref=raw["profile_ref"],
+                specialist_ref=raw["specialist_ref"],
+                instance_ref=raw["instance_ref"],
+                memory_type=raw["memory_type"],
+                embedding_space=E5EmbeddingSpace(**dict(raw_embedding)),
+                profile_version=raw.get("profile_version", "1"),
+                schema=raw.get("schema", SPECIALIST_E5_PROFILE_SCHEMA),
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise PermissionError(
+                "PostgreSQL specialist E5 profile is malformed"
+            ) from exc
+        if (
+            item.object_kind != "specialist_e5_profile"
+            or item.object_ref != profile.profile_ref
+            or item.content_schema_ref != SPECIALIST_E5_PROFILE_SCHEMA
+        ):
+            raise PermissionError(
+                "PostgreSQL specialist E5 profile object identity is inconsistent"
+            )
+        return profile
+
+    def _authorize_specialist_memory_write(
+        self,
+        event: Event,
+        operation: str,
+        arguments: Mapping[str, Any],
+    ) -> None:
+        """Enforce memory ownership at the PostgreSQL component boundary."""
+        if operation == "context.object.put":
+            item = ContextAuthorityObject(**dict(arguments))
+            contract = self._specialist_memory_contract_from_object(item)
+            if isinstance(contract, SpecialistMemorySpace):
+                owner_ref = contract.owner_specialist_ref
+            elif isinstance(contract, SpecialistE5Profile):
+                owner_ref = contract.specialist_ref
+            else:
+                return
+            if owner_ref is None:
+                raise PermissionError("personal memory object has no specialist owner")
+            self._require_specialist_memory_writer(event.source, owner_ref)
+            return
+
+        if operation != "context.revision.put":
+            return
+        raw = dict(arguments)
+        memberships = raw.get("memberships")
+        if not isinstance(memberships, (list, tuple)):
+            return
+        revision = ContextRevision(
+            **{
+                **raw,
+                "memberships": tuple(
+                    ContextRevisionMembership(**dict(item))
+                    for item in memberships
+                    if isinstance(item, Mapping)
+                ),
+            }
+        )
+        membership_refs = tuple(item.object_ref for item in revision.memberships)
+        memory_marked = (
+            "memory_space_ref" in revision.metadata
+            or "profile_refs" in revision.metadata
+            or any(
+                ref.startswith((
+                    "specialist-memory-space:",
+                    "specialist-e5-profile:",
+                ))
+                for ref in membership_refs
+            )
+            or revision.context_ref.startswith("context:specialist-memory-space-")
+            or revision.revision_ref.startswith(
+                "context-revision:specialist-memory-space-"
+            )
+        )
+        if not memory_marked:
+            return
+        owner_ref = revision.producer_specialist_ref
+        if owner_ref is None:
+            raise PermissionError(
+                "specialist-memory revision has no declared specialist producer"
+            )
+        self._require_specialist_memory_writer(event.source, owner_ref)
+
+    def _verify_specialist_memory_revision(
+        self,
+        revision: ContextRevision,
+        store: Any,
+    ) -> None:
+        """Verify a memory manifest against the exact SQL objects it commits."""
+        metadata = revision.metadata
+        memory_space_ref = metadata.get("memory_space_ref")
+        profile_refs = metadata.get("profile_refs")
+        provenance_refs = metadata.get("provenance_refs")
+        if (
+            not isinstance(memory_space_ref, str)
+            or not isinstance(profile_refs, (list, tuple))
+            or not all(isinstance(item, str) for item in profile_refs)
+            or not isinstance(provenance_refs, (list, tuple))
+            or not all(isinstance(item, str) for item in provenance_refs)
+        ):
+            raise PermissionError("specialist-memory revision metadata is incomplete")
+        ordered_profile_refs = tuple(profile_refs)
+        expected_membership_refs = (memory_space_ref, *ordered_profile_refs)
+        if (
+            not ordered_profile_refs
+            or len(ordered_profile_refs) != len(set(ordered_profile_refs))
+            or tuple(item.object_ref for item in revision.memberships)
+            != expected_membership_refs
+            or any(
+                item.state != "active" or item.replacement_ref is not None
+                for item in revision.memberships
+            )
+            or revision.validation_status != "accepted"
+            or revision.significance != "material"
+            or revision.parent_revision_refs
+            or not provenance_refs
+            or tuple(provenance_refs) != revision.evidence_refs
+        ):
+            raise PermissionError(
+                "specialist-memory revision does not commit its exact accepted object set"
+            )
+
+        memory_space_object = store.get_object(memory_space_ref)
+        if not isinstance(memory_space_object, ContextAuthorityObject):
+            raise PermissionError("specialist-memory definition is absent from SQL")
+        memory_space = self._specialist_memory_contract_from_object(
+            memory_space_object
+        )
+        if not isinstance(memory_space, SpecialistMemorySpace):
+            raise PermissionError("specialist-memory definition has an invalid type")
+        profiles: list[SpecialistE5Profile] = []
+        for profile_ref in ordered_profile_refs:
+            profile_object = store.get_object(profile_ref)
+            if not isinstance(profile_object, ContextAuthorityObject):
+                raise PermissionError("specialist E5 profile is absent from SQL")
+            profile = self._specialist_memory_contract_from_object(profile_object)
+            if not isinstance(profile, SpecialistE5Profile):
+                raise PermissionError("specialist E5 profile has an invalid type")
+            profiles.append(profile)
+        try:
+            memory_space.validate_profiles(tuple(profiles))
+        except ValueError as exc:
+            raise PermissionError(
+                "specialist-memory profiles do not match their personal owner"
+            ) from exc
+        owner_ref = memory_space.owner_specialist_ref
+        if (
+            owner_ref is None
+            or revision.producer_specialist_ref != owner_ref
+            or memory_space.memory_space_ref != memory_space_ref
+            or tuple(memory_space.profile_refs) != ordered_profile_refs
+            or any(profile.specialist_ref != owner_ref for profile in profiles)
+        ):
+            raise PermissionError(
+                "specialist-memory revision owner or profile set is inconsistent"
+            )
+
+        identity = hashlib.sha256(memory_space_ref.encode("utf-8")).hexdigest()[:32]
+        expected_digest = "sha256:" + hashlib.sha256(
+            json.dumps(
+                memory_space.to_mapping(),
+                ensure_ascii=False,
+                allow_nan=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest()
+        if (
+            revision.context_ref != f"context:specialist-memory-space-{identity}"
+            or revision.revision_ref
+            != f"context-revision:specialist-memory-space-{identity}:v1"
+            or metadata.get("memory_space_digest") != expected_digest
+            or set(metadata) != {
+                "memory_space_ref",
+                "memory_space_digest",
+                "profile_refs",
+                "provenance_refs",
+            }
+        ):
+            raise PermissionError(
+                "specialist-memory revision identity or digest is inconsistent"
+            )
+
     async def on_cell_message(self, event: Event) -> CellMessageResponse:
         """Execute one allowlisted SQL operation and return its result via memfd."""
         if self._data_blocks is None:
@@ -129,6 +429,7 @@ class LovePostgreSqlAuthorityComponent(Component):
             arguments = payload.get("arguments", {})
             if not isinstance(arguments, Mapping):
                 raise TypeError("arguments PostgreSQL doit être un objet")
+            self._authorize_specialist_memory_write(event, operation, arguments)
             # DB-API stores are synchronous. Keep their work off the
             # cooperative event loop so one SQL request cannot stall sibling
             # components; the component inbox serializes requests on its
@@ -241,7 +542,9 @@ class LovePostgreSqlAuthorityComponent(Component):
             )
             if len(raw["memberships"]) != len(memberships):
                 raise TypeError("every revision membership must be an object")
-            return store.put_revision(ContextRevision(**raw)).to_mapping()
+            revision = ContextRevision(**raw)
+            self._verify_specialist_memory_revision(revision, store)
+            return store.put_revision(revision).to_mapping()
         if operation == "context.revision.get":
             self._require_no_input_blocks(event)
             item = store.get_revision(self._required_ref(arguments, "revision_ref"))
