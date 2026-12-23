@@ -1004,7 +1004,7 @@ async def test_live_git_exchange_intake_provisions_sdf_memory_via_scheduler_b(
         assert tuple(profile.profile_ref for profile in snapshot.profiles) == (
             snapshot.memory_space.profile_refs
         )
-        assert (await e5_proxy.context())["runtime_status"] == "loaded"
+        assert (await e5_proxy._real.context())["runtime_status"] == "loaded"
     finally:
         stop_event.set()
         await asyncio.wait_for(service_task, timeout=5)
