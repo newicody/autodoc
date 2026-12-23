@@ -18,6 +18,8 @@ from context.context_revision_sql_authority_0287 import (
     ContextAuthorityObject,
     ContextRevision,
     ContextRevisionMembership,
+    VECTOR_PROJECTION_METADATA_SCHEMA,
+    VectorProjectionMetadata,
 )
 from context.github_research_love_intake_persistence_0287 import (
     load_github_research_love_intake_cellular,
@@ -42,6 +44,9 @@ from context.sdf_research_laboratory_blueprint import (
 from context.specialist_e5_cell_client import (
     SpecialistE5CellClient,
     SpecialistE5Embedding,
+)
+from context.specialist_memory_qdrant_cell_client import (
+    SpecialistMemoryQdrantCellClient,
 )
 from context.specialist_e5_component import (
     SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND,
@@ -84,6 +89,7 @@ GIT_EXCHANGE_COMPONENT_REF = "component:git-exchange"
 SDF_E5_RUNTIME_IDENTITY_TIMEOUT_SECONDS = 180.0
 SDF_PROBLEM_PASSAGE_SCHEMA = "missipy.sdf.specialist_memory_passage.problems.v1"
 SDF_PROBLEM_PASSAGE_RECEIPT_SCHEMA = "missipy.sdf.specialist_memory_passage_receipt.v1"
+SDF_SPECIALIST_MEMORY_RECALL_SCHEMA = "missipy.sdf.specialist_memory_recall.v1"
 
 
 _SDF_E5_MEMORY_TYPES = (
@@ -135,7 +141,11 @@ class SDFResearchSpecialistComponent(Component):
             "component:specialist-love-concept-affect",
             "component:specialist-love-relational-dynamics",
         ),
+        qdrant_memory_enabled: bool = False,
     ) -> None:
+        if not isinstance(qdrant_memory_enabled, bool):
+            raise TypeError("qdrant_memory_enabled must be a boolean")
+        self._qdrant_memory_enabled = qdrant_memory_enabled
         executor_refs = tuple(executor_component_refs)
         if (
             any(
@@ -175,6 +185,7 @@ class SDFResearchSpecialistComponent(Component):
         self._llm_access_bindings = bindings
         self._llm_access_clients: dict[str, LLMAccessCellClient] = {}
         self._e5_client: SpecialistE5CellClient | None = None
+        self._qdrant_client: SpecialistMemoryQdrantCellClient | None = None
         self._cell_access: Any | None = None
         self._status = "created"
         self._received = 0
@@ -215,6 +226,8 @@ class SDFResearchSpecialistComponent(Component):
             cell_access,
             component_ref=SPECIALIST_SDF_E5_COMPONENT_REF,
         )
+        if self._qdrant_memory_enabled:
+            self._qdrant_client = SpecialistMemoryQdrantCellClient(cell_access)
 
     async def discover_laboratory_catalog(
         self,
@@ -364,6 +377,8 @@ class SDFResearchSpecialistComponent(Component):
             "executor_component_refs": self._executor_component_refs,
             "e5_component_ref": SPECIALIST_SDF_E5_COMPONENT_REF,
             "e5_client_bound": self._e5_client is not None,
+            "qdrant_memory_enabled": self._qdrant_memory_enabled,
+            "qdrant_client_bound": self._qdrant_client is not None,
             "memory_space_ref": self._memory_space_ref,
             "memory_profile_refs": self._memory_profile_refs,
             "memory_space_provision_status": (
@@ -377,7 +392,14 @@ class SDFResearchSpecialistComponent(Component):
                 else None
             ),
             "problem_memory_passage_status": (
-                "embedded"
+                "projected"
+                if (
+                    self._last_problem_memory_passage_receipt is not None
+                    and self._last_problem_memory_passage_receipt.get(
+                        "qdrant_projection_verified"
+                    ) is True
+                )
+                else "embedded"
                 if self._last_problem_memory_passage_receipt is not None
                 else "failed"
                 if self._last_problem_memory_passage_error_type is not None
@@ -776,6 +798,8 @@ class SDFResearchSpecialistComponent(Component):
         passage_ref = f"sdf-memory-passage:{suffix}"
         context_ref = f"context:sdf-problem-memory-{suffix}"
         revision_ref = f"context-revision:sdf-problem-memory-{suffix}"
+        projection_ref = f"vector-projection:sdf-problem-{suffix}"
+        point_id = f"qdrant-point:sdf-problem-{suffix}"
         provenance_refs = (
             request.intake_revision_ref,
             request.authoritative_request_ref,
@@ -796,6 +820,9 @@ class SDFResearchSpecialistComponent(Component):
                 "specialist_ref": "specialist:sdf",
                 "specialist_memory_space_ref": memory_space.memory_space_ref,
                 "memory_profile_ref": profile.profile_ref,
+                "context_ref": context_ref,
+                "revision_ref": revision_ref,
+                "projection_ref": projection_ref,
                 "memory_type": "problems",
                 "source_field": "study.objective",
                 "source_authority": "human",
@@ -924,6 +951,143 @@ class SDFResearchSpecialistComponent(Component):
                 "SDF problem-passage SQL object readback differs from its source"
             )
 
+        qdrant_projection: dict[str, object] = {
+            "status": "not_composed",
+            "performed": False,
+            "verified": False,
+        }
+        if self._qdrant_client is not None:
+            qdrant_write_acknowledged = False
+            try:
+                raw_projection = await self._qdrant_client.project(
+                    embedding.values,
+                    point_id=point_id,
+                    embedding_ref=embedding_ref,
+                    source_ref=passage_ref,
+                    sql_context_ref=f"sql:{passage_ref}",
+                    memory_space=memory_space,
+                    profile=profile,
+                )
+                projection_result = raw_projection.get("projection")
+                if not isinstance(projection_result, Mapping):
+                    raise SDFResearchSpecialistComponentError(
+                        "Qdrant projection receipt is absent"
+                    )
+                target = projection_result.get("target")
+                point_ids = projection_result.get("point_ids")
+                if (
+                    projection_result.get("acknowledged") is not True
+                    or point_ids != [point_id]
+                    or not isinstance(target, Mapping)
+                    or target.get("vector_dimension") != embedding.dimension
+                    or not isinstance(target.get("collection_name"), str)
+                    or not str(target.get("collection_name")).strip()
+                ):
+                    raise SDFResearchSpecialistComponentError(
+                        "Qdrant projection acknowledgement differs from the E5 passage"
+                    )
+                qdrant_write_acknowledged = True
+                target_vector_name = target.get("vector_name")
+                vector_name = (
+                    target_vector_name
+                    if isinstance(target_vector_name, str)
+                    and target_vector_name.strip()
+                    else "default"
+                )
+                collection_name = cast(str, target["collection_name"])
+                projection_metadata = VectorProjectionMetadata(
+                    schema=VECTOR_PROJECTION_METADATA_SCHEMA,
+                    projection_ref=projection_ref,
+                    source_ref=passage_ref,
+                    source_content_digest=content_digest,
+                    embedding_profile_ref=profile.profile_ref,
+                    model_ref=f"model:{profile.embedding_space.model_id}",
+                    model_revision=embedding.model_revision,
+                    dimension=embedding.dimension,
+                    normalized=embedding.normalized,
+                    vector_name=vector_name,
+                    collection_name=collection_name,
+                    point_id=point_id,
+                    projection_state="active",
+                    metadata={
+                        "memory_space_ref": memory_space.memory_space_ref,
+                        "revision_ref": revision_ref,
+                        "embedding_ref": embedding_ref,
+                        "embedding_request_ref": embedding.request_ref,
+                        "embedding_space_ref": embedding.embedding_space_ref,
+                        "embedding_vector_digest": vector_digest,
+                        "embedding_role": "passage",
+                        "vector_name_binding": (
+                            "named" if vector_name != "default"
+                            else "unnamed_default"
+                        ),
+                    },
+                )
+                projection_write = await sql_client.execute(
+                    "context.vector_projection.put",
+                    projection_metadata.to_mapping(),
+                )
+                if projection_write.get("entity_ref") != projection_ref:
+                    raise SDFResearchSpecialistComponentError(
+                        "PostgreSQL did not confirm the Qdrant projection metadata"
+                    )
+                projection_read = await sql_client.execute(
+                    "context.vector_projection.get",
+                    {"projection_ref": projection_ref},
+                )
+                stored_projection = projection_read.get("projection")
+                if (
+                    not isinstance(stored_projection, Mapping)
+                    or dict(stored_projection) != projection_metadata.to_mapping()
+                ):
+                    raise SDFResearchSpecialistComponentError(
+                        "Qdrant projection SQL readback differs from its receipt"
+                    )
+                projected_bundle = await sql_client.execute(
+                    "context.revision.bundle.read",
+                    {"revision_ref": revision_ref},
+                )
+                stored_projections = projected_bundle.get("projections")
+                if (
+                    not isinstance(stored_projections, list)
+                    or sum(
+                        1
+                        for item in stored_projections
+                        if isinstance(item, Mapping)
+                        and item.get("projection_ref") == projection_ref
+                        and dict(item) == projection_metadata.to_mapping()
+                    ) != 1
+                ):
+                    raise SDFResearchSpecialistComponentError(
+                        "SDF passage revision bundle does not rehydrate its Qdrant projection"
+                    )
+                qdrant_projection = {
+                    "status": "active",
+                    "performed": True,
+                    "verified": True,
+                    "projection_ref": projection_ref,
+                    "point_id": point_id,
+                    "collection_name": collection_name,
+                    "vector_name": vector_name,
+                    "sql_readback_verified": True,
+                    "idempotent_replay": bool(
+                        projection_write.get("idempotent_replay")
+                    ),
+                }
+            except Exception as exc:
+                qdrant_projection = {
+                    "status": (
+                        "sql_metadata_failed"
+                        if qdrant_write_acknowledged
+                        else "failed"
+                    ),
+                    "performed": qdrant_write_acknowledged,
+                    "verified": False,
+                    "projection_ref": projection_ref,
+                    "point_id": point_id,
+                    "error_type": type(exc).__name__,
+                }
+
         receipt: dict[str, object] = {
             "schema": SDF_PROBLEM_PASSAGE_RECEIPT_SCHEMA,
             "passage_ref": passage_ref,
@@ -959,11 +1123,250 @@ class SDFResearchSpecialistComponent(Component):
                 "tokenizer_truncation": "longest_first",
                 "vector_values_stored_in_sql": False,
             },
-            "qdrant_projection_performed": False,
+            "qdrant_projection_performed": qdrant_projection["performed"],
+            "qdrant_projection_verified": qdrant_projection["verified"],
+            "qdrant_projection": qdrant_projection,
         }
         self._last_problem_memory_passage_receipt = dict(receipt)
         self._last_problem_memory_passage_error_type = None
         return receipt
+
+    async def recall_specialist_memory_passages(
+        self,
+        *,
+        memory_space_ref: str,
+        profile_ref: str,
+        query_ref: str,
+        request_ref: str,
+        text: str,
+        limit: int = 8,
+        timeout: float = SDF_E5_RUNTIME_IDENTITY_TIMEOUT_SECONDS,
+    ) -> dict[str, object]:
+        """Recall Qdrant candidates and return only SQL-authoritative passages."""
+        if self._cell_access is None or self._qdrant_client is None:
+            raise RuntimeError("SDF Qdrant memory client is not composed")
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not math.isfinite(timeout)
+            or timeout <= 0
+        ):
+            raise ValueError("SDF memory recall timeout must be finite and positive")
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("SDF memory recall text must not be empty")
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
+            raise ValueError("SDF memory recall limit must be a positive integer")
+
+        sql_client = PostgreSqlCellClient(self._cell_access)
+        snapshot = await sql_client.get_specialist_memory_space(memory_space_ref)
+        if snapshot is None:
+            raise LookupError("SDF personal memory space is absent from PostgreSQL")
+        memory_space = snapshot.memory_space
+        if (
+            not isinstance(memory_space, SpecialistMemorySpace)
+            or memory_space.scope != "personal"
+            or memory_space.owner_specialist_ref != "specialist:sdf"
+            or memory_space.owner_scientist_ref is not None
+            or snapshot.revision.validation_status != "accepted"
+            or not snapshot.provenance_refs
+            or snapshot.provenance_refs != snapshot.revision.evidence_refs
+        ):
+            raise PermissionError("SDF recall requires its accepted personal memory space")
+        memory_space.validate_profiles(snapshot.profiles)
+        profile = next(
+            (
+                item for item in snapshot.profiles
+                if isinstance(item, SpecialistE5Profile)
+                and item.profile_ref == profile_ref
+            ),
+            None,
+        )
+        if (
+            profile is None
+            or profile.specialist_ref != "specialist:sdf"
+            or profile.memory_type != "problems"
+        ):
+            raise LookupError("SDF problems E5 profile is absent or incompatible")
+
+        query_embedding = await self.embed_specialist_memory_text(
+            memory_space_ref=memory_space_ref,
+            profile_ref=profile_ref,
+            request_ref=request_ref,
+            text=text.strip(),
+            role="query",
+            timeout=float(timeout),
+        )
+        recalled = await self._qdrant_client.recall(
+            query_embedding.values,
+            query_ref=query_ref,
+            memory_space=memory_space,
+            profile=profile,
+            limit=limit,
+        )
+        expected_memory_metadata = memory_space.point_metadata_for(profile)
+        if (
+            dict(recalled.get("memory_metadata", {})) != expected_memory_metadata
+            or recalled.get("embedding_space_ref") != profile.embedding_space_ref
+            or recalled.get("requires_postgresql_hydration") is not True
+        ):
+            raise SDFResearchSpecialistComponentError(
+                "Qdrant recall response differs from the accepted SDF memory profile"
+            )
+        recall = recalled.get("recall")
+        raw_hits = recall.get("hits") if isinstance(recall, Mapping) else None
+        if not isinstance(raw_hits, list):
+            raise SDFResearchSpecialistComponentError(
+                "Qdrant recall response does not contain typed candidates"
+            )
+
+        hydrated: list[dict[str, object]] = []
+        rejected_candidates = 0
+        seen_sources: set[str] = set()
+        for hit in raw_hits:
+            if not isinstance(hit, Mapping):
+                rejected_candidates += 1
+                continue
+            source_ref = hit.get("source_ref")
+            sql_context_ref = hit.get("sql_context_ref")
+            point_ref = hit.get("point_id")
+            score = hit.get("score")
+            if (
+                not isinstance(source_ref, str)
+                or not source_ref.startswith("sdf-memory-passage:")
+                or sql_context_ref != f"sql:{source_ref}"
+                or not isinstance(point_ref, str)
+                or not point_ref.startswith("qdrant-point:")
+                or isinstance(score, bool)
+                or not isinstance(score, (int, float))
+                or not math.isfinite(score)
+                or not 0.0 <= score <= 1.0
+                or source_ref in seen_sources
+            ):
+                rejected_candidates += 1
+                continue
+            seen_sources.add(source_ref)
+
+            object_result = await sql_client.execute(
+                "context.object.get",
+                {"object_ref": source_ref},
+            )
+            raw_object = object_result.get("object")
+            if not isinstance(raw_object, Mapping):
+                rejected_candidates += 1
+                continue
+            try:
+                passage_object = ContextAuthorityObject(**dict(raw_object))
+            except (TypeError, ValueError):
+                rejected_candidates += 1
+                continue
+            body = passage_object.body
+            object_metadata = passage_object.metadata
+            if (
+                not isinstance(body, str)
+                or not body.strip()
+                or "sha256:" + hashlib.sha256(body.encode("utf-8")).hexdigest()
+                != passage_object.content_digest
+                or passage_object.object_ref != source_ref
+                or object_metadata.get("specialist_ref") != "specialist:sdf"
+                or object_metadata.get("specialist_memory_space_ref")
+                != memory_space_ref
+                or object_metadata.get("memory_profile_ref") != profile_ref
+                or object_metadata.get("memory_type") != "problems"
+            ):
+                rejected_candidates += 1
+                continue
+            revision_ref = object_metadata.get("revision_ref")
+            context_ref = object_metadata.get("context_ref")
+            projection_ref = object_metadata.get("projection_ref")
+            if (
+                not isinstance(revision_ref, str)
+                or not revision_ref.startswith("context-revision:")
+                or not isinstance(context_ref, str)
+                or not isinstance(projection_ref, str)
+                or not projection_ref.startswith("vector-projection:")
+            ):
+                rejected_candidates += 1
+                continue
+
+            bundle = await sql_client.execute(
+                "context.revision.bundle.read",
+                {"revision_ref": revision_ref},
+            )
+            revision = bundle.get("revision")
+            memberships = revision.get("memberships") if isinstance(
+                revision, Mapping
+            ) else None
+            bundle_objects = bundle.get("objects")
+            if (
+                not isinstance(revision, Mapping)
+                or revision.get("context_ref") != context_ref
+                or revision.get("validation_status") != "accepted"
+                or revision.get("producer_specialist_ref") != "specialist:sdf"
+                or not isinstance(memberships, list)
+                or not any(
+                    isinstance(item, Mapping)
+                    and item.get("object_ref") == source_ref
+                    and item.get("state") == "active"
+                    for item in memberships
+                )
+                or not isinstance(bundle_objects, list)
+                or sum(
+                    1 for item in bundle_objects
+                    if isinstance(item, Mapping)
+                    and item.get("object_ref") == source_ref
+                    and dict(item) == passage_object.to_mapping()
+                ) != 1
+            ):
+                rejected_candidates += 1
+                continue
+
+            projections = bundle.get("projections")
+            if not isinstance(projections, list):
+                rejected_candidates += 1
+                continue
+            matching_projections = [
+                item for item in projections
+                if isinstance(item, Mapping)
+                and item.get("projection_ref") == projection_ref
+                and item.get("source_ref") == source_ref
+                and item.get("point_id") == point_ref
+                and item.get("source_content_digest")
+                == passage_object.content_digest
+                and item.get("embedding_profile_ref") == profile_ref
+                and item.get("projection_state") == "active"
+                and item.get("dimension") == profile.embedding_space.dimension
+                and item.get("normalized") is profile.embedding_space.normalized
+            ]
+            if len(matching_projections) != 1:
+                rejected_candidates += 1
+                continue
+            hydrated.append(
+                {
+                    "source_ref": source_ref,
+                    "revision_ref": revision_ref,
+                    "projection_ref": projection_ref,
+                    "point_id": point_ref,
+                    "score": float(score),
+                    "content_digest": passage_object.content_digest,
+                    "body": body,
+                    "source_refs": list(revision.get("evidence_refs", ())),
+                }
+            )
+
+        return {
+            "schema": SDF_SPECIALIST_MEMORY_RECALL_SCHEMA,
+            "query_ref": query_ref,
+            "embedding_request_ref": query_embedding.request_ref,
+            "embedding_role": query_embedding.role,
+            "embedding_space_ref": query_embedding.embedding_space_ref,
+            "memory_space_ref": memory_space_ref,
+            "profile_ref": profile_ref,
+            "candidate_count": len(raw_hits),
+            "rejected_candidate_count": rejected_candidates,
+            "results": hydrated,
+            "sql_rehydrated": True,
+            "qdrant_authoritative_content_included": False,
+        }
 
     async def generate_with_llm(
         self,
