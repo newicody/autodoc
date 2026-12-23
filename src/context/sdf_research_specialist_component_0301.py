@@ -71,6 +71,9 @@ from contracts.specialist_e5_profile import (
 from contracts.specialist_memory_space import SpecialistMemorySpace
 
 GIT_EXCHANGE_COMPONENT_REF = "component:git-exchange"
+SDF_E5_RUNTIME_IDENTITY_TIMEOUT_SECONDS = 180.0
+
+
 _SDF_E5_MEMORY_TYPES = (
     "concepts",
     "methods",
@@ -424,7 +427,7 @@ class SDFResearchSpecialistComponent(Component):
         *,
         provenance_refs: tuple[str, ...],
         created_at: str,
-        timeout: float = 10.0,
+        timeout: float = SDF_E5_RUNTIME_IDENTITY_TIMEOUT_SECONDS,
     ) -> dict[str, object]:
         """Create or verify SDF's immutable personal E5 space through cell services."""
         if self._cell_access is None:
