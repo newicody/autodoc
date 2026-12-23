@@ -1023,9 +1023,11 @@ class SDFResearchSpecialistComponent(Component):
                         ),
                     },
                 )
+                projection_values = projection_metadata.to_mapping()
+                projection_values.pop("vector_values_stored", None)
                 projection_write = await sql_client.execute(
                     "context.vector_projection.put",
-                    projection_metadata.to_mapping(),
+                    projection_values,
                 )
                 if projection_write.get("entity_ref") != projection_ref:
                     raise SDFResearchSpecialistComponentError(
