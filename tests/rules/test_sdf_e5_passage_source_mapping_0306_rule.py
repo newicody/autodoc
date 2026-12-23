@@ -105,7 +105,7 @@ def test_sdf_e5_passage_mapping_matches_runtime_contracts() -> None:
         "embedding_ref",
         "source_ref",
         "sql_context_ref",
-        "memory_space=memory_space",
-        "profile=profile",
+        "memory_space: SpecialistMemorySpace",
+        "profile: SpecialistE5Profile",
     ):
         assert token in qdrant_client
