@@ -20,7 +20,6 @@ from contracts.event import Event, EventType
 from contracts.specialist_e5_profile import SpecialistE5Profile
 from contracts.specialist_memory_space import SpecialistMemorySpace
 
-
 _RUNTIME_IDENTITY = {
     "model_id": "intfloat/multilingual-e5-small",
     "model_revision": "sha256:84a035b57d3cce4d726e1fa00ba16228c0c53eb2691f05a51c717703f1390d51",
