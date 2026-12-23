@@ -156,11 +156,11 @@ def test_specialist_memory_qdrant_uses_installed_named_collection_and_sql_scope(
 
     assert component._embedding_space_ref is None
     assert isinstance(component._scope_authorizer, PostgreSqlSpecialistMemoryScopeAuthorizer)
-    assert configuration.target.collection_name == (
-        application_configuration.manual_runtime_settings.qdrant.collection_alias
-    )
+    qdrant_settings = application_configuration.manual_runtime_settings.qdrant
+    assert configuration.target.collection_name == qdrant_settings.physical_collection
+    assert configuration.target.collection_name != qdrant_settings.collection_alias
     assert application_configuration.runtime_factory_settings.qdrant_collection == (
-        application_configuration.manual_runtime_settings.qdrant.physical_collection
+        configuration.target.collection_name
     )
     assert configuration.target.vector_name == "dense_e5_v1"
     assert configuration.target.vector_dimension == 384

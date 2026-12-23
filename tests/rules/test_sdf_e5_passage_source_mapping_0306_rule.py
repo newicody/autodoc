@@ -17,6 +17,9 @@ def test_sdf_e5_passage_mapping_matches_runtime_contracts() -> None:
     sdf_component = _read(
         "src/context/sdf_research_specialist_component_0301.py"
     )
+    scheduler_service = _read(
+        "src/context/autonomous_scheduler_openrc_service_0289.py"
+    )
     sdf_contracts = _read("src/contracts/sdf_specialist.py")
     task_contracts = _read("src/context/specialist_multitask_model_0287.py")
     e5_client = _read("src/context/specialist_e5_cell_client.py")
@@ -111,6 +114,10 @@ def test_sdf_e5_passage_mapping_matches_runtime_contracts() -> None:
     assert '"context.vector_projection.get"' in sdf_component
     assert 'sql_context_ref=f"sql:{passage_ref}"' in sdf_component
     assert "qdrant_memory_enabled" in sdf_component
+    assert "qdrant.physical_collection" in scheduler_service
+    assert "qdrant.collection_alias if qdrant.named_vectors_enabled" not in (
+        scheduler_service
+    )
     assert 'source_suffix = source_ref.removeprefix("sdf-memory-passage:")' in (
         sdf_component
     )

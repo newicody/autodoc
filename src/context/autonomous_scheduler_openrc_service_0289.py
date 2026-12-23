@@ -543,8 +543,13 @@ def build_specialist_memory_qdrant_component(
     if runtime.qdrant_search_allowed is not True:
         raise ValueError("specialist-memory Qdrant requires the configured search effect")
 
+    # The named collection alias is deliberately deferred until the
+    # physical collection's projection/readback path has been validated.
+    # Until then, bind directly to the operator-provisioned physical target.
     collection_name = (
-        qdrant.collection_alias if qdrant.named_vectors_enabled else qdrant.collection
+        qdrant.physical_collection
+        if qdrant.named_vectors_enabled
+        else qdrant.collection
     )
     vector_name = qdrant.dense_vector_name if qdrant.named_vectors_enabled else None
     if runtime.qdrant_collection != qdrant.physical_collection:
