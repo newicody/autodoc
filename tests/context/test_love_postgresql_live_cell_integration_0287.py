@@ -78,6 +78,9 @@ from context.research_scientist_qualification_durable_0287 import (
     persist_research_scientist_qualification_assessment_cellular,
     persist_research_scientist_qualification_request_cellular,
 )
+from context.sdf_intake_invocation_persistence_0301 import (
+    load_sdf_intake_invocation_cellular,
+)
 from context.sdf_research_specialist_component_0301 import (
     SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
     SDFResearchSpecialistComponent,
@@ -963,14 +966,40 @@ async def test_live_git_exchange_intake_provisions_sdf_memory_via_scheduler_b(
         assert snapshot.provenance_refs == snapshot.revision.evidence_refs
         provisioning_receipt = dispatch["memory_space_provisioning"]
         assert isinstance(provisioning_receipt, Mapping)
-        assert len(snapshot.provenance_refs) == 5
-        assert snapshot.provenance_refs[:2] == (
-            love_receipt["revision_ref"],
-            request_artifact_ref,
-        )
         assert tuple(provisioning_receipt["provenance_refs"]) == (
             snapshot.provenance_refs
         )
+
+        # The memory-space identity is derived from the runtime E5 identity,
+        # so later intakes reuse its immutable first-creation provenance.
+        # Each later intake keeps its own provenance in the durable invocation
+        # child revision instead of mutating the shared personal space.
+        invocation_ref = invocation_receipt["invocation_ref"]
+        invocation = await load_sdf_intake_invocation_cellular(
+            PostgreSqlCellClient(ComponentCellAccess(sdf_proxy)),
+            str(invocation_ref),
+        )
+        assert invocation.intake_ref == love_receipt["intake_ref"]
+        assert invocation.intake_revision_ref == love_receipt["revision_ref"]
+        assert invocation.authoritative_request_ref == request_artifact_ref
+        assert invocation.authoritative_request_digest == hashlib.sha256(
+            issue_body.encode("utf-8")
+        ).hexdigest()
+        assert invocation.subject_artifact_ref.startswith("artifact:")
+        assert invocation.work_package_ref.startswith("research-work-package:")
+        assert invocation.source_proposal_ref.startswith("copilot-proposal:")
+        assert len(snapshot.provenance_refs) >= 1
+        if provisioning_receipt["created"] is True:
+            assert snapshot.provenance_refs == (
+                invocation.intake_revision_ref,
+                invocation.authoritative_request_ref,
+                invocation.subject_artifact_ref,
+                invocation.work_package_ref,
+                invocation.source_proposal_ref,
+            )
+        else:
+            assert provisioning_receipt["idempotent_readback"] is True
+
         assert len(snapshot.profiles) == 6
         assert tuple(profile.profile_ref for profile in snapshot.profiles) == (
             snapshot.memory_space.profile_refs
