@@ -65,6 +65,7 @@ from contracts.sdf_intake_invocation_0301 import (
     SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
     SDF_INTAKE_INVOCATION_RESULT_SCHEMA,
     SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+    SDFIntakeInvocationRequest,
     sdf_intake_invocation_request_from_mapping,
 )
 from contracts.sdf_specialist import SDF_CANDIDATE_SCHEMA, SDFPlanCandidate
@@ -693,7 +694,7 @@ class SDFResearchSpecialistComponent(Component):
     async def persist_and_embed_problem_memory_passage(
         self,
         *,
-        request: Any,
+        request: SDFIntakeInvocationRequest,
         objective: str,
         memory_space_ref: str,
         timeout: float = SDF_E5_RUNTIME_IDENTITY_TIMEOUT_SECONDS,
