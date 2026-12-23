@@ -492,8 +492,11 @@ définitions mémoire sur PostgreSQL installé, et
 exerce le provisioning depuis l'instance SDF réellement enregistrée dans le
 Scheduler B canonique. Ce dernier déclenche le handshake d'identité du
 composant E5 dédié, utilise le `ComponentCellAccess` du proxy SDF pour les
-écritures et lectures PostgreSQL, puis vérifie la révision acceptée et les six
-profils relus. Il nécessite le PostgreSQL installé et les artefacts locaux
+écritures et lectures PostgreSQL, vérifie la révision acceptée et les six
+profils relus, puis calcule une embedding `query:` et une embedding
+`passage:` via le client E5 cellulaire et les DataHandles/memfd. Il contrôle
+les identités de profil, la dimension 384 et la normalisation L2 des deux
+vecteurs. Il nécessite le PostgreSQL installé et les artefacts locaux
 OpenVINO/tokenizer configurés ; il est activé avec
 `AUTODOC_RUN_POSTGRESQL_INTEGRATION=1`. Tant que ce test n'a pas été exécuté
 et que le composant Qdrant, son binding réel et l'arbre de spécialistes ne
