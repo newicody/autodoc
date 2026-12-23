@@ -85,6 +85,9 @@ class _Scheduler:
         self.sdf_requests: list[dict[str, object]] = []
         self.data_blocks = _TestDataBlocks()
 
+    def specialist_ref_for(self, component_ref: str) -> str | None:
+        return "specialist:sdf" if component_ref == self.component_ref else None
+
     async def request_cell(
         self,
         _destination: str,
