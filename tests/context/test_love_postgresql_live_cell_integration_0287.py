@@ -89,12 +89,12 @@ from context.specialist_multitask_model_0287 import (
     SpecialistTaskPlan,
     SpecialistTaskRequest,
 )
+from contracts.component import Component
 from contracts.git_artifact_exchange import (
     LINEAGE_PROOF_SCHEMA,
     build_git_exchange_artifact,
     build_git_exchange_artifact_v2,
 )
-from contracts.component import Component
 from contracts.event import Event, EventType
 from contracts.lifecycle import ComponentState
 from contracts.research_hierarchy import (
@@ -845,8 +845,6 @@ async def test_live_git_exchange_intake_provisions_sdf_memory_via_scheduler_b(
     postgresql_component = LovePostgreSqlAuthorityComponent(
         lambda: open_love_postgresql_authority(settings)
     )
-    exchange_scan = application_configuration.components.get("git_exchange", {})
-    scan_settings = exchange_scan.get("scan", {}) if isinstance(exchange_scan, Mapping) else {}
     scheduler = build_autonomous_scheduler(
         postgresql_component=postgresql_component,
         application_configuration=application_configuration,
@@ -857,6 +855,53 @@ async def test_live_git_exchange_intake_provisions_sdf_memory_via_scheduler_b(
     )
     service = AutonomousSchedulerOpenRcService(scheduler)
     stop_event = asyncio.Event()
+    postgresql_proxy = scheduler.registry.get(
+        "component:love-postgresql-authority"
+    )
+    git_exchange_proxy = scheduler.registry.get("component:git-exchange")
+    sdf_proxy = scheduler.registry.get(SDF_RESEARCH_SPECIALIST_COMPONENT_REF)
+    e5_proxy = scheduler.registry.get(SPECIALIST_SDF_E5_COMPONENT_REF)
+    git_exchange_component = git_exchange_proxy._real
+    assert isinstance(git_exchange_component, GitExchangeComponent)
+
+    async def skip_external_scan() -> None:
+        return None
+
+    # Install deterministic external GitHub fixtures before Scheduler B starts
+    # the Git Exchange tick loop, so no unrelated repository scan is launched.
+    monkeypatch.setattr(
+        git_exchange_component.watcher,
+        "scan_once",
+        skip_external_scan,
+    )
+    monkeypatch.setattr(
+        git_exchange_component,
+        "project_v2_reconciler",
+        None,
+    )
+
+    class _LiveLineageResolver:
+        def resolve_issue_root(
+            self,
+            issue_number: int,
+        ) -> tuple[int, tuple[int, ...]]:
+            if issue_number == source_number:
+                return root_number, (source_number, root_number)
+            if issue_number == result_number:
+                return root_number, (result_number, root_number)
+            raise KeyError(issue_number)
+
+    publisher = git_exchange_component.project_intake
+    monkeypatch.setattr(
+        publisher,
+        "lineage_resolver",
+        _LiveLineageResolver(),
+    )
+    monkeypatch.setattr(
+        publisher,
+        "issue_reader",
+        lambda _endpoint: authoritative_issue,
+    )
     service_task = asyncio.create_task(service.run(stop_event))
 
     try:
@@ -866,12 +911,6 @@ async def test_live_git_exchange_intake_provisions_sdf_memory_via_scheduler_b(
             await asyncio.sleep(0)
         assert scheduler.running
 
-        postgresql_proxy = scheduler.registry.get(
-            "component:love-postgresql-authority"
-        )
-        git_exchange_proxy = scheduler.registry.get("component:git-exchange")
-        sdf_proxy = scheduler.registry.get(SDF_RESEARCH_SPECIALIST_COMPONENT_REF)
-        e5_proxy = scheduler.registry.get(SPECIALIST_SDF_E5_COMPONENT_REF)
         for proxy in (postgresql_proxy, git_exchange_proxy, sdf_proxy, e5_proxy):
             for _ in range(500):
                 if proxy.state in {
@@ -885,46 +924,6 @@ async def test_live_git_exchange_intake_provisions_sdf_memory_via_scheduler_b(
                 ComponentState.STARTED,
                 ComponentState.RUNNING,
             }, f"component did not start: {proxy.name} {proxy.last_error!r}"
-
-        git_exchange_component = git_exchange_proxy._real
-        assert isinstance(git_exchange_component, GitExchangeComponent)
-
-        async def skip_external_scan() -> None:
-            return None
-
-        monkeypatch.setattr(
-            git_exchange_component.watcher,
-            "scan_once",
-            skip_external_scan,
-        )
-        monkeypatch.setattr(
-            git_exchange_component,
-            "project_v2_reconciler",
-            None,
-        )
-
-        class _LiveLineageResolver:
-            def resolve_issue_root(
-                self,
-                issue_number: int,
-            ) -> tuple[int, tuple[int, ...]]:
-                if issue_number == source_number:
-                    return root_number, (source_number, root_number)
-                if issue_number == result_number:
-                    return root_number, (result_number, root_number)
-                raise KeyError(issue_number)
-
-        publisher = git_exchange_component.project_intake
-        monkeypatch.setattr(
-            publisher,
-            "lineage_resolver",
-            _LiveLineageResolver(),
-        )
-        monkeypatch.setattr(
-            publisher,
-            "issue_reader",
-            lambda _endpoint: authoritative_issue,
-        )
 
         # This is the real GitExchangeComponent entry method. The external
         # GitHub reads are deterministic fixtures; all persistence, component
@@ -964,12 +963,13 @@ async def test_live_git_exchange_intake_provisions_sdf_memory_via_scheduler_b(
         assert snapshot.provenance_refs == snapshot.revision.evidence_refs
         provisioning_receipt = dispatch["memory_space_provisioning"]
         assert isinstance(provisioning_receipt, Mapping)
-        assert tuple(provisioning_receipt["provenance_refs"]) == (
+        assert len(snapshot.provenance_refs) == 5
+        assert snapshot.provenance_refs[:2] == (
             love_receipt["revision_ref"],
             request_artifact_ref,
-            snapshot.provenance_refs[2],
-            snapshot.provenance_refs[3],
-            snapshot.provenance_refs[4],
+        )
+        assert tuple(provisioning_receipt["provenance_refs"]) == (
+            snapshot.provenance_refs
         )
         assert len(snapshot.profiles) == 6
         assert tuple(profile.profile_ref for profile in snapshot.profiles) == (
