@@ -22,6 +22,7 @@ from context.application_configuration_0293 import (
 from context.autonomous_scheduler_openrc_service_0289 import (
     AutonomousSchedulerOpenRcService,
     build_autonomous_scheduler,
+    build_specialist_memory_qdrant_component,
 )
 from context.context_revision_sql_authority_0287 import (
     CONTEXT_ARTIFACT_DESCRIPTOR_SCHEMA,
@@ -86,6 +87,9 @@ from context.sdf_research_specialist_component_0301 import (
     SDFResearchSpecialistComponent,
 )
 from context.specialist_e5_component import SPECIALIST_SDF_E5_COMPONENT_REF
+from context.specialist_memory_qdrant_component import (
+    SPECIALIST_MEMORY_QDRANT_COMPONENT_REF,
+)
 from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_PLAN_SCHEMA,
     SPECIALIST_TASK_REQUEST_SCHEMA,
@@ -723,6 +727,20 @@ async def test_live_git_exchange_intake_provisions_sdf_memory_via_scheduler_b(
     """Run the actual Git Exchange orientation handoff through SDF and live SQL."""
     application_configuration = load_application_configuration()
     settings = application_configuration.manual_runtime_settings
+    qdrant_enabled = os.environ.get("AUTODOC_RUN_QDRANT_INTEGRATION") == "1"
+    qdrant_component = None
+    if qdrant_enabled:
+        runtime_settings = application_configuration.runtime_factory_settings
+        if (
+            runtime_settings.qdrant_search_allowed is not True
+            or runtime_settings.qdrant_point_write_allowed is not True
+        ):
+            pytest.skip(
+                "installed runtime does not enable both Qdrant search and point-write effects"
+            )
+        qdrant_component = build_specialist_memory_qdrant_component(
+            application_configuration
+        )
     repository = "newicody/projects"
     root_number = 987660
     source_number = 987661
@@ -850,6 +868,7 @@ async def test_live_git_exchange_intake_provisions_sdf_memory_via_scheduler_b(
     )
     scheduler = build_autonomous_scheduler(
         postgresql_component=postgresql_component,
+        specialist_memory_qdrant_component=qdrant_component,
         application_configuration=application_configuration,
         git_exchange_repository=repository,
         git_exchange_branch="master",
@@ -864,6 +883,10 @@ async def test_live_git_exchange_intake_provisions_sdf_memory_via_scheduler_b(
     git_exchange_proxy = scheduler.registry.get("component:git-exchange")
     sdf_proxy = scheduler.registry.get(SDF_RESEARCH_SPECIALIST_COMPONENT_REF)
     e5_proxy = scheduler.registry.get(SPECIALIST_SDF_E5_COMPONENT_REF)
+    qdrant_proxy = (
+        scheduler.registry.get(SPECIALIST_MEMORY_QDRANT_COMPONENT_REF)
+        if qdrant_enabled else None
+    )
     git_exchange_component = git_exchange_proxy._real
     assert isinstance(git_exchange_component, GitExchangeComponent)
 
@@ -914,7 +937,14 @@ async def test_live_git_exchange_intake_provisions_sdf_memory_via_scheduler_b(
             await asyncio.sleep(0)
         assert scheduler.running
 
-        for proxy in (postgresql_proxy, git_exchange_proxy, sdf_proxy, e5_proxy):
+        startup_proxies = (
+            postgresql_proxy,
+            git_exchange_proxy,
+            sdf_proxy,
+            e5_proxy,
+            *((qdrant_proxy,) if qdrant_proxy is not None else ()),
+        )
+        for proxy in startup_proxies:
             for _ in range(500):
                 if proxy.state in {
                     ComponentState.STARTED,
@@ -1018,7 +1048,13 @@ async def test_live_git_exchange_intake_provisions_sdf_memory_via_scheduler_b(
         assert problem_receipt["source_authority"] == "human"
         assert problem_receipt["copilot_orientation_embedded"] is False
         assert problem_receipt["sql_readback_verified"] is True
-        assert problem_receipt["qdrant_projection_performed"] is False
+        assert problem_receipt["qdrant_projection_performed"] is qdrant_enabled
+        assert problem_receipt["qdrant_projection_verified"] is qdrant_enabled
+        projection_receipt = problem_receipt["qdrant_projection"]
+        assert isinstance(projection_receipt, Mapping)
+        assert projection_receipt["status"] == (
+            "active" if qdrant_enabled else "not_composed"
+        )
         embedding_receipt = problem_receipt["embedding"]
         assert isinstance(embedding_receipt, Mapping)
         assert embedding_receipt["role"] == "passage"
@@ -1062,6 +1098,32 @@ async def test_live_git_exchange_intake_provisions_sdf_memory_via_scheduler_b(
         assert passage_revision_metadata["dimension"] == 384
         assert passage_revision_metadata["normalized"] is True
         assert isinstance(passage_objects, list)
+        passage_projections = passage_bundle.get("projections")
+        assert isinstance(passage_projections, list)
+        if qdrant_enabled:
+            assert projection_receipt["sql_readback_verified"] is True
+            assert projection_receipt["collection_name"]
+            assert projection_receipt["point_id"]
+            assert len(passage_projections) == 1
+            projection_metadata = passage_projections[0]
+            assert isinstance(projection_metadata, Mapping)
+            assert projection_metadata["projection_ref"] == (
+                projection_receipt["projection_ref"]
+            )
+            assert projection_metadata["point_id"] == projection_receipt["point_id"]
+            assert projection_metadata["projection_state"] == "active"
+            assert projection_metadata["source_content_digest"] == (
+                problem_receipt["content_digest"]
+            )
+            assert projection_metadata["embedding_profile_ref"] == (
+                embedding_receipt["profile_ref"]
+            )
+            assert projection_metadata["dimension"] == 384
+            assert projection_metadata["normalized"] is True
+            assert projection_metadata["vector_values_stored"] is False
+            assert "vector" not in projection_metadata
+        else:
+            assert passage_projections == []
         matching_passages = [
             item for item in passage_objects
             if isinstance(item, Mapping)
@@ -1080,14 +1142,51 @@ async def test_live_git_exchange_intake_provisions_sdf_memory_via_scheduler_b(
         assert orientation["problem_formulation"] not in passage_object["body"]
         assert problem_receipt["content_digest"] == passage_object["content_digest"]
 
-        sdf_context = await sdf_component.context()
-        assert sdf_context["problem_memory_passage_status"] == "embedded"
+        if qdrant_enabled:
+            assert qdrant_proxy is not None
+            qdrant_context = await qdrant_proxy._real.context()
+            assert qdrant_context["status"] == "ready"
+            assert "projection" in qdrant_context["requested_operations"]
+            assert "recall" in qdrant_context["requested_operations"]
+            query_suffix = hashlib.sha256(
+                str(invocation_ref).encode("utf-8")
+            ).hexdigest()[:20]
+            query_ref = f"qdrant-query:sdf-live-{query_suffix}"
+            query_request_ref = f"embedding-request:sdf-recall-{query_suffix}"
+            recall = await sdf_component.recall_specialist_memory_passages(
+                memory_space_ref=memory_space_ref,
+                profile_ref=str(embedding_receipt["profile_ref"]),
+                query_ref=query_ref,
+                request_ref=query_request_ref,
+                text=str(intake_snapshot.study["objective"]),
+                limit=8,
+            )
+            assert recall["sql_rehydrated"] is True
+            assert recall["qdrant_authoritative_content_included"] is False
+            assert any(
+                item["source_ref"] == problem_receipt["passage_ref"]
+                and item["body"] == intake_snapshot.study["objective"]
+                for item in recall["results"]
+            )
+            assert recall["rejected_candidate_count"] == 0
+            assert sdf_context["qdrant_memory_enabled"] is True
+        else:
+            assert sdf_context["problem_memory_passage_status"] == "embedded"
+            assert sdf_context["qdrant_memory_enabled"] is False
+        assert sdf_context["problem_memory_passage_status"] == (
+            "projected" if qdrant_enabled else "embedded"
+        )
         assert sdf_context["problem_memory_passage_receipt"] == problem_receipt
         e5_context = await e5_proxy._real.context()
         assert e5_context["runtime_status"] == "loaded"
-        assert e5_context["last_role"] == "passage"
-        assert e5_context["last_request_ref"] == embedding_receipt["request_ref"]
-        assert e5_context["completed_requests"] >= 2
+        if qdrant_enabled:
+            assert e5_context["last_role"] == "query"
+            assert e5_context["last_request_ref"] == query_request_ref
+            assert e5_context["completed_requests"] >= 3
+        else:
+            assert e5_context["last_role"] == "passage"
+            assert e5_context["last_request_ref"] == embedding_receipt["request_ref"]
+            assert e5_context["completed_requests"] >= 2
     finally:
         stop_event.set()
         await asyncio.wait_for(service_task, timeout=5)

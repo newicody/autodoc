@@ -418,6 +418,7 @@ def build_specialist_gare(
     descriptors: Mapping[str, PortableSpecialistDescriptor] | None = None,
     llm_access_bindings: tuple[tuple[str, str, str], ...] = (),
     e5_component: Component | None = None,
+    qdrant_memory_enabled: bool = False,
 ) -> SpecialistGare:
     """Build the receptacle of implemented specialist roots."""
     from context.love_concept_affect_specialist_component_0289 import (
@@ -434,6 +435,8 @@ def build_specialist_gare(
         SpecialistE5EmbeddingComponent,
     )
 
+    if not isinstance(qdrant_memory_enabled, bool):
+        raise TypeError("qdrant_memory_enabled must be a boolean")
     if e5_component is not None and (
         not isinstance(e5_component, SpecialistE5EmbeddingComponent)
         or e5_component.name != SPECIALIST_SDF_E5_COMPONENT_REF
@@ -464,6 +467,7 @@ def build_specialist_gare(
         SDFResearchSpecialistComponent(
             llm_access_bindings=llm_access_bindings,
             executor_component_refs=executor_component_refs,
+            qdrant_memory_enabled=qdrant_memory_enabled,
         ),
     )
     specialist_refs = {specialist.name for specialist in specialists}
@@ -693,6 +697,7 @@ def build_autonomous_scheduler(
         descriptors=specialist_descriptors,
         llm_access_bindings=llm_access_bindings,
         e5_component=sdf_e5_component,
+        qdrant_memory_enabled=specialist_memory_qdrant_component is not None,
     )
     specialist_component_entries = specialist_gare.registered_components()
     specialist_components = tuple(

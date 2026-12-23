@@ -91,6 +91,7 @@ def test_sdf_e5_passage_mapping_matches_runtime_contracts() -> None:
     assert '"sdf_gateway_not_composed"' in sdf_component
     assert sdf_component.count("embed_specialist_memory_text(") == 2
     assert "persist_and_embed_problem_memory_passage(" in sdf_component
+    assert sdf_component.count("embed_specialist_memory_text(") == 3
     for token in (
         '"embedding_state": "completed"',
         '"embedding_request_ref": embedding.request_ref',
@@ -100,7 +101,17 @@ def test_sdf_e5_passage_mapping_matches_runtime_contracts() -> None:
     assert '"sdf.problem_memory_passage"' in sdf_component or (
         '"problem_memory_passage"' in sdf_component
     )
-    assert "SpecialistMemoryQdrantCellClient" not in sdf_component
+    assert "SpecialistMemoryQdrantCellClient" in sdf_component
+    assert "SpecialistMemoryQdrantComponent" not in sdf_component
+    assert "VECTOR_PROJECTION_METADATA_SCHEMA" in sdf_component
+    assert "VectorProjectionMetadata(" in sdf_component
+    assert "self._qdrant_client.project(" in sdf_component
+    assert "self._qdrant_client.recall(" in sdf_component
+    assert "recall_specialist_memory_passages(" in sdf_component
+    assert '"context.vector_projection.put"' in sdf_component
+    assert '"context.vector_projection.get"' in sdf_component
+    assert 'sql_context_ref=f"sql:{passage_ref}"' in sdf_component
+    assert "qdrant_memory_enabled" in sdf_component
 
     for token in (
         "E5Text(role=role, content=text).prefixed",

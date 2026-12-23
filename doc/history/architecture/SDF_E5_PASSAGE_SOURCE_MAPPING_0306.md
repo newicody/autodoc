@@ -2,9 +2,9 @@
 
 ## Statut et constat sur la branche
 
-Cette cartographie décrit les sources métier possibles des six profils mémoire du SDF. Elle ne prétend pas que ces contenus sont déjà vectorisés.
+Cette cartographie décrit les sources métier possibles des six profils mémoire du SDF et distingue les profils documentés des contenus réellement indexés. La première tranche active porte uniquement sur le profil personnel `problems` issu de l'objectif humain de l'intake.
 
-Au commit `40ada1526d8aaa11b4860239c610bd1f9216fc05` :
+Le constat ci-dessous est historique et correspond au commit `40ada1526d8aaa11b4860239c610bd1f9216fc05` :
 
 - `SDFResearchSpecialistComponent.provision_personal_memory_space()` interroge le pair E5 pour obtenir son identité runtime, puis crée ou relit l'espace personnel et ses six profils dans PostgreSQL.
 - `embed_specialist_memory_text()` sait relire un espace accepté, vérifier le propriétaire et le profil, puis transmettre au client E5 le texte que son appelant lui fournit. Cette méthode ne construit pas le texte métier.
@@ -37,7 +37,7 @@ Les catégories suivent les rôles définis dans `SPECIALIST_SEMANTIC_MEMORY.md`
 
 ## Ordre de disponibilité dans le cycle SDF
 
-- **Intake validé** : les champs de la demande humaine permettent de préparer une entrée `problems`. Les références et le texte source sont disponibles, mais aucun passage n'est aujourd'hui construit ni persisté pour E5.
+- **Intake validé** : les champs de la demande humaine permettent de préparer une entrée `problems`. La première tranche runtime actuelle construit et persiste le passage depuis `intake.study.objective`, puis l'encode réellement via E5. Sa projection Qdrant dépend de la composition explicite du composant partagé et de l'autorisation d'écriture installée.
 - **Candidat et plans** : `SDFPlanCandidate.rationale` et les `SpecialistTaskPlan` apportent du contexte de proposition. Ils restent des candidats de recherche pré-admission ; ils ne doivent pas être promus automatiquement en mémoire d'expérience ou en connaissance acceptée.
 - **Consultations et évaluations** : les recommandations, contraintes, méthodes, scores et références de preuves alimenteront `methods`, `problems`, `evidence` et `evaluation` après validation et persistance de leurs contenus sources.
 - **Résultats de tâches** : les `SpecialistTaskResult` terminaux pourront alimenter `experiences`, puis éventuellement fournir des concepts, méthodes ou preuves qualifiés.
@@ -61,10 +61,16 @@ La première tranche runtime construit un seul passage depuis `intake.study.obje
 
 Le passage conserve le texte de l'objectif, son digest, le profil `problems`, la référence de l'intake, la révision d'intake, la demande autoritative et l'artefact sujet. L'objet SQL immuable est écrit en premier. Après l'embedding, une révision acceptée qui a la révision d'intake pour parent commit le passage et l'identité E5 (requête, profil, espace vectoriel, empreintes et dimension) ; le readback vérifie l'objet et la révision ensemble. Le texte envoyé à E5 est exactement l'objectif, avec le rôle `passage` ajouté par `E5Text`. Le corps complet de l'Issue, le titre, les identifiants, les critères non réhydratés et l'orientation Copilot ne sont pas concaténés au passage.
 
-L'embedding réel est produit par `embed_specialist_memory_text()` au travers du composant E5 dédié. Le reçu d'embedding et son identité technique sont consignés dans les métadonnées de la révision finale ; les valeurs vectorielles ne sont pas écrites dans PostgreSQL. Cette première tranche ne projette pas encore dans Qdrant : le service Qdrant partagé doit être explicitement composé dans Scheduler B avant l'appel à `SpecialistMemoryQdrantCellClient`.
+L'embedding réel est produit par `embed_specialist_memory_text()` au travers du composant E5 dédié. Le reçu d'embedding et son identité technique sont consignés dans les métadonnées de la révision finale ; les valeurs vectorielles ne sont pas écrites dans PostgreSQL.
 
-Le test live Git Exchange/SDF/PostgreSQL doit vérifier l'objet, la révision et le readback SQL, puis le rôle `passage` et l'identité E5 réelle. Une unité ultérieure vérifiera la projection Qdrant réelle et le recall avec réhydratation SQL.
+Lorsque le composant Qdrant partagé est explicitement fourni à `build_autonomous_scheduler(specialist_memory_qdrant_component=...)`, la Gare active le client cellulaire Qdrant du SDF sans lui injecter le composant ni son binding. Le SDF projette le vecteur E5 via `SpecialistMemoryQdrantCellClient.project()`, par `CELL_MESSAGE` et memfd. La projection utilise des références déterministes de point et de projection, la source SQL (`sql:<passage_ref>`), l'espace personnel et le profil exacts. Après l'accusé de réception Qdrant, SDF écrit `VectorProjectionMetadata` dans PostgreSQL, la relit, puis vérifie le bundle de révision. PostgreSQL conserve uniquement les références, digests et identité du modèle/profil ; aucune valeur vectorielle n'est persistée en SQL.
+
+La projection Qdrant est postérieure au commit SQL de l'objet et de la révision acceptés. Une indisponibilité, un refus d'autorisation ou un échec du contrôle d'effet Qdrant laisse le passage accepté dans PostgreSQL et produit un reçu de projection non vérifié ; aucun droit d'écriture n'est contourné et aucune admission Scheduler n'en découle. Le statut `embedded` signifie donc que E5 a réussi ; `projected` n'est déclaré que lorsque l'écriture Qdrant et son readback SQL ont été vérifiés.
+
+Le recall `recall_specialist_memory_passages()` utilise un embedding E5 avec le rôle `query`, puis demande à Qdrant uniquement des références candidates. SDF relit chaque objet et son bundle de révision dans PostgreSQL, revérifie le digest du corps, la portée personnelle, le propriétaire SDF, le profil, l'état accepté, la membership active et l'identité de la projection SQL avant de restituer le texte. Les candidats étrangers, périmés, incomplets ou divergents sont rejetés ; Qdrant ne fournit jamais le contenu faisant autorité.
+
+Le test live Git Exchange/SDF/PostgreSQL conserve son mode de base avec `AUTODOC_RUN_POSTGRESQL_INTEGRATION=1`. Le même test exerce en plus le chemin Qdrant réel lorsque `AUTODOC_RUN_QDRANT_INTEGRATION=1` et que la configuration installée autorise explicitement à la fois la recherche et l'écriture Qdrant. Il vérifie alors la composition du composant partagé dans Scheduler B, la projection réelle, la métadonnée SQL et le recall réhydraté. Si l'un des deux effets n'est pas activé, cette variante est ignorée plutôt que de contourner la politique.
 
 Les profils `evidence` et `evaluation` pourront suivre lorsque le gateway produira des consultations et assessments persistés. `methods` et `concepts` nécessitent les descripteurs/contenus sources résolus. `experiences` attend des résultats de tâches effectivement terminées.
 
-Le passage `problems` issu de l'objectif humain est désormais le premier contenu métier envoyé au runtime E5 après son readback SQL. Le gateway SDF reste bloqué et aucun intake n'est admis. La mémoire personnelle ne sera considérée comme opérationnelle qu'après la projection Qdrant réelle, le recall autorisé et la réhydratation du contenu depuis SQL.
+Le passage `problems` issu de l'objectif humain est le premier contenu métier envoyé au runtime E5 après son readback SQL. Le gateway SDF reste bloqué et aucun intake n'est admis. La mémoire personnelle ne sera considérée comme opérationnelle que lorsque la composition Qdrant, la projection réelle, le recall autorisé et la réhydratation SQL auront tous été validés sur le runtime installé.

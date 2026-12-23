@@ -1321,7 +1321,20 @@ class SDFResearchSpecialistComponent(Component):
                 continue
 
             projections = bundle.get("projections")
-            if not isinstance(projections, list):
+            revision_metadata = revision.get("metadata")
+            if (
+                not isinstance(projections, list)
+                or not isinstance(revision_metadata, Mapping)
+                or revision_metadata.get("embedding_state") != "completed"
+                or revision_metadata.get("embedding_role") != "passage"
+                or revision_metadata.get("memory_profile_ref") != profile_ref
+                or revision_metadata.get("embedding_space_ref")
+                != profile.embedding_space_ref
+                or revision_metadata.get("dimension")
+                != profile.embedding_space.dimension
+                or revision_metadata.get("normalized")
+                is not profile.embedding_space.normalized
+            ):
                 rejected_candidates += 1
                 continue
             matching_projections = [
@@ -1333,9 +1346,23 @@ class SDFResearchSpecialistComponent(Component):
                 and item.get("source_content_digest")
                 == passage_object.content_digest
                 and item.get("embedding_profile_ref") == profile_ref
+                and item.get("model_revision")
+                == revision_metadata.get("model_revision")
                 and item.get("projection_state") == "active"
                 and item.get("dimension") == profile.embedding_space.dimension
                 and item.get("normalized") is profile.embedding_space.normalized
+                and isinstance(item.get("metadata"), Mapping)
+                and item["metadata"].get("memory_space_ref") == memory_space_ref
+                and item["metadata"].get("revision_ref") == revision_ref
+                and item["metadata"].get("embedding_ref")
+                == revision_metadata.get("embedding_ref")
+                and item["metadata"].get("embedding_request_ref")
+                == revision_metadata.get("embedding_request_ref")
+                and item["metadata"].get("embedding_space_ref")
+                == profile.embedding_space_ref
+                and item["metadata"].get("embedding_vector_digest")
+                == revision_metadata.get("embedding_vector_digest")
+                and item["metadata"].get("embedding_role") == "passage"
             ]
             if len(matching_projections) != 1:
                 rejected_candidates += 1
