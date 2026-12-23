@@ -138,8 +138,11 @@ class PostgreSqlSpecialistMemoryScopeAuthorizer:
             "access_policy_refs",
             "profile_refs",
         ):
-            actual_context[key] = tuple(actual_context.get(key, ()))
-            expected_context[key] = tuple(expected_context[key])
+            # The Qdrant transport validates and sorts reference sequences.
+            # Compare the same canonical set on both sides; list order is not
+            # part of a memory-space's ownership or profile membership.
+            actual_context[key] = tuple(sorted(actual_context.get(key, ())))
+            expected_context[key] = tuple(sorted(expected_context[key]))
         if (
             dict(memory_metadata) != expected_metadata
             or actual_context != expected_context

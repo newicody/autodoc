@@ -60,8 +60,9 @@ def _space(profile: SpecialistE5Profile) -> SpecialistMemorySpace:
 
 def _snapshot(
     space: SpecialistMemorySpace,
-    profile: SpecialistE5Profile,
+    profile: SpecialistE5Profile | tuple[SpecialistE5Profile, ...],
 ) -> SpecialistMemorySpaceSqlSnapshot:
+    profiles = (profile,) if isinstance(profile, SpecialistE5Profile) else profile
     encoded = json.dumps(
         space.to_mapping(),
         ensure_ascii=False,
@@ -82,10 +83,13 @@ def _snapshot(
                 object_ref=space.memory_space_ref,
                 state="active",
             ),
-            ContextRevisionMembership(
-                schema=CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
-                object_ref=profile.profile_ref,
-                state="active",
+            *(
+                ContextRevisionMembership(
+                    schema=CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
+                    object_ref=item.profile_ref,
+                    state="active",
+                )
+                for item in profiles
             ),
         ),
         validation_status="accepted",
@@ -102,7 +106,7 @@ def _snapshot(
     )
     return SpecialistMemorySpaceSqlSnapshot(
         memory_space=space,
-        profiles=(profile,),
+        profiles=tuple(profiles),
         revision=revision,
         memory_space_digest=digest,
         provenance_refs=provenance,
@@ -251,6 +255,52 @@ def test_owner_specialist_child_is_authorized_to_embed_from_its_e5_component() -
     assert values["message_metadata"]["data_operation"] == (
         "e5.specialist_memory.embed"
     )
+    assert reader.reads == [space.memory_space_ref]
+
+
+def test_qdrant_sorted_profile_refs_match_the_sql_memory_space_membership() -> None:
+    memory_types = (
+        "concepts",
+        "methods",
+        "evidence",
+        "experiences",
+        "problems",
+        "evaluation",
+    )
+    template = _profile()
+    profiles = tuple(
+        replace(
+            template,
+            profile_ref=f"specialist-e5-profile:sdf-{memory_type}-v1",
+            instance_ref=f"e5-instance:sdf-{memory_type}-1",
+            memory_type=memory_type,
+        )
+        for memory_type in memory_types
+    )
+    space = SpecialistMemorySpace(
+        memory_space_ref="specialist-memory-space:sdf-six-profiles",
+        scope="personal",
+        profile_refs=tuple(profile.profile_ref for profile in profiles),
+        owner_specialist_ref="specialist:sdf",
+    )
+    profile = next(item for item in profiles if item.memory_type == "problems")
+    reader = _Reader(_snapshot(space, profiles))
+    authorizer = PostgreSqlSpecialistMemoryScopeAuthorizer(memory_space_reader=reader)
+    authorizer.bind_cell_access(
+        _CellAccess(_registry(), "component:qdrant-specialist-memory")
+    )
+    values = _request_values(space, profile)
+    access_context = values["memory_access_context"]
+    for key in (
+        "member_specialist_refs",
+        "access_policy_refs",
+        "profile_refs",
+    ):
+        access_context[key] = tuple(sorted(access_context[key]))
+
+    allowed = asyncio.run(authorizer.authorize_memory_scope(**values))
+
+    assert allowed is True
     assert reader.reads == [space.memory_space_ref]
 
 

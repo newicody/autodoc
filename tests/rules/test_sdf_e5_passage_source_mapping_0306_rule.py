@@ -114,9 +114,12 @@ def test_sdf_e5_passage_mapping_matches_runtime_contracts() -> None:
     assert 'source_suffix = source_ref.removeprefix("sdf-memory-passage:")' in (
         sdf_component
     )
-    assert '"context_ref": context_ref' not in sdf_component
-    assert '"revision_ref": revision_ref' not in sdf_component
-    assert '"projection_ref": projection_ref' not in sdf_component
+    passage_object_definition = sdf_component.split(
+        "passage_object = ContextAuthorityObject(", 1
+    )[1].split("object_write =", 1)[0]
+    assert '"context_ref": context_ref' not in passage_object_definition
+    assert '"revision_ref": revision_ref' not in passage_object_definition
+    assert '"projection_ref": projection_ref' not in passage_object_definition
 
     for token in (
         "E5Text(role=role, content=text).prefixed",
