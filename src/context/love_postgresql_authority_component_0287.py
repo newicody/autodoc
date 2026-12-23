@@ -174,7 +174,7 @@ class LovePostgreSqlAuthorityComponent(Component):
             for component_ref in ancestry_refs
         ):
             raise PermissionError(
-                "PostgreSQL memory writer is not a child of its declared owner specialist"
+                "PostgreSQL memory writer is not below the declared owner specialist"
             )
 
     @staticmethod
@@ -218,13 +218,15 @@ class LovePostgreSqlAuthorityComponent(Component):
                 or memory_space.owner_scientist_ref is not None
             ):
                 raise PermissionError(
-                    "PostgreSQL accepts only coherent personal specialist-memory definitions"
+                    "PostgreSQL accepts only coherent personal memory definitions"
                 )
             return memory_space
 
         raw_embedding = raw.get("embedding_space")
         if not isinstance(raw_embedding, Mapping):
-            raise PermissionError("PostgreSQL specialist E5 profile has no embedding space")
+            raise PermissionError(
+                "PostgreSQL specialist E5 profile has no embedding space"
+            )
         try:
             profile = SpecialistE5Profile(
                 profile_ref=raw["profile_ref"],
@@ -368,7 +370,7 @@ class LovePostgreSqlAuthorityComponent(Component):
             or tuple(provenance_refs) != revision.evidence_refs
         ):
             raise PermissionError(
-                "specialist-memory revision does not commit its exact accepted object set"
+                "specialist-memory revision does not commit the exact accepted object set"
             )
 
         memory_space_object = store.get_object(memory_space_ref)
