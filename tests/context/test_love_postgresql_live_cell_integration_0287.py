@@ -32,6 +32,10 @@ from context.correlated_research_work_package_0287 import (
     build_copilot_orientation_source_proposal_ref,
     build_copilot_source_proposal_ref,
 )
+from context.git_exchange_artifact_watcher import (
+    GitExchangeCopilotOrientationArtifactContext,
+)
+from context.git_exchange_component_0289 import GitExchangeComponent
 from context.git_exchange_server_plan_project_cellular_intake_0289 import (
     SOURCE_ISSUE_SNAPSHOT_SCHEMA,
 )
@@ -85,6 +89,11 @@ from context.specialist_multitask_model_0287 import (
     SpecialistTaskPlan,
     SpecialistTaskRequest,
 )
+from contracts.git_artifact_exchange import (
+    LINEAGE_PROOF_SCHEMA,
+    build_git_exchange_artifact,
+    build_git_exchange_artifact_v2,
+)
 from contracts.component import Component
 from contracts.event import Event, EventType
 from contracts.lifecycle import ComponentState
@@ -126,6 +135,7 @@ from kernel.registry import Registry
 from kernel.scheduler import Scheduler
 from runtime.component import ComponentProxy
 from runtime.component_proxy_base import ComponentCellAccess
+from tools.run_autodoc_copilot_orientation import build_orientation_envelope
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("AUTODOC_RUN_POSTGRESQL_INTEGRATION") != "1",
@@ -698,6 +708,274 @@ async def test_live_specialist_memory_space_and_e5_profiles_via_postgresql() -> 
         assert restored.profiles == (profile,)
         assert restored.provenance_refs == provenance_refs
         assert restored.revision.validation_status == "accepted"
+    finally:
+        stop_event.set()
+        await asyncio.wait_for(service_task, timeout=5)
+
+
+@pytest.mark.asyncio
+async def test_live_git_exchange_intake_provisions_sdf_memory_via_scheduler_b(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Run the actual Git Exchange orientation handoff through SDF and live SQL."""
+    application_configuration = load_application_configuration()
+    settings = application_configuration.manual_runtime_settings
+    repository = "newicody/projects"
+    root_number = 987660
+    source_number = 987661
+    result_number = 987662
+    root_ref = f"github-frame:{repository}/issues/{root_number}"
+    source_ref = f"github-frame:{repository}/issues/{source_number}"
+    result_ref = f"github-frame:{repository}/issues/{result_number}"
+    issue_url = f"https://github.com/{repository}/issues/{source_number}"
+    request_timestamp = "2026-12-23T00:00:00Z"
+    issue_title = "Live SDF personal memory intake"
+    issue_body = (
+        "### Question ou objectif\nValider le handoff cellulaire Git Exchange vers SDF.\n\n"
+        "### Résultat attendu\nUn intake bloqué sans admission, avec mémoire personnelle acceptée.\n\n"
+        "### Paramètres et précisions\nContraintes :\n"
+        "Hypothèses :\nÉléments à exclure :\nFormat attendu :\n\n"
+        "### Niveau de contexte\nComplet"
+    )
+    request_digest = hashlib.sha256(
+        (
+            repository
+            + str(source_number)
+            + request_timestamp
+            + issue_title
+            + issue_body
+        ).encode("utf-8")
+    ).hexdigest()[:16]
+    request_artifact_ref = (
+        f"github-request:{repository}:{source_number}:{request_digest}"
+    )
+    authoritative_issue = {
+        "number": source_number,
+        "title": issue_title,
+        "body": issue_body,
+        "html_url": issue_url,
+        "repository_url": f"https://api.github.com/repos/{repository}",
+        "created_at": request_timestamp,
+        "updated_at": request_timestamp,
+    }
+
+    initial = build_git_exchange_artifact(
+        repository=repository,
+        issue_number=source_number,
+        cycle_ordinal=1,
+        role="copilot_initial",
+        payload={"objective": "Valider le handoff Git Exchange vers SDF."},
+        created_at=request_timestamp,
+    ).to_mapping()
+    result_parent = {
+        "parent_issue_ref": root_ref,
+        "child_issue_ref": result_ref,
+        "verification_endpoint": (
+            f"/repos/{repository}/issues/{result_number}/parent"
+        ),
+        "observed_at": "2026-12-23T00:05:00Z",
+    }
+    lineage_proof = {
+        "schema": LINEAGE_PROOF_SCHEMA,
+        "verified_at": "2026-12-23T00:05:00Z",
+        "source_ancestry": [{
+            "parent_issue_ref": root_ref,
+            "child_issue_ref": source_ref,
+            "verification_endpoint": (
+                f"/repos/{repository}/issues/{source_number}/parent"
+            ),
+            "observed_at": "2026-12-23T00:05:00Z",
+        }],
+        "result_parent": result_parent,
+    }
+    server_context = build_git_exchange_artifact_v2(
+        repository=repository,
+        root_issue_ref=root_ref,
+        source_issue_ref=source_ref,
+        result_issue_ref=result_ref,
+        cycle_ordinal=1,
+        role="server_context",
+        payload={
+            "schema": "missipy.github.server_context.v1",
+            "request": {
+                "initial_artifact_ref": initial["artifact_ref"],
+                "initial_payload_digest": initial["payload_digest"],
+                "request_artifact_ref": request_artifact_ref,
+                "request_revision_timestamp": request_timestamp,
+            },
+            "server_issue_marker": "autodoc:server-result:987660987660987660987660",
+            "server_issue_number": result_number,
+            "server_issue_url": (
+                f"https://github.com/{repository}/issues/{result_number}"
+            ),
+        },
+        created_at="2026-12-23T00:05:00Z",
+        lineage_proof=lineage_proof,
+    ).to_mapping()
+    orientation = {
+        "problem_formulation": "Valider les frontières cellulaires et les autorités SQL.",
+        "guiding_axis": "Conserver la demande humaine comme seule autorité.",
+        "target_solution_form": "Un intake SDF traçable, bloqué avant admission.",
+        "architecture_elements": ["Git Exchange", "Scheduler B", "SDF", "E5", "PostgreSQL"],
+        "component_responsibilities": [
+            "Git Exchange valide et transmet l'intake.",
+            "SDF provisionne sa mémoire personnelle.",
+            "Scheduler B conserve l'autorité d'admission.",
+        ],
+        "interaction_model": ["CELL_MESSAGE via ComponentProxy et EventBus."],
+        "expected_deliverables": ["Readback SQL accepté des six profils E5."],
+        "success_criteria": ["Le handoff est corrélé et aucune admission n'est accordée."],
+        "laboratory_candidates": ["Aucun laboratoire n'est admis par ce test."],
+        "specialist_roles": ["specialist:sdf"],
+        "capability_requirements": ["sdf.semantic_memory.profile_identity"],
+        "alternatives_and_tradeoffs": [],
+        "open_questions": [],
+    }
+    orientation_artifact = build_orientation_envelope(
+        server_context=server_context,
+        orientation=orientation,
+        created_at="2026-12-23T00:10:00Z",
+    )
+    orientation_context = GitExchangeCopilotOrientationArtifactContext(
+        artifact=orientation_artifact,
+        server_context=server_context,
+        source_revision="git-commit:" + "d" * 40,
+    )
+
+    postgresql_component = LovePostgreSqlAuthorityComponent(
+        lambda: open_love_postgresql_authority(settings)
+    )
+    exchange_scan = application_configuration.components.get("git_exchange", {})
+    scan_settings = exchange_scan.get("scan", {}) if isinstance(exchange_scan, Mapping) else {}
+    scheduler = build_autonomous_scheduler(
+        postgresql_component=postgresql_component,
+        application_configuration=application_configuration,
+        git_exchange_repository=repository,
+        git_exchange_branch="master",
+        git_exchange_interval_seconds=3600.0,
+        git_exchange_base_revision_ref=settings.base_revision_ref,
+    )
+    service = AutonomousSchedulerOpenRcService(scheduler)
+    stop_event = asyncio.Event()
+    service_task = asyncio.create_task(service.run(stop_event))
+
+    try:
+        for _ in range(256):
+            if scheduler.running:
+                break
+            await asyncio.sleep(0)
+        assert scheduler.running
+
+        postgresql_proxy = scheduler.registry.get(
+            "component:love-postgresql-authority"
+        )
+        git_exchange_proxy = scheduler.registry.get("component:git-exchange")
+        sdf_proxy = scheduler.registry.get(SDF_RESEARCH_SPECIALIST_COMPONENT_REF)
+        e5_proxy = scheduler.registry.get(SPECIALIST_SDF_E5_COMPONENT_REF)
+        for proxy in (postgresql_proxy, git_exchange_proxy, sdf_proxy, e5_proxy):
+            for _ in range(500):
+                if proxy.state in {
+                    ComponentState.STARTED,
+                    ComponentState.RUNNING,
+                    ComponentState.ERROR,
+                }:
+                    break
+                await asyncio.sleep(0.01)
+            assert proxy.state in {
+                ComponentState.STARTED,
+                ComponentState.RUNNING,
+            }, f"component did not start: {proxy.name} {proxy.last_error!r}"
+
+        git_exchange_component = git_exchange_proxy._real
+        assert isinstance(git_exchange_component, GitExchangeComponent)
+
+        async def skip_external_scan() -> None:
+            return None
+
+        monkeypatch.setattr(
+            git_exchange_component.watcher,
+            "scan_once",
+            skip_external_scan,
+        )
+        monkeypatch.setattr(
+            git_exchange_component,
+            "project_v2_reconciler",
+            None,
+        )
+
+        class _LiveLineageResolver:
+            def resolve_issue_root(
+                self,
+                issue_number: int,
+            ) -> tuple[int, tuple[int, ...]]:
+                if issue_number == source_number:
+                    return root_number, (source_number, root_number)
+                if issue_number == result_number:
+                    return root_number, (result_number, root_number)
+                raise KeyError(issue_number)
+
+        publisher = git_exchange_component.project_intake
+        monkeypatch.setattr(
+            publisher,
+            "lineage_resolver",
+            _LiveLineageResolver(),
+        )
+        monkeypatch.setattr(
+            publisher,
+            "issue_reader",
+            lambda _endpoint: authoritative_issue,
+        )
+
+        # This is the real GitExchangeComponent entry method. The external
+        # GitHub reads are deterministic fixtures; all persistence, component
+        # identity checks and GitExchange -> SDF -> E5/SQL messages remain live.
+        await git_exchange_component._handle_copilot_orientation_artifact(
+            orientation_context
+        )
+
+        invocation_receipt = publisher.last_sdf_invocation_receipt
+        assert invocation_receipt is not None
+        dispatch = invocation_receipt.get("dispatch_result")
+        assert isinstance(dispatch, Mapping)
+        assert dispatch["status"] == "blocked"
+        assert dispatch["reason"] == "sdf_gateway_not_composed"
+        assert dispatch["readback_verified"] is True
+        assert dispatch["analysis_started"] is False
+        assert dispatch["scheduler_admission_granted"] is False
+
+        love_receipt = publisher.last_love_intake_receipt
+        assert isinstance(love_receipt, Mapping)
+        assert love_receipt["readback_verified"] is True
+        assert isinstance(love_receipt["revision_ref"], str)
+
+        sdf_component = sdf_proxy._real
+        assert isinstance(sdf_component, SDFResearchSpecialistComponent)
+        sdf_context = await sdf_component.context()
+        assert sdf_context["memory_space_provision_status"] == "accepted"
+        memory_space_ref = sdf_context["memory_space_ref"]
+        assert isinstance(memory_space_ref, str)
+        snapshot = await PostgreSqlCellClient(
+            ComponentCellAccess(sdf_proxy)
+        ).get_specialist_memory_space(memory_space_ref)
+        assert snapshot is not None
+        assert snapshot.memory_space.owner_specialist_ref == "specialist:sdf"
+        assert snapshot.memory_space.scope == "personal"
+        assert snapshot.revision.validation_status == "accepted"
+        assert snapshot.provenance_refs == snapshot.revision.evidence_refs
+        provisioning_receipt = dispatch["memory_space_provisioning"]
+        assert isinstance(provisioning_receipt, Mapping)
+        assert tuple(provisioning_receipt["provenance_refs"]) == (
+            love_receipt["revision_ref"],
+            request_artifact_ref,
+            snapshot.provenance_refs[2],
+            snapshot.provenance_refs[3],
+            snapshot.provenance_refs[4],
+        )
+        assert len(snapshot.profiles) == 6
+        assert tuple(profile.profile_ref for profile in snapshot.profiles) == (
+            snapshot.memory_space.profile_refs
+        )
+        assert (await e5_proxy.context())["runtime_status"] == "loaded"
     finally:
         stop_event.set()
         await asyncio.wait_for(service_task, timeout=5)
