@@ -38,7 +38,13 @@ Le chemin embed_specialist_memory_text() est disponible au niveau SDF. Il n'est 
 
 Le SDF calcule une version à partir de l'identité complète, puis construit un espace personal dédié et ses six profils sémantiques (concepts, methods, evidence, experiences, problems, evaluation). Chaque profil garde sa propre référence et son instance logique, tout en partageant la même identité d'espace vectoriel, puisque les artefacts et le prétraitement sont identiques.
 
-La persistance est effectuée exclusivement par PostgreSqlCellClient.put_specialist_memory_space() depuis l'identité cellulaire du SDF. Le composant relit ensuite l'espace accepté ; un rejeu identique est idempotent. Une incompatibilité ou une erreur de provisionnement maintient l'intake bloqué avec sdf_memory_provisioning_failed. Aucun espace d'un autre spécialiste n'est réaffecté. Ce bootstrap n'autorise toujours pas l'analyse ni l'admission Scheduler : le gateway reste explicitement non composé.
+La persistance est effectuée exclusivement par PostgreSqlCellClient.put_specialist_memory_space() depuis l'identité cellulaire du SDF. Le composant relit ensuite l'espace accepté ; un rejeu identique est idempotent. Une incompatibilité ou une erreur de provisionnement maintient l'intake bloqué avec sdf_memory_provisioning_failed. Aucun espace d'un autre spécialiste n'est réaffecté.
+
+L'autorité PostgreSQL répète le contrôle à sa propre frontière CELL_MESSAGE : les objets de définition specialist_memory_space et specialist_e5_profile sont validés et leur propriétaire est comparé à l'identité réelle de event.source et à son ascendance Registry/ComponentHierarchy. La révision-manifeste est ensuite vérifiée contre les objets SQL déjà écrits : espace exact, profils complets, owner, digest, provenance et statut accepted. Le contrôle dans PostgreSqlCellClient reste une défense en profondeur ; les opérations génériques context.object.put et context.revision.put ne contournent plus l'autorisation serveur.
+
+Le premier chargement OpenVINO étant paresseux, le handshake d'identité E5 dispose d'un timeout borné de 180 secondes. L'invocation Git Exchange vers SDF dispose de 300 secondes au total pour couvrir ce chargement puis les opérations PostgreSQL et les découvertes de contexte. Les timeouts par défaut des autres appels cellulaires ne sont pas globalement modifiés.
+
+Ce bootstrap n'autorise toujours pas l'analyse ni l'admission Scheduler : le gateway reste explicitement non composé.
 
 
 ## Vérification
