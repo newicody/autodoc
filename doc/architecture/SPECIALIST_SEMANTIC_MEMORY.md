@@ -504,7 +504,11 @@ Les proxies, EventBus, écritures/readback SQL, contrôle d'identité et handoff
 SDF/E5 sont réels. Seules la résolution GitHub de la hiérarchie Issue et la
 lecture de l'Issue source sont remplacées par des fixtures déterministes ; le
 polling du dépôt et les appels GitHub live ne sont donc pas couverts par ce
-test. Il vérifie également que le SDF reste bloqué sur
+test. L'espace mémoire étant versionné par identité E5 et immuable, les
+intakes ultérieurs relisent sa provenance de première création sans la
+remplacer ; la provenance de chaque invocation courante reste portée par sa
+propre révision enfant SDF, elle aussi relue depuis PostgreSQL. Le test vérifie
+ces deux lignées séparément. Il vérifie également que le SDF reste bloqué sur
 `sdf_gateway_not_composed`, sans démarrer d'analyse ni recevoir d'admission
 Scheduler.
 
