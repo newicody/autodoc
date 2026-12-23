@@ -10,8 +10,8 @@ from context.git_exchange_artifact_watcher import (
     GitExchangeServerPlanArtifactContext,
 )
 from context.git_exchange_server_plan_project_cellular_intake_0289 import (
-    SDF_INTAKE_CELL_REQUEST_TIMEOUT_SECONDS,
     GitExchangeServerPlanProjectIntakePublisher,
+    SDF_INTAKE_CELL_REQUEST_TIMEOUT_SECONDS,
 )
 from context.github_research_love_intake_persistence_0287 import (
     load_github_research_love_intake_cellular,
