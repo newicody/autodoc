@@ -17,6 +17,10 @@ from context.github_research_love_intake_persistence_0287 import (
     load_github_research_love_intake_cellular,
 )
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from context.sdf_research_specialist_component_0301 import (
+    SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+    SDFResearchSpecialistComponent,
+)
 from context.specialist_e5_component import (
     SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND,
     SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA,
@@ -24,12 +28,8 @@ from context.specialist_e5_component import (
     SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA,
     SPECIALIST_SDF_E5_COMPONENT_REF,
 )
-from context.sdf_research_specialist_component_0301 import (
-    SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
-    SDFResearchSpecialistComponent,
-)
-from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
 from contracts.component_hierarchy import ComponentHierarchy, ComponentPlacement
+from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
 from contracts.event import Event, EventType
 from contracts.git_artifact_exchange import (
     LINEAGE_PROOF_SCHEMA,
