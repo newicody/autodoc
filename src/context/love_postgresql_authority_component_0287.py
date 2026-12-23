@@ -125,12 +125,10 @@ class LovePostgreSqlAuthorityComponent(Component):
         """Bind the proxy-owned identity view used for memory-write authorization."""
         if self._cell_access is not None:
             raise RuntimeError("l'identité cellulaire PostgreSQL est déjà liée")
-        hierarchy = getattr(access, "component_hierarchy", None)
         if (
             not isinstance(getattr(access, "component_ref", None), str)
             or not callable(getattr(access, "specialist_ref_for", None))
             or not callable(getattr(access, "request_cell", None))
-            or not isinstance(hierarchy, ComponentHierarchy)
         ):
             raise TypeError(
                 "l'accès cellulaire PostgreSQL doit exposer l'identité, "
@@ -156,6 +154,10 @@ class LovePostgreSqlAuthorityComponent(Component):
         ):
             raise PermissionError("PostgreSQL memory writer identity is malformed")
         hierarchy = access.component_hierarchy
+        if not isinstance(hierarchy, ComponentHierarchy):
+            raise PermissionError(
+                "PostgreSQL memory writer has no validated component hierarchy"
+            )
         try:
             hierarchy.placement_for(caller_component_ref)
             ancestors = hierarchy.ancestors_of(caller_component_ref)
