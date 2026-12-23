@@ -49,8 +49,8 @@ from contracts.component_hierarchy import ComponentHierarchy
 from contracts.data_handle import DataHandle
 from contracts.event import CellMessageResponse, Event, EventType
 from contracts.specialist_e5_profile import (
-    E5EmbeddingSpace,
     SPECIALIST_E5_PROFILE_SCHEMA,
+    E5EmbeddingSpace,
     SpecialistE5Profile,
 )
 from contracts.specialist_memory_space import (
