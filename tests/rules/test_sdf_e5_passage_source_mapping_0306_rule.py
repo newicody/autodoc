@@ -89,9 +89,8 @@ def test_sdf_e5_passage_mapping_matches_runtime_contracts() -> None:
     assert "return await self._e5_client.embed_text(" in sdf_component
     assert "blocked_reason = (" in sdf_component
     assert '"sdf_gateway_not_composed"' in sdf_component
-    assert sdf_component.count("embed_specialist_memory_text(") == 2
-    assert "persist_and_embed_problem_memory_passage(" in sdf_component
     assert sdf_component.count("embed_specialist_memory_text(") == 3
+    assert "persist_and_embed_problem_memory_passage(" in sdf_component
     for token in (
         '"embedding_state": "completed"',
         '"embedding_request_ref": embedding.request_ref',
