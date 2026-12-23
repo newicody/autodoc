@@ -1,8 +1,10 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+import asyncio
+from collections.abc import AsyncGenerator, Mapping
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -12,14 +14,24 @@ from context.autonomous_scheduler_openrc_service_0289 import (
 from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
 )
+from context.context_revision_sql_authority_0287 import ContextAuthorityObject
 from context.love_postgresql_authority_component_0287 import (
     LOVE_POSTGRESQL_AUTHORITY_COMPONENT_REF,
     LovePostgreSqlAuthorityComponent,
+)
+from context.postgresql_cell_client_0287 import (
+    _specialist_memory_space_objects,
+    _specialist_memory_space_revision,
+    _specialist_memory_space_revision_refs,
 )
 from context.specialist_memory_qdrant_component import (
     SPECIALIST_MEMORY_QDRANT_COMPONENT_REF,
     SpecialistMemoryQdrantComponent,
 )
+from contracts.component import Component
+from contracts.event import Event, EventType
+from contracts.specialist_e5_profile import E5EmbeddingSpace, SpecialistE5Profile
+from contracts.specialist_memory_space import SpecialistMemorySpace
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
@@ -61,6 +73,134 @@ def _application_configuration() -> SimpleNamespace:
     )
 
 
+class _SpecialistIdentityComponent(Component):
+    def __init__(self, name: str, specialist_ref: str | None) -> None:
+        self.name = name
+        self.specialist_ref = specialist_ref
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        if False:
+            yield Event(EventType.TICK, source=self.name)
+        await asyncio.Event().wait()
+
+    async def context(self) -> dict[str, Any]:
+        return {"component_ref": self.name}
+
+
+class _MemoryObjectStore:
+    def __init__(self, objects: tuple[ContextAuthorityObject, ...]) -> None:
+        self._objects = {item.object_ref: item for item in objects}
+
+    def get_object(self, object_ref: str) -> ContextAuthorityObject | None:
+        return self._objects.get(object_ref)
+
+
+def _specialist_memory_fixture() -> tuple[
+    SpecialistMemorySpace,
+    SpecialistE5Profile,
+    tuple[ContextAuthorityObject, ...],
+    Any,
+]:
+    embedding_space = E5EmbeddingSpace(
+        embedding_space_ref="embedding-space:sdf-authority-test-v1",
+        model_id="intfloat/multilingual-e5-small",
+        model_revision="sha256:" + "a" * 64,
+        tokenizer_id="intfloat/multilingual-e5-small",
+        tokenizer_revision="sha256:" + "b" * 64,
+        preprocessing_revision="missipy-e5-preprocess-v1",
+        pooling="mean",
+        dimension=384,
+        normalized=True,
+        query_prefix="query:",
+        passage_prefix="passage:",
+        max_sequence_length=128,
+        distance_metric="cosine",
+    )
+    profile = SpecialistE5Profile(
+        profile_ref="specialist-e5-profile:sdf-authority-test-methods-v1",
+        specialist_ref="specialist:sdf",
+        instance_ref="e5-instance:sdf-authority-test-methods-v1",
+        memory_type="methods",
+        embedding_space=embedding_space,
+    )
+    memory_space = SpecialistMemorySpace(
+        memory_space_ref="specialist-memory-space:sdf-authority-test-v1",
+        scope="personal",
+        profile_refs=(profile.profile_ref,),
+        owner_specialist_ref="specialist:sdf",
+    )
+    objects = _specialist_memory_space_objects(memory_space, (profile,))
+    context_ref, revision_ref = _specialist_memory_space_revision_refs(
+        memory_space.memory_space_ref
+    )
+    revision = _specialist_memory_space_revision(
+        memory_space,
+        objects,
+        context_ref=context_ref,
+        revision_ref=revision_ref,
+        created_at="2026-12-23T06:00:00Z",
+        provenance_refs=("evidence:sdf-memory-authority-test",),
+    )
+    return memory_space, profile, objects, revision
+
+
+def _postgres_component_with_registered_specialists() -> tuple[
+    LovePostgreSqlAuthorityComponent,
+    str,
+    str,
+]:
+    binding, _probe = _binding()
+    component = LovePostgreSqlAuthorityComponent(lambda: binding)
+    bus = EventBus()
+    registry = Registry()
+    scheduler = Scheduler(
+        PriorityQueue(),
+        Dispatcher(bus),
+        bus,
+        registry,
+        context_interval=60.0,
+    )
+    authority_proxy = ComponentProxy(component, scheduler)
+    registry.register(authority_proxy.name, authority_proxy)
+
+    sdf_root = _SpecialistIdentityComponent(
+        "component:sdf-memory-owner",
+        "specialist:sdf",
+    )
+    sdf_proxy = ComponentProxy(sdf_root, scheduler)
+    registry.register(sdf_proxy.name, sdf_proxy)
+
+    sdf_writer = _SpecialistIdentityComponent(
+        "component:sdf-memory-writer",
+        None,
+    )
+    sdf_writer_proxy = ComponentProxy(sdf_writer, scheduler)
+    registry.register(
+        sdf_writer_proxy.name,
+        sdf_writer_proxy,
+        parent_component_ref=sdf_proxy.name,
+    )
+
+    other_root = _SpecialistIdentityComponent(
+        "component:other-memory-owner",
+        "specialist:other",
+    )
+    other_proxy = ComponentProxy(other_root, scheduler)
+    registry.register(other_proxy.name, other_proxy)
+
+    other_writer = _SpecialistIdentityComponent(
+        "component:other-memory-writer",
+        None,
+    )
+    other_writer_proxy = ComponentProxy(other_writer, scheduler)
+    registry.register(
+        other_writer_proxy.name,
+        other_writer_proxy,
+        parent_component_ref=other_proxy.name,
+    )
+    return component, sdf_writer_proxy.name, other_writer_proxy.name
+
+
 def _binding() -> tuple[LovePostgreSqlAuthorityBinding, _CloseProbe]:
     probe = _CloseProbe()
     binding = LovePostgreSqlAuthorityBinding(
@@ -69,6 +209,54 @@ def _binding() -> tuple[LovePostgreSqlAuthorityBinding, _CloseProbe]:
         receipt=SimpleNamespace(sql_authority_ref="sql-authority:test"),  # type: ignore[arg-type]
     )
     return binding, probe
+
+
+def test_postgresql_authority_enforces_memory_object_and_manifest_ownership() -> None:
+    component, sdf_writer_ref, other_writer_ref = (
+        _postgres_component_with_registered_specialists()
+    )
+    memory_space, _profile, objects, revision = _specialist_memory_fixture()
+    store = _MemoryObjectStore(objects)
+    sdf_event = Event(
+        type=EventType.CELL_MESSAGE,
+        source=sdf_writer_ref,
+        dest=LOVE_POSTGRESQL_AUTHORITY_COMPONENT_REF,
+        payload={},
+    )
+    other_event = Event(
+        type=EventType.CELL_MESSAGE,
+        source=other_writer_ref,
+        dest=LOVE_POSTGRESQL_AUTHORITY_COMPONENT_REF,
+        payload={},
+    )
+
+    for item in objects:
+        component._authorize_specialist_memory_write(
+            sdf_event,
+            "context.object.put",
+            item.to_mapping(),
+        )
+    component._authorize_specialist_memory_write(
+        sdf_event,
+        "context.revision.put",
+        revision.to_mapping(),
+    )
+    component._verify_specialist_memory_revision(revision, store)
+
+    with pytest.raises(PermissionError, match="not a child"):
+        component._authorize_specialist_memory_write(
+            other_event,
+            "context.object.put",
+            objects[0].to_mapping(),
+        )
+    with pytest.raises(PermissionError, match="not a child"):
+        component._authorize_specialist_memory_write(
+            other_event,
+            "context.revision.put",
+            revision.to_mapping(),
+        )
+
+    assert memory_space.owner_specialist_ref == "specialist:sdf"
 
 
 @pytest.mark.asyncio
