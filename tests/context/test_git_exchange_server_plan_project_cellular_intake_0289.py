@@ -10,6 +10,7 @@ from context.git_exchange_artifact_watcher import (
     GitExchangeServerPlanArtifactContext,
 )
 from context.git_exchange_server_plan_project_cellular_intake_0289 import (
+    SDF_INTAKE_CELL_REQUEST_TIMEOUT_SECONDS,
     GitExchangeServerPlanProjectIntakePublisher,
 )
 from context.github_research_love_intake_persistence_0287 import (
@@ -80,8 +81,8 @@ class _Scheduler:
         metadata: dict[str, object] | None = None,
         data_handles: tuple[DataHandle, ...] = (),
     ) -> dict[str, object]:
-        del timeout
         if payload.get("kind") == "sdf.intake.invoke":
+            assert timeout == SDF_INTAKE_CELL_REQUEST_TIMEOUT_SECONDS
             self.sdf_requests.append(dict(payload))
             return {
                 "payload": {
