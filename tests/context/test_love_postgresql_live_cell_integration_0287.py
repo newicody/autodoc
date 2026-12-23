@@ -73,6 +73,11 @@ from context.research_scientist_qualification_durable_0287 import (
     persist_research_scientist_qualification_assessment_cellular,
     persist_research_scientist_qualification_request_cellular,
 )
+from context.sdf_research_specialist_component_0301 import (
+    SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+    SDFResearchSpecialistComponent,
+)
+from context.specialist_e5_component import SPECIALIST_SDF_E5_COMPONENT_REF
 from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_PLAN_SCHEMA,
     SPECIALIST_TASK_REQUEST_SCHEMA,
@@ -692,6 +697,136 @@ async def test_live_specialist_memory_space_and_e5_profiles_via_postgresql() -> 
         assert restored.profiles == (profile,)
         assert restored.provenance_refs == provenance_refs
         assert restored.revision.validation_status == "accepted"
+    finally:
+        stop_event.set()
+        await asyncio.wait_for(service_task, timeout=5)
+
+
+@pytest.mark.asyncio
+async def test_live_sdf_personal_memory_provisioning_via_openrc_scheduler_b() -> None:
+    """Provision SDF's personal E5 space through its real Scheduler B cell access."""
+    application_configuration = load_application_configuration()
+    settings = application_configuration.manual_runtime_settings
+    postgresql_component = LovePostgreSqlAuthorityComponent(
+        lambda: open_love_postgresql_authority(settings)
+    )
+    scheduler = build_autonomous_scheduler(
+        postgresql_component=postgresql_component,
+        application_configuration=application_configuration,
+    )
+    service = AutonomousSchedulerOpenRcService(scheduler)
+    stop_event = asyncio.Event()
+    service_task = asyncio.create_task(service.run(stop_event))
+
+    try:
+        for _ in range(256):
+            if scheduler.running:
+                break
+            await asyncio.sleep(0)
+        assert scheduler.running
+
+        postgresql_proxy = scheduler.registry.get(
+            "component:love-postgresql-authority"
+        )
+        sdf_proxy = scheduler.registry.get(SDF_RESEARCH_SPECIALIST_COMPONENT_REF)
+        e5_proxy = scheduler.registry.get(SPECIALIST_SDF_E5_COMPONENT_REF)
+        for proxy in (postgresql_proxy, sdf_proxy, e5_proxy):
+            for _ in range(500):
+                if proxy.state in {
+                    ComponentState.STARTED,
+                    ComponentState.RUNNING,
+                    ComponentState.ERROR,
+                }:
+                    break
+                await asyncio.sleep(0.01)
+            assert proxy.state in {
+                ComponentState.STARTED,
+                ComponentState.RUNNING,
+            }, f"component did not start: {proxy.name} {proxy.last_error!r}"
+
+        assert sdf_proxy.portable_specialist_ref == "specialist:sdf"
+        assert e5_proxy.portable_specialist_ref == "specialist:sdf"
+        assert (
+            scheduler.registry.hierarchy.placement_for(
+                SDF_RESEARCH_SPECIALIST_COMPONENT_REF
+            ).component_ref
+            == SDF_RESEARCH_SPECIALIST_COMPONENT_REF
+        )
+
+        # Provisioning is a component method invoked by SDF's verified intake
+        # path. Exercise the instance owned by its real proxy; its bound
+        # ComponentCellAccess still routes E5 and PostgreSQL over Scheduler B.
+        sdf_component = sdf_proxy._real
+        assert isinstance(sdf_component, SDFResearchSpecialistComponent)
+        provenance = (
+            "research-work-package:postgresql-live-sdf-personal-memory-v1",
+            "evidence:postgresql-live-sdf-personal-memory-v1",
+        )
+        first = await sdf_component.provision_personal_memory_space(
+            provenance_refs=provenance,
+            created_at="2026-12-23T00:00:00Z",
+        )
+        replay = await sdf_component.provision_personal_memory_space(
+            provenance_refs=provenance,
+            created_at="2026-12-23T00:01:00Z",
+        )
+
+        assert first["validation_status"] == "accepted"
+        assert first["profile_count"] == 6
+        assert isinstance(first["memory_space_ref"], str)
+        assert isinstance(first["revision_ref"], str)
+        assert replay["created"] is False
+        assert replay["memory_space_ref"] == first["memory_space_ref"]
+        assert replay["revision_ref"] == first["revision_ref"]
+
+        # Perform a second, explicit read through the SDF proxy identity.
+        client = PostgreSqlCellClient(ComponentCellAccess(sdf_proxy))
+        snapshot = await client.get_specialist_memory_space(
+            str(first["memory_space_ref"])
+        )
+        assert snapshot is not None
+        assert snapshot.memory_space.scope == "personal"
+        assert snapshot.memory_space.owner_specialist_ref == "specialist:sdf"
+        assert snapshot.memory_space.owner_scientist_ref is None
+        assert snapshot.revision.validation_status == "accepted"
+        assert snapshot.revision.producer_specialist_ref == "specialist:sdf"
+        assert snapshot.provenance_refs
+        assert snapshot.provenance_refs == snapshot.revision.evidence_refs
+        assert tuple(
+            profile.profile_ref for profile in snapshot.profiles
+        ) == snapshot.memory_space.profile_refs
+        assert tuple(profile.memory_type for profile in snapshot.profiles) == (
+            "concepts",
+            "methods",
+            "evidence",
+            "experiences",
+            "problems",
+            "evaluation",
+        )
+        first_profile = snapshot.profiles[0]
+        assert first_profile.embedding_space.model_id == (
+            "intfloat/multilingual-e5-small"
+        )
+        assert first_profile.embedding_space.tokenizer_id == (
+            "intfloat/multilingual-e5-small"
+        )
+        assert first_profile.embedding_space.model_revision.startswith("sha256:")
+        assert first_profile.embedding_space.tokenizer_revision.startswith("sha256:")
+        assert first_profile.embedding_space.dimension == 384
+        assert first_profile.embedding_space.pooling == "mean"
+        assert first_profile.embedding_space.normalized is True
+        assert first_profile.embedding_space.query_prefix == "query:"
+        assert first_profile.embedding_space.passage_prefix == "passage:"
+        assert all(
+            profile.specialist_ref == "specialist:sdf"
+            and profile.embedding_space == first_profile.embedding_space
+            for profile in snapshot.profiles
+        )
+
+        context = await sdf_component.context()
+        assert context["memory_space_provision_status"] == "accepted"
+        assert context["memory_space_ref"] == first["memory_space_ref"]
+        assert context["memory_profile_refs"] == snapshot.memory_space.profile_refs
     finally:
         stop_event.set()
         await asyncio.wait_for(service_task, timeout=5)
