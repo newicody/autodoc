@@ -55,10 +55,16 @@ Le parcours attendu réutilise les frontières existantes :
 
 Il ne faut pas injecter le client Qdrant ou le runtime E5 dans le SDF, appeler un composant directement en Python, ni introduire un magasin ou un transport parallèle.
 
-## Première tranche recommandée
+## Première tranche — passage `problems`
 
-Commencer par un seul passage `problems` issu de la demande humaine autoritative, car ses champs sont déjà disponibles et vérifiables à l'entrée SDF. Le passage doit être lié à un objet SQL accepté et à la révision de l'intake, sans intégrer le hint Copilot. Tester ensuite l'embedding réel E5, la projection Qdrant réelle, le reçu SQL et le recall avec réhydratation SQL.
+La première tranche runtime construit un seul passage depuis `intake.study.objective`, après vérification qu'il est identique à l'objectif du `SpecialistTaskRequest` relu. Ce champ a déjà été recoupé avec l'objectif humain de l'Issue autoritative dans le chemin d'intake SDF.
+
+Le passage conserve le texte de l'objectif, son digest, le profil `problems`, la référence de l'intake, la révision d'intake, la demande autoritative et l'artefact sujet. L'objet SQL immuable est écrit en premier. Après l'embedding, une révision acceptée qui a la révision d'intake pour parent commit le passage et l'identité E5 (requête, profil, espace vectoriel, empreintes et dimension) ; le readback vérifie l'objet et la révision ensemble. Le texte envoyé à E5 est exactement l'objectif, avec le rôle `passage` ajouté par `E5Text`. Le corps complet de l'Issue, le titre, les identifiants, les critères non réhydratés et l'orientation Copilot ne sont pas concaténés au passage.
+
+L'embedding réel est produit par `embed_specialist_memory_text()` au travers du composant E5 dédié. Le reçu d'embedding et son identité technique sont consignés dans les métadonnées de la révision finale ; les valeurs vectorielles ne sont pas écrites dans PostgreSQL. Cette première tranche ne projette pas encore dans Qdrant : le service Qdrant partagé doit être explicitement composé dans Scheduler B avant l'appel à `SpecialistMemoryQdrantCellClient`.
+
+Le test live Git Exchange/SDF/PostgreSQL doit vérifier l'objet, la révision et le readback SQL, puis le rôle `passage` et l'identité E5 réelle. Une unité ultérieure vérifiera la projection Qdrant réelle et le recall avec réhydratation SQL.
 
 Les profils `evidence` et `evaluation` pourront suivre lorsque le gateway produira des consultations et assessments persistés. `methods` et `concepts` nécessitent les descripteurs/contenus sources résolus. `experiences` attend des résultats de tâches effectivement terminées.
 
-Aucune modification runtime n'est incluse dans cette cartographie : le gateway SDF reste bloqué et les profils ne sont pas déclarés opérationnels tant qu'un contenu autoritatif n'a pas franchi tout le cycle SQL → E5 → Qdrant → SQL.
+Le passage `problems` issu de l'objectif humain est désormais le premier contenu métier envoyé au runtime E5 après son readback SQL. Le gateway SDF reste bloqué et aucun intake n'est admis. La mémoire personnelle ne sera considérée comme opérationnelle qu'après la projection Qdrant réelle, le recall autorisé et la réhydratation du contenu depuis SQL.

@@ -1004,7 +1004,90 @@ async def test_live_git_exchange_intake_provisions_sdf_memory_via_scheduler_b(
         assert tuple(profile.profile_ref for profile in snapshot.profiles) == (
             snapshot.memory_space.profile_refs
         )
-        assert (await e5_proxy._real.context())["runtime_status"] == "loaded"
+
+        # The first SDF memory passage is the human-authoritative study objective.
+        # Its text is committed and read back from PostgreSQL before real E5 passage
+        # inference; Copilot orientation is kept out of the embedding input.
+        problem_receipt = dispatch.get("problem_memory_passage")
+        assert isinstance(problem_receipt, Mapping)
+        assert problem_receipt["schema"] == (
+            "missipy.sdf.specialist_memory_passage_receipt.v1"
+        )
+        assert problem_receipt["memory_type"] == "problems"
+        assert problem_receipt["source_field"] == "study.objective"
+        assert problem_receipt["source_authority"] == "human"
+        assert problem_receipt["copilot_orientation_embedded"] is False
+        assert problem_receipt["sql_readback_verified"] is True
+        assert problem_receipt["qdrant_projection_performed"] is False
+        embedding_receipt = problem_receipt["embedding"]
+        assert isinstance(embedding_receipt, Mapping)
+        assert embedding_receipt["role"] == "passage"
+        assert embedding_receipt["dimension"] == 384
+        assert embedding_receipt["normalized"] is True
+
+        sql_client = PostgreSqlCellClient(ComponentCellAccess(sdf_proxy))
+        intake_snapshot = await load_github_research_love_intake_cellular(
+            sql_client,
+            invocation.work_package_ref,
+        )
+        passage_bundle = await sql_client.execute(
+            "context.revision.bundle.read",
+            {"revision_ref": problem_receipt["revision_ref"]},
+        )
+        passage_revision = passage_bundle.get("revision")
+        passage_objects = passage_bundle.get("objects")
+        assert isinstance(passage_revision, Mapping)
+        assert passage_revision["validation_status"] == "accepted"
+        assert passage_revision["parent_revision_refs"] == [
+            invocation.intake_revision_ref
+        ]
+        passage_revision_metadata = passage_revision["metadata"]
+        assert isinstance(passage_revision_metadata, Mapping)
+        assert passage_revision_metadata["embedding_state"] == "completed"
+        assert passage_revision_metadata["embedding_request_ref"] == (
+            embedding_receipt["request_ref"]
+        )
+        assert passage_revision_metadata["embedding_ref"] == (
+            embedding_receipt["embedding_ref"]
+        )
+        assert passage_revision_metadata["embedding_vector_digest"] == (
+            embedding_receipt["vector_digest"]
+        )
+        assert str(embedding_receipt["vector_digest"]).startswith("sha256:")
+        assert passage_revision_metadata["tokenizer_truncation"] == "longest_first"
+        assert passage_revision_metadata["embedding_role"] == "passage"
+        assert passage_revision_metadata["embedding_space_ref"] == (
+            embedding_receipt["embedding_space_ref"]
+        )
+        assert passage_revision_metadata["dimension"] == 384
+        assert passage_revision_metadata["normalized"] is True
+        assert isinstance(passage_objects, list)
+        matching_passages = [
+            item for item in passage_objects
+            if isinstance(item, Mapping)
+            and item.get("object_ref") == problem_receipt["passage_ref"]
+        ]
+        assert len(matching_passages) == 1
+        passage_object = matching_passages[0]
+        assert passage_object["body"] == intake_snapshot.study["objective"]
+        passage_metadata = passage_object["metadata"]
+        assert isinstance(passage_metadata, Mapping)
+        assert passage_metadata["memory_type"] == "problems"
+        assert passage_metadata["memory_profile_ref"] == embedding_receipt["profile_ref"]
+        assert passage_metadata["source_field"] == "study.objective"
+        assert passage_metadata["source_authority"] == "human"
+        assert passage_metadata["copilot_orientation_embedded"] is False
+        assert orientation["problem_formulation"] not in passage_object["body"]
+        assert problem_receipt["content_digest"] == passage_object["content_digest"]
+
+        sdf_context = await sdf_component.context()
+        assert sdf_context["problem_memory_passage_status"] == "embedded"
+        assert sdf_context["problem_memory_passage_receipt"] == problem_receipt
+        e5_context = await e5_proxy._real.context()
+        assert e5_context["runtime_status"] == "loaded"
+        assert e5_context["last_role"] == "passage"
+        assert e5_context["last_request_ref"] == embedding_receipt["request_ref"]
+        assert e5_context["completed_requests"] >= 2
     finally:
         stop_event.set()
         await asyncio.wait_for(service_task, timeout=5)

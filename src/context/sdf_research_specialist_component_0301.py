@@ -5,11 +5,20 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import math
+import struct
 from collections.abc import AsyncGenerator, Mapping
 from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any, cast
 
+from context.context_revision_sql_authority_0287 import (
+    CONTEXT_AUTHORITY_OBJECT_SCHEMA,
+    CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
+    CONTEXT_REVISION_SCHEMA,
+    ContextAuthorityObject,
+    ContextRevision,
+    ContextRevisionMembership,
+)
 from context.github_research_love_intake_persistence_0287 import (
     load_github_research_love_intake_cellular,
 )
@@ -72,6 +81,8 @@ from contracts.specialist_memory_space import SpecialistMemorySpace
 
 GIT_EXCHANGE_COMPONENT_REF = "component:git-exchange"
 SDF_E5_RUNTIME_IDENTITY_TIMEOUT_SECONDS = 180.0
+SDF_PROBLEM_PASSAGE_SCHEMA = "missipy.sdf.specialist_memory_passage.problems.v1"
+SDF_PROBLEM_PASSAGE_RECEIPT_SCHEMA = "missipy.sdf.specialist_memory_passage_receipt.v1"
 
 
 _SDF_E5_MEMORY_TYPES = (
@@ -178,6 +189,8 @@ class SDFResearchSpecialistComponent(Component):
         self._memory_space_ref: str | None = None
         self._memory_profile_refs: tuple[str, ...] = ()
         self._memory_provision_receipt: dict[str, object] | None = None
+        self._last_problem_memory_passage_receipt: dict[str, object] | None = None
+        self._last_problem_memory_passage_error_type: str | None = None
 
     def bind_cell_access(self, cell_access: Any) -> None:
         """Receive the proxy-owned PostgreSQL/memfd request surface."""
@@ -361,6 +374,21 @@ class SDFResearchSpecialistComponent(Component):
                 dict(self._memory_provision_receipt)
                 if self._memory_provision_receipt is not None
                 else None
+            ),
+            "problem_memory_passage_status": (
+                "embedded"
+                if self._last_problem_memory_passage_receipt is not None
+                else "failed"
+                if self._last_problem_memory_passage_error_type is not None
+                else "not_created"
+            ),
+            "problem_memory_passage_receipt": (
+                dict(self._last_problem_memory_passage_receipt)
+                if self._last_problem_memory_passage_receipt is not None
+                else None
+            ),
+            "problem_memory_passage_error_type": (
+                self._last_problem_memory_passage_error_type
             ),
             "sdf_engine": "not_started",
             "gateway": "not_configured",
@@ -662,6 +690,280 @@ class SDFResearchSpecialistComponent(Component):
             timeout=float(timeout),
         )
 
+    async def persist_and_embed_problem_memory_passage(
+        self,
+        *,
+        request: Any,
+        objective: str,
+        memory_space_ref: str,
+        timeout: float = SDF_E5_RUNTIME_IDENTITY_TIMEOUT_SECONDS,
+    ) -> dict[str, object]:
+        """Persist the verified human objective and embed it with SDF's problems profile.
+
+        The passage is an immutable SQL authority object. E5 receives only its
+        objective text; the Issue body, Copilot orientation and identifiers are
+        retained as provenance or references, never concatenated into the text.
+        """
+        if self._cell_access is None:
+            raise RuntimeError("SDF cell access is not bound")
+        if (
+            not isinstance(timeout, (int, float))
+            or isinstance(timeout, bool)
+            or not math.isfinite(timeout)
+            or timeout <= 0
+        ):
+            raise ValueError("SDF problem-passage timeout must be finite and positive")
+        if not isinstance(objective, str) or not objective.strip():
+            raise ValueError("the authoritative SDF objective must not be empty")
+        passage_text = objective.strip()
+        if (
+            request.authoritative_request_ref == ""
+            or request.authoritative_request_digest == ""
+            or request.intake_revision_ref == ""
+            or request.subject_artifact_ref == ""
+        ):
+            raise SDFResearchSpecialistComponentError(
+                "problem passage lacks authoritative intake provenance"
+            )
+
+        sql_client = PostgreSqlCellClient(self._cell_access)
+        memory_snapshot = await sql_client.get_specialist_memory_space(
+            memory_space_ref
+        )
+        if memory_snapshot is None:
+            raise LookupError("SDF personal memory space is absent from PostgreSQL")
+        memory_space = memory_snapshot.memory_space
+        profiles = tuple(memory_snapshot.profiles)
+        if (
+            not isinstance(memory_space, SpecialistMemorySpace)
+            or memory_space.scope != "personal"
+            or memory_space.owner_specialist_ref != "specialist:sdf"
+            or memory_space.owner_scientist_ref is not None
+            or memory_snapshot.revision.validation_status != "accepted"
+            or not memory_snapshot.provenance_refs
+            or memory_snapshot.provenance_refs
+            != memory_snapshot.revision.evidence_refs
+        ):
+            raise PermissionError(
+                "SDF problem passage requires its accepted personal memory space"
+            )
+        memory_space.validate_profiles(profiles)
+        profile = next(
+            (
+                item for item in profiles
+                if isinstance(item, SpecialistE5Profile)
+                and item.memory_type == "problems"
+            ),
+            None,
+        )
+        if profile is None or profile.specialist_ref != "specialist:sdf":
+            raise LookupError("accepted SDF problems E5 profile is absent")
+
+        content_bytes = passage_text.encode("utf-8")
+        content_digest = "sha256:" + hashlib.sha256(content_bytes).hexdigest()
+        identity_digest = sdf_canonical_mapping_digest(
+            {
+                "schema": SDF_PROBLEM_PASSAGE_SCHEMA,
+                "invocation_ref": request.invocation_ref,
+                "intake_revision_ref": request.intake_revision_ref,
+                "memory_space_ref": memory_space.memory_space_ref,
+                "profile_ref": profile.profile_ref,
+                "content_digest": content_digest,
+            }
+        )
+        suffix = identity_digest[:32]
+        passage_ref = f"sdf-memory-passage:{suffix}"
+        context_ref = f"context:sdf-problem-memory-{suffix}"
+        revision_ref = f"context-revision:sdf-problem-memory-{suffix}"
+        provenance_refs = (
+            request.intake_revision_ref,
+            request.authoritative_request_ref,
+            request.subject_artifact_ref,
+            request.work_package_ref,
+        )
+        passage_object = ContextAuthorityObject(
+            schema=CONTEXT_AUTHORITY_OBJECT_SCHEMA,
+            object_ref=passage_ref,
+            object_kind="sdf_memory_passage",
+            content_schema_ref=SDF_PROBLEM_PASSAGE_SCHEMA,
+            content_digest=content_digest,
+            title=f"SDF problem statement {suffix[:12]}",
+            body=passage_text,
+            media_type="text/plain; charset=utf-8",
+            byte_count=len(content_bytes),
+            metadata={
+                "specialist_ref": "specialist:sdf",
+                "specialist_memory_space_ref": memory_space.memory_space_ref,
+                "memory_profile_ref": profile.profile_ref,
+                "memory_type": "problems",
+                "source_field": "study.objective",
+                "source_authority": "human",
+                "invocation_ref": request.invocation_ref,
+                "intake_ref": request.intake_ref,
+                "intake_revision_ref": request.intake_revision_ref,
+                "work_package_ref": request.work_package_ref,
+                "authoritative_request_ref": request.authoritative_request_ref,
+                "authoritative_request_digest": request.authoritative_request_digest,
+                "subject_artifact_ref": request.subject_artifact_ref,
+                "copilot_orientation_embedded": False,
+                "embedding_role": "passage",
+            },
+        )
+        object_write = await sql_client.execute(
+            "context.object.put",
+            passage_object.to_mapping(),
+        )
+        if object_write.get("entity_ref") != passage_ref:
+            raise SDFResearchSpecialistComponentError(
+                "PostgreSQL did not confirm the SDF problem passage object"
+            )
+
+        embedding_request_ref = f"embedding-request:sdf-problems-{suffix}"
+        embedding = await self.embed_specialist_memory_text(
+            memory_space_ref=memory_space.memory_space_ref,
+            profile_ref=profile.profile_ref,
+            request_ref=embedding_request_ref,
+            text=passage_text,
+            role="passage",
+            timeout=float(timeout),
+        )
+        if (
+            embedding.request_ref != embedding_request_ref
+            or embedding.role != "passage"
+            or embedding.profile_ref != profile.profile_ref
+            or embedding.embedding_space_ref != profile.embedding_space_ref
+            or embedding.dimension != profile.embedding_space.dimension
+            or embedding.normalized is not profile.embedding_space.normalized
+        ):
+            raise SDFResearchSpecialistComponentError(
+                "E5 problem-passage embedding identity differs from its SQL profile"
+            )
+        vector_bytes = struct.pack(
+            f"<{embedding.dimension}f",
+            *embedding.values,
+        )
+        vector_digest = "sha256:" + hashlib.sha256(vector_bytes).hexdigest()
+        embedding_ref = f"embedding:{vector_digest.removeprefix('sha256:')}"
+
+        revision = ContextRevision(
+            schema=CONTEXT_REVISION_SCHEMA,
+            revision_ref=revision_ref,
+            context_ref=context_ref,
+            parent_revision_refs=(request.intake_revision_ref,),
+            memberships=(
+                ContextRevisionMembership(
+                    schema=CONTEXT_REVISION_MEMBERSHIP_SCHEMA,
+                    object_ref=passage_ref,
+                    state="active",
+                ),
+            ),
+            validation_status="accepted",
+            significance="material",
+            evidence_refs=provenance_refs,
+            producer_specialist_ref="specialist:sdf",
+            created_at=request.created_at,
+            metadata={
+                "invocation_ref": request.invocation_ref,
+                "intake_ref": request.intake_ref,
+                "intake_revision_ref": request.intake_revision_ref,
+                "memory_profile_ref": profile.profile_ref,
+                "memory_type": "problems",
+                "source_field": "study.objective",
+                "source_authority": "human",
+                "copilot_orientation_embedded": False,
+                "content_digest": content_digest,
+                "embedding_state": "completed",
+                "embedding_request_ref": embedding.request_ref,
+                "embedding_ref": embedding_ref,
+                "embedding_vector_digest": vector_digest,
+                "embedding_role": embedding.role,
+                "embedding_space_ref": embedding.embedding_space_ref,
+                "tokenizer_truncation": "longest_first",
+                "model_revision": embedding.model_revision,
+                "tokenizer_revision": embedding.tokenizer_revision,
+                "preprocessing_revision": embedding.preprocessing_revision,
+                "pooling": embedding.pooling,
+                "dimension": embedding.dimension,
+                "normalized": embedding.normalized,
+                "max_sequence_length": profile.embedding_space.max_sequence_length,
+            },
+        )
+        revision_write = await sql_client.execute(
+            "context.revision.put",
+            revision.to_mapping(),
+        )
+        if revision_write.get("entity_ref") != revision_ref:
+            raise SDFResearchSpecialistComponentError(
+                "PostgreSQL did not confirm the SDF problem passage revision"
+            )
+        bundle = await sql_client.execute(
+            "context.revision.bundle.read",
+            {"revision_ref": revision_ref},
+        )
+        stored_revision = bundle.get("revision")
+        stored_objects = bundle.get("objects")
+        if (
+            not isinstance(stored_revision, Mapping)
+            or dict(stored_revision) != revision.to_mapping()
+            or not isinstance(stored_objects, list)
+        ):
+            raise SDFResearchSpecialistComponentError(
+                "SDF problem-passage SQL revision readback is incomplete"
+            )
+        matching_objects = [
+            item for item in stored_objects
+            if isinstance(item, Mapping)
+            and item.get("object_ref") == passage_ref
+        ]
+        if (
+            len(matching_objects) != 1
+            or dict(matching_objects[0]) != passage_object.to_mapping()
+        ):
+            raise SDFResearchSpecialistComponentError(
+                "SDF problem-passage SQL object readback differs from its source"
+            )
+
+        receipt: dict[str, object] = {
+            "schema": SDF_PROBLEM_PASSAGE_RECEIPT_SCHEMA,
+            "passage_ref": passage_ref,
+            "revision_ref": revision_ref,
+            "content_digest": content_digest,
+            "byte_count": len(content_bytes),
+            "memory_space_ref": memory_space.memory_space_ref,
+            "profile_ref": profile.profile_ref,
+            "memory_type": "problems",
+            "source_field": "study.objective",
+            "source_authority": "human",
+            "source_refs": list(provenance_refs),
+            "copilot_orientation_embedded": False,
+            "sql_readback_verified": True,
+            "object_idempotent_replay": bool(object_write.get("idempotent_replay")),
+            "revision_idempotent_replay": bool(
+                revision_write.get("idempotent_replay")
+            ),
+            "embedding": {
+                "request_ref": embedding.request_ref,
+                "embedding_ref": embedding_ref,
+                "vector_digest": vector_digest,
+                "role": embedding.role,
+                "profile_ref": embedding.profile_ref,
+                "embedding_space_ref": embedding.embedding_space_ref,
+                "model_revision": embedding.model_revision,
+                "tokenizer_revision": embedding.tokenizer_revision,
+                "preprocessing_revision": embedding.preprocessing_revision,
+                "pooling": embedding.pooling,
+                "dimension": embedding.dimension,
+                "normalized": embedding.normalized,
+                "max_sequence_length": profile.embedding_space.max_sequence_length,
+                "tokenizer_truncation": "longest_first",
+                "vector_values_stored_in_sql": False,
+            },
+            "qdrant_projection_performed": False,
+        }
+        self._last_problem_memory_passage_receipt = dict(receipt)
+        self._last_problem_memory_passage_error_type = None
+        return receipt
+
     async def generate_with_llm(
         self,
         *,
@@ -932,6 +1234,8 @@ class SDFResearchSpecialistComponent(Component):
         self._last_candidate_ref = candidate.candidate_ref
         memory_provision_receipt: dict[str, object] | None = None
         memory_provision_error_type: str | None = None
+        memory_passage_receipt: dict[str, object] | None = None
+        memory_passage_error_type: str | None = None
         try:
             memory_provision_receipt = await self.provision_personal_memory_space(
                 provenance_refs=(
@@ -945,6 +1249,28 @@ class SDFResearchSpecialistComponent(Component):
             )
         except Exception as exc:  # noqa: BLE001 - preserve a durable blocked intake receipt
             memory_provision_error_type = type(exc).__name__
+
+        self._last_problem_memory_passage_receipt = None
+        self._last_problem_memory_passage_error_type = None
+        if memory_provision_receipt is not None:
+            try:
+                objective = intake.study.get("objective")
+                if not isinstance(objective, str) or objective.strip() != task.objective:
+                    raise SDFResearchSpecialistComponentError(
+                        "SDF problems passage source differs from the verified task objective"
+                    )
+                memory_passage_receipt = (
+                    await self.persist_and_embed_problem_memory_passage(
+                        request=request,
+                        objective=objective,
+                        memory_space_ref=str(
+                            memory_provision_receipt["memory_space_ref"]
+                        ),
+                    )
+                )
+            except Exception as exc:  # noqa: BLE001 - keep intake blocked on memory failure
+                memory_passage_error_type = type(exc).__name__
+                self._last_problem_memory_passage_error_type = memory_passage_error_type
 
         laboratory_catalog = await self.discover_laboratory_catalog(
             invocation_ref=request.invocation_ref,
@@ -967,6 +1293,8 @@ class SDFResearchSpecialistComponent(Component):
         observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         blocked_reason = (
             "sdf_gateway_not_composed"
+            if memory_passage_receipt is not None
+            else "sdf_problem_memory_passage_failed"
             if memory_provision_receipt is not None
             else "sdf_memory_provisioning_failed"
         )
@@ -981,6 +1309,8 @@ class SDFResearchSpecialistComponent(Component):
         self._blocked += 1
         self._status = (
             "gateway_unavailable"
+            if memory_passage_receipt is not None
+            else "problem_memory_passage_failed"
             if memory_provision_receipt is not None
             else "memory_provisioning_failed"
         )
@@ -994,6 +1324,12 @@ class SDFResearchSpecialistComponent(Component):
                 else None
             ),
             "memory_space_provisioning_error_type": memory_provision_error_type,
+            "problem_memory_passage": (
+                dict(memory_passage_receipt)
+                if memory_passage_receipt is not None
+                else None
+            ),
+            "problem_memory_passage_error_type": memory_passage_error_type,
             "laboratory_catalog_digest": laboratory_catalog.digest,
             "laboratory_catalog_complete": laboratory_catalog.complete,
             "laboratory_catalog_entry_count": len(laboratory_catalog.entries),
@@ -1028,6 +1364,12 @@ class SDFResearchSpecialistComponent(Component):
                     else None
                 ),
                 "memory_space_provisioning_error_type": memory_provision_error_type,
+                "problem_memory_passage": (
+                    dict(memory_passage_receipt)
+                    if memory_passage_receipt is not None
+                    else None
+                ),
+                "problem_memory_passage_error_type": memory_passage_error_type,
                 "status_revision_ref": status_receipt.revision_ref,
                 "status_sequence": status_receipt.sequence,
                 "readback_verified": status_receipt.readback_verified,
