@@ -81,6 +81,7 @@ from contracts.sdf_intake_invocation_0301 import (
 )
 
 SOURCE_ISSUE_SNAPSHOT_SCHEMA = "missipy.github.issue.source_snapshot.v1"
+SDF_INTAKE_CELL_REQUEST_TIMEOUT_SECONDS = 240.0
 
 
 class IssueRootResolver(Protocol):
@@ -429,6 +430,7 @@ class GitExchangeServerPlanProjectIntakePublisher:
                 "request": invocation.to_mapping(),
                 "authoritative_issue": authoritative_issue_payload,
             },
+            timeout=SDF_INTAKE_CELL_REQUEST_TIMEOUT_SECONDS,
             metadata={
                 "operation": "sdf.intake.invoke",
                 "invocation_ref": invocation.invocation_ref,
