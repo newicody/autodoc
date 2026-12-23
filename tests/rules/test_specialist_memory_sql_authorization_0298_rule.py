@@ -7,6 +7,8 @@ RULE = (
 )
 POSTGRESQL_CLIENT = ROOT / "src/context/postgresql_cell_client_0287.py"
 AUTHORIZER = ROOT / "src/context/specialist_memory_scope_authorizer.py"
+AUTHORITY_COMPONENT = ROOT / "src/context/love_postgresql_authority_component_0287.py"
+AUTHORITY_TESTS = ROOT / "tests/context/test_love_postgresql_authority_component_0287.py"
 QDRANT_COMPONENT = ROOT / "src/context/specialist_memory_qdrant_component.py"
 PROXY_BASE = ROOT / "src/runtime/component_proxy_base.py"
 SQL_TESTS = (
@@ -68,6 +70,8 @@ def test_memory_space_persistence_reuses_sql_objects_and_revision_readback() -> 
 def test_personal_scope_authorization_uses_sql_and_registered_ancestry() -> None:
     rule = RULE.read_text(encoding="utf-8")
     authorizer = AUTHORIZER.read_text(encoding="utf-8")
+    authority = AUTHORITY_COMPONENT.read_text(encoding="utf-8")
+    authority_tests = AUTHORITY_TESTS.read_text(encoding="utf-8")
     qdrant = QDRANT_COMPONENT.read_text(encoding="utf-8")
     proxy = PROXY_BASE.read_text(encoding="utf-8")
     tests = AUTH_TESTS.read_text(encoding="utf-8")
@@ -85,6 +89,26 @@ def test_personal_scope_authorization_uses_sql_and_registered_ancestry() -> None
         "data_operation",
     ):
         assert token in authorizer
+    for token in (
+        "bind_cell_access",
+        "_authorize_specialist_memory_write",
+        "_require_specialist_memory_writer",
+        "_verify_specialist_memory_revision",
+        "event.source",
+        "ComponentHierarchy",
+    ):
+        assert token in authority
+    for token in (
+        "test_postgresql_authority_enforces_memory_object_and_manifest_ownership",
+    ):
+        assert token in authority_tests
+    for token in (
+        "LovePostgreSqlAuthorityComponent",
+        "event.source",
+        "context.object.put",
+        "context.revision.put",
+    ):
+        assert token in rule
     for token in (
         "bool | Awaitable[bool]",
         "bind_cell_access",
