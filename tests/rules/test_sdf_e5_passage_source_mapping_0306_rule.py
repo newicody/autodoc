@@ -111,6 +111,12 @@ def test_sdf_e5_passage_mapping_matches_runtime_contracts() -> None:
     assert '"context.vector_projection.get"' in sdf_component
     assert 'sql_context_ref=f"sql:{passage_ref}"' in sdf_component
     assert "qdrant_memory_enabled" in sdf_component
+    assert 'source_suffix = source_ref.removeprefix("sdf-memory-passage:")' in (
+        sdf_component
+    )
+    assert '"context_ref": context_ref' not in sdf_component
+    assert '"revision_ref": revision_ref' not in sdf_component
+    assert '"projection_ref": projection_ref' not in sdf_component
 
     for token in (
         "E5Text(role=role, content=text).prefixed",
