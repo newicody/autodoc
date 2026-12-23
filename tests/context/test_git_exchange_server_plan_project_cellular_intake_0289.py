@@ -17,11 +17,19 @@ from context.github_research_love_intake_persistence_0287 import (
     load_github_research_love_intake_cellular,
 )
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from context.specialist_e5_component import (
+    SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND,
+    SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA,
+    SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_KIND,
+    SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA,
+    SPECIALIST_SDF_E5_COMPONENT_REF,
+)
 from context.sdf_research_specialist_component_0301 import (
     SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
     SDFResearchSpecialistComponent,
 )
 from contracts.data_handle import DATA_HANDLE_SCHEMA, DataHandle
+from contracts.component_hierarchy import ComponentHierarchy, ComponentPlacement
 from contracts.event import Event, EventType
 from contracts.git_artifact_exchange import (
     LINEAGE_PROOF_SCHEMA,
@@ -65,6 +73,11 @@ class _TestDataBlocks:
 
 
 class _Scheduler:
+    component_ref = SDF_RESEARCH_SPECIALIST_COMPONENT_REF
+    component_hierarchy = ComponentHierarchy(
+        placements=(ComponentPlacement(component_ref=SDF_RESEARCH_SPECIALIST_COMPONENT_REF),)
+    )
+
     def __init__(self) -> None:
         self.objects: dict[str, dict[str, object]] = {}
         self.revisions: dict[str, dict[str, object]] = {}
@@ -80,7 +93,44 @@ class _Scheduler:
         timeout: float = 5.0,
         metadata: dict[str, object] | None = None,
         data_handles: tuple[DataHandle, ...] = (),
-    ) -> dict[str, object]:
+    ) -> Event | dict[str, object]:
+        if payload.get("kind") == SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND:
+            assert _destination == SPECIALIST_SDF_E5_COMPONENT_REF
+            assert payload == {
+                "kind": SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND,
+                "schema": SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA,
+                "operation": "runtime_identity",
+            }
+            assert timeout > 0
+            assert metadata == {
+                "request_purpose": "sdf_memory_profile_provisioning",
+                "data_operation": "e5.specialist_memory.runtime_identity",
+            }
+            return Event(
+                type=EventType.CELL_MESSAGE,
+                source=SPECIALIST_SDF_E5_COMPONENT_REF,
+                dest=self.component_ref,
+                payload={
+                    "kind": SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_KIND,
+                    "schema": SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA,
+                    "specialist_ref": "specialist:sdf",
+                    "runtime_identity": {
+                        "model_id": "intfloat/multilingual-e5-small",
+                        "model_revision": "sha256:84a035b57d3cce4d726e1fa00ba16228c0c53eb2691f05a51c717703f1390d51",
+                        "tokenizer_id": "intfloat/multilingual-e5-small",
+                        "tokenizer_revision": "sha256:0c10249bc03774342609a9a0a42821cc12b19866501b3cc056bf13777d7c2587",
+                        "preprocessing_revision": "missipy-e5-preprocess-v1",
+                        "pooling": "mean",
+                        "dimension": 384,
+                        "normalized": True,
+                        "query_prefix": "query:",
+                        "passage_prefix": "passage:",
+                        "max_sequence_length": 128,
+                        "distance_metric": "cosine",
+                    },
+                    "cloud_fallback": False,
+                },
+            )
         if payload.get("kind") == "sdf.intake.invoke":
             assert timeout == SDF_INTAKE_CELL_REQUEST_TIMEOUT_SECONDS
             self.sdf_requests.append(dict(payload))
