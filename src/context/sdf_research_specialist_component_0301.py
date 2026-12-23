@@ -988,10 +988,13 @@ class SDFResearchSpecialistComponent(Component):
                     )
                 qdrant_write_acknowledged = True
                 target_vector_name = target.get("vector_name")
+                has_named_vector = (
+                    isinstance(target_vector_name, str)
+                    and bool(target_vector_name.strip())
+                )
                 vector_name = (
-                    target_vector_name
-                    if isinstance(target_vector_name, str)
-                    and target_vector_name.strip()
+                    cast(str, target_vector_name)
+                    if has_named_vector
                     else "default"
                 )
                 collection_name = cast(str, target["collection_name"])
@@ -1018,8 +1021,7 @@ class SDFResearchSpecialistComponent(Component):
                         "embedding_vector_digest": vector_digest,
                         "embedding_role": "passage",
                         "vector_name_binding": (
-                            "named" if vector_name != "default"
-                            else "unnamed_default"
+                            "named" if has_named_vector else "unnamed_default"
                         ),
                     },
                 )
