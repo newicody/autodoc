@@ -11,10 +11,14 @@ import pytest
 from context.autonomous_scheduler_openrc_service_0289 import (
     build_autonomous_scheduler,
 )
+from context.context_revision_sql_authority_0287 import (
+    CONTEXT_REVISION_SCHEMA,
+    ContextAuthorityObject,
+    ContextRevision,
+)
 from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
 )
-from context.context_revision_sql_authority_0287 import ContextAuthorityObject
 from context.love_postgresql_authority_component_0287 import (
     LOVE_POSTGRESQL_AUTHORITY_COMPONENT_REF,
     LovePostgreSqlAuthorityComponent,
@@ -242,6 +246,19 @@ def test_postgresql_authority_enforces_memory_object_and_manifest_ownership() ->
         revision.to_mapping(),
     )
     component._verify_specialist_memory_revision(revision, store)
+    component._verify_specialist_memory_revision(
+        ContextRevision(
+            schema=CONTEXT_REVISION_SCHEMA,
+            revision_ref="context-revision:general-context-v1",
+            context_ref="context:general-context",
+            parent_revision_refs=(),
+            memberships=(),
+            validation_status="proposed",
+            significance="material",
+            created_at="2026-12-23T06:00:00Z",
+        ),
+        store,
+    )
 
     with pytest.raises(PermissionError, match="not a child"):
         component._authorize_specialist_memory_write(
