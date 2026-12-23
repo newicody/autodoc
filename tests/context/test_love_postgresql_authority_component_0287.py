@@ -65,6 +65,25 @@ def _application_configuration() -> SimpleNamespace:
         "schematics",
         "music",
     )
+    model_ref = "model:multilingual-e5-small"
+    model_dir = root / ".var" / "test-models" / "multilingual-e5-small"
+    e5_model = {
+        "ref": model_ref,
+        "task": "embedding",
+        "enabled": True,
+        "model_id": "intfloat/multilingual-e5-small",
+        "tokenizer_id": "intfloat/multilingual-e5-small",
+        "preprocessing_revision": "missipy-e5-preprocess-v1",
+        "pooling": "mean",
+        "qdrant_distance": "cosine",
+        "dimension": 384,
+        "max_sequence_length": 128,
+        "normalized": True,
+        "query_prefix": "query:",
+        "passage_prefix": "passage:",
+        "device": "CPU",
+        "tokenizer": "transformers.multilingual-e5-small",
+    }
     return SimpleNamespace(
         scheduler=SimpleNamespace(poll_interval_seconds=60.0),
         paths={
@@ -74,6 +93,18 @@ def _application_configuration() -> SimpleNamespace:
         components={"laboratories": {item: {} for item in laboratory_ids}},
         components_digest="test-components-digest",
         config_root=root / "config",
+        language_models={"multilingual_e5_small": e5_model},
+        manual_runtime_settings=SimpleNamespace(
+            model_ref=model_ref,
+            openvino=SimpleNamespace(
+                model_dir=str(model_dir),
+                model_xml=str(model_dir / "openvino_model.xml"),
+                device="CPU",
+                dimension=384,
+                query_prefix="query:",
+                passage_prefix="passage:",
+            ),
+        ),
     )
 
 
