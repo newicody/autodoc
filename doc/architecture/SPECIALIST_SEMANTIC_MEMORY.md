@@ -484,11 +484,20 @@ peut les décrire sans que le runtime les autorise.
 **Limite de preuve actuelle :** les tests unitaires de persistance utilisent
 un faux client d'autorité SQL en mémoire ; les tests d'autorisation utilisent
 un lecteur SQL injecté et un `Registry` de test ; le test Qdrant couvre
-l'attente d'un auteur asynchrone. Un test opt-in supplémentaire exerce les
-méthodes de persistance sur le PostgreSQL installé avec
+l'attente d'un auteur asynchrone. Le module
+`tests/context/test_love_postgresql_live_cell_integration_0287.py` contient
+maintenant deux niveaux de vérification opt-in : le round-trip générique des
+définitions mémoire sur PostgreSQL installé, et
+`test_live_sdf_personal_memory_provisioning_via_openrc_scheduler_b`, qui
+exerce le provisioning depuis l'instance SDF réellement enregistrée dans le
+Scheduler B canonique. Ce dernier déclenche le handshake d'identité du
+composant E5 dédié, utilise le `ComponentCellAccess` du proxy SDF pour les
+écritures et lectures PostgreSQL, puis vérifie la révision acceptée et les six
+profils relus. Il nécessite le PostgreSQL installé et les artefacts locaux
+OpenVINO/tokenizer configurés ; il est activé avec
 `AUTODOC_RUN_POSTGRESQL_INTEGRATION=1`. Tant que ce test n'a pas été exécuté
 et que le composant Qdrant, son binding réel et l'arbre de spécialistes ne
-sont pas composés dans le service OpenRC, il ne faut pas annoncer la mémoire
+sont pas validés dans le service OpenRC, il ne faut pas annoncer la mémoire
 personnelle comme active de bout en bout sur `bareaux`.
 
 ## 9. Observation des trajets de mémoire spécialisée
