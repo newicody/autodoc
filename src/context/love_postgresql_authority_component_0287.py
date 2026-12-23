@@ -318,6 +318,25 @@ class LovePostgreSqlAuthorityComponent(Component):
     ) -> None:
         """Verify a memory manifest against the exact SQL objects it commits."""
         metadata = revision.metadata
+        membership_refs = tuple(item.object_ref for item in revision.memberships)
+        memory_marked = (
+            "memory_space_ref" in metadata
+            or "profile_refs" in metadata
+            or any(
+                ref.startswith((
+                    "specialist-memory-space:",
+                    "specialist-e5-profile:",
+                ))
+                for ref in membership_refs
+            )
+            or revision.context_ref.startswith("context:specialist-memory-space-")
+            or revision.revision_ref.startswith(
+                "context-revision:specialist-memory-space-"
+            )
+        )
+        if not memory_marked:
+            return
+
         memory_space_ref = metadata.get("memory_space_ref")
         profile_refs = metadata.get("profile_refs")
         provenance_refs = metadata.get("provenance_refs")
