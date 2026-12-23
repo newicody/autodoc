@@ -289,6 +289,7 @@ class LovePostgreSqlAuthorityComponent(Component):
         membership_refs = tuple(item.object_ref for item in revision.memberships)
         memory_marked = (
             "memory_space_ref" in revision.metadata
+            or "memory_space_digest" in revision.metadata
             or "profile_refs" in revision.metadata
             or any(
                 ref.startswith((
@@ -321,6 +322,7 @@ class LovePostgreSqlAuthorityComponent(Component):
         membership_refs = tuple(item.object_ref for item in revision.memberships)
         memory_marked = (
             "memory_space_ref" in metadata
+            or "memory_space_digest" in metadata
             or "profile_refs" in metadata
             or any(
                 ref.startswith((
