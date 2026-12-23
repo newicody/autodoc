@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import math
 import os
 from collections.abc import Mapping
 
@@ -822,6 +823,58 @@ async def test_live_sdf_personal_memory_provisioning_via_openrc_scheduler_b() ->
             and profile.embedding_space == first_profile.embedding_space
             for profile in snapshot.profiles
         )
+
+        # Exercise the real SDF -> E5 cellular inference path in both roles.
+        # Text and float32 vectors cross the component boundary as memfd blocks.
+        methods_profile = next(
+            profile
+            for profile in snapshot.profiles
+            if profile.memory_type == "methods"
+        )
+        for role, query_ref, text in (
+            (
+                "query",
+                "embedding-request:postgresql-live-sdf-memory-query-v1",
+                "Comment vérifier l'autorisation SQL d'une mémoire personnelle ?",
+            ),
+            (
+                "passage",
+                "embedding-request:postgresql-live-sdf-memory-passage-v1",
+                "La mémoire personnelle SDF conserve des profils E5 versionnés.",
+            ),
+        ):
+            embedding = await sdf_component.embed_specialist_memory_text(
+                memory_space_ref=snapshot.memory_space.memory_space_ref,
+                profile_ref=methods_profile.profile_ref,
+                request_ref=query_ref,
+                text=text,
+                role=role,
+                timeout=30.0,
+            )
+            assert embedding.request_ref == query_ref
+            assert embedding.role == role
+            assert embedding.profile_ref == methods_profile.profile_ref
+            assert embedding.embedding_space_ref == (
+                methods_profile.embedding_space.embedding_space_ref
+            )
+            assert embedding.model_revision == (
+                methods_profile.embedding_space.model_revision
+            )
+            assert embedding.tokenizer_revision == (
+                methods_profile.embedding_space.tokenizer_revision
+            )
+            assert embedding.preprocessing_revision == (
+                methods_profile.embedding_space.preprocessing_revision
+            )
+            assert embedding.dimension == 384
+            assert len(embedding.values) == 384
+            assert all(math.isfinite(value) for value in embedding.values)
+            assert math.isclose(
+                math.sqrt(sum(value * value for value in embedding.values)),
+                1.0,
+                rel_tol=1e-4,
+                abs_tol=1e-4,
+            )
 
         context = await sdf_component.context()
         assert context["memory_space_provision_status"] == "accepted"
