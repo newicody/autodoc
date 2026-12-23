@@ -486,22 +486,34 @@ un faux client d'autorité SQL en mémoire ; les tests d'autorisation utilisent
 un lecteur SQL injecté et un `Registry` de test ; le test Qdrant couvre
 l'attente d'un auteur asynchrone. Le module
 `tests/context/test_love_postgresql_live_cell_integration_0287.py` contient
-maintenant deux niveaux de vérification opt-in : le round-trip générique des
-définitions mémoire sur PostgreSQL installé, et
-`test_live_sdf_personal_memory_provisioning_via_openrc_scheduler_b`, qui
-exerce le provisioning depuis l'instance SDF réellement enregistrée dans le
-Scheduler B canonique. Ce dernier déclenche le handshake d'identité du
-composant E5 dédié, utilise le `ComponentCellAccess` du proxy SDF pour les
-écritures et lectures PostgreSQL, vérifie la révision acceptée et les six
-profils relus, puis calcule une embedding `query:` et une embedding
-`passage:` via le client E5 cellulaire et les DataHandles/memfd. Il contrôle
-les identités de profil, la dimension 384 et la normalisation L2 des deux
-vecteurs. Il nécessite le PostgreSQL installé et les artefacts locaux
-OpenVINO/tokenizer configurés ; il est activé avec
-`AUTODOC_RUN_POSTGRESQL_INTEGRATION=1`. Tant que ce test n'a pas été exécuté
-et que le composant Qdrant, son binding réel et l'arbre de spécialistes ne
-sont pas validés dans le service OpenRC, il ne faut pas annoncer la mémoire
-personnelle comme active de bout en bout sur `bareaux`.
+plusieurs vérifications opt-in sur le PostgreSQL installé. Le test
+`test_live_sdf_personal_memory_provisioning_via_openrc_scheduler_b` exerce
+directement le provisioning depuis l'instance SDF réellement enregistrée dans
+le Scheduler B canonique : handshake d'identité E5, écritures/readback SQL,
+six profils, puis embeddings `query:` et `passage:` calculées par le client
+E5 cellulaire avec DataHandles/memfd, identités de profil, dimension 384 et
+normalisation L2 vérifiées.
+
+`test_live_git_exchange_intake_provisions_sdf_memory_via_scheduler_b`
+complète cette preuve en appelant l'entrée réelle
+`GitExchangeComponent._handle_copilot_orientation_artifact`. Le publisher
+réel persiste l'Issue humaine, l'intake Love et l'invocation SDF, puis envoie
+le `CELL_MESSAGE` au SDF enregistré dans le même Scheduler B ; SDF provisionne
+son espace personnel via son E5 dédié et relit les six profils dans PostgreSQL.
+Les proxies, EventBus, écritures/readback SQL, contrôle d'identité et handoff
+SDF/E5 sont réels. Seules la résolution GitHub de la hiérarchie Issue et la
+lecture de l'Issue source sont remplacées par des fixtures déterministes ; le
+polling du dépôt et les appels GitHub live ne sont donc pas couverts par ce
+test. Il vérifie également que le SDF reste bloqué sur
+`sdf_gateway_not_composed`, sans démarrer d'analyse ni recevoir d'admission
+Scheduler.
+
+Ces tests nécessitent le PostgreSQL installé et les artefacts locaux
+OpenVINO/tokenizer configurés ; ils sont activés avec
+`AUTODOC_RUN_POSTGRESQL_INTEGRATION=1`. Tant que le composant Qdrant, son
+binding réel et l'arbre de spécialistes ne sont pas validés dans le service
+OpenRC, il ne faut pas annoncer la mémoire personnelle comme active de bout en
+bout sur `bareaux`.
 
 ## 9. Observation des trajets de mémoire spécialisée
 
