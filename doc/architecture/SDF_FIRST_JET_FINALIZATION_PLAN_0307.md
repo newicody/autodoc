@@ -166,11 +166,11 @@ Les mises à jour automatiques de bloc d'activité ProjectV2 ne doivent pas cré
 
 ### Séparation entre dialogue, analyse et lancement
 
-- Les cycles de clarification enregistrent les propositions, les inconnues, les questions et les réponses dans les révisions existantes.
-- Une analyse SDF pré-admission peut préparer un plan de travail courant à partir d'une demande humaine vérifiée, mais ne réserve ni ressource, ni composant, ni visite et ne lance aucun logiciel.
-- Le traitement d'orientation actuel invoque immédiatement SDF après chaque `accept_orientation()`. Ce déclenchement doit être aligné sur l'état humain courant : il ne doit pas transformer une orientation Copilot proposée en demande approuvée, ni démarrer le graphe exécutable.
-- La validation humaine doit être liée au digest exact et au cycle. Le Scheduler reste ensuite libre d'accepter, de différer ou de refuser l'admission.
-- Une orientation Copilot révisée ne remplace jamais la demande humaine. Si l'humain choisit d'adopter une reformulation, il doit créer/approuver une nouvelle révision humaine distincte, conformément aux points 90 et 96 de la règle 0297.
+- Les cycles non validés enregistrent les propositions, les inconnues, les questions et les réponses dans les révisions existantes. Ils ne créent ni invocation SDF ni graphe exécutable.
+- `accept_orientation()` doit conserver le snapshot `proposed` et la réponse MissiPy pour permettre le prochain tour humain. Tant que la décision du tour n'est pas explicitement `approved`, il ne doit pas créer `SDFIntakeInvocationRequest`, envoyer le `CELL_MESSAGE` d'invocation SDF ou déclencher le traitement SDF.
+- Seul le cycle humain dont l'approbation vérifiée correspond au corps/digest, au `source_issue_ref`, au `cycle_ordinal` et à l'orientation exacte peut déclencher l'invocation SDF. Cette invocation autorise uniquement l'analyse pré-admission ; elle ne vaut pas admission et ne lance aucun logiciel.
+- Le résultat SDF et son plan restent une proposition soumise aux contrôles de Scheduler B. Aucun graphe exécutable, réservation ou lancement ne précède la décision d'admission du Scheduler. Si une validation humaine supplémentaire du plan est demandée, elle doit créer une nouvelle révision d'approbation liée au digest du plan ; aucune approbation antérieure ne s'étend automatiquement.
+- Une orientation Copilot révisée ne remplace jamais la demande humaine. Si l'humain choisit d'adopter une reformulation, il doit créer/approuver une nouvelle Issue de continuation distincte, conformément aux points 90 et 96 de la règle 0297.
 - Le statut ProjectV2 est une projection de suivi uniquement ; il ne remplace ni `approval_state`, ni l'autorité Scheduler.
 
 ## 5. Ordre de finalisation corrigé
