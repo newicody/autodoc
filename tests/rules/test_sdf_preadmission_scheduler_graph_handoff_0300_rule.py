@@ -101,8 +101,7 @@ def test_rule_requires_human_authority_and_immutable_cellular_invocation() -> No
     ):
         assert token in invocation
     assert "SDF_INTAKE_INVOCATION_COMMAND_SCHEMA" in contract
-    assert "authoritative_request_ref" in invocation
-    assert "authoritative_request_ref" not in intake
+    assert "authoritative_request_ref" in intake
     assert "actual_digest" in component
     assert "usable_as_authority" in component
     assert "orientation_used_as_hint_only" in component

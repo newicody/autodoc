@@ -1,6 +1,6 @@
 # Règle 0289 — LocalProcess comme service cellulaire partagé
 
-1. `LocalProcessComponent` est un composant standard indépendant qui possède les sous-processus locaux allowlistés. Ce service cellulaire est partagé entre plusieurs composants, qui l'appellent via `ComponentCellAccess.request_cell()`.
+1. `LocalProcessComponent` est un composant standard indépendant qui possède les sous-processus locaux allowlistés. Plusieurs composants peuvent l'appeler via `ComponentCellAccess.request_cell()`.
 2. `parent_component_ref` décrit le placement hiérarchique et les budgets hérités ; il ne constitue pas à lui seul la liste des appelants autorisés.
 3. Dans la composition GitHub-intake actuelle, Poubelle (`component:poubelle`) est le parent hiérarchique de LocalProcess et son consommateur principal. GitExchange est un appelant additionnel explicitement autorisé (`component:git-exchange`).
 4. Le parent hiérarchique est automatiquement considéré comme appelant autorisé ; tous les appelants supplémentaires doivent être déclarés dans `allowed_caller_component_refs`. La hiérarchie ne remplace jamais cette allowlist.

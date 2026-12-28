@@ -6,7 +6,17 @@ from collections.abc import Mapping
 import pytest
 
 from context.git_exchange_component_0289 import GitExchangeComponent
+from context.poubelle_component_0308 import PoubelleComponent
+from context.sdf_research_specialist_component_0301 import (
+    SDFResearchSpecialistComponent,
+)
 from contracts.event import Event, EventType
+from kernel.dispatcher import Dispatcher
+from kernel.event_bus import EventBus
+from kernel.queue import PriorityQueue
+from kernel.registry import Registry
+from kernel.scheduler import Scheduler
+from runtime.component import ComponentProxy
 from contracts.poubelle_intake import (
     SDF_POUBELLE_CANDIDATE_KIND,
     SDF_POUBELLE_CANDIDATE_SCHEMA,
@@ -124,6 +134,104 @@ def test_git_exchange_forwards_candidate_to_sdf_over_cell_bus() -> None:
 
     asyncio.run(scenario())
 
+
+
+
+@pytest.mark.asyncio
+async def test_git_exchange_sdf_and_poubelle_use_the_canonical_scheduler_cell_bus() -> None:
+    event_bus = EventBus()
+    scheduler = Scheduler(
+        queue=PriorityQueue(),
+        dispatcher=Dispatcher(event_bus),
+        event_bus=event_bus,
+        registry=Registry(),
+        context_interval=60.0,
+    )
+    git_exchange = GitExchangeComponent(
+        repository="newicody/projects",
+        branch="master",
+    )
+
+    async def idle_git_exchange_tick():
+        if False:
+            yield Event(EventType.TICK, source=git_exchange.name)
+        await asyncio.Event().wait()
+
+    # Do not start the watcher in this transport integration test.
+    git_exchange.tick = idle_git_exchange_tick
+    sdf = SDFResearchSpecialistComponent()
+    poubelle = PoubelleComponent(
+        repository="newicody/projects",
+        base_revision_ref="context-revision:poubelle-cell-bus-test",
+        interval_seconds=3600.0,
+    )
+    accepted_contexts = []
+
+    async def persist_proposal(context):
+        accepted_contexts.append(context)
+        return {
+            "status": "proposed",
+            "approval_state": "proposed",
+            "snapshot_ref": "research-project-snapshot:cell-bus-test",
+            "revision_ref": "context-revision:cell-bus-test",
+            "readback_verified": True,
+            "analysis_dispatched": False,
+            "scheduler_authorization_granted": False,
+        }
+
+    # Keep persistence isolated; Poubelle's actual CELL_MESSAGE handler remains active.
+    poubelle.intake_processor.accept_orientation = persist_proposal
+    proxies = tuple(
+        ComponentProxy(component, scheduler)
+        for component in (git_exchange, sdf, poubelle)
+    )
+    for proxy in proxies:
+        scheduler.registry.register(proxy.name, proxy)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    try:
+        for proxy in proxies:
+            await proxy.start()
+
+        artifact = {
+            "artifact_ref": (
+                "git-artifact:newicody/projects:abc123:copilot-orientation.json"
+            ),
+            "payload_digest": "a" * 64,
+        }
+        server_context = {
+            "artifact_ref": (
+                "git-artifact:newicody/projects:abc123:server-context.json"
+            ),
+        }
+        result = await git_exchange._request_sdf_intake_candidate(
+            candidate_kind="copilot_orientation",
+            artifact=artifact,
+            server_context=server_context,
+            source_revision="git-commit:" + "b" * 40,
+        )
+
+        assert result["status"] == "awaiting_human_approval"
+        assert result["approval_state"] == "proposed"
+        assert result["analysis_dispatched"] is False
+        assert result["scheduler_admission_granted"] is False
+        assert len(accepted_contexts) == 1
+        assert accepted_contexts[0].artifact == artifact
+        assert accepted_contexts[0].server_context == server_context
+        assert accepted_contexts[0].source_revision == "git-commit:" + "b" * 40
+        assert sdf._received == 1
+        assert sdf._status == "awaiting_human_approval"
+        assert sdf._last_receipt["poubelle_component_ref"] == poubelle.name
+        assert poubelle._intake_count == 1
+        assert poubelle._last_intake_receipt["approval_state"] == "proposed"
+        assert event_bus._memfd_deliveries == {}
+        assert all(not proxy.active_data_handles for proxy in proxies)
+    finally:
+        for proxy in reversed(proxies):
+            await proxy.stop()
+        await scheduler.shutdown()
+        await scheduler_task
+        event_bus.close()
 
 def test_git_exchange_rejects_an_unqualified_candidate() -> None:
     async def scenario() -> None:
