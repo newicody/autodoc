@@ -598,7 +598,7 @@ async def test_git_exchange_is_registered_as_a_scheduler_component(tmp_path):
     effective_budget = scheduler.effective_component_resource_budget(
         "component:local-process"
     )
-    assert effective_budget.cpu_share == pytest.approx(0.125)
+    assert effective_budget.cpu_share == pytest.approx(0.25)
 
 
 

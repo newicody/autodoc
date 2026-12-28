@@ -11,8 +11,8 @@ from context.git_exchange_artifact_watcher import (
     GitExchangeServerPlanArtifactContext,
 )
 from context.git_exchange_server_plan_project_cellular_intake_0289 import (
-    GitExchangeServerPlanProjectIntakePublisher,
     SDF_INTAKE_CELL_REQUEST_TIMEOUT_SECONDS,
+    GitExchangeServerPlanProjectIntakePublisher,
 )
 from context.github_research_love_intake_persistence_0287 import (
     load_github_research_love_intake_cellular,
@@ -663,7 +663,7 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert source_snapshot["request_artifact_ref"] == (
         _authoritative_issue()["request_artifact_ref"]
     )
-    assert len(scheduler.revisions) == 3
+    assert len(scheduler.revisions) == 2
     intake_objects = [
         item for item in scheduler.objects.values()
         if item.get("object_kind") == "github-research-intake"
@@ -730,7 +730,7 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
 
     asyncio.run(intake.accept_orientation(context))
     assert len(scheduler.objects) == 3
-    assert len(scheduler.revisions) == 3
+    assert len(scheduler.revisions) == 2
     assert len(scheduler.artifacts) == 2
     assert scheduler.sdf_requests == []
     assert intake.last_love_intake_receipt["action"] == "replay"

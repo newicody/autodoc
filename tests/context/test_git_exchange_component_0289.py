@@ -52,6 +52,9 @@ class _CellAccess:
     async def emit_event(self, _event: Event) -> tuple[()]:
         return ()
 
+    async def publish_observation(self, _event: Event) -> None:
+        pass
+
     async def request_cell(
         self,
         destination: str,

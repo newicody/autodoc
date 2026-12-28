@@ -109,8 +109,7 @@
     acknowledged ; tout candidat non racine doit être justifié par un reçu
     d'opération de variante avec parent et profondeur cohérents. Les compteurs
     doivent être exactement égaux aux consommations acquittées. Une référence
-    stable de checkpoint réutilisée avec un autre payload est une collision
-    immuable, pas une mise à jour.
+    stable de checkpoint réutilisée avec un autre payload est une collision immuable, pas une mise à jour.
 71. Un checkpoint intermédiaire ne vaut ni rapport final, ni admission, ni création du graphe Scheduler. L'état `finished` exige un rapport final référencé et aucun candidat actif. Un arrêt sur budget peut conserver dans le front l'ordre des candidats non traités ; seuls `frontier_exhausted` et `depth_budget` exigent un front vide. Le rapport final couvre uniquement les candidats effectivement évalués.
 72. Les codecs de récupération produisent des mappings réversibles, un JSON canonique UTF-8 et un digest SHA-256. La lecture réexécute les validations et rejette les mappings non canoniques. Cette couche contractuelle ne prouve pas une persistance ni un readback PostgreSQL.
 73. La persistance SDF réutilise le même composant et le même `PostgreSqlCellClient`. `put_sdf_checkpoint()` écrit l'objet immuable, puis la révision-manifeste déterministe, puis relit le bundle exact ; `get_sdf_checkpoint()` revalide le digest et réhydrate le contrat. La révision est le marqueur de commit, pas une transaction atomique de tout le cycle. Aucun nouveau store, schéma SQL, worker, connexion ou Scheduler n'est autorisé.
