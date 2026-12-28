@@ -196,11 +196,11 @@ class Scheduler(SchedulerContract):
     ) -> str:
         """Resolve the live component executing a capability owned by a specialist.
 
-        The specialist descriptor is authoritative for capability ownership
-        and its explicit executor_component_ref. The executor itself need not
-        have a PortableSpecialistDescriptor: SDF-owned Love components are
-        capability executors, not independent specialists. Scheduler B checks
-        both owner and executor through its canonical Registry and cell path.
+        The specialist descriptor declares the requested capability, its I/O
+        contracts and the independent standard component that supplies it.
+        Scheduler B verifies the live owner and executor through its canonical
+        Registry and cellular path. The executor keeps its own component
+        identity; it does not claim ownership by the requesting specialist.
         The returned component reference is runtime-only.
         """
 
@@ -330,7 +330,7 @@ class Scheduler(SchedulerContract):
                 "the specialist capability has no executor metadata"
             )
         if (
-            capability_metadata.get("capability_owner_ref") != specialist_ref
+            capability_metadata.get("declaring_specialist_ref") != specialist_ref
             or capability_metadata.get("dispatch_boundary")
             != "scheduler.cell_message"
         ):
@@ -394,16 +394,6 @@ class Scheduler(SchedulerContract):
         capabilities = (
             component.get("capabilities") if isinstance(component, Mapping) else ()
         )
-        context_owner_ref = (
-            component.get("capability_owner_ref")
-            if isinstance(component, Mapping)
-            else None
-        )
-        context_specialist_ref = (
-            component.get("specialist_ref")
-            if isinstance(component, Mapping)
-            else None
-        )
         context_laboratory_ref = (
             component.get("execution_laboratory_ref")
             if isinstance(component, Mapping)
@@ -416,10 +406,6 @@ class Scheduler(SchedulerContract):
             or proxy.state is not ComponentState.RUNNING
             or not isinstance(component, Mapping)
             or component.get("component_ref") != component_ref
-            or (
-                context_owner_ref != specialist_ref
-                and context_specialist_ref != specialist_ref
-            )
             or not isinstance(capabilities, (tuple, list))
             or (
                 capability not in capabilities
@@ -436,7 +422,7 @@ class Scheduler(SchedulerContract):
             )
         ):
             raise LiveSpecialistComponentResolutionError(
-                "the running component did not confirm the specialist-owned capability: "
+                "the running component did not confirm the declared capability: "
                 f"{specialist_ref} / {capability} -> {component_ref}"
             )
         return component_ref

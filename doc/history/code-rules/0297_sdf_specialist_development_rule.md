@@ -231,3 +231,35 @@ d'exécution n'est fabriqué et les tâches restent bloquées.
 115. Le LLM est un outil d'analyse et de proposition, pas une autorité de preuve. Toute sortie structurée est validée contre les contrats, les références, les capacités et les provenances disponibles. Un modèle `experimental` doit rester explicitement expérimental. Les budgets, timeouts, coûts et politiques de reprise restent explicites et ne sont jamais inventés.
 
 116. Le binding et `generate_with_llm()` ne prouvent pas que l'intake utilise le LLM : `on_cell_message()` doit rester sans appel génératif tant que le modèle SDF, l'opt-in expérimental, le délai et le budget d'appels ne sont pas explicitement configurés, et que le contrat de sortie structuré, la persistance SQL du résultat, le readback et le traitement des générations ambiguës ne sont pas implémentés. Ne jamais reprendre un timeout d'un autre composant, traiter une sortie LLM comme preuve ou relancer automatiquement une génération dont l'issue durable est inconnue.
+
+
+## 117. Addendum correctif — suppression de l'exception Gateway SDF
+
+Le point 101 et toutes les prescriptions antérieures de cette règle qui
+demandent ou autorisent SDFResearchGateway comme port interne sont
+**supersédés**. Le composant SDF est un composant MissiPy standard. Il ne
+possède aucun protocole ou port Gateway propre au SDF, même si ce port est
+présenté comme interne à un moteur métier.
+
+Le traitement scientifique et les échanges intercomposants relèvent du
+composant SDF existant. Celui-ci utilise son ComponentCellAccess fourni par
+son ComponentProxy, ainsi que les clients cellulaires standards déjà
+composés. Les échanges suivent les contrats CELL_MESSAGE existants, avec
+corrélation et DataHandle/memfd pour les contenus. Aucun adapter/port
+spécifique ne doit se substituer à ces interfaces.
+
+Le protocole SDFResearchGateway et la dépendance correspondante de
+SDFResearchSpecialist dans src/experts/sdf_research_specialist.py sont
+une implémentation héritée non conforme à cette décision. Ils ne doivent pas
+être raccordés au runtime SDF. Ils restent à retirer/remplacer lors de la
+refactorisation de l'algorithme de recherche ; l'analyse SDF demeure
+sdf_analysis_not_connected tant que ce travail et ses tests ne sont pas
+terminés. Cette correction n'autorise ni nouvelle classe de passerelle, ni
+nouveau runtime, ni nouvel objet de gestion.
+
+Le composant SDF ne doit pas appeler les composants Love pour une consultation
+pré-admission : leurs opérations d'exécution demeurent derrière l'admission et
+la réservation de Scheduler B. La première analyse SDF doit se limiter aux
+capacités existantes réellement disponibles et vérifiées, notamment les
+interfaces cellulaires LLM, E5, mémoire et services indépendants prévus par
+l'architecture.

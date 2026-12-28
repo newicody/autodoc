@@ -174,7 +174,7 @@ def test_blocked_and_started_statuses_are_append_only_and_replay_safe() -> None:
             client,
             request,
             status="blocked",
-            reason="sdf_gateway_not_composed",
+            reason="sdf_analysis_not_connected",
             observed_at=STAMP,
         )
     )
@@ -183,7 +183,7 @@ def test_blocked_and_started_statuses_are_append_only_and_replay_safe() -> None:
             client,
             request,
             status="blocked",
-            reason="sdf_gateway_not_composed",
+            reason="sdf_analysis_not_connected",
             observed_at=STAMP,
         )
     )

@@ -546,3 +546,15 @@ def test_sdf_equipment_and_library_remain_independent_components() -> None:
     assert "propre à un laboratoire qui en a besoin" not in code_rule
     assert "GitExchangeServerProcessor" in code_rule
     assert "KernelTelemetry" in code_rule
+
+
+def test_sdf_gateway_port_is_superseded_by_the_standard_component_model() -> None:
+    rule = RULE.read_text(encoding="utf-8")
+    component = (ROOT / "src/context/sdf_research_specialist_component_0301.py").read_text(
+        encoding="utf-8"
+    )
+    assert "117." in rule
+    assert "aucun protocole ou port Gateway propre au SDF" in rule
+    assert "ComponentCellAccess" in rule
+    assert "SDFResearchGateway" not in component
+    assert '"research_analysis": "not_connected"' in component

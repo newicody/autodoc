@@ -50,12 +50,14 @@ def test_gare_declares_sdf_with_two_existing_component_capability_groups():
     assert sdf.specialist_ref == "specialist:sdf"
     assert sdf.laboratory_bindings == ()
     assert sdf.availability == "declared"
-    assert dict(sdf.metadata)["gateway"] == "not_configured"
+    assert dict(sdf.metadata)["research_analysis"] == "not_connected"
+    assert "gateway" not in dict(sdf.metadata)
     assert dict(sdf.metadata)["e5_profile"] == "not_configured"
 
     for capability in capabilities.values():
         metadata = dict(capability.metadata)
-        assert metadata["capability_owner_ref"] == "specialist:sdf"
+        assert metadata["declaring_specialist_ref"] == "specialist:sdf"
+        assert "capability_owner_ref" not in metadata
         assert metadata["dispatch_boundary"] == "scheduler.cell_message"
         assert metadata["executor_component_ref"].startswith("component:")
         assert "activation_intake" not in metadata
@@ -638,9 +640,8 @@ async def test_scheduler_resolves_live_gare_specialist_capabilities_through_sdf(
         concept_proxy = scheduler.registry.get(concept_component_ref)
         concept_context = await concept_proxy.context()
         assert concept_context["proxy_state"] == "RUNNING"
-        assert (
-            concept_context["component"]["capability_owner_ref"] == "specialist:sdf"
-        )
+        assert concept_context["component"]["component_ref"] == concept_component_ref
+        assert "capability_owner_ref" not in concept_context["component"]
         assert set(concept_context["component"]["capabilities"]) == {
             "love.evidence_extraction",
             "love.concept_analysis",
@@ -652,10 +653,8 @@ async def test_scheduler_resolves_live_gare_specialist_capabilities_through_sdf(
         relational_proxy = scheduler.registry.get(relational_component_ref)
         relational_context = await relational_proxy.context()
         assert relational_context["proxy_state"] == "RUNNING"
-        assert (
-            relational_context["component"]["capability_owner_ref"]
-            == "specialist:sdf"
-        )
+        assert relational_context["component"]["component_ref"] == relational_component_ref
+        assert "capability_owner_ref" not in relational_context["component"]
         assert set(relational_context["component"]["capabilities"]) == {
             "love.relational_dynamics",
             "love.source_analysis_validation",

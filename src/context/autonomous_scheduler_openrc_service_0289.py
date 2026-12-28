@@ -119,7 +119,7 @@ def _specialist_capability(
     executor_laboratory_ref: str | None = None,
 ) -> SpecialistCapabilityContract:
     metadata = (
-        ("capability_owner_ref", specialist_ref),
+        ("declaring_specialist_ref", specialist_ref),
         ("dispatch_boundary", "scheduler.cell_message"),
         ("executor_component_ref", executor_component_ref),
     )
@@ -369,7 +369,7 @@ def build_specialist_gare_descriptors(
             ),
             _specialist_capability(
                 "sdf.semantic_memory.embedding",
-                "Generate query and passage vectors through the SDF-owned local E5 component.",
+                "Generate query and passage vectors through the dedicated SDF E5 component.",
                 (SPECIALIST_E5_EMBED_REQUEST_CONTRACT_REF,),
                 (SPECIALIST_E5_EMBED_RESULT_CONTRACT_REF,),
                 specialist_ref=SDF_SPECIALIST_REF,
@@ -388,7 +388,7 @@ def build_specialist_gare_descriptors(
             metadata=(
                 ("capability_execution_model", "scheduler_addressed_components"),
                 ("pre_admission", "true"),
-                ("gateway", "not_configured"),
+                ("research_analysis", "not_connected"),
                 ("generation_backend", "not_configured"),
                 (
                     "e5_profile",
@@ -493,7 +493,7 @@ def build_specialist_gare(
         declared_executors: set[str] = set()
         for capability in descriptor.capabilities:
             metadata = dict(capability.metadata)
-            if metadata.get("capability_owner_ref") != descriptor.specialist_ref:
+            if metadata.get("declaring_specialist_ref") != descriptor.specialist_ref:
                 raise ValueError("every Gare capability must belong to its specialist")
             if metadata.get("dispatch_boundary") != "scheduler.cell_message":
                 raise ValueError("every Gare capability must use Scheduler cell dispatch")

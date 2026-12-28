@@ -143,7 +143,7 @@ class _Scheduler:
                     "schema": "missipy.research.sdf_intake_invocation_result.v1",
                     "invocation_ref": payload["invocation_ref"],
                     "status": "blocked",
-                    "reason": "sdf_gateway_not_composed",
+                    "reason": "sdf_analysis_not_connected",
                     "readback_verified": True,
                     "scheduler_admission_granted": False,
                 }
@@ -322,6 +322,7 @@ def test_cellular_intake_persists_issue_first_snapshot_before_receiver() -> None
         lineage_resolver=_LineageResolver(),
         receiver=receiver,
     )
+    intake.bind_cell_access(scheduler)
 
     asyncio.run(intake(_context()))
 
@@ -726,7 +727,7 @@ def test_sdf_component_reloads_human_intake_and_persists_blocked_status() -> Non
     second = asyncio.run(component.on_cell_message(event))
 
     assert first.payload["status"] == "blocked"
-    assert first.payload["reason"] == "sdf_gateway_not_composed"
+    assert first.payload["reason"] == "sdf_analysis_not_connected"
     assert first.payload["analysis_started"] is False
     assert first.payload["scheduler_admission_granted"] is False
     assert first.payload["readback_verified"] is True

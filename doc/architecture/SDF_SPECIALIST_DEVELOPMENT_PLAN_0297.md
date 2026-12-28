@@ -1,3 +1,10 @@
+> **Statut : document historique, non normatif pour la reprise en cours.** Les
+> prescriptions de ce plan relatives à SDFResearchGateway, aux reçus
+> Gateway et à l'implémentation d'un port propre au SDF sont supersédées par
+> la règle 0297, point 117, et par
+> `SDF_FIRST_JET_FINALIZATION_PLAN_0307.md`. Ne pas utiliser ce document
+> pour concevoir ou raccorder une Gateway. Le code algorithmique qui conserve
+> cette dépendance reste à refactoriser avant la reprise de l'analyse SDF.
 # Plan de développement du spécialiste SDF — 0297
 
 > **Ordre de livraison :** ce plan conserve les exigences techniques propres

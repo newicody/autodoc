@@ -7,9 +7,10 @@ Exchange : après persistance et readback vérifiés de l'intake humain
 PostgreSQL/CAS, Git Exchange adresse le composant SDF par le chemin cellulaire
 de Scheduler B. Le composant vérifie la provenance et persiste l'état de
 l'invocation ; il ne lance pas encore `SDFResearchSpecialist.analyze()`.
-Le gateway de production, les cibles de consultation, le backend génératif
-qualifié, le raccordement des checkpoints au moteur et le handoff du rapport
-vers le projecteur de graphe restent ouverts. Les propositions Git Exchange
+Le raccordement de l'analyse scientifique au composant SDF standard, la
+qualification du backend génératif, le raccordement des checkpoints au
+traitement et le handoff du rapport vers le projecteur de graphe restent
+ouverts. Aucun port Gateway spécifique au SDF n'est prévu. Les propositions Git Exchange
 demeurent non exécutables et Scheduler B conserve l'autorité exclusive sur le
 graphe, l'admission et le lancement. Le bootstrap groupé conserve exactement
 dix handlers ; aucun onzième handler SDF n'est ajouté.
@@ -407,7 +408,7 @@ Le tick externe revendique la commande avant l'appel au cycle canonique, lequel 
 
 ### Cibles de consultation du spécialiste SDF — état vérifié
 
-Les neuf laboratoires déclarés ne répondent qu'aux demandes cellulaires de contexte, de capacités et de probes ; aucun provider de visite n'est configuré. Les deux spécialistes actifs sont les spécialistes Love, dont les commandes exigent une tâche déjà admise et une réservation Scheduler. Le contrat `SpecialistLaboratoryMessageV2` n'est pas un transport. Le gateway SDF peut interroger les métadonnées par les cellules existantes, mais aucune consultation experte de production n'est actuellement raccordée.
+Les neuf laboratoires déclarés ne répondent qu'aux demandes cellulaires de contexte, de capacités et de probes ; aucun provider de visite n'est configuré. Les deux spécialistes actifs sont les spécialistes Love, dont les commandes exigent une tâche déjà admise et une réservation Scheduler. Le contrat `SpecialistLaboratoryMessageV2` n'est pas un transport. Le composant SDF peut lire les métadonnées par les interfaces cellulaires existantes, mais aucune consultation experte de production n'est actuellement raccordée.
 
 
 ### Persistance et reprise du spécialiste SDF — audit A4–A5
@@ -416,4 +417,4 @@ Les dataclasses SDF n'ont pas encore de codec canonique complet. Les mappings de
 
 La persistance doit passer par les opérations `context.object`, `context.relation`, `context.revision` et `context.artifact` du composant/client PostgreSQL existant. Une révision regroupe atomiquement ses parents et memberships après que les objets/artifacts existent ; elle n'englobe ni le CAS, ni les relations séparées. Le readback de bundle et la relecture des artifacts via memfd doivent vérifier exactement les références et digests attendus.
 
-Le front d'exploration de `analyze()` est aujourd'hui uniquement en mémoire. La reprise exige un checkpoint SQL complet et des appels gateway dédupliqués par clés stables et reçus relisibles. Un état ambigu d'appel externe ne peut pas être rejoué à l'aveugle. Voir l'audit A4–A5 SDF 0297.
+Le front d'exploration de `analyze()` est aujourd'hui uniquement en mémoire. La reprise exige un checkpoint SQL complet et des appels cellulaires dédupliqués par clés stables et reçus relisibles. Un état ambigu d'appel externe ne peut pas être rejoué à l'aveugle. Voir l'audit A4–A5 SDF 0297.

@@ -5,11 +5,11 @@
 - Révision : 28 décembre 2026.
 - Dépôt : `newicody/autodoc`.
 - Branche : `docs/unification-027x`.
-- Base de l'audit : HEAD `9ee436af3979207bda9a6eabdcb379d1dac27ade`.
+- Base de l'audit : HEAD `030c39ca408e056fa0fb28c8450d27378aac555a`.
 - Référence métier : section « Go SDF » de `doc/ROADMAP.md` du 22 décembre 2026.
 - Objectif : achever le premier parcours SDF utile, avec les composants et logiciels déjà présents, sans multiplier les runtimes ni préparer à l'avance tout l'écosystème logiciel.
 
-Ce document remplace les formulations antérieures de 0307 qui pouvaient laisser entendre qu'il fallait créer un nouveau moteur, un gateway séparé ou une boucle d'exécution SDF. Ce n'est pas le cas.
+Ce document confirme que le SDF est un composant standard MissiPy. Il ne doit posséder ni passerelle, ni port Gateway interne, ni boucle d'exécution particulière. Les formulations Gateway antérieures sont supersédées par la règle 0297, point 117.
 
 ## 1. Architecture à préserver impérativement
 
@@ -24,16 +24,22 @@ Le runtime SDF est le composant racine existant `component:sdf-research-speciali
 
 Aucune modification opportuniste de `Scheduler.run()` n'est requise. Aucun `asyncio.run()`, `create_task()`, thread ou event loop supplémentaire ne doit être ajouté pour faire tourner SDF.
 
-### Aucun Gateway runtime ou classe passerelle séparée
+### Aucun Gateway propre au SDF
 
-La règle 0297, points 101 et suivants, fixe le sens de `SDFResearchGateway` :
+Le SDF ne possède aucun protocole, port ou adaptateur Gateway, même interne à
+un moteur métier. Le composant SDF est un Component standard : il réalise le
+traitement scientifique dans son propre contexte et utilise
+ComponentCellAccess, les clients cellulaires LLM/E5/Qdrant/PostgreSQL déjà
+existants et les contrats des composants indépendants.
 
-- `SDFResearchGateway` est le port/protocole fonctionnel interne du moteur pur.
-- Il ne doit pas devenir un composant, un service, un runtime, un gestionnaire ni une nouvelle classe de passerelle parallèle.
-- Le composant SDF existant fournit les opérations de ce port avec les clients cellulaires qu'il possède déjà : `LLMAccessCellClient`, `SpecialistE5CellClient`, `SpecialistMemoryQdrantCellClient`, `PostgreSqlCellClient` et les requêtes vers les autres composants via `ComponentCellAccess`.
-- Le code manquant est le raccordement des opérations au composant SDF existant, pas la création d'une nouvelle brique Gateway.
-
-Le protocole pur expose déjà `recipient_ref()`, `find_receipt()`, `consult()`, `assess()` et `propose_variants()`. Les opérations réellement disponibles doivent être reliées aux frontières cellulaires existantes. Une opération sans destinataire, contrat, autorisation ou reçu prouvé reste bloquée ; aucun comportement simulé n'est ajouté pour remplir le protocole.
+Le protocole SDFResearchGateway présent dans
+src/experts/sdf_research_specialist.py est une dépendance héritée et non
+conforme. Il n'est pas utilisé par SDFResearchSpecialistComponent à l'état
+audité et ne doit pas y être raccordé. L'algorithme devra être refactorisé
+pour supprimer cette dépendance et faire passer les échanges par les
+interfaces cellulaires communes. D'ici là, le statut correct est
+sdf_analysis_not_connected ; aucun parcours SDF de production n'est
+déclaré fonctionnel.
 
 ### Communication entre composants
 
@@ -94,11 +100,11 @@ La Bibliothèque reste un composant standard indépendant, hors des laboratoires
 
 ### Limites réellement constatées
 
-1. `SDFResearchSpecialistComponent.on_cell_message()` vérifie l'entrée, construit le candidat racine, prépare la mémoire, découvre les catalogues et construit les blueprints, puis écrit `blocked / sdf_gateway_not_composed`. Il ne raccorde pas encore les opérations du port SDF au traitement de recherche.
+1. `SDFResearchSpecialistComponent.on_cell_message()` vérifie l'entrée, construit le candidat racine, prépare la mémoire, découvre les catalogues et construit les blueprints, puis écrit `blocked / sdf_analysis_not_connected`. Il ne raccorde pas encore les opérations du port SDF au traitement de recherche.
 2. Le LLM est composé, mais le traitement d'intake ne l'appelle pas. Le modèle configuré est expérimental et sa révision locale n'est pas épinglée. Les garde-fous de la règle 0302 restent obligatoires.
 3. Le passage mémoire E5 est produit et Qdrant peut le projeter/rappeler ; l'utilisation effective d'un rappel personnel dans le contexte du raisonnement SDF n'est pas encore démontrée.
 4. Aucun destinataire de consultation pré-admission ne doit être inféré depuis les neuf catalogues. Les deux composants Love exécutants exigent admission et réservation Scheduler ; ils ne sont pas des cibles de consultation pré-admission.
-5. Le protocole `SDFResearchGateway` est présent, mais ses opérations ne sont pas réellement reliées depuis le traitement du composant SDF. Cela signifie « port non raccordé », pas « besoin d'un composant Gateway ».
+5. L'algorithme historique conserve encore SDFResearchGateway, un protocole désormais interdit. Il n'est pas utilisé par le composant SDF et doit être refactorisé avant activation.
 6. Les blueprints restent bloqués par le mapping Handler/capability/version/contrats I/O, les profils de ressources et l'absence de provider de visite prouvé. Ne pas supprimer ces bloqueurs artificiellement.
 7. Le catalogue Scheduler contient les dix handlers du pipeline GitHub Research Love. Ils ne sont pas des handlers SDF génériques. Ne pas ajouter un onzième handler à l'invariant Love et ne pas réutiliser un handler incompatible.
 8. `handler_admission.enabled=false` reste actif. Aucun timeout, budget, retry, coût ou profil de ressources n'est inventé.
@@ -197,7 +203,7 @@ Le rappel E5 doit utiliser le rôle `query:`, les passages `passage:`, le profil
 
 ### Étape 3 — Raccorder le traitement de recherche existant dans le composant SDF
 
-Compléter les méthodes du composant racine SDF pour fournir le port `SDFResearchGateway` avec les clients cellulaires existants. Ne créer aucune classe/composant/service Gateway séparé. Appeler la méthode `analyze()` existante depuis le traitement SDF déjà reçu par CELL_MESSAGE, avec le budget validé et les callbacks de checkpoint existants. Ne pas créer de boucle ou de tâche de fond.
+Refactoriser l'algorithme historique pour supprimer SDFResearchGateway, puis intégrer le traitement scientifique au composant SDF standard avec ses clients cellulaires existants. Aucun port ou adaptateur particulier ne doit être créé. Le composant traite la requête reçue par CELL_MESSAGE avec les budgets et checkpoints déjà définis. Ne pas créer de boucle ou de tâche de fond.
 
 Les cibles de `consult()` doivent être des composants réellement composés et joignables, avec contrats, corrélation, idempotence, autorisation et reçu vérifiables. Les catalogues ne sont pas des consultations. Les exécutants Love qui exigent admission/réservation restent exclus des consultations pré-admission.
 
@@ -227,7 +233,7 @@ Sur un même parcours, prouver :
 
 ## 6. Hors périmètre du premier jet
 
-- Créer un deuxième moteur SDF, un service Gateway, un runtime LLM ou E5 supplémentaire.
+- Créer un deuxième moteur SDF, un port Gateway propre au SDF, un service ou un runtime LLM/E5 supplémentaire.
 - Ajouter des Scheduler, EventBus, Dispatcher, Registry, Worker, queue, manager, boucle ou transport parallèles.
 - Instancier Relay, Kiosk ou Metro Opera dans SDF.
 - Réécrire les clients E5/Qdrant/SQL, les codecs ou le watcher GitExchange.
@@ -241,4 +247,4 @@ Le premier exécutable pilote, un laboratoire et son unique provider réel ne se
 
 La prochaine tranche n'ajoute pas de moteur ni de Gateway. Elle adapte le cycle d'intake GitHub existant pour plusieurs tours humains et une approbation explicite, tout en réutilisant les snapshots, révisions, digests, parentages, workflows et composants déjà présents. En parallèle, la composition de Relay/Kiosk/Metro Opera doit être retrouvée et réconciliée avec Scheduler B avant tout appel.
 
-Une fois ces deux frontières prouvées, le même composant SDF existant raccorde les clients LLM/E5 et les opérations du port de recherche, puis remet son plan au Scheduler B. Chaque étape reste observable, rejouable et bloquée en cas de preuve manquante.
+Une fois ces deux frontières prouvées, le composant SDF standard intègre le traitement scientifique autour de ses clients LLM/E5 et des interfaces cellulaires disponibles, puis remet son plan au Scheduler B. Chaque étape reste observable, rejouable et bloquée en cas de preuve manquante.

@@ -421,81 +421,63 @@ La requête de lancement ne doit pas transporter le plan d'admission complet ni 
 Aucun code runtime n'a été modifié dans cet audit complémentaire. Cette précision remplace toute interprétation selon laquelle les transactions SQL seraient à recréer ou leur connexion à déplacer : elles sont déjà liées au composant par le binding ; seul leur point d'invocation doit devenir cellulaire.
 
 
-## Gare — composition générique des spécialistes dans Scheduler B
+## Gare — composition des spécialistes et composants standards
 
-La **Gare** est le point de composition générique des spécialistes, porté par
-`build_specialist_gare_components()` dans
-`context.autonomous_scheduler_openrc_service_0289`. Elle construit un groupe
-par spécialiste : le composant racine qui reçoit son
-`PortableSpecialistDescriptor`, puis les composants runtime existants qui
-exécutent ses capacités. La Gare retourne les composants du groupe dans leur
-ordre de composition ; elle n'est ni un composant runtime, ni un proxy, ni un
-registre ou un routeur.
+La **Gare** est le point de composition générique des spécialistes racines et
+des composants standards dans build_specialist_gare(), dans
+context.autonomous_scheduler_openrc_service_0289. Elle ne crée pas une
+hiérarchie d'héritage entre les responsabilités métier. Elle remet à
+Scheduler B les instances composées ; Scheduler B les enregistre dans son
+Registry canonique derrière un ComponentProxy distinct par composant.
 
-Le catalogue `build_specialist_gare_descriptors()` porte un descripteur par
-spécialiste effectivement implémenté. À l'état actuel du dépôt, le seul
-spécialiste racine raccordé est `specialist:sdf`, porté par
-`component:sdf-research-specialist`. Son groupe est composé par la Gare dans
-cet ordre :
+À l'état du checkout audité, le seul spécialiste racine déclaré est
+specialist:sdf, porté par component:sdf-research-specialist. La Gare
+compose également les composants standard Love et le composant E5 dédié au
+SDF comme des composants indépendants. Les exécutants Love ne sont pas des
+composants possédés par le SDF et ne sont pas instanciés à l'intérieur de
+SDFResearchSpecialistComponent.
 
-- le composant racine SDF, qui conserve l'identité et le descripteur du
-  spécialiste ;
-- `component:specialist-love-concept-affect`, qui réutilise les capacités
-  existantes d'extraction de preuves, d'analyse conceptuelle, de cartographie
-  affective et de synthèse locale ;
-- `component:specialist-love-relational-dynamics`, qui réutilise les capacités
-  existantes de dynamique relationnelle et de validation de l'analyse
-  des sources.
+Un descripteur spécialiste peut déclarer les capacités nécessaires à sa
+mission et leur correspondance vers un composant standard par
+executor_component_ref. Le champ declaring_specialist_ref identifie le
+descripteur déclarant ; il ne confère aucune propriété sur le composant
+exécutant. Chaque composant exécutant publie son propre component_ref, ses
+capacités et, si nécessaire, son laboratoire d'exécution.
 
-Les deux composants Love ne sont pas des spécialistes autonomes et ne
-reçoivent aucun descripteur spécialiste. Ils publient
-`capability_owner_ref=specialist:sdf`, leurs capacités réellement exécutées
-et leur `execution_laboratory_ref`. Les identifiants de spécialiste encore
-présents dans les anciens contrats métier Love restent des références internes
-historiques exigées par ces moteurs ; ils ne créent pas d'identités spécialiste
-supplémentaires dans le Registry.
+Un spécialiste peut construire ou instancier des objets Component standards
+pour ses besoins scientifiques lorsqu'une composition de laboratoire
+l'exige. Cela ne lui confère pas le contrôle du proxy, du Registry, du cycle de
+vie, du transport, de l'admission ou des ressources OS. Les composants qui
+doivent entrer dans le runtime sont remis à la composition canonique Gare /
+Scheduler B. Le Scheduler actuel n'offre pas de mécanisme de création
+dynamique complet après démarrage ; il ne faut donc pas prétendre qu'un
+spécialiste peut enregistrer seul un nouveau composant à chaud.
 
-Le descripteur SDF porte deux contrats de capacité propres au composant SDF
-pour l'accueil et la persistance des intakes, puis deux contrats regroupant les
-capacités Love existantes, un par composant exécutant. La propriété reste
-`specialist:sdf` ; `executor_component_ref` indique l'exécutant ; les noms
-opérationnels déjà exposés par chaque composant restent listés dans
-`executor_capabilities`. Le catalogue n'expose donc pas huit sous-capacités
-autonomes. Les contrats d'intake ne définissent pas une correspondance
-d'activation entre le premier intake et le premier exécutant, ou entre le
-deuxième intake et le second exécutant : les intakes successifs font partie du
-parcours fonctionnel du SDF, qui décide quand mobiliser chacun de ses deux
-composants.
+Scheduler B résout une capacité depuis le descripteur du spécialiste
+demandeur, puis vérifie le contrat I/O, le executor_component_ref, l'état
+RUNNING, l'identité du composant cible, ses capacités et son laboratoire
+éventuel. Il ne requiert pas que le contexte du composant cible prétende être
+possédé par le spécialiste demandeur. La résolution ne confère pas d'admission.
 
-Scheduler B conserve le cycle de vie, l'admission, l'annulation, l'idempotence
-et le dispatch. Chaque composant racine et chaque composant exécutant est
-enregistré derrière le même `ComponentProxy` canonique. Les messages cellulaires
-passent par Scheduler B, `CELL_MESSAGE`, EventBus et DataHandle/memfd.
-La Gare n'introduit ni proxy, ni manager, ni Registry, ni bus, ni Scheduler
-supplémentaire.
+Les deux composants Love restent indépendants et n'affichent aucun
+capability_owner_ref=specialist:sdf. Ils reçoivent uniquement des visites
+admises par Scheduler B. Le SDF ne les utilise pas comme cibles de consultation
+pré-admission.
 
-### Résolution live d'un exécuteur par Scheduler B
+Le runtime de tous les composants suit le même modèle : contrat
+Component, un ComponentProxy par instance, ComponentCellAccess pour les
+requêtes cellulaires, EventBus canonique, et DataHandle/memfd pour le
+transport des données. La Gare n'introduit aucun proxy, Registry, bus,
+gestionnaire de cycle de vie ou Scheduler supplémentaire.
 
-La résolution d'un exécuteur est opérée par Scheduler B sur son Registry
-canonique :
+### Autorité des ressources et cgroups
 
-1. retrouver l'unique proxy portant le descripteur du spécialiste propriétaire ;
-2. vérifier le contrat de capacité regroupé et ses contrats I/O ;
-3. lire l'`executor_component_ref` explicite ;
-4. exiger que le proxy exécutant soit `RUNNING`, puis demander son contexte
-   par `Scheduler.request_cell()` et vérifier son identité, son
-   `capability_owner_ref`, toutes les capacités détaillées annoncées et son
-   laboratoire d'exécution éventuel ;
-5. refuser toute déclaration absente, ambiguë, arrêtée ou non conforme.
-
-Le proxy spécialiste et les proxys exécutants sont des composants ordinaires
-du Registry et utilisent le même `ComponentProxy`. La référence de l'exécuteur
-retournée est éphémère ; elle ne remplace jamais l'identité stable
-`specialist_ref` dans les contrats durables. La résolution n'accorde aucune
-admission et ne lance pas seule une capacité.
-
-Cette résolution ne sélectionne pas un `SchedulerHandler` (rôle du
-`SchedulerHandlerCatalog`) et ne sélectionne pas une révision spécialiste
-approuvée. La déclaration d'une capacité ou d'un laboratoire ne prouve pas
-qu'un provider est prêt. Les laboratoires configurés qui déclarent
-`not_connected` / `not_configured` restent non exécutables.
+Les placements et budgets relatifs sont conservés dans le Registry canonique
+via ComponentHierarchy, ComponentPlacement et ComponentResourceBudget.
+Scheduler B calcule le budget effectif hérité. Ce calcul ne prouve pas
+l'application par le noyau : les cgroups v2 sont attachés aux composants et
+ne peuvent isoler deux objets Python co-localisés dans le processus Scheduler.
+Une limite indépendante suppose une véritable frontière de processus. Le
+chemin cgroup actuellement vérifié concerne l'exécuteur LocalProcess ; il ne
+prouve pas l'application de quotas OS indépendants pour tous les composants
+de la Gare.

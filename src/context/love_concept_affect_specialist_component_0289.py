@@ -1,4 +1,4 @@
-"""Scheduler-addressed Love capability executor owned by the SDF.
+"""Independent Scheduler-addressed Love concept/affect component.
 
 The component accepts Scheduler-admitted capability inputs that have already
 been rehydrated by an authorized caller. CELL_MESSAGE carries control and
@@ -42,11 +42,11 @@ LOVE_SPECIALIST_RESULT_SCHEMA = "missipy.specialist.love_concept_affect.output.v
 
 
 class LoveConceptAffectSpecialistComponent(Component):
-    """Execute the SDF-owned Love concept/affect capabilities behind ComponentProxy.
+    """Execute this independent component's admitted Love concept/affect work.
 
     Admission and authoritative SQL rehydration happen before this component
-    is addressed. It exposes capabilities for the SDF; it is not an independent
-    specialist and does not claim or grant admission.
+    is addressed. The component exposes its own capabilities and does not
+    delegate its identity, lifecycle, or resource ownership to a specialist.
     """
 
     name = LOVE_CONCEPT_AFFECT_COMPONENT_REF
@@ -77,7 +77,6 @@ class LoveConceptAffectSpecialistComponent(Component):
         return {
             "schema": "missipy.specialist.component_context.v1",
             "component_ref": self.name,
-            "capability_owner_ref": "specialist:sdf",
             "execution_laboratory_ref": LOVE_STUDIES_LABORATORY_REF,
             "capabilities": [
                 "love.evidence_extraction",

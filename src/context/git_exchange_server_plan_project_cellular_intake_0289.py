@@ -192,7 +192,11 @@ class GitExchangeServerPlanProjectIntakePublisher:
             for number in dict.fromkeys((*source_chain, *result_chain))
         )
         ordinal = int(artifact["cycle_ordinal"])
-        client = PostgreSqlCellClient(self.scheduler)
+        if self.cell_access is None:
+            raise GitExchangeServerPlanCellularIntakeError(
+                "GitExchange CELL_MESSAGE/memfd access is not bound"
+            )
+        client = PostgreSqlCellClient(self.cell_access)
         parent_revision_ref = ""
         project_identity = project_ref(self.repository, root_ref)
         if ordinal > 1:
@@ -504,7 +508,7 @@ class GitExchangeServerPlanProjectIntakePublisher:
             for number in dict.fromkeys((*source_chain, *result_chain))
         )
         ordinal = int(artifact["cycle_ordinal"])
-        client = PostgreSqlCellClient(self.scheduler)
+        client = PostgreSqlCellClient(self.cell_access)
         project_identity = project_ref(self.repository, root_ref)
         parent_revision_ref = ""
         if ordinal > 1:

@@ -18,7 +18,7 @@ Le but est d'unifier le cycle de vie, les frontières cellulaires, l'accès aux 
 - `src/context/native_love_laboratory_first_specialist_0287.py` et `native_love_laboratory_second_specialist_0287.py` : capacités métier spécialistes actuellement portées par des providers exécutés dans le contexte d'une visite de laboratoire.
 - `src/context/native_love_laboratory_scheduler_binding_0287.py` et `native_love_laboratory_collaboration_scheduler_binding_0287.py` : raccords au Scheduler existant.
 - `src/context/specialist_laboratory_message_v2_0287.py` : échanges typés, corrélation, idempotence, artefacts et continuation.
-- `src/experts/sdf_research_specialist.py` : moteur SDF pur derrière un gateway injecté ; ce gateway doit être implémenté par les capacités cellulaires existantes.
+- `src/experts/sdf_research_specialist.py` : algorithme SDF historique, non raccordé au composant runtime ; il conserve une dépendance SDFResearchGateway désormais interdite et doit être refactorisé avant toute activation.
 
 ## Constat d'audit 5.0
 
@@ -74,7 +74,7 @@ Qdrant reste un composant de service global partagé dans la composition canoniq
 
 Le spécialiste conserve la responsabilité métier : il choisit le profil E5 autorisé pour son besoin, transmet les références du contexte de travail exact, interprète le rappel, puis valide les propositions générées contre ses contrats, preuves et contraintes. Le composant d'inférence ne possède pas sa mémoire scientifique, ne choisit pas son contexte projet, ne crée pas de tâche et ne décide pas de la validité scientifique. Son état persistant se limite aux références/versionnements nécessaires à la reconstruction ; les modèles chargés, tokenizers, pipelines et handles natifs sont réinjectés au démarrage.
 
-`SDFResearchGateway` est uniquement le port fonctionnel injecté dans le moteur métier pur `SDFResearchSpecialist`. Il ne constitue ni un composant ni un service runtime. Le composant racine SDF en implémente les opérations avec ses propres clients cellulaires vers LLM, E5, mémoire/Qdrant, laboratoires et spécialistes, au moyen de `ComponentCellAccess`. Il ne doit appeler directement aucune méthode d'un autre composant ni imbriquer une boucle `asyncio.run()`. Il n'est pas nécessaire de transformer automatiquement chaque `ResearchScientist` ou chaque fonction métier en `Component` : une frontière autonome n'est extraite que lorsqu'un cycle de vie ou un échange inter-composants réel le justifie.
+Aucun composant spécialiste ne possède de Gateway, y compris comme port métier interne. Le SDF est un Component standard et utilise directement les interfaces cellulaires communes mises à sa disposition par son ComponentProxy, en particulier ComponentCellAccess, ainsi que les clients cellulaires standards déjà existants. L'ancien algorithme SDFResearchSpecialist contient encore SDFResearchGateway ; ce chemin hérité n'est pas un runtime valide et ne doit pas être raccordé. Il reste à refactoriser pour que l'analyse et les échanges relèvent du composant SDF existant, sans protocole spécialisé.
 
 ## Règles d'accès memfd à appliquer sans variante
 

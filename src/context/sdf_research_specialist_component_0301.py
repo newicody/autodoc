@@ -125,10 +125,10 @@ class SDFResearchSpecialistComponentError(RuntimeError):
 class SDFResearchSpecialistComponent(Component):
     """Validate intake and coordinate SDF-owned cellular research preparation.
 
-    The pure SDF engine receives an internal functional port implemented by
-    this component. Until its real cellular adapters and provider bindings are
-    composed, the intake remains durably blocked rather than inventing visits,
-    consultations, or model evaluations.
+    Scientific analysis runs within this ordinary component and uses its
+    proxy-bound cellular clients for all cross-component operations. Until the
+    analysis path is connected to those existing clients, the intake remains
+    durably blocked rather than inventing consultations or evaluations.
     """
 
     name = SDF_RESEARCH_SPECIALIST_COMPONENT_REF
@@ -414,7 +414,7 @@ class SDFResearchSpecialistComponent(Component):
                 self._last_problem_memory_passage_error_type
             ),
             "sdf_engine": "not_started",
-            "gateway": "not_configured",
+            "research_analysis": "not_connected",
             "generation_backend": "not_configured",
             "consultation_targets": (),
             "laboratory_catalog": (
@@ -1731,7 +1731,7 @@ class SDFResearchSpecialistComponent(Component):
 
         observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         blocked_reason = (
-            "sdf_gateway_not_composed"
+            "sdf_analysis_not_connected"
             if memory_passage_receipt is not None
             else "sdf_problem_memory_passage_failed"
             if memory_provision_receipt is not None
@@ -1747,7 +1747,7 @@ class SDFResearchSpecialistComponent(Component):
         self._received += 1
         self._blocked += 1
         self._status = (
-            "gateway_unavailable"
+            "analysis_unavailable"
             if memory_passage_receipt is not None
             else "problem_memory_passage_failed"
             if memory_provision_receipt is not None

@@ -1,97 +1,81 @@
-# Règle 0291 — Gare, propriété des composants exécutants et spécialiste SDF
+# Règle 0291 — Gare et composition des composants standards (corrigée)
 
-1. **La Gare est le réceptacle des spécialistes racines.** Elle conserve les
-   instances des spécialistes effectivement composés et leur
-   `PortableSpecialistDescriptor`. Elle n'est ni un composant runtime, ni un
-   `ComponentProxy`, ni un Registry, ni un routeur ou un ordonnanceur. Elle
-   n'instancie pas les composants exécutants à la place du spécialiste.
+**Statut :** cette version remplace les anciennes prescriptions de ce fichier
+qui plaçaient les exécutants Love sous la propriété du SDF. Ces prescriptions
+étaient incompatibles avec le modèle commun des composants et avec la
+composition canonique de Scheduler B.
 
-2. La structure canonique est `SpecialistGare`. Elle expose les composants
-   runtime à enregistrer, avec leur relation parent/enfant. Chaque spécialiste
-   reste propriétaire de l'instanciation de ses propres composants. Scheduler B
-   enregistre chaque composant runtime séparément derrière le `ComponentProxy`
-   existant. Ajouter un spécialiste consiste à l'ajouter au réceptacle avec son
-   descripteur, sans créer une Gare runtime, un proxy, un Registry, un bus ou un
-   Scheduler parallèle.
+1. **La Gare est le point de composition générique des spécialistes racines et
+   des composants standards.** Elle conserve les instances effectivement
+   composées et les descripteurs des spécialistes racines. Elle n'est ni un
+   composant runtime, ni un ComponentProxy, ni un Registry, ni un routeur ou
+   un ordonnanceur.
 
-3. Le spécialiste SDF instancie exactement deux composants exécutants
-   distincts :
-   `component:specialist-love-concept-affect` et
-   `component:specialist-love-relational-dynamics`. Ce sont deux composants
-   standard normalisés de la même famille/type Love, déjà implémentés. Le SDF
-   expose ces instances via `owned_components`. La Gare conserve le seul
-   spécialiste racine `specialist:sdf` ; elle ne transforme pas les composants
-   Love en spécialistes autonomes.
+2. Chaque spécialiste et chaque composant standard possède sa propre identité,
+   sa propre instance Component, son propre contexte, sa propre inbox et son
+   propre ComponentProxy. Un composant standard n'est pas transformé en
+   sous-spécialiste parce qu'un spécialiste le consomme.
 
-4. Le descripteur SDF porte quatre instances `SpecialistCapabilityContract` :
-   deux capacités d'intake exécutées par le SDF et deux contrats de délégation,
-   un par composant Love. Les contrats regroupent les capacités déjà exposées
-   par chaque composant via les métadonnées `executor_capabilities`. Ils ne
-   créent ni huit sous-spécialistes ni huit entrées de capacité autonomes.
-   Chaque contrat porte explicitement `capability_owner_ref=specialist:sdf`,
-   `executor_component_ref`, `dispatch_boundary=scheduler.cell_message`,
-   ses contrats I/O et, lorsque nécessaire,
-   `executor_laboratory_ref`.
+3. Un spécialiste peut composer ou instancier des objets Component standards
+   pour les besoins de ses laboratoires lorsque les contrats existants le
+   permettent. Cela ne lui donne jamais la propriété du cycle de vie, du proxy,
+   du Registry, de l'EventBus, de l'admission ou des ressources OS. Les
+   instances destinées au runtime sont intégrées à la composition canonique
+   par la Gare et enregistrées par Scheduler B. Le spécialiste ne crée pas de
+   proxy, de Registry ou de runtime parallèle.
 
-5. Les deux intakes successifs sont des étapes du parcours fonctionnel SDF.
-   Ils ne sont pas affectés chacun à un composant Love et ne constituent pas
-   des règles d'activation des exécutants. Le SDF décide, selon le contexte et
-   les résultats du premier traitement, quand mobiliser l'un ou l'autre des
-   deux composants existants. Un intake, un avis ou une proposition ne confère
-   jamais à lui seul une admission ; l'autorité humaine et les contrôles
-   durables existants restent applicables, et Scheduler B demeure seul
-   propriétaire de l'admission et du lancement.
+4. Les deux composants Love existants,
+   component:specialist-love-concept-affect et
+   component:specialist-love-relational-dynamics, sont des composants
+   standards indépendants. Ils ne sont ni des composants enfants possédés par
+   le SDF, ni des instances conservées dans SDFResearchSpecialistComponent.
+   Ils sont composés comme des composants standards indépendants dans la Gare
+   et enregistrés chacun derrière leur propre ComponentProxy.
 
-6. Un composant exécutant Love ne reçoit aucun
-   `PortableSpecialistDescriptor` et n'expose aucun `specialist_ref`
-   autonome dans son contexte. Il expose
-   `capability_owner_ref=specialist:sdf`, les capacités réellement exécutées
-   et, si nécessaire, `execution_laboratory_ref`. Les références de
-   spécialiste encore présentes dans les anciens contrats métier sont des
-   identifiants historiques du moteur Love ; elles ne créent pas d'identité
-   spécialiste supplémentaire dans la Gare ou le Registry.
+5. Le descripteur d'un spécialiste peut déclarer une capacité nécessaire à sa
+   mission et indiquer son exécutant standard via executor_component_ref.
+   declaring_specialist_ref indique quel descripteur déclare cette capacité ;
+   il ne signifie pas que le spécialiste possède le composant exécutant. Le
+   composant exécutant publie uniquement son identité component_ref, ses
+   capacités propres et, si nécessaire, son execution_laboratory_ref.
 
-7. La hiérarchie du Registry rattache chaque composant exécutant à son
-   spécialiste propriétaire. Cette relation de possession ne fusionne ni les
-   identités, ni les contextes, ni les états ou cycles de vie. Chaque composant
-   conserve son propre `ComponentProxy`, sa cellule et son contexte observable.
+6. Un composant exécutant n'expose pas dans son contexte un
+   capability_owner_ref pointant vers le spécialiste demandeur. Il n'a pas
+   à déclarer le specialist_ref de son consommateur. Les identifiants
+   spécialistes présents dans d'anciens contrats métier restent des données
+   métier historiques ; ils ne changent pas la propriété runtime.
 
-8. Scheduler B résout une capacité depuis le descripteur du spécialiste
-   propriétaire. Pour une capacité regroupée, il retrouve son contrat de
-   délégation à partir de `executor_capabilities`, vérifie les contrats I/O,
-   lit le `executor_component_ref`, exige que le proxy exécutant soit
-   `RUNNING`, puis vérifie son contexte cellulaire, son propriétaire, toutes
-   les capacités annoncées et son laboratoire éventuel. Une cible déclarée
-   mais arrêtée, un contrat différent, un propriétaire divergent ou un
-   laboratoire incompatible échoue fermé. Cette résolution n'accorde aucune
-   admission et ne déclenche pas seule l'exécution.
+7. Scheduler B résout une capacité depuis le descripteur du spécialiste
+   demandeur. Il vérifie les contrats I/O, le executor_component_ref, l'état
+   ComponentProxy.RUNNING, l'identité propre du composant cible, ses
+   capacités réellement annoncées et son laboratoire éventuel. Il ne demande
+   pas au composant exécutant de prétendre être possédé par le spécialiste.
 
-9. Toute invocation d'un composant exécutant passe par Scheduler B,
-   `ComponentProxy`, `CELL_MESSAGE`, EventBus et DataHandle/memfd existants.
-   Le spécialiste utilise son accès cellulaire pour adresser le composant ;
-   il ne l'appelle jamais directement. Les exécutants Love ne possèdent ni
-   Scheduler, ni Dispatcher, ni EventBus, ni Registry, ni accès SQL/Qdrant
-   directs. Ils ne déterminent pas le plan global, ne choisissent pas les autres
-   composants et ne s'envoient pas de résultats directement.
+8. La résolution d'une capacité n'accorde aucune admission. Toute exécution
+   exige une tâche, une réservation et une admission explicites de Scheduler B.
+   Un laboratoire ou un composant descriptif ne prouve pas qu'un provider est
+   prêt.
 
-10. Le SDF reste responsable du raisonnement, de l'ordre des capacités, de la
-    lecture des preuves et de l'interprétation de leurs résultats. Les résultats
-    qui doivent survivre sont archivés et relus par le runner/Scheduler B via
-    `PostgreSqlCellClient` et le composant PostgreSQL existants ; les
-    références sont rattachées aux preuves du résultat Scheduler. Un relais en
-    mémoire entre les deux composants Love ne constitue pas un résultat durable.
+9. Toute communication intercomposants utilise les interfaces cellulaires
+   communes : ComponentCellAccess.request_cell(), CELL_MESSAGE, EventBus,
+   corrélation et DataHandle/memfd pour les données. Aucun appel direct à la
+   méthode Python d'un autre composant n'est permis.
 
-11. Le pipeline groupé historique et le resolver collaboratif natif Love ne
-    constituent pas le runtime d'orchestration du SDF. Ne pas les réactiver
-    comme chaîne autonome « premier spécialiste Love → deuxième spécialiste
-    Love ». Les fonctions et contrats historiques ne peuvent être réutilisés
-    que comme implémentation bornée d'un composant exécutant, après validation
-    de leurs contrats d'entrée/sortie, de leur admission et de leur readback
-    durable.
+10. L'EventBus reste le transport cellulaire canonique et la surface
+    d'observation. Il ne remplace ni Scheduler B, ni son PolicyEngine, ni sa
+    PriorityQueue, ni son Dispatcher. Les requêtes de service cellulaires
+    gardent leur chemin de politique et de réponse corrélée ; les événements
+    nécessitant dispatch passent par Scheduler.
 
-12. Aucune nouvelle table, queue, worker, store, connexion SQL, Registry,
-    proxy, EventBus, DataBus ou Scheduler n'est créé pour cette relation.
-    Scheduler B conserve le cycle de vie, l'admission, l'idempotence, la
-    corrélation, l'annulation, la persistance opérationnelle et la reprise.
-    Les profils E5/OpenVINO et les backends génératifs restent non configurés
-    tant qu'une implémentation réelle n'est pas composée et vérifiée.
+11. Les budgets de ressources sont attachés aux composants et calculés par
+    Scheduler B depuis le Registry canonique. Les cgroups v2 ne sont créés que
+    pour de véritables frontières de processus. Deux objets Python co-localisés
+    dans le processus Scheduler ne bénéficient pas de quotas cgroup indépendants.
+
+12. Aucun composant, spécialiste ou laboratoire ne crée son propre Scheduler,
+    EventBus, Registry, ComponentProxy, queue, Dispatcher, gestionnaire de
+    cycle de vie ou transport parallèle.
+
+13. Cette règle interdit également un port ou protocole Gateway particulier
+    au SDF. Le SDF doit consommer les composants standards par les mêmes
+    interfaces cellulaires que tous les autres spécialistes.
