@@ -150,6 +150,10 @@ class GitExchangeServerPlanProjectIntake:
             durable_project_ref=self.last_persistence_receipt.project_ref,
             durable_snapshot_ref=self.last_persistence_receipt.snapshot_ref,
             durable_revision_ref=self.last_persistence_receipt.revision_ref,
+            root_issue_ref=lineage.root_issue_ref,
+            source_issue_ref=lineage.source_issue_ref,
+            result_issue_ref=lineage.result_issue_ref,
+            source_revision=context.source_revision,
         )
 
     def _validate_parent_revision(

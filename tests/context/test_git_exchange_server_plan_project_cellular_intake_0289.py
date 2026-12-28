@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import struct
 from collections.abc import Mapping
 
 from context.git_exchange_artifact_watcher import (
@@ -22,10 +23,12 @@ from context.sdf_research_specialist_component_0301 import (
     SDFResearchSpecialistComponent,
 )
 from context.specialist_e5_component import (
+    SPECIALIST_E5_EMBED_RESULT_SCHEMA,
     SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND,
     SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA,
     SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_KIND,
     SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA,
+    SPECIALIST_E5_VECTOR_F32_SCHEMA,
     SPECIALIST_SDF_E5_COMPONENT_REF,
 )
 from contracts.component_hierarchy import ComponentHierarchy, ComponentPlacement
@@ -38,6 +41,29 @@ from contracts.git_artifact_exchange import (
 )
 from tools.run_autodoc_copilot_orientation import build_orientation_envelope
 
+
+
+
+
+def _sdf_e5_runtime_identity() -> dict[str, object]:
+    return {
+        "model_id": "intfloat/multilingual-e5-small",
+        "model_revision": (
+            "sha256:84a035b57d3cce4d726e1fa00ba16228c0c53eb2691f05a51c717703f1390d51"
+        ),
+        "tokenizer_id": "intfloat/multilingual-e5-small",
+        "tokenizer_revision": (
+            "sha256:0c10249bc03774342609a9a0a42821cc12b19866501b3cc056bf13777d7c2587"
+        ),
+        "preprocessing_revision": "missipy-e5-preprocess-v1",
+        "pooling": "mean",
+        "dimension": 384,
+        "normalized": True,
+        "query_prefix": "query:",
+        "passage_prefix": "passage:",
+        "max_sequence_length": 128,
+        "distance_metric": "cosine",
+    }
 
 class _TestDataBlocks:
     def __init__(self) -> None:
@@ -122,20 +148,7 @@ class _Scheduler:
                     "kind": SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_KIND,
                     "schema": SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_SCHEMA,
                     "specialist_ref": "specialist:sdf",
-                    "runtime_identity": {
-                        "model_id": "intfloat/multilingual-e5-small",
-                        "model_revision": "sha256:84a035b57d3cce4d726e1fa00ba16228c0c53eb2691f05a51c717703f1390d51",
-                        "tokenizer_id": "intfloat/multilingual-e5-small",
-                        "tokenizer_revision": "sha256:0c10249bc03774342609a9a0a42821cc12b19866501b3cc056bf13777d7c2587",
-                        "preprocessing_revision": "missipy-e5-preprocess-v1",
-                        "pooling": "mean",
-                        "dimension": 384,
-                        "normalized": True,
-                        "query_prefix": "query:",
-                        "passage_prefix": "passage:",
-                        "max_sequence_length": 128,
-                        "distance_metric": "cosine",
-                    },
+                    "runtime_identity": _sdf_e5_runtime_identity(),
                     "cloud_fallback": False,
                 },
             )
@@ -153,6 +166,48 @@ class _Scheduler:
                     "scheduler_admission_granted": False,
                 }
             }
+        if payload.get("kind") == "e5.specialist_memory.embed":
+            assert _destination == SPECIALIST_SDF_E5_COMPONENT_REF
+            assert timeout > 0
+            arguments = payload["arguments"]
+            assert isinstance(arguments, Mapping)
+            memory_metadata = arguments["memory_metadata"]
+            assert isinstance(memory_metadata, Mapping)
+            input_handle = next(
+                item for item in data_handles
+                if item.handle_id == payload["input_handle_id"]
+            )
+            passage_text = self.data_blocks.read(input_handle.handle_id).decode(
+                "utf-8"
+            )
+            assert passage_text.startswith("passage:")
+            vector_bytes = struct.pack("<384f", 1.0, *([0.0] * 383))
+            vector_handle = self.data_blocks.create(
+                vector_bytes,
+                content_schema=SPECIALIST_E5_VECTOR_F32_SCHEMA,
+                zone="test-e5-vector",
+            )
+            runtime_identity = _sdf_e5_runtime_identity()
+            return Event(
+                type=EventType.CELL_MESSAGE,
+                source=SPECIALIST_SDF_E5_COMPONENT_REF,
+                dest=self.component_ref,
+                payload={
+                    "kind": "e5.specialist_memory.embedding",
+                    "schema": SPECIALIST_E5_EMBED_RESULT_SCHEMA,
+                    "operation": "embed",
+                    "request_ref": arguments["request_ref"],
+                    "role": arguments["role"],
+                    "profile_ref": memory_metadata["profile_ref"],
+                    "embedding_space_ref": memory_metadata["embedding_space_ref"],
+                    **runtime_identity,
+                    "vector_handle_id": vector_handle.handle_id,
+                    "vector_content_schema": SPECIALIST_E5_VECTOR_F32_SCHEMA,
+                    "vector_size_bytes": vector_handle.size_bytes,
+                    "vector_hash": vector_handle.hash,
+                },
+                data_handles=(vector_handle,),
+            )
         del metadata
         operation = str(payload["operation"])
         arguments = payload["arguments"]

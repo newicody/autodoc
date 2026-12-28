@@ -24,7 +24,10 @@ def test_gare_composes_independent_standard_components() -> None:
     assert "parent_component_ref=specialist_component_parents.get(proxy.name)" in builder
     assert '("executor_capabilities", ";".join(executor_capabilities))' in builder
     assert "activation_intake=" not in builder
-    assert "SDFResearchSpecialistComponent()" in builder
+    assert "SDFResearchSpecialistComponent(" in builder
+    assert "llm_access_bindings=llm_access_bindings" in builder
+    assert "executor_component_refs=executor_component_refs" in builder
+    assert "qdrant_memory_enabled=qdrant_memory_enabled" in builder
     assert "LoveConceptAffectSpecialistComponent()" in builder
     assert "LoveRelationalDynamicsSpecialistComponent()" in builder
     assert "ComponentProxy(component, scheduler)" in builder

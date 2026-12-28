@@ -13,10 +13,7 @@ import json
 from collections.abc import AsyncGenerator, Mapping
 from typing import Any
 
-from context.love_study_contracts_0287 import (
-    LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
-    LOVE_STUDIES_LABORATORY_REF,
-)
+from context.love_study_contracts_0287 import LOVE_STUDIES_LABORATORY_REF
 from context.native_love_laboratory_first_specialist_0287 import (
     execute_native_love_laboratory_inputs,
 )

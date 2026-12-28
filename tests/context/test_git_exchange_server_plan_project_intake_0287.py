@@ -129,6 +129,16 @@ async def test_persists_proposal_before_scheduler_route(monkeypatch):
     assert len(calls) == 1
     assert calls[0].metadata["proposal_only"] is True
     assert calls[0].metadata["execution_authorized"] is False
+    assert calls[0].payload["root_issue_ref"] == (
+        "github-frame:newicody/projects/issues/41"
+    )
+    assert calls[0].payload["source_issue_ref"] == (
+        "github-frame:newicody/projects/issues/42"
+    )
+    assert calls[0].payload["result_issue_ref"] == (
+        "github-frame:newicody/projects/issues/108"
+    )
+    assert calls[0].payload["source_revision"] == context.source_revision
     assert calls[0].metadata["durable_project_ref"].startswith("research-project:")
     assert calls[0].metadata["durable_snapshot_ref"].startswith(
         "research-project-snapshot:"
