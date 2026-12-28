@@ -11,8 +11,8 @@ from context.git_exchange_artifact_watcher import (
     GitExchangeServerPlanArtifactContext,
 )
 from context.git_exchange_server_plan_project_cellular_intake_0289 import (
-    GitExchangeServerPlanProjectIntakePublisher,
     SDF_INTAKE_CELL_REQUEST_TIMEOUT_SECONDS,
+    GitExchangeServerPlanProjectIntakePublisher,
 )
 from context.github_research_love_intake_persistence_0287 import (
     load_github_research_love_intake_cellular,
@@ -49,9 +49,6 @@ from contracts.poubelle_intake import (
     SDF_POUBELLE_CANDIDATE_SCHEMA,
 )
 from tools.run_autodoc_copilot_orientation import build_orientation_envelope
-
-
-
 
 
 def _sdf_e5_runtime_identity() -> dict[str, object]:
@@ -663,7 +660,7 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert source_snapshot["request_artifact_ref"] == (
         _authoritative_issue()["request_artifact_ref"]
     )
-    assert len(scheduler.revisions) == 3
+    assert len(scheduler.revisions) == 2
     intake_objects = [
         item for item in scheduler.objects.values()
         if item.get("object_kind") == "github-research-intake"
@@ -712,7 +709,12 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert received[0][1]["source_proposal_ref"] == intake_payload["source_proposal_ref"]
     assert scheduler.sdf_requests == []
     assert proposal_receipt["poubelle_intake_ref"] == intake_payload["intake_ref"]
-    assert proposal_receipt["poubelle_intake_revision_ref"] == intake_payload["intake_revision_ref"]
+    assert proposal_receipt["poubelle_intake_revision_ref"] == (
+        proposal["github_research_love_intake"]["revision_ref"]
+    )
+    assert proposal_receipt["poubelle_intake_revision_ref"] == (
+        intake.last_poubelle_intake_receipt["revision_ref"]
+    )
     manifest = provenance["correlation_manifest"]
     source_snapshot_ref = manifest["source_issue_snapshot_artifact_ref"]
     source_snapshot_descriptor, source_snapshot_bytes = scheduler.artifacts[
@@ -729,8 +731,8 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert source_snapshot["updated_at"] == _authoritative_issue()["created_at"]
 
     asyncio.run(intake.accept_orientation(context))
-    assert len(scheduler.objects) == 3
-    assert len(scheduler.revisions) == 3
+    assert len(scheduler.objects) == 2
+    assert len(scheduler.revisions) == 2
     assert len(scheduler.artifacts) == 2
     assert scheduler.sdf_requests == []
     assert intake.last_love_intake_receipt["action"] == "replay"

@@ -1243,8 +1243,8 @@ class PoubelleIntakeProcessor:
 
 
 __all__ = (
+    "SOURCE_ISSUE_SNAPSHOT_SCHEMA",
     "IssueRootResolver",
     "PoubelleIntakeError",
     "PoubelleIntakeProcessor",
-    "SOURCE_ISSUE_SNAPSHOT_SCHEMA",
 )

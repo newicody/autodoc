@@ -349,7 +349,8 @@ l'invocation scientifique après approbation humaine ; ils ne permettent pas
 de la déclencher sur une simple proposition.
 
 Le flux actif d'intake est réparti entre les composants enregistrés par la
-Gare dans le Scheduler B canonique :
+Gare dans le Scheduler B canonique. Le chemin cellulaire est strictement
+`GitExchange → SDF → Poubelle` :
 
 1. GitExchange surveille le dépôt, publie les artefacts d'échange et transmet
    au SDF un candidat corrélé par `ComponentCellAccess.request_cell()`.
@@ -375,7 +376,9 @@ aucune admission et aucune analyse. Une commande d'invocation SDF ne pourra
 être construite qu'après vérification d'une décision humaine explicite,
 authentifiée et liée à l'Issue, au cycle, à la révision et au digest exacts.
 Une nouvelle révision invalide l'approbation antérieure. La décision humaine
-reste distincte de l'admission Scheduler B.
+reste distincte de l'admission Scheduler B. Le mécanisme d'approbation n'est pas
+encore raccordé dans cette tranche : aucune invocation ne doit le simuler ni
+considérer le statut ProjectV2 comme une approbation.
 
 LocalProcess reste un composant standard séparé. Dans la composition
 d'intake, son parent hiérarchique est Poubelle ; GitExchange est un appelant

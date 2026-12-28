@@ -11,17 +11,17 @@ from context.sdf_research_specialist_component_0301 import (
     SDFResearchSpecialistComponent,
 )
 from contracts.event import Event, EventType
+from contracts.poubelle_intake import (
+    SDF_POUBELLE_CANDIDATE_KIND,
+    SDF_POUBELLE_CANDIDATE_SCHEMA,
+    SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+)
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
 from kernel.queue import PriorityQueue
 from kernel.registry import Registry
 from kernel.scheduler import Scheduler
 from runtime.component import ComponentProxy
-from contracts.poubelle_intake import (
-    SDF_POUBELLE_CANDIDATE_KIND,
-    SDF_POUBELLE_CANDIDATE_SCHEMA,
-    SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
-)
 
 
 def test_git_exchange_is_a_periodic_artifact_component_without_intake_ownership() -> None:
