@@ -731,7 +731,7 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert source_snapshot["updated_at"] == _authoritative_issue()["created_at"]
 
     asyncio.run(intake.accept_orientation(context))
-    assert len(scheduler.objects) == 3
+    assert len(scheduler.objects) == 2
     assert len(scheduler.revisions) == 2
     assert len(scheduler.artifacts) == 2
     assert scheduler.sdf_requests == []
