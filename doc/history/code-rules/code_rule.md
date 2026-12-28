@@ -1606,3 +1606,58 @@ puis transmet le contexte applicatif aux fabriques et composants.
 - LocalProcess demeure un composant standard indépendant qui exécute uniquement les opérations bornées et allowlistées. Dans la composition actuelle, Poubelle est son parent hiérarchique ; GitExchange est un appelant additionnel explicitement autorisé. La hiérarchie ne remplace jamais l'allowlist.
 - Scheduler B reste l'unique propriétaire du Registry, des proxies, de l'EventBus, du cycle de vie, de l'admission et de l'exécution. `request_cell()` transporte les requêtes de service corrélées ; les événements qui nécessitent admission/dispatch passent par `emit_event()` et le chemin Scheduler canonique. Aucun runtime, bus, queue, worker ou proxy parallèle n'est ajouté.
 - Le statut ProjectV2 est une projection de suivi uniquement ; il ne constitue jamais une approbation humaine ni une autorisation d'admission.
+
+
+## Addendum — contrat génératif universel de Component
+
+Le modèle de référence pour la génération des composants est défini dans
+doc/architecture/GENERATIVE_COMPONENT_CONTRACT.md. Cet addendum précise et
+remplace les interprétations antérieures incompatibles avec ce modèle, sans
+modifier les autorités runtime établies.
+
+### 1. Deux générateurs distincts
+
+- Component reste le contrat universel d'un composant runtime coopératif. Son tick() est un générateur asynchrone d'événements.
+- La génération de métaclasses et de classes est une capacité métaprogrammatique fournie par la métaclasse de Component. Ces deux sens du mot générateur ne doivent pas être confondus.
+- Component doit exposer le point d'entrée permettant à un modèle de produire une métaclasse spécialisée à partir de sa métaclasse courante. Une métaclasse produite doit pouvoir servir à son tour de parent à une nouvelle génération.
+- La génération est une dérivation finie, déterministe, versionnée et fondée sur une spécification immuable. Elle ne génère ni code arbitraire depuis des données, ni runtime, ni instance automatiquement.
+- L'amorçage repose sur une métaclasse de génération dérivée de type. ComponentMeta est la métaclasse universelle ; ses descendantes constituent une chaîne explicite de métaclasses spécialisées.
+
+### 2. Niveaux métaclassiques connus
+
+Le catalogue initial contient les archétypes Service, Specialist, Integration, Executor, Observer, Laboratory et Composition. Les spécialisations connues sont détaillées dans GENERATIVE_COMPONENT_CONTRACT.md et concernent notamment Poubelle, PostgreSQL, LLM, E5, Qdrant, GitExchange, SDF, LocalProcess, les exécutants Love, KernelTelemetry, LinuxHardwareCollector et ConfiguredLaboratoryComponent.
+
+Une métaclasse spécialisée ne doit être créée que si elle porte des propriétés, validations ou comportements communs vérifiables. Une ressemblance de nom ou de domaine ne suffit pas.
+
+Chaque métaclasse possède un parent explicite unique. Les besoins transversaux sont composés par des facettes déclaratives déterministes, pas par un héritage multiple de métaclasses susceptible de produire des conflits.
+
+### 3. Propriétés étendues et héritage contrôlé
+
+- Les propriétés des modèles sont des descripteurs typés, versionnés et validés, regroupés par domaines : identité, contexte fonctionnel, capacités, communication, ressources, sécurité, observabilité et état runtime.
+- Chaque propriété déclare explicitement sa politique d'héritage. Les politiques initiales sont never, default, override, intersect, multiply et minimum.
+- L'identité et l'état runtime ne sont jamais hérités.
+- Les autorisations ne peuvent jamais être élargies implicitement par héritage ; un descendant peut uniquement conserver ou restreindre le périmètre autorisé.
+- Les capacités déclarées ne valent ni disponibilité, ni autorisation, ni admission.
+- L'héritage de modèle de classe et la hiérarchie runtime ComponentHierarchy sont deux systèmes distincts et ne doivent jamais être confondus.
+
+### 4. Socle runtime conservé
+
+- Chaque instance conserve son ComponentProxy distinct, générique et non spécifique à la Gare.
+- ComponentCellAccess, ComponentDataBlockAccess, EventBus et DataHandle/memfd restent les interfaces communes.
+- request_cell() assure les requêtes de service cellulaires ; emit_event() soumet les événements gérés par Scheduler B ; publish_observation() reste réservé aux observations passives.
+- Scheduler B reste l'autorité unique pour l'admission, le cycle de vie, les politiques et les budgets.
+- Les modèles déclarent les profils de ressources ; Registry et Scheduler calculent les budgets effectifs. Un budget calculé ne prouve pas l'application cgroup.
+- Une isolation OS indépendante exige une frontière de processus réelle. Aucun modèle ne doit prétendre attribuer un cgroup indépendant au code Python de deux instances co-localisées.
+
+### 5. Gare et génération
+
+La Gare est elle-même un composant standard, avec identité et ComponentProxy propres. Elle peut décrire ou composer des classes et instances destinées au runtime, mais ne possède ni les proxies, ni le cycle de vie des composants pairs et ne crée aucun noyau parallèle.
+
+Le code actuel SpecialistGare est encore une dataclass de composition et devra être aligné sur ce contrat. Cette migration ne doit pas introduire un Scheduler, un Registry, un EventBus ou un gestionnaire de cycle de vie propre à la Gare.
+
+### 6. Migration et preuve
+
+La première implémentation doit tester l'amorçage, la dérivation récursive des métaclasses, les spécifications immuables et les règles d'héritage avant la migration des composants métier. Les migrations suivantes doivent conserver les tests de chemin vivant utilisant le Scheduler B et les véritables ComponentProxy.
+
+La génération d'une classe ne constitue jamais une admission ou un enregistrement runtime. La création dynamique d'instances après démarrage demeure une capacité séparée à implémenter explicitement dans le Scheduler canonique si le besoin est confirmé.
+

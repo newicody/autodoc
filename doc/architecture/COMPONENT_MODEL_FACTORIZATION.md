@@ -277,16 +277,30 @@ Conclusion de cette tranche : conserver les dix handlers et les quatre providers
 
 Le conflit historique entre r16-r58 et r16-r59 est maintenant résolu dans le code et les règles : le lanceur Love reçoit/build le Scheduler B via `build_autonomous_scheduler()`, puis l'injecte dans la fondation. La fondation vérifie l'identité du Dispatcher et de l'EventBus, puis enregistre PostgreSQL dans la Registry de B via le ComponentProxy existant. Elle ne construit plus de Scheduler, queue, Dispatcher, EventBus ni Registry. Cette correction règle seulement la propriété du noyau ; les ports DB-API directs et les adaptateurs E5/Qdrant restent à intégrer dans le chemin cellulaire.
 
-## Décisions de factorisation pour la suite
+## Décisions de factorisation réconciliées avec le modèle génératif
 
-1. Garder `Component` comme contrat minimal et `ComponentProxyBase` comme frontière technique commune.
-2. Ne pas ajouter de sous-classes génériques telles que `ServiceComponent`, `SpecialistComponent` ou `LaboratoryComponent` tant qu'un comportement partagé concret ne justifie pas cette abstraction.
-3. Préférer des fonctions pures, petits contrats immuables ou helpers privés réutilisables à une nouvelle hiérarchie d'objets.
-4. Factoriser seulement lorsqu'au moins deux composants ont le même invariant, le même cycle de vie et la même sémantique de données. Une simple ressemblance de nom de champ ne suffit pas.
-5. Garder une seule représentation canonique en mémoire et ne convertir qu'à la frontière nécessaire. Ne pas construire successivement DTO, dictionnaire, JSON puis un second dictionnaire équivalent.
-6. Ne pas sérialiser les données volumineuses dans l'enveloppe : DataHandle référence le bloc existant.
-7. Mesurer avant/après : nombre d'objets créés, conversions, copies, taille JSON, allocations si mesurables, lignes de logique dupliquées et complexité des tests.
-8. Conserver schémas, provenance, corrélation, permissions, idempotence, validation et compatibilité utile. La réduction d'objets ne doit pas réduire les contrôles.
+Le contrat cible est désormais défini dans
+doc/architecture/GENERATIVE_COMPONENT_CONTRACT.md. Les décisions antérieures
+ci-dessous sont remplacées pour la génération des modèles de classes :
+
+1. Garder Component comme contrat universel runtime et ComponentProxyBase comme frontière technique commune.
+2. Autoriser une hiérarchie métaclassique contrôlée : amorçage, ComponentMeta, archétypes, spécialisations et classes concrètes.
+3. Créer une métaclasse spécialisée uniquement lorsqu'elle encode des invariants, des propriétés, des validations ou des comportements de classe réellement partagés.
+4. Composer les préoccupations transversales par des facettes déclaratives ; ne pas introduire d'héritage multiple de métaclasses.
+5. Garder séparés l'héritage des modèles de classes et le placement hiérarchique des instances runtime.
+6. Déclarer les propriétés étendues par des descripteurs typés et des politiques d'héritage explicites ; ne jamais hériter implicitement identité, état runtime ou autorisations élargies.
+7. Conserver ComponentCellAccess, ComponentDataBlockAccess, ComponentProxy, EventBus, DataHandle/memfd, Registry et Scheduler B comme socle runtime unique.
+8. La génération de classes n'instancie aucun proxy, ne crée aucune admission et ne confère aucune permission.
+9. Mesurer les objets, conversions, validations, duplications et lignes de logique évités par la génération ; ne factoriser aucune responsabilité métier de sémantique différente.
+10. Conserver schémas, provenance, corrélation, permissions, idempotence, validation et compatibilité utile.
+
+La recommandation antérieure de ne pas créer de familles génériques était fondée
+sur l'audit de composants dont les invariants communs n'étaient pas encore
+suffisamment établis. Elle ne s'applique plus à la hiérarchie de modèles
+explicitement définie par le nouveau contrat. Elle continue de s'appliquer aux
+classes de runtime purement cosmétiques ou aux abstractions fondées uniquement
+sur une ressemblance de nom.
+
 
 ## Ordre de réalisation
 
