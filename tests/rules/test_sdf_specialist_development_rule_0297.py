@@ -554,7 +554,10 @@ def test_sdf_gateway_port_is_superseded_by_the_standard_component_model() -> Non
         encoding="utf-8"
     )
     assert "117." in rule
+    assert "5. Le SDF est un composant standard MissiPy." in rule
+    assert "101. Le composant SDF ne possède aucun Gateway" in rule
     assert "aucun protocole ou port Gateway propre au SDF" in rule
+    assert "sdf_gateway_not_composed" not in rule
     assert "ComponentCellAccess" in rule
     assert "SDFResearchGateway" not in component
     assert '"research_analysis": "not_connected"' in component

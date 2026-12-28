@@ -48,7 +48,7 @@ class GitExchangeServerPlanProjectIntake:
         *,
         repository: str,
         authority_store: ResearchProjectAuthorityStore,
-        scheduler: Any,
+        cell_access: Any,
         lineage_resolver: ProjectLineageResolver,
         parent_revision_resolver: ParentRevisionResolver | None = None,
     ) -> None:
@@ -64,13 +64,15 @@ class GitExchangeServerPlanProjectIntake:
         ):
             raise TypeError("parent_revision_resolver must be callable")
         self.repository = repository.strip()
+        if not callable(getattr(cell_access, "emit_event", None)):
+            raise TypeError("cell_access must expose emit_event()")
         self.authority_store = authority_store
         self.lineage_resolver = lineage_resolver
         self.parent_revision_resolver = parent_revision_resolver
         self.receiver = GitExchangeServerPlanArtifactReceiver(
             repository=self.repository,
-            scheduler=scheduler,
         )
+        self.receiver.bind_cell_access(cell_access)
         self.last_persistence_receipt: ResearchProjectPersistenceReceipt | None = None
 
     async def __call__(

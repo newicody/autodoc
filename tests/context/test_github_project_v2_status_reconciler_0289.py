@@ -117,11 +117,11 @@ def test_project_status_reconciliation_is_durable_and_idempotent() -> None:
         repository="newicody/projects",
         project_id="PVT_project",
         status_field_id="PVTSSF_status",
-        scheduler=scheduler,
         resolve_issue_root=lambda number: (10, (number, 10)),
         graphql_query=graphql_query,
         run_process=run_process,
     )
+    reconciler.bind_cell_access(scheduler)
 
     first = asyncio.run(reconciler.reconcile())
     replay = asyncio.run(reconciler.reconcile())
@@ -151,7 +151,6 @@ def test_project_reconciler_uses_local_process_issue_read_and_update_callbacks()
         repository="newicody/projects",
         project_id="PVT_project",
         status_field_id="PVTSSF_status",
-        scheduler=_Scheduler(),
         resolve_issue_root=lambda number: (number, (number,)),
         graphql_query=lambda _query, _variables: {},
         github_api_json=lambda endpoint: (
@@ -164,6 +163,7 @@ def test_project_reconciler_uses_local_process_issue_read_and_update_callbacks()
             AssertionError("direct subprocess path must not be used")
         ),
     )
+    reconciler.bind_cell_access(_Scheduler())
 
     assert reconciler._read_issue("newicody/projects", 7)["body"] == "before"
     assert reconciler._update_issue("newicody/projects", 7, "after")["body"] == "after"
@@ -175,7 +175,6 @@ def test_project_reconciler_uses_local_process_issue_read_and_update_callbacks()
 
 def test_issue_fallbacks_fail_closed_without_cellular_callbacks_or_runner() -> None:
     reconciler = GitHubProjectV2StatusReconciler(
-        scheduler=object(),
         repository="newicody/projects",
         project_id="PVT_project",
         status_field_id="PVTSSF_status",

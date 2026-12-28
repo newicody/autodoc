@@ -110,7 +110,7 @@ async def test_persists_proposal_before_scheduler_route(monkeypatch):
     intake = GitExchangeServerPlanProjectIntake(
         repository="newicody/projects",
         authority_store=authority,
-        scheduler=SimpleNamespace(emit=emit),
+        cell_access=SimpleNamespace(emit_event=emit),
         lineage_resolver=lambda _: _lineage(),
     )
     await intake(context)
@@ -175,7 +175,7 @@ async def test_rejects_lineage_for_another_result_issue_before_persistence(monke
             put_revision=lambda _: None,
             get_revision=lambda _: None,
         ),
-        scheduler=SimpleNamespace(emit=emit),
+        cell_access=SimpleNamespace(emit_event=emit),
         lineage_resolver=lambda _: wrong_lineage,
     )
     with pytest.raises(
@@ -236,7 +236,7 @@ async def test_later_cycle_requires_verified_parent_revision():
             put_revision=lambda _: None,
             get_revision=lambda _: None,
         ),
-        scheduler=SimpleNamespace(emit=lambda _: None),
+        cell_access=SimpleNamespace(emit_event=lambda _: None),
         lineage_resolver=lambda _: later_lineage,
     )
     with pytest.raises(

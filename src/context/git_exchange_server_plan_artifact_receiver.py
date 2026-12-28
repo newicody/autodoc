@@ -21,13 +21,18 @@ from contracts.git_artifact_exchange import (
 class GitExchangeServerPlanArtifactReceiver:
     """Submit a durable, non-authoritative proposal to the canonical Scheduler."""
 
-    def __init__(self, *, repository: str, scheduler: Any) -> None:
+    def __init__(self, *, repository: str) -> None:
         if not isinstance(repository, str) or not repository.strip():
             raise ValueError("repository must be non-empty")
-        if not callable(getattr(scheduler, "emit", None)):
-            raise TypeError("scheduler must expose emit(Event)")
         self.repository = repository.strip()
-        self.scheduler = scheduler
+        self.cell_access: Any | None = None
+
+    def bind_cell_access(self, cell_access: Any) -> None:
+        if not callable(getattr(cell_access, "emit_event", None)):
+            raise TypeError("cell_access must expose emit_event()")
+        if self.cell_access is not None:
+            raise RuntimeError("server-plan receiver cell access is already bound")
+        self.cell_access = cell_access
 
     async def __call__(
         self,
@@ -226,7 +231,9 @@ class GitExchangeServerPlanArtifactReceiver:
             "execution_authorized": False,
             "approval_state": "proposed",
         }
-        await self.scheduler.emit(Event(
+        if self.cell_access is None:
+            raise RuntimeError("server-plan receiver cell access is not bound")
+        await self.cell_access.emit_event(Event(
             type=EventType.SCHEDULER_RESEARCH_PROPOSAL,
             source=source,
             dest="scheduler",

@@ -94,7 +94,9 @@ class ComponentDataBlockAccess:
 
 
 class ComponentCellAccess:
-    """Component-facing access to correlated cellular requests and memfd data."""
+    """Component-facing requests, Scheduler events, passive observations
+    and memfd data.
+    """
 
     def __init__(self, proxy: ComponentProxyBase) -> None:
         self._proxy = proxy
@@ -136,6 +138,36 @@ class ComponentCellAccess:
             metadata=metadata,
             data_handles=data_handles,
         )
+
+    async def emit_event(
+        self,
+        event: Event,
+        *,
+        data_blocks: tuple[MemfdDataBlock, ...] = (),
+    ) -> tuple[DataHandle, ...]:
+        """Emit a Scheduler-managed event through this component's owning proxy."""
+        return await self._proxy.emit_event(event, data_blocks=data_blocks)
+
+    async def publish_observation(self, event: Event) -> None:
+        """Publish a passive EventBus observation without creating a command path."""
+        if event.request is not None or event.data_handles:
+            raise ValueError(
+                "passive observations cannot carry reply or data handles"
+            )
+        if event.source != self.component_ref:
+            raise ValueError(
+                "passive observation source must match the owning component"
+            )
+        if event.type is EventType.CELL_MESSAGE:
+            if event.dest != "observer:cell-lens":
+                raise ValueError(
+                    "cell observations must target the Cell Lens observer"
+                )
+        elif event.type is not EventType.OPERATIONAL_REPORT:
+            raise ValueError(
+                "only passive CELL_MESSAGE or OPERATIONAL_REPORT events may be observed"
+            )
+        await self._proxy.scheduler.event_bus.publish(event)
 
 
 class ComponentProxyBase(ABC):

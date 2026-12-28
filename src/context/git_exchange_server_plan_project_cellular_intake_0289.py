@@ -100,7 +100,6 @@ class GitExchangeServerPlanProjectIntakePublisher:
         self,
         *,
         repository: str,
-        scheduler: Any,
         lineage_resolver: IssueRootResolver,
         project_id: str | None = None,
         issue_reader: Callable[[str], Mapping[str, Any]] | None = None,
@@ -115,7 +114,6 @@ class GitExchangeServerPlanProjectIntakePublisher:
             raise ValueError("project_id must be a ProjectV2 node ID or None")
         self.repository = repository
         self.project_id = project_id
-        self.scheduler = scheduler
         self.lineage_resolver = lineage_resolver
         self.issue_reader = issue_reader
         if base_revision_ref is not None and not base_revision_ref.startswith(
@@ -126,7 +124,6 @@ class GitExchangeServerPlanProjectIntakePublisher:
         self.cell_access: Any | None = None
         self.receiver = receiver or GitExchangeServerPlanArtifactReceiver(
             repository=repository,
-            scheduler=scheduler,
         )
         self.last_persistence_receipt: object | None = None
         self.last_love_intake_receipt: object | None = None
@@ -141,6 +138,9 @@ class GitExchangeServerPlanProjectIntakePublisher:
         if self.cell_access is not None:
             raise RuntimeError("GitExchange intake cellular access is already bound")
         self.cell_access = cell_access
+        bind_receiver = getattr(self.receiver, "bind_cell_access", None)
+        if callable(bind_receiver):
+            bind_receiver(cell_access)
 
     async def __call__(
         self,

@@ -12,7 +12,7 @@ import uuid
 from collections.abc import Awaitable, Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from context.git_exchange_artifact_watcher import (
     GitExchangeCopilotOrientationCandidateContext,
@@ -89,9 +89,9 @@ class GitExchangeServerProcessor:
     def __init__(
         self,
         *,
-        scheduler: Any,
         repository: str,
         branch: str,
+        cell_access: Any | None = None,
         work_dir: Path | None = None,
         request_timeout: float = 5.0,
         run_process: ProcessRunner | None = None,
@@ -99,7 +99,7 @@ class GitExchangeServerProcessor:
         publish_server_context: Callable[[Mapping[str, Any], tuple[Mapping[str, Any], ...], int, int], Mapping[str, Any]] | None = None,
         publish_orientation_candidate: Callable[[Mapping[str, Any]], Mapping[str, Any]] | None = None,
     ) -> None:
-        self.scheduler = scheduler
+        self.cell_access: Any | None = cell_access
         self.repository = repository
         self.branch = branch
         self.work_dir = work_dir
@@ -112,16 +112,24 @@ class GitExchangeServerProcessor:
         self._issue_titles: dict[tuple[int, int], str] = {}
         self._issue_title_attempted: set[tuple[int, int]] = set()
 
+    def bind_cell_access(self, cell_access: Any) -> None:
+        """Bind the component's existing proxy-owned access surface."""
+        if not callable(getattr(cell_access, "emit_event", None)):
+            raise TypeError("cell_access must expose emit_event()")
+        if not callable(getattr(cell_access, "publish_observation", None)):
+            raise TypeError("cell_access must expose publish_observation()")
+        if self.cell_access is not None:
+            raise RuntimeError("GitExchange processor cell access is already bound")
+        self.cell_access = cell_access
+
     async def _publish_component_state(
         self, status: str, initial: Mapping[str, Any], *, detail: str = "",
     ) -> None:
         """Publish the Git exchange processor's own state through the canonical EventBus."""
-        bus = getattr(self.scheduler, "event_bus", None)
-        publish = getattr(bus, "publish", None)
-        if not callable(publish):
-            self.observation_errors.append("canonical EventBus has no publish()")
+        if self.cell_access is None:
+            self.observation_errors.append("GitExchange component access is not bound")
             return
-        component_ref = "component:git-exchange"
+        component_ref = self.cell_access.component_ref
         observed_at = _now()
         lifecycle = "running" if status == "running" else (
             "failed" if status == "failed" else "completed"
@@ -162,7 +170,7 @@ class GitExchangeServerProcessor:
             source_class="component",
         )
         try:
-            await cast(Callable[[Event], Awaitable[None]], publish)(Event(
+            await self.cell_access.publish_observation(Event(
                 EventType.CELL_MESSAGE,
                 source=component_ref,
                 dest="observer:cell-lens",
@@ -183,10 +191,8 @@ class GitExchangeServerProcessor:
         OPERATIONAL_REPORT is delivered to EventBus observers only; unlike
         CELL_MESSAGE it is never routed to component inboxes.
         """
-        bus = getattr(self.scheduler, "event_bus", None)
-        publish = getattr(bus, "publish", None)
-        if not callable(publish):
-            self.observation_errors.append("canonical EventBus has no publish()")
+        if self.cell_access is None:
+            self.observation_errors.append("GitExchange component access is not bound")
             return
         issue = int(initial["issue_number"])
         cycle = int(initial["cycle_ordinal"])
@@ -222,10 +228,11 @@ class GitExchangeServerProcessor:
                            f"git-artifact:{self.repository}:issue:{issue}:cycle:{cycle}:copilot_initial")
         event = Event(
             type=EventType.OPERATIONAL_REPORT,
-            source=source,
+            source=self.cell_access.component_ref,
             dest=destination,
             payload={
                 "schema": "missipy.git_exchange_observation.v1",
+                "origin_ref": source,
                 "stage": stage,
                 "repository": self.repository,
                 "issue_number": issue,
@@ -237,6 +244,7 @@ class GitExchangeServerProcessor:
             correlation_id=artifact_ref,
             metadata={
                 "source_class": "git_exchange",
+                "origin_ref": source,
                 "stage": stage,
                 "repository": self.repository,
                 "issue_number": issue,
@@ -254,7 +262,7 @@ class GitExchangeServerProcessor:
             },
         )
         try:
-            await cast(Callable[[Event], Awaitable[None]], publish)(event)
+            await self.cell_access.publish_observation(event)
         except Exception as exc:  # noqa: BLE001 - Cell Lens failures are isolated from exchange work.
             # Cell Lens is passive: an observation failure must not block
             # collection, publication, or Scheduler operation.
@@ -517,43 +525,11 @@ class GitExchangeServerProcessor:
         )
 
     async def _collect_component_snapshots(self) -> tuple[ServerComponentStateSnapshot, ...]:
-        """Collect every registered component context through Scheduler admission."""
+        """Collect registered component contexts through the canonical Scheduler event path."""
         observed_at = _now()
         snapshots: list[ServerComponentStateSnapshot] = []
-        telemetry = self.scheduler.telemetry.snapshot(self.scheduler.queue.qsize())
-        counters = {
-            name: getattr(telemetry, name)
-            for name in (
-                "events_enqueued",
-                "events_dequeued",
-                "events_dispatched",
-                "events_failed",
-                "events_denied",
-                "context_ticks",
-                "max_queue_size",
-                "current_queue_size",
-                "total_queue_latency_ns",
-                "total_dispatch_latency_ns",
-            )
-        }
-        snapshots.append(ServerComponentStateSnapshot(
-            component_ref="component:scheduler",
-            source_ref="component-state-source:scheduler-runtime",
-            observed_at=observed_at,
-            status="complete",
-            availability="available" if self.scheduler.running else "unavailable",
-            freshness="fresh",
-            communication_status="connected",
-            capabilities=("scheduler.event_processing.telemetry",),
-            interfaces=("kernel.scheduler.telemetry.snapshot",),
-            usage_statistics=counters,
-            available_data=("scheduler.queue_dispatch_counters",),
-            assessment=(
-                "État du noyau et compteurs observés à la réception de l'artefact ; "
-                "ils ne déterminent pas la capacité logique d'admission."
-            ),
-            coherence_status="coherent",
-        ))
+        if self.cell_access is None:
+            raise RuntimeError("GitExchange component cell access is not bound")
 
         # ContextRequestHandler is already owned by Scheduler. It queries the
         # registered proxies and isolates failures per component; the processor
@@ -562,7 +538,7 @@ class GitExchangeServerProcessor:
         reply: asyncio.Future[Any] = loop.create_future()
         request = Event(
             type=EventType.CONTEXT_REQUEST,
-            source="git-exchange-server",
+            source=self.cell_access.component_ref,
             dest="context",
             payload={"scope": "registered_components"},
             correlation_id=f"git-exchange-context:{uuid.uuid4().hex}",
@@ -571,16 +547,16 @@ class GitExchangeServerProcessor:
         context_failure: str | None = None
         component_contexts: Mapping[str, Any] = {}
         try:
-            await self.scheduler.emit(request)
+            await self.cell_access.emit_event(request)
             response = await asyncio.wait_for(reply, timeout=self.request_timeout)
             if not isinstance(response, Mapping) or response.get("ok") is not True:
-                raise RuntimeError("Scheduler returned an invalid component context response")
+                raise RuntimeError("Scheduler context handler returned an invalid component response")
             returned_contexts = response.get("components")
             if not isinstance(returned_contexts, Mapping):
-                raise TypeError("Scheduler component context response must be an object")
+                raise TypeError("component context response must be an object")
             component_contexts = returned_contexts
         except Exception as exc:  # noqa: BLE001
-            context_failure = f"Scheduler context request {type(exc).__name__}: {exc}"
+            context_failure = f"component context request {type(exc).__name__}: {exc}"
             if not reply.done():
                 reply.cancel()
 

@@ -47,6 +47,19 @@ request Future and preserve the correlation id and
 
 ### Event/handler dispatch through Scheduler
 
+Le composant utilise la façade déjà liée par son proxy :
+`ComponentCellAccess.emit_event()` délègue à `ComponentProxyBase.emit_event()`
+sans donner au sous-objet un accès au Scheduler. La source et les métadonnées
+restent régies par le contrat propre à l'événement ; certains événements
+Scheduler ont un émetteur métier explicite.
+
+`ComponentCellAccess.publish_observation()` est une surface distincte et
+strictement passive. Elle n'accepte ni Request ni DataHandle ; les
+`CELL_MESSAGE` doivent viser `observer:cell-lens`, les
+`OPERATIONAL_REPORT` sont publiés à l'observation EventBus, et l'identité
+source doit être celle du composant propriétaire. Cette méthode ne peut pas
+servir à adresser un composant ni à soumettre une commande.
+
 When a component emits an event for normal Scheduler processing,
 `ComponentProxyBase.emit_event()` delegates to `Scheduler.emit()`:
 

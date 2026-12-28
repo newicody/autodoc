@@ -8,18 +8,8 @@ from context.git_exchange_component_0289 import GitExchangeComponent
 from contracts.event import Event, EventType
 
 
-class _Scheduler:
-    def __init__(self) -> None:
-        self.events: list[object] = []
-
-    async def emit(self, event: object) -> None:
-        self.events.append(event)
-
-
 def test_git_exchange_is_a_periodic_artifact_component_without_webhook_ingress() -> None:
-    scheduler = _Scheduler()
     component = GitExchangeComponent(
-        scheduler=scheduler,
         repository="newicody/projects",
         branch="master",
         interval_seconds=17.0,
@@ -37,7 +27,6 @@ def test_git_exchange_is_a_periodic_artifact_component_without_webhook_ingress()
 
 def test_project_board_status_reconciliation_does_not_authorize_admission() -> None:
     component = GitExchangeComponent(
-        scheduler=_Scheduler(),
         repository="newicody/projects",
         branch="master",
         project_v2_id="PVT_optional",
@@ -58,7 +47,6 @@ def test_project_board_status_reconciliation_does_not_authorize_admission() -> N
 
 def test_component_lifecycle_does_not_open_an_incoming_listener() -> None:
     component = GitExchangeComponent(
-        scheduler=_Scheduler(),
         repository="newicody/projects",
         branch="master",
     )
@@ -76,9 +64,17 @@ class _CellDataBlocks:
 
 
 class _CellAccess:
+    component_ref = "component:git-exchange"
+
     def __init__(self) -> None:
         self.requests: list[tuple[str, dict[str, object], float]] = []
         self.data_blocks = _CellDataBlocks()
+
+    async def emit_event(self, _event: Event) -> tuple[()]:
+        return ()
+
+    async def publish_observation(self, _event: Event) -> None:
+        return None
 
     async def request_cell(
         self,
@@ -102,7 +98,6 @@ class _CellAccess:
 def test_graphql_query_uses_child_local_process_cell_from_worker_thread() -> None:
     async def scenario() -> None:
         component = GitExchangeComponent(
-            scheduler=_Scheduler(),
             repository="newicody/projects",
             branch="master",
         )
@@ -135,7 +130,6 @@ def test_graphql_query_uses_child_local_process_cell_from_worker_thread() -> Non
 
 def test_graphql_query_fails_closed_without_proxy_cell_access() -> None:
     component = GitExchangeComponent(
-        scheduler=_Scheduler(),
         repository="newicody/projects",
         branch="master",
     )
@@ -147,7 +141,6 @@ def test_graphql_query_fails_closed_without_proxy_cell_access() -> None:
 def test_github_rest_read_uses_child_local_process_cell_from_worker_thread() -> None:
     async def scenario() -> None:
         component = GitExchangeComponent(
-            scheduler=_Scheduler(),
             repository="newicody/projects",
             branch="master",
         )
@@ -175,7 +168,7 @@ def test_github_rest_read_uses_child_local_process_cell_from_worker_thread() -> 
 
 def test_issue_body_update_uses_child_local_process_cell_from_worker_thread() -> None:
     async def scenario() -> None:
-        component = GitExchangeComponent(scheduler=_Scheduler(), repository="newicody/projects", branch="master")
+        component = GitExchangeComponent(repository="newicody/projects", branch="master")
         access = _CellAccess()
         component.bind_cell_access(access)
         await component.initialize()
@@ -196,7 +189,7 @@ def test_issue_body_update_uses_child_local_process_cell_from_worker_thread() ->
 def test_server_context_publication_uses_local_process_cell_from_worker_thread() -> None:
     async def scenario() -> None:
         component = GitExchangeComponent(
-            scheduler=_Scheduler(), repository="newicody/projects", branch="main",
+            repository="newicody/projects", branch="main",
         )
         access = _CellAccess()
         component.bind_cell_access(access)
@@ -205,7 +198,7 @@ def test_server_context_publication_uses_local_process_cell_from_worker_thread()
             result = await asyncio.to_thread(
                 component._publish_server_context_cellular,
                 {"repository": "newicody/projects", "issue_number": 12},
-                ({"component_ref": "component:scheduler"},),
+                ({"component_ref": "component:git-exchange"},),
                 12,
                 2,
             )
@@ -217,7 +210,7 @@ def test_server_context_publication_uses_local_process_cell_from_worker_thread()
             assert payload["issue_cycle_ordinal"] == 2
             assert payload["branch"] == "main"
             assert payload["initial_envelope"]["issue_number"] == 12
-            assert payload["component_snapshots"][0]["component_ref"] == "component:scheduler"
+            assert payload["component_snapshots"][0]["component_ref"] == "component:git-exchange"
             assert timeout == 12.0
         finally:
             await component.finalize()
@@ -226,7 +219,7 @@ def test_server_context_publication_uses_local_process_cell_from_worker_thread()
 def test_copilot_orientation_publication_uses_local_process_cell_from_worker_thread() -> None:
     async def scenario() -> None:
         component = GitExchangeComponent(
-            scheduler=_Scheduler(), repository="newicody/projects", branch="main",
+            repository="newicody/projects", branch="main",
         )
         access = _CellAccess()
         component.bind_cell_access(access)

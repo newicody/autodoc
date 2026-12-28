@@ -49,7 +49,6 @@ class GitExchangeComponent(Component):
     def __init__(
         self,
         *,
-        scheduler: Any,
         repository: str,
         branch: str,
         interval_seconds: float = 30.0,
@@ -57,8 +56,6 @@ class GitExchangeComponent(Component):
         project_v2_status_field_id: str | None = None,
         base_revision_ref: str | None = None,
     ) -> None:
-        if not callable(getattr(scheduler, "emit", None)):
-            raise TypeError("scheduler must expose emit(Event)")
         if not repository.strip():
             raise ValueError("repository must be non-empty")
         if not branch.strip():
@@ -78,7 +75,6 @@ class GitExchangeComponent(Component):
             raise ValueError(
                 "project_v2_status_field_id must identify a ProjectV2 Status field"
             )
-        self.scheduler = scheduler
         self.repository = repository
         self.branch = branch
         self.interval_seconds = interval_seconds
@@ -92,7 +88,6 @@ class GitExchangeComponent(Component):
         self._last_scan: Mapping[str, Any] | None = None
         self._errors: list[str] = []
         self.processor = GitExchangeServerProcessor(
-            scheduler=scheduler,
             repository=repository,
             branch=branch,
             github_api_json=self._github_api_json,
@@ -106,7 +101,7 @@ class GitExchangeComponent(Component):
         self.project_v2_reconciler = (
             GitHubProjectV2StatusReconciler(
                 repository=repository, project_id=project_v2_id,
-                status_field_id=project_v2_status_field_id, scheduler=scheduler,
+                status_field_id=project_v2_status_field_id,
                 resolve_issue_root=self.server_plan_lineage_resolver.resolve_issue_root,
                 graphql_query=self._graphql_query,
                 github_api_json=self._github_api_json,
@@ -117,21 +112,19 @@ class GitExchangeComponent(Component):
         )
         self.project_intake = GitExchangeServerPlanProjectIntakePublisher(
             repository=repository,
-            scheduler=scheduler,
             lineage_resolver=self.server_plan_lineage_resolver,
             project_id=project_v2_id,
             issue_reader=self._github_api_json,
             base_revision_ref=base_revision_ref,
         )
-        refined_receiver = GitExchangeRefinedArtifactReceiver(
+        self.refined_artifact_receiver = GitExchangeRefinedArtifactReceiver(
             repository=repository,
-            scheduler=scheduler,
         )
         self.watcher = GitExchangeArtifactWatcher(
             repository=repository,
             branch=branch,
             on_initial_artifact=self.processor,
-            on_refined_artifact=refined_receiver,
+            on_refined_artifact=self.refined_artifact_receiver,
             on_server_plan_context=self._handle_server_plan_context,
             on_copilot_orientation_candidate=self.processor.on_orientation_candidate,
             on_copilot_orientation_artifact=self._handle_copilot_orientation_artifact,
@@ -148,7 +141,11 @@ class GitExchangeComponent(Component):
         if self._cell_access is not None:
             raise RuntimeError("GitExchange cellular access is already bound")
         self._cell_access = cell_access
+        self.processor.bind_cell_access(cell_access)
+        if self.project_v2_reconciler is not None:
+            self.project_v2_reconciler.bind_cell_access(cell_access)
         self.project_intake.bind_cell_access(cell_access)
+        self.refined_artifact_receiver.bind_cell_access(cell_access)
 
     async def initialize(self) -> None:
         self._event_loop = asyncio.get_running_loop()

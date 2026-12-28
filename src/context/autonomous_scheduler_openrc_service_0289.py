@@ -770,7 +770,6 @@ def build_autonomous_scheduler(
         # Git Exchange is an optional intake producer. It addresses the
         # already-composed SDF through this Scheduler's cellular request path.
         components.append(GitExchangeComponent(
-            scheduler=scheduler,
             repository=git_exchange_repository,
             branch=git_exchange_branch,
             interval_seconds=git_exchange_interval_seconds,

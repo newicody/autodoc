@@ -13,7 +13,7 @@ Le socle partagé existe déjà :
 - `contracts.Component` définit le contrat métier minimal : `initialize()`, `tick()`, `context()`, avec `finalize()` facultatif.
 - `runtime.ComponentProxyBase` porte la frontière commune du noyau : identité, état, inbox CELL_MESSAGE, exécution, instrumentation et propriété des blocs reçus/émis.
 - `runtime.ComponentProxy` complète cette frontière avec le cycle de vie, les événements, les réponses et l'observation. Il ne faut pas créer un second proxy ou déplacer la logique métier dans celui-ci.
-- `ComponentCellAccess` et `ComponentDataBlockAccess` exposent déjà aux composants les requêtes cellulaires corrélées et les opérations sur les blocs. Le binding est effectué par le proxy quand le composant expose les hooks correspondants.
+- `ComponentCellAccess` et `ComponentDataBlockAccess` exposent aux composants les requêtes cellulaires corrélées, l'émission d'événements via le Scheduler et les opérations sur les blocs. L'observation passive est proposée séparément et de manière restreinte ; elle ne constitue jamais une voie de commande. Le binding est effectué par le proxy quand le composant expose les hooks correspondants.
 - `Event`, `CellMessageResponse` et `DataHandle` définissent déjà l'enveloppe, la réponse et la référence aux données externes. Le corps JSON CELL_MESSAGE est transporté dans un bloc memfd ; les blocs métier sont séparés et référencés par DataHandle.
 
 **Conséquence :** la factorisation prioritaire porte sur les contrats métier et les conventions répétées à l'intérieur des familles, pas sur une nouvelle couche de transport, de sérialisation ou de gestion du cycle de vie.

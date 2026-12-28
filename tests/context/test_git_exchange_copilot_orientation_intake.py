@@ -119,9 +119,17 @@ class _Bus:
         self.events.append(event)
 
 
-class _Scheduler:
+class _CellAccess:
+    component_ref = "component:git-exchange"
+
     def __init__(self):
         self.event_bus = _Bus()
+
+    async def emit_event(self, event):
+        return None
+
+    async def publish_observation(self, event):
+        await self.event_bus.publish(event)
 
 
 @pytest.mark.asyncio
@@ -144,8 +152,9 @@ async def test_server_processor_invokes_live_verifier_and_canonical_publisher(tm
             stderr="",
         )
 
+    cell_access = _CellAccess()
     processor = GitExchangeServerProcessor(
-        scheduler=_Scheduler(),
+        cell_access=cell_access,
         repository="newicody/projects",
         branch="master",
         work_dir=tmp_path,
@@ -164,7 +173,7 @@ async def test_server_processor_invokes_live_verifier_and_canonical_publisher(tm
     assert json.loads(candidate_path.read_text()) == candidate
     stages = [
         event.metadata["stage"]
-        for event in processor.scheduler.event_bus.events
+        for event in cell_access.event_bus.events
         if event.type.name == "OPERATIONAL_REPORT"
     ]
     assert stages == [

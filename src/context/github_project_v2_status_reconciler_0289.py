@@ -77,7 +77,6 @@ class GitHubProjectV2StatusReconciler:
         repository: str,
         project_id: str,
         status_field_id: str,
-        scheduler: Any,
         resolve_issue_root: Callable[[int], tuple[int, tuple[int, ...]]],
         graphql_query: Callable[[str, Mapping[str, object]], Mapping[str, Any]],
         github_api_json: Callable[[str], Mapping[str, Any]] | None = None,
@@ -95,13 +94,20 @@ class GitHubProjectV2StatusReconciler:
         self.repository = repository
         self.project_id = project_id
         self.status_field_id = status_field_id
-        self.scheduler = scheduler
+        self.cell_access: Any | None = None
         self.resolve_issue_root = resolve_issue_root
         self.graphql_query = graphql_query
         self.github_api_json = github_api_json
         self.github_issue_body_update = github_issue_body_update
         self.run_process = run_process
         self.last_receipt: Mapping[str, object] | None = None
+
+    def bind_cell_access(self, cell_access: Any) -> None:
+        if not callable(getattr(cell_access, "request_cell", None)):
+            raise TypeError("cell_access must expose request_cell()")
+        if self.cell_access is not None:
+            raise RuntimeError("ProjectV2 reconciler cell access is already bound")
+        self.cell_access = cell_access
 
     async def reconcile(self) -> Mapping[str, object]:
         project, items = await asyncio.to_thread(self._read_project)
@@ -121,7 +127,9 @@ class GitHubProjectV2StatusReconciler:
                 "ProjectV2 does not expose the explicitly configured Status field"
             )
         status_field_id = self.status_field_id
-        client = PostgreSqlCellClient(self.scheduler)
+        if self.cell_access is None:
+            raise RuntimeError("ProjectV2 reconciler cell access is not bound")
+        client = PostgreSqlCellClient(self.cell_access)
         grouped: dict[int, list[ProjectActivityItem]] = {}
         seen_activity_refs: dict[int, set[str]] = {}
         project_states: dict[int, str] = {}

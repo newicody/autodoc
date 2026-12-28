@@ -83,10 +83,15 @@ class _Scheduler:
         self.revisions: dict[str, dict[str, object]] = {}
         self.artifacts: dict[str, tuple[dict[str, object], bytes]] = {}
         self.sdf_requests: list[dict[str, object]] = []
+        self.events: list[Event] = []
         self.data_blocks = _TestDataBlocks()
 
     def specialist_ref_for(self, component_ref: str) -> str | None:
         return "specialist:sdf" if component_ref == self.component_ref else None
+
+    async def emit_event(self, event: Event) -> tuple[()]:
+        self.events.append(event)
+        return ()
 
     async def request_cell(
         self,
@@ -318,7 +323,6 @@ def test_cellular_intake_persists_issue_first_snapshot_before_receiver() -> None
 
     intake = GitExchangeServerPlanProjectIntakePublisher(
         repository="newicody/projects",
-        scheduler=scheduler,
         lineage_resolver=_LineageResolver(),
         receiver=receiver,
     )
@@ -349,7 +353,6 @@ def test_cellular_intake_rejects_result_issue_outside_source_root() -> None:
     scheduler = _Scheduler()
     intake = GitExchangeServerPlanProjectIntakePublisher(
         repository="newicody/projects",
-        scheduler=scheduler,
         lineage_resolver=_WrongRootResolver(),
         issue_reader=lambda _endpoint: _authoritative_issue(),
         receiver=lambda *_args, **_kwargs: None,
@@ -486,7 +489,6 @@ def test_missing_server_result_issue_reports_canonical_artifact_identity():
     }
     intake = GitExchangeServerPlanProjectIntakePublisher(
         repository="newicody/projects",
-        scheduler=_Scheduler(),
         lineage_resolver=_LineageResolver(),
         base_revision_ref="context-revision:love-base-test",
         receiver=lambda *_args, **_kwargs: None,
@@ -519,7 +521,6 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
 
     intake = GitExchangeServerPlanProjectIntakePublisher(
         repository="newicody/projects",
-        scheduler=scheduler,
         lineage_resolver=_LineageResolver(),
         issue_reader=lambda _endpoint: _authoritative_issue(),
         base_revision_ref="context-revision:love-base-test",
@@ -687,7 +688,6 @@ def test_sdf_component_reloads_human_intake_and_persists_blocked_status() -> Non
 
     intake = GitExchangeServerPlanProjectIntakePublisher(
         repository="newicody/projects",
-        scheduler=scheduler,
         lineage_resolver=_LineageResolver(),
         issue_reader=lambda _endpoint: _authoritative_issue(),
         base_revision_ref="context-revision:love-base-test",
@@ -763,7 +763,6 @@ def test_source_issue_must_match_the_initial_authoritative_request() -> None:
     issue["body"] = str(issue["body"]) + "\n\nUne modification tardive."
     intake = GitExchangeServerPlanProjectIntakePublisher(
         repository="newicody/projects",
-        scheduler=scheduler,
         lineage_resolver=_LineageResolver(),
         issue_reader=lambda _endpoint: issue,
         base_revision_ref="context-revision:love-base-test",
@@ -854,7 +853,6 @@ def test_project_activity_projection_does_not_change_authoritative_issue_identit
     )
     intake = GitExchangeServerPlanProjectIntakePublisher(
         repository="newicody/projects",
-        scheduler=_Scheduler(),
         lineage_resolver=_LineageResolver(),
         issue_reader=lambda _endpoint: issue,
         base_revision_ref="context-revision:love-base-test",

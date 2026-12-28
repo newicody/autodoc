@@ -825,3 +825,81 @@ async def test_component_proxy_logs_cell_message_handler_exception(caplog) -> No
         await scheduler.shutdown()
         await scheduler_task
         bus.close()
+
+
+class CellAccessSourceComponent(Component):
+    name = "component:cell-access-source"
+
+    def __init__(self) -> None:
+        self.cell_access = None
+
+    def bind_cell_access(self, cell_access: Any) -> None:
+        self.cell_access = cell_access
+
+    async def tick(self) -> AsyncGenerator[Event, Any]:
+        await asyncio.Event().wait()
+        yield Event(EventType.TICK, source=self.name)
+
+    async def context(self) -> dict[str, Any]:
+        return {"status": "ready"}
+
+
+@pytest.mark.asyncio
+async def test_cell_access_separates_scheduler_dispatch_from_passive_observation() -> None:
+    scheduler, registry, _lifecycle, bus = build_kernel()
+    source_component = CellAccessSourceComponent()
+    target_component = CellMessageTargetComponent()
+    source = ComponentProxy(source_component, scheduler)
+    target = ComponentProxy(target_component, scheduler)
+    registry.register(source.name, source)
+    registry.register(target.name, target)
+    observations = bus.subscribe(EventType.OPERATIONAL_REPORT)
+    scheduler_task = asyncio.create_task(scheduler.run())
+
+    try:
+        await source.start()
+        await target.start()
+        access = source_component.cell_access
+        assert access is not None
+
+        command = Event(
+            EventType.CELL_MESSAGE,
+            source=source.name,
+            dest=target.name,
+            payload={"kind": "test.standard.cell.command"},
+        )
+        await access.emit_event(command)
+        received = await asyncio.wait_for(target_component.received.get(), timeout=1.0)
+        assert received.id == command.id
+        assert received.payload == command.payload
+
+        observation = Event(
+            EventType.OPERATIONAL_REPORT,
+            source=source.name,
+            dest="git:test",
+            payload={"schema": "missipy.test.observation.v1"},
+        )
+        await access.publish_observation(observation)
+        observed = await asyncio.wait_for(observations.get(), timeout=1.0)
+        assert observed.id == observation.id
+
+        with pytest.raises(ValueError, match="Cell Lens observer"):
+            await access.publish_observation(Event(
+                EventType.CELL_MESSAGE,
+                source=source.name,
+                dest=target.name,
+                payload={"kind": "must.not.become.command"},
+            ))
+        with pytest.raises(ValueError, match="source must match"):
+            await access.publish_observation(Event(
+                EventType.OPERATIONAL_REPORT,
+                source="component:forged",
+                dest="git:test",
+                payload={"schema": "missipy.test.observation.v1"},
+            ))
+    finally:
+        bus.unsubscribe(observations, EventType.OPERATIONAL_REPORT)
+        await source.stop()
+        await target.stop()
+        await scheduler.shutdown()
+        await scheduler_task

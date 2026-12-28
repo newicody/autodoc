@@ -41,16 +41,26 @@ class _ComponentProxy:
         }
 
 
-class _Scheduler:
+class _CellAccess:
+    component_ref = "component:git-exchange"
+
     def __init__(self, registry=None, bus=None):
-        self.running = True
-        self.telemetry = _Telemetry()
-        self.queue = _Queue()
-        self.registry = _Registry(registry)
+        defaults = {
+            "component:git-exchange": _ComponentProxy(
+                "component:git-exchange",
+                {
+                    "status": "complete",
+                    "availability": "available",
+                    "capabilities": ["git.artifact.poll"],
+                },
+            )
+        }
+        defaults.update(registry or {})
+        self.registry = _Registry(defaults)
         self.event_bus = bus or _Bus({"ok": True, "context": {}})
         self.events = []
 
-    async def emit(self, event):
+    async def emit_event(self, event):
         self.events.append(event)
         components = {}
         for name, proxy in self.registry.all().items():
@@ -60,6 +70,9 @@ class _Scheduler:
             "correlation_id": event.correlation_id,
             "components": components,
         })
+
+    async def publish_observation(self, event):
+        await self.event_bus.publish(event)
 
 
 class _Registry:
@@ -87,8 +100,8 @@ class _Bus:
         return SimpleNamespace(payload=self.payload)
 
 
-def _scheduler(registry=None, bus=None):
-    return _Scheduler(registry=registry, bus=bus)
+def _cell_access(registry=None, bus=None):
+    return _CellAccess(registry=registry, bus=bus)
 
 
 def _initial():
@@ -102,7 +115,7 @@ def _initial():
 
 
 @pytest.mark.asyncio
-async def test_collects_scheduler_and_hardware_only_when_processor_is_called():
+async def test_collects_registered_component_contexts_only_when_processor_is_called():
     hardware_proxy = _ComponentProxy(
         "linux-hardware",
         {
@@ -118,19 +131,18 @@ async def test_collects_scheduler_and_hardware_only_when_processor_is_called():
             },
         },
     )
-    scheduler = _scheduler({"linux-hardware": hardware_proxy})
+    cell_access = _cell_access({"linux-hardware": hardware_proxy})
     processor = GitExchangeServerProcessor(
-        scheduler=scheduler, repository="newicody/projects", branch="main"
+        cell_access=cell_access, repository="newicody/projects", branch="main"
     )
     snapshots = await processor._collect_component_snapshots()
     assert [item.component_ref for item in snapshots] == [
-        "component:scheduler", "component:linux-hardware"
+        "component:git-exchange", "component:linux-hardware"
     ]
-    assert snapshots[0].usage_statistics["events_dispatched"] == 2
     assert snapshots[1].usage_statistics["memory.used"] == 1024
     assert snapshots[1].freshness == "stale"
-    assert scheduler.events[0].type.name == "CONTEXT_REQUEST"
-    assert scheduler.events[0].dest == "context"
+    assert cell_access.events[0].type.name == "CONTEXT_REQUEST"
+    assert cell_access.events[0].dest == "context"
 
 
 @pytest.mark.asyncio
@@ -150,7 +162,7 @@ async def test_hardware_sample_freshness_uses_declared_sampling_interval():
         },
     )
     processor = GitExchangeServerProcessor(
-        scheduler=_scheduler({"linux-hardware": hardware_proxy}),
+        cell_access=_cell_access({"linux-hardware": hardware_proxy}),
         repository="newicody/projects",
         branch="main",
     )
@@ -178,7 +190,7 @@ async def test_partial_hardware_sample_reports_constrained_availability():
         },
     )
     processor = GitExchangeServerProcessor(
-        scheduler=_scheduler({"linux-hardware": hardware_proxy}),
+        cell_access=_cell_access({"linux-hardware": hardware_proxy}),
         repository="newicody/projects",
         branch="main",
     )
@@ -211,7 +223,7 @@ async def test_hardware_snapshot_reports_observed_capabilities_and_interfaces():
         },
     )
     processor = GitExchangeServerProcessor(
-        scheduler=_scheduler({"linux-hardware": hardware_proxy}),
+        cell_access=_cell_access({"linux-hardware": hardware_proxy}),
         repository="newicody/projects",
         branch="main",
     )
@@ -239,7 +251,7 @@ async def test_uncollected_hardware_sample_remains_unknown():
         },
     )
     processor = GitExchangeServerProcessor(
-        scheduler=_scheduler({"linux-hardware": hardware_proxy}),
+        cell_access=_cell_access({"linux-hardware": hardware_proxy}),
         repository="newicody/projects",
         branch="main",
     )
@@ -257,9 +269,9 @@ async def test_queries_registered_components_through_scheduler_context_request()
         "openvino-runtime",
         {"capabilities": ["embedding.e5.384"]},
     )
-    scheduler = _scheduler({"openvino-runtime": proxy})
+    cell_access = _cell_access({"openvino-runtime": proxy})
     processor = GitExchangeServerProcessor(
-        scheduler=scheduler,
+        cell_access=cell_access,
         repository="newicody/projects", branch="main",
     )
     snapshots = await processor._collect_component_snapshots()
@@ -267,9 +279,9 @@ async def test_queries_registered_components_through_scheduler_context_request()
     assert component.component_ref == "component:openvino-runtime"
     assert component.capabilities == ("embedding.e5.384",)
     assert component.freshness == "unknown"
-    assert scheduler.events[0].type.name == "CONTEXT_REQUEST"
-    assert scheduler.events[0].request.timeout == processor.request_timeout
-    assert scheduler.event_bus.requests == []
+    assert cell_access.events[0].type.name == "CONTEXT_REQUEST"
+    assert cell_access.events[0].request.timeout == processor.request_timeout
+    assert cell_access.event_bus.requests == []
 
 
 @pytest.mark.asyncio
@@ -291,7 +303,7 @@ async def test_declared_laboratory_is_not_promoted_to_available():
         },
     )
     processor = GitExchangeServerProcessor(
-        scheduler=_scheduler({"laboratory-mathematics": laboratory_proxy}),
+        cell_access=_cell_access({"laboratory-mathematics": laboratory_proxy}),
         repository="newicody/projects",
         branch="main",
     )
@@ -320,7 +332,7 @@ async def test_publishes_server_context_only_after_processor_is_invoked(tmp_path
         )
 
     processor = GitExchangeServerProcessor(
-        scheduler=_scheduler(), repository="newicody/projects", branch="main",
+        cell_access=_cell_access(), repository="newicody/projects", branch="main",
         work_dir=tmp_path, run_process=run_process,
     )
     assert calls == []
@@ -333,7 +345,7 @@ async def test_publishes_server_context_only_after_processor_is_invoked(tmp_path
     assert issue_command[issue_command.index("--branch") + 1] == "main"
     snapshot_path = Path(issue_command[issue_command.index("--component-snapshots") + 1])
     payload = json.loads(snapshot_path.read_text(encoding="utf-8"))
-    assert payload[0]["component_ref"] == "component:scheduler"
+    assert payload[0]["component_ref"] == "component:git-exchange"
     assert "--initial-envelope" in issue_command
     initial_path = Path(issue_command[issue_command.index("--initial-envelope") + 1])
     published_initial = json.loads(initial_path.read_text(encoding="utf-8"))
@@ -358,7 +370,7 @@ async def test_server_context_publication_failure_is_reported_as_failed(
         )
 
     processor = GitExchangeServerProcessor(
-        scheduler=_scheduler(bus=bus),
+        cell_access=_cell_access(bus=bus),
         repository="newicody/projects",
         branch="main",
         work_dir=tmp_path,
@@ -410,7 +422,7 @@ async def test_emits_correlated_exchange_lifecycle_on_canonical_event_bus(tmp_pa
         },
     )
     processor = GitExchangeServerProcessor(
-        scheduler=_scheduler({"linux-hardware": hardware_proxy}, bus=bus),
+        cell_access=_cell_access({"linux-hardware": hardware_proxy}, bus=bus),
         repository="newicody/projects",
         branch="main",
         work_dir=tmp_path,
@@ -437,7 +449,7 @@ async def test_emits_correlated_exchange_lifecycle_on_canonical_event_bus(tmp_pa
     assert all(event.metadata["cycle_ordinal"] == 2 for event in report_events)
     assert all(event.metadata["issue_title"] == "Cell Lens issue title" for event in report_events)
     assert report_events[2].metadata["component_refs"] == [
-        "component:git-exchange", "component:scheduler", "component:linux-hardware"
+        "component:git-exchange", "component:linux-hardware"
     ]
     assert report_events[1].metadata["lifecycle_state"] == "running"
     assert report_events[-1].metadata["lifecycle_state"] == "completed"
@@ -461,7 +473,7 @@ async def test_observation_failure_does_not_block_server_context_publication(tmp
         )
 
     processor = GitExchangeServerProcessor(
-        scheduler=_scheduler(bus=_BrokenObserverBus({"ok": True, "context": {}})),
+        cell_access=_cell_access(bus=_BrokenObserverBus({"ok": True, "context": {}})),
         repository="newicody/projects", branch="main", work_dir=tmp_path,
         run_process=run_process,
     )
@@ -496,7 +508,7 @@ async def test_server_context_publication_uses_cellular_publisher_when_configure
         raise AssertionError("runtime publication must use LocalProcess")
 
     processor = GitExchangeServerProcessor(
-        scheduler=_scheduler(), repository="newicody/projects", branch="main",
+        cell_access=_cell_access(), repository="newicody/projects", branch="main",
         work_dir=tmp_path, run_process=forbidden_runner,
         publish_server_context=publish,
     )
@@ -504,7 +516,7 @@ async def test_server_context_publication_uses_cellular_publisher_when_configure
     assert len(publications) == 1
     initial, snapshots, issue_number, cycle_ordinal = publications[0]
     assert initial["issue_number"] == 12
-    assert snapshots[0]["component_ref"] == "component:scheduler"
+    assert snapshots[0]["component_ref"] == "component:git-exchange"
     assert issue_number == 12
     assert cycle_ordinal == 2
 
@@ -538,7 +550,7 @@ async def test_orientation_publication_uses_cellular_publisher_when_configured(m
         lambda *_args, **_kwargs: candidate,
     )
     processor = GitExchangeServerProcessor(
-        scheduler=_scheduler(), repository="newicody/projects", branch="main",
+        cell_access=_cell_access(), repository="newicody/projects", branch="main",
         run_process=forbidden_runner,
         publish_orientation_candidate=publish,
     )

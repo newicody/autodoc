@@ -1,10 +1,21 @@
 # Règle 0297 — Développement et raccordement du spécialiste SDF
 
+> **Correction architecturale 117 :** les formulations antérieures de cette
+> règle qui prescrivaient SDFResearchGateway, un port Gateway, des appels
+> gateway ou leurs reçus spécifiques sont supersédées. Le SDF est un composant
+> standard. Il utilise directement les interfaces cellulaires communes via
+> son ComponentCellAccess. Les anciens éléments algorithmiques qui portent
+> encore ces noms restent à refactoriser et ne doivent pas être raccordés au
+> runtime.
+
 1. Le périmètre courant est le spécialiste `research-scientist:sdf` / `specialist:sdf` uniquement. Les neuf autres handlers restent hors périmètre.
 2. Préserver le cycle Copilot fonctionnel : `autodoc-controlled-research.yml`, `autodoc-copilot-orientation.yml`, `server-context.json`, `copilot-orientation.json` et polling Git Exchange. Ne pas le reconstruire ni renommer ses artefacts.
 3. Le SDF étudie la demande humaine et l'orientation Copilot hint-only, puis développe la solution proposée : il enrichit les rôles, spécialistes, capacités, outils, contextes et plans métier ; il peut construire les blueprints de ses laboratoires. Ces propositions restent pré-admission. Le SDF ne crée pas le graphe Scheduler exécutable, ne réserve, n'admet, ne lance et n'exécute aucune tâche, et ne publie rien sur GitHub.
 4. Scheduler B construit et possède l'unique autorité d'invocation, d'admission, de graphe, de priorité, de lancement et de clôture.
-5. Le contrat `SDFResearchGateway` abstrait ne prouve pas l'existence d'une implémentation de production. Une passerelle concrète doit être identifiée et testée avant raccordement.
+5. Le SDF est un composant standard MissiPy. Aucun contrat, port, protocole,
+   adaptateur ou runtime Gateway propre au SDF n'est autorisé. Ses échanges
+   intercomposants utilisent les interfaces cellulaires communes et les clients
+   cellulaires déjà disponibles dans sa composition.
 6. Les consultations passent par les composants/proxies cellulaires existants. EventBus transporte contrôle/corrélation/ACK ; DataHandle/memfd transporte les contenus volumineux.
 7. Ne pas créer de Scheduler, EventBus, Dispatcher, queue, registry, manager, worker SQL, connexion PostgreSQL, store ou transport parallèle.
 8. PostgreSQL reste l'autorité durable et utilise le composant, le binding, la connexion et le `PostgreSqlCellClient` existants.
@@ -18,7 +29,10 @@
 16. Avant toute implémentation runtime, terminer l'inventaire des sources, ports, providers, modèles, persistance et preuves de clôture.
 17. Distinguer présent, raccordé, testé et validé en exploitation. Aucun statut supérieur n'est inféré d'une classe, d'une configuration ou d'un test isolé.
 
-18. Le protocole `SDFResearchGateway` n'est pas une implémentation ; aucun gateway de production n'est déclaré tant qu'une classe concrète et ses routes cellulaires ne sont pas identifiées.
+18. L'ancien code algorithmique qui dépend de `SDFResearchGateway` est
+    non conforme et ne doit pas être raccordé. Son remplacement doit intégrer
+    les échanges au composant SDF standard avec `ComponentCellAccess`, sans
+    créer de port ou de protocole spécialisé.
 19. Les `ConfiguredLaboratoryComponent` ne sont que déclaratifs : `load.status=not_connected` et `execution_backend=not_configured` ne peuvent être présentés comme une capacité d'exécution.
 20. Les providers natifs Love et le pipeline groupé Love ne sont pas des providers SDF ; ne pas les réutiliser hors de leurs contrats et domaines.
 21. `language_models.ini` déclare E5 pour l'embedding ; E5 ne peut être considéré comme modèle d'évaluation ou de génération SDF. `LLMSpecialistAdapter` et `OpenVINOModelProfile(task=generation)` restent des membranes/profils tant qu'un exécuteur de production et le décodage requis ne sont pas raccordés.
@@ -53,7 +67,12 @@
 46. `SpecialistLaboratoryMessageV2` est contract-only : ne pas inférer transport, route Scheduler, handler ou écriture durable de ses classes de données.
 47. `specialist_laboratory_request_codec_0289.py` réhydrate les contrats de visite/tâche existants, pas les messages v2 et pas les objets SDF.
 48. SDF peut lire les métadonnées déclarées via `laboratory.context.request`, `laboratory.capabilities.request` et `laboratory.software.request` sur la voie cellulaire Scheduler. Ces lectures ne doivent pas être comptabilisées comme consultations expertes ni transformées en avis/scores inventés.
-49. Toute future cible de `SDFResearchGateway.consult()` doit fournir un destinataire cellulaire actif, le contrat accepté, la corrélation/idempotence, les preuves, la provenance, la règle d'autorisation et le reçu de réponse ; aucun appel direct composant-à-composant.
+49. Toute opération intercomposant envisagée par le traitement SDF doit
+    utiliser un destinataire de composant standard réellement enregistré, un
+    contrat CELL_MESSAGE accepté, la corrélation/idempotence, les preuves,
+    la provenance, la règle d'autorisation et un reçu de réponse ; aucun appel
+    direct composant-à-composant. Les composants Love ne sont pas des cibles
+    de consultation pré-admission.
 
 
 50. `src/contracts/sdf_specialist_codec.py` fournit maintenant des fonctions `*_to_mapping()` et `*_from_mapping()` pour `SDFPlanCandidate`, `SDFMetricScore`, `SDFCandidateAssessment`, `SDFConsultation`, `SDFSearchBudget` et `SDFSearchReport`. Les fonctions de lecture reconstruisent les contrats et réexécutent leurs validations.
@@ -78,35 +97,68 @@
 
 
 67. Le run SDF est identifié par la commande Scheduler revendiquée, le work package durable exactement relu, sa référence source_proposal_ref exacte, le digest SHA-256 de la racine de provenance et l'identité du scientifique. Ne jamais déduire source_proposal_ref depuis route_candidate_ref, conversation_ref, un avis Copilot ou une evidence ref arbitraire.
-68. Une clé d'idempotence gateway est liée au run, au candidat, à l'opération et au destinataire. Les états prepared, ambiguous et acknowledged restent distincts. Un appel prepared ou ambiguous doit être réconcilié par lecture durable du reçu avec la même clé et le même digest de requête avant toute répétition ; le provider doit dédupliquer cette clé. Un résultat acquitté n'est jamais appliqué ni comptabilisé une seconde fois.
+68. Une clé d'idempotence d'opération est liée au run, au candidat, à
+    l'opération et au destinataire cellulaire. Les états prepared, ambiguous
+    et acknowledged restent distincts. Un appel prepared ou ambiguous doit
+    être réconcilié par lecture durable du reçu avec la même clé et le même
+    digest de requête avant toute répétition ; le destinataire doit garantir
+    la déduplication de cette clé. Un résultat acquitté n'est jamais appliqué
+    ni comptabilisé une seconde fois.
 69. Un checkpoint complet conserve la séquence, la révision précédente, la version d'algorithme, le budget/digest, l'ordre du front, les candidats, l'actif, les terminés, les consultations, évaluations, reçus et compteurs. Le front ne doit pas être trié ni reconstruit depuis le Pareto.
-70. Les résultats d'un checkpoint doivent correspondre à des reçus gateway acknowledged ; tout candidat non racine doit être justifié par un reçu de variante avec parent et profondeur cohérents. Les compteurs doivent être exactement égaux aux consommations acquittées. Une référence stable de checkpoint réutilisée avec un autre payload est une collision immuable, pas une mise à jour.
+70. Les résultats d'un checkpoint doivent correspondre à des reçus
+    acknowledged ; tout candidat non racine doit être justifié par un reçu
+    d'opération de variante avec parent et profondeur cohérents. Les compteurs
+    doivent être exactement égaux aux consommations acquittées. Une référence
+    stable de checkpoint réutilisée avec un autre payload est une collision
+    immuable, pas une mise à jour.
 71. Un checkpoint intermédiaire ne vaut ni rapport final, ni admission, ni création du graphe Scheduler. L'état `finished` exige un rapport final référencé et aucun candidat actif. Un arrêt sur budget peut conserver dans le front l'ordre des candidats non traités ; seuls `frontier_exhausted` et `depth_budget` exigent un front vide. Le rapport final couvre uniquement les candidats effectivement évalués.
 72. Les codecs de récupération produisent des mappings réversibles, un JSON canonique UTF-8 et un digest SHA-256. La lecture réexécute les validations et rejette les mappings non canoniques. Cette couche contractuelle ne prouve pas une persistance ni un readback PostgreSQL.
 73. La persistance SDF réutilise le même composant et le même `PostgreSqlCellClient`. `put_sdf_checkpoint()` écrit l'objet immuable, puis la révision-manifeste déterministe, puis relit le bundle exact ; `get_sdf_checkpoint()` revalide le digest et réhydrate le contrat. La révision est le marqueur de commit, pas une transaction atomique de tout le cycle. Aucun nouveau store, schéma SQL, worker, connexion ou Scheduler n'est autorisé.
-74. SDFResearchSpecialist.analyze() reçoit désormais SDFRunIdentity, un checkpoint_writer injecté et, en reprise, le dernier checkpoint relu et vérifié par le client PostgreSQL. Il restaure l'ordre du front, l'actif, les terminés, les résultats, les reçus et les compteurs ; il écrit des checkpoints aux frontières d'état et avant/après les appels gateway. L'expert ne crée pas de dépendance SQL et ne charge pas lui-même le checkpoint.
+74. L'algorithme de recherche hérité reçoit SDFRunIdentity, un
+    checkpoint_writer injecté et, en reprise, le dernier checkpoint relu et
+    vérifié par le client PostgreSQL. Il restaure l'ordre du front, l'actif,
+    les terminés, les résultats, les reçus et les compteurs ; il écrit des
+    checkpoints aux frontières d'état et avant/après les opérations externes.
+    Cette description est un état du code hérité, pas une autorisation de
+    raccorder SDFResearchGateway au composant runtime.
 75. Ne fixer aucune cadence de checkpoint, budget opérationnel, timeout, retry, ressource ou coût sans décision métier validée.
 
 76. PostgreSqlCellClient.get_latest_sdf_checkpoint() utilise uniquement context.revision.list et get_sdf_checkpoint() du composant SQL existant. Il exige une chaîne complète de séquences et la relecture exacte du dernier bundle ; il ne choisit jamais simplement la révision la plus récente par date.
 
-77. SDFGatewayOperationResult associe une référence de reçu durable, un digest de réponse recalculable depuis le résultat typé et les compteurs d'usage. SDFResearchGateway.find_receipt() doit rechercher par destinataire, clé d'idempotence et digest de requête. Une absence n'autorise l'appel que si le provider garantit la déduplication sur cette même clé.
+77. Les résultats d'opérations externes doivent associer une référence de
+    reçu durable, un digest de réponse recalculable depuis le résultat typé
+    et les compteurs d'usage. La lecture du reçu est effectuée via l'interface
+    cellulaire du destinataire standard. Une absence n'autorise un nouvel appel
+    que si le destinataire garantit la déduplication sur cette même clé.
 
 78. Un checkpoint v2 conserve started_at et, à la clôture, finished_at. Le report_ref déterministe est lié au run, à la version d'algorithme, au digest du budget et aux contenus évalués. La lecture v1 reste possible ; elle n'autorise pas une reprise avec une autre version d'algorithme.
 
-79. La reprise SDF reste pré-admission et ne confère aucune autorisation de tâche. Le gateway concret, ses destinataires cellulaires réels, la réconciliation des reçus côté provider et le hook d'invocation sous Scheduler B doivent être raccordés et validés avant qu'un parcours SDF de production soit déclaré fonctionnel.
+79. La reprise SDF reste pré-admission et ne confère aucune autorisation de
+    tâche. Les opérations cellulaires envisagées, leurs destinataires standards,
+    la réconciliation des reçus et le hook de traitement dans le composant SDF
+    doivent être raccordés et validés avant qu'un parcours SDF de production
+    soit déclaré fonctionnel.
 
 
 80. Le premier checkpoint d'un run doit être reproductible à référence et entrée identiques. Son `started_at` est ancré dans le `created_at` immuable du candidat racine vérifié ; une nouvelle tentative ne doit pas introduire un timestamp différent sous la même référence de checkpoint.
 
 81. `finished_at` doit être reproductible à état final et reçus identiques. Il est dérivé du dernier timestamp UTC déjà présent dans les candidats, consultations et évaluations acquittés ; ne pas utiliser une nouvelle lecture d'horloge qui rendrait un objet final impossible à rejouer après un commit de révision interrompu.
 
-82. À la réhydratation, recalculer le digest de chaque reçu `acknowledged` depuis les valeurs métier typées présentes dans le checkpoint. Une divergence entre reçu, résultats et compteurs bloque la reprise avant toute opération gateway.
+82. À la réhydratation, recalculer le digest de chaque reçu `acknowledged`
+    depuis les valeurs métier typées présentes dans le checkpoint. Une
+    divergence entre reçu, résultats et compteurs bloque la reprise avant
+    toute opération externe.
 
 83. Un appel dont l'exécution/réponse est ambiguë doit être réconcilié avec le reçu durable correspondant, sa clé, son destinataire et son digest de requête. Si le checkpoint relu contient déjà un reçu `acknowledged`, ce reçu est l'autorité sur la requête exécutée : ne pas recalculer son digest avec les plafonds restants après consommation, ne pas réappliquer le résultat et ne pas recompter son usage. Pour les états `prepared` ou `ambiguous`, le digest doit rester identique avant tout lookup/réessai ; toute divergence bloque la reprise.
 
 84. `source_proposal_ref` du work package v2 est une identité de provenance, pas une autorité : la calculer uniquement depuis la demande humaine autoritaire (artefact + digest), l'avis Copilot validé (artefact + digest + response_digest), le dépôt, l'origin_frame_id et le ticket_revision_id exacts. Vérifier la concordance du numéro d'Issue et de ces identifiants dans la demande, le manifeste et l'avis. Exiger `trusted=false`, `usable_as_hint=true`, `usable_as_authority=false`, `request_is_authority=true` et `advisory_is_authority=false`. Ne jamais la dériver du route_candidate_ref, d'une conversation ou d'une evidence ref.
 85. La persistance de l'intake copie le `source_proposal_ref` dans le même objet SQL immuable et sa révision manifeste. Le texte autoritaire reste en CAS/DataHandle/memfd. La relecture SDF doit utiliser `context.revision.bundle.read` et `context.artifact.get` via le même PostgreSqlCellClient construit sur un accès cellule de composant avec `supports_artifact_streams=True`. Le client Scheduler-only ne transporte que le JSON et doit être refusé avant lecture CAS. Valider le contrat de révision, les memberships exacts, l'objet JSON canonique, la provenance, le descripteur CAS, le DataHandle, les octets, la taille et le digest. Aucun nouveau store, worker, schéma SQL, connexion ou client n'est ajouté.
-86. Un snapshot d'intake relu n'est ni une invocation SDF ni une admission. Tant que le hook pré-snapshot de `run_tick()` n'injecte pas le work context et les ports de reprise, et qu'un gateway/destinataire réel n'est pas prouvé, `SDFResearchSpecialist.analyze()` ne doit pas être appelé en production. L'avis Copilot reste consultatif et `handler_admission.enabled=false` reste inchangé.
+86. Un snapshot d'intake relu n'est ni une invocation SDF ni une admission.
+    Tant que le hook pré-snapshot de `run_tick()` n'injecte pas le work
+    context et les données de reprise vérifiées, et que les échanges
+    cellulaires réellement nécessaires ne sont pas prouvés, l'algorithme
+    hérité ne doit pas être appelé en production. L'avis Copilot reste
+    consultatif et `handler_admission.enabled=false` reste inchangé.
 
 87. Le corps archivé par l'intake SDF doit être exactement `authoritative_request.body` du work package vérifié ; `study.subject_text` ne peut pas substituer, tronquer ou enrichir la demande humaine. Conserver son SHA-256 dans le payload SQL, les métadonnées de l'objet et de la révision, puis le comparer au descripteur CAS et aux octets reçus par memfd. Le texte intégral reste dans le CAS, jamais dupliqué dans le JSON d'autorité.
 
@@ -155,12 +207,15 @@ sont pas des providers d'exécution. Une composition SDF peut les consulter
 pour connaître le catalogue, mais ne doit pas présenter cette lecture comme
 consultation experte, disponibilité prête ou résultat de laboratoire.
 
-101. `SDFResearchGateway` est un port interne du moteur SDF pur. Le composant
-racine SDF en fournit l'implémentation au moyen de clients cellulaires des
-composants cibles. Il n'existe pas de composant, service ou runtime Gateway
-distinct. Tant que ce port n'est pas réellement relié, l'état
-`sdf_gateway_not_composed` et l'absence d'appel à `analyze()` restent
-explicites.
+101. Le composant SDF ne possède aucun Gateway, y compris sous forme de
+port ou de Protocol interne au moteur métier. Il utilise ses interfaces
+cellulaires communes, ses clients standards déjà composés et les contrats
+CELL_MESSAGE/DataHandle/memfd existants. L'ancien `SDFResearchGateway`
+présent dans `src/experts/sdf_research_specialist.py` est non conforme et
+doit être retiré lors de la refactorisation de l'algorithme ; il ne doit pas
+être raccordé. Le statut du traitement reste
+`sdf_analysis_not_connected` tant que cette refactorisation et son
+intégration au composant SDF standard ne sont pas achevées.
 
 102. Chaque spécialiste qui utilise E5 possède un composant E5 standard
 dédié et ses propres profils/configuration/mémoire/cycle de vie. E5 n'est
@@ -235,9 +290,9 @@ d'exécution n'est fabriqué et les tâches restent bloquées.
 
 ## 117. Addendum correctif — suppression de l'exception Gateway SDF
 
-Le point 101 et toutes les prescriptions antérieures de cette règle qui
-demandent ou autorisent SDFResearchGateway comme port interne sont
-**supersédés**. Le composant SDF est un composant MissiPy standard. Il ne
+Les points 5, 18, 49, 68, 70, 74, 77, 79, 82, 86 et 101, ainsi que toutes
+les prescriptions antérieures de cette règle qui demandent ou autorisent
+SDFResearchGateway comme port interne, sont **supersédés**. Le composant SDF est un composant MissiPy standard. Il ne
 possède aucun protocole ou port Gateway propre au SDF, même si ce port est
 présenté comme interne à un moteur métier.
 

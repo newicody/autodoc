@@ -16,6 +16,12 @@ from contracts.git_artifact_exchange import (
 from tools.run_autodoc_copilot_orientation import build_orientation_envelope
 
 
+
+def _receiver(emit):
+    receiver = GitExchangeServerPlanArtifactReceiver(repository="newicody/projects")
+    receiver.bind_cell_access(SimpleNamespace(emit_event=emit))
+    return receiver
+
 def _plan():
     initial = build_git_exchange_artifact(
         repository="newicody/projects",
@@ -58,10 +64,7 @@ async def test_submits_bound_plan_to_scheduler_without_authorizing_execution():
     async def emit(event):
         calls.append(event)
 
-    receiver = GitExchangeServerPlanArtifactReceiver(
-        repository="newicody/projects",
-        scheduler=SimpleNamespace(emit=emit),
-    )
+    receiver = _receiver(emit)
     artifact = _plan()
     await receiver(
         artifact,
@@ -95,10 +98,7 @@ async def test_rejects_proposal_without_durable_sql_references():
     async def emit(event):
         calls.append(event)
 
-    receiver = GitExchangeServerPlanArtifactReceiver(
-        repository="newicody/projects",
-        scheduler=SimpleNamespace(emit=emit),
-    )
+    receiver = _receiver(emit)
     with pytest.raises(ValueError, match="SQL persistence"):
         await receiver(_plan())
     assert calls == []
@@ -113,10 +113,7 @@ async def test_rejects_non_utc_timestamp_before_scheduler_submission():
 
     artifact = _plan()
     artifact["created_at"] = "2026-11-30T12:05:00"
-    receiver = GitExchangeServerPlanArtifactReceiver(
-        repository="newicody/projects",
-        scheduler=SimpleNamespace(emit=emit),
-    )
+    receiver = _receiver(emit)
     with pytest.raises(ValueError, match="UTC"):
         await receiver(
             artifact,
@@ -186,10 +183,7 @@ async def test_submits_canonical_orientation_to_scheduler_as_non_authoritative_p
     async def emit(event):
         calls.append(event)
 
-    receiver = GitExchangeServerPlanArtifactReceiver(
-        repository="newicody/projects",
-        scheduler=SimpleNamespace(emit=emit),
-    )
+    receiver = _receiver(emit)
     await receiver(
         artifact,
         durable_project_ref="research-project:" + "e" * 64,

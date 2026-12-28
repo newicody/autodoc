@@ -19,6 +19,11 @@ def test_gare_composes_independent_standard_components() -> None:
 
     assert "class SpecialistGare" in builder
     assert "def build_specialist_gare(" in builder
+    assert "def build_specialist_gare_descriptors(" in builder
+    assert "def registered_components(" in builder
+    assert "parent_component_ref=specialist_component_parents.get(proxy.name)" in builder
+    assert '("executor_capabilities", ";".join(executor_capabilities))' in builder
+    assert "activation_intake=" not in builder
     assert "SDFResearchSpecialistComponent()" in builder
     assert "LoveConceptAffectSpecialistComponent()" in builder
     assert "LoveRelationalDynamicsSpecialistComponent()" in builder
@@ -29,10 +34,15 @@ def test_gare_composes_independent_standard_components() -> None:
     assert "class LoveRelationalDynamicsSpecialistComponent(Component)" in second
     assert "capability_owner_ref" not in first
     assert "capability_owner_ref" not in second
+    assert "specialist_descriptor" not in first
+    assert "specialist_descriptor" not in second
     assert "owned by the SDF" not in first
     assert "owned by the SDF" not in second
 
     assert "class SDFResearchSpecialistComponent(Component)" in sdf
+    assert '"executor_component_refs": tuple(' in sdf
+    assert "LoveConceptAffectSpecialistComponent" not in sdf
+    assert "LoveRelationalDynamicsSpecialistComponent" not in sdf
     assert "owned_components" not in sdf
     assert "SDFResearchGateway" not in sdf
     assert "context_owner_ref" not in scheduler
