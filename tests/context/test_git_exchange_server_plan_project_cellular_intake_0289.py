@@ -51,9 +51,6 @@ from contracts.poubelle_intake import (
 from tools.run_autodoc_copilot_orientation import build_orientation_envelope
 
 
-
-
-
 def _sdf_e5_runtime_identity() -> dict[str, object]:
     return {
         "model_id": "intfloat/multilingual-e5-small",
@@ -712,7 +709,12 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert received[0][1]["source_proposal_ref"] == intake_payload["source_proposal_ref"]
     assert scheduler.sdf_requests == []
     assert proposal_receipt["poubelle_intake_ref"] == intake_payload["intake_ref"]
-    assert proposal_receipt["poubelle_intake_revision_ref"] == intake_payload["intake_revision_ref"]
+    assert proposal_receipt["poubelle_intake_revision_ref"] == (
+        proposal["github_research_love_intake"]["revision_ref"]
+    )
+    assert proposal_receipt["poubelle_intake_revision_ref"] == (
+        intake.last_poubelle_intake_receipt["revision_ref"]
+    )
     manifest = provenance["correlation_manifest"]
     source_snapshot_ref = manifest["source_issue_snapshot_artifact_ref"]
     source_snapshot_descriptor, source_snapshot_bytes = scheduler.artifacts[
