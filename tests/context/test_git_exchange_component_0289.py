@@ -138,7 +138,15 @@ def test_git_exchange_forwards_candidate_to_sdf_over_cell_bus() -> None:
 
 
 @pytest.mark.asyncio
-async def test_git_exchange_sdf_and_poubelle_use_the_canonical_scheduler_cell_bus() -> None:
+async def test_git_exchange_sdf_and_poubelle_use_the_canonical_scheduler_cell_bus(
+    monkeypatch,
+) -> None:
+    async def idle_git_exchange_tick(component):
+        if False:
+            yield Event(EventType.TICK, source=component.name)
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(GitExchangeComponent, "tick", idle_git_exchange_tick)
     event_bus = EventBus()
     scheduler = Scheduler(
         queue=PriorityQueue(),
@@ -152,13 +160,10 @@ async def test_git_exchange_sdf_and_poubelle_use_the_canonical_scheduler_cell_bu
         branch="master",
     )
 
-    async def idle_git_exchange_tick():
-        if False:
-            yield Event(EventType.TICK, source=git_exchange.name)
-        await asyncio.Event().wait()
-
-    # Do not start the watcher in this transport integration test.
-    git_exchange.tick = idle_git_exchange_tick
+    git_exchange = GitExchangeComponent(
+        repository="newicody/projects",
+        branch="master",
+    )
     sdf = SDFResearchSpecialistComponent()
     poubelle = PoubelleComponent(
         repository="newicody/projects",
@@ -232,6 +237,7 @@ async def test_git_exchange_sdf_and_poubelle_use_the_canonical_scheduler_cell_bu
         await scheduler.shutdown()
         await scheduler_task
         event_bus.close()
+
 
 def test_git_exchange_rejects_an_unqualified_candidate() -> None:
     async def scenario() -> None:
