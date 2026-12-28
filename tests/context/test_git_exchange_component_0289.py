@@ -159,11 +159,6 @@ async def test_git_exchange_sdf_and_poubelle_use_the_canonical_scheduler_cell_bu
         repository="newicody/projects",
         branch="master",
     )
-
-    git_exchange = GitExchangeComponent(
-        repository="newicody/projects",
-        branch="master",
-    )
     sdf = SDFResearchSpecialistComponent()
     poubelle = PoubelleComponent(
         repository="newicody/projects",
