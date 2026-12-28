@@ -109,6 +109,29 @@ def test_gare_declares_sdf_with_two_existing_component_capability_groups():
     )
 
 
+def test_gare_composes_poubelle_as_an_independent_sdf_peer():
+    from context.poubelle_component_0308 import PoubelleComponent
+    from contracts.poubelle_intake import POUBELLE_COMPONENT_REF
+
+    descriptors = build_specialist_gare_descriptors(
+        include_e5=False,
+        include_poubelle=True,
+    )
+    poubelle = PoubelleComponent(
+        repository="newicody/projects",
+        base_revision_ref="context-revision:sdf-base-test",
+    )
+    gare = build_specialist_gare(
+        descriptors=descriptors,
+        additional_standard_components=(poubelle,),
+    )
+    registered = gare.registered_components()
+    assert registered[0][0].name == "component:sdf-research-specialist"
+    assert registered[-1][0] is poubelle
+    assert registered[-1][0].name == POUBELLE_COMPONENT_REF
+    assert all(parent is None for _component, parent in registered)
+
+
 def test_gare_composes_specialist_and_independent_standard_executors():
     from context.love_concept_affect_specialist_component_0289 import (
         LoveConceptAffectSpecialistComponent,
@@ -509,7 +532,9 @@ async def test_git_exchange_is_registered_as_a_scheduler_component(tmp_path):
         git_exchange_repository="newicody/projects",
         git_exchange_branch="master",
         git_exchange_interval_seconds=12.0,
-        git_exchange_base_revision_ref="context-revision:love-base-test",
+        poubelle_base_revision_ref="context-revision:love-base-test",
+        poubelle_project_v2_id="PVT_optional",
+        poubelle_project_v2_status_field_id="PVTSSF_status",
         local_process_allowed_caller_component_refs=(
             "component:laboratory-mathematics",
         ),
@@ -520,6 +545,25 @@ async def test_git_exchange_is_registered_as_a_scheduler_component(tmp_path):
         local_process_cgroup_path="/missipy.autodoc/local-process",
         local_process_cgroup_mount_point=tmp_path,
     )
+    poubelle = scheduler.registry.get("component:poubelle")
+    assert poubelle is not None
+    assert type(poubelle).__name__ == "ComponentProxy"
+    assert poubelle.name == "component:poubelle"
+    assert scheduler.registry.hierarchy.placement_for(
+        "component:poubelle"
+    ).parent_component_ref is None
+    sdf = scheduler.registry.get("component:sdf-research-specialist")
+    assert sdf is not None
+    assert type(sdf).__name__ == "ComponentProxy"
+    assert sdf.name != poubelle.name
+
+    poubelle_context = await poubelle.context()
+    assert poubelle_context["component"]["component_ref"] == "component:poubelle"
+    assert poubelle_context["component"]["project_v2_association"]["project_id"] == (
+        "PVT_optional"
+    )
+    assert poubelle_context["component"]["project_v2_association"]["controls_research_admission"] is False
+
     proxy = scheduler.registry.get("component:git-exchange")
     assert proxy is not None
     assert type(proxy).__name__ == "ComponentProxy"
@@ -534,13 +578,14 @@ async def test_git_exchange_is_registered_as_a_scheduler_component(tmp_path):
     assert local_process is not None
     assert type(local_process).__name__ == "ComponentProxy"
     placement = scheduler.registry.hierarchy.placement_for("component:local-process")
-    assert placement.parent_component_ref == "component:git-exchange"
+    assert placement.parent_component_ref == "component:poubelle"
     assert set(placement.inherited_attributes) == {
         "project_ref", "correlation_ref", "priority", "policy_refs"
     }
 
     local_process_context = await local_process.context()
     assert set(local_process_context["component"]["allowed_caller_component_refs"]) == {
+        "component:poubelle",
         "component:git-exchange",
         "component:laboratory-mathematics",
     }

@@ -11,8 +11,8 @@ from context.git_exchange_artifact_watcher import (
     GitExchangeServerPlanArtifactContext,
 )
 from context.git_exchange_server_plan_project_cellular_intake_0289 import (
-    SDF_INTAKE_CELL_REQUEST_TIMEOUT_SECONDS,
     GitExchangeServerPlanProjectIntakePublisher,
+    SDF_INTAKE_CELL_REQUEST_TIMEOUT_SECONDS,
 )
 from context.github_research_love_intake_persistence_0287 import (
     load_github_research_love_intake_cellular,
@@ -38,6 +38,15 @@ from contracts.git_artifact_exchange import (
     LINEAGE_PROOF_SCHEMA,
     build_git_exchange_artifact,
     build_git_exchange_artifact_v2,
+)
+from contracts.poubelle_intake import (
+    POUBELLE_INTAKE_PARAMETERS_SCHEMA,
+    POUBELLE_INTAKE_REQUEST_KIND,
+    POUBELLE_INTAKE_REQUEST_SCHEMA,
+    POUBELLE_INTAKE_RESULT_KIND,
+    POUBELLE_INTAKE_RESULT_SCHEMA,
+    SDF_POUBELLE_CANDIDATE_KIND,
+    SDF_POUBELLE_CANDIDATE_SCHEMA,
 )
 from tools.run_autodoc_copilot_orientation import build_orientation_envelope
 
@@ -109,6 +118,7 @@ class _Scheduler:
         self.revisions: dict[str, dict[str, object]] = {}
         self.artifacts: dict[str, tuple[dict[str, object], bytes]] = {}
         self.sdf_requests: list[dict[str, object]] = []
+        self.poubelle_requests: list[dict[str, object]] = []
         self.events: list[Event] = []
         self.data_blocks = _TestDataBlocks()
 
@@ -150,6 +160,33 @@ class _Scheduler:
                     "specialist_ref": "specialist:sdf",
                     "runtime_identity": _sdf_e5_runtime_identity(),
                     "cloud_fallback": False,
+                },
+            )
+        if payload.get("kind") == POUBELLE_INTAKE_REQUEST_KIND:
+            assert _destination == "component:poubelle"
+            assert timeout > 0
+            self.poubelle_requests.append({
+                "destination": _destination,
+                "payload": dict(payload),
+                "metadata": dict(metadata or {}),
+            })
+            request_ref = str(payload["request_ref"])
+            return Event(
+                type=EventType.CELL_MESSAGE,
+                source="component:poubelle",
+                dest=self.component_ref,
+                payload={
+                    "kind": POUBELLE_INTAKE_RESULT_KIND,
+                    "schema": POUBELLE_INTAKE_RESULT_SCHEMA,
+                    "request_ref": request_ref,
+                    "candidate_kind": payload["candidate_kind"],
+                    "status": "proposed",
+                    "approval_state": "proposed",
+                    "snapshot_ref": "research-project-snapshot:test",
+                    "revision_ref": "context-revision:test",
+                    "readback_verified": True,
+                    "analysis_dispatched": False,
+                    "scheduler_authorization_granted": False,
                 },
             )
         if payload.get("kind") == "sdf.intake.invoke":
@@ -588,7 +625,13 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
         source_revision="git-commit:" + "b" * 40,
     )
 
-    asyncio.run(intake.accept_orientation(context))
+    proposal_receipt = asyncio.run(intake.accept_orientation(context))
+    assert proposal_receipt["status"] == "proposed"
+    assert proposal_receipt["approval_state"] == "proposed"
+    assert proposal_receipt["readback_verified"] is True
+    assert proposal_receipt["analysis_dispatched"] is False
+    assert proposal_receipt["scheduler_authorization_granted"] is False
+    assert scheduler.sdf_requests == []
 
     snapshots = [
         item for item in scheduler.objects.values()
@@ -667,31 +710,9 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert provenance["copilot_orientation"]["proposal_only"] is True
     assert provenance["copilot_orientation"]["usable_as_authority"] is False
     assert received[0][1]["source_proposal_ref"] == intake_payload["source_proposal_ref"]
-    assert intake.last_sdf_invocation_receipt is not None
-    assert intake.last_sdf_invocation_receipt["status"] == "requested"
-    assert intake.last_sdf_invocation_receipt["dispatch_result"]["status"] == "blocked"
-    sdf_request = scheduler.sdf_requests[0]["request"]
-    pushed_issue = scheduler.sdf_requests[0]["authoritative_issue"]
-    assert pushed_issue["schema"] == "missipy.github.issue.source_snapshot.v1"
-    assert pushed_issue["issue_ref"] == "github-frame:newicody/projects/issues/42"
-    assert pushed_issue["body"] == _authoritative_issue()["body"]
-    assert pushed_issue["body_sha256"] == hashlib.sha256(
-        pushed_issue["body"].encode("utf-8")
-    ).hexdigest()
-    assert pushed_issue["parsed_request"]["objective"] == "Étudier le système."
-    assert sdf_request["intake_ref"] == intake_payload["intake_ref"]
-    assert sdf_request["intake_revision_ref"] == (
-        intake_payload["intake_ref"].replace(
-            "github-research-intake:", "context-revision:github-research-intake-"
-        )
-    )
-    assert sdf_request["authoritative_request_ref"] == (
-        _authoritative_issue()["request_artifact_ref"]
-    )
-    assert sdf_request["authoritative_request_digest"] == hashlib.sha256(
-        _authoritative_issue()["body"].encode("utf-8")
-    ).hexdigest()
-    assert sdf_request["source_proposal_ref"] == intake_payload["source_proposal_ref"]
+    assert scheduler.sdf_requests == []
+    assert proposal_receipt["poubelle_intake_ref"] == intake_payload["intake_ref"]
+    assert proposal_receipt["poubelle_intake_revision_ref"] == intake_payload["intake_revision_ref"]
     manifest = provenance["correlation_manifest"]
     source_snapshot_ref = manifest["source_issue_snapshot_artifact_ref"]
     source_snapshot_descriptor, source_snapshot_bytes = scheduler.artifacts[
@@ -711,10 +732,7 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert len(scheduler.objects) == 3
     assert len(scheduler.revisions) == 3
     assert len(scheduler.artifacts) == 2
-    assert len(scheduler.sdf_requests) == 2
-    assert scheduler.sdf_requests[0]["invocation_ref"] == (
-        scheduler.sdf_requests[1]["invocation_ref"]
-    )
+    assert scheduler.sdf_requests == []
     assert intake.last_love_intake_receipt["action"] == "replay"
     intake_objects = [
         item for item in scheduler.objects.values()
@@ -734,81 +752,56 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
 
 
 
-def test_sdf_component_reloads_human_intake_and_persists_blocked_status() -> None:
+def test_sdf_requests_poubelle_and_keeps_intake_proposal_unapproved() -> None:
     _initial, server_context, artifact = _orientation_context()
     scheduler = _Scheduler()
-
-    async def receiver(_artifact, **_references):
-        return None
-
-    intake = GitExchangeServerPlanProjectIntakePublisher(
-        repository="newicody/projects",
-        lineage_resolver=_LineageResolver(),
-        issue_reader=lambda _endpoint: _authoritative_issue(),
-        base_revision_ref="context-revision:love-base-test",
-        receiver=receiver,
-    )
-    intake.bind_cell_access(scheduler)
-    context = GitExchangeCopilotOrientationArtifactContext(
-        artifact=artifact,
-        server_context=server_context,
-        source_revision="git-commit:" + "b" * 40,
-    )
-    asyncio.run(intake.accept_orientation(context))
-    assert scheduler.sdf_requests
-
-    command = scheduler.sdf_requests[0]
-    request = command["request"]
-    assert isinstance(request, Mapping)
     component = SDFResearchSpecialistComponent()
     component.bind_cell_access(scheduler)
-    asyncio.run(component.initialize())
-    metadata = {
-        "invocation_ref": request["invocation_ref"],
-        "intake_ref": request["intake_ref"],
-        "work_package_ref": request["work_package_ref"],
-        "authoritative_request_digest": request["authoritative_request_digest"],
-        "scheduler_authorization_granted": False,
-    }
+    source_revision = "git-commit:" + "b" * 40
     event = Event(
         type=EventType.CELL_MESSAGE,
         source="component:git-exchange",
         dest=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
-        payload=command,
-        metadata=metadata,
+        payload={
+            "kind": SDF_POUBELLE_CANDIDATE_KIND,
+            "schema": SDF_POUBELLE_CANDIDATE_SCHEMA,
+            "candidate_kind": "copilot_orientation",
+            "artifact": artifact,
+            "server_context": server_context,
+            "source_revision": source_revision,
+        },
+        metadata={
+            "operation": SDF_POUBELLE_CANDIDATE_KIND,
+            "candidate_kind": "copilot_orientation",
+            "source_revision": source_revision,
+            "scheduler_authorization_granted": False,
+        },
     )
 
     first = asyncio.run(component.on_cell_message(event))
     second = asyncio.run(component.on_cell_message(event))
 
-    assert first.payload["status"] == "blocked"
-    assert first.payload["reason"] == "sdf_analysis_not_connected"
-    assert first.payload["analysis_started"] is False
+    assert first.payload["status"] == "awaiting_human_approval"
+    assert first.payload["approval_state"] == "proposed"
+    assert first.payload["analysis_dispatched"] is False
     assert first.payload["scheduler_admission_granted"] is False
     assert first.payload["readback_verified"] is True
-    assert first.payload["run_ref"].startswith("sdf-run:")
-    assert first.payload["candidate_ref"].startswith("sdf-candidate:intake-")
-    blueprints = component._last_laboratory_blueprints
-    assert blueprints is not None
-    root_plan = blueprints.candidate.plans[0]
-    assert root_plan.specialist_ref == "specialist:sdf"
-    assert root_plan.tasks[0].specialist_ref == "specialist:sdf"
-    assert root_plan.tasks[0].plan_ref == root_plan.plan_ref
-    assert root_plan.tasks[0].capability == "love.concept_analysis"
-    assert root_plan.tasks[0].metadata["source_specialist_ref"] == (
-        "specialist:love-concept-and-affect-analyst"
-    )
-    assert second.payload["replayed"] is True
-    assert second.payload["status_revision_ref"] == first.payload["status_revision_ref"]
-    status_revisions = [
-        item for item in scheduler.revisions.values()
-        if item.get("context_ref") == (
-            "context:sdf-intake-invocation-"
-            + str(request["invocation_ref"]).removeprefix("sdf-intake-invocation:")
-        )
-    ]
-    assert len(status_revisions) == 2
-    assert component._blocked == 2
+    assert first.payload["poubelle_component_ref"] == "component:poubelle"
+    assert second.payload == first.payload
+    assert scheduler.sdf_requests == []
+    assert len(scheduler.poubelle_requests) == 2
+    request = scheduler.poubelle_requests[0]
+    assert request["destination"] == "component:poubelle"
+    payload = request["payload"]
+    assert payload["kind"] == POUBELLE_INTAKE_REQUEST_KIND
+    assert payload["schema"] == POUBELLE_INTAKE_REQUEST_SCHEMA
+    assert payload["parameters"] == {
+        "schema": POUBELLE_INTAKE_PARAMETERS_SCHEMA,
+        "approval_state": "proposed",
+        "require_human_approval": True,
+        "analysis_enabled": False,
+        "scheduler_admission_enabled": False,
+    }
 
 
 def test_source_issue_must_match_the_initial_authoritative_request() -> None:

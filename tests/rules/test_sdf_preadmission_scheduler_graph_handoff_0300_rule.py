@@ -21,58 +21,56 @@ POSTGRESQL_CLIENT = ROOT / "src/context/postgresql_cell_client_0287.py"
 POSTGRESQL_COMPONENT = ROOT / "src/context/love_postgresql_authority_component_0287.py"
 
 
-def test_rule_locks_immediate_sdf_invocation_to_durable_intake() -> None:
+def test_rule_uses_poubelle_peer_handoff_and_keeps_proposal_unapproved() -> None:
     rule = RULE.read_text(encoding="utf-8")
-    intake = INTAKE.read_text(encoding="utf-8")
-    scheduler = SCHEDULER.read_text(encoding="utf-8")
+    intake_compat = INTAKE.read_text(encoding="utf-8")
+    processor = (
+        ROOT / "src/context/poubelle_intake_processor_0308.py"
+    ).read_text(encoding="utf-8")
+    poubelle = (
+        ROOT / "src/context/poubelle_component_0308.py"
+    ).read_text(encoding="utf-8")
+    git_exchange = (
+        ROOT / "src/context/git_exchange_component_0289.py"
+    ).read_text(encoding="utf-8")
     component = SDF_COMPONENT.read_text(encoding="utf-8")
-    contract = SDF_CONTRACT.read_text(encoding="utf-8")
-    assert '"authoritative_issue": authoritative_issue_payload' in intake
-    assert 'payload.get("authoritative_issue")' in component
-    assert "intake.subject_text != issue_body" in component
+    scheduler = SCHEDULER.read_text(encoding="utf-8")
 
     assert "Aucun `run_tick()`" in rule
-    assert "accept_orientation()" in rule
-    orientation_intake = intake[intake.index("async def accept_orientation("):]
-    assert "run_tick()" not in orientation_intake
-    assert "await persist_sdf_intake_invocation_cellular(" in orientation_intake
-    assert "await self.cell_access.request_cell(" in orientation_intake
-    assert "await self.receiver(" in orientation_intake
-    assert (
-        orientation_intake.index("await persist_sdf_intake_invocation_cellular(")
-        < orientation_intake.index("await self.cell_access.request_cell(")
-        < orientation_intake.index("await self.receiver(")
-    )
+    assert "Poubelle" in rule
+    assert "GitExchange → SDF → Poubelle" in rule
+    assert "PoubelleIntakeProcessor" in intake_compat
+    assert "async def accept_orientation(" in processor
+    assert "persist_sdf_intake_invocation_cellular" not in processor
+    assert "SDF_INTAKE_INVOCATION_COMMAND_KIND" not in processor
+    assert '"approval_state": "proposed"' in processor
+    assert '"analysis_dispatched": False' in processor
+    assert '"scheduler_authorization_granted": False' in processor
+    assert "event.source != SDF_RESEARCH_SPECIALIST_COMPONENT_REF" in poubelle
+    assert "POUBELLE_INTAKE_REQUEST_KIND" in poubelle
+    assert "request_cell(" in poubelle
+    assert "_trigger_poubelle_intake" in component
+    assert "event.source == GIT_EXCHANGE_COMPONENT_REF" in component
+    assert "POUBELLE_COMPONENT_REF" in component
+    assert "_request_sdf_intake_candidate" in git_exchange
+    assert "GitExchangeServerPlanProjectIntakePublisher" not in git_exchange
+    assert "GitHubIssueProjectGraphQLLineageResolver" not in git_exchange
+    assert "GitHubProjectV2StatusReconciler" not in git_exchange
+    assert "PoubelleComponent(" in scheduler
+    assert "additional_standard_components" in scheduler
+    assert 'parent_component_ref="component:poubelle"' in scheduler
     assert "def build_specialist_gare(" in scheduler
-    assert "SDFResearchSpecialistComponent(" in scheduler
-    assert "executor_component_refs=executor_component_refs" in scheduler
     assert "def registered_components(" in scheduler
-    assert "standard_components: tuple[Component, ...]" in scheduler
     assert "for component in (*self.specialists, *self.standard_components)" in scheduler
-    assert "owned_components" not in scheduler
-    assert "specialist_gare = build_specialist_gare(" in scheduler
-    assert "specialist_component_entries = specialist_gare.registered_components()" in scheduler
-    assert "specialist_components = tuple(" in scheduler
-    assert "        *specialist_components," in scheduler
-    assert "specialist_component_parents = {" in scheduler
-    assert "proxy = ComponentProxy(component, scheduler)" in scheduler
-    assert "parent_component_ref=specialist_component_parents.get(proxy.name)" in scheduler
-    assert "components: list[Component]" in scheduler
-    assert "build_specialist_gare()" in rule
-    assert "SpecialistGare.registered_components()" in rule
-    assert "Les composants principaux d'intake sont indépendants du SDF" in rule
-    assert "SDF_RESEARCH_SPECIALIST_COMPONENT_REF" in component
-    assert "owned_components" not in component
-    assert '"component:sdf-research-specialist"' in contract
-    assert "sdf_gateway_not_composed" in component
-    assert "analysis_started" in component
-    assert "scheduler_admission_granted" in component
+    assert 'proxy = ComponentProxy(component, scheduler)' in scheduler
     assert "READY n'est pas ADMITTED" in rule
 
 
 def test_rule_requires_human_authority_and_immutable_cellular_invocation() -> None:
     rule = RULE.read_text(encoding="utf-8")
-    intake = INTAKE.read_text(encoding="utf-8")
+    intake = (
+        ROOT / "src/context/poubelle_intake_processor_0308.py"
+    ).read_text(encoding="utf-8")
     invocation = INVOCATION.read_text(encoding="utf-8")
     contract = SDF_CONTRACT.read_text(encoding="utf-8")
     component = SDF_COMPONENT.read_text(encoding="utf-8")

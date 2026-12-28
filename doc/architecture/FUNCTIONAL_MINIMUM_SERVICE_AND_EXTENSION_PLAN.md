@@ -184,7 +184,7 @@ Le point d'intégration a été précisé dans les sources : le runtime revendiq
 la commande avec `claim_or_resume_active()`, puis appelle
 `SchedulerCanonicalBoundedCycle.run()`, dont le premier travail est de
 charger le snapshot durable. Le handoff SDF se place entre ces deux opérations.
-Le composant SDF/GitExchange qui possède `ComponentCellAccess` relit le CAS ;
+Le SDF possède son propre `ComponentCellAccess` et déclenche Poubelle par CELL_MESSAGE. Poubelle utilise son propre accès cellulaire pour relire le CAS via le composant PostgreSQL ;
 le Scheduler ne transporte que les références et les commandes compactes.
 Après SDF, le Scheduler B vérifie le choix Pareto, les associations explicites
 plan/laboratoire/capacité/handler, projette le graphe avec le projecteur existant,

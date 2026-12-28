@@ -318,3 +318,52 @@ la réservation de Scheduler B. La première analyse SDF doit se limiter aux
 capacités existantes réellement disponibles et vérifiées, notamment les
 interfaces cellulaires LLM, E5, mémoire et services indépendants prévus par
 l'architecture.
+
+
+## 118. Poubelle — composant indépendant d'intake GitHub et déclenchement SDF
+
+Poubelle (`component:poubelle`) est un composant standard indépendant. La
+Gare compose SDF et Poubelle comme deux composants pairs ; Scheduler B
+enregistre chacun derrière son propre `ComponentProxy`. Le SDF ne crée pas
+Poubelle, ne possède pas son instance et ne contrôle pas son cycle de vie.
+Les deux composants communiquent exclusivement par leurs interfaces
+cellulaires et l'EventBus commun du Scheduler B.
+
+GitExchange conserve la surveillance des artefacts du dépôt et la publication
+des contextes d'échange. Lorsqu'il détecte un artefact canonique, il adresse
+au SDF un candidat corrélé par `ComponentCellAccess.request_cell()`.
+GitExchange ne possède pas les opérations GitHub d'Issue intake, le resolver
+GraphQL de filiation, le lecteur REST d'Issues ni le reconciler ProjectV2.
+
+Le SDF décide quand déclencher l'intake et adresse alors à Poubelle une
+commande `poubelle.intake.prepare` par `request_cell()`, avec les références,
+digests, cycle et paramètres de collecte. Le flux est obligatoirement
+`GitExchange → SDF → Poubelle`. Aucun appel direct d'une méthode Python
+d'un composant pair n'est permis.
+
+Poubelle possède et exécute les opérations GitHub nécessaires à l'intake :
+lecture REST/GraphQL, vérification de la filiation native des Issues, contrôle
+de la demande humaine et des artefacts, intégration ProjectV2 de suivi,
+persistance append-only et readback PostgreSQL/CAS. Elle utilise LocalProcess
+uniquement via son interface cellulaire pour les sous-processus GitHub
+allowlistés ; elle ne lance pas elle-même de shell ou de processus.
+
+Poubelle retourne au SDF un reçu corrélé qui identifie la proposition, son
+Issue racine/source/résultat, son cycle, ses références de snapshot/révision,
+ses digests et le readback vérifié. Un état `approval_state=proposed` reste
+une proposition : Poubelle ne crée aucune invocation SDF et n'active aucune
+analyse. La validation humaine doit être explicite, authentifiée et liée à
+l'Issue, au cycle, à la révision et au digest exacts. Toute révision suivante
+requiert une nouvelle approbation. Tant que cette porte n'est pas implémentée
+et prouvée, aucune invocation SDF ne doit être émise.
+
+LocalProcess reste un composant standard distinct. Son parent hiérarchique
+actuel est Poubelle ; GitExchange est déclaré comme appelant additionnel
+autorisé, conformément à la règle 0289. Le parent décrit la hiérarchie et
+les ressources ; il ne remplace jamais l'allowlist des appelants.
+
+Aucun nouvel EventBus, Registry, Scheduler, proxy, worker, queue ou runtime
+n'est introduit. Scheduler B conserve la composition, le cycle de vie,
+l'admission, les réservations et le lancement. Le contrat complet est défini
+par les règles 0289 et 0297 et par
+`doc/architecture/SDF_FIRST_JET_FINALIZATION_PLAN_0307.md`.

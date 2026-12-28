@@ -41,7 +41,7 @@ class LocalProcessComponent(Component):
     def __init__(
         self,
         *,
-        parent_component_ref: str = "component:git-exchange",
+        parent_component_ref: str = "component:poubelle",
         allowed_caller_component_refs: tuple[str, ...] = (),
         repository: str | None = None,
         cgroup_path: str | None = None,

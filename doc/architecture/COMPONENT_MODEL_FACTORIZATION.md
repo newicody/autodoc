@@ -32,9 +32,16 @@ Traits observés :
 - capture bornée des résultats d'exécution externe.
 
 Différences à préserver :
-- GitExchange possède le protocole métier Git, les artefacts, la filiation, les digests et les règles append-only.
-- LocalProcess possède les processus OS, les limites de sortie, les timeouts, l'annulation et le nettoyage.
-- Le composant intégration ne doit pas devenir un lanceur de processus générique ; le composant processus ne doit pas devenir un publisher Git métier.
+- GitExchange possède la surveillance du dépôt d'échange, les artefacts Git de contexte et les publishers `server_context`/orientation.
+- Poubelle (`component:poubelle`) possède les opérations GitHub d'intake : résolution de filiation Issue, lectures REST/GraphQL, collecte/validation des demandes et intégration ProjectV2 de suivi, plus persistance/readback PostgreSQL/CAS.
+- LocalProcess possède les processus OS, les limites de sortie, les timeouts, l'annulation et le nettoyage ; Poubelle et GitExchange l'appellent par CELL_MESSAGE et ne lancent pas eux-mêmes de processus.
+- Le composant intégration ne devient pas un lanceur générique ; le composant processus ne devient pas un publisher Git métier.
+
+### Composants pairs — SDF, Poubelle et GitExchange
+
+SDF (`component:sdf-research-specialist`) et Poubelle (`component:poubelle`) sont deux composants standard indépendants composés par la Gare. Scheduler B les enregistre derrière deux `ComponentProxy` distincts ; aucun ne crée ou ne possède l'autre et ils ne partagent pas leur cycle de vie. GitExchange surveille les artefacts du dépôt d'échange et transmet un candidat au SDF. Le SDF décide de déclencher l'intake et adresse à Poubelle une demande avec les références, digests et paramètres. Poubelle effectue les opérations GitHub et retourne un reçu corrélé. Le chemin est `GitExchange → SDF → Poubelle`, exclusivement via `request_cell()`/CELL_MESSAGE sur l'EventBus canonique.
+
+Une réponse Poubelle `approval_state=proposed` est seulement une proposition persistée et relue. Elle ne déclenche ni invocation scientifique SDF, ni admission, ni graphe exécutable. Une approbation humaine explicite et liée au cycle, à la révision et au digest exacts reste nécessaire ; Scheduler B garde l'autorité d'admission et de lancement.
 
 ### 2. Autorités de données et services d'infrastructure
 
@@ -467,8 +474,11 @@ pré-admission.
 Le runtime de tous les composants suit le même modèle : contrat
 Component, un ComponentProxy par instance, ComponentCellAccess pour les
 requêtes cellulaires, EventBus canonique, et DataHandle/memfd pour le
-transport des données. La Gare n'introduit aucun proxy, Registry, bus,
-gestionnaire de cycle de vie ou Scheduler supplémentaire.
+transport des données. LocalProcess est actuellement placé hiérarchiquement
+sous Poubelle, qui est son appelant métier principal ; GitExchange est un
+appelant additionnel explicitement autorisé. Le parent décrit la hiérarchie et
+les budgets hérités, jamais une autorisation à lui seul. La Gare n'introduit
+aucun proxy, Registry, bus, gestionnaire de cycle de vie ou Scheduler supplémentaire.
 
 ### Autorité des ressources et cgroups
 

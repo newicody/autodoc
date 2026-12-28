@@ -1,4 +1,4 @@
-"""Git Exchange as a polling component of the canonical Scheduler B."""
+"""Git artifact watcher and publisher; intake requests are delegated to SDF."""
 from __future__ import annotations
 
 import asyncio
@@ -16,25 +16,20 @@ from context.git_exchange_artifact_watcher import (
 from context.git_exchange_refined_artifact_receiver import (
     GitExchangeRefinedArtifactReceiver,
 )
-from context.git_exchange_server_plan_project_cellular_intake_0289 import (
-    GitExchangeServerPlanProjectIntakePublisher,
-)
 from context.git_exchange_server_processor import GitExchangeServerProcessor
-from context.github_issue_project_graphql_lineage_resolver_0289 import (
-    GitHubIssueProjectGraphQLLineageResolver,
-)
-from context.github_project_v2_status_reconciler_0289 import (
-    GitHubProjectV2StatusReconciler,
-)
 from contracts.component import Component
 from contracts.event import Event, EventType
 from contracts.local_process import (
     LOCAL_PROCESS_GITHUB_API_READ_OPERATION,
     LOCAL_PROCESS_GITHUB_COPILOT_ORIENTATION_PUBLISH_OPERATION,
-    LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
-    LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
     LOCAL_PROCESS_GITHUB_SERVER_CONTEXT_PUBLISH_OPERATION,
     LocalProcessRequest,
+)
+from contracts.poubelle_intake import (
+    POUBELLE_INTAKE_REQUEST_TIMEOUT_SECONDS,
+    SDF_POUBELLE_CANDIDATE_KIND,
+    SDF_POUBELLE_CANDIDATE_SCHEMA,
+    SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
 )
 
 _LOG = logging.getLogger("missipy.git_exchange")
@@ -42,7 +37,7 @@ _LOCAL_PROCESS_REQUEST_TIMEOUT_SECONDS = 12.0
 
 
 class GitExchangeComponent(Component):
-    """Poll Git artifacts, collect server context and intake Copilot proposals."""
+    """Poll Git artifacts and send verified intake candidates to SDF."""
 
     name = "component:git-exchange"
 
@@ -52,9 +47,6 @@ class GitExchangeComponent(Component):
         repository: str,
         branch: str,
         interval_seconds: float = 30.0,
-        project_v2_id: str | None = None,
-        project_v2_status_field_id: str | None = None,
-        base_revision_ref: str | None = None,
     ) -> None:
         if not repository.strip():
             raise ValueError("repository must be non-empty")
@@ -62,24 +54,9 @@ class GitExchangeComponent(Component):
             raise ValueError("branch must be non-empty")
         if interval_seconds <= 0:
             raise ValueError("interval_seconds must be positive")
-        if project_v2_id is not None and not project_v2_id.startswith("PVT_"):
-            raise ValueError("project_v2_id must be a ProjectV2 node ID")
-        if (project_v2_id is None) != (project_v2_status_field_id is None):
-            raise ValueError(
-                "ProjectV2 ID and explicit Status field ID must be configured together"
-            )
-        if (
-            project_v2_status_field_id is not None
-            and not project_v2_status_field_id.startswith("PVTSSF_")
-        ):
-            raise ValueError(
-                "project_v2_status_field_id must identify a ProjectV2 Status field"
-            )
         self.repository = repository
         self.branch = branch
         self.interval_seconds = interval_seconds
-        self.project_v2_id = project_v2_id
-        self.project_v2_status_field_id = project_v2_status_field_id
         self._cell_access: Any | None = None
         self._event_loop: asyncio.AbstractEventLoop | None = None
         self._event_loop_thread_id: int | None = None
@@ -93,29 +70,6 @@ class GitExchangeComponent(Component):
             github_api_json=self._github_api_json,
             publish_server_context=self._publish_server_context_cellular,
             publish_orientation_candidate=self._publish_orientation_candidate_cellular,
-        )
-        self.server_plan_lineage_resolver = GitHubIssueProjectGraphQLLineageResolver(
-            repository=repository,
-            graphql_query=self._graphql_query,
-        )
-        self.project_v2_reconciler = (
-            GitHubProjectV2StatusReconciler(
-                repository=repository, project_id=project_v2_id,
-                status_field_id=project_v2_status_field_id,
-                resolve_issue_root=self.server_plan_lineage_resolver.resolve_issue_root,
-                graphql_query=self._graphql_query,
-                github_api_json=self._github_api_json,
-                github_issue_body_update=self._github_issue_body_update,
-            )
-            if project_v2_id is not None and project_v2_status_field_id is not None
-            else None
-        )
-        self.project_intake = GitExchangeServerPlanProjectIntakePublisher(
-            repository=repository,
-            lineage_resolver=self.server_plan_lineage_resolver,
-            project_id=project_v2_id,
-            issue_reader=self._github_api_json,
-            base_revision_ref=base_revision_ref,
         )
         self.refined_artifact_receiver = GitExchangeRefinedArtifactReceiver(
             repository=repository,
@@ -142,9 +96,6 @@ class GitExchangeComponent(Component):
             raise RuntimeError("GitExchange cellular access is already bound")
         self._cell_access = cell_access
         self.processor.bind_cell_access(cell_access)
-        if self.project_v2_reconciler is not None:
-            self.project_v2_reconciler.bind_cell_access(cell_access)
-        self.project_intake.bind_cell_access(cell_access)
         self.refined_artifact_receiver.bind_cell_access(cell_access)
 
     async def initialize(self) -> None:
@@ -161,11 +112,6 @@ class GitExchangeComponent(Component):
                 await self.watcher.scan_once()
             except Exception as exc:  # noqa: BLE001 - isolate transient Git failures
                 self._record_error(exc)
-            if self.project_v2_reconciler is not None:
-                try:
-                    await self.project_v2_reconciler.reconcile()
-                except Exception as exc:  # noqa: BLE001 - isolate board polling
-                    self._record_error(exc)
             self._scan_count += 1
             await asyncio.sleep(self.interval_seconds)
 
@@ -184,18 +130,6 @@ class GitExchangeComponent(Component):
             "interval_seconds": self.interval_seconds,
             "scan_count": self._scan_count,
             "last_scan": dict(self._last_scan) if self._last_scan is not None else None,
-            "project_v2_association": {
-                "enabled": self.project_v2_id is not None,
-                "project_id": self.project_v2_id,
-                "status_field_id": self.project_v2_status_field_id,
-                "controls_research_admission": False,
-                "status_reconciliation_enabled": self.project_v2_reconciler is not None,
-                "last_reconciliation": (
-                    dict(self.project_v2_reconciler.last_receipt)
-                    if self.project_v2_reconciler is not None
-                    and self.project_v2_reconciler.last_receipt is not None else None
-                ),
-            },
             "errors": tuple(self._errors[-8:]),
             "observation_errors": tuple(self.processor.observation_errors[-8:]),
             "capabilities": (
@@ -206,14 +140,7 @@ class GitExchangeComponent(Component):
                 "git.copilot_orientation.verify",
                 "git.copilot_orientation.retrieve",
                 "git.copilot_orientation.persist",
-                *(
-                    (
-                        "github.project_v2.status.poll",
-                        "github.project_v2.status.persist",
-                        "github.issue.context.publish",
-                    )
-                    if self.project_v2_reconciler is not None else ()
-                ),
+                "sdf.poubelle.intake.candidate.publish",
             ),
         }
 
@@ -221,26 +148,81 @@ class GitExchangeComponent(Component):
         self,
         context: GitExchangeServerPlanArtifactContext,
     ) -> None:
-        await self.project_intake(context)
+        await self._request_sdf_intake_candidate(
+            candidate_kind="legacy_server_plan",
+            artifact=context.artifact,
+            initial_artifact=context.initial_artifact,
+            source_revision=context.source_revision,
+        )
 
     async def _handle_copilot_orientation_artifact(
         self,
         context: GitExchangeCopilotOrientationArtifactContext,
     ) -> None:
-        await self.project_intake.accept_orientation(context)
-
-    def _graphql_query(
-        self,
-        query: str,
-        variables: Mapping[str, object],
-    ) -> Mapping[str, Any]:
-        """Bridge synchronous GraphQL callers to the child process cell."""
-        request = LocalProcessRequest(
-            operation=LOCAL_PROCESS_GITHUB_GRAPHQL_OPERATION,
-            query=query,
-            variables=variables,
+        await self._request_sdf_intake_candidate(
+            candidate_kind="copilot_orientation",
+            artifact=context.artifact,
+            server_context=context.server_context,
+            source_revision=context.source_revision,
         )
-        return self._request_local_process(request)
+
+    async def _request_sdf_intake_candidate(
+        self,
+        *,
+        candidate_kind: str,
+        artifact: Mapping[str, Any],
+        source_revision: str,
+        server_context: Mapping[str, Any] | None = None,
+        initial_artifact: Mapping[str, Any] | None = None,
+    ) -> Mapping[str, Any]:
+        """Pass a verified Git artifact candidate to SDF over CELL_MESSAGE."""
+        if self._cell_access is None:
+            raise RuntimeError("GitExchange cellular access is not bound")
+        if candidate_kind == "copilot_orientation":
+            if not isinstance(server_context, Mapping) or initial_artifact is not None:
+                raise TypeError("orientation candidate requires server_context only")
+            predecessor = {"server_context": dict(server_context)}
+        elif candidate_kind == "legacy_server_plan":
+            if not isinstance(initial_artifact, Mapping) or server_context is not None:
+                raise TypeError("legacy candidate requires initial_artifact only")
+            predecessor = {"initial_artifact": dict(initial_artifact)}
+        else:
+            raise ValueError("unsupported Poubelle candidate kind")
+        if not isinstance(source_revision, str) or not source_revision.startswith("git-commit:"):
+            raise ValueError("candidate source_revision must identify a Git commit")
+        response = await self._cell_access.request_cell(
+            SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+            {
+                "kind": SDF_POUBELLE_CANDIDATE_KIND,
+                "schema": SDF_POUBELLE_CANDIDATE_SCHEMA,
+                "candidate_kind": candidate_kind,
+                "artifact": dict(artifact),
+                "source_revision": source_revision,
+                **predecessor,
+            },
+            timeout=POUBELLE_INTAKE_REQUEST_TIMEOUT_SECONDS,
+            metadata={
+                "operation": SDF_POUBELLE_CANDIDATE_KIND,
+                "candidate_kind": candidate_kind,
+                "source_revision": source_revision,
+                "scheduler_authorization_granted": False,
+            },
+        )
+        if response.source != SDF_RESEARCH_SPECIALIST_COMPONENT_REF or response.dest != self.name:
+            raise RuntimeError("SDF candidate acknowledgement source or destination mismatch")
+        result = response.payload
+        if (
+            not isinstance(result, Mapping)
+            or result.get("kind") != "sdf.poubelle.intake.ack"
+            or result.get("schema") != "missipy.sdf.poubelle_intake_ack.v1"
+            or result.get("status") != "awaiting_human_approval"
+            or result.get("candidate_kind") != candidate_kind
+            or result.get("approval_state") != "proposed"
+            or result.get("analysis_dispatched") is not False
+            or result.get("scheduler_admission_granted") is not False
+        ):
+            raise RuntimeError("SDF did not acknowledge a proposal-only Poubelle intake")
+        return dict(result)
 
     def _github_api_json(self, endpoint: str) -> Mapping[str, Any]:
         """Read a repository-scoped GitHub REST endpoint through the child cell."""
@@ -277,15 +259,6 @@ class GitExchangeComponent(Component):
             operation=LOCAL_PROCESS_GITHUB_COPILOT_ORIENTATION_PUBLISH_OPERATION,
             branch=self.branch,
             candidate_envelope=candidate,
-        )
-        return self._request_local_process(request)
-
-    def _github_issue_body_update(self, issue_number: int, body: str) -> Mapping[str, Any]:
-        """Update one Issue body in the configured repository through LocalProcess."""
-        request = LocalProcessRequest(
-            operation=LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
-            issue_number=issue_number,
-            body=body,
         )
         return self._request_local_process(request)
 

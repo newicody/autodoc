@@ -14,6 +14,7 @@ def test_local_process_is_a_shared_cell_service_with_explicit_callers() -> None:
     rule = RULE.read_text(encoding="utf-8")
 
     for token in (
+        'parent_component_ref: str = "component:poubelle"',
         "allowed_caller_component_refs",
         "event.source not in self.allowed_caller_component_refs",
         'event.metadata.get("caller_component_ref") != event.source',
@@ -24,7 +25,8 @@ def test_local_process_is_a_shared_cell_service_with_explicit_callers() -> None:
     assert 'if destination == "component:local-process":' in proxy
     for token in (
         "Service cellulaire de sous-processus local partagé",
-        "GitExchange en est le premier consommateur",
+        "Poubelle en est le consommateur principal",
+        "GitExchange est un appelant additionnel",
         "allowed_caller_component_refs",
         "opérations restent typées et allowlistées",
     ):
@@ -34,6 +36,7 @@ def test_local_process_is_a_shared_cell_service_with_explicit_callers() -> None:
         "parent_component_ref",
         "caller_execution_ref",
         "un exécutable",
-        "GitExchange reste un consommateur",
+        "Poubelle",
+        "GitExchange est un appelant additionnel",
     ):
         assert token in rule

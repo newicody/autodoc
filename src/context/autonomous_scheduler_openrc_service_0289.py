@@ -117,6 +117,7 @@ def _specialist_capability(
     executor_component_ref: str,
     executor_capabilities: tuple[str, ...] = (),
     executor_laboratory_ref: str | None = None,
+    executor_catalog_required: bool = True,
 ) -> SpecialistCapabilityContract:
     metadata = (
         ("declaring_specialist_ref", specialist_ref),
@@ -127,6 +128,8 @@ def _specialist_capability(
         metadata += (("executor_capabilities", ";".join(executor_capabilities)),)
     if executor_laboratory_ref is not None:
         metadata += (("executor_laboratory_ref", executor_laboratory_ref),)
+    if not executor_catalog_required:
+        metadata += (("executor_catalog_required", "false"),)
     return SpecialistCapabilityContract(
         schema=SPECIALIST_CAPABILITY_SCHEMA,
         capability=capability,
@@ -247,7 +250,9 @@ class SpecialistGare:
 
 
 def build_specialist_gare_descriptors(
-    *, include_e5: bool = False
+    *,
+    include_e5: bool = False,
+    include_poubelle: bool = False,
 ) -> Mapping[str, PortableSpecialistDescriptor]:
     """Describe each implemented specialist at its root component boundary."""
     from context.laboratory_framework_contract_0273 import (
@@ -269,6 +274,7 @@ def build_specialist_gare_descriptors(
     from context.specialist_multitask_model_0287 import (
         SPECIALIST_TASK_REQUEST_SCHEMA,
     )
+    from contracts.poubelle_intake import POUBELLE_COMPONENT_REF
     from contracts.sdf_intake_invocation_0301 import (
         SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
         SDF_INTAKE_INVOCATION_RESULT_SCHEMA,
@@ -356,6 +362,25 @@ def build_specialist_gare_descriptors(
             executor_laboratory_ref=LOVE_STUDIES_LABORATORY_REF,
         ),
     )
+    if include_poubelle:
+        capabilities += (
+            _specialist_capability(
+                "sdf.github_intake",
+                "Initiate GitHub intake through the independent Poubelle component.",
+                ("contract:missipy.poubelle.intake_request.v1",),
+                ("contract:missipy.poubelle.intake_result.v1",),
+                specialist_ref=SDF_SPECIALIST_REF,
+                executor_component_ref=POUBELLE_COMPONENT_REF,
+                executor_capabilities=(
+                    "github.issue.intake",
+                    "github.issue.lineage.verify",
+                    "github.issue.read",
+                    "github.intake.persist",
+                    "github.project_v2.status.reconcile",
+                ),
+                executor_catalog_required=False,
+            ),
+        )
     if include_e5:
         capabilities += (
             _specialist_capability(
@@ -418,6 +443,7 @@ def build_specialist_gare(
     descriptors: Mapping[str, PortableSpecialistDescriptor] | None = None,
     llm_access_bindings: tuple[tuple[str, str, str], ...] = (),
     e5_component: Component | None = None,
+    additional_standard_components: tuple[Component, ...] = (),
     qdrant_memory_enabled: bool = False,
 ) -> SpecialistGare:
     """Build the receptacle of implemented specialist roots."""
@@ -437,6 +463,14 @@ def build_specialist_gare(
 
     if not isinstance(qdrant_memory_enabled, bool):
         raise TypeError("qdrant_memory_enabled must be a boolean")
+    if not isinstance(additional_standard_components, tuple) or any(
+        not isinstance(component, Component)
+        for component in additional_standard_components
+    ):
+        raise TypeError("additional_standard_components must be a tuple of Components")
+    additional_refs = tuple(component.name for component in additional_standard_components)
+    if len(additional_refs) != len(set(additional_refs)):
+        raise ValueError("additional Gare components must have unique identities")
     if e5_component is not None and (
         not isinstance(e5_component, SpecialistE5EmbeddingComponent)
         or e5_component.name != SPECIALIST_SDF_E5_COMPONENT_REF
@@ -444,7 +478,13 @@ def build_specialist_gare(
     ):
         raise TypeError("Gare E5 component must be the dedicated SDF embedding component")
     catalogue = (
-        build_specialist_gare_descriptors(include_e5=e5_component is not None)
+        build_specialist_gare_descriptors(
+            include_e5=e5_component is not None,
+            include_poubelle=any(
+                component.name == "component:poubelle"
+                for component in additional_standard_components
+            ),
+        )
         if descriptors is None
         else descriptors
     )
@@ -491,6 +531,7 @@ def build_specialist_gare(
         _attach_specialist_descriptor(specialist, catalogue)
 
         declared_executors: set[str] = set()
+        declared_services: set[str] = set()
         for capability in descriptor.capabilities:
             metadata = dict(capability.metadata)
             if metadata.get("declaring_specialist_ref") != descriptor.specialist_ref:
@@ -504,8 +545,16 @@ def build_specialist_gare(
                 or any(character.isspace() for character in executor_ref)
             ):
                 raise ValueError("every Gare capability needs an explicit component executor")
-            declared_executors.add(executor_ref)
+            if metadata.get("executor_catalog_required", "true") != "false":
+                declared_executors.add(executor_ref)
+            else:
+                declared_services.add(executor_ref)
 
+        if declared_services != set(additional_refs):
+            raise ValueError(
+                "Gare additional standard components do not match service capabilities: "
+                + ", ".join(sorted(declared_services ^ set(additional_refs)))
+            )
         actual_executors = {component.name for component in executor_components}
         expected_executors = declared_executors - {specialist.name}
         if actual_executors != expected_executors:
@@ -514,7 +563,10 @@ def build_specialist_gare(
                 + ", ".join(sorted(expected_executors ^ actual_executors))
             )
 
-    gare = SpecialistGare(specialists, executor_components)
+    gare = SpecialistGare(
+        specialists,
+        (*executor_components, *additional_standard_components),
+    )
     gare.registered_components()
     return gare
 
@@ -628,9 +680,9 @@ def build_autonomous_scheduler(
     git_exchange_repository: str | None = None,
     git_exchange_branch: str | None = None,
     git_exchange_interval_seconds: float = 30.0,
-    git_exchange_project_v2_id: str | None = None,
-    git_exchange_project_v2_status_field_id: str | None = None,
-    git_exchange_base_revision_ref: str | None = None,
+    poubelle_project_v2_id: str | None = None,
+    poubelle_project_v2_status_field_id: str | None = None,
+    poubelle_base_revision_ref: str | None = None,
     local_process_allowed_caller_component_refs: tuple[str, ...] = (),
     local_process_cgroup_path: str | None = None,
     local_process_cgroup_mount_point: str = "/sys/fs/cgroup",
@@ -682,13 +734,46 @@ def build_autonomous_scheduler(
             )
         )
     )
+    if (git_exchange_repository is None) != (git_exchange_branch is None):
+        raise ValueError("git_exchange_repository et git_exchange_branch doivent être fournis ensemble")
+    poubelle_component: Component | None = None
+    if git_exchange_repository is not None:
+        if postgresql_component is None:
+            raise ValueError(
+                "Poubelle requires the PostgreSQL authority component for durable GitHub intake"
+            )
+        if (
+            not isinstance(poubelle_base_revision_ref, str)
+            or not poubelle_base_revision_ref.startswith("context-revision:")
+        ):
+            raise ValueError(
+                "Poubelle requires the configured accepted intake base_revision_ref"
+            )
+        from context.poubelle_component_0308 import PoubelleComponent
+        poubelle_component = PoubelleComponent(
+            repository=git_exchange_repository,
+            base_revision_ref=poubelle_base_revision_ref,
+            project_v2_id=poubelle_project_v2_id,
+            project_v2_status_field_id=poubelle_project_v2_status_field_id,
+            interval_seconds=git_exchange_interval_seconds,
+        )
+    elif (
+        poubelle_project_v2_id is not None
+        or poubelle_project_v2_status_field_id is not None
+        or poubelle_base_revision_ref is not None
+    ):
+        raise ValueError("Poubelle configuration requires Git Exchange artifact polling")
+
     # Each enabled generation model is a separate root component.
     # Scheduler B registers components for cellular EventBus dispatch; the
     # components do not own proxies. Each LLM instance gets the Gare allowlist.
     from context.specialist_e5_component import build_specialist_sdf_e5_component
 
     sdf_e5_component = build_specialist_sdf_e5_component(application_configuration)
-    specialist_descriptors = build_specialist_gare_descriptors(include_e5=True)
+    specialist_descriptors = build_specialist_gare_descriptors(
+        include_e5=True,
+        include_poubelle=poubelle_component is not None,
+    )
     llm_access_components = build_llm_access_components(
         application_configuration,
         allowed_caller_component_refs=tuple(specialist_descriptors),
@@ -702,6 +787,9 @@ def build_autonomous_scheduler(
         descriptors=specialist_descriptors,
         llm_access_bindings=llm_access_bindings,
         e5_component=sdf_e5_component,
+        additional_standard_components=(
+            (poubelle_component,) if poubelle_component is not None else ()
+        ),
         qdrant_memory_enabled=specialist_memory_qdrant_component is not None,
     )
     specialist_component_entries = specialist_gare.registered_components()
@@ -739,21 +827,9 @@ def build_autonomous_scheduler(
                 "SpecialistMemoryQdrantComponent"
             )
         components.append(specialist_memory_qdrant_component)
-    if (git_exchange_repository is None) != (git_exchange_branch is None):
-        raise ValueError("git_exchange_repository et git_exchange_branch doivent être fournis ensemble")
-    if git_exchange_repository is not None and postgresql_component is None:
-        raise ValueError(
-            "Git Exchange requires the PostgreSQL authority component for durable orientation intake"
-        )
-    if git_exchange_repository is not None and (
-        not isinstance(git_exchange_base_revision_ref, str)
-        or not git_exchange_base_revision_ref.startswith("context-revision:")
-    ):
-        raise ValueError(
-            "Git Exchange requires the configured accepted Love base_revision_ref"
-        )
     if not isinstance(local_process_allowed_caller_component_refs, tuple):
         raise TypeError("local_process_allowed_caller_component_refs must be a tuple")
+    local_process_callers = tuple(local_process_allowed_caller_component_refs)
     if component_resource_budgets is None:
         resource_budgets: dict[str, ComponentResourceBudget] = {}
     elif isinstance(component_resource_budgets, Mapping):
@@ -767,26 +843,28 @@ def build_autonomous_scheduler(
         from context.git_exchange_component_0289 import GitExchangeComponent
         from context.local_process_component_0289 import LocalProcessComponent
 
-        # Git Exchange is an optional intake producer. It addresses the
-        # already-composed SDF through this Scheduler's cellular request path.
+        # GitExchange and Poubelle are independent Gare roots. GitExchange
+        # reports candidates to SDF; SDF then addresses Poubelle via CELL_MESSAGE.
         components.append(GitExchangeComponent(
             repository=git_exchange_repository,
             branch=git_exchange_branch,
             interval_seconds=git_exchange_interval_seconds,
-            project_v2_id=git_exchange_project_v2_id,
-            project_v2_status_field_id=git_exchange_project_v2_status_field_id,
-            base_revision_ref=git_exchange_base_revision_ref,
+        ))
+        local_process_callers = tuple(dict.fromkeys(
+            (*local_process_allowed_caller_component_refs, "component:git-exchange")
         ))
         components.append(LocalProcessComponent(
+            parent_component_ref="component:poubelle",
             repository=git_exchange_repository,
-            allowed_caller_component_refs=local_process_allowed_caller_component_refs,
+            allowed_caller_component_refs=local_process_callers,
             cgroup_path=local_process_cgroup_path,
             cgroup_mount_point=local_process_cgroup_mount_point,
         ))
     elif local_process_allowed_caller_component_refs or local_process_cgroup_path is not None:
         raise ValueError(
-            "LocalProcess configuration requires Git Exchange composition"
+            "LocalProcess configuration requires GitExchange and Poubelle composition"
         )
+
 
     registered_component_refs = {component.name for component in components}
     unknown_budget_refs = set(resource_budgets) - registered_component_refs
@@ -796,7 +874,7 @@ def build_autonomous_scheduler(
             + ", ".join(sorted(unknown_budget_refs))
         )
     unknown_local_process_callers = (
-        set(local_process_allowed_caller_component_refs) - registered_component_refs
+        set(local_process_callers) - registered_component_refs
     )
     if unknown_local_process_callers:
         raise ValueError(
@@ -812,7 +890,7 @@ def build_autonomous_scheduler(
             registry.register(
                 proxy.name,
                 proxy,
-                parent_component_ref="component:git-exchange",
+                parent_component_ref="component:poubelle",
                 inherited_attributes=(
                     "project_ref",
                     "correlation_ref",

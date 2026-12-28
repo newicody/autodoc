@@ -57,10 +57,13 @@ def test_application_configuration_loads_all_five_global_ini_files() -> None:
         ".var/state/cell-lens/cell-transport.jsonl"
     )
     assert "github_research_love_service" not in configuration.paths
-    assert configuration.components["git_exchange"]["scan"]["project_v2_id"] == (
+    assert configuration.components["git_exchange"]["scan"]["repository"] == (
+        "newicody/projects"
+    )
+    assert configuration.components["poubelle"]["project_v2"]["id"] == (
         "PVT_kwHOA3ouXM4BdJZr"
     )
-    assert configuration.components["git_exchange"]["scan"]["status_field_id"] == (
+    assert configuration.components["poubelle"]["project_v2"]["status_field_id"] == (
         "PVTSSF_lAHOA3ouXM4BdJZrzhXtB6Q"
     )
     assert configuration.paths["cgroup_mount_point"] == "/sys/fs/cgroup"

@@ -108,14 +108,14 @@ La Bibliothèque reste un composant standard indépendant, hors des laboratoires
 6. Les blueprints restent bloqués par le mapping Handler/capability/version/contrats I/O, les profils de ressources et l'absence de provider de visite prouvé. Ne pas supprimer ces bloqueurs artificiellement.
 7. Le catalogue Scheduler contient les dix handlers du pipeline GitHub Research Love. Ils ne sont pas des handlers SDF génériques. Ne pas ajouter un onzième handler à l'invariant Love et ne pas réutiliser un handler incompatible.
 8. `handler_admission.enabled=false` reste actif. Aucun timeout, budget, retry, coût ou profil de ressources n'est inventé.
-9. L'intake `accept_orientation()` produit actuellement un paquet Love et une tâche `love.concept_analysis`. Cet adaptateur métier doit rester compatible avec le parcours Love ; il ne doit pas devenir par défaut le contrat de tout développement SDF.
+9. L'intake `PoubelleIntakeProcessor.accept_orientation()` conserve actuellement les schémas SQL/CAS historiques `github-research-intake` et les références de tâche Love pour compatibilité. Ces noms de payload ne font pas de Poubelle un composant Love : Poubelle est le composant standard propriétaire de l'intake GitHub, et le SDF reste le consommateur scientifique distinct.
 10. LocalProcess reste un service GitHub allowlisté, pas un exécuteur général de commandes ou de logiciels.
 
 Les validations communiquées par l'utilisateur sur le code antérieur couvrent l'intake, E5, la projection/récupération Qdrant et les règles ciblées. Elles ne prouvent pas encore l'analyse SDF active, l'utilisation du LLM, le cycle humain multi-tours ni une admission/exécution SDF.
 
 ## 4. Nouvelle fonctionnalité requise : intake humain itératif avant lancement
 
-Le flux courant est essentiellement à un tour : `issues.opened` produit le cadrage initial ; Git Exchange crée une Issue de réponse et publie `server_context` ; Copilot produit une orientation ; Git Exchange valide et persiste l'intake. Le workflow `autodoc-controlled-research.yml` ne traite que `issues.opened` et fixe le cycle à 1. Le workflow `autodoc-copilot-orientation.yml` traite un `server_context` à la fois. Le workflow `autodoc-copilot-refinement.yml` restant dans le dépôt est l'ancien chemin v1 `server-response.json` → `copilot-refined.json`, pas une boucle v2 actuelle. Aucun traitement des commentaires humains de réponse n'a été retrouvé dans l'intake actif.
+Le flux runtime est séparé en trois composants : GitExchange surveille les artefacts et transmet un candidat vérifié au SDF par CELL_MESSAGE ; le SDF décide de déclencher l'intake et envoie ses références et paramètres à Poubelle ; Poubelle possède les opérations GitHub REST/GraphQL, la filiation Issue, la collecte, la persistance et le readback de l'intake. Le parcours GitHub reste essentiellement à un tour : `issues.opened` produit le cadrage initial, GitExchange crée une Issue de réponse et publie `server_context`, puis Copilot produit une orientation. Le workflow `autodoc-controlled-research.yml` ne traite que `issues.opened` et fixe le cycle à 1. Le workflow `autodoc-copilot-orientation.yml` traite un `server_context` à la fois. Le workflow `autodoc-copilot-refinement.yml` restant dans le dépôt est l'ancien chemin v1 `server-response.json` → `copilot-refined.json`, pas une boucle v2 actuelle. Aucun traitement des commentaires humains de réponse n'a été retrouvé dans l'intake actif.
 
 Il faut permettre plusieurs allers-retours humains/Copilot sans démarrer le travail exécutable trop tôt, en réutilisant Git Exchange et les contrats de projet existants.
 
@@ -150,7 +150,7 @@ Pour chaque tour :
 1. le nouvel événement GitHub `issues.opened` est traité par le workflow contrôlé déjà déployé ;
 2. le workflow résout l'Issue source, sa racine et le dernier cycle du projet, puis choisit le cycle suivant de manière monotone et corrélée ;
 3. Copilot reçoit la demande humaine courante et le contexte serveur du cycle ; son orientation reste `proposal_only`, non fiable et non autoritaire ;
-4. Git Exchange vérifie les artefacts et la parenté réelles, persiste le snapshot de cette nouvelle demande et sa révision enfant du dernier cycle ;
+4. GitExchange vérifie les artefacts d'échange et transmet le candidat au SDF ; le SDF déclenche Poubelle, qui vérifie la parenté réelle et persiste le snapshot de cette nouvelle demande ainsi que sa révision enfant du dernier cycle ;
 5. MissiPy publie/réutilise l'Issue de réponse du nouveau cycle ; l'humain peut créer une nouvelle Issue enfant pour répondre, préciser ou corriger ;
 6. le processus recommence sans écraser les Issues, artefacts ou révisions antérieurs.
 
@@ -173,7 +173,7 @@ Les mises à jour automatiques de bloc d'activité ProjectV2 ne doivent pas cré
 ### Séparation entre dialogue, analyse et lancement
 
 - Les cycles non validés enregistrent les propositions, les inconnues, les questions et les réponses dans les révisions existantes. Ils ne créent ni invocation SDF ni graphe exécutable.
-- `accept_orientation()` doit conserver le snapshot `proposed` et la réponse MissiPy pour permettre le prochain tour humain. Tant que la décision du tour n'est pas explicitement `approved`, il ne doit pas créer `SDFIntakeInvocationRequest`, envoyer le `CELL_MESSAGE` d'invocation SDF ou déclencher le traitement SDF.
+- `PoubelleIntakeProcessor.accept_orientation()` conserve le snapshot `proposed` et le reçu d'intake pour permettre le prochain tour humain. Le déclenchement de Poubelle est une demande SDF → Poubelle par CELL_MESSAGE ; tant que la décision humaine n'est pas explicitement `approved`, Poubelle ne doit pas créer `SDFIntakeInvocationRequest`, envoyer de commande d'invocation SDF ou déclencher le traitement scientifique.
 - Seul le cycle humain dont l'approbation vérifiée correspond au corps/digest, au `source_issue_ref`, au `cycle_ordinal` et à l'orientation exacte peut déclencher l'invocation SDF. Cette invocation autorise uniquement l'analyse pré-admission ; elle ne vaut pas admission et ne lance aucun logiciel.
 - Le résultat SDF et son plan restent une proposition soumise aux contrôles de Scheduler B. Aucun graphe exécutable, réservation ou lancement ne précède la décision d'admission du Scheduler. Si une validation humaine supplémentaire du plan est demandée, elle doit créer une nouvelle révision d'approbation liée au digest du plan ; aucune approbation antérieure ne s'étend automatiquement.
 - Une orientation Copilot révisée ne remplace jamais la demande humaine. Si l'humain choisit d'adopter une reformulation, il doit créer/approuver une nouvelle Issue de continuation distincte, conformément aux points 90 et 96 de la règle 0297.
@@ -185,7 +185,7 @@ Les mises à jour automatiques de bloc d'activité ProjectV2 ne doivent pas cré
 
 Vérifier et réconcilier les vraies références, fabriques, contrats et enregistrements Scheduler B de Relay, Kiosk et Metro Opera. Ne pas les créer ni les instancier depuis le SDF. Leur capacité n'est disponible qu'après confirmation par le contexte cellulaire live.
 
-**Acceptation :** les composants indépendants sont trouvés dans la composition réelle de Scheduler B, chacun derrière son proxy canonique, et les clients SDF peuvent les adresser sur leurs contrats véritables.
+**Acceptation :** Relay, Kiosk et Metro Opera sont retrouvés sans supposer leurs fabriques manquantes ; SDF et Poubelle sont deux composants pairs enregistrés par Scheduler B, chacun derrière son propre `ComponentProxy`, et le flux GitExchange → SDF → Poubelle fonctionne sur les contrats cellulaires réels.
 
 ### Étape 1 — Fermer l'intake humain multi-tours et l'approbation explicite
 

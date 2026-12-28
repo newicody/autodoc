@@ -310,8 +310,9 @@ d'une API métier de manipulation des descripteurs.
 
 `LocalProcessComponent` est un composant de service réutilisable, appelé par
 `ComponentCellAccess.request_cell()` via le Scheduler, PolicyEngine,
-Dispatcher et EventBus existants. GitExchange en est le premier consommateur,
-pas l'unique appelant autorisé.
+Dispatcher et EventBus existants. Poubelle en est le consommateur principal
+pour les opérations GitHub d'intake ; GitExchange est un appelant additionnel
+explicitement autorisé, pas le propriétaire de LocalProcess.
 
 Son `parent_component_ref` décrit son placement et son propriétaire
 hiérarchique ; ce lien ne définit pas à lui seul les droits d'appel. Les autres

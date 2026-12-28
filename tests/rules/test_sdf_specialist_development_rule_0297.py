@@ -561,3 +561,38 @@ def test_sdf_gateway_port_is_superseded_by_the_standard_component_model() -> Non
     assert "ComponentCellAccess" in rule
     assert "SDFResearchGateway" not in component
     assert '"research_analysis": "not_connected"' in component
+
+def test_poubelle_is_an_independent_intake_peer_and_owns_github_operations() -> None:
+    code_rule = CODE_RULE.read_text(encoding="utf-8")
+    rule = RULE.read_text(encoding="utf-8")
+    scheduler = (
+        ROOT / "src/context/autonomous_scheduler_openrc_service_0289.py"
+    ).read_text(encoding="utf-8")
+    git_exchange = (
+        ROOT / "src/context/git_exchange_component_0289.py"
+    ).read_text(encoding="utf-8")
+    poubelle = (
+        ROOT / "src/context/poubelle_component_0308.py"
+    ).read_text(encoding="utf-8")
+    processor = (
+        ROOT / "src/context/poubelle_intake_processor_0308.py"
+    ).read_text(encoding="utf-8")
+
+    assert "Poubelle" in code_rule
+    assert "GitExchange → SDF → Poubelle" in code_rule
+    assert "## 118. Poubelle" in rule
+    assert "GitExchange → SDF → Poubelle" in rule
+    assert "class PoubelleComponent(Component)" in poubelle
+    assert 'name = POUBELLE_COMPONENT_REF' in poubelle
+    assert "event.source != SDF_RESEARCH_SPECIALIST_COMPONENT_REF" in poubelle
+    assert "POUBELLE_INTAKE_REQUEST_KIND" in poubelle
+    assert "PoubelleComponent(" in scheduler
+    assert "additional_standard_components" in scheduler
+    assert 'parent_component_ref="component:poubelle"' in scheduler
+    assert "GitExchangeServerPlanProjectIntakePublisher" not in git_exchange
+    assert "GitHubIssueProjectGraphQLLineageResolver" not in git_exchange
+    assert "GitHubProjectV2StatusReconciler" not in git_exchange
+    assert "persist_sdf_intake_invocation_cellular" not in processor
+    assert '"approval_state": "proposed"' in processor
+    assert '"analysis_dispatched": False' in processor
+

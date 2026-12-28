@@ -38,6 +38,7 @@ async def test_local_process_initialization_does_not_start_a_process() -> None:
     context = await component.context()
 
     assert context["status"] == "ready"
+    assert context["parent_component_ref"] == "component:poubelle"
     assert context["active_process_count"] == 0
     assert context["process_started_during_initialize"] is False
     assert context["cgroup_placement_configured"] is False
@@ -73,7 +74,9 @@ async def test_local_process_rejects_undeclared_caller() -> None:
 
 @pytest.mark.asyncio
 async def test_local_process_rejects_missing_trusted_execution_metadata() -> None:
-    component = LocalProcessComponent()
+    component = LocalProcessComponent(
+        allowed_caller_component_refs=("component:git-exchange",)
+    )
     event = Event(
         type=EventType.CELL_MESSAGE,
         source="component:git-exchange",

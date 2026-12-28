@@ -1,0 +1,204 @@
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Mapping
+from typing import Any
+
+import pytest
+
+from context.poubelle_component_0308 import PoubelleComponent
+from context.poubelle_intake_processor_0308 import PoubelleIntakeProcessor
+from contracts.event import Event, EventType
+from contracts.poubelle_intake import (
+    POUBELLE_COMPONENT_REF,
+    POUBELLE_INTAKE_PARAMETERS_SCHEMA,
+    POUBELLE_INTAKE_REQUEST_KIND,
+    POUBELLE_INTAKE_REQUEST_SCHEMA,
+    POUBELLE_INTAKE_RESULT_KIND,
+    POUBELLE_INTAKE_RESULT_SCHEMA,
+    SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+)
+
+
+class _DataBlocks:
+    def create(self, *_args, **_kwargs):
+        raise AssertionError("this metadata-only test creates no data blocks")
+
+
+class _CellAccess:
+    component_ref = POUBELLE_COMPONENT_REF
+
+    def __init__(self) -> None:
+        self.data_blocks = _DataBlocks()
+        self.requests: list[tuple[str, dict[str, object], dict[str, object]]] = []
+
+    async def emit_event(self, _event: Event) -> tuple[()]:
+        return ()
+
+    async def request_cell(
+        self,
+        destination: str,
+        payload: dict[str, object],
+        *,
+        timeout: float,
+        metadata: Mapping[str, object] | None = None,
+        data_handles: tuple[object, ...] = (),
+    ) -> Event:
+        self.requests.append((destination, payload, dict(metadata or {})))
+        return Event(
+            type=EventType.CELL_MESSAGE,
+            source=destination,
+            dest=POUBELLE_COMPONENT_REF,
+            payload={
+                "ok": True,
+                "result": {"data": {"repository": {"nameWithOwner": "newicody/projects"}}},
+            },
+        )
+
+
+def _component() -> tuple[PoubelleComponent, _CellAccess]:
+    component = PoubelleComponent(
+        repository="newicody/projects",
+        base_revision_ref="context-revision:sdf-base-test",
+    )
+    access = _CellAccess()
+    component.bind_cell_access(access)
+    return component, access
+
+
+def _receipt() -> dict[str, object]:
+    return {
+        "status": "proposed",
+        "approval_state": "proposed",
+        "project_ref": "research-project:test",
+        "snapshot_ref": "research-project-snapshot:test",
+        "revision_ref": "context-revision:test",
+        "root_issue_ref": "github-frame:newicody/projects/issues/41",
+        "source_issue_ref": "github-frame:newicody/projects/issues/42",
+        "result_issue_ref": "github-frame:newicody/projects/issues/108",
+        "cycle_ordinal": 1,
+        "source_revision": "git-commit:" + "b" * 40,
+        "poubelle_intake_ref": "github-research-intake:test",
+        "poubelle_intake_revision_ref": "context-revision:github-research-intake-test",
+        "readback_verified": True,
+        "analysis_dispatched": False,
+        "scheduler_authorization_granted": False,
+    }
+
+
+def _request() -> tuple[Event, dict[str, object]]:
+    request_ref = "poubelle-intake-request:test"
+    source_revision = "git-commit:" + "b" * 40
+    payload: dict[str, object] = {
+        "kind": POUBELLE_INTAKE_REQUEST_KIND,
+        "schema": POUBELLE_INTAKE_REQUEST_SCHEMA,
+        "request_ref": request_ref,
+        "candidate_kind": "copilot_orientation",
+        "artifact": {
+            "artifact_ref": "git-artifact:newicody/projects:abc123:copilot-orientation.json",
+            "payload_digest": "a" * 64,
+        },
+        "server_context": {
+            "artifact_ref": "git-artifact:newicody/projects:abc123:server-context.json",
+        },
+        "source_revision": source_revision,
+        "parameters": {
+            "schema": POUBELLE_INTAKE_PARAMETERS_SCHEMA,
+            "approval_state": "proposed",
+            "require_human_approval": True,
+            "analysis_enabled": False,
+            "scheduler_admission_enabled": False,
+        },
+    }
+    metadata = {
+        "operation": POUBELLE_INTAKE_REQUEST_KIND,
+        "request_ref": request_ref,
+        "candidate_kind": "copilot_orientation",
+        "source_revision": source_revision,
+        "scheduler_authorization_granted": False,
+    }
+    event = Event(
+        type=EventType.CELL_MESSAGE,
+        source=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+        dest=POUBELLE_COMPONENT_REF,
+        payload=payload,
+        metadata=metadata,
+    )
+    return event, payload
+
+
+def test_poubelle_is_an_independent_standard_component() -> None:
+    component, _access = _component()
+    assert component.name == POUBELLE_COMPONENT_REF
+    assert component.name != SDF_RESEARCH_SPECIALIST_COMPONENT_REF
+    assert isinstance(component.intake_processor, PoubelleIntakeProcessor)
+    assert not hasattr(component, "scheduler")
+    context = asyncio.run(component.context())
+    assert context["component_ref"] == POUBELLE_COMPONENT_REF
+    assert context["project_v2_association"]["controls_research_admission"] is False
+
+
+def test_poubelle_accepts_sdf_cell_request_and_returns_proposal_receipt() -> None:
+    component, _access = _component()
+
+    async def accept_orientation(_context: Any) -> Mapping[str, object]:
+        return _receipt()
+
+    component.intake_processor.accept_orientation = accept_orientation
+    event, _payload = _request()
+    response = asyncio.run(component.on_cell_message(event))
+    assert response.payload["kind"] == POUBELLE_INTAKE_RESULT_KIND
+    assert response.payload["schema"] == POUBELLE_INTAKE_RESULT_SCHEMA
+    assert response.payload["request_ref"] == "poubelle-intake-request:test"
+    assert response.payload["status"] == "proposed"
+    assert response.payload["approval_state"] == "proposed"
+    assert response.payload["readback_verified"] is True
+    assert response.payload["analysis_dispatched"] is False
+    assert response.payload["scheduler_authorization_granted"] is False
+
+
+@pytest.mark.parametrize("source", ["component:git-exchange", "component:unknown"])
+def test_poubelle_rejects_non_sdf_callers(source: str) -> None:
+    component, _access = _component()
+    original, payload = _request()
+    event = Event(
+        type=EventType.CELL_MESSAGE,
+        source=source,
+        dest=POUBELLE_COMPONENT_REF,
+        payload=payload,
+        metadata=original.metadata,
+    )
+    with pytest.raises(PermissionError, match="must originate from SDF"):
+        asyncio.run(component.on_cell_message(event))
+
+
+def test_poubelle_rejects_unapproved_or_executable_parameters() -> None:
+    component, _access = _component()
+    original, payload = _request()
+    parameters = dict(payload["parameters"])
+    parameters["analysis_enabled"] = True
+    payload["parameters"] = parameters
+    event = Event(
+        type=EventType.CELL_MESSAGE,
+        source=original.source,
+        dest=original.dest,
+        payload=payload,
+        metadata=original.metadata,
+    )
+    with pytest.raises(PermissionError, match="proposal-only"):
+        asyncio.run(component.on_cell_message(event))
+
+
+def test_poubelle_rejects_mismatched_correlation_reference() -> None:
+    component, _access = _component()
+    original, payload = _request()
+    payload["request_ref"] = "poubelle-intake-request:other"
+    event = Event(
+        type=EventType.CELL_MESSAGE,
+        source=original.source,
+        dest=original.dest,
+        payload=payload,
+        metadata=original.metadata,
+    )
+    with pytest.raises(ValueError, match="correlated"):
+        asyncio.run(component.on_cell_message(event))

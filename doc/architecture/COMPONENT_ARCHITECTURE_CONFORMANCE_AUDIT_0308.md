@@ -206,3 +206,45 @@ avec les quotas réellement appliqués et les tests OpenRC correspondants.
 La publication distante ne remplace pas l'exécution locale. Aucun test Ruff ou
 pytest n'a été exécuté dans le contexte de cette publication ; la liste
 ci-dessus est le lot de validation à lancer sur bareaux.
+
+
+## Mise à jour — Poubelle, GitHub intake et Gare (décembre 2026)
+
+La responsabilité runtime de l'intake GitHub est déplacée de GitExchange vers
+Poubelle. Poubelle (`component:poubelle`) est un composant standard indépendant,
+pair du SDF dans la Gare. Le bootstrap Scheduler B compose et enregistre chaque
+composant derrière son propre `ComponentProxy` ; aucun des deux composants ne
+possède le cycle de vie de l'autre.
+
+Le flux cellulaire est :
+
+1. GitExchange surveille le dépôt et vérifie les artefacts d'échange ; il
+   transmet le candidat au SDF par `request_cell()`.
+2. Le SDF décide de solliciter l'intake et transmet les références, digests,
+   contexte et paramètres à Poubelle par `request_cell()`.
+3. Poubelle effectue les opérations GitHub REST/GraphQL, vérifie la filiation
+   native des Issues, collecte et valide les éléments, persiste les révisions
+   via PostgreSQL/CAS et effectue leur readback.
+4. Poubelle retourne au SDF un reçu corrélé. Le résultat reste `proposed` ;
+   aucune invocation SDF, admission ou exécution scientifique n'est déclenchée.
+
+GitExchange ne détient plus le resolver GraphQL des Issues, le reconciler
+ProjectV2 ni le processor d'intake. Les paramètres ProjectV2 sont déplacés
+de la section `git_exchange` vers `poubelle` dans `config/components.ini`.
+
+LocalProcess reste un composant standard indépendant. Sa composition runtime
+déclare Poubelle comme parent hiérarchique et GitExchange comme appelant
+additionnel explicitement autorisé. Le parent décrit la hiérarchie et les
+budgets ; il ne remplace jamais l'allowlist.
+
+Le circuit humain n'est pas encore complet : la vérification et l'enregistrement
+de la décision `approved`, liée au digest, au cycle et à la révision exacts,
+restent à implémenter avant toute invocation scientifique. Les schémas SQL/CAS
+`github-research-intake` et les références historiques Love restent inchangés
+pour préserver la compatibilité des données. L'analyse SDF demeure
+`not_connected`. Relay, Kiosk et Metro Opera restent à retrouver dans les
+fabriques et la composition existantes avant leur raccordement.
+
+Les tests ciblés de composition, de transport et de règles ont été ajoutés ou
+adaptés pour ce nouveau flux. Leur validation locale par Ruff et pytest reste
+à effectuer sur bareaux après récupération du commit.

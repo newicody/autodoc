@@ -160,8 +160,22 @@ async def _run(
     repository = str(exchange_scan.get("repository", "newicody/projects")).strip()
     branch = str(exchange_scan.get("branch", "master")).strip()
     scan_interval = float(exchange_scan.get("interval_seconds", 30))
-    project_v2_id = str(exchange_scan.get("project_v2_id", "")).strip() or None
-    status_field_id = str(exchange_scan.get("status_field_id", "")).strip() or None
+    poubelle_settings = application_configuration.components.get("poubelle", {})
+    poubelle_project_v2 = (
+        poubelle_settings.get("project_v2", {})
+        if isinstance(poubelle_settings, Mapping)
+        else {}
+    )
+    project_v2_id = (
+        str(poubelle_project_v2.get("id", "")).strip() or None
+        if isinstance(poubelle_project_v2, Mapping)
+        else None
+    )
+    status_field_id = (
+        str(poubelle_project_v2.get("status_field_id", "")).strip() or None
+        if isinstance(poubelle_project_v2, Mapping)
+        else None
+    )
     local_process_cgroup_path = (
         f"{delegated_cgroup_path}/local-process"
         if delegated_cgroup_path
@@ -175,9 +189,9 @@ async def _run(
         git_exchange_repository=repository,
         git_exchange_branch=branch,
         git_exchange_interval_seconds=scan_interval,
-        git_exchange_project_v2_id=project_v2_id,
-        git_exchange_project_v2_status_field_id=status_field_id,
-        git_exchange_base_revision_ref=settings.base_revision_ref,
+        poubelle_project_v2_id=project_v2_id,
+        poubelle_project_v2_status_field_id=status_field_id,
+        poubelle_base_revision_ref=settings.base_revision_ref,
         local_process_cgroup_path=local_process_cgroup_path,
         local_process_cgroup_mount_point=cgroup_mount_point,
     )
