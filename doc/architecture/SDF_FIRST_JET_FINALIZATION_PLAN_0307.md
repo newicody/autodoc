@@ -134,13 +134,35 @@ Il faut permettre plusieurs allers-retours humains/Copilot sans démarrer le tra
 - Réutiliser l'Issue de réponse serveur et les publishers GitHub déjà possédés par Git Exchange. Les réponses et plans doivent être associés au bon cycle et au digest de la demande à laquelle ils répondent.
 - Étendre les workflows et scripts existants dans `templates/github/projects-repository/` et leur déploiement dans `newicody/projects`. Aucun nouveau service, poller, worker, bot autonome ou bus n'est nécessaire.
 
-### Décision d'entrée humaine à garder explicite
+### Mécanisme de réponse retenu pour le premier jet
 
-La source actuelle du contenu autoritaire est le corps de l'Issue humaine relu via l'API GitHub, normalisé et persisté par CAS. L'intake actif ne consomme pas les commentaires comme des demandes. Le premier incrément doit conserver une seule voie faisant autorité : une nouvelle révision humaine formalisée dans la demande GitHub, puis relue et digestée par le chemin existant. Les commentaires peuvent servir à la discussion, mais ne doivent pas être fusionnés implicitement dans le corps autoritaire.
+Chaque réponse humaine qui fait évoluer la demande est une nouvelle Issue de continuation, liée par une véritable relation GitHub parent/enfant à l'Issue de réponse MissiPy du tour précédent. Toutes les Issues de cette conversation conservent la même Issue racine. Cela reprend le modèle Issue-first déjà existant : l'Issue de réponse serveur est déjà une enfant directe de la racine ; la nouvelle demande humaine devient une descendante de cette réponse.
 
-Si le parcours retenu permet de répondre par une nouvelle Issue, son parentage doit être une vraie relation GitHub vérifiée par GraphQL ; le champ texte `result_parent_ref` du formulaire ne constitue pas à lui seul une preuve de parentage. Si le parcours retient la modification de l'Issue source, le workflow doit écouter `issues.edited` en plus de `issues.opened` et créer un nouveau cycle seulement lorsqu'une révision du contenu humain est détectée. Dans les deux cas, le numéro de cycle est monotone, le parent SQL est explicite et les modifications automatiques de bloc d'activité sont retirées exactement comme l'exige la règle 0297, point 92.
+Le formulaire `research.yml` reste le formulaire d'entrée. Son champ texte `result_parent_ref` ne prouve pas une relation de parentage : l'Issue doit réellement être rattachée comme sous-Issue dans GitHub. `GitHubIssueProjectGraphQLLineageResolver` vérifie ensuite cette relation native, le dépôt, la racine et toute la chaîne des parents. Une Issue sans parentage vérifiable ne poursuit pas le cycle.
 
-L'implémentation ne doit pas activer simultanément plusieurs voies d'entrée approximatives. Le corps humain relu reste l'autorité ; les avis Copilot, les commentaires automatiques et le statut ProjectV2 ne sont jamais des approbations humaines.
+Pour chaque tour :
+1. le nouvel événement GitHub `issues.opened` est traité par le workflow contrôlé déjà déployé ;
+2. le workflow résout l'Issue source, sa racine et le dernier cycle du projet, puis choisit le cycle suivant de manière monotone et corrélée ;
+3. Copilot reçoit la demande humaine courante et le contexte serveur du cycle ; son orientation reste `proposal_only`, non fiable et non autoritaire ;
+4. Git Exchange vérifie les artefacts et la parenté réelles, persiste le snapshot de cette nouvelle demande et sa révision enfant du dernier cycle ;
+5. MissiPy publie/réutilise l'Issue de réponse du nouveau cycle ; l'humain peut créer une nouvelle Issue enfant pour répondre, préciser ou corriger ;
+6. le processus recommence sans écraser les Issues, artefacts ou révisions antérieurs.
+
+Le cycle suivant doit être calculé à partir de l'historique du projet, pas fixé à 1. L'artefact initial, le `server_context`, l'orientation et le snapshot SQL doivent porter le même `cycle_ordinal`. Le `parent_revision_ref` de la révision SQL doit être exactement celui du cycle précédent. Si l'allocation du cycle ou le parent SQL n'est pas unique, le traitement échoue fermé. Le workflow existant et le watcher Git Exchange sont étendus ; aucun poller supplémentaire n'est ajouté.
+
+Les commentaires libres peuvent rester des échanges humains visibles, mais ne deviennent pas une demande faisant autorité dans le premier jet. Ils ne sont ni concaténés au corps source ni transmis à Copilot comme une instruction certifiée. Pour modifier la demande, l'humain ouvre une Issue de continuation avec son propre corps, auteur, horodatage, artefact et digest. Cette règle évite d'ajouter un second format d'entrée et une nouvelle autorité de commentaires.
+
+### Validation humaine et autorisation
+
+Le snapshot de projet existant sait déjà porter `approval_state=proposed`, `approved` ou `rejected`. Les états `approved/rejected` exigent déjà `approval_ref` et `approval_actor_ref`, et leur persistance produit une nouvelle révision SQL append-only. Il faut réutiliser ce mécanisme, pas introduire un workflow d'approbation ou un store parallèle.
+
+Le formulaire d'entrée doit porter une décision explicite pour le tour courant, par exemple « poursuivre/ajuster » ou « valider cette version ». La décision validante est vérifiée contre l'auteur humain autorisé de l'Issue, le contenu exact, son digest, le cycle et l'orientation à laquelle elle répond. Le reçu d'approbation est déterministe et lie cette identité. Le simple fait d'ouvrir une Issue, de recevoir un commentaire Copilot, de publier une réponse MissiPy ou de déplacer un item ProjectV2 ne vaut jamais approbation.
+
+Une approbation porte uniquement sur le digest et le cycle qu'elle désigne. Toute nouvelle Issue de continuation produit un nouveau snapshot `proposed` et requiert sa propre décision ; une approbation antérieure ne se propage pas automatiquement.
+
+Le workflow GitHub déployé dans `newicody/projects` est actuellement déclenché seulement par `issues.opened` et fixe le cycle à 1. Il faut l'adapter, ainsi que son template source dans Autodoc, pour identifier les Issues de continuation, calculer le prochain cycle, transporter la décision humaine et préserver la filiation. Les chemins v1 `server-response.json` / `copilot-refined.json` restent historiques ; le parcours actif réutilise le flux v2 `server_context` / `copilot_orientation`.
+
+Les mises à jour automatiques de bloc d'activité ProjectV2 ne doivent pas créer de faux tours. La normalisation doit retirer uniquement le bloc `missipy:project-activity:v1` et conserver le timestamp original de la requête, comme l'exige la règle 0297, point 92.
 
 ### Séparation entre dialogue, analyse et lancement
 
