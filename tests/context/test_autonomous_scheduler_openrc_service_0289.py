@@ -14,6 +14,9 @@ from context.autonomous_scheduler_openrc_service_0289 import (
     build_specialist_gare_descriptors,
     build_specialist_memory_qdrant_component,
 )
+from context.configured_laboratory_component_0289 import (
+    GareLaboratoryComponent,
+)
 from context.love_postgresql_authority_binding_0287 import (
     LovePostgreSqlAuthorityBinding,
 )
@@ -383,7 +386,13 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         "component:laboratory-video",
         "component:laboratory-schematics",
         "component:laboratory-music",
+        "component:laboratory-gare",
     }
+    gare_proxy = components["component:laboratory-gare"]
+    assert isinstance(gare_proxy._real, GareLaboratoryComponent)
+    assert gare_proxy._real.__component_model_spec__.model_ref == (
+        "model:missipy.laboratory.gare"
+    )
     assert all(type(proxy).__name__ == "ComponentProxy" for proxy in components.values())
     hierarchy = scheduler.registry.hierarchy
     assert {item.component_ref for item in hierarchy.placements} == set(components)
