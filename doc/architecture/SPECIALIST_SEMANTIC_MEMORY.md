@@ -166,7 +166,7 @@ d'appeler `cycle.run()` sans invoquer le SDF ; le handoff doit se placer après
 le claim et avant le chargement du graphe Scheduler. Le projecteur de plans
 spécialistes vers `SchedulerTaskGraph` existe, mais aucun caller SDF n'est
 composé dans le runtime installé. Le garde-fou de candidat Pareto unique
-refuse les sélections ambiguës. La composition réelle des enfants E5/Qdrant/
+refuse les sélections ambiguës. La composition réelle des composants indépendants E5/Qdrant/
 PostgreSQL, le gateway cellulaire, le LLM qualifié et le provider laboratoire
 restent ouverts : la mémoire personnelle n'est pas encore une capacité SDF
 démontrée de bout en bout sur OpenRC.
