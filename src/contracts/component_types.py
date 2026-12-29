@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
-from .component_model import ComponentModelSpec, ComponentModelValidationError
+from .component_model import ComponentModelSpec
 
 COMPONENT_TYPE_GRAPH_SCHEMA = "missipy.component.type_graph.v1"
 _TYPE_REFERENCE_PATTERN = re.compile(
@@ -17,6 +17,11 @@ _TYPE_REFERENCE_PATTERN = re.compile(
 _MAX_TYPE_NODES = 4096
 _MAX_VALUE_NODES = 65536
 _MAX_VALUE_DEPTH = 256
+_MAX_TYPE_EDGES = 65536
+_MAX_ENUM_VALUES = 4096
+_MAX_ENUM_VALUE_LENGTH = 4096
+
+_ValueTask = tuple[str, object, str, int, frozenset[int]]
 
 
 class ComponentTypeValidationError(ValueError):
@@ -44,6 +49,7 @@ class ComponentScalarType(StrEnum):
 def _require_type_reference(field_name: str, value: object) -> str:
     if (
         not isinstance(value, str)
+        or len(value) > 256
         or _TYPE_REFERENCE_PATTERN.fullmatch(value) is None
     ):
         raise ComponentTypeValidationError(
@@ -124,7 +130,11 @@ class ComponentTypeSpec:
         _require_type_reference("type_ref", self.type_ref)
         if not isinstance(self.kind, ComponentTypeKind):
             raise ComponentTypeValidationError("kind must be ComponentTypeKind")
-        if not isinstance(self.description, str) or not self.description.strip():
+        if (
+            not isinstance(self.description, str)
+            or not self.description.strip()
+            or len(self.description) > 2048
+        ):
             raise ComponentTypeValidationError("type description must be non-empty")
 
         reference_fields = (
@@ -141,9 +151,12 @@ class ComponentTypeSpec:
             raise ComponentTypeValidationError("member_type_refs must be a tuple")
         for index, reference in enumerate(self.member_type_refs):
             _require_type_reference(f"member_type_refs[{index}]", reference)
-        if len(set(self.member_type_refs)) != len(self.member_type_refs):
+        if (
+            self.kind is ComponentTypeKind.UNION
+            and len(set(self.member_type_refs)) != len(self.member_type_refs)
+        ):
             raise ComponentTypeValidationError(
-                "member_type_refs must not contain duplicates"
+                "union member_type_refs must not contain duplicates"
             )
 
         if not isinstance(self.fields, tuple) or any(
@@ -160,7 +173,12 @@ class ComponentTypeSpec:
 
         if not isinstance(self.enum_values, tuple):
             raise ComponentTypeValidationError("enum_values must be a tuple")
-        if any(not isinstance(item, str) for item in self.enum_values):
+        if len(self.enum_values) > _MAX_ENUM_VALUES:
+            raise ComponentTypeValidationError("enum exceeds max enum values")
+        if any(
+            not isinstance(item, str) or len(item) > _MAX_ENUM_VALUE_LENGTH
+            for item in self.enum_values
+        ):
             raise ComponentTypeValidationError(
                 "enum_values must contain canonical JSON strings"
             )
@@ -253,7 +271,6 @@ class ComponentTypeSpec:
 
         numeric = self.minimum is not None or self.maximum is not None
         sized = self.min_length is not None or self.max_length is not None
-        patterned = self.pattern is not None
 
         if self.kind is ComponentTypeKind.SCALAR:
             if not has_scalar:
@@ -279,15 +296,13 @@ class ComponentTypeSpec:
                 raise ComponentTypeValidationError(
                     "numeric bounds apply only to integer or number types"
                 )
-            if (sized or patterned) and (
-                self.scalar_type is not ComponentScalarType.STRING
-            ):
+            if sized and self.scalar_type is not ComponentScalarType.STRING:
                 raise ComponentTypeValidationError(
                     "length and pattern constraints apply only to string types"
                 )
             return
 
-        if has_scalar or numeric or sized or patterned:
+        if has_scalar or numeric or sized:
             raise ComponentTypeValidationError(
                 "scalar constraints are valid only on scalar types"
             )
@@ -395,7 +410,9 @@ class ComponentTypeSpec:
             references.append(self.key_type_ref)
         if self.value_type_ref is not None:
             references.append(self.value_type_ref)
-        references.extend(item.type_ref for item in self.fields)
+        references.extend(
+            item.type_ref for item in sorted(self.fields, key=lambda value: value.name)
+        )
         if self.additional_type_ref is not None:
             references.append(self.additional_type_ref)
         return tuple(references)
@@ -422,7 +439,6 @@ class ComponentTypeSpec:
             "maximum": self.maximum,
             "min_length": self.min_length,
             "max_length": self.max_length,
-            "pattern": self.pattern,
         }
 
 
@@ -474,8 +490,15 @@ class ComponentTypeGraphSpec:
                 )
             by_ref[item.type_ref] = item
 
+        edge_count = 0
         for item in self.types:
-            for reference in item.references():
+            references = item.references()
+            edge_count += len(references)
+            if edge_count > _MAX_TYPE_EDGES:
+                raise ComponentTypeValidationError(
+                    "type graph exceeds max type edges"
+                )
+            for reference in references:
                 if reference not in by_ref:
                     raise ComponentTypeValidationError(
                         f"{item.type_ref} references unknown type {reference}"
@@ -532,22 +555,16 @@ class ComponentTypeGraphSpec:
         """Validate a JSON-compatible value with a bounded iterative worklist."""
         self.get(type_ref)
         by_ref = {item.type_ref: item for item in self.types}
-        task_type = tuple[str, object, str, int, frozenset[int]]
-        states: list[list[task_type]] = [[
+        states: list[list[_ValueTask]] = [[
             (type_ref, value, "$", 0, frozenset())
         ]]
-        processed = 0
+        scheduled = 1
         last_error = "no union alternative matched"
 
         while states:
             pending = states.pop()
             branch_valid = True
             while pending:
-                processed += 1
-                if processed > self.max_value_nodes:
-                    raise ComponentTypeValidationError(
-                        "value validation exceeds max_value_nodes"
-                    )
                 current_ref, current_value, path, depth, ancestors = pending.pop()
                 if depth > self.max_value_depth:
                     last_error = f"value at {path} exceeds max_value_depth"
@@ -556,6 +573,12 @@ class ComponentTypeGraphSpec:
                 spec = by_ref[current_ref]
                 try:
                     if spec.kind is ComponentTypeKind.UNION:
+                        additional = len(spec.member_type_refs) * (len(pending) + 1)
+                        if scheduled + additional > self.max_value_nodes:
+                            raise ComponentTypeValidationError(
+                                "value validation exceeds max_value_nodes"
+                            )
+                        scheduled += additional
                         for member_ref in reversed(spec.member_type_refs):
                             alternative = list(pending)
                             alternative.append((
@@ -575,7 +598,13 @@ class ComponentTypeGraphSpec:
                         path,
                         depth,
                         ancestors,
+                        max_children=self.max_value_nodes - scheduled,
                     )
+                    if scheduled + len(children) > self.max_value_nodes:
+                        raise ComponentTypeValidationError(
+                            "value validation exceeds max_value_nodes"
+                        )
+                    scheduled += len(children)
                     pending.extend(reversed(children))
                 except ComponentTypeValidationError as exc:
                     last_error = str(exc)
@@ -595,8 +624,10 @@ class ComponentTypeGraphSpec:
         path: str,
         depth: int,
         ancestors: frozenset[int],
-    ) -> list[tuple[str, object, str, int, frozenset[int]]]:
-        children: list[tuple[str, object, str, int, frozenset[int]]] = []
+        *,
+        max_children: int,
+    ) -> list[_ValueTask]:
+        children: list[_ValueTask] = []
         if spec.kind is ComponentTypeKind.SCALAR:
             ComponentTypeGraphSpec._validate_scalar(spec, value, path)
             return children
@@ -623,8 +654,17 @@ class ComponentTypeGraphSpec:
                     f"cyclic value encountered at {path}"
                 )
             next_ancestors = ancestors | {identity}
+            if len(value) > max_children:
+                raise ComponentTypeValidationError(
+                    f"value at {path} exceeds max_value_nodes"
+                )
             if spec.kind is ComponentTypeKind.ARRAY:
-                references = (spec.item_type_ref,) * len(value)
+                item_ref = spec.item_type_ref
+                if item_ref is None:
+                    raise ComponentTypeValidationError(
+                        "array definition has no item_type_ref"
+                    )
+                references = (item_ref,) * len(value)
             else:
                 if len(value) != len(spec.member_type_refs):
                     raise ComponentTypeValidationError(
@@ -638,7 +678,7 @@ class ComponentTypeGraphSpec:
                 strict=True,
             )):
                 children.append((
-                    reference,  # type: ignore[arg-type]
+                    reference,
                     item,
                     f"{path}[{index}]",
                     depth + 1,
@@ -656,17 +696,25 @@ class ComponentTypeGraphSpec:
                 raise ComponentTypeValidationError(
                     f"cyclic value encountered at {path}"
                 )
+            if len(value) * 2 > max_children:
+                raise ComponentTypeValidationError(
+                    f"value at {path} exceeds max_value_nodes"
+                )
+            key_type_ref = spec.key_type_ref
+            value_type_ref = spec.value_type_ref
+            if key_type_ref is None or value_type_ref is None:
+                raise ComponentTypeValidationError("map definition is incomplete")
             next_ancestors = ancestors | {identity}
             for key, item in value.items():
                 children.append((
-                    spec.key_type_ref,  # type: ignore[arg-type]
+                    key_type_ref,
                     key,
                     f"{path}.<key>",
                     depth + 1,
                     next_ancestors,
                 ))
                 children.append((
-                    spec.value_type_ref,  # type: ignore[arg-type]
+                    value_type_ref,
                     item,
                     f"{path}[{key!r}]",
                     depth + 1,
@@ -687,6 +735,10 @@ class ComponentTypeGraphSpec:
             if any(not isinstance(key, str) for key in value):
                 raise ComponentTypeValidationError(
                     f"structured value at {path} must use string keys"
+                )
+            if len(value) > max_children:
+                raise ComponentTypeValidationError(
+                    f"value at {path} exceeds max_value_nodes"
                 )
             next_ancestors = ancestors | {identity}
             declared = {item.name: item for item in spec.fields}
@@ -731,6 +783,10 @@ class ComponentTypeGraphSpec:
         path: str,
     ) -> None:
         scalar_type = spec.scalar_type
+        if scalar_type is None:
+            raise ComponentTypeValidationError(
+                f"scalar definition is incomplete at {path}"
+            )
         valid = (
             (scalar_type is ComponentScalarType.STRING and isinstance(value, str))
             or (
@@ -742,7 +798,7 @@ class ComponentTypeGraphSpec:
                 scalar_type is ComponentScalarType.NUMBER
                 and isinstance(value, (int, float))
                 and not isinstance(value, bool)
-                and math.isfinite(value)
+                and (not isinstance(value, float) or math.isfinite(value))
             )
             or (scalar_type is ComponentScalarType.BOOLEAN and isinstance(value, bool))
             or (scalar_type is ComponentScalarType.NULL and value is None)
@@ -755,15 +811,23 @@ class ComponentTypeGraphSpec:
             ComponentScalarType.INTEGER,
             ComponentScalarType.NUMBER,
         }:
-            if spec.minimum is not None and value < spec.minimum:  # type: ignore[operator]
+            if not isinstance(value, (int, float)) or isinstance(value, bool):
+                raise ComponentTypeValidationError(
+                    f"value at {path} must be {scalar_type.value}"
+                )
+            if spec.minimum is not None and value < spec.minimum:
                 raise ComponentTypeValidationError(
                     f"value at {path} is below minimum {spec.minimum}"
                 )
-            if spec.maximum is not None and value > spec.maximum:  # type: ignore[operator]
+            if spec.maximum is not None and value > spec.maximum:
                 raise ComponentTypeValidationError(
                     f"value at {path} exceeds maximum {spec.maximum}"
                 )
         if scalar_type is ComponentScalarType.STRING:
+            if not isinstance(value, str):
+                raise ComponentTypeValidationError(
+                    f"value at {path} must be string"
+                )
             if spec.min_length is not None and len(value) < spec.min_length:
                 raise ComponentTypeValidationError(
                     f"value at {path} is shorter than min_length"
@@ -771,10 +835,6 @@ class ComponentTypeGraphSpec:
             if spec.max_length is not None and len(value) > spec.max_length:
                 raise ComponentTypeValidationError(
                     f"value at {path} exceeds max_length"
-                )
-            if spec.pattern is not None and re.fullmatch(spec.pattern, value) is None:
-                raise ComponentTypeValidationError(
-                    f"value at {path} does not match pattern"
                 )
 
     def to_mapping(self) -> dict[str, object]:

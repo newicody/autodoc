@@ -42,7 +42,6 @@ def test_scalar_constraints_validate_values_and_reject_boolean_as_integer() -> N
         ComponentScalarType.STRING,
         min_length=2,
         max_length=8,
-        pattern=r"[a-z][a-z0-9_]*",
     )
     graph = ComponentTypeGraphSpec((integer, text))
 
@@ -52,8 +51,8 @@ def test_scalar_constraints_validate_values_and_reject_boolean_as_integer() -> N
         graph.validate_value(integer.type_ref, True)
     with pytest.raises(ComponentTypeValidationError, match="maximum"):
         graph.validate_value(integer.type_ref, 9)
-    with pytest.raises(ComponentTypeValidationError, match="pattern"):
-        graph.validate_value(text.type_ref, "Invalid Name")
+    with pytest.raises(ComponentTypeValidationError, match="max_length"):
+        graph.validate_value(text.type_ref, "too_long_name")
 
 
 def test_graph_is_immutable_and_digest_is_independent_of_definition_order() -> None:
@@ -119,6 +118,12 @@ def test_tuple_map_and_struct_additional_value_types_are_checked() -> None:
             member_type_refs=(string_ref, integer_ref),
         ),
         ComponentTypeSpec(
+            type_ref="type:example.repeated_pair.v1",
+            kind=ComponentTypeKind.TUPLE,
+            description="A pair with a repeated item type.",
+            member_type_refs=(string_ref, string_ref),
+        ),
+        ComponentTypeSpec(
             type_ref=map_ref,
             kind=ComponentTypeKind.MAP,
             description="String-keyed integer values.",
@@ -135,6 +140,10 @@ def test_tuple_map_and_struct_additional_value_types_are_checked() -> None:
     ))
 
     graph.validate_value(tuple_ref, ("sample", 3))
+    graph.validate_value(
+        "type:example.repeated_pair.v1",
+        ("left", "right"),
+    )
     graph.validate_value(map_ref, {"first": 1, "second": 2})
     graph.validate_value(record_ref, {"name": "sample", "revision": 4})
     with pytest.raises(ComponentTypeValidationError, match="tuple items"):
@@ -244,7 +253,9 @@ def test_graph_rejects_unsupported_shapes_and_invalid_limits() -> None:
             member_type_refs=("type:example.text.v1",),
         )
     with pytest.raises(ComponentTypeValidationError, match="must be a tuple"):
-        ComponentTypeGraphSpec(types=[_scalar("text", ComponentScalarType.STRING)])  # type: ignore[arg-type]
+        ComponentTypeGraphSpec(
+            types=[_scalar("text", ComponentScalarType.STRING)]  # type: ignore[arg-type]
+        )
     with pytest.raises(ComponentTypeValidationError, match="max_value_depth"):
         ComponentTypeGraphSpec(
             (_scalar("text", ComponentScalarType.STRING),),
