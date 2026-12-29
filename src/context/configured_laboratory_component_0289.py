@@ -49,6 +49,7 @@ EXPECTED_LABORATORY_IDS = (
     "video",
     "schematics",
     "music",
+    "gare",
 )
 
 LABORATORY_TYPE_GRAPH = ComponentTypeGraphSpec(
