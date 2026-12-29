@@ -7,11 +7,14 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import NoReturn
 
-COMPONENT_MODEL_SCHEMA = "missipy.component.model.v1"
+COMPONENT_MODEL_SCHEMA = "missipy.component.model.v2"
 _REFERENCE_PATTERN = re.compile(r"^[a-z](?:[a-z0-9_.:-]*[a-z0-9])?$")
 _PROPERTY_NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 _TYPE_REFERENCE_PATTERN = re.compile(
     r"^type:[a-z][a-z0-9_.:-]*\.v[1-9][0-9]*$"
+)
+_TYPE_GRAPH_REFERENCE_PATTERN = re.compile(
+    r"^type-graph:[a-z](?:[a-z0-9_.:-]*[a-z0-9])?\.v[1-9][0-9]*$"
 )
 
 
@@ -62,6 +65,14 @@ class ComponentPropertyTransmission(StrEnum):
     EVENT_METADATA = "event_metadata"
     DATA_HANDLE = "data_handle"
     EXPLICIT_REFERENCE = "explicit_reference"
+
+
+class ComponentPropertyObservation(StrEnum):
+    """Permitted detail for passive property-change observations."""
+
+    NONE = "none"
+    CHANGE_METADATA = "change_metadata"
+    CHANGE_VALUE = "change_value"
 
 
 def _reject_json_constant(value: str) -> NoReturn:
@@ -126,6 +137,7 @@ class ComponentPropertySpec:
     transmission: ComponentPropertyTransmission = (
         ComponentPropertyTransmission.LOCAL_ONLY
     )
+    observation: ComponentPropertyObservation = ComponentPropertyObservation.NONE
     aliases: tuple[str, ...] = ()
     validator_refs: tuple[str, ...] = ()
     provenance_refs: tuple[str, ...] = ()
@@ -155,6 +167,7 @@ class ComponentPropertySpec:
             ("visibility", self.visibility, ComponentPropertyVisibility),
             ("inheritance", self.inheritance, ComponentPropertyInheritance),
             ("transmission", self.transmission, ComponentPropertyTransmission),
+            ("observation", self.observation, ComponentPropertyObservation),
         )
         for field_name, value, expected_type in enum_fields:
             if not isinstance(value, expected_type):
@@ -259,6 +272,10 @@ class ComponentPropertySpec:
                 f"{self.scope.value} properties cannot be inherited"
             )
         if self.visibility is ComponentPropertyVisibility.SECRET:
+            if self.observation is not ComponentPropertyObservation.NONE:
+                raise ComponentModelValidationError(
+                    "secret properties cannot emit change observations"
+                )
             if self.default_json is not None:
                 raise ComponentModelValidationError(
                     "secret properties cannot declare an inline default"
@@ -271,6 +288,35 @@ class ComponentPropertySpec:
                 raise ComponentModelValidationError(
                     "secret properties cannot be inherited"
                 )
+        if (
+            self.visibility is ComponentPropertyVisibility.SENSITIVE
+            and self.observation is ComponentPropertyObservation.CHANGE_VALUE
+        ):
+            raise ComponentModelValidationError(
+                "sensitive properties can emit metadata observations only"
+            )
+        if self.observation is ComponentPropertyObservation.CHANGE_VALUE:
+            if self.visibility is not ComponentPropertyVisibility.PUBLIC:
+                raise ComponentModelValidationError(
+                    "value observations require public property visibility"
+                )
+            if self.transmission is not ComponentPropertyTransmission.EVENT_METADATA:
+                raise ComponentModelValidationError(
+                    "value observations require event_metadata transmission"
+                )
+        if self.observation is not ComponentPropertyObservation.NONE:
+            if self.scope is not ComponentPropertyScope.COMPUTED:
+                if self.mutability is ComponentPropertyMutability.IMMUTABLE:
+                    raise ComponentModelValidationError(
+                        "observed properties must be mutable or computed"
+                    )
+                if not self.operations.intersection({
+                    ComponentPropertyOperation.WRITE,
+                    ComponentPropertyOperation.DELETE,
+                }):
+                    raise ComponentModelValidationError(
+                        "observed mutable properties must declare write or delete"
+                    )
         if self.default_json is None:
             if self.default_origin_ref is not None:
                 raise ComponentModelValidationError(
@@ -316,9 +362,36 @@ class ComponentPropertySpec:
             "inheritance": self.inheritance.value,
             "operations": sorted(item.value for item in self.operations),
             "transmission": self.transmission.value,
+            "observation": self.observation.value,
             "aliases": sorted(self.aliases),
             "validator_refs": sorted(self.validator_refs),
             "provenance_refs": sorted(self.provenance_refs),
+        }
+
+
+
+
+@dataclass(frozen=True, slots=True)
+class ComponentIOContractSpec:
+    """Typed input or output contract bound to one node in a type graph."""
+
+    contract_ref: str
+    type_ref: str
+
+    def __post_init__(self) -> None:
+        _require_reference("contract_ref", self.contract_ref, prefix="contract:")
+        if (
+            not isinstance(self.type_ref, str)
+            or _TYPE_REFERENCE_PATTERN.fullmatch(self.type_ref) is None
+        ):
+            raise ComponentModelValidationError(
+                "contract type_ref must be a versioned type: reference"
+            )
+
+    def to_mapping(self) -> dict[str, str]:
+        return {
+            "contract_ref": self.contract_ref,
+            "type_ref": self.type_ref,
         }
 
 
@@ -330,10 +403,11 @@ class ComponentModelSpec:
     version: int
     metaclass_ref: str
     purpose: str
+    type_graph_ref: str | None = None
     properties: tuple[ComponentPropertySpec, ...] = ()
     capability_refs: tuple[str, ...] = ()
-    input_contract_refs: tuple[str, ...] = ()
-    output_contract_refs: tuple[str, ...] = ()
+    input_contracts: tuple[ComponentIOContractSpec, ...] = ()
+    output_contracts: tuple[ComponentIOContractSpec, ...] = ()
     communication_profile_refs: tuple[str, ...] = ()
     lifecycle_profile_ref: str | None = None
     observability_profile_ref: str | None = None
@@ -354,6 +428,13 @@ class ComponentModelSpec:
             )
         if not isinstance(self.purpose, str) or not self.purpose.strip():
             raise ComponentModelValidationError("model purpose must be non-empty")
+        if self.type_graph_ref is not None and (
+            not isinstance(self.type_graph_ref, str)
+            or _TYPE_GRAPH_REFERENCE_PATTERN.fullmatch(self.type_graph_ref) is None
+        ):
+            raise ComponentModelValidationError(
+                "type_graph_ref must be a versioned type-graph: reference"
+            )
         if not isinstance(self.properties, tuple) or any(
             not isinstance(item, ComponentPropertySpec) for item in self.properties
         ):
@@ -387,16 +468,34 @@ class ComponentModelSpec:
             self.capability_refs,
             prefix="capability:",
         )
-        _require_reference_tuple(
-            "input_contract_refs",
-            self.input_contract_refs,
-            prefix="contract:",
-        )
-        _require_reference_tuple(
-            "output_contract_refs",
-            self.output_contract_refs,
-            prefix="contract:",
-        )
+        for field_name, contracts in (
+            ("input_contracts", self.input_contracts),
+            ("output_contracts", self.output_contracts),
+        ):
+            if not isinstance(contracts, tuple) or any(
+                not isinstance(item, ComponentIOContractSpec) for item in contracts
+            ):
+                raise ComponentModelValidationError(
+                    f"{field_name} must be a tuple of ComponentIOContractSpec"
+                )
+            contract_refs = tuple(item.contract_ref for item in contracts)
+            if len(set(contract_refs)) != len(contract_refs):
+                raise ComponentModelValidationError(
+                    f"{field_name} must not contain duplicate contract references"
+                )
+        if (self.properties or self.input_contracts or self.output_contracts) and (
+            self.type_graph_ref is None
+        ):
+            raise ComponentModelValidationError(
+                "typed properties and I/O contracts require type_graph_ref"
+            )
+        if any(
+            item.observation is not ComponentPropertyObservation.NONE
+            for item in self.properties
+        ) and self.observability_profile_ref is None:
+            raise ComponentModelValidationError(
+                "observed properties require an observability_profile_ref"
+            )
         _require_reference_tuple(
             "communication_profile_refs",
             self.communication_profile_refs,
@@ -432,13 +531,20 @@ class ComponentModelSpec:
             "version": self.version,
             "metaclass_ref": self.metaclass_ref,
             "purpose": self.purpose,
+            "type_graph_ref": self.type_graph_ref,
             "properties": [
                 item.to_mapping()
                 for item in sorted(self.properties, key=lambda value: value.name)
             ],
             "capability_refs": sorted(self.capability_refs),
-            "input_contract_refs": sorted(self.input_contract_refs),
-            "output_contract_refs": sorted(self.output_contract_refs),
+            "input_contracts": [
+                item.to_mapping()
+                for item in sorted(self.input_contracts, key=lambda value: value.contract_ref)
+            ],
+            "output_contracts": [
+                item.to_mapping()
+                for item in sorted(self.output_contracts, key=lambda value: value.contract_ref)
+            ],
             "communication_profile_refs": sorted(self.communication_profile_refs),
             "lifecycle_profile_ref": self.lifecycle_profile_ref,
             "observability_profile_ref": self.observability_profile_ref,
@@ -463,8 +569,10 @@ __all__ = [
     "COMPONENT_MODEL_SCHEMA",
     "ComponentModelSpec",
     "ComponentModelValidationError",
+    "ComponentIOContractSpec",
     "ComponentPropertyInheritance",
     "ComponentPropertyMutability",
+    "ComponentPropertyObservation",
     "ComponentPropertyOperation",
     "ComponentPropertyScope",
     "ComponentPropertySpec",

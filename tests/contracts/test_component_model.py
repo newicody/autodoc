@@ -13,10 +13,12 @@ from contracts.component_meta import (
     ComponentMetaclassSpec,
 )
 from contracts.component_model import (
+    ComponentIOContractSpec,
     ComponentModelSpec,
     ComponentModelValidationError,
     ComponentPropertyInheritance,
     ComponentPropertyMutability,
+    ComponentPropertyObservation,
     ComponentPropertyOperation,
     ComponentPropertyScope,
     ComponentPropertySpec,
@@ -41,6 +43,7 @@ def _property(
     transmission: ComponentPropertyTransmission = (
         ComponentPropertyTransmission.LOCAL_ONLY
     ),
+    observation: ComponentPropertyObservation = ComponentPropertyObservation.NONE,
 ) -> ComponentPropertySpec:
     return ComponentPropertySpec(
         name=name,
@@ -60,6 +63,7 @@ def _property(
         inheritance=inheritance,
         operations=operations,
         transmission=transmission,
+        observation=observation,
     )
 
 
@@ -73,10 +77,15 @@ def _model(
         version=1,
         metaclass_ref=metaclass_ref,
         purpose="Example integration component model.",
+        type_graph_ref="type-graph:example.component.v1",
         properties=properties,
         capability_refs=("capability:github.exchange",),
-        input_contract_refs=("contract:github.candidate.v1",),
-        output_contract_refs=("contract:github.intake.v1",),
+        input_contracts=(
+            ComponentIOContractSpec("contract:github.candidate.v1", "type:python.str.v1"),
+        ),
+        output_contracts=(
+            ComponentIOContractSpec("contract:github.intake.v1", "type:python.str.v1"),
+        ),
         communication_profile_refs=("communication:cellular.v1",),
         lifecycle_profile_ref="lifecycle:component.v1",
         observability_profile_ref="observability:component.v1",
@@ -105,6 +114,7 @@ def test_property_spec_is_immutable_and_has_canonical_typed_metadata() -> None:
         "inheritance": "default",
         "operations": ["read"],
         "transmission": "event_metadata",
+        "observation": "none",
         "aliases": [],
         "validator_refs": [],
         "provenance_refs": [],
@@ -275,4 +285,107 @@ def test_model_spec_rejects_invalid_references_and_mutable_collections() -> None
             metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
             purpose="Invalid mutable property collection.",
             properties=[_property("repository")],  # type: ignore[arg-type]
+        )
+
+
+def test_property_change_observation_is_explicit_and_respects_visibility() -> None:
+    mutable_operations = frozenset({
+        ComponentPropertyOperation.READ,
+        ComponentPropertyOperation.WRITE,
+    })
+    metadata = _property(
+        observation=ComponentPropertyObservation.CHANGE_METADATA,
+        visibility=ComponentPropertyVisibility.SENSITIVE,
+        mutability=ComponentPropertyMutability.CONFIGURATION,
+        operations=mutable_operations,
+    )
+    assert metadata.to_mapping()["observation"] == "change_metadata"
+
+    value = _property(
+        observation=ComponentPropertyObservation.CHANGE_VALUE,
+        visibility=ComponentPropertyVisibility.PUBLIC,
+        transmission=ComponentPropertyTransmission.EVENT_METADATA,
+        mutability=ComponentPropertyMutability.CONFIGURATION,
+        operations=mutable_operations,
+    )
+    assert value.to_mapping()["observation"] == "change_value"
+
+    with pytest.raises(ComponentModelValidationError, match="observability_profile_ref"):
+        ComponentModelSpec(
+            model_ref="model:example.unprofiled-observed",
+            version=1,
+            metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+            purpose="Observed properties require a profile.",
+            type_graph_ref="type-graph:example.unprofiled-observed.v1",
+            properties=(metadata,),
+        )
+
+    observed_model = ComponentModelSpec(
+        model_ref="model:example.observed",
+        version=1,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="A model with declared property-change observations.",
+        type_graph_ref="type-graph:example.observed.v1",
+        properties=(metadata,),
+        observability_profile_ref="observability:component-log.v1",
+    )
+    assert observed_model.observability_profile_ref == "observability:component-log.v1"
+
+
+def test_value_observation_cannot_expose_sensitive_or_local_only_properties() -> None:
+    mutable_operations = frozenset({
+        ComponentPropertyOperation.READ,
+        ComponentPropertyOperation.WRITE,
+    })
+    with pytest.raises(ComponentModelValidationError, match="public property visibility"):
+        _property(
+            visibility=ComponentPropertyVisibility.INTERNAL,
+            observation=ComponentPropertyObservation.CHANGE_VALUE,
+            transmission=ComponentPropertyTransmission.EVENT_METADATA,
+            mutability=ComponentPropertyMutability.CONFIGURATION,
+            operations=mutable_operations,
+        )
+    with pytest.raises(ComponentModelValidationError, match="event_metadata transmission"):
+        _property(
+            visibility=ComponentPropertyVisibility.PUBLIC,
+            observation=ComponentPropertyObservation.CHANGE_VALUE,
+            mutability=ComponentPropertyMutability.CONFIGURATION,
+            operations=mutable_operations,
+        )
+    with pytest.raises(ComponentModelValidationError, match="metadata observations only"):
+        _property(
+            visibility=ComponentPropertyVisibility.SENSITIVE,
+            observation=ComponentPropertyObservation.CHANGE_VALUE,
+            transmission=ComponentPropertyTransmission.EVENT_METADATA,
+            mutability=ComponentPropertyMutability.CONFIGURATION,
+            operations=mutable_operations,
+        )
+    with pytest.raises(ComponentModelValidationError, match="cannot emit change observations"):
+        _property(
+            visibility=ComponentPropertyVisibility.SECRET,
+            observation=ComponentPropertyObservation.CHANGE_METADATA,
+            scope=ComponentPropertyScope.RUNTIME,
+            mutability=ComponentPropertyMutability.RUNTIME,
+            operations=mutable_operations,
+        )
+
+
+def test_immutable_property_cannot_emit_change_observations() -> None:
+    with pytest.raises(ComponentModelValidationError, match="must be mutable or computed"):
+        _property(observation=ComponentPropertyObservation.CHANGE_METADATA)
+
+
+def test_typed_input_and_output_contracts_require_a_named_type_graph() -> None:
+    with pytest.raises(ComponentModelValidationError, match="require type_graph_ref"):
+        ComponentModelSpec(
+            model_ref="model:example.unbound-contracts",
+            version=1,
+            metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+            purpose="An input contract without a graph binding.",
+            input_contracts=(
+                ComponentIOContractSpec(
+                    "contract:example.request.v1",
+                    "type:python.str.v1",
+                ),
+            ),
         )

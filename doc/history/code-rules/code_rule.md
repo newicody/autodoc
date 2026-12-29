@@ -140,11 +140,12 @@ Le premier socle Python expose :
 - `ComponentMetaclassSpec` : identité, version, parent et finalité d'une métaclasse ;
 - `ComponentMetaFactoryMeta` : amorçage des métaclasses Component ;
 - `ComponentMeta` : racine compatible avec `ABCMeta`, avec dérivation explicite ;
-- `ComponentModelSpec` : modèle immuable versionné, lié à une métaclasse ;
-- `ComponentPropertySpec` : déclaration immuable de chaque propriété ;
+- `ComponentModelSpec` : modèle immuable versionné, lié à une métaclasse et à un graphe de types nommé ;
+- `ComponentPropertySpec` : déclaration immuable de chaque propriété, incluant son niveau d’observation de changement ;
+- `ComponentIOContractSpec` : liaison typée d’un contrat d’entrée ou de sortie à un nœud du graphe ;
 - `Component.__component_model_spec__` : emplacement de classe optionnel pour une déclaration explicite.
 
-Le schéma courant est `missipy.component.model.v1`. Une propriété déclare un `type_ref` versionné, une description, une portée, une mutabilité, une visibilité, des opérations structurelles d'accès, une politique d'héritage, un mode de transmission, des validateurs et une provenance. Un défaut est représenté en JSON canonique et exige une référence d'origine. Les références de type utilisent la forme `type:<identifiant>.vN`.
+Le schéma courant est `missipy.component.model.v2`. Une propriété déclare un `type_ref` versionné, une description, une portée, une mutabilité, une visibilité, des opérations structurelles d'accès, une politique d'héritage, un mode de transmission, un niveau d'observation de changement, des validateurs et une provenance. Un défaut est représenté en JSON canonique et exige une référence d'origine. Les références de type utilisent la forme `type:<identifiant>.vN` ; le graphe nommé utilise `type-graph:<identifiant>.vN`. Tout modèle qui déclare des propriétés ou des contrats I/O typés porte le `type_graph_ref` exact du graphe auquel ils se rapportent. Chaque contrat I/O associe un `contract_ref` à son `type_ref` dans ce graphe.
 
 Les opérations READ/WRITE/DELETE décrivent les opérations exposées par la propriété ; elles ne constituent pas à elles seules une autorisation d'appelant. La décision d'autorisation reste liée au contrat de sécurité et au runtime. De même, la présence d'une capacité dans le modèle ne vaut pas disponibilité ou admission.
 
@@ -152,7 +153,7 @@ Le digest SHA-256 est calculé sur une représentation JSON déterministe, trié
 
 La métaclasse valide `__component_model_spec__` à la création de la classe lorsqu'elle est explicitement déclaré et vérifie que sa référence de métaclasse correspond à la métaclasse qui construit la classe. L'absence de spécification reste autorisée pendant la migration progressive des composants historiques.
 
-Le graphe récursif de types est défini séparément par ComponentTypeGraphSpec ; le résolveur de propriétés héritées et les descripteurs d'accès génératifs restent des étapes ultérieures à tester avant d'étendre le contrat.
+Le graphe récursif de types est défini séparément par ComponentTypeGraphSpec. La liaison explicite vérifie le nom/version du graphe, les types des propriétés, les contrats I/O et les défauts déclarés. Le résolveur de propriétés héritées et les descripteurs d'accès génératifs restent des étapes ultérieures à tester avant d'étendre le contrat.
 
 ## 3. Propriétés, portée et héritage
 
@@ -298,12 +299,14 @@ Le typage doit couvrir :
 
 #### Première représentation Python normative du graphe
 
+Le schéma courant du graphe est `missipy.component.type_graph.v2`. Le graphe peut être validé seul pour ses définitions et valeurs ; pour lier un modèle, il doit porter une référence `graph_ref` versionnée qui correspond exactement au `type_graph_ref` du modèle.
+
 Le module src/contracts/component_types.py fournit :
 - ComponentTypeSpec et ComponentTypeFieldSpec : nœuds nommés/versionnés et champs de structures ;
 - ComponentTypeKind : scalar, enum, array, tuple, map, struct et union ;
 - ComponentScalarType : string, integer, number, boolean et null ;
-- ComponentTypeGraphSpec : tuple immuable des définitions, digest déterministe, résolution des références et parcours itératif ;
-- ComponentTypeGraphSpec.validate_model() : vérification que chaque type_ref de propriété d'un ComponentModelSpec existe dans le graphe ;
+- ComponentTypeGraphSpec : tuple immuable des définitions, référence de graphe nommée/versionnée, digest déterministe, résolution des références et parcours itératif ;
+- ComponentTypeGraphSpec.validate_model() : vérification de la correspondance exacte `type_graph_ref`, des types de propriétés et de contrats I/O et de la validité typée des défauts ;
 - ComponentTypeGraphSpec.validate_value() : validation itérative d'une valeur selon un type racine.
 
 Les références sont exactes et versionnées. Toutes les arêtes d'un graphe doivent aboutir à une définition présente ; une définition dupliquée ou une référence inconnue est refusée. Les cycles entre définitions sont autorisés et parcourus avec un ensemble de nœuds visités. Ils ne provoquent pas de récursion Python ni de génération d'objets imbriqués.
@@ -312,11 +315,24 @@ Les tableaux, tuples, mappings et structures vérifient leurs éléments/champs 
 
 Le graphe est immuable et borne le nombre de définitions (4096 au maximum) et d'arêtes (65536 au maximum). Les enums sont limitées à 256 valeurs et 256 caractères par valeur, ainsi qu'à 16384 valeurs et 4 Mio cumulés par graphe. La validation de valeurs est bornée par max_value_nodes (16384 par défaut, 65536 au maximum) et max_value_depth (128 par défaut, 256 au maximum). Le budget compte aussi les tâches créées par les alternatives d'union et les enfants des collections, avant leur mise en file. Une structure Python cyclique fournie comme valeur est refusée ; une valeur récursive finie est acceptée si elle satisfait le graphe.
 
-La première représentation valide les valeurs JSON natives (dict/list/tuple et scalaires intégrés) à une frontière déclarée. Les unions sont non discriminées ; le graphe n'implémente pas encore les paramètres génériques, substitutions ou validateurs sémantiques personnalisés. Elle ne constitue ni une sérialisation universelle des objets Python, ni une autorisation, ni un moteur d'exécution, ni un registre runtime. Les références de types dans ComponentPropertySpec restent déclaratives ; leur résolution est explicitement vérifiée en liant le ComponentModelSpec au ComponentTypeGraphSpec.
+La première représentation valide les valeurs JSON natives (dict/list/tuple et scalaires intégrés) à une frontière déclarée. Les unions sont non discriminées ; le graphe n'implémente pas encore les paramètres génériques, substitutions ou validateurs sémantiques personnalisés. Elle ne constitue ni une sérialisation universelle des objets Python, ni une autorisation, ni un moteur d'exécution, ni un registre runtime. Les références de propriétés et de contrats restent déclaratives ; leur résolution et la validation des défauts sont effectuées par `ComponentTypeGraphSpec.validate_model()` contre le graphe nommé et versionné.
 
 Une référence récursive déclarée n'est pas une récursion d'exécution. La validation des types ne déclenche pas la recherche scientifique ou l'exécution applicative.
 
-### 5.3 Typage des générateurs
+### 5.3 Observations déclaratives des changements de propriétés
+
+`ComponentPropertySpec.observation` distingue trois politiques : `none`, `change_metadata` et `change_value`. Le niveau par défaut est `none`, afin que l'observation des valeurs soit explicitement déclarée et ne transforme pas chaque accès Python en journal métier.
+
+- `change_metadata` publie le fait du changement avec les références du composant, du modèle, de la propriété et du type, sans sérialiser l'ancienne ou la nouvelle valeur. Il convient aussi aux propriétés sensibles.
+- `change_value` ajoute les valeurs précédente et nouvelle, validées par le graphe de types. Il est réservé aux propriétés de visibilité `public` avec une transmission `event_metadata`.
+- Une propriété `secret` ne produit aucune observation. Une propriété `sensitive` ne peut produire que des métadonnées ; aucune valeur sensible ou secrète ne doit être copiée dans une trace.
+- Les propriétés observées doivent être mutables avec une opération `write` ou `delete`, sauf les propriétés `computed`, dont la valeur peut changer par recalcul. Tout modèle qui active une observation de propriété déclare un `observability_profile_ref`. Ce profil décrit les règles de collecte, de filtrage, de destination et de conservation ; il ne crée ni composant ni transport.
+
+Une modification réelle produit une seule observation portant son identité d'origine, sa propriété, son type, son horodatage et le chemin de placement runtime utile à sa lecture hiérarchique. Les niveaux supérieurs peuvent agréger ou filtrer cette observation grâce au chemin d'ancêtres de `ComponentHierarchy`, mais ne réémettent pas la mutation comme si leur propre propriété avait changé. Une valeur calculée ne produit une observation que lorsque sa valeur calculée change effectivement.
+
+Ces observations de valeurs sont distinctes des traces d'accès/exécution de `ObservableObject` et `ExecutionRecorder`, qui décrivent les accès et appels sans lire ni sérialiser les valeurs. Elles sont également distinctes des événements métier. Leur publication future utilisera la voie passive `ComponentCellAccess.publish_observation()` et l'EventBus canonique ; le transport demeure séparé logiquement du flux de commandes, sans second bus. Le futur composant `Log` sera un composant standard, sans autorité sur les composants observés et sans dépendance fonctionnelle de leur part. Son implémentation est différée. Les observations produites par `Log` lui-même ne doivent pas être réémises dans son propre flux.
+
+### 5.4 Typage des générateurs
 
 Le contrat actuel de base est `Component.tick() -> AsyncGenerator[Event, Any]`. Cette annotation historique ne constitue pas le niveau de typage cible.
 

@@ -9,9 +9,12 @@ from enum import StrEnum
 
 from .component_model import ComponentModelSpec
 
-COMPONENT_TYPE_GRAPH_SCHEMA = "missipy.component.type_graph.v1"
+COMPONENT_TYPE_GRAPH_SCHEMA = "missipy.component.type_graph.v2"
 _TYPE_REFERENCE_PATTERN = re.compile(
     r"^type:[a-z][a-z0-9_.:-]*\.v[1-9][0-9]*$"
+)
+_TYPE_GRAPH_REFERENCE_PATTERN = re.compile(
+    r"^type-graph:[a-z](?:[a-z0-9_.:-]*[a-z0-9])?\.v[1-9][0-9]*$"
 )
 _MAX_TYPE_NODES = 4096
 _MAX_VALUE_NODES = 65536
@@ -465,8 +468,16 @@ class ComponentTypeGraphSpec:
     max_type_nodes: int = 4096
     max_value_nodes: int = 16384
     max_value_depth: int = 128
+    graph_ref: str | None = None
 
     def __post_init__(self) -> None:
+        if self.graph_ref is not None and (
+            not isinstance(self.graph_ref, str)
+            or _TYPE_GRAPH_REFERENCE_PATTERN.fullmatch(self.graph_ref) is None
+        ):
+            raise ComponentTypeValidationError(
+                "graph_ref must be a versioned type-graph: reference"
+            )
         if not isinstance(self.types, tuple) or any(
             not isinstance(item, ComponentTypeSpec) for item in self.types
         ):
@@ -575,8 +586,29 @@ class ComponentTypeGraphSpec:
             raise ComponentTypeValidationError(
                 "model must be ComponentModelSpec"
             )
+        if model.type_graph_ref is None:
+            raise ComponentTypeValidationError(
+                "model must declare type_graph_ref before graph validation"
+            )
+        if self.graph_ref is None:
+            raise ComponentTypeValidationError(
+                "type graph must declare graph_ref before model validation"
+            )
+        if model.type_graph_ref != self.graph_ref:
+            raise ComponentTypeValidationError(
+                "model type_graph_ref does not match this graph"
+            )
+        references = [item.type_ref for item in model.properties]
+        references.extend(item.type_ref for item in model.input_contracts)
+        references.extend(item.type_ref for item in model.output_contracts)
+        for type_ref in references:
+            self.get(type_ref)
         for property_spec in model.properties:
-            self.get(property_spec.type_ref)
+            if property_spec.default_json is not None:
+                self.validate_value(
+                    property_spec.type_ref,
+                    json.loads(property_spec.default_json),
+                )
 
     def validate_value(self, type_ref: str, value: object) -> None:
         """Validate a JSON-compatible value with a bounded iterative worklist."""
@@ -873,6 +905,7 @@ class ComponentTypeGraphSpec:
     def to_mapping(self) -> dict[str, object]:
         return {
             "schema": COMPONENT_TYPE_GRAPH_SCHEMA,
+            "graph_ref": self.graph_ref,
             "types": [
                 item.to_mapping()
                 for item in sorted(self.types, key=lambda value: value.type_ref)

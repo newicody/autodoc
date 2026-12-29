@@ -6,6 +6,7 @@ import pytest
 
 from contracts.component_meta import COMPONENT_META_ROOT_SPEC
 from contracts.component_model import (
+    ComponentIOContractSpec,
     ComponentModelSpec,
     ComponentPropertyScope,
     ComponentPropertySpec,
@@ -338,12 +339,16 @@ def test_value_validation_rejects_cycles_and_enforces_depth_budget() -> None:
 
 def test_graph_can_validate_property_type_references_from_a_component_model() -> None:
     text_ref = "type:example.text.v1"
-    graph = ComponentTypeGraphSpec((_scalar("text", ComponentScalarType.STRING),))
+    graph = ComponentTypeGraphSpec(
+        (_scalar("text", ComponentScalarType.STRING),),
+        graph_ref="type-graph:example.typed-component.v1",
+    )
     model = ComponentModelSpec(
         model_ref="model:example.typed-component",
         version=1,
         metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
         purpose="A model bound to a concrete type graph.",
+        type_graph_ref="type-graph:example.typed-component.v1",
         properties=(
             ComponentPropertySpec(
                 name="label",
@@ -356,7 +361,10 @@ def test_graph_can_validate_property_type_references_from_a_component_model() ->
 
     graph.validate_model(model)
     with pytest.raises(ComponentTypeValidationError, match="unknown type"):
-        missing_graph = ComponentTypeGraphSpec(())
+        missing_graph = ComponentTypeGraphSpec(
+            (),
+            graph_ref="type-graph:example.typed-component.v1",
+        )
         missing_graph.validate_model(model)
 
 
@@ -391,3 +399,87 @@ def test_field_and_scalar_specifications_reject_invalid_constraints() -> None:
             minimum=4,
             maximum=2,
         )
+
+
+def test_graph_binding_validates_property_and_io_contract_types() -> None:
+    text_ref = "type:example.text.v1"
+    integer_ref = "type:example.number.v1"
+    graph = ComponentTypeGraphSpec(
+        (
+            _scalar("text", ComponentScalarType.STRING),
+            _scalar("number", ComponentScalarType.INTEGER),
+        ),
+        graph_ref="type-graph:example.exchange.v1",
+    )
+    model = ComponentModelSpec(
+        model_ref="model:example.exchange",
+        version=1,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="Typed properties and cellular I/O contracts.",
+        type_graph_ref="type-graph:example.exchange.v1",
+        properties=(
+            ComponentPropertySpec(
+                name="label",
+                type_ref=text_ref,
+                description="Public label.",
+                scope=ComponentPropertyScope.INSTANCE,
+            ),
+        ),
+        input_contracts=(
+            ComponentIOContractSpec("contract:example.request.v1", integer_ref),
+        ),
+        output_contracts=(
+            ComponentIOContractSpec("contract:example.response.v1", text_ref),
+        ),
+    )
+    graph.validate_model(model)
+
+    mismatch = ComponentTypeGraphSpec(
+        graph.types,
+        graph_ref="type-graph:example.other.v1",
+    )
+    with pytest.raises(ComponentTypeValidationError, match="does not match"):
+        mismatch.validate_model(model)
+
+    missing_contract_type = ComponentModelSpec(
+        model_ref="model:example.missing-contract-type",
+        version=1,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="A contract referring to a missing graph node.",
+        type_graph_ref="type-graph:example.exchange.v1",
+        input_contracts=(
+            ComponentIOContractSpec(
+                "contract:example.missing.v1",
+                "type:example.missing.v1",
+            ),
+        ),
+    )
+    with pytest.raises(ComponentTypeValidationError, match="unknown type"):
+        graph.validate_model(missing_contract_type)
+
+
+def test_graph_binding_validates_declared_property_defaults() -> None:
+    integer_ref = "type:example.count.v1"
+    graph = ComponentTypeGraphSpec(
+        (_scalar("count", ComponentScalarType.INTEGER, minimum=0),),
+        graph_ref="type-graph:example.defaults.v1",
+    )
+    model = ComponentModelSpec(
+        model_ref="model:example.defaults",
+        version=1,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="A typed property with an invalid default.",
+        type_graph_ref="type-graph:example.defaults.v1",
+        properties=(
+            ComponentPropertySpec(
+                name="count",
+                type_ref=integer_ref,
+                description="A non-negative count.",
+                scope=ComponentPropertyScope.INSTANCE,
+                default_json="-1",
+                default_origin_ref="model:example.defaults",
+            ),
+        ),
+    )
+    with pytest.raises(ComponentTypeValidationError, match="minimum"):
+        graph.validate_model(model)
