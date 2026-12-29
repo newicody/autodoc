@@ -164,7 +164,7 @@ class _Caller(Component):
                 "operation": "runtime_identity",
             },
             metadata={
-                "request_purpose": "sdf_memory_profile_provisioning",
+                "request_purpose": "specialist_memory_profile_provisioning",
                 "data_operation": "e5.specialist_memory.runtime_identity",
             },
         )
