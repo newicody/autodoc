@@ -81,31 +81,40 @@ Ces archétypes sont des niveaux de modèle, pas des classes de runtime imposant
 
 ### Niveau 3 — métaclasses de spécialisation
 
-Les spécialisations affinent un seul archétype parent. Elles encodent des invariants techniques ou métier qui sont effectivement communs aux composants concernés.
+Les spécialisations affinent un seul métacomposant parent. Elles ne sont
+définies qu'après identification des propriétés et invariants réellement
+communs. Le catalogue initial reste ouvert et ne constitue pas une liste de
+métaclasses à implémenter immédiatement.
 
-La première cartographie connue du dépôt est :
+Le modèle de départ, la fusion GitExchange/Poubelle et le périmètre élargi
+(Gare, Relay, Kiosk, Metro Opera, Bibliothèque) sont désormais décrits dans
+`GENERATIVE_COMPONENT_ROOT_MODEL.md`. Ce document est la référence pour
+déduire les métacomposants et les modèles concrets avant tout portage.
 
-| Métaclasse spécialisée cible | Archétype parent | Composant concerné |
-|---|---|---|
-| IntakeServiceMeta | ServiceComponentMeta | PoubelleComponent |
-| DataAuthorityMeta | ServiceComponentMeta | LovePostgreSqlAuthorityComponent |
-| GenerativeModelAccessMeta | ServiceComponentMeta | LLMAccessComponent |
-| EmbeddingServiceMeta | ServiceComponentMeta | SpecialistE5EmbeddingComponent |
-| VectorMemoryServiceMeta | ServiceComponentMeta | SpecialistMemoryQdrantComponent |
-| RepositoryExchangeMeta | IntegrationComponentMeta | GitExchangeComponent |
-| ResearchSpecialistMeta | SpecialistComponentMeta | SDFResearchSpecialistComponent |
-| ProcessExecutorMeta | ExecutorComponentMeta | LocalProcessComponent |
-| CapabilityExecutorMeta | ExecutorComponentMeta | LoveConceptAffectSpecialistComponent et LoveRelationalDynamicsSpecialistComponent |
-| KernelObserverMeta | ObserverComponentMeta | KernelTelemetry |
-| HardwareObserverMeta | ObserverComponentMeta | LinuxHardwareCollector |
-| DeclaredLaboratoryMeta | LaboratoryComponentMeta | ConfiguredLaboratoryComponent |
-| GareCompositionMeta | CompositionComponentMeta | composant runtime Gare à aligner |
+À ce stade, les familles candidates sont Service, Specialist, Integration,
+Executor, Observer, Laboratory et Composition. Catalogue, espace
+d'apprentissage et bibliothèque de connaissances sont des responsabilités
+candidates à représenter comme métacomposants ou facettes ; leur statut ne
+doit pas être figé avant la comparaison de leurs propriétés.
 
-Cette cartographie constitue le premier catalogue cible ; elle ne signifie pas que toutes ces métaclasses doivent être codées dans une seule phase. Une spécialisation ne sera générée que si elle porte des validations, des propriétés ou un comportement de classe partagés et testables.
+**Décision de fusion :** GitExchange et Poubelle ne sont plus deux modèles de
+composants ni deux métaclasses spécialisées. Ils forment un composant unique
+d'intégration GitHub échange/intake. Les responsabilités actuellement réparties
+entre les deux classes peuvent rester des collaborateurs internes, mais
+l'identité, le contrat composant et la frontière ComponentProxy sont uniques.
 
-Gare mérite un point explicite : dans l'implémentation actuelle, SpecialistGare est une dataclass de composition, pas une sous-classe runtime de Component. La décision architecturale retenue est que la Gare est elle-même un composant standard. Son modèle devra donc être généré et enregistré comme les autres, avec son propre ComponentProxy ; elle ne créera ni ne possédera les proxies des composants qu'elle compose.
+**Gare :** elle est destinée à devenir un composant standard de composition,
+avec sa propre identité et son propre ComponentProxy. Elle compose les
+composants pairs sans posséder leurs proxies ni leur cycle de vie. La
+`SpecialistGare` actuellement présente dans le code reste une dataclass de
+composition historique ; elle n'est pas encore le composant runtime cible.
 
-Relay, Kiosk, Metro Opera et la Bibliothèque ne sont pas ajoutés à ce catalogue comme composants existants : leurs implémentations runtime doivent d'abord être retrouvées ou conçues selon leurs règles respectives.
+**Composants futurs :** Relay, Kiosk, Metro Opera et Bibliothèque font partie
+du périmètre de modélisation dès maintenant. Relay est un espace
+d'apprentissage indépendant utilisé par le SDF ; Kiosk est un catalogue
+immuable/versionné des composants et capacités ; Metro Opera expose ses
+propres services ; Bibliothèque maintient des registres de connaissances et
+reste indépendante des laboratoires.
 
 ### Niveau 4 — classes concrètes et instances
 

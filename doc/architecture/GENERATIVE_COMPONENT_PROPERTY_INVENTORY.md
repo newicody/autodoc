@@ -2,6 +2,8 @@
 
 ## Statut et portée
 
+> **Révision de portée — 2026-12-29.** Cet inventaire est une annexe d'observation du code historique, et non le catalogue canonique des composants à modéliser. La conception commence par le modèle racine et ses métacomposants (voir `GENERATIVE_COMPONENT_ROOT_MODEL.md`). GitExchange et Poubelle sont regroupés dans un composant unifié d'échange/intake. Gare, Relay, Kiosk, Metro Opera et Bibliothèque sont inclus dans le périmètre conceptuel même s'ils ne sont pas encore matérialisés comme classes `Component`. Scheduler B et ses composants système restent explicitement hors périmètre.
+
 Cet inventaire est une photographie architecturale du code présent à la révision
 `fa8468f4352a13300a7052f6010c91093456005e`. Il prépare la génération des
 modèles de composants et de leurs descripteurs ; il ne décrit pas une
@@ -10,8 +12,8 @@ implémentation déjà réalisée et ne modifie aucun comportement runtime.
 Le périmètre comprend les composants applicatifs/outils concrets qui héritent
 directement de `contracts.component.Component` :
 
-- Integration : `GitExchangeComponent`.
-- Service : `PoubelleComponent`, `LovePostgreSqlAuthorityComponent`,
+- Integration / service d'échange-intake : `GitExchangeComponent` et `PoubelleComponent`, à fusionner dans un composant unique.
+- Service : `LovePostgreSqlAuthorityComponent`,
   `LLMAccessComponent`, `SpecialistE5EmbeddingComponent`,
   `SpecialistMemoryQdrantComponent`.
 - Specialist : `SDFResearchSpecialistComponent`.
@@ -103,7 +105,7 @@ circuler l'état d'une instance vers une autre.
 
 ## 3. Inventaire par composant
 
-### 3.1 GitExchangeComponent
+### 3.1 Ancien périmètre GitExchangeComponent — à fusionner avec Poubelle
 
 - **Source :** `src/context/git_exchange_component_0289.py`.
 - **Archétype cible :** Integration ; spécialisation candidate
@@ -130,7 +132,7 @@ circuler l'état d'une instance vers une autre.
   Le dépôt, la branche et la cadence restent des paramètres d'instance.
   Le processeur et le watcher ne deviennent pas des propriétés héritées.
 
-### 3.2 PoubelleComponent
+### 3.2 Ancien périmètre PoubelleComponent — à fusionner avec GitExchange
 
 - **Source :** `src/context/poubelle_component_0308.py`.
 - **Archétype cible :** Service ; spécialisation candidate
