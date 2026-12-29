@@ -7,7 +7,11 @@ from typing import Any
 import pytest
 
 from contracts.component import Component
-from contracts.component_meta import COMPONENT_META_ROOT_SPEC, ComponentMeta
+from contracts.component_meta import (
+    COMPONENT_META_ROOT_SPEC,
+    ComponentMeta,
+    ComponentMetaclassSpec,
+)
 from contracts.component_model import (
     ComponentModelSpec,
     ComponentModelValidationError,
@@ -73,7 +77,7 @@ def _model(
     )
 
 
-def test_property_spec_is_immutable_and_serializes_a_canonical_typed_declaration() -> None:
+def test_property_spec_is_immutable_and_has_canonical_typed_metadata() -> None:
     property_spec = _property(
         default_json='"newicody/projects"',
         inheritance=ComponentPropertyInheritance.DEFAULT,
@@ -191,6 +195,32 @@ def test_component_model_is_attached_to_the_declaring_class() -> None:
     assert ModelledComponent().name == "component:modelled"
 
 
+def test_generated_metaclass_validates_its_own_model_reference() -> None:
+    service_meta = ComponentMeta.derive(
+        name="ServiceMeta",
+        specification=ComponentMetaclassSpec(
+            metaclass_ref="missipy.component.meta.service",
+            version=1,
+            parent_metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+            purpose="Service component family.",
+        ),
+    )
+    model_spec = _model(metaclass_ref="missipy.component.meta.service")
+
+    class ModelledService(Component, metaclass=service_meta):
+        __component_model_spec__ = model_spec
+        name = "component:modelled-service"
+
+        async def tick(self) -> AsyncGenerator[Event, Any]:
+            yield Event(EventType.TICK, source=self.name)
+
+        async def context(self) -> dict[str, Any]:
+            return {"status": "ready"}
+
+    assert type(ModelledService) is service_meta
+    assert ModelledService.__component_model_spec__ is model_spec
+
+
 def test_component_metaclass_rejects_model_for_another_metaclass() -> None:
     with pytest.raises(TypeError, match="must match the creating metaclass"):
         class InvalidModelComponent(Component):
@@ -214,7 +244,10 @@ def test_model_spec_rejects_invalid_references_and_mutable_collections() -> None
             scope=ComponentPropertyScope.INSTANCE,
         )
 
-    with pytest.raises(ComponentModelValidationError, match="properties must be a tuple"):
+    with pytest.raises(
+        ComponentModelValidationError,
+        match="properties must be a tuple",
+    ):
         ComponentModelSpec(
             model_ref="model:invalid",
             version=1,
