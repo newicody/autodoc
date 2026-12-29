@@ -7,6 +7,13 @@ from typing import Any
 
 import pytest
 
+from context.sdf_component_models import (
+    SDF_COMPONENT_MODEL,
+    SPECIALIST_E5_COMPONENT_MODEL,
+)
+from context.sdf_research_specialist_component_0301 import (
+    SDFResearchSpecialistComponent,
+)
 from context.specialist_e5_cell_client import SpecialistE5CellClient
 from context.specialist_e5_component import (
     SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND,
@@ -22,13 +29,6 @@ from context.specialist_e5_component import (
 )
 from contracts.component import Component
 from contracts.component_meta import ComponentMeta
-from context.sdf_component_models import (
-    SDF_COMPONENT_MODEL,
-    SPECIALIST_E5_COMPONENT_MODEL,
-)
-from context.sdf_research_specialist_component_0301 import (
-    SDFResearchSpecialistComponent,
-)
 from contracts.event import Event, EventType
 from contracts.specialist_e5_profile import E5EmbeddingSpace, SpecialistE5Profile
 from contracts.specialist_memory_space import SpecialistMemorySpace

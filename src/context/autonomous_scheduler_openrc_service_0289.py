@@ -872,7 +872,7 @@ def build_autonomous_scheduler(
         else None
     )
     if not isinstance(sdf_configuration, Mapping):
-        raise ValueError("components.ini requires [specialists][sdf]")
+        raise TypeError("components.ini requires [specialists][sdf]")
     if (
         str(sdf_configuration.get("ref", "")).strip() != "specialist:sdf"
         or str(sdf_configuration.get("component_ref", "")).strip()

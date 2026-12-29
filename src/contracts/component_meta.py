@@ -186,8 +186,8 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
             if model_spec.parent_model_ref is None:
                 if parent_candidates or declared_parent_model is not None:
                     raise TypeError(
-                        "a modelled Component with a model parent must declare "
-                        "parent_model_ref and parent_model_version"
+                        "an explicit model parent requires parent_model_ref and "
+                        "parent_model_version"
                     )
             else:
                 matches = tuple(

@@ -18,10 +18,10 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
+from context.sdf_component_models import SPECIALIST_E5_COMPONENT_MODEL
 from context.specialist_memory_scope_authorizer import (
     PostgreSqlSpecialistMemoryScopeAuthorizer,
 )
-from context.sdf_component_models import SPECIALIST_E5_COMPONENT_MODEL
 from contracts.component import Component
 from contracts.data_handle import DataHandle
 from contracts.event import CellMessageResponse, Event, EventType
@@ -613,7 +613,7 @@ def build_specialist_sdf_e5_component(
         else None
     )
     if not isinstance(sdf_settings, Mapping):
-        raise ValueError("components.ini requires [specialists][sdf]")
+        raise TypeError("components.ini requires [specialists][sdf]")
     specialist_ref = str(sdf_settings.get("ref", "")).strip()
     specialist_component_ref = str(sdf_settings.get("component_ref", "")).strip()
     e5_component_ref = str(sdf_settings.get("e5_component_ref", "")).strip()
