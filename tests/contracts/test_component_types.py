@@ -25,8 +25,8 @@ def _scalar(
     suffix: str,
     scalar_type: ComponentScalarType,
     *,
-    minimum: int | float | None = None,
-    maximum: int | float | None = None,
+    minimum: float | None = None,
+    maximum: float | None = None,
     min_length: int | None = None,
     max_length: int | None = None,
 ) -> ComponentTypeSpec:
@@ -117,6 +117,7 @@ def test_tuple_map_and_struct_additional_value_types_are_checked() -> None:
     tuple_ref = "type:example.pair.v1"
     map_ref = "type:example.labels.v1"
     record_ref = "type:example.record.v1"
+    strict_record_ref = "type:example.strict_record.v1"
     graph = ComponentTypeGraphSpec((
         _scalar("text", ComponentScalarType.STRING),
         _scalar("number", ComponentScalarType.INTEGER),
@@ -146,6 +147,12 @@ def test_tuple_map_and_struct_additional_value_types_are_checked() -> None:
             fields=(ComponentTypeFieldSpec("name", string_ref),),
             additional_type_ref=integer_ref,
         ),
+        ComponentTypeSpec(
+            type_ref=strict_record_ref,
+            kind=ComponentTypeKind.STRUCT,
+            description="A record that rejects undeclared fields.",
+            fields=(ComponentTypeFieldSpec("name", string_ref),),
+        ),
     ))
 
     graph.validate_value(tuple_ref, ("sample", 3))
@@ -157,10 +164,15 @@ def test_tuple_map_and_struct_additional_value_types_are_checked() -> None:
     graph.validate_value(record_ref, {"name": "sample", "revision": 4})
     with pytest.raises(ComponentTypeValidationError, match="tuple items"):
         graph.validate_value(tuple_ref, ("sample",))
+    with pytest.raises(ComponentTypeValidationError, match="integer"):
+        graph.validate_value(
+            record_ref,
+            {"name": "sample", "revision": "wrong"},
+        )
     with pytest.raises(ComponentTypeValidationError, match="unexpected field"):
         graph.validate_value(
-            "type:example.record.v1",
-            {"name": "sample", "revision": "wrong"},
+            strict_record_ref,
+            {"name": "sample", "revision": 4},
         )
 
 
