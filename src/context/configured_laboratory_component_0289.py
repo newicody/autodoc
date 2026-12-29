@@ -35,7 +35,7 @@ from contracts.component_types import (
 )
 from contracts.event import Event, EventType
 
-CONFIGURED_LABORATORY_COMPONENT_VERSION = "0289.r1"
+CONFIGURED_LABORATORY_COMPONENT_VERSION = "0289.r2"
 DEFAULT_COMPONENTS_CONFIG = (
     Path(__file__).resolve().parents[2] / "config" / "components.ini"
 )
@@ -67,7 +67,9 @@ LABORATORY_TYPE_GRAPH = ComponentTypeGraphSpec(
             type_ref="type:missipy.configuration.digest.v1",
             kind=ComponentTypeKind.SCALAR,
             scalar_type=ComponentScalarType.STRING,
-            description="SHA-256 digest of the INI configuration supplied to a laboratory.",
+            description=(
+                "SHA-256 digest of the INI configuration supplied to a laboratory."
+            ),
             max_length=64,
         ),
     ),
@@ -83,7 +85,9 @@ LABORATORY_COMPONENT_MODEL = ComponentModelSpec(
         ComponentPropertySpec(
             name="laboratory_id",
             type_ref="type:missipy.laboratory.identifier.v1",
-            description="Stable INI catalogue key identifying this laboratory instance.",
+            description=(
+                "Stable INI catalogue key identifying this laboratory instance."
+            ),
             scope=ComponentPropertyScope.INSTANCE,
             mutability=ComponentPropertyMutability.IMMUTABLE,
             visibility=ComponentPropertyVisibility.INTERNAL,
@@ -94,7 +98,9 @@ LABORATORY_COMPONENT_MODEL = ComponentModelSpec(
         ComponentPropertySpec(
             name="config_digest",
             type_ref="type:missipy.configuration.digest.v1",
-            description="Digest of the INI configuration from which this laboratory was built.",
+            description=(
+                "Digest of the INI configuration from which this laboratory was built."
+            ),
             scope=ComponentPropertyScope.INSTANCE,
             mutability=ComponentPropertyMutability.IMMUTABLE,
             visibility=ComponentPropertyVisibility.INTERNAL,
@@ -122,7 +128,9 @@ GARE_LABORATORY_MODEL = ComponentModelSpec(
     model_ref="model:missipy.laboratory.gare",
     version=1,
     metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
-    purpose="Gare research laboratory specialization and its declared specialist catalogue.",
+    purpose=(
+        "Gare research laboratory specialization and its declared specialist catalogue."
+    ),
     type_graph_ref=LABORATORY_TYPE_GRAPH.graph_ref,
     capability_refs=(
         "capability:gare.research.environment",
@@ -391,7 +399,9 @@ def build_configured_laboratory_components(
     if not isinstance(laboratories, Mapping):
         raise TypeError("components.ini requires [laboratories]")
     if set(laboratories) != set(EXPECTED_LABORATORY_IDS):
-        raise ValueError("components.ini must declare exactly the ten configured laboratories")
+        raise ValueError(
+            "components.ini must declare exactly the ten configured laboratories"
+        )
     components: list[ConfiguredLaboratoryComponent] = []
     for laboratory_id in EXPECTED_LABORATORY_IDS:
         component_type = (
