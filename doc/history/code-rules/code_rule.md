@@ -378,7 +378,7 @@ Le modèle doit couvrir les composants existants et les composants futurs explic
 - **Exécutants Love** : composants standards indépendants, de même famille générale, utilisés via interfaces cellulaires ; ils ne sont pas des sous-spécialistes SDF.
 - **ConfiguredLaboratory** : composant de configuration/laboratoire selon son contrat réel ; ne pas lui attribuer le rôle d'un moteur de recherche complet sans implémentation.
 - **Observers** : KernelTelemetry et LinuxHardwareCollector gardent leurs sources, unités et sémantiques distinctes.
-- **Gare** : composant standard comme les autres. Elle peut gérer fonctionnellement certains composants dans un périmètre explicitement déclaré. Elle ne possède pas de proxy particulier ou de proxy de gestion pour ces composants ; elle ne possède ni leurs identités, ni leurs états runtime, ni leurs cycles de vie. Lorsqu'elle est enregistrée comme instance Component, elle relève du mécanisme générique commun ComponentProxy, comme tout composant. Scheduler B conserve l'autorité runtime.
+- **Gare** : composant standard comme les autres. Elle peut gérer certains composants dans le périmètre fonctionnel défini par son propre contrat. Cette responsabilité ne lui confère aucun proxy spécial ou proxy de gestion et ne lui transfère pas les identités, états runtime ou cycles de vie des composants concernés. Comme toute instance Component, elle est soumise au mécanisme générique ComponentProxy ; Scheduler B conserve l'autorité runtime.
 - **Metro Opera** : composant indépendant qui expose ses propres services.
 - **Bibliothèque** : composant autonome de connaissances, extérieur aux laboratoires, avec registres de connaissances/sources/provenances/versions.
 - **Relay** : espace d'apprentissage (« cabane du SDF »), indépendant ; le SDF en est utilisateur/bénéficiaire, pas propriétaire.
@@ -388,7 +388,7 @@ Ces composants futurs entrent dans le modèle conceptuel, sans prétendre qu'ils
 
 ## 9. Composition et hiérarchie runtime
 
-La Gare est un composant standard. Elle peut gérer fonctionnellement certains composants selon son contrat explicite (par exemple leur composition, leur disponibilité fonctionnelle ou les interactions de son périmètre). Cette gestion n'en fait ni un Scheduler, ni un Registry, ni le propriétaire de leurs identités, de leurs proxies ou de leurs cycles de vie. Elle ne crée aucun proxy de gestion dédié. Comme toute instance Component admise dans le runtime, la Gare est encadrée par le mécanisme générique ComponentProxy fourni par Scheduler B ; elle utilise les interfaces cellulaires canoniques pour toute interaction avec les autres composants.
+La Gare est un composant standard comme les autres. Elle peut gérer certains composants dans les limites du périmètre fonctionnel déclaré par son contrat. Cette gestion ne lui confère ni autorité de Scheduler ou de Registry, ni propriété sur les identités, états runtime, proxies ou cycles de vie des composants concernés. Elle ne possède aucun proxy spécial ou proxy de gestion ; comme toute instance Component admise dans le runtime, elle relève du mécanisme générique ComponentProxy et utilise les interfaces cellulaires canoniques pour les interactions intercomposants.
 
 Le SDF peut construire les objets/laboratoires nécessaires à ses travaux scientifiques, mais cela ne lui confère aucun contrôle sur proxy, Registry, admission, transport, cycle de vie ou ressources OS. Les composants qui entrent dans le runtime sont composés selon le chemin Gare/Scheduler B.
 
@@ -1892,7 +1892,7 @@ PostgreSQL, Qdrant et OpenVINO/E5 doivent être intégrés à Scheduler B par le
 - Ne pas imposer un objet universel : commandes, capacités, états, résultats métier, artefacts et observations restent des contrats distincts lorsqu'ils ont des significations différentes.
 - Maintenir une représentation canonique en mémoire et sérialiser à la frontière nécessaire. Éviter les DTO/mappings intermédiaires et les copies équivalentes ; les contenus volumineux restent référencés par DataHandle/memfd.
 - Préserver schémas versionnés, provenance, corrélation, permissions, idempotence, validation, compatibilité utile et propriété/libération des blocs.
-- Anticiper toute évolution contractuelle déjà prévue dans l'étape suivante avant de factoriser. En particulier, ne pas figer le `LocalProcessRequest` actuel comme contrat générique : les opérations GitExchange de l'étape 5.2 feront évoluer commandes, résultats d'exécution et reçus métier. Ne fusionner ni le résultat OS LocalProcess avec le reçu métier GitExchange, ni leurs responsabilités.
+- Conserver la distinction entre le résultat OS de LocalProcess et les reçus métier d'intégration GitHub. Les références aux opérations GitExchange dans cet historique désignent les anciennes responsabilités d'échange, désormais regroupées avec l'intake dans un seul composant d'intégration ; elles ne justifient pas une seconde identité Component.
 - Mesurer la factorisation : objets créés, conversions, copies, taille des enveloppes, allocations lorsque mesurables, duplication de logique, complexité des tests et compatibilité.
 - Une factorisation n'est acceptée que si son gain est vérifiable et ne réduit ni la lisibilité ni les garanties du contrat.
 
@@ -2070,25 +2070,24 @@ puis transmet le contexte applicatif aux fabriques et composants.
 - Toute sortie LLM reste une proposition. Elle est validée par rapport aux contrats, références, preuves, capacités et disponibilités réellement observés. Un modèle expérimental demeure explicitement expérimental ; aucun budget, timeout, coût ou retry n'est inventé.
 
 
-## Règle — Poubelle, intake GitHub et SDF
+## Règle — composant d'intégration GitHub échange/intake unifié
 
-- Poubelle (`component:poubelle`) est un composant standard indépendant qui possède les opérations métier GitHub liées à l'intake : résolution de filiation Issue, lectures REST/GraphQL, collecte et validation des artefacts/intake, intégration ProjectV2 de suivi et persistance/readback PostgreSQL/CAS. Les noms historiques des schémas et fonctions de persistance peuvent être conservés pour compatibilité des données, mais ils ne définissent plus l'identité runtime du composant.
-- SDF et Poubelle sont deux composants pairs, composés indépendamment par la Gare et enregistrés par Scheduler B derrière deux `ComponentProxy` distincts. Le SDF ne crée, ne possède et ne gère pas le cycle de vie de Poubelle. Il conserve son identité, son contexte et son proxy indépendants.
-- GitExchange conserve la surveillance du dépôt d'échange et la publication des artefacts `server_context`/orientation. Lorsqu'il détecte un artefact canonique, il transmet un candidat vérifié au SDF via `ComponentCellAccess.request_cell()`. Il ne possède plus le resolver Issue, le lecteur REST/GraphQL d'Issues, le reconciler ProjectV2 ni le processor métier d'intake.
-- Le SDF décide du déclenchement de l'intake et fournit à Poubelle les paramètres et références de la demande par `request_cell()`/`CELL_MESSAGE`. Le chemin est `GitExchange → SDF → Poubelle`, jamais un appel direct GitExchange → Poubelle ni un appel Python direct entre composants.
-- Poubelle vérifie la filiation parent/racine, les références/digests et les éléments humains faisant autorité, persiste les objets/révisions et retourne au SDF un reçu corrélé. Le SDF relit/valide les éléments durables par ses clients cellulaires existants avant toute analyse.
-- Une proposition Copilot ou un intake persistant avec `approval_state=proposed` ne crée aucune invocation SDF, aucun graphe exécutable et aucune admission. Seule une approbation humaine explicite, authentifiée et liée à l'Issue, au cycle, à la révision et au digest exacts peut déclencher ultérieurement une invocation pré-admission. Une nouvelle révision invalide l'approbation précédente.
-- LocalProcess demeure un composant standard indépendant qui exécute uniquement les opérations bornées et allowlistées. Dans la composition actuelle, Poubelle est son parent hiérarchique ; GitExchange est un appelant additionnel explicitement autorisé. La hiérarchie ne remplace jamais l'allowlist.
-- Scheduler B reste l'unique propriétaire du Registry, des proxies, de l'EventBus, du cycle de vie, de l'admission et de l'exécution. `request_cell()` transporte les requêtes de service corrélées ; les événements qui nécessitent admission/dispatch passent par `emit_event()` et le chemin Scheduler canonique. Aucun runtime, bus, queue, worker ou proxy parallèle n'est ajouté.
-- Le statut ProjectV2 est une projection de suivi uniquement ; il ne constitue jamais une approbation humaine ni une autorisation d'admission.
+Cette règle remplace le modèle historique à deux composants GitExchange et Poubelle. Les noms de classes, modules, schémas, tables et fonctions historiques peuvent subsister pendant la migration ou pour la compatibilité des données ; ils ne justifient pas deux identités runtime cibles.
+
+- Le contrôle périodique du dépôt, l'échange d'artefacts, la détection et la validation initiale des candidats, la filiation des Issues/révisions, l'intake GitHub, les lectures REST/GraphQL, la persistance/readback et la projection ProjectV2 relèvent d'un seul composant standard d'intégration GitHub échange/intake.
+- Ce composant possède une seule identité de modèle et d'instance, une configuration, un contrat cellulaire, un état de service, un cycle de vie et une frontière ComponentProxy. Les fonctions internes peuvent rester organisées en modules, collaborateurs privés ou facettes ; elles ne deviennent pas des composants Component autonomes par simple séparation de code.
+- Le SDF reste un composant spécialiste indépendant et conserve l'autorité scientifique sur l'analyse et les décisions de recherche. Il ne possède pas le composant d'intégration, ne l'instancie pas et ne contrôle pas son cycle de vie. Il peut lui adresser une demande par le contrat cellulaire existant.
+- Le composant unifié réalise la collecte et la validation initiale puis transmet au SDF uniquement les intake validés, avec leurs références, digests, filiations et provenance. Il n'existe pas deux proxies correspondant aux anciennes responsabilités ni un chemin runtime cible `GitExchange → SDF → Poubelle`.
+- Le déclenchement périodique visé est externe et minimal : cron crée un fichier-signal ; un watcher intégré au runtime canonique détecte ce signal et adresse une requête au SDF via les mécanismes cellulaires/EventBus ; le SDF demande au composant d'intégration GitHub de vérifier le dépôt. Le script cron ne réalise ni accès GitHub, ni intake, ni décision métier. Le signal n'est retiré qu'après prise en charge réussie. Cette chaîne décrit la cible ; elle ne doit pas être déclarée implémentée avant les tests correspondants.
+- Une proposition Copilot ou un intake portant `approval_state=proposed` ne crée pas, à lui seul, un graphe exécutable ni une admission Scheduler. Toute approbation humaine requise reste explicite, authentifiée et liée à l'Issue, au cycle, à la révision et au digest concernés ; une nouvelle révision invalide une approbation devenue obsolète.
+- LocalProcess demeure un composant standard indépendant qui exécute uniquement les opérations bornées et allowlistées. Son placement hiérarchique et ses appelants autorisés devront être réconciliés avec le composant d'intégration unifié ; une relation parent/enfant ne constitue jamais une permission et chaque appelant additionnel reste explicitement autorisé.
+- Scheduler B reste l'unique propriétaire de l'admission, de l'ordonnancement, du cycle de vie et des mécanismes runtime ; l'EventBus canonique transporte les messages cellulaires et observations. `request_cell()`, `emit_event()`, ComponentProxy et DataHandle/memfd sont réutilisés selon leurs contrats existants. Aucun runtime, bus, queue, worker, Registry ou proxy parallèle n'est ajouté.
+- Le statut ProjectV2 reste une projection de suivi ; il ne constitue jamais, à lui seul, une approbation humaine ni une autorisation d'admission.
 
 
 ## Addendum — contrat génératif universel de Component
 
-Le modèle de référence pour la génération des composants est défini dans
-doc/architecture/GENERATIVE_COMPONENT_CONTRACT.md. Cet addendum précise et
-remplace les interprétations antérieures incompatibles avec ce modèle, sans
-modifier les autorités runtime établies.
+Le présent `code_rule.md` est la référence normative unique et l'axe de développement du modèle génératif. Les documents d'architecture produits pendant sa conception restent des traces d'analyse et peuvent aider à comprendre la provenance des décisions, mais ils ne constituent pas des contrats normatifs concurrents. En cas de divergence, le présent document prévaut. Cet addendum précise le modèle sans modifier les autorités runtime établies.
 
 ### 1. Deux générateurs distincts
 
@@ -2100,7 +2099,7 @@ modifier les autorités runtime établies.
 
 ### 2. Niveaux métaclassiques connus
 
-Le catalogue initial contient les archétypes Service, Specialist, Integration, Executor, Observer, Laboratory et Composition. Les spécialisations connues sont détaillées dans GENERATIVE_COMPONENT_CONTRACT.md et concernent notamment Poubelle, PostgreSQL, LLM, E5, Qdrant, GitExchange, SDF, LocalProcess, les exécutants Love, KernelTelemetry, LinuxHardwareCollector et ConfiguredLaboratoryComponent.
+Les familles candidates sont Service, Specialist, Integration, Executor, Observer, Laboratory et Composition ; elles ne deviennent des métaclasses qu'après validation de propriétés et contrats réellement communs. Les responsabilités historiques de GitExchange et Poubelle convergent vers un seul modèle de composant d'intégration GitHub échange/intake. PostgreSQL, LLM, E5, Qdrant, SDF, LocalProcess, les exécutants Love, KernelTelemetry, LinuxHardwareCollector et ConfiguredLaboratoryComponent restent des modèles de composants distincts à confronter à la matrice. La famille et le nombre des métaclasses ne sont pas figés par cet inventaire.
 
 Une métaclasse spécialisée ne doit être créée que si elle porte des propriétés, validations ou comportements communs vérifiables. Une ressemblance de nom ou de domaine ne suffit pas.
 

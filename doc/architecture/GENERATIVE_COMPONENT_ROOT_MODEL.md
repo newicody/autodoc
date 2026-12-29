@@ -108,15 +108,12 @@ n'absorbe ni le rôle scientifique du SDF ni l'autorité du Scheduler.
 
 ### Gare
 
-Gare est un composant standard comme les autres. Elle peut gérer certains
-composants dans le périmètre fonctionnel explicitement déclaré par son
-contrat, notamment en assurant leur composition et les interactions qui lui
-sont confiées. Elle ne possède pas de proxy particulier ou de proxy de gestion
-pour ces composants ; elle ne possède ni leurs identités, ni leurs états
-runtime, ni leurs cycles de vie. Lorsqu'elle est enregistrée comme instance
-Component, elle relève du mécanisme générique ComponentProxy commun, fourni
-par Scheduler B comme pour tout composant. `SpecialistGare` est actuellement
-une dataclass historique de composition, pas encore le modèle runtime cible.
+Gare est un composant standard de composition, avec identité et proxy propres.
+Elle compose spécialistes racines et composants outils indépendants, mais ne
+possède ni les proxies, ni les états, ni le cycle de vie de ses membres.
+Scheduler B continue de piloter chaque instance. `SpecialistGare` est
+actuellement une dataclass historique de composition, pas encore le modèle
+runtime cible.
 
 ### Metro Opera
 
