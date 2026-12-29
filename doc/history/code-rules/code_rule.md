@@ -152,7 +152,7 @@ Le digest SHA-256 est calculé sur une représentation JSON déterministe, trié
 
 La métaclasse valide `__component_model_spec__` à la création de la classe lorsqu'elle est explicitement déclaré et vérifie que sa référence de métaclasse correspond à la métaclasse qui construit la classe. L'absence de spécification reste autorisée pendant la migration progressive des composants historiques.
 
-Cette première API ne constitue pas encore le registre récursif des types, le résolveur de propriétés héritées, ni les descripteurs d'accès génératifs. Ces étapes restent séparées et doivent être testées avant d'étendre le contrat.
+Le graphe récursif de types est défini séparément par ComponentTypeGraphSpec ; le résolveur de propriétés héritées et les descripteurs d'accès génératifs restent des étapes ultérieures à tester avant d'étendre le contrat.
 
 ## 3. Propriétés, portée et héritage
 
@@ -295,6 +295,24 @@ Le typage doit couvrir :
 - validation des valeurs de retour et événements ;
 - validation de la sérialisation/désérialisation ;
 - validation des messages cellulaires et DataHandles.
+
+#### Première représentation Python normative du graphe
+
+Le module src/contracts/component_types.py fournit :
+- ComponentTypeSpec et ComponentTypeFieldSpec : nœuds nommés/versionnés et champs de structures ;
+- ComponentTypeKind : scalar, enum, array, tuple, map, struct et union ;
+- ComponentScalarType : string, integer, number, boolean et null ;
+- ComponentTypeGraphSpec : tuple immuable des définitions, digest déterministe, résolution des références et parcours itératif ;
+- ComponentTypeGraphSpec.validate_model() : vérification que chaque type_ref de propriété d'un ComponentModelSpec existe dans le graphe ;
+- ComponentTypeGraphSpec.validate_value() : validation itérative d'une valeur selon un type racine.
+
+Les références sont exactes et versionnées. Toutes les arêtes d'un graphe doivent aboutir à une définition présente ; une définition dupliquée ou une référence inconnue est refusée. Les cycles entre définitions sont autorisés et parcourus avec un ensemble de nœuds visités. Ils ne provoquent pas de récursion Python ni de génération d'objets imbriqués.
+
+Les tableaux, tuples, mappings et structures vérifient leurs éléments/champs de façon itérative. Les unions essaient leurs alternatives dans l'ordre déclaré avec un budget partagé de nœuds. Les mappings contractuels utilisent des clés chaîne. Les structures refusent les champs inattendus sauf si un type additionnel est déclaré. Les enums portent des valeurs scalaires JSON canoniques. Les types scalaires peuvent déclarer bornes numériques, longueurs et motif de chaîne.
+
+Le graphe est immuable et borne le nombre de définitions (4096 au maximum). La validation de valeurs est bornée par max_value_nodes (16384 par défaut, 65536 au maximum) et max_value_depth (128 par défaut, 256 au maximum). Une structure Python cyclique fournie comme valeur est refusée ; une valeur récursive finie est acceptée si elle satisfait le graphe.
+
+La première représentation valide les valeurs JSON compatibles à une frontière déclarée. Elle ne constitue ni une sérialisation universelle des objets Python, ni une autorisation, ni un moteur d'exécution, ni un registre runtime. Les références de types dans ComponentPropertySpec restent déclaratives ; leur résolution est explicitement vérifiée en liant le ComponentModelSpec au ComponentTypeGraphSpec.
 
 Une référence récursive déclarée n'est pas une récursion d'exécution. La validation des types ne déclenche pas la recherche scientifique ou l'exécution applicative.
 
