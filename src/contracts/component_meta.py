@@ -164,7 +164,7 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
                     "a model derived from a modelled Component base must declare "
                     "parent_model_ref and parent_model_version"
                 )
-            else:
+            if model_spec.parent_model_ref is not None:
                 matches = tuple(
                     (base, candidate)
                     for base, candidate in parent_candidates
