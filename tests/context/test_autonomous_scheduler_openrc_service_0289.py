@@ -470,10 +470,16 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         assert e5_context["component"]["specialist_ref"] == "specialist:sdf"
         assert e5_context["component"]["runtime_status"] == "not_loaded"
         assert e5_context["component"]["pipeline_loaded"] is False
-        assert (
-            sdf_context["portable_specialist_descriptor"]["laboratory_bindings"]
-            == []
-        )
+        laboratory_bindings = sdf_context[
+            "portable_specialist_descriptor"
+        ]["laboratory_bindings"]
+        assert len(laboratory_bindings) == 1
+        assert laboratory_bindings[0]["laboratory_ref"] == "laboratory:gare"
+        assert laboratory_bindings[0]["specialist_ref"] == "specialist:sdf"
+        assert laboratory_bindings[0]["visit_modes"] == ["resident", "visitor"]
+        assert laboratory_bindings[0]["required_laboratory_capabilities"] == [
+            "specialist.multitask_execution",
+        ]
         history = None
         loop = asyncio.get_running_loop()
         deadline = loop.time() + 3.0
