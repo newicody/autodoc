@@ -19,10 +19,11 @@ Component est le modèle universel de tout composant. Il doit fournir un point d
 
 La génération est hiérarchique, récursive et déterministe. Elle ne constitue pas un moteur d'exécution supplémentaire : elle produit des définitions de classes et leurs descripteurs de propriétés. Le cycle de vie des instances reste porté par ComponentProxy et Scheduler B.
 
-La notion de générateur possède ici deux sens distincts qui ne doivent pas être confondus :
+Le mot générateur recouvre ici trois mécanismes distincts qui ne doivent pas être confondus :
 
-- le générateur coopératif de runtime : la méthode tick() d'une instance Component ;
-- le générateur métaprogrammatique : la capacité de la métaclasse de Component à produire des métaclasses et des modèles de classes.
+- **Génération métaprogrammatique** : la métaclasse dérive rapidement des métaclasses et des modèles de classes à partir de spécifications immuables. Ce n'est pas un générateur Python yield et elle ne possède aucune boucle de recherche.
+- **Générateur coopératif runtime** : la méthode tick() d'une instance Component émet des intentions/événements avec yield et reçoit les réponses prévues par le contrat.
+- **Boucles applicatives de recherche** : leur progression itérative est découpée en étapes coopératives que Scheduler B ordonnance. Le Scheduler gère les tours d'exécution et le dispatch ; le composant conserve la logique métier de recherche.
 
 La génération métaprogrammatique agit sur les classes ; elle ne transforme pas une instance runtime en propriétaire de ses composants enfants.
 
@@ -160,6 +161,14 @@ La génération :
 - n'accorde aucune permission et ne déclenche aucune admission ;
 - échoue si les spécifications sont incompatibles ou incomplètes.
 
+La création et la validation d'une définition sont des opérations synchrones,
+déterministes, bornées et courtes. Elles peuvent parcourir la spécification
+finie qui leur est fournie, mais n'exécutent aucune boucle de recherche,
+polling, attente, tâche métier ou yield. Une génération récursive signifie
+qu'une définition produite peut servir de parent explicite à une génération
+suivante ; elle ne signifie pas que la métaclasse entretient une récursion
+continue à l'exécution.
+
 Les métaclasses et modèles produits sont immuables après construction du modèle, à l'exception des mécanismes Python indispensables à leur initialisation. Une modification de modèle produit une nouvelle version ; elle ne modifie pas silencieusement les classes déjà générées.
 
 ## 4. Propriétés étendues
@@ -174,7 +183,10 @@ Chaque propriété décrit au minimum :
 - sa mutabilité ;
 - sa règle d'héritage ;
 - sa validation ;
-- sa version.
+- sa version ;
+- ses opérations d'accès autorisées (inspection, lecture, écriture,
+  suppression, résolution ou invocation) et leur portée ;
+- ses règles de visibilité, d'exposition et de résolution paresseuse déclarée.
 
 Les propriétés sont regroupées par domaines :
 
@@ -203,6 +215,64 @@ Chaque propriété choisit explicitement une politique parmi un ensemble fermé 
 Une union ou une fusion arbitraire n'est jamais implicite. Toute politique de fusion supplémentaire doit être nommée, typée, justifiée par une sémantique métier et testée.
 
 Les valeurs héritées sont résolues dans un contexte effectif immuable. Le résultat indique la valeur retenue, son origine, la chaîne de parents et la politique appliquée. Une propriété qui ne possède pas de politique d'héritage explicite est locale à son propriétaire.
+
+### 4.1 Accès étendus et descripteurs
+
+Le contrat d'accès étendu distingue l'introspection du modèle, l'accès au
+descripteur sur la classe, l'accès à la valeur d'une instance et l'accès à
+l'état runtime. Ces niveaux ne sont jamais fusionnés par un simple getattr.
+
+La métaclasse expose des opérations d'introspection pures : énumérer les
+propriétés et méthodes déclarées, résoudre un descripteur dans la chaîne
+explicite des modèles, consulter son type, sa portée, sa mutabilité, ses
+validateurs, ses règles d'héritage et sa provenance. La résolution conserve
+l'origine de la définition et rejette les conflits au lieu de choisir
+silencieusement une valeur.
+
+Les descripteurs appliquent les protocoles Python de liaison, lecture,
+écriture et suppression (`__set_name__`, `__get__`, `__set__`,
+`__delete__`). Les hooks d'accès (`__getattribute__`, `__getattr__`,
+`__setattr__`, `__delattr__`, `__dir__`) sont distingués selon leur
+propriétaire : sur la métaclasse, ils contrôlent l'accès à l'objet classe ;
+sur Component, ils contrôlent l'accès à l'instance.
+
+Ces hooks restent des mécanismes techniques génériques. Ils ne contiennent
+aucune logique métier, ne déclenchent pas une recherche externe, n'appellent
+pas directement un autre composant et ne contournent pas ComponentProxy.
+L'accès par défaut de Python est préservé lorsqu'aucune règle explicite du
+modèle ne s'applique. Une propriété dynamique non déclarée n'est pas créée
+implicitement.
+
+Chaque accès est autorisé opération par opération : lire n'accorde pas le
+droit d'écrire, supprimer ou invoquer. La mutabilité d'une propriété et les
+permissions de l'appelant sont deux contrôles distincts. Les secrets,
+bindings, handles et états internes ne sont pas rendus accessibles par une
+introspection générique.
+
+Les protocoles d'invocation ou de parcours (`__call__`, `__iter__` et, si
+requis, les protocoles de contexte) sont eux aussi déclarés, typés et soumis
+à une politique explicite. Leur présence ne constitue pas une permission
+générale d'exécuter ou de parcourir des ressources.
+
+### 4.2 Typage fortement itératif et récursif
+
+Les schémas de propriétés et de signatures forment un graphe versionné. Ils
+peuvent référencer récursivement d'autres schémas, des paramètres génériques,
+des unions et des collections, sans perdre les types à travers les niveaux
+racine, métacomposant, spécialisation, classe et instance.
+
+La résolution et la validation parcourent ce graphe de façon itérative, à
+l'aide d'un ensemble de travail et d'un suivi des références déjà visitées.
+Les définitions récursives sont autorisées lorsqu'elles sont explicitement
+référencées et résolubles ; les références inconnues, les cycles de définition
+non valides et les expansions sans borne sont rejetés. Les limites de
+profondeur ou de volume sont déclarées lorsque le domaine l'exige. Le modèle
+n'autorise pas de Any implicite sur les frontières publiques.
+
+Les types s'appliquent aux arguments, valeurs de retour et réponses de
+générateurs coopératifs. Le type transmis à tick() par asend() dépend du
+contrat de réponse de l'événement ; la signature actuelle utilise encore Any
+à cet endroit et ne constitue pas le niveau de typage cible.
 
 ## 5. Héritage de classe et hiérarchie runtime : deux systèmes distincts
 
@@ -246,7 +316,56 @@ Les règles sont :
 
 La métaclasse vérifie la déclaration du profil de communication et la conformité de l'interface. Elle ne livre pas elle-même les messages et ne décide pas des autorisations runtime.
 
-## 7. Capacités, paramètres et cgroups
+## 7. Yield coopératif, boucles pilotées et exécution locale contrôlée
+
+### 7.1 La métaclasse n'exécute pas la recherche
+
+ComponentMetaFactoryMeta et ComponentMeta ne portent aucune boucle de
+recherche, d'ordonnancement, de polling ou d'attente. Leur travail se limite à
+l'amorçage, la construction, le typage, la validation et la liaison rapide des
+descripteurs. Elles n'implémentent ni tick() ni générateur runtime, ne
+retournent pas de yield et ne lancent aucun travail applicatif.
+
+### 7.2 Le yield appartient au composant runtime
+
+Le contrat Component expose tick() comme générateur asynchrone coopératif
+d'événements. À chaque étape, le composant effectue un travail local borné,
+émet une intention typée avec yield, puis peut recevoir le résultat
+correspondant par asend(). Le composant ne décide pas lui-même du dispatch ni
+de l'admission de cette intention.
+
+Scheduler B pilote les tours successifs du générateur, l'ordre d'exécution,
+le dispatch des événements, la reprise avec le résultat, la suspension et
+l'annulation selon ses politiques. Les boucles applicatives de recherche
+itèrent donc à travers des étapes coopératives ordonnancées par Scheduler B ;
+la stratégie et l'état métier de la recherche restent dans le composant
+applicatif. Le Scheduler n'absorbe pas la logique scientifique et aucun
+Scheduler ou boucle de contrôle parallèle n'est créé.
+
+Les portions de travail local entre deux yield doivent rester bornées afin
+de préserver la coopération et les points d'annulation. Les signatures des
+événements et des réponses sont versionnées et fortement typées. Le Any
+actuellement utilisé comme type de réponse de asend() est un état du contrat
+historique à réduire, pas une permission de perdre le typage.
+
+### 7.3 Exécution locale d'application contrôlée
+
+Un composant peut exécuter ses propres méthodes ou une application locale
+déclarée. Le modèle décrit pour chaque point d'entrée la signature, les
+préconditions, les types d'arguments et de résultat, les permissions, les
+ressources, le mode synchrone/asynchrone ou générateur, l'annulation et les
+effets observables. La métaclasse valide cette déclaration ; elle n'exécute
+pas la méthode et ne lance pas l'application.
+
+Les appels internes au même composant restent locaux. Toute opération
+demandée par un autre composant passe par le contrat cellulaire et le
+ComponentProxy existants ; aucune référence Python directe entre composants
+n'est permise. Le lancement d'un processus ou outil distinct relève du
+composant standard autorisé, notamment LocalProcess, avec ses opérations
+allowlistées et ses contrôles. L'exécution locale ne contourne donc ni les
+permissions ni l'autorité du Scheduler B.
+
+## 8. Capacités, paramètres et cgroups
 
 Les métaclasses définissent la forme des profils et les règles de résolution ; elles ne deviennent pas l'autorité d'exécution.
 
@@ -262,7 +381,7 @@ Scheduler B demeure l'unique autorité qui calcule et réserve les budgets. Le c
 
 Un cgroup ne peut isoler le code Python d'une instance co-localisée dans le processus Scheduler. Une isolation propre exige une frontière de processus vérifiable. Les modèles peuvent déclarer qu'une capacité nécessite une telle frontière ; seuls le lanceur et le contrôle runtime existants peuvent en prouver l'application.
 
-## 8. Composition et place de la Gare
+## 9. Composition et place de la Gare
 
 La génération des classes ne remplace pas la composition.
 
@@ -279,7 +398,7 @@ Chaque composant généré reste autonome. Le Scheduler B crée ou reçoit un Co
 
 La création d'une classe après le démarrage du Scheduler ne signifie pas que l'instance peut s'enregistrer à chaud. La création dynamique d'instances runtime nécessitera un chemin explicite autorisé par Scheduler B. Ce contrat ne prétend pas que ce chemin existe aujourd'hui.
 
-## 9. Spécification immuable d'un modèle génératif
+## 10. Spécification immuable d'un modèle génératif
 
 Toute génération est pilotée par une spécification de modèle immuable, versionnée et vérifiable. Elle décrit au minimum :
 
@@ -288,6 +407,10 @@ Toute génération est pilotée par une spécification de modèle immuable, vers
 - component_family et specialization_ref ;
 - facettes activées ;
 - propriétés et descripteurs ;
+- contrat d'accès étendu et visibilité des propriétés ;
+- graphe de types récursif et validateurs ;
+- signatures et politiques d'invocation locale ;
+- contrat de générateur coopératif et types de réponses yield/asend ;
 - règles de validation et d'héritage ;
 - hooks de cycle de vie exigés ;
 - profil de communication ;
@@ -299,7 +422,7 @@ Les mêmes parent, version et spécification doivent produire la même définiti
 
 Aucune configuration libre ne peut injecter une méthode Python, un descripteur arbitraire, une fonction de validation ou un import de module. Les implémentations exécutables proviennent du code revu ; la configuration ne choisit que des références et des valeurs admises par les contrats.
 
-## 10. Tests de conformité obligatoires
+## 11. Tests de conformité obligatoires
 
 Le générateur et les modèles générés doivent avoir des tests de règles qui vérifient :
 
@@ -308,6 +431,12 @@ Le générateur et les modèles générés doivent avoir des tests de règles qu
 - une métaclasse spécialisée peut à son tour produire une spécialisation ;
 - les cycles, bases incompatibles et versions contradictoires sont rejetés ;
 - les propriétés générées sont typées, immuables au niveau du modèle et validées ;
+- les descripteurs appliquent lecture, écriture et suppression selon les droits déclarés ;
+- les hooks d'accès étendu préservent le comportement Python et ne déclenchent aucun accès métier caché ;
+- les schémas récursifs et leur parcours itératif rejettent les références non résolues et les expansions sans borne ;
+- les méthodes locales vérifient signatures, permissions, résultats et annulation ;
+- la génération métaclassique reste synchrone, bornée et sans boucle de recherche ni yield ;
+- tick() produit des intentions typées et Scheduler B pilote reprise, dispatch et annulation ;
 - chaque politique d'héritage produit le résultat déterministe attendu ;
 - l'identité et l'état runtime ne sont jamais hérités ;
 - les autorisations sont conservées ou restreintes, jamais élargies implicitement ;
@@ -319,7 +448,7 @@ Le générateur et les modèles générés doivent avoir des tests de règles qu
 
 Les tests de métaclasses restent des tests de définition de classes. Les tests de communication et de ressources utilisent le véritable ComponentProxy et le Scheduler B canonique lorsqu'ils prétendent démontrer le chemin runtime.
 
-## 11. Ordre de migration
+## 12. Ordre de migration
 
 La migration se fait progressivement, sans réécriture simultanée de tous les composants.
 
@@ -334,7 +463,7 @@ La migration se fait progressivement, sans réécriture simultanée de tous les 
 
 L'ordre de migration doit préserver le flux vivant GitExchange → SDF → Poubelle, l'admission Scheduler B, les autorités de données et les preuves de fonctionnement déjà validées. Une migration documentaire ou métaprogrammatique ne doit jamais être présentée comme une capacité runtime raccordée.
 
-## 12. État de conformité initial
+## 13. État de conformité initial
 
 Au moment de la rédaction :
 
@@ -352,7 +481,11 @@ Au moment de la rédaction :
 | Métaclasses d'archétypes | À implémenter |
 | Métaclasses spécialisées | À implémenter |
 | Descripteurs de propriétés étendues | À implémenter |
+| Contrats d'accès étendu et résolution des opérations | À formaliser / implémenter |
+| Typage récursif et résolution itérative des graphes de types | À formaliser / implémenter |
 | Résolution générique des propriétés héritées | À implémenter |
+| Yield coopératif de Component.tick() | Présent ; typage strict des réponses asend() à renforcer |
+| Génération métaclassique sans boucle de recherche | À implémenter |
 | Gare runtime en tant que Component | À aligner |
 | Application cgroup par composant Python co-localisé | Impossible sans frontière de processus |
 
