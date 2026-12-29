@@ -336,7 +336,8 @@ async def test_runtime_identity_is_exposed_only_to_the_registered_owner_speciali
         await scheduler_task
 
 
-def test_sdf_and_e5_use_explicit_generative_model_specialization_without_class_inheritance() -> None:
+def test_sdf_and_e5_use_explicit_generative_model_specialization_without_class_inheritance(
+) -> None:
     sdf_class = SDFResearchSpecialistComponent
     e5_class = SpecialistE5EmbeddingComponent
 
