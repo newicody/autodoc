@@ -556,3 +556,12 @@ consommateur. Ses profils métier restent des contrats et non des composants
 indépendants. Les modèles génératifs conservent leurs composants d'accès LLM
 globaux. Qdrant demeure le composant de service global partagé, raccordé par
 une frontière cellulaire et une autorisation PostgreSQL relue.
+
+
+## Spécialisation générative SDF–E5
+
+Le modèle génératif du composant SDF est déclaré dans `src/context/sdf_component_models.py` sous `model:missipy.specialist.sdf@1`. Le modèle du composant E5 dédié au SDF, `model:missipy.specialist.sdf.e5@1`, le spécialise explicitement par `parent_model_ref` et `parent_model_version`.
+
+Cette filiation est déclarée par `__component_model_parent_spec__` sur `SpecialistE5EmbeddingComponent`. Elle est vérifiée par `ComponentMeta` sans faire hériter la classe E5 de `SDFResearchSpecialistComponent`. Les deux classes concrètes restent des composants indépendants, chacun avec son instance et son `ComponentProxy` sous Scheduler B. Le SDF appelle E5 au moyen des contrats cellulaires déjà établis ; le modèle parent exprime une spécialisation de contrat, pas une possession runtime.
+
+Cette première tranche valide le mécanisme de parent de modèle externe avec des modèles sans propriétés héritées. L'ajout ultérieur de propriétés typées héritables devra être couvert par les tests du résolveur et conserver le même `ComponentTypeGraphSpec` versionné.
