@@ -294,8 +294,10 @@ def build_specialist_gare_descriptors(
             SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_CONTRACT_REF,
         )
 
-    if not isinstance(laboratory_ref, str) or not laboratory_ref.startswith("laboratory:") or any(
-        character.isspace() for character in laboratory_ref
+    if (
+        not isinstance(laboratory_ref, str)
+        or not laboratory_ref.startswith("laboratory:")
+        or any(character.isspace() for character in laboratory_ref)
     ):
         raise ValueError("laboratory_ref must be a typed laboratory reference")
     if include_e5 and (
