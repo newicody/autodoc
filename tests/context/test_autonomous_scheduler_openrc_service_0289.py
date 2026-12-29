@@ -99,6 +99,25 @@ def test_specialist_laboratory_binding_rejects_missing_or_ambiguous_lab_ref() ->
         )
 
 
+def test_scheduler_build_rejects_gare_without_required_specialist_capability() -> None:
+    configuration = load_application_configuration()
+    components = dict(configuration.components)
+    laboratories = dict(components["laboratories"])
+    gare = dict(laboratories["gare"])
+    gare["capabilities"] = "gare.research.environment"
+    laboratories["gare"] = gare
+    components["laboratories"] = laboratories
+    invalid_configuration = replace(configuration, components=components)
+
+    with pytest.raises(
+        ValueError,
+        match="does not provide required specialist capabilities",
+    ):
+        build_autonomous_scheduler(
+            application_configuration=invalid_configuration,
+        )
+
+
 def test_gare_declares_sdf_with_two_existing_component_capability_groups():
     from context.love_study_contracts_0287 import LOVE_STUDIES_LABORATORY_REF
 
