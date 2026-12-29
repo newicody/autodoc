@@ -460,6 +460,8 @@ La Gare est un laboratoire configuré comme les autres laboratoires du projet. S
 
 Le SDF est un spécialiste particulier membre de Gare. Son `SpecialistLaboratoryBinding` vers `laboratory:gare` exprime ce rattachement fonctionnel et les modes de visite autorisés. Ce lien ne déduit aucune filiation de classes et ne crée pas implicitement de relation dans `ComponentHierarchy`. Il ne transfère pas à Gare l'identité, les états, les permissions ou le cycle de vie du SDF.
 
+Lors de la construction du Scheduler, chaque liaison spécialiste–laboratoire est validée contre le catalogue INI chargé : la référence doit correspondre à un unique laboratoire, celui-ci doit être activé et ses capacités déclarées doivent inclure toutes les capacités requises par le spécialiste. Une référence absente ou ambiguë, un laboratoire désactivé ou une capacité manquante bloque la construction avant la création des services du spécialiste. Cette validation établit la cohérence du catalogue, pas la disponibilité d'un provider ni l'exécution d'une visite.
+
 Chaque composant SDF, exécutant, service ou laboratoire conserve sa propre identité et son propre `ComponentProxy`. Scheduler B reste l'autorité unique d'enregistrement runtime, d'admission, de placement, de dispatch et de cycle de vie. Les interactions intercomposants passent par les interfaces cellulaires canoniques ; aucune relation d'appartenance métier ne les remplace.
 
 Le SDF sollicite les autres laboratoires selon leurs contrats, capacités et disponibilités. Il ne les instancie pas et ne prend pas autorité sur leur construction runtime, leur admission ou leur exécution.
