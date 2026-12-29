@@ -11,8 +11,8 @@ from contracts.component import Component
 from contracts.component_meta import (
     COMPONENT_META_ROOT_SPEC,
     ComponentMeta,
-    ComponentMetaFactoryMeta,
     ComponentMetaclassSpec,
+    ComponentMetaFactoryMeta,
 )
 from contracts.event import Event, EventType
 

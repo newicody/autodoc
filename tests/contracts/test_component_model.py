@@ -137,7 +137,7 @@ def test_model_rejects_duplicate_property_names_and_alias_collisions() -> None:
         aliases=("repo",),
     )
     second = _property("repo")
-    with pytest.raises(ComponentModelValidationError, match="collides"):
+    with pytest.raises(ComponentModelValidationError, match="aliases collide"):
         _model((first, second))
 
 
