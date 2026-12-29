@@ -369,8 +369,6 @@ class ComponentPropertySpec:
         }
 
 
-
-
 @dataclass(frozen=True, slots=True)
 class ComponentIOContractSpec:
     """Typed input or output contract bound to one node in a type graph."""
