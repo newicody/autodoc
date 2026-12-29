@@ -529,6 +529,14 @@ une déclaration d'appartenance/compatibilité fonctionnelle ; elle ne crée pas
 une filiation de classes, ne déduit pas de placement dans
 `ComponentHierarchy` et ne transfère aucun cycle de vie.
 
+Au moment de construire le Scheduler, chaque liaison est confrontée au
+catalogue INI chargé : la référence doit correspondre à un unique laboratoire,
+celui-ci doit être activé et ses capacités déclarées doivent inclure toutes
+celles exigées par le spécialiste. Une référence absente ou ambiguë, un
+laboratoire désactivé ou une capacité manquante bloque la construction.
+Cette validation vérifie la cohérence du catalogue ; elle ne prétend pas
+qu'un provider d'exécution ou une visite soit disponible.
+
 Le composant racine SDF, les exécutants Love, le composant E5 dédié au SDF et
 les autres services restent des composants MissiPy indépendants. Chacun
 conserve sa propre identité, son `ComponentProxy` et son cycle de vie sous
