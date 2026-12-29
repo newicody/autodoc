@@ -24,8 +24,8 @@ from context.specialist_e5_component import (
     SpecialistE5EmbeddingComponent,
     SpecialistE5Runtime,
     SpecialistE5RuntimeIdentity,
-    build_specialist_e5_component,
     build_configured_specialist_e5_component,
+    build_specialist_e5_component,
 )
 from contracts.component import Component
 from contracts.component_meta import ComponentMeta
