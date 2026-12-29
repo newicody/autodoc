@@ -174,33 +174,69 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
 
             parent_model: ComponentModelSpec | None = None
             parent_class: type | None = None
-            if model_spec.parent_model_ref is None and parent_candidates:
+            declared_parent_model = namespace.get("__component_model_parent_spec__")
+            if declared_parent_model is not None and not isinstance(
+                declared_parent_model,
+                ComponentModelSpec,
+            ):
                 raise TypeError(
-                    "a model derived from a modelled Component base must declare "
-                    "parent_model_ref and parent_model_version"
+                    "__component_model_parent_spec__ must be ComponentModelSpec or None"
                 )
-            if model_spec.parent_model_ref is not None:
+            if model_spec.parent_model_ref is None:
+                if parent_candidates or declared_parent_model is not None:
+                    raise TypeError(
+                        "a modelled Component with a model parent must declare "
+                        "parent_model_ref and parent_model_version"
+                    )
+            else:
                 matches = tuple(
                     (base, candidate)
                     for base, candidate in parent_candidates
                     if candidate.model_ref == model_spec.parent_model_ref
                     and candidate.version == model_spec.parent_model_version
                 )
-                if len(matches) != 1:
+                if len(matches) > 1:
                     raise TypeError(
                         "declared parent model must match exactly one "
                         "direct Component base"
                     )
-                parent_class, parent_model = matches[0]
-                parent_properties = getattr(
-                    parent_class,
-                    "__resolved_component_properties__",
-                    parent_model.properties,
-                )
-                parent_model = replace(
-                    parent_model,
-                    properties=tuple(parent_properties),
-                )
+                if matches:
+                    parent_class, parent_model = matches[0]
+                elif isinstance(declared_parent_model, ComponentModelSpec):
+                    if (
+                        declared_parent_model.model_ref != model_spec.parent_model_ref
+                        or declared_parent_model.version != model_spec.parent_model_version
+                    ):
+                        raise TypeError(
+                            "explicit model parent must match the declared "
+                            "parent_model_ref and parent_model_version"
+                        )
+                    parent_model = declared_parent_model
+                else:
+                    raise TypeError(
+                        "declared parent model must match one direct Component base "
+                        "or be supplied explicitly through "
+                        "__component_model_parent_spec__"
+                    )
+                if isinstance(declared_parent_model, ComponentModelSpec):
+                    if (
+                        declared_parent_model.model_ref != parent_model.model_ref
+                        or declared_parent_model.version != parent_model.version
+                    ):
+                        raise TypeError(
+                            "explicit model parent conflicts with the direct "
+                            "Component base model"
+                        )
+                if parent_class is not None:
+                    parent_properties = getattr(
+                        parent_class,
+                        "__resolved_component_properties__",
+                        parent_model.properties,
+                    )
+                    parent_model = replace(
+                        parent_model,
+                        properties=tuple(parent_properties),
+                    )
 
             declared_type_graph = namespace.get("__component_type_graph__")
             if declared_type_graph is not None and not isinstance(
