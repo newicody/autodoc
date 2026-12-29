@@ -424,6 +424,81 @@ def build_specialist_gare_descriptors(
     })
 
 
+def _validate_specialist_laboratory_bindings(
+    descriptors: Mapping[str, PortableSpecialistDescriptor],
+    component_configuration: Mapping[str, object],
+) -> None:
+    """Validate specialist bindings against the loaded laboratory INI catalogue."""
+    laboratories = component_configuration.get("laboratories")
+    if not isinstance(laboratories, Mapping):
+        raise ValueError("components.ini requires a laboratories mapping")
+
+    for descriptor in descriptors.values():
+        if not isinstance(descriptor, PortableSpecialistDescriptor):
+            raise TypeError("specialist descriptors must be portable descriptors")
+        for binding in descriptor.laboratory_bindings:
+            matches = tuple(
+                (laboratory_id, section)
+                for laboratory_id, section in laboratories.items()
+                if isinstance(section, Mapping)
+                and section.get("ref") == binding.laboratory_ref
+            )
+            if len(matches) != 1:
+                raise ValueError(
+                    f"specialist {descriptor.specialist_ref} requires exactly one "
+                    f"configured laboratory {binding.laboratory_ref}"
+                )
+
+            laboratory_id, section = matches[0]
+            enabled_value = section.get("enabled", "true")
+            if isinstance(enabled_value, bool):
+                enabled = enabled_value
+            else:
+                normalized_enabled = str(enabled_value).strip().casefold()
+                if normalized_enabled not in {
+                    "true", "false", "yes", "no", "1", "0",
+                }:
+                    raise ValueError(
+                        f"laboratory {laboratory_id} has an invalid enabled value"
+                    )
+                enabled = normalized_enabled in {"true", "yes", "1"}
+            if not enabled:
+                raise ValueError(
+                    f"specialist {descriptor.specialist_ref} is bound to disabled "
+                    f"laboratory {binding.laboratory_ref}"
+                )
+
+            configured_capabilities = section.get("capabilities", ())
+            if isinstance(configured_capabilities, str):
+                capabilities = tuple(
+                    item.strip() for item in configured_capabilities.split(",")
+                )
+            elif isinstance(configured_capabilities, (list, tuple)):
+                capabilities = tuple(configured_capabilities)
+            else:
+                raise TypeError(
+                    f"laboratory {laboratory_id} capabilities must be a sequence"
+                )
+            if any(
+                not isinstance(item, str) or not item.strip()
+                for item in capabilities
+            ):
+                raise ValueError(
+                    f"laboratory {laboratory_id} has invalid capability declarations"
+                )
+
+            missing = (
+                set(binding.required_laboratory_capabilities)
+                - set(capabilities)
+            )
+            if missing:
+                raise ValueError(
+                    f"laboratory {binding.laboratory_ref} does not provide "
+                    "required specialist capabilities: "
+                    + ", ".join(sorted(missing))
+                )
+
+
 def _attach_specialist_descriptor(
     component: Component,
     descriptors: Mapping[str, PortableSpecialistDescriptor],
@@ -773,6 +848,10 @@ def build_autonomous_scheduler(
     specialist_descriptors = build_specialist_gare_descriptors(
         include_e5=True,
         include_poubelle=poubelle_component is not None,
+    )
+    _validate_specialist_laboratory_bindings(
+        specialist_descriptors,
+        application_configuration.components,
     )
     llm_access_components = build_llm_access_components(
         application_configuration,
