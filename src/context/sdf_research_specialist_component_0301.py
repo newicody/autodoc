@@ -62,6 +62,7 @@ from context.specialist_multitask_model_0287 import (
     SPECIALIST_TASK_PLAN_SCHEMA,
     SpecialistTaskPlan,
 )
+from context.sdf_component_models import SDF_COMPONENT_MODEL
 from contracts.component import Component
 from contracts.event import CellMessageResponse, Event, EventType
 from contracts.inference import InferenceResult
@@ -143,6 +144,8 @@ class SDFResearchSpecialistComponent(Component):
     """
 
     name = SDF_RESEARCH_SPECIALIST_COMPONENT_REF
+
+    __component_model_spec__ = SDF_COMPONENT_MODEL
 
     def __init__(
         self,
