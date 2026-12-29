@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import SimpleNamespace
 from typing import Any
 
@@ -353,3 +353,13 @@ def test_sdf_and_e5_use_explicit_generative_model_specialization_without_class_i
     )
     assert not issubclass(e5_class, sdf_class)
     assert e5_class.__resolved_component_properties__ == ()
+    assert "capability:inference.embedding" in SDF_E5_COMPONENT_MODEL.capability_refs
+
+    wrong_parent = replace(
+        SDF_COMPONENT_MODEL,
+        model_ref="model:missipy.specialist.unrelated",
+    )
+    with pytest.raises(TypeError, match="explicit model parent"):
+        class InvalidSDFE5(Component, metaclass=ComponentMeta):
+            __component_model_spec__ = SDF_E5_COMPONENT_MODEL
+            __component_model_parent_spec__ = wrong_parent
