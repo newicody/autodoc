@@ -7,7 +7,7 @@ import math
 import re
 from dataclasses import dataclass, replace
 from enum import StrEnum
-from typing import TYPE_CHECKING, NoReturn
+from typing import Any, NoReturn, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from .component_types import ComponentTypeGraphSpec

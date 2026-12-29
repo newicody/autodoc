@@ -438,6 +438,7 @@ def _inheritance_type_graph() -> ComponentTypeGraphSpec:
                 kind=ComponentTypeKind.SCALAR,
                 description="String value.",
                 scalar_type=ComponentScalarType.STRING,
+                max_length=4096,
             ),
             ComponentTypeSpec(
                 type_ref="type:python.number.v1",
@@ -858,7 +859,7 @@ def test_computed_property_descriptor_validates_python_property() -> None:
 
     assert ComputedComponent(4).score == 4
     with pytest.raises(ComponentTypeValidationError):
-        ComputedComponent("invalid").score
+        assert ComputedComponent("invalid").score
 
 
 def test_descriptor_inheritance_uses_effective_parent_properties_recursively() -> None:
@@ -959,6 +960,7 @@ def test_inherited_observation_requires_child_observability_profile() -> None:
     parent_property = _property(
         "repository",
         observation=ComponentPropertyObservation.CHANGE_METADATA,
+        inheritance=ComponentPropertyInheritance.DEFAULT,
         mutability=ComponentPropertyMutability.CONFIGURATION,
         operations=frozenset({
             ComponentPropertyOperation.READ,

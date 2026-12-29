@@ -241,11 +241,13 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
                     "__resolved_component_properties__ is reserved for ComponentMeta"
                 )
             namespace["__resolved_component_properties__"] = resolved_properties
-            if type_graph is not None:
-                if type_graph.graph_ref != model_spec.type_graph_ref:
-                    raise TypeError(
-                        "__component_type_graph__ must match model type_graph_ref"
-                    )
+            if (
+                type_graph is not None
+                and type_graph.graph_ref != model_spec.type_graph_ref
+            ):
+                raise TypeError(
+                    "__component_type_graph__ must match model type_graph_ref"
+                )
             if resolved_properties:
                 if not isinstance(type_graph, ComponentTypeGraphSpec):
                     raise TypeError(
