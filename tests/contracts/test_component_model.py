@@ -249,6 +249,14 @@ def test_component_metaclass_rejects_model_for_another_metaclass() -> None:
 
 
 def test_model_spec_rejects_invalid_references_and_mutable_collections() -> None:
+    with pytest.raises(ComponentModelValidationError, match="normalized reference"):
+        _model().__class__(
+            model_ref="model:",
+            version=1,
+            metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+            purpose="Invalid empty model reference suffix.",
+        )
+
     with pytest.raises(ComponentModelValidationError, match="versioned type"):
         ComponentPropertySpec(
             name="repository",

@@ -8,7 +8,7 @@ from enum import StrEnum
 from typing import NoReturn
 
 COMPONENT_MODEL_SCHEMA = "missipy.component.model.v1"
-_REFERENCE_PATTERN = re.compile(r"^[a-z][a-z0-9_.:-]*$")
+_REFERENCE_PATTERN = re.compile(r"^[a-z](?:[a-z0-9_.:-]*[a-z0-9])?$")
 _PROPERTY_NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 _TYPE_REFERENCE_PATTERN = re.compile(
     r"^type:[a-z][a-z0-9_.:-]*\.v[1-9][0-9]*$"

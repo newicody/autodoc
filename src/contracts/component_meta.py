@@ -10,7 +10,7 @@ from typing import cast
 
 from .component_model import ComponentModelSpec
 
-_REFERENCE_PATTERN = re.compile(r"^[a-z][a-z0-9_.:-]*$")
+_REFERENCE_PATTERN = re.compile(r"^[a-z](?:[a-z0-9_.:-]*[a-z0-9])?$")
 
 
 @dataclass(frozen=True, slots=True)
