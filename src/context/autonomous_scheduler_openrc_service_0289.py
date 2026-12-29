@@ -204,10 +204,10 @@ def _specialist_descriptor(
 
 @dataclass(frozen=True, slots=True)
 class SpecialistGare:
-    """Compose specialist roots with independent standard runtime components.
+    """Temporary Scheduler-factory bundle for independent specialist components.
 
-    The Gare creates specialist roots and standard components as peers. Scheduler
-    B registers each independently and manages each ComponentProxy boundary.
+    This bundle is not the Gare laboratory Component. Scheduler B registers every
+    contained Component independently and manages its own ComponentProxy.
     """
 
     specialists: tuple[Component, ...]
@@ -446,7 +446,7 @@ def build_specialist_gare(
     additional_standard_components: tuple[Component, ...] = (),
     qdrant_memory_enabled: bool = False,
 ) -> SpecialistGare:
-    """Build the receptacle of implemented specialist roots."""
+    """Build the specialist registration bundle, not the Gare laboratory."""
     from context.love_concept_affect_specialist_component_0289 import (
         LoveConceptAffectSpecialistComponent,
     )
@@ -491,7 +491,7 @@ def build_specialist_gare(
     if not isinstance(catalogue, Mapping):
         raise TypeError("the Gare descriptor catalogue must be a mapping")
 
-    # Gare composes the specialist and standard executors as independent peers.
+    # Keep specialist roots and executors independent in the Scheduler bundle.
     executor_components: tuple[Component, ...] = (
         LoveConceptAffectSpecialistComponent(),
         LoveRelationalDynamicsSpecialistComponent(),
@@ -782,7 +782,7 @@ def build_autonomous_scheduler(
         component.cell_binding for component in llm_access_components
     )
 
-    # Gare composes specialist roots and independent standard components as peers.
+    # The Scheduler factory registers specialist roots separately from the Gare lab.
     specialist_gare = build_specialist_gare(
         descriptors=specialist_descriptors,
         llm_access_bindings=llm_access_bindings,
