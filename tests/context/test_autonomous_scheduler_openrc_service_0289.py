@@ -56,6 +56,14 @@ def test_specialist_laboratory_binding_matches_enabled_ini_profile() -> None:
     ) is None
 
 
+def test_specialist_laboratory_binding_rejects_non_mapping_catalogue() -> None:
+    with pytest.raises(TypeError, match="requires a laboratories mapping"):
+        validate_specialist_laboratory_bindings(
+            build_specialist_gare_descriptors(),
+            {"laboratories": None},
+        )
+
+
 def test_specialist_laboratory_binding_rejects_disabled_laboratory() -> None:
     with pytest.raises(ValueError, match="bound to disabled laboratory"):
         validate_specialist_laboratory_bindings(
