@@ -156,10 +156,18 @@ class SDFResearchSpecialistComponent(Component):
             "component:specialist-love-relational-dynamics",
         ),
         qdrant_memory_enabled: bool = False,
+        e5_component_ref: str = SPECIALIST_SDF_E5_COMPONENT_REF,
     ) -> None:
         if not isinstance(qdrant_memory_enabled, bool):
             raise TypeError("qdrant_memory_enabled must be a boolean")
+        if (
+            not isinstance(e5_component_ref, str)
+            or not e5_component_ref.startswith("component:")
+            or any(character.isspace() for character in e5_component_ref)
+        ):
+            raise ValueError("e5_component_ref must be a typed component reference")
         self._qdrant_memory_enabled = qdrant_memory_enabled
+        self._e5_component_ref = e5_component_ref
         executor_refs = tuple(executor_component_refs)
         if (
             any(
@@ -238,7 +246,7 @@ class SDFResearchSpecialistComponent(Component):
         }
         self._e5_client = SpecialistE5CellClient(
             cell_access,
-            component_ref=SPECIALIST_SDF_E5_COMPONENT_REF,
+            component_ref=self._e5_component_ref,
         )
         if self._qdrant_memory_enabled:
             self._qdrant_client = SpecialistMemoryQdrantCellClient(cell_access)
@@ -389,7 +397,7 @@ class SDFResearchSpecialistComponent(Component):
                 "sdf.semantic_memory.profile_identity",
             ),
             "executor_component_refs": self._executor_component_refs,
-            "e5_component_ref": SPECIALIST_SDF_E5_COMPONENT_REF,
+            "e5_component_ref": self._e5_component_ref,
             "e5_client_bound": self._e5_client is not None,
             "qdrant_memory_enabled": self._qdrant_memory_enabled,
             "qdrant_client_bound": self._qdrant_client is not None,
@@ -517,7 +525,7 @@ class SDFResearchSpecialistComponent(Component):
             raise ValueError("SDF memory provisioning created_at must be UTC ISO-8601")
 
         identity_response = await self._cell_access.request_cell(
-            SPECIALIST_SDF_E5_COMPONENT_REF,
+            self._e5_component_ref,
             {
                 "kind": SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_KIND,
                 "schema": SPECIALIST_E5_RUNTIME_IDENTITY_COMMAND_SCHEMA,
@@ -532,7 +540,7 @@ class SDFResearchSpecialistComponent(Component):
         if (
             not isinstance(identity_response, Event)
             or identity_response.type is not EventType.CELL_MESSAGE
-            or identity_response.source != SPECIALIST_SDF_E5_COMPONENT_REF
+            or identity_response.source != self._e5_component_ref
             or identity_response.data_handles
             or not isinstance(identity_response.payload, Mapping)
         ):
