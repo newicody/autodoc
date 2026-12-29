@@ -13,7 +13,7 @@ from context.autonomous_scheduler_openrc_service_0289 import (
     build_specialist_gare,
     build_specialist_gare_descriptors,
     build_specialist_memory_qdrant_component,
-    _validate_specialist_laboratory_bindings,
+    validate_specialist_laboratory_bindings,
 )
 from context.configured_laboratory_component_0289 import (
     GareLaboratoryComponent,
@@ -52,7 +52,7 @@ def test_specialist_laboratory_binding_matches_enabled_ini_profile() -> None:
     configuration = load_application_configuration()
     descriptors = build_specialist_gare_descriptors()
 
-    assert _validate_specialist_laboratory_bindings(
+    assert validate_specialist_laboratory_bindings(
         descriptors,
         configuration.components,
     ) is None
@@ -60,7 +60,7 @@ def test_specialist_laboratory_binding_matches_enabled_ini_profile() -> None:
 
 def test_specialist_laboratory_binding_rejects_disabled_laboratory() -> None:
     with pytest.raises(ValueError, match="bound to disabled laboratory"):
-        _validate_specialist_laboratory_bindings(
+        validate_specialist_laboratory_bindings(
             build_specialist_gare_descriptors(),
             _laboratory_catalogue_with_gare_overrides(enabled="false"),
         )
@@ -71,7 +71,7 @@ def test_specialist_laboratory_binding_rejects_missing_required_capability() -> 
         ValueError,
         match="does not provide required specialist capabilities",
     ):
-        _validate_specialist_laboratory_bindings(
+        validate_specialist_laboratory_bindings(
             build_specialist_gare_descriptors(),
             _laboratory_catalogue_with_gare_overrides(
                 capabilities="gare.research.environment",
@@ -82,7 +82,7 @@ def test_specialist_laboratory_binding_rejects_missing_required_capability() -> 
 def test_specialist_laboratory_binding_rejects_missing_or_ambiguous_lab_ref() -> None:
     descriptors = build_specialist_gare_descriptors()
     with pytest.raises(ValueError, match="exactly one configured laboratory"):
-        _validate_specialist_laboratory_bindings(
+        validate_specialist_laboratory_bindings(
             descriptors,
             _laboratory_catalogue_with_gare_overrides(
                 ref="laboratory:another",
@@ -95,7 +95,7 @@ def test_specialist_laboratory_binding_rejects_missing_or_ambiguous_lab_ref() ->
     duplicate = dict(laboratories["gare"])
     laboratories["gare-copy"] = duplicate
     with pytest.raises(ValueError, match="exactly one configured laboratory"):
-        _validate_specialist_laboratory_bindings(
+        validate_specialist_laboratory_bindings(
             descriptors,
             configuration,
         )
