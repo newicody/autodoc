@@ -533,7 +533,7 @@ class SDFResearchSpecialistComponent(Component):
             },
             timeout=float(timeout),
             metadata={
-                "request_purpose": "sdf_memory_profile_provisioning",
+                "request_purpose": "specialist_memory_profile_provisioning",
                 "data_operation": "e5.specialist_memory.runtime_identity",
             },
         )
