@@ -9,7 +9,10 @@ from configobj import ConfigObj
 from context.configured_laboratory_component_0289 import (
     DEFAULT_COMPONENTS_CONFIG,
     EXPECTED_LABORATORY_IDS,
+    GARE_LABORATORY_MODEL,
+    LABORATORY_COMPONENT_MODEL,
     ConfiguredLaboratoryComponent,
+    GareLaboratoryComponent,
     build_configured_laboratory_components,
 )
 from contracts.event import Event, EventType
@@ -29,7 +32,7 @@ def _laboratory_configuration(
 
 
 @pytest.mark.asyncio
-async def test_nine_laboratory_configs_load_and_report_software_probes() -> None:
+async def test_ten_laboratory_configs_load_and_report_software_probes() -> None:
     config = ConfigObj(
         str(DEFAULT_COMPONENTS_CONFIG),
         encoding="utf-8",
@@ -44,6 +47,10 @@ async def test_nine_laboratory_configs_load_and_report_software_probes() -> None
         tuple(item.laboratory_id for item in components)
         == EXPECTED_LABORATORY_IDS
     )
+    gare = next(item for item in components if item.laboratory_id == "gare")
+    assert type(gare) is GareLaboratoryComponent
+    assert gare.__component_model_spec__ is GARE_LABORATORY_MODEL
+
     for component in components:
         await component.initialize()
         context = await component.context()
@@ -201,8 +208,22 @@ async def test_missing_laboratory_config_is_reported_without_raising() -> None:
     assert context["software"] == []
 
 
-def test_components_ini_contains_exactly_nine_laboratory_profiles() -> None:
+def test_components_ini_contains_exactly_ten_laboratory_profiles() -> None:
     config = ConfigObj(
         str(DEFAULT_COMPONENTS_CONFIG), encoding="utf-8", interpolation=False
     )
     assert set(config["laboratories"]) == set(EXPECTED_LABORATORY_IDS)
+
+def test_gare_is_a_versioned_specialization_of_the_laboratory_model() -> None:
+    assert LABORATORY_COMPONENT_MODEL.model_ref == "model:missipy.laboratory.configured"
+    assert GARE_LABORATORY_MODEL.model_ref == "model:missipy.laboratory.gare"
+    assert GARE_LABORATORY_MODEL.parent_model_ref == (
+        LABORATORY_COMPONENT_MODEL.model_ref
+    )
+    assert GARE_LABORATORY_MODEL.parent_model_version == (
+        LABORATORY_COMPONENT_MODEL.version
+    )
+    assert tuple(
+        item.name for item in GareLaboratoryComponent.__resolved_component_properties__
+    ) == ("config_digest", "laboratory_id")
+    assert issubclass(GareLaboratoryComponent, ConfiguredLaboratoryComponent)
