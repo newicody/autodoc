@@ -178,6 +178,9 @@ class ConfiguredLaboratoryComponent(Component):
     communication use the common Component/ComponentProxy/EventBus contracts.
     """
 
+    __component_type_graph__ = LABORATORY_TYPE_GRAPH
+    __component_model_spec__ = LABORATORY_COMPONENT_MODEL
+
     def __init__(
         self,
         laboratory_id: str,
