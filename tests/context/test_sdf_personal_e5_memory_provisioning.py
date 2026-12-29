@@ -72,7 +72,7 @@ class _CellAccess:
             "operation": "runtime_identity",
         }
         assert timeout == sdf_module.SDF_E5_RUNTIME_IDENTITY_TIMEOUT_SECONDS
-        assert metadata["request_purpose"] == "sdf_memory_profile_provisioning"
+        assert metadata["request_purpose"] == "specialist_memory_profile_provisioning"
         assert metadata["data_operation"] == "e5.specialist_memory.runtime_identity"
         self.identity_requests += 1
         return Event(
