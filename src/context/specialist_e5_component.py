@@ -315,7 +315,7 @@ class SpecialistE5EmbeddingComponent(Component):
             "capabilities": (
                 "embedding.query",
                 "embedding.passage",
-                "runtime.identity.sdf",
+                "runtime.identity.specialist",
             ),
             "received_requests": self._received,
             "completed_requests": self._completed,
@@ -602,8 +602,16 @@ def build_specialist_sdf_e5_component(
 ) -> SpecialistE5EmbeddingComponent:
     """Build the SDF's E5 from its stable identity in components.ini."""
     components = getattr(application_configuration, "components", None)
-    specialists = components.get("specialists") if isinstance(components, Mapping) else None
-    sdf_settings = specialists.get("sdf") if isinstance(specialists, Mapping) else None
+    specialists = (
+        components.get("specialists")
+        if isinstance(components, Mapping)
+        else None
+    )
+    sdf_settings = (
+        specialists.get("sdf")
+        if isinstance(specialists, Mapping)
+        else None
+    )
     if not isinstance(sdf_settings, Mapping):
         raise ValueError("components.ini requires [specialists][sdf]")
     specialist_ref = str(sdf_settings.get("ref", "")).strip()
@@ -622,6 +630,7 @@ def build_specialist_sdf_e5_component(
         runtime_factory=runtime_factory,
         scope_authorizer=scope_authorizer,
     )
+
 
 def _build_local_e5_runtime_factory(
     manual: Any,
