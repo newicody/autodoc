@@ -424,7 +424,7 @@ def build_specialist_gare_descriptors(
     })
 
 
-def _validate_specialist_laboratory_bindings(
+def validate_specialist_laboratory_bindings(
     descriptors: Mapping[str, PortableSpecialistDescriptor],
     component_configuration: Mapping[str, object],
 ) -> None:
@@ -849,7 +849,7 @@ def build_autonomous_scheduler(
         include_e5=True,
         include_poubelle=poubelle_component is not None,
     )
-    _validate_specialist_laboratory_bindings(
+    validate_specialist_laboratory_bindings(
         specialist_descriptors,
         application_configuration.components,
     )
