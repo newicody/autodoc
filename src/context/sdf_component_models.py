@@ -1,7 +1,7 @@
-"""Generative model declarations for the SDF specialist and its E5 executor.
+"""Generative models for the SDF specialist and standard specialist-owned E5.
 
-Model inheritance is declarative and independent from Python/runtime composition:
-the E5 executor specializes the SDF model while remaining a separate Component.
+The standard E5 model is independent of every specialist model. Each specialist
+that uses E5 receives a dedicated Component instance through stable configuration.
 """
 
 from __future__ import annotations
