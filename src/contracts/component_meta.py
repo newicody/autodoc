@@ -220,15 +220,17 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
                         "or be supplied explicitly through "
                         "__component_model_parent_spec__"
                     )
-                if isinstance(declared_parent_model, ComponentModelSpec):
-                    if (
+                if (
+                    isinstance(declared_parent_model, ComponentModelSpec)
+                    and (
                         declared_parent_model.model_ref != parent_model.model_ref
                         or declared_parent_model.version != parent_model.version
-                    ):
-                        raise TypeError(
-                            "explicit model parent conflicts with the direct "
-                            "Component base model"
-                        )
+                    )
+                ):
+                    raise TypeError(
+                        "explicit model parent conflicts with the direct "
+                        "Component base model"
+                    )
                 if parent_class is not None:
                     parent_properties = getattr(
                         parent_class,
