@@ -124,7 +124,6 @@ class ComponentTypeSpec:
     maximum: int | float | None = None
     min_length: int | None = None
     max_length: int | None = None
-    pattern: str | None = None
 
     def __post_init__(self) -> None:
         _require_type_reference("type_ref", self.type_ref)
@@ -166,6 +165,14 @@ class ComponentTypeSpec:
                 "fields must be a tuple of ComponentTypeFieldSpec"
             )
         field_names = tuple(item.name for item in self.fields)
+        if len(self.fields) > _MAX_TYPE_NODES:
+            raise ComponentTypeValidationError(
+                "structured type exceeds max field count"
+            )
+        if len(self.member_type_refs) > _MAX_TYPE_NODES:
+            raise ComponentTypeValidationError(
+                "type definition exceeds max member count"
+            )
         if len(set(field_names)) != len(field_names):
             raise ComponentTypeValidationError(
                 "structured type field names must be unique"
@@ -219,7 +226,7 @@ class ComponentTypeSpec:
             if value is not None and (
                 isinstance(value, bool)
                 or not isinstance(value, (int, float))
-                or not math.isfinite(value)
+                or (isinstance(value, float) and not math.isfinite(value))
             ):
                 raise ComponentTypeValidationError(
                     f"{field_name} must be a finite number"
@@ -252,15 +259,6 @@ class ComponentTypeSpec:
             raise ComponentTypeValidationError(
                 "min_length must not exceed max_length"
             )
-        if self.pattern is not None:
-            if not isinstance(self.pattern, str) or not self.pattern:
-                raise ComponentTypeValidationError("pattern must be non-empty")
-            try:
-                re.compile(self.pattern)
-            except re.error as exc:
-                raise ComponentTypeValidationError(
-                    f"pattern is not a valid regular expression: {exc}"
-                ) from exc
 
     def _validate_kind_shape(self) -> None:
         has_scalar = self.scalar_type is not None
@@ -298,7 +296,7 @@ class ComponentTypeSpec:
                 )
             if sized and self.scalar_type is not ComponentScalarType.STRING:
                 raise ComponentTypeValidationError(
-                    "length and pattern constraints apply only to string types"
+                    "length constraints apply only to string types"
                 )
             return
 
@@ -504,7 +502,12 @@ class ComponentTypeGraphSpec:
                         f"{item.type_ref} references unknown type {reference}"
                     )
             if item.kind is ComponentTypeKind.MAP:
-                key_type = by_ref[item.key_type_ref]  # type: ignore[index]
+                key_type_ref = item.key_type_ref
+                if key_type_ref is None:
+                    raise ComponentTypeValidationError(
+                        "map definition is missing key_type_ref"
+                    )
+                key_type = by_ref[key_type_ref]
                 if (
                     key_type.kind is not ComponentTypeKind.SCALAR
                     or key_type.scalar_type is not ComponentScalarType.STRING

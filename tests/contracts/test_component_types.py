@@ -124,6 +124,12 @@ def test_tuple_map_and_struct_additional_value_types_are_checked() -> None:
             member_type_refs=(string_ref, string_ref),
         ),
         ComponentTypeSpec(
+            type_ref="type:example.repeated_pair.v1",
+            kind=ComponentTypeKind.TUPLE,
+            description="A pair with a repeated item type.",
+            member_type_refs=(string_ref, string_ref),
+        ),
+        ComponentTypeSpec(
             type_ref=map_ref,
             kind=ComponentTypeKind.MAP,
             description="String-keyed integer values.",
@@ -140,6 +146,10 @@ def test_tuple_map_and_struct_additional_value_types_are_checked() -> None:
     ))
 
     graph.validate_value(tuple_ref, ("sample", 3))
+    graph.validate_value(
+        "type:example.repeated_pair.v1",
+        ("left", "right"),
+    )
     graph.validate_value(
         "type:example.repeated_pair.v1",
         ("left", "right"),
@@ -254,13 +264,33 @@ def test_graph_rejects_unsupported_shapes_and_invalid_limits() -> None:
         )
     with pytest.raises(ComponentTypeValidationError, match="must be a tuple"):
         ComponentTypeGraphSpec(
-            types=[_scalar("text", ComponentScalarType.STRING)]  # type: ignore[arg-type]
+            types=[
+                _scalar("text", ComponentScalarType.STRING)  # type: ignore[arg-type]
+            ]
         )
     with pytest.raises(ComponentTypeValidationError, match="max_value_depth"):
         ComponentTypeGraphSpec(
             (_scalar("text", ComponentScalarType.STRING),),
             max_value_depth=257,
         )
+
+
+def test_value_validation_enforces_total_scheduled_node_budget() -> None:
+    array_ref = "type:example.numbers.v1"
+    graph = ComponentTypeGraphSpec(
+        (
+            _scalar("number", ComponentScalarType.INTEGER),
+            ComponentTypeSpec(
+                type_ref=array_ref,
+                kind=ComponentTypeKind.ARRAY,
+                description="A bounded list of integers.",
+                item_type_ref="type:example.number.v1",
+            ),
+        ),
+        max_value_nodes=2,
+    )
+    with pytest.raises(ComponentTypeValidationError, match="max_value_nodes"):
+        graph.validate_value(array_ref, [1, 2])
 
 
 def test_value_validation_rejects_cycles_and_enforces_depth_budget() -> None:
