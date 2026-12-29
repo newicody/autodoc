@@ -850,7 +850,12 @@ def test_gare_composes_dedicated_sdf_e5_as_an_independent_peer():
         application_configuration,
         runtime_factory=lambda: cast(SpecialistE5Runtime, object()),
     )
-    descriptors = build_specialist_gare_descriptors(include_e5=True)
+    specialist_settings = application_configuration.components["specialists"]["sdf"]
+    descriptors = build_specialist_gare_descriptors(
+        include_e5=True,
+        e5_component_ref=e5_component.name,
+        laboratory_ref=str(specialist_settings["laboratory_ref"]),
+    )
     sdf = descriptors["component:sdf-research-specialist"]
     embedding_capability = next(
         item for item in sdf.capabilities
