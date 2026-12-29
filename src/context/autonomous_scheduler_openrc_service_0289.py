@@ -253,6 +253,8 @@ def build_specialist_gare_descriptors(
     *,
     include_e5: bool = False,
     include_poubelle: bool = False,
+    e5_component_ref: str | None = None,
+    laboratory_ref: str = "laboratory:gare",
 ) -> Mapping[str, PortableSpecialistDescriptor]:
     """Describe each implemented specialist at its root component boundary."""
     from context.laboratory_framework_contract_0273 import (
@@ -290,8 +292,18 @@ def build_specialist_gare_descriptors(
             SPECIALIST_E5_EMBED_RESULT_CONTRACT_REF,
             SPECIALIST_E5_RUNTIME_IDENTITY_REQUEST_CONTRACT_REF,
             SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_CONTRACT_REF,
-            SPECIALIST_SDF_E5_COMPONENT_REF,
         )
+
+    if not isinstance(laboratory_ref, str) or not laboratory_ref.startswith("laboratory:") or any(
+        character.isspace() for character in laboratory_ref
+    ):
+        raise ValueError("laboratory_ref must be a typed laboratory reference")
+    if include_e5 and (
+        not isinstance(e5_component_ref, str)
+        or not e5_component_ref.startswith("component:")
+        or any(character.isspace() for character in e5_component_ref)
+    ):
+        raise ValueError("include_e5 requires a stable typed e5_component_ref")
 
     task_request = f"contract:{SPECIALIST_TASK_REQUEST_SCHEMA}"
     visit_request = f"contract:{LABORATORY_VISIT_REQUEST_SCHEMA}"
@@ -389,8 +401,8 @@ def build_specialist_gare_descriptors(
                 (SPECIALIST_E5_RUNTIME_IDENTITY_REQUEST_CONTRACT_REF,),
                 (SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_CONTRACT_REF,),
                 specialist_ref=SDF_SPECIALIST_REF,
-                executor_component_ref=SPECIALIST_SDF_E5_COMPONENT_REF,
-                executor_capabilities=("runtime.identity.sdf",),
+                executor_component_ref=e5_component_ref,
+                executor_capabilities=("runtime.identity.specialist",),
             ),
             _specialist_capability(
                 "sdf.semantic_memory.embedding",
@@ -398,7 +410,7 @@ def build_specialist_gare_descriptors(
                 (SPECIALIST_E5_EMBED_REQUEST_CONTRACT_REF,),
                 (SPECIALIST_E5_EMBED_RESULT_CONTRACT_REF,),
                 specialist_ref=SDF_SPECIALIST_REF,
-                executor_component_ref=SPECIALIST_SDF_E5_COMPONENT_REF,
+                executor_component_ref=e5_component_ref,
                 executor_capabilities=("embedding.query", "embedding.passage"),
             ),
         )
@@ -409,7 +421,7 @@ def build_specialist_gare_descriptors(
             display_name="SDF research scientist",
             specialist_version="0301",
             capabilities=capabilities,
-            laboratory_ref="laboratory:gare",
+            laboratory_ref=laboratory_ref,
             metadata=(
                 ("capability_execution_model", "scheduler_addressed_components"),
                 ("pre_admission", "true"),
@@ -548,13 +560,15 @@ def build_specialist_gare(
         raise ValueError("additional Gare components must have unique identities")
     if e5_component is not None and (
         not isinstance(e5_component, SpecialistE5EmbeddingComponent)
-        or e5_component.name != SPECIALIST_SDF_E5_COMPONENT_REF
+        or not e5_component.name.startswith("component:")
+        or any(character.isspace() for character in e5_component.name)
         or e5_component.specialist_ref != "specialist:sdf"
     ):
-        raise TypeError("Gare E5 component must be the dedicated SDF embedding component")
+        raise TypeError("Gare E5 component must be the configured E5 dedicated to SDF")
     catalogue = (
         build_specialist_gare_descriptors(
             include_e5=e5_component is not None,
+            e5_component_ref=e5_component.name if e5_component is not None else None,
             include_poubelle=any(
                 component.name == "component:poubelle"
                 for component in additional_standard_components
@@ -576,13 +590,18 @@ def build_specialist_gare(
     executor_component_refs = tuple(
         component.name
         for component in executor_components
-        if component.name != SPECIALIST_SDF_E5_COMPONENT_REF
+        if component is not e5_component
     )
     specialists: tuple[Component, ...] = (
         SDFResearchSpecialistComponent(
             llm_access_bindings=llm_access_bindings,
             executor_component_refs=executor_component_refs,
             qdrant_memory_enabled=qdrant_memory_enabled,
+            e5_component_ref=(
+                e5_component.name
+                if e5_component is not None
+                else SPECIALIST_SDF_E5_COMPONENT_REF
+            ),
         ),
     )
     specialist_refs = {specialist.name for specialist in specialists}
@@ -844,9 +863,31 @@ def build_autonomous_scheduler(
     # components do not own proxies. Each LLM instance gets the Gare allowlist.
     from context.specialist_e5_component import build_specialist_sdf_e5_component
 
+    specialists_configuration = application_configuration.components.get("specialists")
+    sdf_configuration = (
+        specialists_configuration.get("sdf")
+        if isinstance(specialists_configuration, Mapping)
+        else None
+    )
+    if not isinstance(sdf_configuration, Mapping):
+        raise ValueError("components.ini requires [specialists][sdf]")
+    if (
+        str(sdf_configuration.get("ref", "")).strip() != "specialist:sdf"
+        or str(sdf_configuration.get("component_ref", "")).strip()
+        != "component:specialist-sdf"
+    ):
+        raise ValueError("[specialists][sdf] identity differs from the implemented SDF")
+    configured_e5_component_ref = str(
+        sdf_configuration.get("e5_component_ref", "")
+    ).strip()
+    configured_laboratory_ref = str(
+        sdf_configuration.get("laboratory_ref", "")
+    ).strip()
     specialist_descriptors = build_specialist_gare_descriptors(
         include_e5=True,
         include_poubelle=poubelle_component is not None,
+        e5_component_ref=configured_e5_component_ref,
+        laboratory_ref=configured_laboratory_ref,
     )
     validate_specialist_laboratory_bindings(
         specialist_descriptors,
