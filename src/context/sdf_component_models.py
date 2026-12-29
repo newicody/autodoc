@@ -30,19 +30,19 @@ SDF_COMPONENT_MODEL = ComponentModelSpec(
     ),
 )
 
-SDF_E5_COMPONENT_MODEL = ComponentModelSpec(
-    model_ref="model:missipy.specialist.sdf.e5",
+SPECIALIST_E5_COMPONENT_MODEL = ComponentModelSpec(
+    model_ref="model:missipy.executor.specialist-e5",
     version=1,
     metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
     purpose=(
-        "Dedicated multilingual E5 embedding executor specialized for the "
-        "SDF specialist's semantic-memory operations."
+        "Dedicated multilingual E5 embedding executor assigned to one specialist "
+        "through stable instance configuration."
     ),
     capability_refs=(
         "capability:inference.embedding",
         "capability:inference.multilingual_e5_small",
-        "capability:specialist.sdf.semantic_memory.embedding",
-        "capability:specialist.sdf.runtime_identity",
+        "capability:specialist.semantic_memory.embedding",
+        "capability:specialist.runtime_identity",
     ),
     communication_profile_refs=("communication:cell.message",),
     lifecycle_profile_ref="lifecycle:cooperative.message-driven",
@@ -50,8 +50,6 @@ SDF_E5_COMPONENT_MODEL = ComponentModelSpec(
         "source:context.specialist_e5_component",
         "source:doc.architecture.component_laboratory_specialist_model",
     ),
-    parent_model_ref=SDF_COMPONENT_MODEL.model_ref,
-    parent_model_version=SDF_COMPONENT_MODEL.version,
 )
 
-__all__ = ("SDF_COMPONENT_MODEL", "SDF_E5_COMPONENT_MODEL")
+__all__ = ("SDF_COMPONENT_MODEL", "SPECIALIST_E5_COMPONENT_MODEL")
