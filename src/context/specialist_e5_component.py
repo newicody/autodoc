@@ -21,7 +21,7 @@ from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from context.specialist_memory_scope_authorizer import (
     PostgreSqlSpecialistMemoryScopeAuthorizer,
 )
-from context.sdf_component_models import SDF_COMPONENT_MODEL, SDF_E5_COMPONENT_MODEL
+from context.sdf_component_models import SPECIALIST_E5_COMPONENT_MODEL
 from contracts.component import Component
 from contracts.data_handle import DataHandle
 from contracts.event import CellMessageResponse, Event, EventType
@@ -216,8 +216,7 @@ class SpecialistE5Runtime:
 class SpecialistE5EmbeddingComponent(Component):
     """One independent E5 embedding runtime dedicated to one specialist."""
 
-    __component_model_parent_spec__ = SDF_COMPONENT_MODEL
-    __component_model_spec__ = SDF_E5_COMPONENT_MODEL
+    __component_model_spec__ = SPECIALIST_E5_COMPONENT_MODEL
 
     def __init__(
         self,
