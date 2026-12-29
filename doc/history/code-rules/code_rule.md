@@ -378,7 +378,7 @@ Le modèle doit couvrir les composants existants et les composants futurs explic
 - **Exécutants Love** : composants standards indépendants, de même famille générale, utilisés via interfaces cellulaires ; ils ne sont pas des sous-spécialistes SDF.
 - **ConfiguredLaboratory** : composant de configuration/laboratoire selon son contrat réel ; ne pas lui attribuer le rôle d'un moteur de recherche complet sans implémentation.
 - **Observers** : KernelTelemetry et LinuxHardwareCollector gardent leurs sources, unités et sémantiques distinctes.
-- **Gare** : composant standard de composition, avec identité et proxy propres. Elle compose les composants sans posséder leurs proxies ni leurs cycles de vie. Scheduler B conserve l'autorité runtime.
+- **Gare** : composant standard comme les autres. Elle peut gérer fonctionnellement certains composants dans un périmètre explicitement déclaré. Elle ne possède pas de proxy particulier ou de proxy de gestion pour ces composants ; elle ne possède ni leurs identités, ni leurs états runtime, ni leurs cycles de vie. Lorsqu'elle est enregistrée comme instance Component, elle relève du mécanisme générique commun ComponentProxy, comme tout composant. Scheduler B conserve l'autorité runtime.
 - **Metro Opera** : composant indépendant qui expose ses propres services.
 - **Bibliothèque** : composant autonome de connaissances, extérieur aux laboratoires, avec registres de connaissances/sources/provenances/versions.
 - **Relay** : espace d'apprentissage (« cabane du SDF »), indépendant ; le SDF en est utilisateur/bénéficiaire, pas propriétaire.
@@ -388,7 +388,7 @@ Ces composants futurs entrent dans le modèle conceptuel, sans prétendre qu'ils
 
 ## 9. Composition et hiérarchie runtime
 
-La Gare compose les spécialistes racines et composants standards. Chaque instance remise au Scheduler possède son propre ComponentProxy. La Gare ne détient pas les proxies des membres, ne gère pas leur cycle de vie et ne devient pas un Registry.
+La Gare est un composant standard. Elle peut gérer fonctionnellement certains composants selon son contrat explicite (par exemple leur composition, leur disponibilité fonctionnelle ou les interactions de son périmètre). Cette gestion n'en fait ni un Scheduler, ni un Registry, ni le propriétaire de leurs identités, de leurs proxies ou de leurs cycles de vie. Elle ne crée aucun proxy de gestion dédié. Comme toute instance Component admise dans le runtime, la Gare est encadrée par le mécanisme générique ComponentProxy fourni par Scheduler B ; elle utilise les interfaces cellulaires canoniques pour toute interaction avec les autres composants.
 
 Le SDF peut construire les objets/laboratoires nécessaires à ses travaux scientifiques, mais cela ne lui confère aucun contrôle sur proxy, Registry, admission, transport, cycle de vie ou ressources OS. Les composants qui entrent dans le runtime sont composés selon le chemin Gare/Scheduler B.
 
@@ -2035,8 +2035,8 @@ puis transmet le contexte applicatif aux fabriques et composants.
 
 ## Règle — Gare comme réceptacle des spécialistes
 
-- La Gare est le réceptacle des instances de spécialistes racines et de leurs descripteurs. Elle n'est ni un composant runtime, ni un `ComponentProxy`, ni le Registry, ni un routeur ou un ordonnanceur.
-- Les composants standard qui exécutent les capacités d'un spécialiste sont indépendants de celui-ci. La Gare instancie les spécialistes racines et les composants standards nécessaires, puis les expose comme pairs pour que Scheduler B enregistre chacun derrière le `ComponentProxy` canonique.
+- La Gare est un composant standard à part entière. Elle peut gérer fonctionnellement certains composants et assurer leur composition selon son contrat, sans devenir le Registry, le routeur, le Scheduler ou le propriétaire de leurs proxies et cycles de vie.
+- Les composants standards qui exécutent les capacités d'un spécialiste restent indépendants de celui-ci. La Gare peut les composer et gérer ceux qui relèvent de son périmètre ; Scheduler B conserve l'enregistrement runtime, l'admission et le cycle de vie, avec le ComponentProxy générique commun par instance.
 - **Le SDF construit lui-même les laboratoires adaptés à chaque recherche.** Il assemble les capacités, composants exécutants standard indépendants, providers/logiciels réellement disponibles, contrats I/O, budgets, contraintes et dépendances utiles. La Gare ne construit aucun laboratoire : elle compose les spécialistes racines et les composants standard indépendants qui leur sont accessibles.
 - Les laboratoires de recherche construits par le SDF sont des compositions métier propres au work package. Les composants/providers sous-jacents restent des composants MissiPy distincts, chacun derrière son propre `ComponentProxy` et sous le cycle de vie Scheduler B. Le SDF n'instancie aucun Scheduler, bus, Registry, worker, queue ou proxy parallèle et ne contourne jamais `CELL_MESSAGE`/DataHandle.
 - La composition SDF actuelle illustre cette indépendance : la Gare instancie la racine SDF et les deux composants Love existants, distincts et de la même famille/type Love. Scheduler B les enregistre comme racines indépendantes du Registry ; le SDF conserve uniquement leurs références et contrats de capacité.
@@ -2126,7 +2126,7 @@ Chaque métaclasse possède un parent explicite unique. Les besoins transversaux
 
 ### 5. Gare et génération
 
-La Gare est elle-même un composant standard, avec identité et ComponentProxy propres. Elle peut décrire ou composer des classes et instances destinées au runtime, mais ne possède ni les proxies, ni le cycle de vie des composants pairs et ne crée aucun noyau parallèle.
+La Gare est un composant standard comme les autres. Elle peut gérer certains composants dans un périmètre fonctionnel déclaré, mais ne possède pas de proxy particulier ou de proxy de gestion. En tant qu'instance Component enregistrée, elle est soumise au même mécanisme générique ComponentProxy que les autres instances. Elle ne possède ni les proxies, ni le cycle de vie des composants qu'elle gère et ne crée aucun noyau parallèle.
 
 Le code actuel SpecialistGare est encore une dataclass de composition et devra être aligné sur ce contrat. Cette migration ne doit pas introduire un Scheduler, un Registry, un EventBus ou un gestionnaire de cycle de vie propre à la Gare.
 

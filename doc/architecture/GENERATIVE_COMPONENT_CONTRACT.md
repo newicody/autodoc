@@ -104,11 +104,15 @@ d'intégration GitHub échange/intake. Les responsabilités actuellement répart
 entre les deux classes peuvent rester des collaborateurs internes, mais
 l'identité, le contrat composant et la frontière ComponentProxy sont uniques.
 
-**Gare :** elle est destinée à devenir un composant standard de composition,
-avec sa propre identité et son propre ComponentProxy. Elle compose les
-composants pairs sans posséder leurs proxies ni leur cycle de vie. La
-`SpecialistGare` actuellement présente dans le code reste une dataclass de
-composition historique ; elle n'est pas encore le composant runtime cible.
+**Gare :** elle est destinée à devenir un composant standard comme les autres.
+Elle peut gérer certains composants dans un périmètre fonctionnel déclaré et
+assurer leur composition, sans posséder leurs identités, leurs états runtime,
+leurs proxies ou leurs cycles de vie. Elle ne dispose pas d'un proxy particulier
+ou d'un proxy de gestion : lorsqu'elle est admise comme instance Component,
+elle relève du mécanisme générique ComponentProxy commun appliqué par Scheduler
+B à chaque composant. La `SpecialistGare` actuellement présente dans le code
+reste une dataclass de composition historique ; elle n'est pas encore le
+composant runtime cible.
 
 **Composants futurs :** Relay, Kiosk, Metro Opera et Bibliothèque font partie
 du périmètre de modélisation dès maintenant. Relay est un espace
@@ -385,7 +389,7 @@ Un cgroup ne peut isoler le code Python d'une instance co-localisée dans le pro
 
 La génération des classes ne remplace pas la composition.
 
-La Gare est un composant standard doté de son propre modèle, de sa propre identité et de son propre ComponentProxy. Elle compose ou décrit les instances et les relations nécessaires à un ensemble de spécialistes et de composants standards.
+La Gare est un composant standard doté de son modèle et de son identité d'instance comme tout autre composant. Elle peut gérer fonctionnellement certains composants et décrire les relations relevant de son périmètre. Elle ne possède pas de proxy particulier ou de proxy de gestion ; elle relève du mécanisme ComponentProxy générique commun lorsqu'elle est enregistrée dans Scheduler B.
 
 Elle ne :
 - crée pas de Scheduler ;
@@ -457,7 +461,7 @@ La migration se fait progressivement, sans réécriture simultanée de tous les 
 3. Générer les métaclasses d'archétypes et vérifier qu'elles ne créent aucun runtime parallèle.
 4. Migrer un représentant réel de chaque famille, avec tests de non-régression.
 5. Migrer les autres composants et retirer les paramètres/validations répétitifs seulement lorsque le modèle généré les remplace réellement.
-6. Aligner la Gare comme composant standard derrière son propre ComponentProxy.
+6. Aligner la Gare comme composant standard, avec une gestion fonctionnelle bornée de certains composants et sans proxy de gestion particulier ; réutiliser le mécanisme ComponentProxy générique commun.
 7. Étendre ComponentHierarchy et Registry pour résoudre les propriétés effectives des instances, en réutilisant les structures déjà présentes.
 8. Étudier séparément la création runtime dynamique si elle devient nécessaire ; ne pas la déduire du générateur de classes.
 
