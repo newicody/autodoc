@@ -134,6 +134,26 @@ Une spécification de modèle est une donnée déclarative immuable et versionn�
 
 Elle ne contient pas les clients, bindings, connexions, handles, processus, tâches, état mutable, références de proxy, de Scheduler, d'EventBus ou de Registry. Ces objets appartiennent à l'instance, au déploiement ou au runtime.
 
+#### Première représentation Python normative
+
+Le premier socle Python expose :
+- `ComponentMetaclassSpec` : identité, version, parent et finalité d'une métaclasse ;
+- `ComponentMetaFactoryMeta` : amorçage des métaclasses Component ;
+- `ComponentMeta` : racine compatible avec `ABCMeta`, avec dérivation explicite ;
+- `ComponentModelSpec` : modèle immuable versionné, lié à une métaclasse ;
+- `ComponentPropertySpec` : déclaration immuable de chaque propriété ;
+- `Component.__component_model_spec__` : emplacement de classe optionnel pour une déclaration explicite.
+
+Le schéma courant est `missipy.component.model.v1`. Une propriété déclare un `type_ref` versionné, une description, une portée, une mutabilité, une visibilité, des opérations structurelles d'accès, une politique d'héritage, un mode de transmission, des validateurs et une provenance. Un défaut est représenté en JSON canonique et exige une référence d'origine. Les références de type utilisent la forme `type:<identifiant>.vN`.
+
+Les opérations READ/WRITE/DELETE décrivent les opérations exposées par la propriété ; elles ne constituent pas à elles seules une autorisation d'appelant. La décision d'autorisation reste liée au contrat de sécurité et au runtime. De même, la présence d'une capacité dans le modèle ne vaut pas disponibilité ou admission.
+
+Le digest SHA-256 est calculé sur une représentation JSON déterministe, triée et indépendante de l'ordre de déclaration des propriétés et des références. Les collections déclaratives sont des tuples ou frozensets ; aucun objet mutable n'est incorporé au modèle. Aucune valeur d'instance ou dépendance de déploiement n'est ajoutée à `ComponentModelSpec`.
+
+La métaclasse valide `__component_model_spec__` à la création de la classe lorsqu'elle est explicitement déclaré et vérifie que sa référence de métaclasse correspond à la métaclasse qui construit la classe. L'absence de spécification reste autorisée pendant la migration progressive des composants historiques.
+
+Cette première API ne constitue pas encore le registre récursif des types, le résolveur de propriétés héritées, ni les descripteurs d'accès génératifs. Ces étapes restent séparées et doivent être testées avant d'étendre le contrat.
+
 ## 3. Propriétés, portée et héritage
 
 ### 3.1 Portées canoniques

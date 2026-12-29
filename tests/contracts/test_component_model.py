@@ -29,10 +29,11 @@ from contracts.event import Event, EventType
 def _property(
     name: str = "repository",
     *,
+    default_json: str | None = None,
+    default_origin_ref: str | None = None,
     scope: ComponentPropertyScope = ComponentPropertyScope.INSTANCE,
     mutability: ComponentPropertyMutability = ComponentPropertyMutability.IMMUTABLE,
     visibility: ComponentPropertyVisibility = ComponentPropertyVisibility.PUBLIC,
-    default_json: str | None = None,
     inheritance: ComponentPropertyInheritance = ComponentPropertyInheritance.NEVER,
     operations: frozenset[ComponentPropertyOperation] = frozenset({
         ComponentPropertyOperation.READ,
@@ -44,10 +45,18 @@ def _property(
     return ComponentPropertySpec(
         name=name,
         type_ref="type:python.str.v1",
+        description=f"Typed test property {name}.",
         scope=scope,
         mutability=mutability,
         visibility=visibility,
         default_json=default_json,
+        default_origin_ref=(
+            default_origin_ref
+            if default_origin_ref is not None
+            else "model:example.github-integration"
+            if default_json is not None
+            else None
+        ),
         inheritance=inheritance,
         operations=operations,
         transmission=transmission,
@@ -87,10 +96,12 @@ def test_property_spec_is_immutable_and_has_canonical_typed_metadata() -> None:
     assert property_spec.to_mapping() == {
         "name": "repository",
         "type_ref": "type:python.str.v1",
+        "description": "Typed test property repository.",
         "scope": "instance",
         "mutability": "immutable",
         "visibility": "public",
         "default_json": '"newicody/projects"',
+        "default_origin_ref": "model:example.github-integration",
         "inheritance": "default",
         "operations": ["read"],
         "transmission": "event_metadata",
@@ -121,6 +132,7 @@ def test_model_rejects_duplicate_property_names_and_alias_collisions() -> None:
     first = ComponentPropertySpec(
         name="repository",
         type_ref="type:python.str.v1",
+        description="Repository name.",
         scope=ComponentPropertyScope.INSTANCE,
         aliases=("repo",),
     )
@@ -241,6 +253,7 @@ def test_model_spec_rejects_invalid_references_and_mutable_collections() -> None
         ComponentPropertySpec(
             name="repository",
             type_ref="str",
+            description="Invalid unversioned type.",
             scope=ComponentPropertyScope.INSTANCE,
         )
 

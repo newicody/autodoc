@@ -113,10 +113,12 @@ class ComponentPropertySpec:
 
     name: str
     type_ref: str
+    description: str
     scope: ComponentPropertyScope
     mutability: ComponentPropertyMutability = ComponentPropertyMutability.IMMUTABLE
     visibility: ComponentPropertyVisibility = ComponentPropertyVisibility.INTERNAL
     default_json: str | None = None
+    default_origin_ref: str | None = None
     inheritance: ComponentPropertyInheritance = ComponentPropertyInheritance.NEVER
     operations: frozenset[ComponentPropertyOperation] = frozenset({
         ComponentPropertyOperation.READ,
@@ -142,6 +144,10 @@ class ComponentPropertySpec:
         ):
             raise ComponentModelValidationError(
                 "type_ref must be a versioned type: reference"
+            )
+        if not isinstance(self.description, str) or not self.description.strip():
+            raise ComponentModelValidationError(
+                "property description must be non-empty"
             )
         enum_fields = (
             ("scope", self.scope, ComponentPropertyScope),
@@ -265,11 +271,17 @@ class ComponentPropertySpec:
                 raise ComponentModelValidationError(
                     "secret properties cannot be inherited"
                 )
-        if self.default_json is not None:
+        if self.default_json is None:
+            if self.default_origin_ref is not None:
+                raise ComponentModelValidationError(
+                    "default_origin_ref requires a declared default_json"
+                )
+        else:
             if not isinstance(self.default_json, str):
                 raise ComponentModelValidationError(
                     "default_json must be a string or None"
                 )
+            _require_reference("default_origin_ref", self.default_origin_ref)
             try:
                 decoded = json.loads(
                     self.default_json,
@@ -295,10 +307,12 @@ class ComponentPropertySpec:
         return {
             "name": self.name,
             "type_ref": self.type_ref,
+            "description": self.description,
             "scope": self.scope.value,
             "mutability": self.mutability.value,
             "visibility": self.visibility.value,
             "default_json": self.default_json,
+            "default_origin_ref": self.default_origin_ref,
             "inheritance": self.inheritance.value,
             "operations": sorted(item.value for item in self.operations),
             "transmission": self.transmission.value,
