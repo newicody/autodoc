@@ -2116,11 +2116,12 @@ puis transmet le contexte applicatif aux fabriques et composants.
 - `SpecialistGare` est une dataclass historique utilisée comme assemblage transitoire par la fabrique Scheduler ; elle ne représente pas le laboratoire Gare et ne possède aucune autorité runtime.
 - Chaque invocation intercomposants passe par Scheduler B, `ComponentProxy`, EventBus/`CELL_MESSAGE` et DataHandle/memfd. La Gare n'ajoute aucun proxy, cycle de vie, Registry, bus, queue, worker, store ou Scheduler parallèle.
 - Chaque spécialiste qui utilise E5 dispose d'un composant E5 standard dédié et indépendant. Ses profils restent des contrats, et non des composants indépendants. Qdrant demeure le composant de service global partagé.
+
 ## Règle — Accès cellulaire aux modèles LLM
 
 - Chaque modèle génératif activé possède son propre `LLMAccessComponent`, racine indépendante du Registry Scheduler B et raccordée à l'EventBus partagé par le dispatch géré par Scheduler B. Aucun composant ne possède son propre ComponentProxy.
 - Chaque instance possède un seul runtime, un BackendRegistry et un InferenceAdapter limités à ce modèle. Le `model_ref` confirme l'identité du modèle servi ; il ne sélectionne pas un backend dans une instance multi-modèles.
-- La Gare fournit à chaque instance l'allowlist de tous les spécialistes racines présents. Chaque spécialiste peut l'adresser via CELL_MESSAGE/EventBus ; le SDF est le premier consommateur, sans posséder le composant.
+- La fabrique Scheduler prépare l'allowlist des spécialistes déclarés et la transmet à chaque `LLMAccessComponent`. Le SDF adresse ces composants via CELL_MESSAGE/EventBus ; il ne possède ni leurs instances ni leur cycle de vie.
 - Le spécialiste conserve un client cellulaire léger par modèle, associant `model_ref` et `component_ref`. Les prompts et résultats utilisent DataHandle/memfd.
 - La qualification experimental ou qualified reste propre à chaque modèle et ne se déduit jamais du simple chargement.
 - Ajouter un modèle ajoute une instance LLM indépendante. Le contrat normatif détaillé est la règle 0302 — accès cellulaire aux modèles LLM (0302_llm_access_component_rule.md).
@@ -2193,9 +2194,23 @@ Chaque métaclasse possède un parent explicite unique. Les besoins transversaux
 
 ### 5. Gare et génération
 
-La Gare est un composant standard comme les autres. Elle peut gérer certains composants dans un périmètre fonctionnel déclaré, mais ne possède pas de proxy particulier ou de proxy de gestion. En tant qu'instance Component enregistrée, elle est soumise au même mécanisme générique ComponentProxy que les autres instances. Elle ne possède ni les proxies, ni le cycle de vie des composants qu'elle gère et ne crée aucun noyau parallèle.
+La Gare est l'instance d'un laboratoire spécialisé à partir du modèle
+génératif commun des laboratoires. Sa classe concrète déclarée,
+`GareLaboratoryComponent`, réutilise les propriétés typées et le graphe du
+modèle `ConfiguredLaboratoryComponent`. Son profil et son catalogue logiciel
+sont chargés depuis `[laboratories][gare]` de `components.ini`.
 
-Le code actuel SpecialistGare est encore une dataclass de composition et devra être aligné sur ce contrat. Cette migration ne doit pas introduire un Scheduler, un Registry, un EventBus ou un gestionnaire de cycle de vie propre à la Gare.
+Le SDF appartient fonctionnellement à ce laboratoire par un
+`SpecialistLaboratoryBinding` explicite. Ce rattachement ne fait pas du SDF
+un sous-objet Python ou un enfant de `ComponentHierarchy`. Les composants
+SDF, exécutants Love, E5 et services continuent d'être enregistrés séparément,
+chacun avec son propre `ComponentProxy` et son cycle de vie Scheduler B.
+
+`SpecialistGare` reste provisoirement une dataclass de la fabrique Scheduler
+pour assembler les racines spécialistes et les exécutants indépendants. Elle
+n'est pas l'instance runtime du laboratoire Gare. Cette étape de migration ne
+doit introduire aucun Scheduler, Registry, EventBus ou gestionnaire de cycle
+de vie propre à la Gare.
 
 ### 6. Migration et preuve
 
