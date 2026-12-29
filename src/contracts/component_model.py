@@ -2,12 +2,16 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
-from typing import NoReturn
+from typing import TYPE_CHECKING, NoReturn
 
-COMPONENT_MODEL_SCHEMA = "missipy.component.model.v2"
+if TYPE_CHECKING:
+    from .component_types import ComponentTypeGraphSpec
+
+COMPONENT_MODEL_SCHEMA = "missipy.component.model.v3"
 _REFERENCE_PATTERN = re.compile(r"^[a-z](?:[a-z0-9_.:-]*[a-z0-9])?$")
 _PROPERTY_NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 _TYPE_REFERENCE_PATTERN = re.compile(
@@ -141,6 +145,8 @@ class ComponentPropertySpec:
     aliases: tuple[str, ...] = ()
     validator_refs: tuple[str, ...] = ()
     provenance_refs: tuple[str, ...] = ()
+    inheritance_constraint_json: str | None = None
+    inheritance_unit: str | None = None
 
     def __post_init__(self) -> None:
         if (
@@ -174,6 +180,94 @@ class ComponentPropertySpec:
                 raise ComponentModelValidationError(
                     f"{field_name} must be {expected_type.__name__}"
                 )
+        if self.inheritance in {
+            ComponentPropertyInheritance.INTERSECT,
+            ComponentPropertyInheritance.MULTIPLY,
+            ComponentPropertyInheritance.MINIMUM,
+        }:
+            if not isinstance(self.inheritance_constraint_json, str):
+                raise ComponentModelValidationError(
+                    "restrictive inheritance policies require "
+                    "inheritance_constraint_json"
+                )
+            try:
+                constraint = json.loads(self.inheritance_constraint_json)
+                canonical_constraint = json.dumps(
+                    constraint,
+                    ensure_ascii=False,
+                    allow_nan=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                )
+            except (TypeError, ValueError, json.JSONDecodeError) as exc:
+                raise ComponentModelValidationError(
+                    "inheritance_constraint_json must contain canonical finite JSON"
+                ) from exc
+            if canonical_constraint != self.inheritance_constraint_json:
+                raise ComponentModelValidationError(
+                    "inheritance_constraint_json must use canonical JSON encoding"
+                )
+            if self.inheritance is ComponentPropertyInheritance.INTERSECT:
+                if (
+                    not isinstance(constraint, list)
+                    or not constraint
+                    or self.inheritance_unit is not None
+                ):
+                    raise ComponentModelValidationError(
+                        "intersect inheritance requires a non-empty JSON array "
+                        "and no unit"
+                    )
+                encoded = [
+                    json.dumps(
+                        item,
+                        ensure_ascii=False,
+                        allow_nan=False,
+                        sort_keys=True,
+                        separators=(",", ":"),
+                    )
+                    for item in constraint
+                ]
+                if len(encoded) != len(set(encoded)):
+                    raise ComponentModelValidationError(
+                        "intersect inheritance values must be unique"
+                    )
+            else:
+                if (
+                    isinstance(constraint, bool)
+                    or not isinstance(constraint, (int, float))
+                    or (isinstance(constraint, float) and not math.isfinite(constraint))
+                ):
+                    raise ComponentModelValidationError(
+                        "multiply and minimum inheritance require "
+                        "a finite numeric operand"
+                    )
+                if (
+                    self.inheritance is ComponentPropertyInheritance.MULTIPLY
+                    and constraint <= 0
+                ) or (
+                    self.inheritance is ComponentPropertyInheritance.MINIMUM
+                    and constraint < 0
+                ):
+                    raise ComponentModelValidationError(
+                        "multiply factors must be positive and minimum bounds "
+                        "non-negative"
+                    )
+                if (
+                    not isinstance(self.inheritance_unit, str)
+                    or not self.inheritance_unit.strip()
+                    or len(self.inheritance_unit) > 128
+                ):
+                    raise ComponentModelValidationError(
+                        "multiply and minimum inheritance require a non-empty unit"
+                    )
+        elif (
+            self.inheritance_constraint_json is not None
+            or self.inheritance_unit is not None
+        ):
+            raise ComponentModelValidationError(
+                "inheritance constraints are valid only for intersect, "
+                "multiply or minimum"
+            )
         if not isinstance(self.operations, frozenset) or any(
             not isinstance(item, ComponentPropertyOperation)
             for item in self.operations
@@ -369,6 +463,8 @@ class ComponentPropertySpec:
             "operations": sorted(item.value for item in self.operations),
             "transmission": self.transmission.value,
             "observation": self.observation.value,
+            "inheritance_constraint_json": self.inheritance_constraint_json,
+            "inheritance_unit": self.inheritance_unit,
             "aliases": sorted(self.aliases),
             "validator_refs": sorted(self.validator_refs),
             "provenance_refs": sorted(self.provenance_refs),
@@ -418,6 +514,8 @@ class ComponentModelSpec:
     resource_profile_ref: str | None = None
     security_profile_ref: str | None = None
     provenance_refs: tuple[str, ...] = ()
+    parent_model_ref: str | None = None
+    parent_model_version: int | None = None
 
     def __post_init__(self) -> None:
         _require_reference("model_ref", self.model_ref, prefix="model:")
@@ -432,6 +530,29 @@ class ComponentModelSpec:
             )
         if not isinstance(self.purpose, str) or not self.purpose.strip():
             raise ComponentModelValidationError("model purpose must be non-empty")
+        if (self.parent_model_ref is None) != (self.parent_model_version is None):
+            raise ComponentModelValidationError(
+                "parent_model_ref and parent_model_version must be declared together"
+            )
+        if self.parent_model_ref is not None:
+            _require_reference(
+                "parent_model_ref", self.parent_model_ref, prefix="model:"
+            )
+            if (
+                isinstance(self.parent_model_version, bool)
+                or not isinstance(self.parent_model_version, int)
+                or self.parent_model_version < 1
+            ):
+                raise ComponentModelValidationError(
+                    "parent_model_version must be a positive integer"
+                )
+            if (
+                self.parent_model_ref == self.model_ref
+                and self.parent_model_version == self.version
+            ):
+                raise ComponentModelValidationError(
+                    "a component model cannot be its own parent"
+                )
         if self.type_graph_ref is not None and (
             not isinstance(self.type_graph_ref, str)
             or _TYPE_GRAPH_REFERENCE_PATTERN.fullmatch(self.type_graph_ref) is None
@@ -535,6 +656,8 @@ class ComponentModelSpec:
             "version": self.version,
             "metaclass_ref": self.metaclass_ref,
             "purpose": self.purpose,
+            "parent_model_ref": self.parent_model_ref,
+            "parent_model_version": self.parent_model_version,
             "type_graph_ref": self.type_graph_ref,
             "properties": [
                 item.to_mapping()
@@ -569,6 +692,394 @@ class ComponentModelSpec:
         return f"sha256:{hashlib.sha256(payload).hexdigest()}"
 
 
+def _require_inheritance_override(
+    parent: ComponentPropertySpec,
+    child: ComponentPropertySpec,
+) -> None:
+    if parent.type_ref != child.type_ref or parent.scope is not child.scope:
+        raise ComponentModelValidationError(
+            f"inherited property {parent.name!r} cannot change type or scope"
+        )
+    visibility_order = {
+        ComponentPropertyVisibility.PUBLIC: 0,
+        ComponentPropertyVisibility.INTERNAL: 1,
+        ComponentPropertyVisibility.SENSITIVE: 2,
+        ComponentPropertyVisibility.SECRET: 3,
+    }
+    observation_order = {
+        ComponentPropertyObservation.NONE: 0,
+        ComponentPropertyObservation.CHANGE_METADATA: 1,
+        ComponentPropertyObservation.CHANGE_VALUE: 2,
+    }
+    if visibility_order[child.visibility] < visibility_order[parent.visibility]:
+        raise ComponentModelValidationError(
+            "inherited property cannot reduce visibility restrictions"
+        )
+    if not child.operations.issubset(parent.operations):
+        raise ComponentModelValidationError(
+            "inherited property cannot expand access operations"
+        )
+    if not set(parent.validator_refs).issubset(child.validator_refs):
+        raise ComponentModelValidationError(
+            "inherited property cannot remove validators"
+        )
+    if not set(parent.aliases).issubset(child.aliases):
+        raise ComponentModelValidationError(
+            "inherited property cannot remove declared aliases"
+        )
+    if observation_order[child.observation] > observation_order[parent.observation]:
+        raise ComponentModelValidationError(
+            "inherited property cannot increase observation detail"
+        )
+    if child.transmission not in {
+        parent.transmission,
+        ComponentPropertyTransmission.LOCAL_ONLY,
+    }:
+        raise ComponentModelValidationError(
+            "inherited property cannot broaden transmission"
+        )
+    if (
+        parent.mutability is ComponentPropertyMutability.IMMUTABLE
+        and child.mutability is not ComponentPropertyMutability.IMMUTABLE
+    ):
+        raise ComponentModelValidationError("inherited property cannot become mutable")
+
+
+def resolve_component_model_properties(
+    model: ComponentModelSpec,
+    parent: ComponentModelSpec | None = None,
+    *,
+    type_graph: ComponentTypeGraphSpec | None = None,
+) -> tuple[ComponentPropertySpec, ...]:
+    """Resolve one explicit model-parent link into a deterministic property set."""
+    if not isinstance(model, ComponentModelSpec):
+        raise TypeError("model must be ComponentModelSpec")
+    if parent is None:
+        if model.parent_model_ref is not None:
+            raise ComponentModelValidationError(
+                "the declared parent model must be supplied explicitly"
+            )
+        if type_graph is not None:
+            from .component_types import ComponentTypeGraphSpec
+
+            if not isinstance(type_graph, ComponentTypeGraphSpec):
+                raise TypeError("type_graph must be ComponentTypeGraphSpec or None")
+            type_graph.validate_model(model)
+        return tuple(sorted(model.properties, key=lambda item: item.name))
+    if not isinstance(parent, ComponentModelSpec):
+        raise TypeError("parent must be ComponentModelSpec or None")
+    if (
+        model.parent_model_ref != parent.model_ref
+        or model.parent_model_version != parent.version
+    ):
+        raise ComponentModelValidationError(
+            "supplied parent model does not match the declared parent "
+            "reference and version"
+        )
+
+    inheritable = tuple(
+        item for item in parent.properties
+        if item.inheritance is not ComponentPropertyInheritance.NEVER
+    )
+    if inheritable and model.type_graph_ref != parent.type_graph_ref:
+        raise ComponentModelValidationError(
+            "inherited properties require the same versioned type graph"
+        )
+
+    if type_graph is not None:
+        from .component_types import ComponentTypeGraphSpec
+        if not isinstance(type_graph, ComponentTypeGraphSpec):
+            raise TypeError("type_graph must be ComponentTypeGraphSpec or None")
+        if (
+            type_graph.graph_ref is None
+            or type_graph.graph_ref != model.type_graph_ref
+            or (inheritable and type_graph.graph_ref != parent.type_graph_ref)
+        ):
+            raise ComponentModelValidationError(
+                "inheritance type graph must match the model and inherited parent graph"
+            )
+        type_graph.validate_model(model)
+        if inheritable:
+            type_graph.validate_model(parent)
+
+    parent_by_name = {item.name: item for item in parent.properties}
+    child_by_name = {item.name: item for item in model.properties}
+    resolved = dict(child_by_name)
+
+    for name, parent_property in parent_by_name.items():
+        policy = parent_property.inheritance
+        if policy is ComponentPropertyInheritance.NEVER:
+            continue
+        child_property = child_by_name.get(name)
+        if child_property is None:
+            resolved[name] = parent_property
+            continue
+
+        _require_inheritance_override(parent_property, child_property)
+        aliases = tuple(sorted(
+            set(parent_property.aliases) | set(child_property.aliases)
+        ))
+        validators = tuple(sorted(
+            set(parent_property.validator_refs) | set(child_property.validator_refs)
+        ))
+        provenance = tuple(sorted(
+            set(parent_property.provenance_refs) | set(child_property.provenance_refs)
+        ))
+
+        if policy is ComponentPropertyInheritance.DEFAULT:
+            if parent_property.inheritance_constraint_json is not None:
+                raise ComponentModelValidationError(
+                    "default inheritance cannot carry a constraint operand"
+                )
+            resolved[name] = replace(
+                child_property,
+                default_json=(
+                    child_property.default_json
+                    if child_property.default_json is not None
+                    else parent_property.default_json
+                ),
+                default_origin_ref=(
+                    child_property.default_origin_ref
+                    if child_property.default_json is not None
+                    else parent_property.default_origin_ref
+                ),
+                aliases=aliases,
+                validator_refs=validators,
+                provenance_refs=provenance,
+            )
+            continue
+
+        if policy is ComponentPropertyInheritance.OVERRIDE:
+            if (
+                parent_property.inheritance_constraint_json is not None
+                and child_property.inheritance_constraint_json
+                != parent_property.inheritance_constraint_json
+            ) or child_property.inheritance_unit != parent_property.inheritance_unit:
+                raise ComponentModelValidationError(
+                    "override inheritance cannot remove or change parent constraints"
+                )
+            resolved[name] = replace(
+                child_property,
+                aliases=aliases,
+                validator_refs=validators,
+                provenance_refs=provenance,
+            )
+            continue
+
+        if child_property.inheritance is not policy:
+            raise ComponentModelValidationError(
+                f"{policy.value} inheritance must be declared by both parent and child"
+            )
+        if (
+            parent_property.inheritance_constraint_json is None
+            or child_property.inheritance_constraint_json is None
+        ):
+            raise ComponentModelValidationError(
+                f"{policy.value} inheritance requires both constraint operands"
+            )
+        if type_graph is None:
+            raise ComponentModelValidationError(
+                f"{policy.value} inheritance requires the bound ComponentTypeGraphSpec"
+            )
+
+        from .component_types import ComponentScalarType, ComponentTypeKind
+
+        inherited_default = (
+            child_property.default_json
+            if child_property.default_json is not None
+            else parent_property.default_json
+        )
+        inherited_origin = (
+            child_property.default_origin_ref
+            if child_property.default_json is not None
+            else parent_property.default_origin_ref
+        )
+        operations = parent_property.operations.intersection(child_property.operations)
+        if not operations:
+            raise ComponentModelValidationError(
+                f"{policy.value} inheritance removes every access operation"
+            )
+
+        observation_order = {
+            ComponentPropertyObservation.NONE: 0,
+            ComponentPropertyObservation.CHANGE_METADATA: 1,
+            ComponentPropertyObservation.CHANGE_VALUE: 2,
+        }
+        observation = min(
+            (parent_property.observation, child_property.observation),
+            key=observation_order.__getitem__,
+        )
+        visibility_order = {
+            ComponentPropertyVisibility.PUBLIC: 0,
+            ComponentPropertyVisibility.INTERNAL: 1,
+            ComponentPropertyVisibility.SENSITIVE: 2,
+            ComponentPropertyVisibility.SECRET: 3,
+        }
+        visibility = max(
+            (parent_property.visibility, child_property.visibility),
+            key=visibility_order.__getitem__,
+        )
+        mutability = (
+            ComponentPropertyMutability.IMMUTABLE
+            if ComponentPropertyMutability.IMMUTABLE in {
+                parent_property.mutability,
+                child_property.mutability,
+            }
+            else ComponentPropertyMutability.CONFIGURATION
+        )
+        transmission = (
+            parent_property.transmission
+            if parent_property.transmission is child_property.transmission
+            else ComponentPropertyTransmission.LOCAL_ONLY
+        )
+
+        parent_constraint = json.loads(parent_property.inheritance_constraint_json)
+        child_constraint = json.loads(child_property.inheritance_constraint_json)
+        type_spec = type_graph.get(parent_property.type_ref)
+
+        if policy is ComponentPropertyInheritance.INTERSECT:
+            if (
+                not isinstance(parent_constraint, list)
+                or not isinstance(child_constraint, list)
+                or type_spec.kind is ComponentTypeKind.UNION
+            ):
+                raise ComponentModelValidationError(
+                    "intersect inheritance requires finite value lists "
+                    "and a non-union property type"
+                )
+            parent_values = {
+                json.dumps(
+                    value,
+                    ensure_ascii=False,
+                    allow_nan=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                )
+                for value in parent_constraint
+            }
+            child_values = {
+                json.dumps(
+                    value,
+                    ensure_ascii=False,
+                    allow_nan=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                )
+                for value in child_constraint
+            }
+            intersection = sorted(parent_values & child_values)
+            if not intersection:
+                raise ComponentModelValidationError(
+                    "intersect inheritance produced an empty allowed-value set"
+                )
+            for encoded in parent_values | child_values:
+                type_graph.validate_value(parent_property.type_ref, json.loads(encoded))
+            if inherited_default is not None and inherited_default not in intersection:
+                raise ComponentModelValidationError(
+                    "inherited default is outside the intersected allowed-value set"
+                )
+            constraint_json = "[" + ",".join(intersection) + "]"
+            unit = None
+        else:
+            if (
+                type_spec.kind is not ComponentTypeKind.SCALAR
+                or type_spec.scalar_type not in {
+                    ComponentScalarType.INTEGER,
+                    ComponentScalarType.NUMBER,
+                }
+            ):
+                raise ComponentModelValidationError(
+                    f"{policy.value} inheritance requires an integer or "
+                    "number scalar type"
+                )
+            if parent_property.inheritance_unit != child_property.inheritance_unit:
+                raise ComponentModelValidationError(
+                    f"{policy.value} inheritance requires identical units"
+                )
+            if policy is ComponentPropertyInheritance.MULTIPLY:
+                operand = parent_constraint * child_constraint
+                if isinstance(operand, float) and not math.isfinite(operand):
+                    raise ComponentModelValidationError(
+                        "multiply inheritance produced a non-finite result"
+                    )
+                if operand <= 0:
+                    raise ComponentModelValidationError(
+                        "multiply inheritance produced a non-positive factor"
+                    )
+            else:
+                operand = min(parent_constraint, child_constraint)
+                if inherited_default is not None:
+                    decoded_default = json.loads(inherited_default)
+                    type_graph.validate_value(
+                        parent_property.type_ref,
+                        decoded_default,
+                    )
+                    if decoded_default > operand:
+                        raise ComponentModelValidationError(
+                            "inherited default exceeds the effective minimum bound"
+                        )
+            type_graph.validate_value(parent_property.type_ref, operand)
+            constraint_json = json.dumps(
+                operand,
+                ensure_ascii=False,
+                allow_nan=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+            unit = parent_property.inheritance_unit
+
+        if inherited_default is not None:
+            type_graph.validate_value(
+                child_property.type_ref,
+                json.loads(inherited_default),
+            )
+        resolved[name] = replace(
+            child_property,
+            mutability=mutability,
+            visibility=visibility,
+            default_json=inherited_default,
+            default_origin_ref=inherited_origin,
+            operations=frozenset(operations),
+            transmission=transmission,
+            observation=observation,
+            inheritance_constraint_json=constraint_json,
+            inheritance_unit=unit,
+            aliases=aliases,
+            validator_refs=validators,
+            provenance_refs=provenance,
+        )
+
+    resolved_properties = tuple(sorted(resolved.values(), key=lambda item: item.name))
+    canonical_names = {item.name for item in resolved_properties}
+    resolved_aliases: set[str] = set()
+    for property_spec in resolved_properties:
+        if property_spec.name in resolved_aliases:
+            raise ComponentModelValidationError(
+                "resolved property aliases collide with canonical property names"
+            )
+        if canonical_names.intersection(property_spec.aliases):
+            raise ComponentModelValidationError(
+                "resolved property aliases collide with canonical property names"
+            )
+        overlap = resolved_aliases.intersection(property_spec.aliases)
+        if overlap:
+            raise ComponentModelValidationError(
+                "resolved property aliases are duplicated: "
+                + ", ".join(sorted(overlap))
+            )
+        resolved_aliases.update(property_spec.aliases)
+
+    if type_graph is not None:
+        for property_spec in resolved_properties:
+            type_graph.get(property_spec.type_ref)
+            if property_spec.default_json is not None:
+                type_graph.validate_value(
+                    property_spec.type_ref,
+                    json.loads(property_spec.default_json),
+                )
+    return resolved_properties
+
+
 __all__ = [
     "COMPONENT_MODEL_SCHEMA",
     "ComponentIOContractSpec",
@@ -582,4 +1093,5 @@ __all__ = [
     "ComponentPropertySpec",
     "ComponentPropertyTransmission",
     "ComponentPropertyVisibility",
+    "resolve_component_model_properties",
 ]

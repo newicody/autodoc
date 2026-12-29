@@ -8,7 +8,10 @@ from abc import ABCMeta
 from dataclasses import dataclass
 from typing import cast
 
-from .component_model import ComponentModelSpec
+from .component_model import (
+    ComponentModelSpec,
+    resolve_component_model_properties,
+)
 
 _REFERENCE_PATTERN = re.compile(r"^[a-z](?:[a-z0-9_.:-]*[a-z0-9])?$")
 
@@ -145,6 +148,56 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
                 raise TypeError(
                     "component model metaclass_ref must match the creating metaclass"
                 )
+
+            parent_candidates = tuple(
+                (base, getattr(base, "__component_model_spec__", None))
+                for base in bases
+                if isinstance(
+                    getattr(base, "__component_model_spec__", None),
+                    ComponentModelSpec,
+                )
+            )
+            parent_model: ComponentModelSpec | None = None
+            parent_class: type | None = None
+            if model_spec.parent_model_ref is None and parent_candidates:
+                raise TypeError(
+                    "a model derived from a modelled Component base must declare "
+                    "parent_model_ref and parent_model_version"
+                )
+            else:
+                matches = tuple(
+                    (base, candidate)
+                    for base, candidate in parent_candidates
+                    if candidate.model_ref == model_spec.parent_model_ref
+                    and candidate.version == model_spec.parent_model_version
+                )
+                if len(matches) != 1:
+                    raise TypeError(
+                        "declared parent model must match exactly one "
+                        "direct Component base"
+                    )
+                parent_class, parent_model = matches[0]
+
+            type_graph = namespace.get("__component_type_graph__")
+            if type_graph is None and parent_class is not None:
+                type_graph = getattr(parent_class, "__component_type_graph__", None)
+            try:
+                resolved_properties = resolve_component_model_properties(
+                    model_spec,
+                    parent_model,
+                    type_graph=type_graph,
+                )
+            except (TypeError, ValueError) as exc:
+                raise TypeError(
+                    f"component model inheritance is invalid: {exc}"
+                ) from exc
+            if "__resolved_component_properties__" in namespace:
+                raise TypeError(
+                    "__resolved_component_properties__ is reserved for ComponentMeta"
+                )
+            namespace["__resolved_component_properties__"] = resolved_properties
+            if type_graph is not None:
+                namespace["__component_type_graph__"] = type_graph
         return super().__new__(mcls, name, bases, namespace, **kwargs)
 
     @classmethod

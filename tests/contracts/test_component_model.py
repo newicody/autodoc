@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import AsyncGenerator
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -24,6 +25,13 @@ from contracts.component_model import (
     ComponentPropertySpec,
     ComponentPropertyTransmission,
     ComponentPropertyVisibility,
+    resolve_component_model_properties,
+)
+from contracts.component_types import (
+    ComponentScalarType,
+    ComponentTypeGraphSpec,
+    ComponentTypeKind,
+    ComponentTypeSpec,
 )
 from contracts.event import Event, EventType
 
@@ -115,6 +123,8 @@ def test_property_spec_is_immutable_and_has_canonical_typed_metadata() -> None:
         "operations": ["read"],
         "transmission": "event_metadata",
         "observation": "none",
+        "inheritance_constraint_json": None,
+        "inheritance_unit": None,
         "aliases": [],
         "validator_refs": [],
         "provenance_refs": [],
@@ -389,3 +399,337 @@ def test_typed_input_and_output_contracts_require_a_named_type_graph() -> None:
                 ),
             ),
         )
+
+
+
+def _parent_child_models(
+    parent_property: ComponentPropertySpec,
+    child_property: ComponentPropertySpec,
+) -> tuple[ComponentModelSpec, ComponentModelSpec]:
+    parent = ComponentModelSpec(
+        model_ref="model:inheritance.parent",
+        version=3,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="Parent model for inheritance tests.",
+        type_graph_ref="type-graph:inheritance.tests.v1",
+        properties=(parent_property,),
+        observability_profile_ref="observability:inheritance-tests.v1",
+    )
+    child = ComponentModelSpec(
+        model_ref="model:inheritance.child",
+        version=2,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="Child model for inheritance tests.",
+        parent_model_ref=parent.model_ref,
+        parent_model_version=parent.version,
+        type_graph_ref=parent.type_graph_ref,
+        properties=(child_property,),
+        observability_profile_ref="observability:inheritance-tests.v1",
+    )
+    return parent, child
+
+
+def _inheritance_type_graph() -> ComponentTypeGraphSpec:
+    return ComponentTypeGraphSpec(
+        graph_ref="type-graph:inheritance.tests.v1",
+        types=(
+            ComponentTypeSpec(
+                type_ref="type:python.str.v1",
+                kind=ComponentTypeKind.SCALAR,
+                description="String value.",
+                scalar_type=ComponentScalarType.STRING,
+            ),
+            ComponentTypeSpec(
+                type_ref="type:python.number.v1",
+                kind=ComponentTypeKind.SCALAR,
+                description="Numeric value.",
+                scalar_type=ComponentScalarType.NUMBER,
+            ),
+        ),
+    )
+
+
+def test_model_parent_reference_is_explicit_versioned_and_required_as_a_pair() -> None:
+    with pytest.raises(ComponentModelValidationError, match="declared together"):
+        ComponentModelSpec(
+            model_ref="model:inheritance.child",
+            version=2,
+            metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+            purpose="Incomplete parent reference.",
+            parent_model_ref="model:inheritance.parent",
+        )
+
+    parent, child = _parent_child_models(
+        _property("repository", inheritance=ComponentPropertyInheritance.DEFAULT),
+        _property("repository"),
+    )
+    assert child.parent_model_ref == parent.model_ref
+    assert child.parent_model_version == parent.version
+    assert child.to_mapping()["schema"] == "missipy.component.model.v3"
+
+
+def test_default_inheritance_uses_parent_default_only_when_child_has_none() -> None:
+    parent_property = _property(
+        "repository",
+        default_json='"parent"',
+        inheritance=ComponentPropertyInheritance.DEFAULT,
+        transmission=ComponentPropertyTransmission.EVENT_METADATA,
+    )
+    child_property = _property("repository")
+    parent, child = _parent_child_models(parent_property, child_property)
+
+    resolved = resolve_component_model_properties(child, parent)
+
+    assert len(resolved) == 1
+    assert resolved[0].default_json == '"parent"'
+    assert resolved[0].default_origin_ref == parent_property.default_origin_ref
+
+
+def test_default_inheritance_respects_child_default_and_security_restrictions() -> None:
+    mutable_operations = frozenset({
+        ComponentPropertyOperation.READ,
+        ComponentPropertyOperation.WRITE,
+    })
+    parent_property = _property(
+        "repository",
+        default_json='"parent"',
+        inheritance=ComponentPropertyInheritance.DEFAULT,
+        visibility=ComponentPropertyVisibility.PUBLIC,
+        mutability=ComponentPropertyMutability.CONFIGURATION,
+        operations=mutable_operations,
+        transmission=ComponentPropertyTransmission.EVENT_METADATA,
+    )
+    child_property = _property(
+        "repository",
+        default_json='"child"',
+        visibility=ComponentPropertyVisibility.INTERNAL,
+        mutability=ComponentPropertyMutability.IMMUTABLE,
+        operations=frozenset({ComponentPropertyOperation.READ}),
+        transmission=ComponentPropertyTransmission.LOCAL_ONLY,
+    )
+    parent, child = _parent_child_models(parent_property, child_property)
+
+    resolved = resolve_component_model_properties(child, parent)[0]
+
+    assert resolved.default_json == '"child"'
+    assert resolved.visibility is ComponentPropertyVisibility.INTERNAL
+    assert resolved.mutability is ComponentPropertyMutability.IMMUTABLE
+    assert resolved.operations == frozenset({ComponentPropertyOperation.READ})
+
+
+def test_override_inheritance_cannot_broaden_permissions_or_visibility() -> None:
+    parent_property = _property(
+        "repository",
+        inheritance=ComponentPropertyInheritance.OVERRIDE,
+        mutability=ComponentPropertyMutability.CONFIGURATION,
+        operations=frozenset({
+            ComponentPropertyOperation.READ,
+            ComponentPropertyOperation.WRITE,
+        }),
+    )
+    child_property = _property(
+        "repository",
+        mutability=ComponentPropertyMutability.CONFIGURATION,
+        operations=frozenset({
+            ComponentPropertyOperation.READ,
+            ComponentPropertyOperation.WRITE,
+            ComponentPropertyOperation.DELETE,
+        }),
+    )
+    parent, child = _parent_child_models(parent_property, child_property)
+
+    with pytest.raises(ComponentModelValidationError, match="expand access operations"):
+        resolve_component_model_properties(child, parent)
+
+
+def test_parent_reference_must_match_exact_model_version() -> None:
+    parent, child = _parent_child_models(
+        _property("repository", inheritance=ComponentPropertyInheritance.DEFAULT),
+        _property("repository"),
+    )
+    wrong_parent = ComponentModelSpec(
+        model_ref=parent.model_ref,
+        version=parent.version + 1,
+        metaclass_ref=parent.metaclass_ref,
+        purpose=parent.purpose,
+        type_graph_ref=parent.type_graph_ref,
+        properties=parent.properties,
+        observability_profile_ref=parent.observability_profile_ref,
+    )
+
+    with pytest.raises(ComponentModelValidationError, match="does not match"):
+        resolve_component_model_properties(child, wrong_parent)
+
+
+@pytest.mark.parametrize(
+    ("policy", "parent_operand", "child_operand", "expected"),
+    [
+        (ComponentPropertyInheritance.INTERSECT, '["a","b"]', '["b","c"]', '["b"]'),
+        (ComponentPropertyInheritance.MULTIPLY, "2", "3", "6"),
+        (ComponentPropertyInheritance.MINIMUM, "15", "9", "9"),
+    ],
+)
+def test_restrictive_inheritance_policies_resolve_typed_constraints(
+    policy: ComponentPropertyInheritance,
+    parent_operand: str,
+    child_operand: str,
+    expected: str,
+) -> None:
+    operations = frozenset({
+        ComponentPropertyOperation.READ,
+        ComponentPropertyOperation.WRITE,
+    })
+    is_intersection = policy is ComponentPropertyInheritance.INTERSECT
+    parent_property = ComponentPropertySpec(
+        name="limit",
+        type_ref="type:python.str.v1" if is_intersection else "type:python.number.v1",
+        description="Parent constrained property.",
+        scope=ComponentPropertyScope.INSTANCE,
+        mutability=ComponentPropertyMutability.CONFIGURATION,
+        visibility=ComponentPropertyVisibility.PUBLIC,
+        inheritance=policy,
+        operations=operations,
+        transmission=ComponentPropertyTransmission.EVENT_METADATA,
+        observation=ComponentPropertyObservation.CHANGE_VALUE,
+        inheritance_constraint_json=parent_operand,
+        inheritance_unit=None if is_intersection else "test-unit",
+    )
+    child_property = ComponentPropertySpec(
+        name="limit",
+        type_ref=parent_property.type_ref,
+        description="Child constrained property.",
+        scope=ComponentPropertyScope.INSTANCE,
+        mutability=ComponentPropertyMutability.CONFIGURATION,
+        visibility=ComponentPropertyVisibility.INTERNAL,
+        inheritance=policy,
+        operations=operations,
+        transmission=ComponentPropertyTransmission.LOCAL_ONLY,
+        observation=ComponentPropertyObservation.CHANGE_METADATA,
+        inheritance_constraint_json=child_operand,
+        inheritance_unit=None if is_intersection else "test-unit",
+    )
+    parent, child = _parent_child_models(parent_property, child_property)
+    resolved = resolve_component_model_properties(
+        child,
+        parent,
+        type_graph=_inheritance_type_graph(),
+    )[0]
+
+    assert resolved.inheritance_constraint_json == expected
+    assert resolved.visibility is ComponentPropertyVisibility.INTERNAL
+    assert resolved.transmission is ComponentPropertyTransmission.LOCAL_ONLY
+    assert resolved.observation is ComponentPropertyObservation.CHANGE_METADATA
+
+
+def test_restrictive_inheritance_rejects_empty_intersection_and_missing_graph() -> None:
+    parent_property = ComponentPropertySpec(
+        name="limit",
+        type_ref="type:python.str.v1",
+        description="Parent allowed values.",
+        scope=ComponentPropertyScope.INSTANCE,
+        inheritance=ComponentPropertyInheritance.INTERSECT,
+        inheritance_constraint_json='["a"]',
+    )
+    child_property = ComponentPropertySpec(
+        name="limit",
+        type_ref="type:python.str.v1",
+        description="Child allowed values.",
+        scope=ComponentPropertyScope.INSTANCE,
+        inheritance=ComponentPropertyInheritance.INTERSECT,
+        inheritance_constraint_json='["b"]',
+    )
+    parent, child = _parent_child_models(parent_property, child_property)
+
+    with pytest.raises(ComponentModelValidationError, match="empty allowed-value set"):
+        resolve_component_model_properties(
+            child,
+            parent,
+            type_graph=_inheritance_type_graph(),
+        )
+    parent_property = replace(parent_property, inheritance_constraint_json='["a","b"]')
+    child_property = replace(child_property, inheritance_constraint_json='["b"]')
+    parent, child = _parent_child_models(parent_property, child_property)
+    with pytest.raises(ComponentModelValidationError, match="requires the bound"):
+        resolve_component_model_properties(child, parent)
+
+
+def test_component_meta_resolves_an_explicit_parent_model_on_the_base_class() -> None:
+    parent_property = _property(
+        "repository",
+        default_json='"parent"',
+        inheritance=ComponentPropertyInheritance.DEFAULT,
+    )
+    parent_model = ComponentModelSpec(
+        model_ref="model:class.parent",
+        version=1,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="Parent class model.",
+        type_graph_ref="type-graph:class.parent.v1",
+        properties=(parent_property,),
+    )
+
+    class ParentComponent(Component):
+        __component_model_spec__ = parent_model
+        name = "component:parent-modelled"
+
+        async def tick(self) -> AsyncGenerator[Event, Any]:
+            yield Event(EventType.TICK, source=self.name)
+
+        async def context(self) -> dict[str, Any]:
+            return {}
+
+    child_property = _property("repository")
+    child_model = ComponentModelSpec(
+        model_ref="model:class.child",
+        version=1,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="Child class model.",
+        parent_model_ref=parent_model.model_ref,
+        parent_model_version=parent_model.version,
+        type_graph_ref=parent_model.type_graph_ref,
+        properties=(child_property,),
+    )
+
+    class ChildComponent(ParentComponent):
+        __component_model_spec__ = child_model
+        name = "component:child-modelled"
+
+        async def tick(self) -> AsyncGenerator[Event, Any]:
+            yield Event(EventType.TICK, source=self.name)
+
+        async def context(self) -> dict[str, Any]:
+            return {}
+
+    assert (
+        ChildComponent.__resolved_component_properties__[0].default_json == '"parent"'
+    )
+
+
+def test_component_meta_rejects_implicit_parent_model_inheritance() -> None:
+    parent_model = ComponentModelSpec(
+        model_ref="model:class.parent-without-link",
+        version=1,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="Parent class model without implicit inheritance.",
+    )
+
+    class ParentComponent(Component):
+        __component_model_spec__ = parent_model
+        name = "component:parent-without-link"
+
+        async def tick(self) -> AsyncGenerator[Event, Any]:
+            yield Event(EventType.TICK, source=self.name)
+
+        async def context(self) -> dict[str, Any]:
+            return {}
+
+    with pytest.raises(TypeError, match="must declare parent_model_ref"):
+        class ChildComponent(ParentComponent):
+            __component_model_spec__ = _model()
+            name = "component:child-without-link"
+
+            async def tick(self) -> AsyncGenerator[Event, Any]:
+                yield Event(EventType.TICK, source=self.name)
+
+            async def context(self) -> dict[str, Any]:
+                return {}
