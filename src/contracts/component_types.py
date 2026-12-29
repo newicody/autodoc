@@ -4,7 +4,6 @@ import hashlib
 import json
 import math
 import re
-from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -647,7 +646,7 @@ class ComponentTypeGraphSpec:
             return children
 
         if spec.kind in {ComponentTypeKind.ARRAY, ComponentTypeKind.TUPLE}:
-            if not isinstance(value, (list, tuple)):
+            if type(value) not in (list, tuple):
                 raise ComponentTypeValidationError(
                     f"value at {path} must be an array or tuple"
                 )
@@ -690,9 +689,9 @@ class ComponentTypeGraphSpec:
             return children
 
         if spec.kind is ComponentTypeKind.MAP:
-            if not isinstance(value, Mapping):
+            if type(value) is not dict:
                 raise ComponentTypeValidationError(
-                    f"value at {path} must be a mapping"
+                    f"value at {path} must be a JSON object mapping"
                 )
             identity = id(value)
             if identity in ancestors:
@@ -707,8 +706,12 @@ class ComponentTypeGraphSpec:
             value_type_ref = spec.value_type_ref
             if key_type_ref is None or value_type_ref is None:
                 raise ComponentTypeValidationError("map definition is incomplete")
+            if any(type(key) is not str for key in value):
+                raise ComponentTypeValidationError(
+                    f"map keys at {path} must be strings"
+                )
             next_ancestors = ancestors | {identity}
-            for key, item in value.items():
+            for key, item in sorted(value.items()):
                 children.append((
                     key_type_ref,
                     key,
@@ -726,16 +729,16 @@ class ComponentTypeGraphSpec:
             return children
 
         if spec.kind is ComponentTypeKind.STRUCT:
-            if not isinstance(value, Mapping):
+            if type(value) is not dict:
                 raise ComponentTypeValidationError(
-                    f"value at {path} must be a structured mapping"
+                    f"value at {path} must be a JSON object mapping"
                 )
             identity = id(value)
             if identity in ancestors:
                 raise ComponentTypeValidationError(
                     f"cyclic value encountered at {path}"
                 )
-            if any(not isinstance(key, str) for key in value):
+            if any(type(key) is not str for key in value):
                 raise ComponentTypeValidationError(
                     f"structured value at {path} must use string keys"
                 )
@@ -745,7 +748,7 @@ class ComponentTypeGraphSpec:
                 )
             next_ancestors = ancestors | {identity}
             declared = {item.name: item for item in spec.fields}
-            for field_spec in spec.fields:
+            for field_spec in sorted(spec.fields, key=lambda item: item.name):
                 if field_spec.name not in value:
                     if field_spec.required:
                         raise ComponentTypeValidationError(
@@ -759,7 +762,7 @@ class ComponentTypeGraphSpec:
                     depth + 1,
                     next_ancestors,
                 ))
-            for key, item in value.items():
+            for key, item in sorted(value.items()):
                 if key in declared:
                     continue
                 if spec.additional_type_ref is None:
@@ -791,19 +794,17 @@ class ComponentTypeGraphSpec:
                 f"scalar definition is incomplete at {path}"
             )
         valid = (
-            (scalar_type is ComponentScalarType.STRING and isinstance(value, str))
+            (scalar_type is ComponentScalarType.STRING and type(value) is str)
             or (
                 scalar_type is ComponentScalarType.INTEGER
-                and isinstance(value, int)
-                and not isinstance(value, bool)
+                and type(value) is int
             )
             or (
                 scalar_type is ComponentScalarType.NUMBER
-                and isinstance(value, (int, float))
-                and not isinstance(value, bool)
-                and (not isinstance(value, float) or math.isfinite(value))
+                and type(value) in (int, float)
+                and (type(value) is not float or math.isfinite(value))
             )
-            or (scalar_type is ComponentScalarType.BOOLEAN and isinstance(value, bool))
+            or (scalar_type is ComponentScalarType.BOOLEAN and type(value) is bool)
             or (scalar_type is ComponentScalarType.NULL and value is None)
         )
         if not valid:
@@ -814,7 +815,7 @@ class ComponentTypeGraphSpec:
             ComponentScalarType.INTEGER,
             ComponentScalarType.NUMBER,
         }:
-            if not isinstance(value, (int, float)) or isinstance(value, bool):
+            if type(value) not in (int, float):
                 raise ComponentTypeValidationError(
                     f"value at {path} must be {scalar_type.value}"
                 )
@@ -827,7 +828,7 @@ class ComponentTypeGraphSpec:
                     f"value at {path} exceeds maximum {spec.maximum}"
                 )
         if scalar_type is ComponentScalarType.STRING:
-            if not isinstance(value, str):
+            if type(value) is not str:
                 raise ComponentTypeValidationError(
                     f"value at {path} must be string"
                 )
