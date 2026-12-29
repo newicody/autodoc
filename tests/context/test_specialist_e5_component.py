@@ -407,7 +407,7 @@ def test_sdf_e5_builder_uses_the_stable_configured_component_reference() -> None
             "specialists": {
                 "sdf": {
                     "ref": "specialist:sdf",
-                    "component_ref": "component:specialist-sdf",
+                    "component_ref": "component:sdf-research-specialist",
                     "e5_component_ref": "component:sdf-e5-stable",
                 }
             }
