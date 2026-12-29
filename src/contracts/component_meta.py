@@ -1,0 +1,162 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import keyword
+import re
+from abc import ABCMeta
+from dataclasses import dataclass
+from typing import cast
+
+_REFERENCE_PATTERN = re.compile(r"^[a-z][a-z0-9_.:-]*$")
+
+
+@dataclass(frozen=True, slots=True)
+class ComponentMetaclassSpec:
+    """Immutable, versioned identity for one generated Component metaclass."""
+
+    metaclass_ref: str
+    version: int
+    parent_metaclass_ref: str
+    purpose: str
+
+    def __post_init__(self) -> None:
+        for field_name, value in (
+            ("metaclass_ref", self.metaclass_ref),
+            ("parent_metaclass_ref", self.parent_metaclass_ref),
+        ):
+            if (
+                not isinstance(value, str)
+                or _REFERENCE_PATTERN.fullmatch(value) is None
+            ):
+                raise ValueError(f"{field_name} must be a normalized reference")
+        if (
+            isinstance(self.version, bool)
+            or not isinstance(self.version, int)
+            or self.version < 1
+        ):
+            raise ValueError("version must be a positive integer")
+        if not isinstance(self.purpose, str) or not self.purpose.strip():
+            raise ValueError("purpose must be a non-empty string")
+
+    @property
+    def digest(self) -> str:
+        """Return a stable digest of the complete metaclass definition identity."""
+        payload = json.dumps(
+            {
+                "metaclass_ref": self.metaclass_ref,
+                "version": self.version,
+                "parent_metaclass_ref": self.parent_metaclass_ref,
+                "purpose": self.purpose,
+            },
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        return f"sha256:{hashlib.sha256(payload).hexdigest()}"
+
+
+COMPONENT_META_ROOT_SPEC = ComponentMetaclassSpec(
+    metaclass_ref="missipy.component.meta",
+    version=1,
+    parent_metaclass_ref="python.abcmeta",
+    purpose="Universal metaclass for Component classes.",
+)
+
+
+class ComponentMetaFactoryMeta(type):
+    """Bootstrap metaclass that creates only explicit Component metaclass descendants.
+
+    This factory performs bounded class-definition work. It does not own
+    component instances, execute application code, or run search loops.
+    """
+
+    def __new__(
+        mcls,
+        name: str,
+        bases: tuple[type, ...],
+        namespace: dict[str, object],
+        **kwargs: object,
+    ) -> ComponentMetaFactoryMeta:
+        if kwargs:
+            unexpected = ", ".join(sorted(kwargs))
+            raise TypeError(f"unsupported metaclass factory options: {unexpected}")
+
+        specification = namespace.get("__component_metaclass_spec__")
+        if not isinstance(specification, ComponentMetaclassSpec):
+            raise TypeError(
+                "generated Component metaclasses require an immutable "
+                "ComponentMetaclassSpec"
+            )
+
+        if name == "ComponentMeta":
+            if bases != (ABCMeta,):
+                raise TypeError("ComponentMeta must have ABCMeta as its only base")
+            if specification != COMPONENT_META_ROOT_SPEC:
+                raise TypeError("ComponentMeta must use COMPONENT_META_ROOT_SPEC")
+        else:
+            if len(bases) != 1:
+                raise TypeError(
+                    "Component metaclass derivation requires exactly one parent"
+                )
+            parent = bases[0]
+            if not isinstance(parent, mcls) or not issubclass(parent, ABCMeta):
+                raise TypeError(
+                    "a generated Component metaclass must derive from ComponentMeta"
+                )
+            parent_specification = getattr(
+                parent,
+                "__component_metaclass_spec__",
+                None,
+            )
+            if not isinstance(parent_specification, ComponentMetaclassSpec):
+                raise TypeError("parent metaclass has no valid immutable specification")
+            if specification.parent_metaclass_ref != parent_specification.metaclass_ref:
+                raise TypeError(
+                    "metaclass specification parent does not match the actual parent"
+                )
+
+        return super().__new__(mcls, name, bases, namespace)
+
+
+class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
+    """ABC-compatible root metaclass for all Component classes."""
+
+    __component_metaclass_spec__ = COMPONENT_META_ROOT_SPEC
+
+    @classmethod
+    def derive(
+        cls,
+        *,
+        name: str,
+        specification: ComponentMetaclassSpec,
+    ) -> type[ComponentMeta]:
+        """Derive one explicit child metaclass from an immutable specification.
+
+        Calling derive() on a generated metaclass derives its child, allowing a
+        finite recursive metaclass hierarchy without arbitrary code execution.
+        """
+        if not isinstance(name, str) or not name.isidentifier() or keyword.iskeyword(name):
+            raise ValueError("generated metaclass name must be a valid Python identifier")
+        if not isinstance(specification, ComponentMetaclassSpec):
+            raise TypeError("specification must be ComponentMetaclassSpec")
+        parent_specification = cls.__component_metaclass_spec__
+        if specification.parent_metaclass_ref != parent_specification.metaclass_ref:
+            raise ValueError(
+                "specification parent must reference the metaclass being extended"
+            )
+        namespace: dict[str, object] = {
+            "__module__": cls.__module__,
+            "__doc__": f"Generated metaclass for {specification.metaclass_ref}.",
+            "__component_metaclass_spec__": specification,
+        }
+        generated = type(cls)(name, (cls,), namespace)
+        return cast(type[ComponentMeta], generated)
+
+
+__all__ = [
+    "COMPONENT_META_ROOT_SPEC",
+    "ComponentMeta",
+    "ComponentMetaFactoryMeta",
+    "ComponentMetaclassSpec",
+]

@@ -5,10 +5,11 @@ from collections.abc import AsyncGenerator
 from typing import Any
 
 from .event import Event
+from .component_meta import ComponentMeta
 from .execution import ObservableObject
 
 
-class Component(ObservableObject, ABC):
+class Component(ObservableObject, ABC, metaclass=ComponentMeta):
     """Contrat minimal d'un expert ou service piloté par MissiPy."""
 
     name: str
