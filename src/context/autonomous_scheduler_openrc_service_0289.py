@@ -844,7 +844,6 @@ def build_autonomous_scheduler(
     # components do not own proxies. Each LLM instance gets the Gare allowlist.
     from context.specialist_e5_component import build_specialist_sdf_e5_component
 
-    sdf_e5_component = build_specialist_sdf_e5_component(application_configuration)
     specialist_descriptors = build_specialist_gare_descriptors(
         include_e5=True,
         include_poubelle=poubelle_component is not None,
@@ -853,6 +852,7 @@ def build_autonomous_scheduler(
         specialist_descriptors,
         application_configuration.components,
     )
+    sdf_e5_component = build_specialist_sdf_e5_component(application_configuration)
     llm_access_components = build_llm_access_components(
         application_configuration,
         allowed_caller_component_refs=tuple(specialist_descriptors),
