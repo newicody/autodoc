@@ -446,7 +446,7 @@ Le modèle doit couvrir les composants existants et les composants futurs explic
 - **Exécutants Love** : composants standards indépendants, de même famille générale, utilisés via interfaces cellulaires ; ils ne sont pas des sous-spécialistes SDF.
 - **ConfiguredLaboratory** : composant de configuration/laboratoire selon son contrat réel ; ne pas lui attribuer le rôle d'un moteur de recherche complet sans implémentation.
 - **Observers** : KernelTelemetry et LinuxHardwareCollector gardent leurs sources, unités et sémantiques distinctes.
-- **Gare** : composant standard comme les autres. Elle peut gérer certains composants dans le périmètre fonctionnel défini par son propre contrat. Cette responsabilité ne lui confère aucun proxy spécial ou proxy de gestion et ne lui transfère pas les identités, états runtime ou cycles de vie des composants concernés. Comme toute instance Component, elle est soumise au mécanisme générique ComponentProxy ; Scheduler B conserve l'autorité runtime.
+- **Gare** : laboratoire configuré spécialisé à partir du modèle génératif commun des laboratoires. Son profil et son catalogue de logiciels sont déclarés dans `[laboratories][gare]` de `components.ini`. Le SDF y est déclaré comme spécialiste membre par `SpecialistLaboratoryBinding`. Cette appartenance ne transfère ni identité, ni proxy, ni état runtime, ni cycle de vie ; Scheduler B conserve l'autorité runtime.
 - **Metro Opera** : composant indépendant qui expose ses propres services.
 - **Bibliothèque** : composant autonome de connaissances, extérieur aux laboratoires, avec registres de connaissances/sources/provenances/versions.
 - **Relay** : espace d'apprentissage (« cabane du SDF »), indépendant ; le SDF en est utilisateur/bénéficiaire, pas propriétaire.
@@ -454,11 +454,15 @@ Le modèle doit couvrir les composants existants et les composants futurs explic
 
 Ces composants futurs entrent dans le modèle conceptuel, sans prétendre qu'ils sont déjà implémentés. Ne pas inventer d'autres composants futurs sans décision ou source explicite.
 
-## 9. Composition et hiérarchie runtime
+## 9. Laboratoires, appartenance et hiérarchie runtime
 
-La Gare est un composant standard comme les autres. Elle peut gérer certains composants dans les limites du périmètre fonctionnel déclaré par son contrat. Cette gestion ne lui confère ni autorité de Scheduler ou de Registry, ni propriété sur les identités, états runtime, proxies ou cycles de vie des composants concernés. Elle ne possède aucun proxy spécial ou proxy de gestion ; comme toute instance Component admise dans le runtime, elle relève du mécanisme générique ComponentProxy et utilise les interfaces cellulaires canoniques pour les interactions intercomposants.
+La Gare est un laboratoire configuré comme les autres laboratoires du projet. Son modèle est une spécialisation versionnée du modèle génératif générique des laboratoires ; son profil et son catalogue logiciel proviennent de `config/components.ini` sous `[laboratories][gare]`. Le catalogue INI décrit les logiciels et sondes déclarés ; une sonde ne prouve ni l'exécution d'une visite ni la disponibilité d'un fournisseur runtime.
 
-Le SDF peut construire les objets/laboratoires nécessaires à ses travaux scientifiques, mais cela ne lui confère aucun contrôle sur proxy, Registry, admission, transport, cycle de vie ou ressources OS. Les composants qui entrent dans le runtime sont composés selon le chemin Gare/Scheduler B.
+Le SDF est un spécialiste particulier membre de Gare. Son `SpecialistLaboratoryBinding` vers `laboratory:gare` exprime ce rattachement fonctionnel et les modes de visite autorisés. Ce lien ne déduit aucune filiation de classes et ne crée pas implicitement de relation dans `ComponentHierarchy`. Il ne transfère pas à Gare l'identité, les états, les permissions ou le cycle de vie du SDF.
+
+Chaque composant SDF, exécutant, service ou laboratoire conserve sa propre identité et son propre `ComponentProxy`. Scheduler B reste l'autorité unique d'enregistrement runtime, d'admission, de placement, de dispatch et de cycle de vie. Les interactions intercomposants passent par les interfaces cellulaires canoniques ; aucune relation d'appartenance métier ne les remplace.
+
+Le SDF sollicite les autres laboratoires selon leurs contrats, capacités et disponibilités. Il ne les instancie pas et ne prend pas autorité sur leur construction runtime, leur admission ou leur exécution.
 
 LocalProcess peut être placé hiérarchiquement sous le composant d'intégration GitHub unifié selon le placement retenu ; cette relation décrit hiérarchie et budgets, pas une permission implicite. Tout appelant additionnel doit être explicitement autorisé. Les détails de placement devront être réconciliés avec le modèle fusionné avant modification runtime.
 
@@ -2101,21 +2105,17 @@ puis transmet le contexte applicatif aux fabriques et composants.
   [règle 0300 — handoff SDF pré-admission et construction du graphe Scheduler B](0300_sdf_preadmission_scheduler_graph_handoff_rule.md).
 
 
-## Règle — Gare comme réceptacle des spécialistes
+## Règle — Gare comme laboratoire et SDF comme spécialiste membre
 
-- La Gare est un composant standard à part entière. Elle peut gérer fonctionnellement certains composants et assurer leur composition selon son contrat, sans devenir le Registry, le routeur, le Scheduler ou le propriétaire de leurs proxies et cycles de vie.
-- Les composants standards qui exécutent les capacités d'un spécialiste restent indépendants de celui-ci. La Gare peut les composer et gérer ceux qui relèvent de son périmètre ; Scheduler B conserve l'enregistrement runtime, l'admission et le cycle de vie, avec le ComponentProxy générique commun par instance.
-- **Le SDF construit lui-même les laboratoires adaptés à chaque recherche.** Il assemble les capacités, composants exécutants standard indépendants, providers/logiciels réellement disponibles, contrats I/O, budgets, contraintes et dépendances utiles. La Gare ne construit aucun laboratoire : elle compose les spécialistes racines et les composants standard indépendants qui leur sont accessibles.
-- Les laboratoires de recherche construits par le SDF sont des compositions métier propres au work package. Les composants/providers sous-jacents restent des composants MissiPy distincts, chacun derrière son propre `ComponentProxy` et sous le cycle de vie Scheduler B. Le SDF n'instancie aucun Scheduler, bus, Registry, worker, queue ou proxy parallèle et ne contourne jamais `CELL_MESSAGE`/DataHandle.
-- La composition SDF actuelle illustre cette indépendance : la Gare instancie la racine SDF et les deux composants Love existants, distincts et de la même famille/type Love. Scheduler B les enregistre comme racines indépendantes du Registry ; le SDF conserve uniquement leurs références et contrats de capacité.
-- Le catalogue conserve un descripteur par spécialiste racine réellement composé. Un composant exécutant n'obtient pas une identité de spécialiste ou un descripteur autonome simplement parce qu'il fournit une capacité à son propriétaire.
-- Les références historiques de spécialiste présentes dans les contrats internes d'un exécutant sont conservées tant que les moteurs existants les exigent. Elles ne doivent pas être confondues avec l'identité du spécialiste propriétaire dans le catalogue et le Registry.
-- Chaque spécialiste qui utilise E5 dispose d'un composant E5 standard dédié, indépendant et composé par la Gare, son identité, ses profils, sa mémoire et son cycle de vie ; il n'existe pas de service E5 global mutualisé ni de composant par rôle mémoire. Qdrant est au contraire un composant de service global partagé.
-- `SDFResearchGateway` est uniquement le port fonctionnel injecté du moteur SDF pur. Son implémentation appartient au composant racine SDF via ses clients cellulaires ; ce nom ne désigne aucun composant ou service runtime.
-- Chaque invocation continue de passer par Scheduler B, `ComponentProxy`, EventBus/CELL_MESSAGE et DataHandle/memfd. Le spécialiste demande l'exécution par la voie cellulaire ; il n'appelle jamais directement un autre composant. La Gare n'ajoute aucun proxy, cycle de vie, Registry, bus, queue, worker, store ou Scheduler parallèle.
-- Pour ajouter un autre spécialiste, l'ajouter au réceptacle avec son descripteur et composer indépendamment les composants standards requis. Aucun spécialiste ne possède ni n'instancie un autre composant runtime.
-
-
+- La Gare est un laboratoire à part entière, au même niveau que les autres laboratoires configurés. Son profil, ses capacités et son catalogue de logiciels sont déclarés dans `config/components.ini`, section `[laboratories][gare]`.
+- La Gare réutilise le modèle génératif commun des laboratoires et le spécialise par un lien de modèle explicite et versionné. Elle n'introduit pas une famille de composition dédiée.
+- Le SDF est un spécialiste particulier membre de Gare. Son descripteur déclare un `SpecialistLaboratoryBinding` vers `laboratory:gare`, avec les modes résident et visiteur et les capacités de laboratoire exigées.
+- La liaison de laboratoire est une relation de compatibilité/appartenance métier. Elle n'est ni une filiation de classes, ni un placement runtime, ni une délégation de propriété ou de cycle de vie.
+- Le composant racine SDF conserve sa propre identité et son propre `ComponentProxy`. Les exécutants Love, le composant E5 dédié au SDF, Poubelle et les autres services demeurent des composants indépendants enregistrés et pilotés par Scheduler B.
+- Le catalogue logiciel INI décrit des références, des types de sondes, des cibles et leurs finalités. Les sondes vérifient la présence d'un exécutable ou d'un module ; elles ne lancent aucun logiciel et ne prouvent pas qu'un provider de visite est raccordé.
+- `SpecialistGare` est une dataclass historique utilisée comme assemblage transitoire par la fabrique Scheduler ; elle ne représente pas le laboratoire Gare et ne possède aucune autorité runtime.
+- Chaque invocation intercomposants passe par Scheduler B, `ComponentProxy`, EventBus/`CELL_MESSAGE` et DataHandle/memfd. La Gare n'ajoute aucun proxy, cycle de vie, Registry, bus, queue, worker, store ou Scheduler parallèle.
+- Chaque spécialiste qui utilise E5 dispose d'un composant E5 standard dédié et indépendant. Ses profils restent des contrats, et non des composants indépendants. Qdrant demeure le composant de service global partagé.
 ## Règle — Accès cellulaire aux modèles LLM
 
 - Chaque modèle génératif activé possède son propre `LLMAccessComponent`, racine indépendante du Registry Scheduler B et raccordée à l'EventBus partagé par le dispatch géré par Scheduler B. Aucun composant ne possède son propre ComponentProxy.
