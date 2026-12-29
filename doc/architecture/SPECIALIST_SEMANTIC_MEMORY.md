@@ -357,15 +357,18 @@ La hiérarchie à respecter est la suivante :
 Le profil génératif LLM est donc distinct de chaque profil E5 spécialiste. Un appel de génération ne remplace jamais l'encodage E5 ; un rappel E5 ne constitue jamais une génération. `RealOpenVINORuntime` et OpenVINO GenAI ont des interfaces d'exécution différentes et doivent conserver leurs adaptateurs respectifs, même lorsqu'ils sont hébergés par une même capacité technique.
 
 La cible E5 est un composant standard dédié par spécialiste consommateur,
-enfant de ce spécialiste et enregistré derrière son propre
-`ComponentProxy`. Il porte son propre `BackendRegistry`, pipeline,
-configuration et profils ; il ne s'agit ni d'un singleton E5 global ni d'un
-composant par profil de mémoire. Les modèles génératifs restent exposés par
-les `LLMAccessComponent` globaux, un par modèle activé. Qdrant reste un
-composant de service global partagé. Ces trois responsabilités restent
-distinctes, utilisent les composants/adapters déjà présents et communiquent
-par `CELL_MESSAGE`/DataHandle/memfd. Cette composition cellulaire E5 et le
-binding Qdrant OpenRC sont des cibles à démontrer, pas des raccords acquis.
+enregistré comme composant indépendant derrière son propre `ComponentProxy`.
+Il n'est pas un enfant runtime du spécialiste et ne partage pas son cycle de
+vie. Sa référence `component_ref` stable est déclarée sous
+`[specialists][<specialist>].e5_component_ref` dans
+`config/components.ini`. L'objet Python et son proxy sont reconstruits au
+démarrage depuis cette identité. Toutes les instances dédiées réutilisent le
+même `ComponentModelSpec` standard E5, mais chacune conserve son propre
+runtime, son état et ses profils ; il ne s'agit ni d'un singleton E5 global
+ni d'un composant par profil de mémoire. Les modèles génératifs restent
+exposés par les `LLMAccessComponent` globaux, un par modèle activé. Qdrant
+reste un composant de service global partagé. Ces responsabilités restent
+distinctes et communiquent par `CELL_MESSAGE`/DataHandle/memfd.
 
 Les profils E5 restent la propriété logique de chaque spécialiste, même si plusieurs profils utilisent exactement le même espace vectoriel et peuvent réutiliser les mêmes poids ou ressources compilées. Le partage d'une ressource d'exécution identique ne partage pas les mémoires : `specialist_ref`, `profile_ref`, `memory_type`, `project_ref`, la portée et la provenance restent explicites dans les points Qdrant et sont contrôlés après réhydratation SQL. Une collection Qdrant peut être partagée seulement lorsque l'identité complète de l'espace vectoriel est compatible ; les filtres par spécialiste/profil ne remplacent jamais les vérifications d'autorisation.
 
@@ -553,7 +556,7 @@ charge. L'adaptateur permet d'associer la cellule E5 à l'espace mémoire, mais
 le raccordement de bout en bout doit encore être fait par le composant
 spécialiste appelant et, à terme, par la capacité d'inférence cellulaire unique.
 
-## 10. Décision verrouillée — E5 individuel, Qdrant partagé, SDF constructeur des laboratoires
+## 10. Décision verrouillée — E5 individuel, Qdrant partagé, SDF demandeur des laboratoires
 
 Chaque spécialiste qui utilise E5 possède un composant E5 standard dédié,
 avec identité, configuration, profils, mémoire, autorisations et cycle de vie
@@ -572,8 +575,9 @@ compatibles/versionnés dans ses collections ; l'actuel binding mono-espace
 doit évoluer dans ce même composant. Les clients restent cellulaires et
 PostgreSQL demeure l'autorité de réhydratation et d'autorisation.
 
-Le SDF construit les laboratoires propres à chaque recherche ; il assemble
-leurs capacités et composants/providers, tandis que Scheduler B garde le
-contrôle exclusif de leurs composants exécutants, de l'admission et du
-lancement. Le protocole `SDFResearchGateway` reste un port interne au moteur
-pur, implémenté dans le composant racine SDF.
+Le SDF élabore les blueprints de recherche, découvre les laboratoires
+déclarés et les sollicite selon leurs capacités et contrats. Il n'instancie
+ni ne possède les composants laboratoire ou leurs providers. Scheduler B
+garde le contrôle exclusif de leurs composants exécutants, de l'admission et
+du lancement. Le protocole `SDFResearchGateway` reste un port interne au
+moteur pur, implémenté dans le composant racine SDF.
