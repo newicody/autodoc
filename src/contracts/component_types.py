@@ -22,6 +22,7 @@ _MAX_ENUM_VALUE_LENGTH = 256
 _MAX_TOTAL_ENUM_VALUES = 16384
 _MAX_TOTAL_ENUM_LENGTH = 4_194_304
 _MAX_NUMERIC_BITS = 4096
+_MAX_DECLARED_STRING_LENGTH = 1_048_576
 
 _ValueTask = tuple[str, object, str, int, frozenset[int]]
 
@@ -251,6 +252,7 @@ class ComponentTypeSpec:
                 isinstance(value, bool)
                 or not isinstance(value, int)
                 or value < 0
+                or value > _MAX_DECLARED_STRING_LENGTH
             ):
                 raise ComponentTypeValidationError(
                     f"{field_name} must be a non-negative integer"
@@ -301,6 +303,13 @@ class ComponentTypeSpec:
             if sized and self.scalar_type is not ComponentScalarType.STRING:
                 raise ComponentTypeValidationError(
                     "length constraints apply only to string types"
+                )
+            if (
+                self.scalar_type is ComponentScalarType.STRING
+                and self.max_length is None
+            ):
+                raise ComponentTypeValidationError(
+                    "string types must declare a finite max_length"
                 )
             return
 

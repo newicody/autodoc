@@ -24,14 +24,23 @@ from contracts.component_types import (
 def _scalar(
     suffix: str,
     scalar_type: ComponentScalarType,
-    **kwargs: object,
+    *,
+    minimum: int | float | None = None,
+    maximum: int | float | None = None,
+    min_length: int | None = None,
+    max_length: int | None = None,
 ) -> ComponentTypeSpec:
+    if scalar_type is ComponentScalarType.STRING and max_length is None:
+        max_length = 4096
     return ComponentTypeSpec(
         type_ref=f"type:example.{suffix}.v1",
         kind=ComponentTypeKind.SCALAR,
         scalar_type=scalar_type,
         description=f"{suffix} scalar.",
-        **kwargs,
+        minimum=minimum,
+        maximum=maximum,
+        min_length=min_length,
+        max_length=max_length,
     )
 
 
@@ -340,6 +349,19 @@ def test_graph_can_validate_property_type_references_from_a_component_model() ->
 
 
 def test_field_and_scalar_specifications_reject_invalid_constraints() -> None:
+    with pytest.raises(ComponentTypeValidationError, match="finite max_length"):
+        ComponentTypeSpec(
+            type_ref="type:example.unbounded_text.v1",
+            kind=ComponentTypeKind.SCALAR,
+            scalar_type=ComponentScalarType.STRING,
+            description="A string type without a length cap.",
+        )
+    with pytest.raises(ComponentTypeValidationError, match="max_length"):
+        _scalar(
+            "oversized_text",
+            ComponentScalarType.STRING,
+            max_length=1_048_577,
+        )
     with pytest.raises(ComponentTypeValidationError, match="unique"):
         ComponentTypeSpec(
             type_ref="type:example.invalid_struct.v1",
