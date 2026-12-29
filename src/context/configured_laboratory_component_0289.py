@@ -17,6 +17,22 @@ from pathlib import Path
 from typing import Any
 
 from contracts.component import Component
+from contracts.component_meta import COMPONENT_META_ROOT_SPEC
+from contracts.component_model import (
+    ComponentModelSpec,
+    ComponentPropertyInheritance,
+    ComponentPropertyMutability,
+    ComponentPropertyScope,
+    ComponentPropertySpec,
+    ComponentPropertyTransmission,
+    ComponentPropertyVisibility,
+)
+from contracts.component_types import (
+    ComponentScalarType,
+    ComponentTypeGraphSpec,
+    ComponentTypeKind,
+    ComponentTypeSpec,
+)
 from contracts.event import Event, EventType
 
 CONFIGURED_LABORATORY_COMPONENT_VERSION = "0289.r1"
@@ -33,6 +49,93 @@ EXPECTED_LABORATORY_IDS = (
     "video",
     "schematics",
     "music",
+)
+
+LABORATORY_TYPE_GRAPH = ComponentTypeGraphSpec(
+    graph_ref="type-graph:missipy.laboratory.v1",
+    types=(
+        ComponentTypeSpec(
+            type_ref="type:missipy.laboratory.identifier.v1",
+            kind=ComponentTypeKind.SCALAR,
+            scalar_type=ComponentScalarType.STRING,
+            description="Normalized identifier of a configured laboratory.",
+            min_length=1,
+            max_length=128,
+        ),
+        ComponentTypeSpec(
+            type_ref="type:missipy.configuration.digest.v1",
+            kind=ComponentTypeKind.SCALAR,
+            scalar_type=ComponentScalarType.STRING,
+            description="SHA-256 digest of the INI configuration supplied to a laboratory.",
+            max_length=64,
+        ),
+    ),
+)
+
+LABORATORY_COMPONENT_MODEL = ComponentModelSpec(
+    model_ref="model:missipy.laboratory.configured",
+    version=1,
+    metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+    purpose="Common generated model for INI-configured research laboratories.",
+    type_graph_ref=LABORATORY_TYPE_GRAPH.graph_ref,
+    properties=(
+        ComponentPropertySpec(
+            name="laboratory_id",
+            type_ref="type:missipy.laboratory.identifier.v1",
+            description="Stable INI catalogue key identifying this laboratory instance.",
+            scope=ComponentPropertyScope.INSTANCE,
+            mutability=ComponentPropertyMutability.IMMUTABLE,
+            visibility=ComponentPropertyVisibility.INTERNAL,
+            inheritance=ComponentPropertyInheritance.DEFAULT,
+            transmission=ComponentPropertyTransmission.LOCAL_ONLY,
+            provenance_refs=("source:config/components.ini",),
+        ),
+        ComponentPropertySpec(
+            name="config_digest",
+            type_ref="type:missipy.configuration.digest.v1",
+            description="Digest of the INI configuration from which this laboratory was built.",
+            scope=ComponentPropertyScope.INSTANCE,
+            mutability=ComponentPropertyMutability.IMMUTABLE,
+            visibility=ComponentPropertyVisibility.INTERNAL,
+            inheritance=ComponentPropertyInheritance.DEFAULT,
+            transmission=ComponentPropertyTransmission.LOCAL_ONLY,
+            provenance_refs=("source:config/components.ini",),
+        ),
+    ),
+    capability_refs=(
+        "capability:laboratory.configuration",
+        "capability:laboratory.software.catalogue",
+        "capability:laboratory.software.probe",
+        "capability:laboratory.context.report",
+        "capability:laboratory.context.update",
+    ),
+    communication_profile_refs=("communication:cell.message",),
+    lifecycle_profile_ref="lifecycle:cooperative.message-driven",
+    provenance_refs=(
+        "source:src/context/configured_laboratory_component_0289.py",
+        "source:config/components.ini",
+    ),
+)
+
+GARE_LABORATORY_MODEL = ComponentModelSpec(
+    model_ref="model:missipy.laboratory.gare",
+    version=1,
+    metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+    purpose="Gare research laboratory specialization and its declared specialist catalogue.",
+    type_graph_ref=LABORATORY_TYPE_GRAPH.graph_ref,
+    capability_refs=(
+        "capability:gare.research.environment",
+        "capability:gare.specialist.membership",
+        "capability:gare.sdf.integration",
+    ),
+    communication_profile_refs=("communication:cell.message",),
+    lifecycle_profile_ref="lifecycle:cooperative.message-driven",
+    parent_model_ref=LABORATORY_COMPONENT_MODEL.model_ref,
+    parent_model_version=LABORATORY_COMPONENT_MODEL.version,
+    provenance_refs=(
+        "source:config/components.ini",
+        "source:src/context/configured_laboratory_component_0289.py",
+    ),
 )
 
 
@@ -82,8 +185,8 @@ class ConfiguredLaboratoryComponent(Component):
         self.laboratory_id = normalized
         self.name = f"component:laboratory-{normalized}"
         self.config_path = Path(config_path)
+        self.config_digest = config_digest
         self._configuration = configuration
-        self._config_digest = config_digest
         self._laboratory_ref = f"laboratory:{normalized}"
         self._display_name = normalized.replace("-", " ").title()
         self._domain = normalized
@@ -214,7 +317,7 @@ class ConfiguredLaboratoryComponent(Component):
             },
             "software_available_count": available_count,
             "config_path": str(self.config_path),
-            "config_digest": self._config_digest,
+            "config_digest": self.config_digest,
             "observed_at": self._observed_at,
             "config_error": self._config_error,
             "pending_context_updates": len(self._context_updates),
@@ -269,6 +372,13 @@ class ConfiguredLaboratoryComponent(Component):
         }
 
 
+class GareLaboratoryComponent(ConfiguredLaboratoryComponent):
+    """Gare as a generated laboratory specialization, not a runtime owner."""
+
+    __component_type_graph__ = LABORATORY_TYPE_GRAPH
+    __component_model_spec__ = GARE_LABORATORY_MODEL
+
+
 def build_configured_laboratory_components(
     configuration: Mapping[str, object],
     *,
@@ -280,13 +390,18 @@ def build_configured_laboratory_components(
     if not isinstance(laboratories, Mapping):
         raise TypeError("components.ini requires [laboratories]")
     if set(laboratories) != set(EXPECTED_LABORATORY_IDS):
-        raise ValueError("components.ini must declare exactly the nine configured laboratories")
-    return tuple(
-        ConfiguredLaboratoryComponent(
+        raise ValueError("components.ini must declare exactly the ten configured laboratories")
+    components: list[ConfiguredLaboratoryComponent] = []
+    for laboratory_id in EXPECTED_LABORATORY_IDS:
+        component_type = (
+            GareLaboratoryComponent
+            if laboratory_id == "gare"
+            else ConfiguredLaboratoryComponent
+        )
+        components.append(component_type(
             laboratory_id,
             configuration=laboratories[laboratory_id],
             config_digest=config_digest,
             config_path=config_path,
-        )
-        for laboratory_id in EXPECTED_LABORATORY_IDS
-    )
+        ))
+    return tuple(components)
