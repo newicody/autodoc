@@ -4,8 +4,8 @@ from abc import ABC, abstractmethod
 from collections.abc import AsyncGenerator
 from typing import Any
 
-from .event import Event
 from .component_meta import ComponentMeta
+from .event import Event
 from .execution import ObservableObject
 
 

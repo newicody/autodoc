@@ -136,8 +136,14 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
         Calling derive() on a generated metaclass derives its child, allowing a
         finite recursive metaclass hierarchy without arbitrary code execution.
         """
-        if not isinstance(name, str) or not name.isidentifier() or keyword.iskeyword(name):
-            raise ValueError("generated metaclass name must be a valid Python identifier")
+        if (
+            not isinstance(name, str)
+            or not name.isidentifier()
+            or keyword.iskeyword(name)
+        ):
+            raise ValueError(
+                "generated metaclass name must be a valid Python identifier"
+            )
         if not isinstance(specification, ComponentMetaclassSpec):
             raise TypeError("specification must be ComponentMetaclassSpec")
         parent_specification = cls.__component_metaclass_spec__
