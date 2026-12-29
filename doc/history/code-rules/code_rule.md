@@ -1,5 +1,480 @@
-# Header de recherche / Philosophie du projet
+# Code Rules — Référence normative consolidée
 
+> **Référence active de programmation et d'architecture.** Ce document rassemble les règles générales du projet, le modèle génératif des composants outils, les contrats d'accès étendus et les règles d'exécution coopérative. Il est destiné à guider les modifications du code, les revues et les tests.
+>
+> Les règles consolidées de cette première partie prévalent sur toute formulation historique incompatible conservée dans les sections antérieures du corpus. Les addenda historiques restent utiles pour leur contexte et leurs contraintes spécialisées, mais ne rétablissent jamais une architecture explicitement remplacée ici.
+
+## 0. Portée, vocabulaire et hiérarchie des autorités
+
+### 0.1 Périmètre
+
+Ces règles s'appliquent au code Python du projet Autodoc/MissiPy, aux contrats, composants outils/applicatifs, adaptateurs, tests et outils de développement.
+
+Le **modèle génératif** concerne les composants outils/applicatifs. Il ne redéfinit pas les composants système du noyau, le Scheduler B, l'EventBus, le Registry, les proxies, le transport cellulaire, les mécanismes de ressources ni le cycle de vie runtime.
+
+Les documents de référence qui ont alimenté cette consolidation sont :
+- le modèle racine génératif des composants ;
+- le contrat génératif universel ;
+- l'inventaire des propriétés observées ;
+- la factorisation actuelle des modèles de composants ;
+- le contrat Python réel de `Component` et les règles historiques de programmation.
+
+Leur contenu utile est désormais intégré dans ce document. Ils peuvent être conservés comme traces d'analyse, mais ne constituent pas des sources normatives concurrentes.
+
+### 0.2 Termes à ne pas confondre
+
+- **Modèle de composant** : définition déclarative versionnée, indépendante d'une instance.
+- **Métacomposant** : famille de modèle partageant un contrat sémantique démontré.
+- **Spécialisation** : modèle plus précis dérivé d'un métacomposant.
+- **Classe concrète** : classe Python construite ou validée à partir d'une spécification.
+- **Instance** : objet vivant possédant son identité et ses paramètres propres.
+- **État runtime** : état mutable détenu par l'instance ou son environnement d'exécution.
+- **Propriété calculée** : valeur dérivée à partir du modèle, de l'instance ou du runtime ; elle n'est pas automatiquement stockée.
+- **Facette** : contrat déclaratif transversal composable sans imposer une nouvelle famille de métaclasses.
+- **Capacité déclarée** : fonction que le modèle annonce pouvoir fournir.
+- **Capacité configurée** : fonction activée pour une instance.
+- **Disponibilité** : capacité effectivement prête et observable à un instant donné.
+- **Permission** : autorisation de réaliser une opération.
+- **Admission** : décision relevant du Scheduler B ; elle n'est jamais déduite d'une capacité ou d'un droit d'accès.
+
+Ces termes ne sont pas interchangeables et doivent être représentés par des types distincts lorsque leur confusion pourrait modifier une décision.
+
+### 0.3 Autorités
+
+- Scheduler B est l'unique autorité d'orchestration, d'admission, de dispatch, de politique, de priorité, de réservation, de ressources et de cycle de vie runtime.
+- L'EventBus canonique transporte les messages cellulaires et les observations ; il ne prend pas les décisions d'orchestration.
+- Un ComponentProxy distinct encadre chaque instance Component.
+- ComponentCellAccess est la façade d'accès cellulaire ; ComponentDataBlockAccess est la façade DataHandle/memfd.
+- Registry et ComponentHierarchy conservent leurs responsabilités existantes de placement, d'identité runtime et de relations hiérarchiques.
+- Les métaclasses décrivent et valident des modèles de classes. Elles ne deviennent aucune de ces autorités runtime.
+
+Il est interdit d'introduire un Scheduler, EventBus, Registry, Dispatcher, proxy, gestionnaire de cycle de vie, queue, worker ou runtime parallèle pour satisfaire le modèle génératif.
+
+## 1. Principes généraux de programmation
+
+- Bibliothèque standard Python en premier ; toute dépendance externe doit être justifiée, localisée et testée.
+- Python 3.14, annotations explicites et typage statique strict.
+- Préférer les données immuables, notamment `dataclass(frozen=True, slots=True)`, pour les contrats, commandes, politiques, résultats et spécifications.
+- Préférer composition et délégation explicites à l'héritage profond.
+- Les politiques et comportements ayant un effet sur une décision doivent être nommés, typés, validés et testables.
+- Pas de comportement important implicite dans un défaut, un import, un constructeur, un hook Python ou une relation d'héritage.
+- Les effets de bord sont confinés aux composants et adaptateurs responsables.
+- Les contrats génériques ne dépendent pas de clients concrets, de backends, de connexions, de secrets ou de processus.
+- Aucun changement silencieux de sémantique, de type public, de format sérialisé ou de version de contrat.
+- Une abstraction commune n'est justifiée que par une sémantique réellement identique, pas par une ressemblance de nom ou de forme.
+
+## 2. Modèle génératif des composants
+
+### 2.1 Architecture conceptuelle
+
+Le modèle suit la chaîne logique :
+
+```text
+ComponentRootModel
+  -> MetacomponentModel
+    -> SpecializedComponentModel
+      -> ConcreteComponentModel
+        -> ComponentInstance
+```
+
+Cette chaîne décrit la génération et la validation des définitions, non la hiérarchie d'objets runtime.
+
+Les niveaux conceptuels sont :
+- **Niveau 0 — amorçage** : métaclasse/fabrique racine dérivée de `type`, responsable de créer ou configurer explicitement les métaclasses autorisées.
+- **Niveau 1 — métaclasse universelle** : `ComponentMeta`, contrat commun des classes Component générées.
+- **Niveau 2 — métacomposants** : familles sémantiques démontrées (par exemple Service, Specialist, Integration, Executor, Observer, Laboratory, Composition), à confirmer par la matrice et les tests.
+- **Niveau 3 — spécialisations** : variantes déclaratives d'une famille. Leur nombre et leur découpage ne sont pas figés.
+- **Niveau 4 — classes concrètes et instances** : classe validée puis instance créée selon son schéma.
+
+Les noms et le nombre des métacomposants restent des hypothèses de conception tant que les propriétés et contrats communs n'ont pas été démontrés. Ne pas créer une métaclasse par composant, ni figer artificiellement la taxonomie.
+
+### 2.2 Amorçage et récursion
+
+La génération peut être récursive dans la description des modèles et des types, mais elle doit être finie, explicite et déterministe.
+
+- Chaque niveau déclare ses parents, ses propriétés, ses facettes et ses règles de résolution.
+- Les références récursives de types sont autorisées si elles sont nommées, versionnées et résolubles.
+- Les graphes de génération doivent être validés contre les cycles interdits ; les cycles de références de types autorisés doivent être parcourus avec une détection des nœuds visités.
+- L'ordre de génération doit être stable et indépendant de l'ordre fortuit des dictionnaires, imports ou fichiers.
+- Une même spécification immuable et une même version de générateur doivent produire la même définition logique et le même digest.
+- Aucune donnée externe ne peut être exécutée comme code. Pas de `eval`, `exec`, import dynamique arbitraire ou génération runtime depuis une entrée non approuvée.
+- La génération ne crée pas une instance runtime, ne l'enregistre pas et ne lui confère aucune permission.
+
+### 2.3 Travail exact des métaclasses
+
+Les métaclasses réalisent uniquement un travail de définition, de validation et d'initialisation rapide :
+- vérifier la cohérence des bases et des métaclasses ;
+- construire ou valider les métadonnées immuables de modèle ;
+- résoudre les propriétés déclarées et leurs politiques d'héritage ;
+- installer les descripteurs déclaratifs requis ;
+- vérifier les contrats de méthodes et signatures ;
+- valider les facettes, capacités, opérations, schémas I/O et références de types ;
+- produire une identité/version/digest de définition déterministe ;
+- refuser immédiatement une combinaison incohérente.
+
+Les métaclasses ne contiennent **aucune boucle de recherche**, boucle d'exploration, boucle d'ordonnancement, attente réseau, I/O métier, calcul scientifique prolongé, polling ou traitement d'application. Elles ne sont ni coroutine de travail, ni générateur applicatif, ni moteur de recherche.
+
+Leur exécution doit être courte, bornée, synchrone et sans effet de bord métier. Les opérations coûteuses de validation de graphes doivent être bornées et réalisées sur des spécifications déclaratives déjà disponibles ; elles ne doivent pas déclencher des recherches de données externes.
+
+### 2.4 Modèles immuables et provenance
+
+Une spécification de modèle est une donnée déclarative immuable et versionnée. Elle porte au minimum :
+- identifiant canonique du modèle, version et digest ;
+- provenance de la spécification et version du générateur ;
+- famille/métacomposant et spécialisation, si applicable ;
+- finalité et rôle ;
+- propriétés déclarées avec type, portée, défaut, mutabilité, visibilité, validation et transmission ;
+- contrats d'entrée/sortie et versions ;
+- capacités déclarées et préconditions ;
+- profils de communication ;
+- cycle de vie déclaré ;
+- observabilité déclarée ;
+- exigences/limites de ressources déclaratives ;
+- règles de sécurité et compatibilité.
+
+Elle ne contient pas les clients, bindings, connexions, handles, processus, tâches, état mutable, références de proxy, de Scheduler, d'EventBus ou de Registry. Ces objets appartiennent à l'instance, au déploiement ou au runtime.
+
+## 3. Propriétés, portée et héritage
+
+### 3.1 Portées canoniques
+
+Toute propriété doit déclarer une portée explicite :
+- **modèle** : invariant de définition, versionné ;
+- **spécialisation** : invariant de famille ou variante ;
+- **instance/configuration** : paramètre fourni à la construction ;
+- **déploiement** : binding, factory, endpoint, secret ou ressource injectée ;
+- **runtime** : état mutable, compteur, handle, processus, erreur ou reçu ;
+- **calculée** : valeur dérivée, avec source et règle de calcul ;
+- **placement** : relation hiérarchique, budget ou enveloppe gérés par le runtime.
+
+Une valeur ne change pas de portée implicitement au fil de l'héritage. Les propriétés runtime et de déploiement ne sont jamais transformées en propriétés de classe.
+
+### 3.2 Définition obligatoire d'une propriété
+
+Chaque propriété générative doit spécifier :
+- nom canonique et alias éventuels ;
+- description sémantique ;
+- type déclaré et version du contrat ;
+- portée ;
+- valeur par défaut et origine de cette valeur ;
+- validateur et contraintes ;
+- mutabilité ;
+- visibilité et sensibilité ;
+- droit de lecture, écriture, suppression et invocation ;
+- règle de transmission/héritage ;
+- comportement en cas de conflit ;
+- valeur ou erreur de résolution ;
+- provenance et modèles qui justifient sa présence.
+
+Un nom identique ne suffit pas à établir une propriété commune. Par exemple, `interval_seconds` peut désigner une cadence de scan Git, d'échantillonnage matériel ou d'attente d'un worker : ces propriétés ne sont communes que si unité, événement déclencheur, sémantique, portée et effets sont réellement identiques.
+
+### 3.3 Politiques d'héritage
+
+Les seules politiques génériques initialement autorisées sont :
+- `never` : aucune propagation ;
+- `default` : valeur par défaut héritable, remplaçable explicitement ;
+- `override` : redéfinition explicite et validée ;
+- `intersect` : intersection de restrictions dont la sémantique est identique ;
+- `multiply` : composition multiplicative de facteurs relatifs compatibles ;
+- `minimum` : minimum de plafonds de même dimension et unité.
+
+Aucune propagation implicite. Une politique doit être définie pour la propriété, pas choisie seulement parce qu'elle est commode.
+
+Les permissions ne s'élargissent jamais par héritage. `intersect` ne s'applique qu'à des ensembles de restrictions dont le sens est démontré. Les secrets, connexions, factories, bindings, handles, états, processus, tâches, résultats et identités d'instance utilisent `never`.
+
+L'héritage de classe ne reproduit jamais ComponentHierarchy. La relation parent/enfant runtime, les budgets relatifs et les placements sont résolus par les mécanismes existants du Scheduler/Registry.
+
+### 3.4 Identité
+
+Séparer obligatoirement :
+- identité/version/digest du modèle ;
+- identité de classe concrète ;
+- `component_ref` et identité propre de l'instance ;
+- nom lisible historique ;
+- références métier (projet, spécialiste, laboratoire, dépôt) ;
+- identifiants de déploiement et de runtime.
+
+Aucun identifiant métier ne remplace l'identité runtime. Une relation hiérarchique n'implique ni propriété, ni délégation, ni autorisation.
+
+## 4. Accès étendus, introspection et descripteurs
+
+### 4.1 Contrat d'accès
+
+Les accès étendus couvrent les accès au modèle, à la classe, à l'instance et aux propriétés calculées. Chaque opération doit identifier son sujet, sa portée, son droit requis et son résultat typé.
+
+Le système doit distinguer :
+- introspection des métadonnées de modèle ;
+- résolution d'une propriété effective à travers les niveaux autorisés ;
+- lecture d'une valeur d'instance ;
+- écriture ou suppression d'une valeur mutable ;
+- accès à une propriété calculée ;
+- invocation d'une opération déclarée ;
+- accès cellulaire à une autre instance.
+
+Une lecture des métadonnées n'est pas une lecture de l'état runtime. Une résolution de capacité n'est pas une permission, une disponibilité ni une admission.
+
+### 4.2 Protocoles Python concernés
+
+Les protocoles Python peuvent être employés comme mécanismes d'accès, d'introspection et d'instrumentation :
+- métaclasse : `__new__`, `__init__`, `__prepare__`, `__call__`, `__instancecheck__`, `__subclasscheck__` ;
+- descripteur : `__set_name__`, `__get__`, `__set__`, `__delete__` ;
+- instance : `__getattribute__`, `__getattr__`, `__setattr__`, `__delattr__`, `__dir__` ;
+- protocoles d'itération et de contexte seulement lorsqu'ils font partie du contrat explicite de l'objet.
+
+Ces hooks ne doivent pas dissimuler la logique métier, déclencher une recherche, bloquer, faire des appels réseau ou modifier le Scheduler. Ils appliquent validation, contrôle d'accès, résolution déclarée, instrumentation et délégation locale bornée.
+
+Ne pas surcharger tous les hooks par principe. Chaque hook doit répondre à un besoin documenté et testé. Préserver la compatibilité avec `ABCMeta`, `ABC`, `ObservableObject` et les descripteurs d'observation existants.
+
+### 4.3 Descripteurs et résolution
+
+Un descripteur génératif doit connaître son nom, sa définition, son type, sa portée, sa mutabilité, ses droits et sa politique d'héritage. Il ne doit pas confondre valeur de classe, valeur par défaut, stockage d'instance et état runtime.
+
+- `__set_name__` enregistre le nom déclaré de façon déterministe.
+- `__get__` distingue accès par classe et accès par instance.
+- `__set__` valide type, portée, mutabilité et permission avant mutation.
+- `__delete__` refuse la suppression d'une propriété obligatoire ou immuable.
+- L'introspection expose les métadonnées publiques sans révéler secrets, handles ou valeurs sensibles.
+- Les erreurs d'accès sont explicites, stables et typées.
+
+Les règles de fusion des attributs observés ne sont pas supposées existantes : l'implémentation actuelle de `ObservableObject` doit être inspectée et préservée avant tout remplacement.
+
+### 4.4 Accès locaux et intercomposants
+
+Un accès direct à une propriété de son propre objet peut être local et synchrone si le contrat le prévoit. Un appel de méthode locale n'est autorisé que dans le périmètre du composant, avec signature et permission déclarées.
+
+Aucun composant ne prend une référence d'objet d'un autre composant pour invoquer directement ses méthodes métier. Toute interaction intercomposants passe par les contrats cellulaires et ComponentProxy, via les mécanismes canoniques EventBus/Scheduler. Les accès DataBlock réutilisent ComponentDataBlockAccess et DataHandle/memfd.
+
+## 5. Typage fortement structuré, itératif et récursif
+
+### 5.1 Types de contrats
+
+Les propriétés, paramètres, commandes, événements, réponses, contextes et résultats publics doivent utiliser des types explicites. `Any` ne doit pas être le type par défaut d'un contrat public.
+
+Un contrat de type peut décrire :
+- types scalaires et contraintes ;
+- unions discriminées ;
+- tuples et collections homogènes ;
+- mappings à clés/valeurs typées ;
+- structures nommées et versionnées ;
+- références à d'autres définitions ;
+- types récursifs ;
+- paramètres génériques et contraintes ;
+- valeurs optionnelles distinctes des valeurs nulles métier.
+
+Toute conversion depuis une représentation externe est validée à la frontière. Les types ne sont pas déduits d'un échantillon de données.
+
+### 5.2 Parcours itératif et récursif
+
+Les graphes de types peuvent être récursifs et composés. Leur validation utilise un parcours déterministe avec ensemble des nœuds visités, suivi de références et limites explicites de profondeur/nœuds lorsque nécessaire.
+
+Le typage doit couvrir :
+- validation des définitions et références ;
+- compatibilité des versions ;
+- validation des valeurs à l'entrée ;
+- validation des arguments et réponses ;
+- validation des valeurs de retour et événements ;
+- validation de la sérialisation/désérialisation ;
+- validation des messages cellulaires et DataHandles.
+
+Une référence récursive déclarée n'est pas une récursion d'exécution. La validation des types ne déclenche pas la recherche scientifique ou l'exécution applicative.
+
+### 5.3 Typage des générateurs
+
+Le contrat actuel de base est `Component.tick() -> AsyncGenerator[Event, Any]`. Cette annotation historique ne constitue pas le niveau de typage cible.
+
+Le contrat cible doit typer séparément :
+- le type d'événement émis par `yield` ;
+- le type de réponse injectée par `asend()` ;
+- le type de terminaison éventuel ;
+- les événements/commandes autorisés par état de protocole.
+
+La valeur reçue par `asend()` doit être validée selon le protocole de réponse attendu. Ne pas prétendre que le Scheduler ou les composants sont déjà conformes tant que l'API et les tests n'ont pas été migrés.
+
+## 6. Générateurs applicatifs, recherche et coopération Scheduler B
+
+### 6.1 Deux mécanismes générateurs distincts
+
+Il faut distinguer sans ambiguïté :
+
+1. **Génération métaclassique** : création/validation rapide des définitions de classes et de leurs métadonnées. Elle ne contient pas de boucle de recherche et n'utilise pas `yield` pour faire progresser le travail métier.
+2. **Génération coopérative applicative** : production incrémentale d'intentions/événements par les composants runtime. Elle utilise `tick()` et `yield Event(...)` selon le contrat existant, sous le pilotage de Scheduler B.
+
+Le terme « générateur » ne doit jamais laisser croire que les métaclasses exécutent les recherches ou que le générateur applicatif génère les classes.
+
+### 6.2 Boucles de recherche
+
+Les boucles de recherche, d'exploration, d'itération scientifique, de polling applicatif et de traitement long appartiennent au code applicatif du composant ou à ses collaborateurs explicitement contrôlés.
+
+Elles doivent :
+- être bornées par budgets, deadlines, concurrence et conditions d'arrêt ;
+- exposer des points de coopération et d'annulation ;
+- produire des résultats incrémentaux typés ;
+- conserver corrélation, provenance, version et état de progression ;
+- éviter les attentes bloquantes dans la boucle asyncio ;
+- conserver les résultats et checkpoints valides selon les règles de persistance du domaine ;
+- ne pas créer leur propre Scheduler, queue, bus ou boucle d'orchestration concurrente.
+
+Le Scheduler B pilote les cycles et décisions d'exécution. Un composant peut contenir une boucle applicative interne si elle est coopérative, bornée et exécutée dans le cycle qui lui est confié ; elle ne devient pas un ordonnanceur autonome.
+
+### 6.3 Rôle de yield
+
+`yield Event(...)` exprime une intention ou un événement selon le protocole de composant. Le Scheduler décide de son traitement, de son dispatch, de la reprise et de l'annulation.
+
+Le composant peut recevoir une réponse via `asend(response)` si le protocole le prévoit. Cette réponse doit être typée, corrélée et validée. Un événement émis ne garantit ni admission, ni exécution, ni succès.
+
+Ne pas remplacer le transport canonique par un retour direct de fonction, un callback intercomposant ou une file privée. Ne pas publier automatiquement un résultat durable ou vider un buffer sans demande/acquittement explicite lorsque le contrat existant exige une récupération explicite.
+
+### 6.4 Exécution locale d'application contrôlée
+
+Une application locale peut être exécutée dans le composant qui en possède la responsabilité ou par un composant exécutant autorisé. Son contrat déclare :
+- identifiant/version de l'application ou de la capacité ;
+- signature d'entrée/sortie et schémas ;
+- permissions et appelants autorisés ;
+- préconditions, limites et deadline ;
+- mode d'exécution et conditions d'annulation ;
+- provenance et observabilité ;
+- politique de conservation et de transfert du résultat.
+
+Les appels locaux à une fonction interne du même composant restent distincts des appels intercomposants. Les applications externes, processus et solveurs passent par la frontière LocalProcess ou un provider explicitement autorisé. Aucun shell implicite, aucun lancement par nom global, aucun processus orphelin et aucune annulation déclarée réussie avant fermeture/récolte effective.
+
+## 7. Capacités, sécurité, communication et ressources
+
+### 7.1 Capacités et autorisations
+
+Toujours distinguer capacité déclarée, capacité configurée, disponibilité runtime, permission et admission Scheduler.
+
+Les autorisations sont explicites, minimales, vérifiées au point d'exécution et corrélées à l'identité de l'appelant. Une relation parent/enfant, une spécialisation ou une déclaration de capacité ne confère pas d'autorisation.
+
+Aucune permission ne s'élargit par héritage. Les secrets et credentials sont fournis au déploiement et ne figurent pas dans les modèles publics, contextes ou journaux.
+
+### 7.2 Communication
+
+- Un composant ne commande pas directement un autre composant.
+- Les messages cellulaires transitent par l'EventBus canonique et les façades cellulaires existantes.
+- Le Scheduler garde l'autorité d'orchestration, d'admission, de dispatch et de cycle de vie.
+- Les événements de contrôle portent des types, références, digests et corrélations.
+- Les données métier volumineuses passent par DataHandle/memfd selon le contrat existant ; pas de payload volumineux arbitraire dans les événements.
+- Le producteur conserve la propriété de ses résultats jusqu'à transfert/acquittement explicite.
+- Aucun transport alternatif, bus privé ou publication automatique n'est introduit.
+
+### 7.3 Ressources et cgroups
+
+Les modèles peuvent déclarer des besoins, plafonds ou profils. Ils ne calculent pas et n'appliquent pas eux-mêmes les budgets effectifs.
+
+Scheduler B/Registry/ComponentHierarchy restent autorités pour placement et budgets. Les règles de composition `multiply` et `minimum` ne sont valides que pour des dimensions et unités compatibles.
+
+Un budget calculé ne prouve pas son application par le noyau. Les objets Python co-localisés dans le processus Scheduler ne bénéficient pas de quotas cgroup indépendants. Une isolation OS indépendante exige une frontière de processus réelle. Les composants et leurs descendants restent dans l'enveloppe hiérarchique assignée.
+
+## 8. Familles et composants de référence
+
+La taxonomie est un outil d'analyse ; elle ne préjuge pas du nombre final de métaclasses. Les familles candidates à confronter sont Service, Specialist, Integration, Executor, Observer, Laboratory et Composition. Une facette peut être préférable à une famille si elle décrit une capacité transversale sans identité sémantique autonome.
+
+Le modèle doit couvrir les composants existants et les composants futurs explicitement décidés :
+
+- **Composant d'intégration GitHub échange/intake unifié** : fusionne les responsabilités historiques de GitExchange et Poubelle. Une identité, une configuration, un contrat cellulaire, un cycle de vie, un état de service et une frontière ComponentProxy. Les fonctions internes peuvent être réparties entre modules/facettes/collaborateurs privés ; il ne reste pas deux composants runtime cibles.
+- **SDF** : spécialiste scientifique. Il reçoit des intake validés et garde la décision scientifique. Il ne possède pas les composants standards qu'il sollicite.
+- **LocalProcess** : composant standard d'exécution locale contrôlée, indépendant ; les appelants autorisés sont explicitement déclarés.
+- **Services** : PostgreSQL, LLM, E5 et Qdrant restent des composants distincts avec leurs autorités et sémantiques propres.
+- **Exécutants Love** : composants standards indépendants, de même famille générale, utilisés via interfaces cellulaires ; ils ne sont pas des sous-spécialistes SDF.
+- **ConfiguredLaboratory** : composant de configuration/laboratoire selon son contrat réel ; ne pas lui attribuer le rôle d'un moteur de recherche complet sans implémentation.
+- **Observers** : KernelTelemetry et LinuxHardwareCollector gardent leurs sources, unités et sémantiques distinctes.
+- **Gare** : composant standard de composition, avec identité et proxy propres. Elle compose les composants sans posséder leurs proxies ni leurs cycles de vie. Scheduler B conserve l'autorité runtime.
+- **Metro Opera** : composant indépendant qui expose ses propres services.
+- **Bibliothèque** : composant autonome de connaissances, extérieur aux laboratoires, avec registres de connaissances/sources/provenances/versions.
+- **Relay** : espace d'apprentissage (« cabane du SDF »), indépendant ; le SDF en est utilisateur/bénéficiaire, pas propriétaire.
+- **Kiosk** : catalogue immuable/versionné des composants, capacités et disponibilités ; il ne remplace ni Registry ni Scheduler.
+
+Ces composants futurs entrent dans le modèle conceptuel, sans prétendre qu'ils sont déjà implémentés. Ne pas inventer d'autres composants futurs sans décision ou source explicite.
+
+## 9. Composition et hiérarchie runtime
+
+La Gare compose les spécialistes racines et composants standards. Chaque instance remise au Scheduler possède son propre ComponentProxy. La Gare ne détient pas les proxies des membres, ne gère pas leur cycle de vie et ne devient pas un Registry.
+
+Le SDF peut construire les objets/laboratoires nécessaires à ses travaux scientifiques, mais cela ne lui confère aucun contrôle sur proxy, Registry, admission, transport, cycle de vie ou ressources OS. Les composants qui entrent dans le runtime sont composés selon le chemin Gare/Scheduler B.
+
+LocalProcess peut être placé hiérarchiquement sous le composant d'intégration GitHub unifié selon le placement retenu ; cette relation décrit hiérarchie et budgets, pas une permission implicite. Tout appelant additionnel doit être explicitement autorisé. Les détails de placement devront être réconciliés avec le modèle fusionné avant modification runtime.
+
+## 10. Tests de conformité obligatoires
+
+Avant toute migration, créer des tests purs et déterministes pour :
+
+1. amorçage et compatibilité des métaclasses avec `ABCMeta`, `Component` et `ObservableObject` ;
+2. génération stable, digest, provenance et version ;
+3. refus des bases/facettes/combinaisons incompatibles ;
+4. résolution des propriétés et chacune des politiques d'héritage ;
+5. séparation des portées modèle, instance, déploiement, runtime et calculée ;
+6. descripteurs et hooks d'accès, mutabilité, suppression et permissions ;
+7. graphes de types récursifs, cycles interdits, références manquantes et limites ;
+8. validation des signatures, événements, réponses `asend()` et résultats ;
+9. absence de boucle/I/O/recherche dans le chemin métaclassique ;
+10. absence d'accès direct intercomposants ;
+11. absence de création de Scheduler, bus, proxy ou runtime parallèle ;
+12. stabilité de sérialisation et compatibilité/versionnement.
+
+Les tests purs de métaclasses ne prouvent pas le fonctionnement runtime. Les tests d'intégration doivent conserver le vrai Scheduler B, le vrai ComponentProxy et les transports canoniques. Ne pas substituer un faux Scheduler lorsqu'un parcours réel est exigé.
+
+La migration doit conserver des tests de chemin vivant pour les capacités déjà intégrées. Un backend dummy peut être utilisé pour les tests unitaires isolés, mais ne prouve pas un chemin d'intégration réel.
+
+## 11. Règles de migration du code existant
+
+- Auditer les implémentations avant de concevoir une abstraction : ne pas déduire le contrat d'un nom de classe.
+- Construire la matrice propriété par propriété et conserver les preuves (classes, usages, tests).
+- Ne créer une propriété commune que si nom, sémantique, type, portée, mutabilité, défaut, validation, visibilité, transmission et conflit sont compatibles.
+- Ne pas déplacer la logique métier dans les métaclasses ou une superclasse universelle.
+- Ne pas imposer un constructeur commun aux composants si leurs dépendances et cycles d'initialisation diffèrent.
+- Préserver les frontières d'injection et les factories existantes ; les dépendances runtime ne sont pas des propriétés héritées.
+- Introduire le générateur et les spécifications immuables d'abord, puis les métacomposants minimaux, puis un composant pilote, enfin migrer progressivement.
+- Garder le runtime existant fonctionnel pendant chaque étape ; pas de big-bang ni de second framework.
+- Le modèle GitHub cible fusionné ne doit pas être matérialisé par deux Component ou deux proxies. Les fonctions peuvent rester séparées en collaborateurs privés.
+- Les composants futurs sont modélisés sans simuler une implémentation absente.
+- Tout écart constaté entre le modèle et le code est documenté comme écart, jamais masqué par une annotation ou un test artificiel.
+
+## 12. Validation et livraison de chaque changement
+
+Chaque phase doit annoncer :
+```text
+code_rule_review: done
+code_rule_update_required: true|false
+code_rule_reason: ...
+live_path_status: green|red|transition|n/a
+```
+
+- `green` : chemin vivant attendu et testé ;
+- `red` : chemin attendu cassé ;
+- `transition` : capacité en cours d'intégration ;
+- `n/a` : changement documentaire, audit ou contrat sans capacité exécutable.
+
+Avant livraison : tests ciblés, Ruff, vérification des imports et types concernés, `git diff --check`, revue de sécurité et de compatibilité. Ne jamais déclarer une commande exécutée si elle ne l'a pas été. Séparer preuves locales fournies par le mainteneur, tests automatisés exécutés dans le dépôt et simple audit statique.
+
+Un changement de contrat public doit être versionné et accompagné de tests de compatibilité/migration. Une modification documentaire ne prouve pas une implémentation.
+
+## 13. Revue des règles et résolution des contradictions
+
+À chaque phase :
+- identifier les règles applicables ;
+- vérifier les décisions récentes et les contrats réels ;
+- relever toute formulation historique devenue obsolète ;
+- modifier le code pour respecter les règles, et non les règles pour excuser une dérive ;
+- compléter le présent document uniquement lorsqu'une technique ou frontière nouvelle mérite une règle durable ;
+- ajouter des tests de règles lorsque l'invariant est automatisable.
+
+Les décisions récentes suivantes prévalent sur les descriptions historiques contraires :
+- GitExchange et Poubelle sont fusionnés conceptuellement en un seul composant d'intégration GitHub échange/intake ;
+- Scheduler B et l'EventBus canoniques restent inchangés et seuls ;
+- les métaclasses ne font pas de recherche et n'exécutent pas de boucle applicative ;
+- `yield` relève du générateur coopératif de composant, piloté par Scheduler B ;
+- les accès étendus et descripteurs ne contournent pas les frontières cellulaires ;
+- Gare, Relay, Kiosk, Metro Opera et Bibliothèque sont des composants conceptuels indépendants selon leurs rôles déclarés ;
+- le modèle génératif ne constitue pas une implémentation runtime tant que le code et les tests n'ont pas été migrés.
+
+---
+
+## Corpus antérieur conservé
+
+Le contenu historique ci-dessous est conservé pour préserver les règles spécialisées déjà établies (CLI/E5, rapports atomiques, chemin vivant, Git, transport, memfd, processus locaux, expériences, PostgreSQL/Qdrant, configuration, hiérarchie, Gare et autres décisions de phases). Il reste applicable lorsqu'il ne contredit pas les règles normatives consolidées ci-dessus. En cas de divergence, la première partie de ce document prévaut.
+
+
+## Corpus historique — philosophie initiale et addenda conservés
 ## Micro-Kernel Coopératif IA
 
 ### Vision
