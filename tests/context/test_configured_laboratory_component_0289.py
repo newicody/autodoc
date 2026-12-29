@@ -215,6 +215,12 @@ def test_components_ini_contains_exactly_ten_laboratory_profiles() -> None:
     assert set(config["laboratories"]) == set(EXPECTED_LABORATORY_IDS)
 
 def test_gare_is_a_versioned_specialization_of_the_laboratory_model() -> None:
+    assert ConfiguredLaboratoryComponent.__component_model_spec__ is (
+        LABORATORY_COMPONENT_MODEL
+    )
+    assert ConfiguredLaboratoryComponent.__component_type_graph__ is (
+        GareLaboratoryComponent.__component_type_graph__
+    )
     assert LABORATORY_COMPONENT_MODEL.model_ref == "model:missipy.laboratory.configured"
     assert GARE_LABORATORY_MODEL.model_ref == "model:missipy.laboratory.gare"
     assert GARE_LABORATORY_MODEL.parent_model_ref == (
