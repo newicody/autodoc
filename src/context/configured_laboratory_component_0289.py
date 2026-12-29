@@ -93,7 +93,7 @@ LABORATORY_COMPONENT_MODEL = ComponentModelSpec(
             visibility=ComponentPropertyVisibility.INTERNAL,
             inheritance=ComponentPropertyInheritance.DEFAULT,
             transmission=ComponentPropertyTransmission.LOCAL_ONLY,
-            provenance_refs=("source:config/components.ini",),
+            provenance_refs=("source:config.components.ini",),
         ),
         ComponentPropertySpec(
             name="config_digest",
@@ -106,7 +106,7 @@ LABORATORY_COMPONENT_MODEL = ComponentModelSpec(
             visibility=ComponentPropertyVisibility.INTERNAL,
             inheritance=ComponentPropertyInheritance.DEFAULT,
             transmission=ComponentPropertyTransmission.LOCAL_ONLY,
-            provenance_refs=("source:config/components.ini",),
+            provenance_refs=("source:config.components.ini",),
         ),
     ),
     capability_refs=(
@@ -119,8 +119,8 @@ LABORATORY_COMPONENT_MODEL = ComponentModelSpec(
     communication_profile_refs=("communication:cell.message",),
     lifecycle_profile_ref="lifecycle:cooperative.message-driven",
     provenance_refs=(
-        "source:src/context/configured_laboratory_component_0289.py",
-        "source:config/components.ini",
+        "source:context.configured_laboratory_component_0289",
+        "source:config.components.ini",
     ),
 )
 
@@ -142,8 +142,8 @@ GARE_LABORATORY_MODEL = ComponentModelSpec(
     parent_model_ref=LABORATORY_COMPONENT_MODEL.model_ref,
     parent_model_version=LABORATORY_COMPONENT_MODEL.version,
     provenance_refs=(
-        "source:config/components.ini",
-        "source:src/context/configured_laboratory_component_0289.py",
+        "source:config.components.ini",
+        "source:context.configured_laboratory_component_0289",
     ),
 )
 
