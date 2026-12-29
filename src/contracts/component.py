@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import AsyncGenerator
-from typing import Any
+from typing import Any, ClassVar
 
 from .component_meta import ComponentMeta
+from .component_model import ComponentModelSpec
 from .event import Event
 from .execution import ObservableObject
 
@@ -12,6 +13,7 @@ from .execution import ObservableObject
 class Component(ObservableObject, ABC, metaclass=ComponentMeta):
     """Contrat minimal d'un expert ou service piloté par MissiPy."""
 
+    __component_model_spec__: ClassVar[ComponentModelSpec | None] = None
     name: str
 
     async def initialize(self) -> None:

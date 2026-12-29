@@ -8,6 +8,8 @@ from abc import ABCMeta
 from dataclasses import dataclass
 from typing import cast
 
+from .component_model import ComponentModelSpec
+
 _REFERENCE_PATTERN = re.compile(r"^[a-z][a-z0-9_.:-]*$")
 
 
@@ -123,6 +125,27 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
     """ABC-compatible root metaclass for all Component classes."""
 
     __component_metaclass_spec__ = COMPONENT_META_ROOT_SPEC
+
+    def __new__(
+        mcls,
+        name: str,
+        bases: tuple[type, ...],
+        namespace: dict[str, object],
+        **kwargs: object,
+    ) -> ComponentMeta:
+        """Validate an optional immutable model declaration during class creation."""
+        model_spec = namespace.get("__component_model_spec__")
+        if model_spec is not None:
+            if not isinstance(model_spec, ComponentModelSpec):
+                raise TypeError(
+                    "__component_model_spec__ must be ComponentModelSpec or None"
+                )
+            metaclass_spec = mcls.__component_metaclass_spec__
+            if model_spec.metaclass_ref != metaclass_spec.metaclass_ref:
+                raise TypeError(
+                    "component model metaclass_ref must match the creating metaclass"
+                )
+        return super().__new__(mcls, name, bases, namespace, **kwargs)
 
     @classmethod
     def derive(
