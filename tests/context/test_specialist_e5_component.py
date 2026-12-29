@@ -19,6 +19,14 @@ from context.specialist_e5_component import (
     SpecialistE5RuntimeIdentity,
 )
 from contracts.component import Component
+from contracts.component_meta import ComponentMeta
+from context.sdf_component_models import (
+    SDF_COMPONENT_MODEL,
+    SDF_E5_COMPONENT_MODEL,
+)
+from context.sdf_research_specialist_component_0301 import (
+    SDFResearchSpecialistComponent,
+)
 from contracts.event import Event, EventType
 from contracts.specialist_e5_profile import E5EmbeddingSpace, SpecialistE5Profile
 from contracts.specialist_memory_space import SpecialistMemorySpace
@@ -326,3 +334,21 @@ async def test_runtime_identity_is_exposed_only_to_the_registered_owner_speciali
         await e5_proxy.stop()
         await scheduler.shutdown()
         await scheduler_task
+
+
+def test_sdf_and_e5_use_explicit_generative_model_specialization_without_class_inheritance() -> None:
+    sdf_class = SDFResearchSpecialistComponent
+    e5_class = SpecialistE5EmbeddingComponent
+
+    assert type(sdf_class) is ComponentMeta
+    assert type(e5_class) is ComponentMeta
+    assert sdf_class.__component_model_spec__ is SDF_COMPONENT_MODEL
+    assert e5_class.__component_model_spec__ is SDF_E5_COMPONENT_MODEL
+    assert e5_class.__component_model_parent_spec__ is SDF_COMPONENT_MODEL
+    assert SDF_E5_COMPONENT_MODEL.parent_model_ref == SDF_COMPONENT_MODEL.model_ref
+    assert (
+        SDF_E5_COMPONENT_MODEL.parent_model_version
+        == SDF_COMPONENT_MODEL.version
+    )
+    assert not issubclass(e5_class, sdf_class)
+    assert e5_class.__resolved_component_properties__ == ()
