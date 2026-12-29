@@ -513,22 +513,38 @@ statut reste `provider_implementation_unverified` et
 `live_specialist_dispatch=not_migrated`. Les tests des interfaces seules ne
 permettent pas de relever ce statut.
 
-## Décision de composition — Gare, laboratoires et capacités E5
+## Gare — laboratoire, catalogue logiciel et spécialiste résident
 
-La Gare compose les spécialistes racines et les composants standard que
-chaque spécialiste possède. Pour le SDF, elle expose actuellement le root
-SDF et les deux composants Love existants qu'il instancie. Elle ne construit
-pas les laboratoires de recherche.
+La Gare est un laboratoire à part entière, au même titre que les autres
+laboratoires configurés. Son profil et son catalogue de logiciels sont
+déclarés dans `config/components.ini`, sous `[laboratories][gare]`.
+Elle utilise le modèle génératif commun des laboratoires et sa spécialisation
+versionnée `model:missipy.laboratory.gare`. Elle ne constitue pas un
+métacomposant de composition séparé.
 
-Le SDF construit, pour chaque recherche, les laboratoires adaptés en
-assemblant capacités, composants et providers standards déjà identifiés.
-Cette construction décrit la composition métier et ses bindings ; elle ne
-contourne pas Scheduler B, ne crée aucune seconde autorité et ne lance aucun
-provider avant admission.
+Le SDF est un spécialiste particulier membre de la Gare. Son descripteur
+déclare une liaison `SpecialistLaboratoryBinding` vers
+`laboratory:gare`, avec les modes résident et visiteur. Cette liaison est
+une déclaration d'appartenance/compatibilité fonctionnelle ; elle ne crée pas
+une filiation de classes, ne déduit pas de placement dans
+`ComponentHierarchy` et ne transfère aucun cycle de vie.
 
-La capacité E5 est portée par un composant standard dédié à chaque spécialiste
-consommateur. Le composant porte plusieurs profils métier selon les besoins,
-mais les profils restent des contrats et non des composants indépendants.
-Les modèles génératifs conservent leurs composants d'accès LLM globaux.
-Qdrant demeure le composant de service global partagé, raccordé par une
-frontière cellulaire et une autorisation PostgreSQL relue.
+Le composant racine SDF, les exécutants Love, le composant E5 dédié au SDF et
+les autres services restent des composants MissiPy indépendants. Chacun
+conserve sa propre identité, son `ComponentProxy` et son cycle de vie sous
+Scheduler B. La Gare n'instancie ni ne possède leurs proxies. La dataclass
+historique `SpecialistGare` reste, pendant la migration, un assemblage de
+composants de la fabrique Scheduler ; elle ne représente pas le laboratoire
+Gare lui-même.
+
+Le SDF conserve sa responsabilité scientifique : il sollicite les laboratoires
+adaptés à chaque recherche selon leurs contrats, capacités et disponibilités.
+Cette utilisation ne lui donne pas autorité sur leur construction runtime,
+l'admission ou l'exécution. Aucun provider n'est lancé avant admission par
+Scheduler B.
+
+La capacité E5 reste portée par un composant standard dédié au spécialiste
+consommateur. Ses profils métier restent des contrats et non des composants
+indépendants. Les modèles génératifs conservent leurs composants d'accès LLM
+globaux. Qdrant demeure le composant de service global partagé, raccordé par
+une frontière cellulaire et une autorisation PostgreSQL relue.
