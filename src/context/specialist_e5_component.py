@@ -619,7 +619,7 @@ def build_specialist_sdf_e5_component(
     e5_component_ref = str(sdf_settings.get("e5_component_ref", "")).strip()
     if specialist_ref != "specialist:sdf":
         raise ValueError("[specialists][sdf].ref must be specialist:sdf")
-    if specialist_component_ref != "component:specialist-sdf":
+    if specialist_component_ref != "component:sdf-research-specialist":
         raise ValueError(
             "[specialists][sdf].component_ref must match the implemented SDF component"
         )
