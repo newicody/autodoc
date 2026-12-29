@@ -499,11 +499,11 @@ class SpecialistE5EmbeddingComponent(Component):
         ):
             raise ValueError("invalid E5 runtime-identity command")
         if (
-            event.metadata.get("request_purpose") != "sdf_memory_profile_provisioning"
+            event.metadata.get("request_purpose") != "specialist_memory_profile_provisioning"
             or event.metadata.get("data_operation")
             != "e5.specialist_memory.runtime_identity"
         ):
-            raise PermissionError("E5 runtime identity is restricted to SDF profile provisioning")
+            raise PermissionError("E5 runtime identity is restricted to specialist memory provisioning")
         access = self._cell_access
         if access is None:
             raise SpecialistE5ComponentError("E5 component cell identity access is not bound")
