@@ -48,7 +48,14 @@ def test_gare_declares_sdf_with_two_existing_component_capability_groups():
         "love.relational_dynamics",
     }
     assert sdf.specialist_ref == "specialist:sdf"
-    assert sdf.laboratory_bindings == ()
+    assert len(sdf.laboratory_bindings) == 1
+    gare_binding = sdf.laboratory_bindings[0]
+    assert gare_binding.laboratory_ref == "laboratory:gare"
+    assert gare_binding.specialist_ref == "specialist:sdf"
+    assert gare_binding.visit_modes == ("resident", "visitor")
+    assert gare_binding.required_laboratory_capabilities == (
+        "specialist.multitask_execution",
+    )
     assert sdf.availability == "declared"
     assert dict(sdf.metadata)["research_analysis"] == "not_connected"
     assert "gateway" not in dict(sdf.metadata)
