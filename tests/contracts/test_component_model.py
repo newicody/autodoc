@@ -40,6 +40,7 @@ from contracts.event import Event, EventType
 def _property(
     name: str = "repository",
     *,
+    type_ref: str = "type:python.str.v1",
     default_json: str | None = None,
     default_origin_ref: str | None = None,
     scope: ComponentPropertyScope = ComponentPropertyScope.INSTANCE,
@@ -56,7 +57,7 @@ def _property(
 ) -> ComponentPropertySpec:
     return ComponentPropertySpec(
         name=name,
-        type_ref="type:python.str.v1",
+        type_ref=type_ref,
         description=f"Typed test property {name}.",
         scope=scope,
         mutability=mutability,
@@ -827,6 +828,7 @@ def test_computed_property_descriptor_validates_python_property() -> None:
     graph = _inheritance_type_graph()
     property_spec = _property(
         "score",
+        type_ref="type:python.number.v1",
         scope=ComponentPropertyScope.COMPUTED,
         mutability=ComponentPropertyMutability.IMMUTABLE,
     )
@@ -984,6 +986,7 @@ def test_inherited_computed_descriptor_is_not_rebound_on_child_class() -> None:
     graph = _inheritance_type_graph()
     property_spec = _property(
         "score",
+        type_ref="type:python.number.v1",
         scope=ComponentPropertyScope.COMPUTED,
         mutability=ComponentPropertyMutability.IMMUTABLE,
     )
@@ -1026,6 +1029,7 @@ def test_inherited_computed_descriptor_is_not_rebound_on_child_class() -> None:
 
     child_property = _property(
         "score",
+        type_ref="type:python.number.v1",
         scope=ComponentPropertyScope.COMPUTED,
         mutability=ComponentPropertyMutability.IMMUTABLE,
     )
