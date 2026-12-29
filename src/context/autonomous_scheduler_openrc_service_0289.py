@@ -409,7 +409,7 @@ def build_specialist_gare_descriptors(
             display_name="SDF research scientist",
             specialist_version="0301",
             capabilities=capabilities,
-            laboratory_ref=None,
+            laboratory_ref="laboratory:gare",
             metadata=(
                 ("capability_execution_model", "scheduler_addressed_components"),
                 ("pre_admission", "true"),
