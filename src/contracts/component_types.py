@@ -17,8 +17,11 @@ _MAX_TYPE_NODES = 4096
 _MAX_VALUE_NODES = 65536
 _MAX_VALUE_DEPTH = 256
 _MAX_TYPE_EDGES = 65536
-_MAX_ENUM_VALUES = 4096
-_MAX_ENUM_VALUE_LENGTH = 4096
+_MAX_ENUM_VALUES = 256
+_MAX_ENUM_VALUE_LENGTH = 256
+_MAX_TOTAL_ENUM_VALUES = 16384
+_MAX_TOTAL_ENUM_LENGTH = 4_194_304
+_MAX_NUMERIC_BITS = 4096
 
 _ValueTask = tuple[str, object, str, int, frozenset[int]]
 
@@ -83,6 +86,7 @@ class ComponentTypeFieldSpec:
     def __post_init__(self) -> None:
         if (
             not isinstance(self.name, str)
+            or len(self.name) > 128
             or re.fullmatch(r"[a-z][a-z0-9_]*", self.name) is None
         ):
             raise ComponentTypeValidationError(
@@ -226,6 +230,7 @@ class ComponentTypeSpec:
                 isinstance(value, bool)
                 or not isinstance(value, (int, float))
                 or (isinstance(value, float) and not math.isfinite(value))
+                or (isinstance(value, int) and value.bit_length() > _MAX_NUMERIC_BITS)
             ):
                 raise ComponentTypeValidationError(
                     f"{field_name} must be a finite number"
@@ -488,7 +493,18 @@ class ComponentTypeGraphSpec:
             by_ref[item.type_ref] = item
 
         edge_count = 0
+        enum_value_count = 0
+        enum_value_length = 0
         for item in self.types:
+            enum_value_count += len(item.enum_values)
+            enum_value_length += sum(len(value) for value in item.enum_values)
+            if (
+                enum_value_count > _MAX_TOTAL_ENUM_VALUES
+                or enum_value_length > _MAX_TOTAL_ENUM_LENGTH
+            ):
+                raise ComponentTypeValidationError(
+                    "type graph exceeds total enum value limits"
+                )
             references = item.references()
             edge_count += len(references)
             if edge_count > _MAX_TYPE_EDGES:
@@ -810,6 +826,10 @@ class ComponentTypeGraphSpec:
         if not valid:
             raise ComponentTypeValidationError(
                 f"value at {path} must be {scalar_type.value}"
+            )
+        if type(value) is int and value.bit_length() > _MAX_NUMERIC_BITS:
+            raise ComponentTypeValidationError(
+                f"integer value at {path} exceeds numeric representation limit"
             )
         if scalar_type in {
             ComponentScalarType.INTEGER,
