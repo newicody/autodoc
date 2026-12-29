@@ -705,7 +705,6 @@ class ComponentModelSpec:
         return f"sha256:{hashlib.sha256(payload).hexdigest()}"
 
 
-
 class ComponentPropertyDescriptor:
     """Typed descriptor storing a property value in its owning instance only."""
 
@@ -828,6 +827,7 @@ class ComponentComputedPropertyDescriptor:
         *,
         access_name: str | None = None,
         alias_of: str | None = None,
+        bind_descriptor: bool = True,
     ) -> None:
         getter = getattr(descriptor, "__get__", None)
         if alias_of is None and not callable(getter):
@@ -838,16 +838,14 @@ class ComponentComputedPropertyDescriptor:
         self.name = access_name or specification.name
         self._getter = getter
         self._alias_of = alias_of
+        self._bind_descriptor = bind_descriptor
 
     def __set_name__(self, owner: type[Any], name: str) -> None:
         if name != self.name:
             raise ComponentModelValidationError(
                 "computed property descriptor name does not match its declaration"
             )
-        if self._alias_of is None and not isinstance(
-            self.descriptor,
-            ComponentComputedPropertyDescriptor,
-        ):
+        if self._alias_of is None and self._bind_descriptor:
             set_name = getattr(self.descriptor, "__set_name__", None)
             if callable(set_name):
                 set_name(owner, name)
@@ -1114,14 +1112,11 @@ def resolve_component_model_properties(
         parent_constraint = json.loads(parent_property.inheritance_constraint_json)
         child_constraint = json.loads(child_property.inheritance_constraint_json)
         type_spec = type_graph.get(parent_property.type_ref)
-        type_graph.validate_value(parent_property.type_ref, parent_constraint)
-        type_graph.validate_value(child_property.type_ref, child_constraint)
 
         if policy is ComponentPropertyInheritance.INTERSECT:
             if (
                 not isinstance(parent_constraint, list)
                 or not isinstance(child_constraint, list)
-                or type_spec.kind is ComponentTypeKind.UNION
             ):
                 raise ComponentModelValidationError(
                     "intersect inheritance requires finite value lists "
@@ -1161,6 +1156,14 @@ def resolve_component_model_properties(
             constraint_json = "[" + ",".join(intersection) + "]"
             unit = None
         else:
+            type_graph.validate_value(
+                parent_property.type_ref,
+                parent_constraint,
+            )
+            type_graph.validate_value(
+                child_property.type_ref,
+                child_constraint,
+            )
             if (
                 type_spec.kind is not ComponentTypeKind.SCALAR
                 or type_spec.scalar_type not in {
@@ -1230,6 +1233,17 @@ def resolve_component_model_properties(
         )
 
     resolved_properties = tuple(sorted(resolved.values(), key=lambda item: item.name))
+    if (
+        any(
+            item.observation is not ComponentPropertyObservation.NONE
+            for item in resolved_properties
+        )
+        and model.observability_profile_ref is None
+    ):
+        raise ComponentModelValidationError(
+            "effective observed properties require an observability_profile_ref "
+            "on the child model"
+        )
     canonical_names = {item.name for item in resolved_properties}
     resolved_aliases: set[str] = set()
     for property_spec in resolved_properties:

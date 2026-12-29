@@ -8,6 +8,7 @@ from contracts.component_meta import COMPONENT_META_ROOT_SPEC
 from contracts.component_model import (
     ComponentIOContractSpec,
     ComponentModelSpec,
+    ComponentPropertyInheritance,
     ComponentPropertyScope,
     ComponentPropertySpec,
 )
@@ -483,3 +484,61 @@ def test_graph_binding_validates_declared_property_defaults() -> None:
     )
     with pytest.raises(ComponentTypeValidationError, match="minimum"):
         graph.validate_model(model)
+
+
+def test_model_validation_checks_inheritance_operands_against_property_types() -> None:
+    string = _scalar("inheritance-mode", ComponentScalarType.STRING)
+    graph = ComponentTypeGraphSpec(
+        (string,),
+        graph_ref="type-graph:inheritance.validation.v1",
+    )
+    invalid_intersection = ComponentPropertySpec(
+        name="mode",
+        type_ref=string.type_ref,
+        description="A finite set of supported mode values.",
+        scope=ComponentPropertyScope.INSTANCE,
+        inheritance=ComponentPropertyInheritance.INTERSECT,
+        inheritance_constraint_json='["valid",1]',
+    )
+    model = ComponentModelSpec(
+        model_ref="model:inheritance.validation",
+        version=1,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="Invalid typed intersection operand.",
+        type_graph_ref=graph.graph_ref,
+        properties=(invalid_intersection,),
+    )
+
+    with pytest.raises(ComponentTypeValidationError, match="must be string"):
+        graph.validate_model(model)
+
+    integer = _scalar(
+        "inheritance-count",
+        ComponentScalarType.INTEGER,
+        minimum=0,
+        maximum=8,
+    )
+    numeric_graph = ComponentTypeGraphSpec(
+        (integer,),
+        graph_ref="type-graph:inheritance.numeric-validation.v1",
+    )
+    invalid_minimum = ComponentPropertySpec(
+        name="limit",
+        type_ref=integer.type_ref,
+        description="A numeric inherited ceiling.",
+        scope=ComponentPropertyScope.INSTANCE,
+        inheritance=ComponentPropertyInheritance.MINIMUM,
+        inheritance_constraint_json="9",
+        inheritance_unit="items",
+    )
+    numeric_model = ComponentModelSpec(
+        model_ref="model:inheritance.numeric-validation",
+        version=1,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="Invalid numeric inheritance operand.",
+        type_graph_ref=numeric_graph.graph_ref,
+        properties=(invalid_minimum,),
+    )
+
+    with pytest.raises(ComponentTypeValidationError, match="maximum"):
+        numeric_graph.validate_model(numeric_model)

@@ -7,7 +7,10 @@ import re
 from dataclasses import dataclass
 from enum import StrEnum
 
-from .component_model import ComponentModelSpec
+from .component_model import (
+    ComponentModelSpec,
+    ComponentPropertyInheritance,
+)
 
 COMPONENT_TYPE_GRAPH_SCHEMA = "missipy.component.type_graph.v2"
 _TYPE_REFERENCE_PATTERN = re.compile(
@@ -609,6 +612,29 @@ class ComponentTypeGraphSpec:
                     property_spec.type_ref,
                     json.loads(property_spec.default_json),
                 )
+            if property_spec.inheritance_constraint_json is None:
+                continue
+            constraint = json.loads(property_spec.inheritance_constraint_json)
+            type_spec = self.get(property_spec.type_ref)
+            if property_spec.inheritance is ComponentPropertyInheritance.INTERSECT:
+                for allowed_value in constraint:
+                    self.validate_value(property_spec.type_ref, allowed_value)
+            elif property_spec.inheritance in {
+                ComponentPropertyInheritance.MULTIPLY,
+                ComponentPropertyInheritance.MINIMUM,
+            }:
+                if (
+                    type_spec.kind is not ComponentTypeKind.SCALAR
+                    or type_spec.scalar_type not in {
+                        ComponentScalarType.INTEGER,
+                        ComponentScalarType.NUMBER,
+                    }
+                ):
+                    raise ComponentTypeValidationError(
+                        "multiply and minimum inheritance require "
+                        "numeric scalar properties"
+                    )
+                self.validate_value(property_spec.type_ref, constraint)
 
     def validate_value(self, type_ref: str, value: object) -> None:
         """Validate a JSON-compatible value with a bounded iterative worklist."""

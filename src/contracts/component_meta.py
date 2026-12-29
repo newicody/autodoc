@@ -151,13 +151,12 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
                 ComponentModelSpec,
             )
         )
-        if model_spec is None:
-            if parent_candidates:
-                raise TypeError(
-                    "a class derived from a modelled Component base must declare "
-                    "__component_model_spec__ with an explicit parent model link"
-                )
-        else:
+        if model_spec is None and parent_candidates:
+            raise TypeError(
+                "a class derived from a modelled Component base must declare "
+                "__component_model_spec__ with an explicit parent model link"
+            )
+        if model_spec is not None:
             if not isinstance(model_spec, ComponentModelSpec):
                 raise TypeError(
                     "__component_model_spec__ must be ComponentModelSpec or None"
@@ -203,7 +202,19 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
                     properties=tuple(parent_properties),
                 )
 
-            type_graph = namespace.get("__component_type_graph__")
+            declared_type_graph = namespace.get("__component_type_graph__")
+            if declared_type_graph is not None and not isinstance(
+                declared_type_graph,
+                ComponentTypeGraphSpec,
+            ):
+                raise TypeError(
+                    "__component_type_graph__ must be a ComponentTypeGraphSpec"
+                )
+            type_graph: ComponentTypeGraphSpec | None = (
+                declared_type_graph
+                if isinstance(declared_type_graph, ComponentTypeGraphSpec)
+                else None
+            )
             if type_graph is None and parent_class is not None:
                 parent_type_graph = getattr(
                     parent_class,
@@ -231,10 +242,6 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
                 )
             namespace["__resolved_component_properties__"] = resolved_properties
             if type_graph is not None:
-                if not isinstance(type_graph, ComponentTypeGraphSpec):
-                    raise TypeError(
-                        "__component_type_graph__ must be a ComponentTypeGraphSpec"
-                    )
                 if type_graph.graph_ref != model_spec.type_graph_ref:
                     raise TypeError(
                         "__component_type_graph__ must match model type_graph_ref"
@@ -257,7 +264,6 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
         return super().__new__(mcls, name, bases, namespace, **kwargs)
 
 
-
     @staticmethod
     def _install_property_descriptors(
         namespace: dict[str, object],
@@ -267,6 +273,7 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
         declared_property_names: frozenset[str],
     ) -> None:
         """Install typed descriptors for properties resolved by the model."""
+
         def inherited_attribute(name: str) -> object | None:
             for base in bases:
                 for ancestor in base.__mro__:
@@ -310,12 +317,14 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
                             property_spec,
                             type_graph,
                             inherited,
+                            bind_descriptor=False,
                         )
                 elif callable(getattr(inherited, "__get__", None)):
                     namespace[name] = ComponentComputedPropertyDescriptor(
                         property_spec,
                         type_graph,
                         inherited,
+                        bind_descriptor=False,
                     )
                 else:
                     raise TypeError(

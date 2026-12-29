@@ -402,7 +402,6 @@ def test_typed_input_and_output_contracts_require_a_named_type_graph() -> None:
         )
 
 
-
 def _parent_child_models(
     parent_property: ComponentPropertySpec,
     child_property: ComponentPropertySpec,
@@ -570,6 +569,8 @@ def test_parent_reference_must_match_exact_model_version() -> None:
         (ComponentPropertyInheritance.MINIMUM, "15", "9", "9"),
     ],
 )
+
+
 def test_restrictive_inheritance_policies_resolve_typed_constraints(
     policy: ComponentPropertyInheritance,
     parent_operand: str,
@@ -738,7 +739,6 @@ def test_component_meta_rejects_implicit_parent_model_inheritance() -> None:
                 return {}
 
 
-
 def test_component_meta_installs_typed_instance_property_descriptors() -> None:
     graph = _inheritance_type_graph()
     property_spec = ComponentPropertySpec(
@@ -822,7 +822,7 @@ def test_immutable_instance_property_accepts_one_initial_value_only() -> None:
         component.repository = "another/repository"
 
 
-def test_computed_component_property_wraps_and_validates_its_python_descriptor() -> None:
+def test_computed_property_descriptor_validates_python_property() -> None:
     graph = _inheritance_type_graph()
     property_spec = _property(
         "score",
@@ -933,7 +933,7 @@ def test_descriptor_inheritance_uses_effective_parent_properties_recursively() -
     assert GrandchildComponent().repository == "parent-value"
 
 
-def test_component_meta_requires_the_bound_type_graph_for_generated_properties() -> None:
+def test_component_meta_requires_bound_type_graph() -> None:
     model = ComponentModelSpec(
         model_ref="model:descriptor.unbound",
         version=1,
@@ -953,3 +953,101 @@ def test_component_meta_requires_the_bound_type_graph_for_generated_properties()
 
             async def context(self) -> dict[str, Any]:
                 return {}
+
+
+def test_inherited_observation_requires_child_observability_profile() -> None:
+    parent_property = _property(
+        "repository",
+        observation=ComponentPropertyObservation.CHANGE_METADATA,
+        mutability=ComponentPropertyMutability.CONFIGURATION,
+        operations=frozenset({
+            ComponentPropertyOperation.READ,
+            ComponentPropertyOperation.WRITE,
+        }),
+    )
+    parent, child = _parent_child_models(
+        parent_property,
+        _property("branch"),
+    )
+    child_without_profile = replace(child, observability_profile_ref=None)
+
+    with pytest.raises(
+        ComponentModelValidationError,
+        match="effective observed properties require an observability_profile_ref",
+    ):
+        resolve_component_model_properties(child_without_profile, parent)
+
+
+def test_inherited_computed_descriptor_is_not_rebound_on_child_class() -> None:
+    graph = _inheritance_type_graph()
+    property_spec = _property(
+        "score",
+        scope=ComponentPropertyScope.COMPUTED,
+        mutability=ComponentPropertyMutability.IMMUTABLE,
+    )
+    parent_model = ComponentModelSpec(
+        model_ref="model:computed-binding.parent",
+        version=1,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="Parent computed property model.",
+        type_graph_ref=graph.graph_ref,
+        properties=(property_spec,),
+    )
+
+    class CountedDescriptor:
+        def __init__(self) -> None:
+            self.owners: list[tuple[type, str]] = []
+
+        def __set_name__(self, owner: type, name: str) -> None:
+            self.owners.append((owner, name))
+
+        def __get__(
+            self,
+            instance: object | None,
+            owner: type | None = None,
+        ) -> object:
+            return self if instance is None else 7
+
+    descriptor = CountedDescriptor()
+
+    class ParentComponent(Component):
+        __component_model_spec__ = parent_model
+        __component_type_graph__ = graph
+        name = "component:computed-binding-parent"
+        score = descriptor
+
+        async def tick(self) -> AsyncGenerator[Event, Any]:
+            yield Event(EventType.TICK, source=self.name)
+
+        async def context(self) -> dict[str, Any]:
+            return {}
+
+    child_property = _property(
+        "score",
+        scope=ComponentPropertyScope.COMPUTED,
+        mutability=ComponentPropertyMutability.IMMUTABLE,
+    )
+    child_model = ComponentModelSpec(
+        model_ref="model:computed-binding.child",
+        version=1,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="Child computed property model.",
+        type_graph_ref=graph.graph_ref,
+        properties=(child_property,),
+        parent_model_ref=parent_model.model_ref,
+        parent_model_version=parent_model.version,
+    )
+
+    class ChildComponent(ParentComponent):
+        __component_model_spec__ = child_model
+        name = "component:computed-binding-child"
+
+        async def tick(self) -> AsyncGenerator[Event, Any]:
+            yield Event(EventType.TICK, source=self.name)
+
+        async def context(self) -> dict[str, Any]:
+            return {}
+
+    assert ParentComponent().score == 7
+    assert ChildComponent().score == 7
+    assert descriptor.owners == [(ParentComponent, "score")]
