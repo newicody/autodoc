@@ -896,6 +896,7 @@ def test_gare_composes_dedicated_sdf_e5_as_an_independent_peer():
         "component:specialist-sdf-e5",
     )
     assert tuple(parent for _, parent in registered) == (None, None, None, None)
+    assert gare.specialists[0]._e5_component_ref == e5_component.name
     assert gare.specialists[0]._executor_component_refs == (
         "component:specialist-love-concept-affect",
         "component:specialist-love-relational-dynamics",
