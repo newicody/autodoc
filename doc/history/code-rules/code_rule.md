@@ -2224,6 +2224,6 @@ La génération d'une classe ne constitue jamais une admission ou un enregistrem
 
 
 
-### Spécialisation générative entre composants runtime indépendants
+### Association du spécialiste à son composant E5 dédié
 
 Le SDF et son E5 dédié illustrent une association fonctionnelle/configuration entre deux composants runtime indépendants, pas une filiation de modèles. Le modèle standard `model:missipy.executor.specialist-e5@1` est indépendant de `model:missipy.specialist.sdf@1` et ne déclare aucun parent SDF. La référence stable du composant E5 est configurée par `[specialists][sdf].e5_component_ref` dans `components.ini`. Chaque spécialiste qui utilise E5 possède sa propre instance `SpecialistE5EmbeddingComponent`, sous sa propre référence et son propre proxy, tandis que toutes ces instances réutilisent le même `ComponentModelSpec` standard E5. L'objet et le proxy sont reconstruits au démarrage depuis la référence stable ; ils ne sont ni partagés entre spécialistes ni enfants runtime du spécialiste. Les opérations restent adressées au composant E5 par CELL_MESSAGE et Scheduler B enregistre chaque composant séparément.
