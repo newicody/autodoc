@@ -594,35 +594,78 @@ def build_specialist_e5_component(
     )
 
 
-def build_specialist_sdf_e5_component(
+def build_configured_specialist_e5_component(
     application_configuration: Any,
     *,
+    specialist_key: str,
     runtime_factory: Callable[[], SpecialistE5Runtime] | None = None,
     scope_authorizer: SpecialistE5ScopeAuthorizer | None = None,
 ) -> SpecialistE5EmbeddingComponent:
-    """Build the SDF's E5 from its stable identity in components.ini."""
+    """Build the dedicated E5 declared by one specialist section in components.ini."""
+    if not isinstance(specialist_key, str):
+        raise TypeError("specialist_key must be text")
+    specialist_key = specialist_key.strip()
+    if not specialist_key:
+        raise ValueError("specialist_key must be non-empty")
+
     components = getattr(application_configuration, "components", None)
     specialists = (
         components.get("specialists")
         if isinstance(components, Mapping)
         else None
     )
-    sdf_settings = (
-        specialists.get("sdf")
-        if isinstance(specialists, Mapping)
-        else None
-    )
-    if not isinstance(sdf_settings, Mapping):
-        raise TypeError("components.ini requires [specialists][sdf]")
-    specialist_ref = str(sdf_settings.get("ref", "")).strip()
-    specialist_component_ref = str(sdf_settings.get("component_ref", "")).strip()
-    e5_component_ref = str(sdf_settings.get("e5_component_ref", "")).strip()
-    if specialist_ref != "specialist:sdf":
-        raise ValueError("[specialists][sdf].ref must be specialist:sdf")
-    if specialist_component_ref != "component:sdf-research-specialist":
+    if not isinstance(specialists, Mapping):
+        raise TypeError("components.ini requires a [specialists] mapping")
+
+    settings = specialists.get(specialist_key)
+    if not isinstance(settings, Mapping):
         raise ValueError(
-            "[specialists][sdf].component_ref must match the implemented SDF component"
+            f"components.ini requires [specialists][{specialist_key}]"
         )
+
+    specialist_ref = str(settings.get("ref", "")).strip()
+    specialist_component_ref = str(settings.get("component_ref", "")).strip()
+    e5_component_ref = str(settings.get("e5_component_ref", "")).strip()
+    if not _typed_ref(specialist_ref, "specialist:"):
+        raise ValueError(
+            f"[specialists][{specialist_key}].ref must be a typed specialist reference"
+        )
+    if not _typed_ref(specialist_component_ref, "component:"):
+        raise ValueError(
+            f"[specialists][{specialist_key}].component_ref must be a typed component reference"
+        )
+    if not _typed_ref(e5_component_ref, "component:"):
+        raise ValueError(
+            f"[specialists][{specialist_key}].e5_component_ref must be a stable typed component reference"
+        )
+    if specialist_component_ref == e5_component_ref:
+        raise ValueError("a specialist root and its E5 component need distinct identities")
+
+    for other_key, other_settings in specialists.items():
+        if other_key == specialist_key or not isinstance(other_settings, Mapping):
+            continue
+        other_specialist_ref = str(other_settings.get("ref", "")).strip()
+        other_component_ref = str(other_settings.get("component_ref", "")).strip()
+        other_e5_component_ref = str(other_settings.get("e5_component_ref", "")).strip()
+        if other_specialist_ref and other_specialist_ref == specialist_ref:
+            raise ValueError(
+                f"specialist identity {specialist_ref} is declared more than once"
+            )
+        if other_component_ref and other_component_ref in {
+            specialist_component_ref,
+            e5_component_ref,
+        }:
+            raise ValueError(
+                f"specialist component identity collides with [{other_key}]"
+            )
+        if other_e5_component_ref and other_e5_component_ref in {
+            specialist_component_ref,
+            e5_component_ref,
+        }:
+            raise ValueError(
+                f"E5 component identity collides with [{other_key}]"
+            )
+
     return build_specialist_e5_component(
         application_configuration,
         component_ref=e5_component_ref,
@@ -819,5 +862,5 @@ __all__ = (
     "SpecialistE5Runtime",
     "SpecialistE5RuntimeIdentity",
     "build_specialist_e5_component",
-    "build_specialist_sdf_e5_component",
+    "build_configured_specialist_e5_component",
 )

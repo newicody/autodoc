@@ -842,12 +842,13 @@ def test_gare_composes_dedicated_sdf_e5_as_an_independent_peer():
         SPECIALIST_E5_RUNTIME_IDENTITY_REQUEST_CONTRACT_REF,
         SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_CONTRACT_REF,
         SpecialistE5Runtime,
-        build_specialist_sdf_e5_component,
+        build_configured_specialist_e5_component,
     )
 
     application_configuration = load_application_configuration()
-    e5_component = build_specialist_sdf_e5_component(
+    e5_component = build_configured_specialist_e5_component(
         application_configuration,
+        specialist_key="sdf",
         runtime_factory=lambda: cast(SpecialistE5Runtime, object()),
     )
     specialist_settings = application_configuration.components["specialists"]["sdf"]

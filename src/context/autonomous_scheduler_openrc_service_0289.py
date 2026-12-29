@@ -863,7 +863,7 @@ def build_autonomous_scheduler(
     # Each enabled generation model is a separate root component.
     # Scheduler B registers components for cellular EventBus dispatch; the
     # components do not own proxies. Each LLM instance gets the Gare allowlist.
-    from context.specialist_e5_component import build_specialist_sdf_e5_component
+    from context.specialist_e5_component import build_configured_specialist_e5_component
 
     specialists_configuration = application_configuration.components.get("specialists")
     sdf_configuration = (
@@ -895,7 +895,10 @@ def build_autonomous_scheduler(
         specialist_descriptors,
         application_configuration.components,
     )
-    sdf_e5_component = build_specialist_sdf_e5_component(application_configuration)
+    sdf_e5_component = build_configured_specialist_e5_component(
+        application_configuration,
+        specialist_key="sdf",
+    )
     llm_access_components = build_llm_access_components(
         application_configuration,
         allowed_caller_component_refs=tuple(specialist_descriptors),

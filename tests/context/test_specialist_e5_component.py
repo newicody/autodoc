@@ -25,7 +25,7 @@ from context.specialist_e5_component import (
     SpecialistE5Runtime,
     SpecialistE5RuntimeIdentity,
     build_specialist_e5_component,
-    build_specialist_sdf_e5_component,
+    build_configured_specialist_e5_component,
 )
 from contracts.component import Component
 from contracts.component_meta import ComponentMeta
@@ -401,7 +401,7 @@ def test_each_specialist_gets_a_distinct_e5_identity_using_the_standard_model() 
     )
 
 
-def test_sdf_e5_builder_uses_the_stable_configured_component_reference() -> None:
+def test_configured_specialist_e5_builder_uses_each_stable_ini_identity() -> None:
     application_configuration = SimpleNamespace(
         components={
             "specialists": {
@@ -409,18 +409,69 @@ def test_sdf_e5_builder_uses_the_stable_configured_component_reference() -> None
                     "ref": "specialist:sdf",
                     "component_ref": "component:sdf-research-specialist",
                     "e5_component_ref": "component:sdf-e5-stable",
-                }
+                },
+                "future": {
+                    "ref": "specialist:future",
+                    "component_ref": "component:future-specialist",
+                    "e5_component_ref": "component:future-e5-stable",
+                },
+            }
+        },
+        manual_runtime_settings=SimpleNamespace(model_ref="model:e5"),
+        language_models={"e5": {"ref": "model:e5"}},
+    )
+    runtime_factory = lambda: SpecialistE5Runtime(_Pipeline(), _identity())
+
+    sdf_component = build_configured_specialist_e5_component(
+        application_configuration,
+        specialist_key="sdf",
+        runtime_factory=runtime_factory,
+        scope_authorizer=_AllowScope(),
+    )
+    future_component = build_configured_specialist_e5_component(
+        application_configuration,
+        specialist_key="future",
+        runtime_factory=runtime_factory,
+        scope_authorizer=_AllowScope(),
+    )
+
+    assert sdf_component.name == "component:sdf-e5-stable"
+    assert sdf_component.specialist_ref == "specialist:sdf"
+    assert future_component.name == "component:future-e5-stable"
+    assert future_component.specialist_ref == "specialist:future"
+    assert sdf_component is not future_component
+    assert type(sdf_component) is type(future_component) is SpecialistE5EmbeddingComponent
+    assert (
+        type(sdf_component).__component_model_spec__
+        is type(future_component).__component_model_spec__
+        is SPECIALIST_E5_COMPONENT_MODEL
+    )
+
+
+def test_configured_specialist_e5_builder_rejects_reused_e5_identity() -> None:
+    application_configuration = SimpleNamespace(
+        components={
+            "specialists": {
+                "sdf": {
+                    "ref": "specialist:sdf",
+                    "component_ref": "component:sdf-research-specialist",
+                    "e5_component_ref": "component:shared-e5",
+                },
+                "future": {
+                    "ref": "specialist:future",
+                    "component_ref": "component:future-specialist",
+                    "e5_component_ref": "component:shared-e5",
+                },
             }
         },
         manual_runtime_settings=SimpleNamespace(model_ref="model:e5"),
         language_models={"e5": {"ref": "model:e5"}},
     )
 
-    component = build_specialist_sdf_e5_component(
-        application_configuration,
-        runtime_factory=lambda: SpecialistE5Runtime(_Pipeline(), _identity()),
-        scope_authorizer=_AllowScope(),
-    )
-
-    assert component.name == "component:sdf-e5-stable"
-    assert component.specialist_ref == "specialist:sdf"
+    with pytest.raises(ValueError, match="E5 component identity collides"):
+        build_configured_specialist_e5_component(
+            application_configuration,
+            specialist_key="sdf",
+            runtime_factory=lambda: SpecialistE5Runtime(_Pipeline(), _identity()),
+            scope_authorizer=_AllowScope(),
+        )
