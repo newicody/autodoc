@@ -124,12 +124,6 @@ def test_tuple_map_and_struct_additional_value_types_are_checked() -> None:
             member_type_refs=(string_ref, string_ref),
         ),
         ComponentTypeSpec(
-            type_ref="type:example.repeated_pair.v1",
-            kind=ComponentTypeKind.TUPLE,
-            description="A pair with a repeated item type.",
-            member_type_refs=(string_ref, string_ref),
-        ),
-        ComponentTypeSpec(
             type_ref=map_ref,
             kind=ComponentTypeKind.MAP,
             description="String-keyed integer values.",
@@ -146,10 +140,6 @@ def test_tuple_map_and_struct_additional_value_types_are_checked() -> None:
     ))
 
     graph.validate_value(tuple_ref, ("sample", 3))
-    graph.validate_value(
-        "type:example.repeated_pair.v1",
-        ("left", "right"),
-    )
     graph.validate_value(
         "type:example.repeated_pair.v1",
         ("left", "right"),
