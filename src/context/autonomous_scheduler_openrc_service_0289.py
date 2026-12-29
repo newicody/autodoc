@@ -874,7 +874,7 @@ def build_autonomous_scheduler(
     if (
         str(sdf_configuration.get("ref", "")).strip() != "specialist:sdf"
         or str(sdf_configuration.get("component_ref", "")).strip()
-        != "component:specialist-sdf"
+        != "component:sdf-research-specialist"
     ):
         raise ValueError("[specialists][sdf] identity differs from the implemented SDF")
     configured_e5_component_ref = str(
