@@ -304,19 +304,25 @@ class ComponentPropertySpec:
                 raise ComponentModelValidationError(
                     "value observations require event_metadata transmission"
                 )
-        if self.observation is not ComponentPropertyObservation.NONE:
-            if self.scope is not ComponentPropertyScope.COMPUTED:
-                if self.mutability is ComponentPropertyMutability.IMMUTABLE:
-                    raise ComponentModelValidationError(
-                        "observed properties must be mutable or computed"
-                    )
-                if not self.operations.intersection({
-                    ComponentPropertyOperation.WRITE,
-                    ComponentPropertyOperation.DELETE,
-                }):
-                    raise ComponentModelValidationError(
-                        "observed mutable properties must declare write or delete"
-                    )
+        if (
+            self.observation is not ComponentPropertyObservation.NONE
+            and self.scope is not ComponentPropertyScope.COMPUTED
+            and self.mutability is ComponentPropertyMutability.IMMUTABLE
+        ):
+            raise ComponentModelValidationError(
+                "observed properties must be mutable or computed"
+            )
+        if (
+            self.observation is not ComponentPropertyObservation.NONE
+            and self.scope is not ComponentPropertyScope.COMPUTED
+            and not self.operations.intersection({
+                ComponentPropertyOperation.WRITE,
+                ComponentPropertyOperation.DELETE,
+            })
+        ):
+            raise ComponentModelValidationError(
+                "observed mutable properties must declare write or delete"
+            )
         if self.default_json is None:
             if self.default_origin_ref is not None:
                 raise ComponentModelValidationError(
@@ -565,9 +571,9 @@ class ComponentModelSpec:
 
 __all__ = [
     "COMPONENT_MODEL_SCHEMA",
+    "ComponentIOContractSpec",
     "ComponentModelSpec",
     "ComponentModelValidationError",
-    "ComponentIOContractSpec",
     "ComponentPropertyInheritance",
     "ComponentPropertyMutability",
     "ComponentPropertyObservation",
