@@ -32,6 +32,7 @@ from contracts.component_types import (
     ComponentTypeGraphSpec,
     ComponentTypeKind,
     ComponentTypeSpec,
+    ComponentTypeValidationError,
 )
 from contracts.event import Event, EventType
 
@@ -654,6 +655,7 @@ def test_restrictive_inheritance_rejects_empty_intersection_and_missing_graph() 
 
 
 def test_component_meta_resolves_an_explicit_parent_model_on_the_base_class() -> None:
+    graph = _inheritance_type_graph()
     parent_property = _property(
         "repository",
         default_json='"parent"',
@@ -664,12 +666,13 @@ def test_component_meta_resolves_an_explicit_parent_model_on_the_base_class() ->
         version=1,
         metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
         purpose="Parent class model.",
-        type_graph_ref="type-graph:class.parent.v1",
+        type_graph_ref=graph.graph_ref,
         properties=(parent_property,),
     )
 
     class ParentComponent(Component):
         __component_model_spec__ = parent_model
+        __component_type_graph__ = graph
         name = "component:parent-modelled"
 
         async def tick(self) -> AsyncGenerator[Event, Any]:
@@ -727,6 +730,223 @@ def test_component_meta_rejects_implicit_parent_model_inheritance() -> None:
         class ChildComponent(ParentComponent):
             __component_model_spec__ = _model()
             name = "component:child-without-link"
+
+            async def tick(self) -> AsyncGenerator[Event, Any]:
+                yield Event(EventType.TICK, source=self.name)
+
+            async def context(self) -> dict[str, Any]:
+                return {}
+
+
+
+def test_component_meta_installs_typed_instance_property_descriptors() -> None:
+    graph = _inheritance_type_graph()
+    property_spec = ComponentPropertySpec(
+        name="limit",
+        type_ref="type:python.number.v1",
+        description="A mutable typed runtime configuration value.",
+        scope=ComponentPropertyScope.INSTANCE,
+        mutability=ComponentPropertyMutability.CONFIGURATION,
+        visibility=ComponentPropertyVisibility.PUBLIC,
+        default_json="2",
+        default_origin_ref="model:descriptor.runtime",
+        operations=frozenset({
+            ComponentPropertyOperation.READ,
+            ComponentPropertyOperation.WRITE,
+            ComponentPropertyOperation.DELETE,
+        }),
+        aliases=("threshold",),
+    )
+    model = ComponentModelSpec(
+        model_ref="model:descriptor.runtime",
+        version=1,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="Runtime descriptor test.",
+        type_graph_ref=graph.graph_ref,
+        properties=(property_spec,),
+    )
+
+    class DescriptorComponent(Component):
+        __component_model_spec__ = model
+        __component_type_graph__ = graph
+        name = "component:descriptor"
+
+        async def tick(self) -> AsyncGenerator[Event, Any]:
+            yield Event(EventType.TICK, source=self.name)
+
+        async def context(self) -> dict[str, Any]:
+            return {}
+
+    component = DescriptorComponent()
+
+    assert component.limit == 2
+    assert component.threshold == 2
+    assert DescriptorComponent.limit is property_spec
+    component.threshold = 5
+    assert component.limit == 5
+    with pytest.raises(ComponentTypeValidationError):
+        component.limit = "invalid"
+    del component.limit
+    assert component.limit == 2
+
+
+def test_immutable_instance_property_accepts_one_initial_value_only() -> None:
+    graph = _inheritance_type_graph()
+    property_spec = _property("repository")
+    model = ComponentModelSpec(
+        model_ref="model:descriptor.initialized",
+        version=1,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="One-time immutable instance initialization.",
+        type_graph_ref=graph.graph_ref,
+        properties=(property_spec,),
+    )
+
+    class InitializedComponent(Component):
+        __component_model_spec__ = model
+        __component_type_graph__ = graph
+        name = "component:initialized"
+
+        def __init__(self) -> None:
+            self.repository = "newicody/projects"
+
+        async def tick(self) -> AsyncGenerator[Event, Any]:
+            yield Event(EventType.TICK, source=self.name)
+
+        async def context(self) -> dict[str, Any]:
+            return {}
+
+    component = InitializedComponent()
+    assert component.repository == "newicody/projects"
+    with pytest.raises(AttributeError, match="not writable"):
+        component.repository = "another/repository"
+
+
+def test_computed_component_property_wraps_and_validates_its_python_descriptor() -> None:
+    graph = _inheritance_type_graph()
+    property_spec = _property(
+        "score",
+        scope=ComponentPropertyScope.COMPUTED,
+        mutability=ComponentPropertyMutability.IMMUTABLE,
+    )
+    model = ComponentModelSpec(
+        model_ref="model:descriptor.computed",
+        version=1,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="Validated computed property descriptor.",
+        type_graph_ref=graph.graph_ref,
+        properties=(property_spec,),
+    )
+
+    class ComputedComponent(Component):
+        __component_model_spec__ = model
+        __component_type_graph__ = graph
+        name = "component:computed"
+
+        def __init__(self, value: object) -> None:
+            self._score = value
+
+        @property
+        def score(self) -> object:
+            return self._score
+
+        async def tick(self) -> AsyncGenerator[Event, Any]:
+            yield Event(EventType.TICK, source=self.name)
+
+        async def context(self) -> dict[str, Any]:
+            return {}
+
+    assert ComputedComponent(4).score == 4
+    with pytest.raises(ComponentTypeValidationError):
+        ComputedComponent("invalid").score
+
+
+def test_descriptor_inheritance_uses_effective_parent_properties_recursively() -> None:
+    graph = _inheritance_type_graph()
+    parent_property = _property(
+        "repository",
+        default_json='"parent-value"',
+        inheritance=ComponentPropertyInheritance.DEFAULT,
+    )
+    parent_model = ComponentModelSpec(
+        model_ref="model:recursive.parent",
+        version=1,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="Root property model.",
+        type_graph_ref=graph.graph_ref,
+        properties=(parent_property,),
+    )
+
+    class ParentComponent(Component):
+        __component_model_spec__ = parent_model
+        __component_type_graph__ = graph
+        name = "component:recursive-parent"
+
+        async def tick(self) -> AsyncGenerator[Event, Any]:
+            yield Event(EventType.TICK, source=self.name)
+
+        async def context(self) -> dict[str, Any]:
+            return {}
+
+    child_model = ComponentModelSpec(
+        model_ref="model:recursive.child",
+        version=1,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="Intermediate property model.",
+        type_graph_ref=graph.graph_ref,
+        parent_model_ref=parent_model.model_ref,
+        parent_model_version=parent_model.version,
+    )
+
+    class ChildComponent(ParentComponent):
+        __component_model_spec__ = child_model
+        name = "component:recursive-child"
+
+        async def tick(self) -> AsyncGenerator[Event, Any]:
+            yield Event(EventType.TICK, source=self.name)
+
+        async def context(self) -> dict[str, Any]:
+            return {}
+
+    grandchild_model = ComponentModelSpec(
+        model_ref="model:recursive.grandchild",
+        version=1,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="Leaf property model.",
+        type_graph_ref=graph.graph_ref,
+        parent_model_ref=child_model.model_ref,
+        parent_model_version=child_model.version,
+    )
+
+    class GrandchildComponent(ChildComponent):
+        __component_model_spec__ = grandchild_model
+        name = "component:recursive-grandchild"
+
+        async def tick(self) -> AsyncGenerator[Event, Any]:
+            yield Event(EventType.TICK, source=self.name)
+
+        async def context(self) -> dict[str, Any]:
+            return {}
+
+    assert ParentComponent().repository == "parent-value"
+    assert ChildComponent().repository == "parent-value"
+    assert GrandchildComponent().repository == "parent-value"
+
+
+def test_component_meta_requires_the_bound_type_graph_for_generated_properties() -> None:
+    model = ComponentModelSpec(
+        model_ref="model:descriptor.unbound",
+        version=1,
+        metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
+        purpose="A property without a concrete type graph binding.",
+        type_graph_ref="type-graph:descriptor.unbound.v1",
+        properties=(_property("repository"),),
+    )
+
+    with pytest.raises(TypeError, match="require an explicit"):
+        class UnboundComponent(Component):
+            __component_model_spec__ = model
+            name = "component:unbound"
 
             async def tick(self) -> AsyncGenerator[Event, Any]:
                 yield Event(EventType.TICK, source=self.name)

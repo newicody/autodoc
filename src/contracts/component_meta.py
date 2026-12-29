@@ -5,13 +5,18 @@ import json
 import keyword
 import re
 from abc import ABCMeta
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import cast
 
 from .component_model import (
+    ComponentComputedPropertyDescriptor,
     ComponentModelSpec,
+    ComponentPropertyDescriptor,
+    ComponentPropertyScope,
+    ComponentPropertySpec,
     resolve_component_model_properties,
 )
+from .component_types import ComponentTypeGraphSpec
 
 _REFERENCE_PATTERN = re.compile(r"^[a-z](?:[a-z0-9_.:-]*[a-z0-9])?$")
 
@@ -138,7 +143,21 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
     ) -> ComponentMeta:
         """Validate an optional immutable model declaration during class creation."""
         model_spec = namespace.get("__component_model_spec__")
-        if model_spec is not None:
+        parent_candidates = tuple(
+            (base, getattr(base, "__component_model_spec__", None))
+            for base in bases
+            if isinstance(
+                getattr(base, "__component_model_spec__", None),
+                ComponentModelSpec,
+            )
+        )
+        if model_spec is None:
+            if parent_candidates:
+                raise TypeError(
+                    "a class derived from a modelled Component base must declare "
+                    "__component_model_spec__ with an explicit parent model link"
+                )
+        else:
             if not isinstance(model_spec, ComponentModelSpec):
                 raise TypeError(
                     "__component_model_spec__ must be ComponentModelSpec or None"
@@ -148,15 +167,12 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
                 raise TypeError(
                     "component model metaclass_ref must match the creating metaclass"
                 )
-
-            parent_candidates = tuple(
-                (base, getattr(base, "__component_model_spec__", None))
-                for base in bases
-                if isinstance(
-                    getattr(base, "__component_model_spec__", None),
-                    ComponentModelSpec,
+            if len(parent_candidates) > 1:
+                raise TypeError(
+                    "component model inheritance supports exactly one "
+                    "modelled direct base"
                 )
-            )
+
             parent_model: ComponentModelSpec | None = None
             parent_class: type | None = None
             if model_spec.parent_model_ref is None and parent_candidates:
@@ -177,10 +193,28 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
                         "direct Component base"
                     )
                 parent_class, parent_model = matches[0]
+                parent_properties = getattr(
+                    parent_class,
+                    "__resolved_component_properties__",
+                    parent_model.properties,
+                )
+                parent_model = replace(
+                    parent_model,
+                    properties=tuple(parent_properties),
+                )
 
             type_graph = namespace.get("__component_type_graph__")
             if type_graph is None and parent_class is not None:
-                type_graph = getattr(parent_class, "__component_type_graph__", None)
+                parent_type_graph = getattr(
+                    parent_class,
+                    "__component_type_graph__",
+                    None,
+                )
+                if (
+                    isinstance(parent_type_graph, ComponentTypeGraphSpec)
+                    and parent_type_graph.graph_ref == model_spec.type_graph_ref
+                ):
+                    type_graph = parent_type_graph
             try:
                 resolved_properties = resolve_component_model_properties(
                     model_spec,
@@ -197,8 +231,156 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
                 )
             namespace["__resolved_component_properties__"] = resolved_properties
             if type_graph is not None:
+                if not isinstance(type_graph, ComponentTypeGraphSpec):
+                    raise TypeError(
+                        "__component_type_graph__ must be a ComponentTypeGraphSpec"
+                    )
+                if type_graph.graph_ref != model_spec.type_graph_ref:
+                    raise TypeError(
+                        "__component_type_graph__ must match model type_graph_ref"
+                    )
+            if resolved_properties:
+                if not isinstance(type_graph, ComponentTypeGraphSpec):
+                    raise TypeError(
+                        "modelled Component properties require an explicit "
+                        "__component_type_graph__ binding"
+                    )
+                mcls._install_property_descriptors(
+                    namespace,
+                    bases,
+                    resolved_properties,
+                    type_graph,
+                    frozenset(item.name for item in model_spec.properties),
+                )
+            if type_graph is not None:
                 namespace["__component_type_graph__"] = type_graph
         return super().__new__(mcls, name, bases, namespace, **kwargs)
+
+
+
+    @staticmethod
+    def _install_property_descriptors(
+        namespace: dict[str, object],
+        bases: tuple[type, ...],
+        properties: tuple[ComponentPropertySpec, ...],
+        type_graph: ComponentTypeGraphSpec,
+        declared_property_names: frozenset[str],
+    ) -> None:
+        """Install typed descriptors for properties resolved by the model."""
+        def inherited_attribute(name: str) -> object | None:
+            for base in bases:
+                for ancestor in base.__mro__:
+                    if name in ancestor.__dict__:
+                        return ancestor.__dict__[name]
+            return None
+
+        def is_generated_property(value: object, canonical_name: str) -> bool:
+            return isinstance(
+                value,
+                (ComponentPropertyDescriptor, ComponentComputedPropertyDescriptor),
+            ) and value.specification.name == canonical_name
+
+        for property_spec in properties:
+            name = property_spec.name
+            declared = name in declared_property_names
+            has_existing = name in namespace
+            existing = namespace.get(name)
+            inherited = inherited_attribute(name)
+
+            if property_spec.scope is ComponentPropertyScope.COMPUTED:
+                if has_existing:
+                    if not callable(getattr(existing, "__get__", None)):
+                        raise TypeError(
+                            f"computed component property {name!r} "
+                            "must use a descriptor"
+                        )
+                    namespace[name] = ComponentComputedPropertyDescriptor(
+                        property_spec,
+                        type_graph,
+                        existing,
+                    )
+                elif inherited is None:
+                    raise TypeError(
+                        f"computed component property {name!r} requires an "
+                        "explicit Python descriptor on the class or a base"
+                    )
+                elif is_generated_property(inherited, name):
+                    if declared:
+                        namespace[name] = ComponentComputedPropertyDescriptor(
+                            property_spec,
+                            type_graph,
+                            inherited,
+                        )
+                elif callable(getattr(inherited, "__get__", None)):
+                    namespace[name] = ComponentComputedPropertyDescriptor(
+                        property_spec,
+                        type_graph,
+                        inherited,
+                    )
+                else:
+                    raise TypeError(
+                        f"computed component property {name!r} "
+                        "has no readable descriptor"
+                    )
+            elif declared:
+                if has_existing:
+                    raise TypeError(
+                        f"component property {name!r} conflicts with a class attribute"
+                    )
+                if inherited is not None and not is_generated_property(inherited, name):
+                    raise TypeError(
+                        f"component property {name!r} "
+                        "conflicts with an inherited attribute"
+                    )
+                namespace[name] = ComponentPropertyDescriptor(
+                    property_spec,
+                    type_graph,
+                )
+            elif has_existing:
+                raise TypeError(
+                    f"inherited component property {name!r} "
+                    "conflicts with a class attribute"
+                )
+            elif inherited is None:
+                namespace[name] = ComponentPropertyDescriptor(
+                    property_spec,
+                    type_graph,
+                )
+            elif not is_generated_property(inherited, name):
+                raise TypeError(
+                    f"inherited attribute {name!r} conflicts with "
+                    "a generated component property"
+                )
+
+            for alias in property_spec.aliases:
+                alias_inherited = inherited_attribute(alias)
+                if alias in namespace:
+                    raise TypeError(
+                        f"component property alias {alias!r} "
+                        "conflicts with a class attribute"
+                    )
+                if alias_inherited is not None:
+                    if not is_generated_property(alias_inherited, name):
+                        raise TypeError(
+                            f"component property alias {alias!r} "
+                            "conflicts with an inherited attribute"
+                        )
+                    if not declared:
+                        continue
+                if property_spec.scope is ComponentPropertyScope.COMPUTED:
+                    namespace[alias] = ComponentComputedPropertyDescriptor(
+                        property_spec,
+                        type_graph,
+                        descriptor=None,
+                        access_name=alias,
+                        alias_of=name,
+                    )
+                else:
+                    namespace[alias] = ComponentPropertyDescriptor(
+                        property_spec,
+                        type_graph,
+                        access_name=alias,
+                    )
 
     @classmethod
     def derive(

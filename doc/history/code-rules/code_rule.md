@@ -153,7 +153,7 @@ Le digest SHA-256 est calculé sur une représentation JSON déterministe, trié
 
 La métaclasse valide `__component_model_spec__` à la création de la classe lorsqu'elle est explicitement déclaré et vérifie que sa référence de métaclasse correspond à la métaclasse qui construit la classe. L'absence de spécification reste autorisée pendant la migration progressive des composants historiques.
 
-Le graphe récursif de types est défini séparément par ComponentTypeGraphSpec. La liaison explicite vérifie le nom/version du graphe, les types des propriétés, les contrats I/O et les défauts déclarés. Le résolveur pur des propriétés héritées est implémenté dans `component_model.py` et invoqué par `ComponentMeta` sur les classes enfants déclarant leur parent versionné. Les descripteurs d'accès génératifs restent l'étape suivante ; ils devront consommer exclusivement `__resolved_component_properties__` et préserver `ObservableObject`.
+Le graphe récursif de types est défini séparément par ComponentTypeGraphSpec. La liaison explicite vérifie le nom/version du graphe, les types des propriétés, les contrats I/O et les défauts déclarés. Le résolveur pur des propriétés héritées est implémenté dans `component_model.py` et invoqué par `ComponentMeta` sur les classes enfants déclarant leur parent versionné. `ComponentMeta` installe les descripteurs typés à partir de `__resolved_component_properties__` ; ils conservent le stockage des valeurs sur l'instance, valident chaque valeur par le `ComponentTypeGraphSpec` lié et préservent `ObservableObject`. Une classe possédant des propriétés génératives doit fournir `__component_type_graph__` avec la référence exacte du modèle.
 
 ## 3. Propriétés, portée et héritage
 
@@ -259,7 +259,11 @@ Un descripteur génératif doit connaître son nom, sa définition, son type, sa
 - L'introspection expose les métadonnées publiques sans révéler secrets, handles ou valeurs sensibles.
 - Les erreurs d'accès sont explicites, stables et typées.
 
-Les règles de fusion des attributs observés ne sont pas supposées existantes : l'implémentation actuelle de `ObservableObject` doit être inspectée et préservée avant tout remplacement.
+Le descripteur génératif `ComponentPropertyDescriptor` expose la spécification sur accès de classe et une valeur validée sur accès d'instance. Il applique les opérations READ/WRITE/DELETE déclarées, conserve les valeurs dans le dictionnaire de l'instance sous une clé privée unique et copie les valeurs JSON imbriquées à la lecture comme à l'écriture : une mutation imbriquée doit être réaffectée explicitement pour être persistée. Un défaut JSON est décodé en copie à chaque lecture. Une propriété INSTANCE ou DEPLOYMENT immuable sans défaut accepte une seule affectation d'initialisation si aucune valeur n'existe encore ; cette initialisation n'ajoute pas l'opération WRITE au contrat public.
+
+Les propriétés COMPUTED doivent avoir un descripteur Python explicite dans la classe ou une base. `ComponentComputedPropertyDescriptor` délègue le calcul et valide le résultat avec le graphe typé ; aucune valeur par défaut ni écriture/suppression n'est admise. Les alias générés partagent le stockage canonique et ne peuvent masquer un attribut ou une méthode existante.
+
+Les descripteurs ne remplacent pas `ObservableObject` : les hooks génériques `__getattribute__`, `__setattr__` et `__delattr__` restent chargés de l'instrumentation d'accès déclarée dans `__observed_attributes__`. Cette instrumentation décrit les accès/exécutions ; elle ne se substitue pas aux notifications de changement de valeur déclarées dans `ComponentPropertySpec.observation`. La remontée hiérarchique des notifications reste régie par la section 5.3 et doit utiliser les mécanismes de communication existants, sans bus ou collecteur parallèle.
 
 ### 4.4 Accès locaux et intercomposants
 

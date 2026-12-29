@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import math
@@ -185,9 +186,12 @@ class ComponentPropertySpec:
             ComponentPropertyInheritance.MULTIPLY,
             ComponentPropertyInheritance.MINIMUM,
         }:
-            if not isinstance(self.inheritance_constraint_json, str):
+            if (
+                not isinstance(self.inheritance_constraint_json, str)
+                or len(self.inheritance_constraint_json) > 65536
+            ):
                 raise ComponentModelValidationError(
-                    "restrictive inheritance policies require "
+                    "restrictive inheritance policies require a bounded "
                     "inheritance_constraint_json"
                 )
             try:
@@ -365,6 +369,15 @@ class ComponentPropertySpec:
             raise ComponentModelValidationError(
                 f"{self.scope.value} properties cannot be inherited"
             )
+        if self.scope is ComponentPropertyScope.COMPUTED:
+            if self.default_json is not None:
+                raise ComponentModelValidationError(
+                    "computed properties cannot declare inline defaults"
+                )
+            if ComponentPropertyOperation.READ not in self.operations:
+                raise ComponentModelValidationError(
+                    "computed properties must declare read access"
+                )
         if self.visibility is ComponentPropertyVisibility.SECRET:
             if self.observation is not ComponentPropertyObservation.NONE:
                 raise ComponentModelValidationError(
@@ -692,6 +705,175 @@ class ComponentModelSpec:
         return f"sha256:{hashlib.sha256(payload).hexdigest()}"
 
 
+
+class ComponentPropertyDescriptor:
+    """Typed descriptor storing a property value in its owning instance only."""
+
+    _STORAGE_KEY = "__component_property_values__"
+
+    def __init__(
+        self,
+        specification: ComponentPropertySpec,
+        type_graph: ComponentTypeGraphSpec,
+        *,
+        access_name: str | None = None,
+    ) -> None:
+        if not isinstance(specification, ComponentPropertySpec):
+            raise TypeError("specification must be ComponentPropertySpec")
+        if type_graph.graph_ref is None:
+            raise ComponentModelValidationError(
+                "generated property descriptors require a named type graph"
+            )
+        type_graph.get(specification.type_ref)
+        self.specification = specification
+        self.type_graph = type_graph
+        self.name = access_name or specification.name
+        self._storage_name = specification.name
+
+        if specification.default_json is not None:
+            type_graph.validate_value(
+                specification.type_ref,
+                json.loads(specification.default_json),
+            )
+
+    def __set_name__(self, owner: type[Any], name: str) -> None:
+        if name != self.name:
+            raise ComponentModelValidationError(
+                "generated property descriptor name does not match its declaration"
+            )
+
+    def __get__(
+        self,
+        instance: object | None,
+        owner: type[Any] | None = None,
+    ) -> object:
+        if instance is None:
+            return self.specification
+        if ComponentPropertyOperation.READ not in self.specification.operations:
+            raise AttributeError(f"property {self.name!r} is not readable")
+        values = self._values(instance, create=False)
+        if values is not None and self._storage_name in values:
+            return copy.deepcopy(values[self._storage_name])
+        if self.specification.default_json is not None:
+            return copy.deepcopy(json.loads(self.specification.default_json))
+        raise AttributeError(f"property {self.name!r} has no instance value")
+
+    def __set__(self, instance: object, value: object) -> None:
+        specification = self.specification
+        values = self._values(instance, create=False)
+        initialized = values is not None and self._storage_name in values
+        has_default = specification.default_json is not None
+
+        if ComponentPropertyOperation.WRITE not in specification.operations:
+            initialization_only = (
+                specification.mutability is ComponentPropertyMutability.IMMUTABLE
+                and specification.scope in {
+                    ComponentPropertyScope.INSTANCE,
+                    ComponentPropertyScope.DEPLOYMENT,
+                }
+                and not initialized
+                and not has_default
+            )
+            if not initialization_only:
+                raise AttributeError(f"property {self.name!r} is not writable")
+
+        self.type_graph.validate_value(specification.type_ref, value)
+        stored = self._values(instance, create=True)
+        if stored is None:
+            raise TypeError("component instance must expose an instance dictionary")
+        stored[self._storage_name] = copy.deepcopy(value)
+
+    def __delete__(self, instance: object) -> None:
+        specification = self.specification
+        if ComponentPropertyOperation.DELETE not in specification.operations:
+            raise AttributeError(f"property {self.name!r} cannot be deleted")
+        values = self._values(instance, create=False)
+        if values is not None:
+            values.pop(self._storage_name, None)
+
+    @classmethod
+    def _values(
+        cls,
+        instance: object,
+        *,
+        create: bool,
+    ) -> dict[str, object] | None:
+        try:
+            instance_dict = object.__getattribute__(instance, "__dict__")
+        except AttributeError as exc:
+            raise TypeError(
+                "generated component properties require instance dictionary storage"
+            ) from exc
+        if not isinstance(instance_dict, dict):
+            raise TypeError("component instance __dict__ must be a dictionary")
+        values = instance_dict.get(cls._STORAGE_KEY)
+        if values is None:
+            if not create:
+                return None
+            values = {}
+            instance_dict[cls._STORAGE_KEY] = values
+        if not isinstance(values, dict):
+            raise TypeError("component property storage is corrupted")
+        return values
+
+
+class ComponentComputedPropertyDescriptor:
+    """Typed read-only wrapper around an explicitly declared Python descriptor."""
+
+    def __init__(
+        self,
+        specification: ComponentPropertySpec,
+        type_graph: ComponentTypeGraphSpec,
+        descriptor: object | None,
+        *,
+        access_name: str | None = None,
+        alias_of: str | None = None,
+    ) -> None:
+        getter = getattr(descriptor, "__get__", None)
+        if alias_of is None and not callable(getter):
+            raise TypeError("computed component property requires a descriptor")
+        self.specification = specification
+        self.type_graph = type_graph
+        self.descriptor = descriptor
+        self.name = access_name or specification.name
+        self._getter = getter
+        self._alias_of = alias_of
+
+    def __set_name__(self, owner: type[Any], name: str) -> None:
+        if name != self.name:
+            raise ComponentModelValidationError(
+                "computed property descriptor name does not match its declaration"
+            )
+        if self._alias_of is None and not isinstance(
+            self.descriptor,
+            ComponentComputedPropertyDescriptor,
+        ):
+            set_name = getattr(self.descriptor, "__set_name__", None)
+            if callable(set_name):
+                set_name(owner, name)
+
+    def __get__(
+        self,
+        instance: object | None,
+        owner: type[Any] | None = None,
+    ) -> object:
+        if instance is None:
+            return self.specification
+        if ComponentPropertyOperation.READ not in self.specification.operations:
+            raise AttributeError(f"computed property {self.name!r} is not readable")
+        if self._alias_of is not None:
+            return getattr(instance, self._alias_of)
+        value = self._getter(instance, owner or type(instance))
+        self.type_graph.validate_value(self.specification.type_ref, value)
+        return value
+
+    def __set__(self, instance: object, value: object) -> None:
+        raise AttributeError(f"computed property {self.name!r} is read-only")
+
+    def __delete__(self, instance: object) -> None:
+        raise AttributeError(f"computed property {self.name!r} cannot be deleted")
+
+
 def _require_inheritance_override(
     parent: ComponentPropertySpec,
     child: ComponentPropertySpec,
@@ -718,14 +900,6 @@ def _require_inheritance_override(
     if not child.operations.issubset(parent.operations):
         raise ComponentModelValidationError(
             "inherited property cannot expand access operations"
-        )
-    if not set(parent.validator_refs).issubset(child.validator_refs):
-        raise ComponentModelValidationError(
-            "inherited property cannot remove validators"
-        )
-    if not set(parent.aliases).issubset(child.aliases):
-        raise ComponentModelValidationError(
-            "inherited property cannot remove declared aliases"
         )
     if observation_order[child.observation] > observation_order[parent.observation]:
         raise ComponentModelValidationError(
@@ -852,9 +1026,13 @@ def resolve_component_model_properties(
         if policy is ComponentPropertyInheritance.OVERRIDE:
             if (
                 parent_property.inheritance_constraint_json is not None
-                and child_property.inheritance_constraint_json
-                != parent_property.inheritance_constraint_json
-            ) or child_property.inheritance_unit != parent_property.inheritance_unit:
+                and (
+                    child_property.inheritance_constraint_json
+                    != parent_property.inheritance_constraint_json
+                    or child_property.inheritance_unit
+                    != parent_property.inheritance_unit
+                )
+            ):
                 raise ComponentModelValidationError(
                     "override inheritance cannot remove or change parent constraints"
                 )
@@ -936,6 +1114,8 @@ def resolve_component_model_properties(
         parent_constraint = json.loads(parent_property.inheritance_constraint_json)
         child_constraint = json.loads(child_property.inheritance_constraint_json)
         type_spec = type_graph.get(parent_property.type_ref)
+        type_graph.validate_value(parent_property.type_ref, parent_constraint)
+        type_graph.validate_value(child_property.type_ref, child_constraint)
 
         if policy is ComponentPropertyInheritance.INTERSECT:
             if (
@@ -1082,9 +1262,11 @@ def resolve_component_model_properties(
 
 __all__ = [
     "COMPONENT_MODEL_SCHEMA",
+    "ComponentComputedPropertyDescriptor",
     "ComponentIOContractSpec",
     "ComponentModelSpec",
     "ComponentModelValidationError",
+    "ComponentPropertyDescriptor",
     "ComponentPropertyInheritance",
     "ComponentPropertyMutability",
     "ComponentPropertyObservation",
