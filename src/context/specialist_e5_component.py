@@ -619,7 +619,7 @@ def build_configured_specialist_e5_component(
 
     settings = specialists.get(specialist_key)
     if not isinstance(settings, Mapping):
-        raise ValueError(
+        raise TypeError(
             f"components.ini requires [specialists][{specialist_key}]"
         )
 
@@ -861,6 +861,6 @@ __all__ = (
     "SpecialistE5EmbeddingComponent",
     "SpecialistE5Runtime",
     "SpecialistE5RuntimeIdentity",
-    "build_specialist_e5_component",
     "build_configured_specialist_e5_component",
+    "build_specialist_e5_component",
 )
