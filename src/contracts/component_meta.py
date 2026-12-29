@@ -180,7 +180,8 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
                 ComponentModelSpec,
             ):
                 raise TypeError(
-                    "__component_model_parent_spec__ must be ComponentModelSpec or None"
+                    "__component_model_parent_spec__ must be "
+                    "ComponentModelSpec or None"
                 )
             if model_spec.parent_model_ref is None:
                 if parent_candidates or declared_parent_model is not None:
@@ -205,7 +206,8 @@ class ComponentMeta(ABCMeta, metaclass=ComponentMetaFactoryMeta):
                 elif isinstance(declared_parent_model, ComponentModelSpec):
                     if (
                         declared_parent_model.model_ref != model_spec.parent_model_ref
-                        or declared_parent_model.version != model_spec.parent_model_version
+                        or declared_parent_model.version
+                        != model_spec.parent_model_version
                     ):
                         raise TypeError(
                             "explicit model parent must match the declared "
