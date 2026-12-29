@@ -13,6 +13,7 @@ from context.autonomous_scheduler_openrc_service_0289 import (
     build_specialist_gare,
     build_specialist_gare_descriptors,
     build_specialist_memory_qdrant_component,
+    _validate_specialist_laboratory_bindings,
 )
 from context.configured_laboratory_component_0289 import (
     GareLaboratoryComponent,
@@ -34,6 +35,70 @@ from kernel.scheduler import (
 from runtime.controlproxy_scheduler_handler import (
     ControlProxySchedulerRouteRequestHandler,
 )
+
+
+
+
+def _laboratory_catalogue_with_gare_overrides(**overrides: object) -> dict[str, object]:
+    configuration = load_application_configuration()
+    laboratories = dict(configuration.components["laboratories"])
+    gare = dict(laboratories["gare"])
+    gare.update(overrides)
+    laboratories["gare"] = gare
+    return {"laboratories": laboratories}
+
+
+def test_specialist_laboratory_binding_matches_enabled_ini_profile() -> None:
+    configuration = load_application_configuration()
+    descriptors = build_specialist_gare_descriptors()
+
+    assert _validate_specialist_laboratory_bindings(
+        descriptors,
+        configuration.components,
+    ) is None
+
+
+def test_specialist_laboratory_binding_rejects_disabled_laboratory() -> None:
+    with pytest.raises(ValueError, match="bound to disabled laboratory"):
+        _validate_specialist_laboratory_bindings(
+            build_specialist_gare_descriptors(),
+            _laboratory_catalogue_with_gare_overrides(enabled="false"),
+        )
+
+
+def test_specialist_laboratory_binding_rejects_missing_required_capability() -> None:
+    with pytest.raises(
+        ValueError,
+        match="does not provide required specialist capabilities",
+    ):
+        _validate_specialist_laboratory_bindings(
+            build_specialist_gare_descriptors(),
+            _laboratory_catalogue_with_gare_overrides(
+                capabilities="gare.research.environment",
+            ),
+        )
+
+
+def test_specialist_laboratory_binding_rejects_missing_or_ambiguous_lab_ref() -> None:
+    descriptors = build_specialist_gare_descriptors()
+    with pytest.raises(ValueError, match="exactly one configured laboratory"):
+        _validate_specialist_laboratory_bindings(
+            descriptors,
+            _laboratory_catalogue_with_gare_overrides(
+                ref="laboratory:another",
+            ),
+        )
+
+    configuration = _laboratory_catalogue_with_gare_overrides()
+    laboratories = configuration["laboratories"]
+    assert isinstance(laboratories, dict)
+    duplicate = dict(laboratories["gare"])
+    laboratories["gare-copy"] = duplicate
+    with pytest.raises(ValueError, match="exactly one configured laboratory"):
+        _validate_specialist_laboratory_bindings(
+            descriptors,
+            configuration,
+        )
 
 
 def test_gare_declares_sdf_with_two_existing_component_capability_groups():
