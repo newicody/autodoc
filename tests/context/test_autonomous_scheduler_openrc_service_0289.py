@@ -37,8 +37,6 @@ from runtime.controlproxy_scheduler_handler import (
 )
 
 
-
-
 def _laboratory_catalogue_with_gare_overrides(**overrides: object) -> dict[str, object]:
     configuration = load_application_configuration()
     laboratories = dict(configuration.components["laboratories"])
