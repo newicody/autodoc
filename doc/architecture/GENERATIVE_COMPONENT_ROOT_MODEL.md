@@ -63,7 +63,7 @@ une propriété commune.
 | Exécutant | tâche bornée, entrées/sorties, annulation et résultat | LocalProcess, exécutants Love |
 | Observateur | source, mesures/événements, unités, horodatage, fraîcheur, rétention | KernelTelemetry, LinuxHardwareCollector |
 | Laboratoire | environnement, prérequis, équipements, logiciels, capacités | ConfiguredLaboratory et futurs laboratoires |
-| Composition | membres, rôles, capacités exposées et relations | Gare |
+| Composition | membres, rôles, capacités exposées et relations | autres compositions si un contrat commun est démontré ; pas Gare |
 | Catalogue | entrées immuables/versionnées, définitions et capacités | Kiosk |
 | Espace d'apprentissage | ressources, expériences, progression et interfaces | Relay |
 | Bibliothèque de connaissances | registres, sources, provenance, index et versions | Bibliothèque |
@@ -108,12 +108,24 @@ n'absorbe ni le rôle scientifique du SDF ni l'autorité du Scheduler.
 
 ### Gare
 
-Gare est un composant standard de composition, avec identité et proxy propres.
-Elle compose spécialistes racines et composants outils indépendants, mais ne
-possède ni les proxies, ni les états, ni le cycle de vie de ses membres.
-Scheduler B continue de piloter chaque instance. `SpecialistGare` est
-actuellement une dataclass historique de composition, pas encore le modèle
-runtime cible.
+Gare est un laboratoire à part entière, au même niveau que les autres
+laboratoires configurés. Son profil et son catalogue de logiciels sont
+déclarés dans `config/components.ini`, sous
+`[laboratories][gare]`. Elle relève du modèle génératif commun des
+laboratoires et de sa spécialisation versionnée `model:missipy.laboratory.gare`.
+
+Le SDF est un spécialiste particulier membre de Gare. Cette appartenance est
+déclarée par son `SpecialistLaboratoryBinding` vers
+`laboratory:gare` ; elle décrit une compatibilité et un rattachement
+fonctionnel, pas une filiation de classes ni une propriété de cycle de vie.
+Le composant SDF, ses exécutants et ses services restent des instances
+indépendantes, chacune enregistrée et encadrée par son propre
+`ComponentProxy` sous Scheduler B.
+
+`SpecialistGare` désigne encore un assemblage de composants utilisé par la
+fabrique Scheduler historique ; ce n'est pas le modèle ni l'instance runtime
+du laboratoire Gare. Cette distinction doit rester explicite pendant la
+migration.
 
 ### Metro Opera
 
