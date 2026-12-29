@@ -18,9 +18,9 @@ SDF_COMPONENT_MODEL = ComponentModelSpec(
         "cellular executors and specialist-owned memory."
     ),
     capability_refs=(
-        "specialist.research",
-        "specialist.multitask_execution",
-        "specialist.cellular_executor_access",
+        "capability:specialist.research",
+        "capability:specialist.multitask_execution",
+        "capability:specialist.cellular_executor_access",
     ),
     communication_profile_refs=("communication:cell.message",),
     lifecycle_profile_ref="lifecycle:cooperative.message-driven",
@@ -39,10 +39,10 @@ SDF_E5_COMPONENT_MODEL = ComponentModelSpec(
         "SDF specialist's semantic-memory operations."
     ),
     capability_refs=(
-        "inference.embedding",
-        "inference.multilingual_e5_small",
-        "specialist.sdf.semantic_memory.embedding",
-        "specialist.sdf.runtime_identity",
+        "capability:inference.embedding",
+        "capability:inference.multilingual_e5_small",
+        "capability:specialist.sdf.semantic_memory.embedding",
+        "capability:specialist.sdf.runtime_identity",
     ),
     communication_profile_refs=("communication:cell.message",),
     lifecycle_profile_ref="lifecycle:cooperative.message-driven",
