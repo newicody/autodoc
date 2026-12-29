@@ -21,6 +21,13 @@ def test_application_configuration_loads_all_five_global_ini_files() -> None:
         "schematics",
         "technical-drawing",
         "video",
+        "gare",
+    }
+    assert configuration.components["specialists"]["sdf"] == {
+        "ref": "specialist:sdf",
+        "component_ref": "component:sdf-research-specialist",
+        "laboratory_ref": "laboratory:gare",
+        "e5_component_ref": "component:specialist-sdf-e5",
     }
     assert configuration.scheduler.retry_policy.base_delay_seconds == 2
     assert configuration.scheduler.retry_policy.multiplier == 2
