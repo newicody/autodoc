@@ -431,7 +431,7 @@ def validate_specialist_laboratory_bindings(
     """Validate specialist bindings against the loaded laboratory INI catalogue."""
     laboratories = component_configuration.get("laboratories")
     if not isinstance(laboratories, Mapping):
-        raise ValueError("components.ini requires a laboratories mapping")
+        raise TypeError("components.ini requires a laboratories mapping")
 
     for descriptor in descriptors.values():
         if not isinstance(descriptor, PortableSpecialistDescriptor):
