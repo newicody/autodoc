@@ -102,27 +102,28 @@ L'espace mémoire ne devient pas propriétaire du modèle ou du runtime :
 - le composant Qdrant recherche les projections compatibles ;
 - PostgreSQL reste l'autorité sur les objets mémoire et leur provenance.
 
-### Composition du spécialiste et échanges des blocs
+### Composition cellulaire du spécialiste et échanges des blocs
 
-Le spécialiste peut posséder dans son graphe d'exécution des instances enfants
-visibles pour les responsabilités qui ont une identité, un état ou une
-frontière cellulaire : encodage E5, rappel Qdrant, hydratation SQL et
-consultation LLM. Les espaces mémoire et les profils restent des contrats de
-données ; ils ne deviennent pas automatiquement des composants. Les enfants
-s'adressent aux composants de service partagés et ne recréent ni moteur E5,
-ni Qdrant, ni PostgreSQL par spécialiste.
+Le spécialiste ne possède pas ses exécutants dans `ComponentHierarchy`. Il
+s'appuie sur des composants indépendants, chacun avec son identité et son
+`ComponentProxy` sous le Scheduler B canonique : son E5 dédié, les services
+Qdrant et PostgreSQL partagés, ainsi que les composants LLM activés. Les
+références de ces composants sont des associations fonctionnelles/configuration,
+pas des placements parent/enfant. Les espaces mémoire et les profils restent
+des contrats de données ; ils ne deviennent pas des composants.
 
-Le parcours de rappel suit les échanges cellulaires existants :
+Le parcours d'encodage et de rappel suit les échanges cellulaires existants :
 
-1. L'enfant E5 envoie un `CELL_MESSAGE` `embedding.query` à la capacité
-   d'inférence. Le message porte le destinataire, l'opération, le profil et la
-   corrélation ; un `DataHandle` référence le memfd contenant le texte UTF-8.
-2. L'InferenceCell exécute le modèle E5 via OpenVINO Runtime et retourne un
-   `DataHandle` vers le bloc du vecteur, avec sa dimension et l'identité
-   d'espace vectoriel.
-3. L'enfant de rappel adresse Qdrant avec le vecteur dans un memfd et les
-   références légères de portée : `memory_space_ref`, `profile_ref`,
-   spécialiste, rôle mémoire et filtres de projet/membres autorisés.
+1. Le spécialiste envoie un `CELL_MESSAGE` `embedding.query` à son composant
+   E5 dédié. Le message porte l'opération, le profil, la corrélation et un
+   `DataHandle` qui référence le memfd contenant le texte UTF-8.
+2. Le composant E5 exécute le pipeline multilingual-e5-small via OpenVINO
+   Runtime et retourne un `DataHandle` vers le bloc du vecteur, avec sa
+   dimension et l'identité de l'espace vectoriel.
+3. Le client cellulaire Qdrant du spécialiste adresse le composant Qdrant
+   partagé avec le vecteur dans un memfd et les références légères de portée :
+   `memory_space_ref`, `profile_ref`, spécialiste, rôle mémoire et filtres de
+   projet/membres autorisés.
 4. Qdrant retourne les références candidates et leurs scores dans le contexte
    de leur profil. Les références et lots volumineux sont transmis par
    `DataHandle`/memfd, pas recopiés dans l'enveloppe JSON.
@@ -563,8 +564,10 @@ avec identité, configuration, profils, mémoire, autorisations et cycle de vie
 propres. Les profils E5 restent des contrats de données rattachés à ce
 composant et au spécialiste ; ils ne sont ni des composants autonomes par
 rôle, ni un moyen de mutualiser les mémoires. Le SDF aura son propre
-composant E5 enfant ; les autres spécialistes feront de même selon leurs
-besoins. Les poids physiques peuvent être identiques sur disque lorsque
+composant E5 indépendant, référencé par
+`[specialists][sdf].e5_component_ref` dans `config/components.ini`. Les autres
+spécialistes disposeront chacun de leur propre référence et de leur propre
+instance E5 selon leurs besoins. Les poids physiques peuvent être identiques sur disque lorsque
 l'identité complète de l'espace vectoriel le permet, sans mutualisation des
 instances.
 
