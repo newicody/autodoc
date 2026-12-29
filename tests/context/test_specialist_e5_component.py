@@ -17,12 +17,14 @@ from context.specialist_e5_component import (
     SpecialistE5EmbeddingComponent,
     SpecialistE5Runtime,
     SpecialistE5RuntimeIdentity,
+    build_specialist_e5_component,
+    build_specialist_sdf_e5_component,
 )
 from contracts.component import Component
 from contracts.component_meta import ComponentMeta
 from context.sdf_component_models import (
     SDF_COMPONENT_MODEL,
-    SDF_E5_COMPONENT_MODEL,
+    SPECIALIST_E5_COMPONENT_MODEL,
 )
 from context.sdf_research_specialist_component_0301 import (
     SDFResearchSpecialistComponent,
@@ -336,24 +338,23 @@ async def test_runtime_identity_is_exposed_only_to_the_registered_owner_speciali
         await scheduler_task
 
 
-def test_sdf_and_e5_use_explicit_generative_model_specialization_without_class_inheritance(
-) -> None:
+def test_sdf_and_e5_use_independent_generative_models_without_inheritance() -> None:
     sdf_class = SDFResearchSpecialistComponent
     e5_class = SpecialistE5EmbeddingComponent
 
     assert type(sdf_class) is ComponentMeta
     assert type(e5_class) is ComponentMeta
     assert sdf_class.__component_model_spec__ is SDF_COMPONENT_MODEL
-    assert e5_class.__component_model_spec__ is SDF_E5_COMPONENT_MODEL
-    assert e5_class.__component_model_parent_spec__ is SDF_COMPONENT_MODEL
-    assert SDF_E5_COMPONENT_MODEL.parent_model_ref == SDF_COMPONENT_MODEL.model_ref
-    assert (
-        SDF_E5_COMPONENT_MODEL.parent_model_version
-        == SDF_COMPONENT_MODEL.version
-    )
+    assert e5_class.__component_model_spec__ is SPECIALIST_E5_COMPONENT_MODEL
+    assert getattr(e5_class, "__component_model_parent_spec__", None) is None
+    assert SPECIALIST_E5_COMPONENT_MODEL.parent_model_ref is None
+    assert SPECIALIST_E5_COMPONENT_MODEL.parent_model_version is None
     assert not issubclass(e5_class, sdf_class)
     assert e5_class.__resolved_component_properties__ == ()
-    assert "capability:inference.embedding" in SDF_E5_COMPONENT_MODEL.capability_refs
+    assert (
+        "capability:inference.embedding"
+        in SPECIALIST_E5_COMPONENT_MODEL.capability_refs
+    )
 
     wrong_parent = replace(
         SDF_COMPONENT_MODEL,
@@ -361,5 +362,65 @@ def test_sdf_and_e5_use_explicit_generative_model_specialization_without_class_i
     )
     with pytest.raises(TypeError, match="explicit model parent"):
         class InvalidSDFE5(Component, metaclass=ComponentMeta):
-            __component_model_spec__ = SDF_E5_COMPONENT_MODEL
+            __component_model_spec__ = SPECIALIST_E5_COMPONENT_MODEL
             __component_model_parent_spec__ = wrong_parent
+
+
+def test_each_specialist_gets_a_distinct_e5_identity_using_the_standard_model() -> None:
+    application_configuration = SimpleNamespace(
+        manual_runtime_settings=SimpleNamespace(model_ref="model:e5"),
+        language_models={"e5": {"ref": "model:e5"}},
+    )
+    runtime_factory = lambda: SpecialistE5Runtime(_Pipeline(), _identity())
+
+    sdf_e5 = build_specialist_e5_component(
+        application_configuration,
+        component_ref="component:specialist-sdf-e5",
+        specialist_ref="specialist:sdf",
+        runtime_factory=runtime_factory,
+        scope_authorizer=_AllowScope(),
+    )
+    future_e5 = build_specialist_e5_component(
+        application_configuration,
+        component_ref="component:specialist-future-e5",
+        specialist_ref="specialist:future",
+        runtime_factory=runtime_factory,
+        scope_authorizer=_AllowScope(),
+    )
+
+    assert sdf_e5 is not future_e5
+    assert sdf_e5.name == "component:specialist-sdf-e5"
+    assert future_e5.name == "component:specialist-future-e5"
+    assert sdf_e5.specialist_ref == "specialist:sdf"
+    assert future_e5.specialist_ref == "specialist:future"
+    assert type(sdf_e5) is type(future_e5) is SpecialistE5EmbeddingComponent
+    assert (
+        type(sdf_e5).__component_model_spec__
+        is type(future_e5).__component_model_spec__
+        is SPECIALIST_E5_COMPONENT_MODEL
+    )
+
+
+def test_sdf_e5_builder_uses_the_stable_configured_component_reference() -> None:
+    application_configuration = SimpleNamespace(
+        components={
+            "specialists": {
+                "sdf": {
+                    "ref": "specialist:sdf",
+                    "component_ref": "component:specialist-sdf",
+                    "e5_component_ref": "component:sdf-e5-stable",
+                }
+            }
+        },
+        manual_runtime_settings=SimpleNamespace(model_ref="model:e5"),
+        language_models={"e5": {"ref": "model:e5"}},
+    )
+
+    component = build_specialist_sdf_e5_component(
+        application_configuration,
+        runtime_factory=lambda: SpecialistE5Runtime(_Pipeline(), _identity()),
+        scope_authorizer=_AllowScope(),
+    )
+
+    assert component.name == "component:sdf-e5-stable"
+    assert component.specialist_ref == "specialist:sdf"
