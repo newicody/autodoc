@@ -560,13 +560,19 @@ class SpecialistE5EmbeddingComponent(Component):
             return runtime
 
 
-def build_specialist_sdf_e5_component(
+def build_specialist_e5_component(
     application_configuration: Any,
     *,
+    component_ref: str,
+    specialist_ref: str,
     runtime_factory: Callable[[], SpecialistE5Runtime] | None = None,
     scope_authorizer: SpecialistE5ScopeAuthorizer | None = None,
 ) -> SpecialistE5EmbeddingComponent:
-    """Build the dedicated SDF E5 component without loading its local model."""
+    """Build one configured specialist-owned E5 component without loading its model."""
+    if not _typed_ref(component_ref, "component:"):
+        raise ValueError("component_ref must be a typed component reference")
+    if not _typed_ref(specialist_ref, "specialist:"):
+        raise ValueError("specialist_ref must be a typed specialist reference")
     manual = application_configuration.manual_runtime_settings
     selected_model = next(
         (
@@ -581,12 +587,41 @@ def build_specialist_sdf_e5_component(
     if runtime_factory is None:
         runtime_factory = _build_local_e5_runtime_factory(manual, selected_model)
     return SpecialistE5EmbeddingComponent(
-        component_ref=SPECIALIST_SDF_E5_COMPONENT_REF,
-        specialist_ref="specialist:sdf",
+        component_ref=component_ref,
+        specialist_ref=specialist_ref,
         runtime_factory=runtime_factory,
         scope_authorizer=scope_authorizer or PostgreSqlSpecialistMemoryScopeAuthorizer(),
     )
 
+
+def build_specialist_sdf_e5_component(
+    application_configuration: Any,
+    *,
+    runtime_factory: Callable[[], SpecialistE5Runtime] | None = None,
+    scope_authorizer: SpecialistE5ScopeAuthorizer | None = None,
+) -> SpecialistE5EmbeddingComponent:
+    """Build the SDF's E5 from its stable identity in components.ini."""
+    components = getattr(application_configuration, "components", None)
+    specialists = components.get("specialists") if isinstance(components, Mapping) else None
+    sdf_settings = specialists.get("sdf") if isinstance(specialists, Mapping) else None
+    if not isinstance(sdf_settings, Mapping):
+        raise ValueError("components.ini requires [specialists][sdf]")
+    specialist_ref = str(sdf_settings.get("ref", "")).strip()
+    specialist_component_ref = str(sdf_settings.get("component_ref", "")).strip()
+    e5_component_ref = str(sdf_settings.get("e5_component_ref", "")).strip()
+    if specialist_ref != "specialist:sdf":
+        raise ValueError("[specialists][sdf].ref must be specialist:sdf")
+    if specialist_component_ref != "component:specialist-sdf":
+        raise ValueError(
+            "[specialists][sdf].component_ref must match the implemented SDF component"
+        )
+    return build_specialist_e5_component(
+        application_configuration,
+        component_ref=e5_component_ref,
+        specialist_ref=specialist_ref,
+        runtime_factory=runtime_factory,
+        scope_authorizer=scope_authorizer,
+    )
 
 def _build_local_e5_runtime_factory(
     manual: Any,
@@ -774,5 +809,6 @@ __all__ = (
     "SpecialistE5EmbeddingComponent",
     "SpecialistE5Runtime",
     "SpecialistE5RuntimeIdentity",
+    "build_specialist_e5_component",
     "build_specialist_sdf_e5_component",
 )
