@@ -558,10 +558,10 @@ globaux. Qdrant demeure le composant de service global partagé, raccordé par
 une frontière cellulaire et une autorisation PostgreSQL relue.
 
 
-## Spécialisation générative SDF–E5
+## Association du spécialiste à son composant E5 dédié
 
-Le modèle génératif du composant SDF est déclaré dans `src/context/sdf_component_models.py` sous `model:missipy.specialist.sdf@1`. Le modèle du composant E5 dédié au SDF, `model:missipy.specialist.sdf.e5@1`, le spécialise explicitement par `parent_model_ref` et `parent_model_version`.
+Le modèle génératif du composant SDF reste déclaré dans `src/context/sdf_component_models.py` sous `model:missipy.specialist.sdf@1`. Le composant E5 dédié utilise le modèle logiciel standard `model:missipy.executor.specialist-e5@1`, indépendant du modèle SDF et sans parent SDF.
 
-Cette filiation est déclarée par `__component_model_parent_spec__` sur `SpecialistE5EmbeddingComponent`. Elle est vérifiée par `ComponentMeta` sans faire hériter la classe E5 de `SDFResearchSpecialistComponent`. Les deux classes concrètes restent des composants indépendants, chacun avec son instance et son `ComponentProxy` sous Scheduler B. Le SDF appelle E5 au moyen des contrats cellulaires déjà établis ; le modèle parent exprime une spécialisation de contrat, pas une possession runtime.
+La référence stable du composant E5 du SDF est déclarée dans `config/components.ini`, sous `[specialists][sdf].e5_component_ref`. La fabrique reconstruit l'instance `SpecialistE5EmbeddingComponent` avec cette référence à chaque démarrage. L'identité logique reste ainsi stable tandis que l'objet Python et son unique `ComponentProxy` sont recréés.
 
-Cette première tranche valide le mécanisme de parent de modèle externe avec des modèles sans propriétés héritées. L'ajout ultérieur de propriétés typées héritables devra être couvert par les tests du résolveur et conserver le même `ComponentTypeGraphSpec` versionné.
+Chaque spécialiste utilisant E5 reçoit sa propre instance E5, sa propre référence `component_ref`, son propre état et son propre proxy. Les instances utilisent toutes la même classe concrète et le même `ComponentModelSpec` standard E5, mais ne partagent pas leur runtime ou leur cycle de vie. Le lien spécialiste–E5 est une association fonctionnelle/configuration, pas une filiation générative, une relation parent/enfant dans `ComponentHierarchy` ou une possession du cycle de vie. Les échanges continuent d'utiliser les contrats cellulaires existants, CELL_MESSAGE et DataHandle/memfd.
