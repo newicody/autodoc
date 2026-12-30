@@ -6,9 +6,19 @@ from collections.abc import Mapping
 import pytest
 
 from context.git_exchange_component_0289 import GitExchangeComponent
+from context.git_exchange_component_models_0289 import (
+    GIT_EXCHANGE_COMPONENT_MODEL,
+    GIT_EXCHANGE_TYPE_GRAPH,
+)
 from context.poubelle_component_0308 import PoubelleComponent
 from context.sdf_research_specialist_component_0301 import (
     SDFResearchSpecialistComponent,
+)
+from contracts.component_model import (
+    ComponentPropertyDescriptor,
+    ComponentPropertyMutability,
+    ComponentPropertyOperation,
+    ComponentPropertyScope,
 )
 from contracts.event import Event, EventType
 from contracts.poubelle_intake import (
@@ -33,6 +43,47 @@ def test_git_exchange_is_a_periodic_artifact_component_without_intake_ownership(
     assert component.watcher.interval_seconds == 17.0
     assert not hasattr(component, "project_intake")
     assert not hasattr(component, "project_v2_reconciler")
+
+
+def test_git_exchange_model_generates_typed_immutable_instance_properties() -> None:
+    component = GitExchangeComponent(
+        repository="newicody/projects",
+        branch="master",
+        interval_seconds=17.0,
+    )
+    property_names = {"repository", "branch", "interval_seconds"}
+    specifications = {
+        item.name: item for item in GitExchangeComponent.__resolved_component_properties__
+    }
+
+    assert GitExchangeComponent.__component_model_spec__ is GIT_EXCHANGE_COMPONENT_MODEL
+    assert GitExchangeComponent.__component_type_graph__ is GIT_EXCHANGE_TYPE_GRAPH
+    assert set(specifications) == property_names
+    for name in property_names:
+        specification = specifications[name]
+        assert specification.scope is ComponentPropertyScope.INSTANCE
+        assert specification.mutability is ComponentPropertyMutability.IMMUTABLE
+        assert specification.operations == frozenset({ComponentPropertyOperation.READ})
+        assert isinstance(
+            GitExchangeComponent.__dict__[name],
+            ComponentPropertyDescriptor,
+        )
+
+    assert component.repository == "newicody/projects"
+    assert component.branch == "master"
+    assert component.interval_seconds == 17.0
+    assert component.watcher.interval_seconds == 17.0
+
+    with pytest.raises(AttributeError, match="not writable"):
+        component.branch = "other"
+
+
+def test_git_exchange_type_graph_rejects_non_positive_polling_interval() -> None:
+    with pytest.raises(ValueError, match="below minimum"):
+        GIT_EXCHANGE_TYPE_GRAPH.validate_value(
+            "type:missipy.git_exchange.interval_seconds.v1",
+            0.0,
+        )
 
 
 def test_git_exchange_context_declares_candidate_handoff_only() -> None:
