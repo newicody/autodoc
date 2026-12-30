@@ -32,6 +32,10 @@ from contracts.local_process import (
     LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
     LocalProcessRequest,
 )
+from contracts.sdf_intake_invocation_0301 import (
+    SDF_INTAKE_INVOCATION_COMMAND_KIND,
+    SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
+)
 from contracts.poubelle_intake import (
     POUBELLE_COMPONENT_REF,
     POUBELLE_INTAKE_PARAMETERS_SCHEMA,
@@ -134,6 +138,8 @@ class PoubelleComponent(Component):
         """Bind Poubelle's own proxy-scoped cellular client."""
         if not callable(getattr(cell_access, "request_cell", None)):
             raise TypeError("cell_access must expose request_cell()")
+        if not callable(getattr(cell_access, "emit_event", None)):
+            raise TypeError("cell_access must expose emit_event()")
         data_blocks = getattr(cell_access, "data_blocks", None)
         if not callable(getattr(data_blocks, "create", None)):
             raise TypeError("cell_access must expose its existing data-block access")
@@ -281,6 +287,52 @@ class PoubelleComponent(Component):
             raise PoubelleComponentError(
                 "Poubelle did not return a verified proposal-only receipt"
             )
+        if candidate_kind == "copilot_orientation":
+            command = result.get("sdf_invocation_command")
+            if not isinstance(command, Mapping):
+                raise PoubelleComponentError(
+                    "Poubelle did not prepare the durable SDF invocation command"
+                )
+            invocation_ref = command.get("invocation_ref")
+            request = command.get("request")
+            authoritative_issue = command.get("authoritative_issue")
+            if (
+                command.get("kind") != SDF_INTAKE_INVOCATION_COMMAND_KIND
+                or command.get("schema") != SDF_INTAKE_INVOCATION_COMMAND_SCHEMA
+                or not isinstance(invocation_ref, str)
+                or not isinstance(request, Mapping)
+                or not isinstance(authoritative_issue, Mapping)
+                or result.get("sdf_invocation_ref") != invocation_ref
+                or result.get("sdf_invocation_readback_verified") is not True
+            ):
+                raise PoubelleComponentError(
+                    "Poubelle SDF invocation command failed durable identity checks"
+                )
+            await self._cell_access.emit_event(
+                Event(
+                    type=EventType.CELL_MESSAGE,
+                    source=self.name,
+                    dest=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+                    payload=dict(command),
+                    correlation_id=invocation_ref,
+                    metadata={
+                        "operation": SDF_INTAKE_INVOCATION_COMMAND_KIND,
+                        "invocation_ref": invocation_ref,
+                        "intake_ref": request.get("intake_ref"),
+                        "work_package_ref": request.get("work_package_ref"),
+                        "authoritative_request_digest": request.get(
+                            "authoritative_request_digest"
+                        ),
+                        "scheduler_authorization_granted": False,
+                    },
+                )
+            )
+            result = {
+                key: value
+                for key, value in result.items()
+                if key != "sdf_invocation_command"
+            }
+            result = {**result, "invocation_dispatched": True}
         receipt = {
             "kind": POUBELLE_INTAKE_RESULT_KIND,
             "schema": POUBELLE_INTAKE_RESULT_SCHEMA,
