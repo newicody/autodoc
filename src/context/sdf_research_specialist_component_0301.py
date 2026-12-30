@@ -142,7 +142,7 @@ def _config_bool(name: str, value: object) -> bool:
 
 def _config_int(name: str, value: object) -> int:
     if isinstance(value, bool):
-        raise ValueError(f"{name} must be an integer")
+        raise TypeError(f"{name} must be an integer")
     if isinstance(value, int):
         return value
     if isinstance(value, str):
@@ -742,7 +742,9 @@ class SDFResearchSpecialistComponent(Component):
                 if self._initial_analysis_status
                 in {"waiting_model_binding", "sdf_initial_analysis_model_not_bound"}
                 else "pre_admission_initial_analysis"
-                if self._initial_analysis_status in {"ready", "started"}
+                if self._initial_analysis_status == "started"
+                else "not_started"
+                if self._initial_analysis_status == "ready"
                 else "analysis_blocked"
             ),
             "research_analysis": self._initial_analysis_status,

@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import pytest
 
 from context.sdf_research_specialist_component_0301 import (
-    SDFResearchSpecialistComponent,
     _initial_analysis_settings,
+    SDFResearchSpecialistComponent,
 )
 
 
@@ -49,6 +49,12 @@ def test_initial_analysis_requires_one_bounded_call_and_a_configured_timeout() -
     with pytest.raises(ValueError, match="timeout_seconds"):
         _initial_analysis_settings(
             _settings(timeout_seconds=0),
+            BINDINGS,
+        )
+
+    with pytest.raises(TypeError, match="must be an integer"):
+        _initial_analysis_settings(
+            _settings(max_calls_per_invocation=True),
             BINDINGS,
         )
 
@@ -191,7 +197,7 @@ def test_sdf_context_exposes_optional_pre_admission_analysis() -> None:
 
     context = asyncio.run(component.context())
 
-    assert context["sdf_engine"] == "pre_admission_initial_analysis"
+    assert context["sdf_engine"] == "not_started"
     assert context["research_analysis"] == "ready"
     assert context["generation_backend"] == "model:qwen3-1.7b-int4-ov"
     assert context["consultation_targets"] == ()

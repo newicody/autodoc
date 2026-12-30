@@ -447,6 +447,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         sdf_context = await sdf_proxy.context()
         assert sdf_context["component"]["status"] == "ready"
         assert sdf_context["component"]["sdf_engine"] == "not_started"
+        assert sdf_context["component"]["research_analysis"] == "ready"
         assert sdf_proxy.portable_specialist_ref == "specialist:sdf"
         assert sdf_context["portable_specialist_descriptor"]["specialist_ref"] == (
             "specialist:sdf"
@@ -457,6 +458,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         } == {
             "sdf.intake.validate",
             "sdf.invocation.persist",
+            "sdf.research.initial_analysis",
             "love.concept_affect",
             "love.relational_dynamics",
             "sdf.semantic_memory.embedding",
@@ -465,6 +467,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         assert set(sdf_context["component"]["capabilities"]) == {
             "sdf.intake.validate",
             "sdf.invocation.persist",
+            "sdf.research.initial_analysis",
             "love.concept_affect",
             "love.relational_dynamics",
             "sdf.semantic_memory.embedding",

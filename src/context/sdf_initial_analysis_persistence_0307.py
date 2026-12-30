@@ -951,7 +951,7 @@ def _utc_timestamp(value: object) -> None:
             "timestamp must be an explicit UTC ISO-8601 value"
         )
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value)
     except ValueError as exc:
         raise SDFInitialAnalysisPersistenceError(
             "timestamp must be ISO-8601 UTC"

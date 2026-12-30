@@ -282,7 +282,7 @@ def test_sdf_initial_analysis_calls_bound_llm_once_and_replays_durable_result() 
         )
 
     component.generate_with_llm = generate_with_llm
-    empty_catalogue = SimpleNamespace(to_mapping=lambda: {})
+    empty_catalogue = SimpleNamespace(to_mapping=dict)
     task = SimpleNamespace(
         task_ref="task:sdf-initial-analysis-test",
         objective="Étudier la stabilité du matériau.",
