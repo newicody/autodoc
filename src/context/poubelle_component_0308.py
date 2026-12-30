@@ -19,8 +19,8 @@ from context.github_issue_project_graphql_lineage_resolver_0289 import (
 from context.github_project_v2_status_reconciler_0289 import (
     GitHubProjectV2StatusReconciler,
 )
-from context.poubelle_intake_processor_0308 import PoubelleIntakeProcessor
 from context.poubelle_component_models_0308 import POUBELLE_COMPONENT_MODEL
+from context.poubelle_intake_processor_0308 import PoubelleIntakeProcessor
 from contracts.component import Component
 from contracts.event import CellMessageResponse, Event, EventType
 from contracts.local_process import (
