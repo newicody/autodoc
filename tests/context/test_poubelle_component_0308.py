@@ -43,9 +43,6 @@ class _CellAccess:
         self.requests: list[tuple[str, dict[str, object], dict[str, object]]] = []
         self.emitted: list[Event] = []
 
-    async def emit_event(self, _event: Event) -> tuple[()]:
-        return ()
-
     async def emit_event(self, event: Event, **_kwargs) -> tuple[()]:
         self.emitted.append(event)
         return ()
