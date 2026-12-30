@@ -16,6 +16,7 @@ INTERNAL_ROOTS = {
     "observability",
     "policy",
     "runtime",
+    "tools",
 }
 STD_LIB = set(sys.stdlib_module_names) | {"__future__"}
 OPTIONAL_EXTERNAL_IMPORT_SITES: dict[str, set[str]] = {
@@ -24,11 +25,20 @@ OPTIONAL_EXTERNAL_IMPORT_SITES: dict[str, set[str]] = {
     "openvino": {"src/inference/openvino_runtime.py"},
     # NumPy is only used as an optional adapter at the OpenVINO boundary.
     "numpy": {"src/inference/openvino_runtime.py"},
-    # Transformers is imported lazily only by the explicit tokenizer adapter.
-    "transformers": {"src/inference/transformers_tokenizer.py"},
-    # ConfigObj is loaded lazily by the configured-laboratory component; its
-    # dedicated optional runtime requirements are isolated from Scheduler core.
-    "configobj": {"src/context/configured_laboratory_component_0289.py"},
+    # Transformers is loaded lazily by the explicit tokenizer and GenAI adapters.
+    "transformers": {
+        "src/inference/transformers_tokenizer.py",
+        "src/inference/openvino_genai_runtime.py",
+    },
+    # OpenVINO GenAI is confined to its explicit optional runtime adapter.
+    "openvino_genai": {"src/inference/openvino_genai_runtime.py"},
+    # ConfigObj is loaded lazily by the configuration readers that require INI parsing.
+    "configobj": {
+        "src/context/configured_laboratory_component_0289.py",
+        "src/context/application_configuration_0293.py",
+        "src/context/prod_server_ini_validation_0241.py",
+        "src/context/scheduler_runtime_configuration_0287.py",
+    },
 }
 
 
