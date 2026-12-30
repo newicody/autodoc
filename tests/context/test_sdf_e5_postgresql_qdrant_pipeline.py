@@ -265,16 +265,17 @@ async def test_sdf_e5_postgresql_qdrant_pipeline_rehydrates_under_canonical_sche
         lambda: qdrant_binding,
         scope_authorizer=PostgreSqlSpecialistMemoryScopeAuthorizer(),
     )
-    scheduler = build_autonomous_scheduler(
-        postgresql_component=postgresql_component,
-        specialist_memory_qdrant_component=qdrant_component,
-        application_configuration=application_configuration,
-    )
-    service = AutonomousSchedulerOpenRcService(scheduler)
     stop_event = asyncio.Event()
-    service_task = asyncio.create_task(service.run(stop_event))
+    service_task: asyncio.Task[Any] | None = None
 
     try:
+        scheduler = build_autonomous_scheduler(
+            postgresql_component=postgresql_component,
+            specialist_memory_qdrant_component=qdrant_component,
+            application_configuration=application_configuration,
+        )
+        service = AutonomousSchedulerOpenRcService(scheduler)
+        service_task = asyncio.create_task(service.run(stop_event))
         await _wait_for_components_running(scheduler)
         sdf_proxy = scheduler.registry.get("component:sdf-research-specialist")
         assert sdf_proxy is not None
@@ -340,12 +341,20 @@ async def test_sdf_e5_postgresql_qdrant_pipeline_rehydrates_under_canonical_sche
         assert any(value.startswith("passage:") for value in pipeline.inputs)
         assert any(value.startswith("query:") for value in pipeline.inputs)
     finally:
-        stop_event.set()
-        await asyncio.wait_for(service_task, timeout=10.0)
-        if not postgresql_binding.closed:
-            postgresql_binding.close()
-        if qdrant_binding.close_count == 0:
-            qdrant_binding.close()
+        if service_task is not None:
+            stop_event.set()
+            try:
+                await asyncio.wait_for(service_task, timeout=10.0)
+            finally:
+                if not postgresql_binding.closed:
+                    postgresql_binding.close()
+                if qdrant_binding.close_count == 0:
+                    qdrant_binding.close()
+        else:
+            if not postgresql_binding.closed:
+                postgresql_binding.close()
+            if qdrant_binding.close_count == 0:
+                qdrant_binding.close()
 
     assert postgresql_binding.closed
     assert qdrant_binding.close_count == 1
