@@ -41,8 +41,13 @@ class _CellAccess:
     def __init__(self) -> None:
         self.data_blocks = _DataBlocks()
         self.requests: list[tuple[str, dict[str, object], dict[str, object]]] = []
+        self.emitted: list[Event] = []
 
     async def emit_event(self, _event: Event) -> tuple[()]:
+        return ()
+
+    async def emit_event(self, event: Event, **_kwargs) -> tuple[()]:
+        self.emitted.append(event)
         return ()
 
     async def request_cell(
@@ -268,3 +273,45 @@ def test_poubelle_rejects_mismatched_correlation_reference() -> None:
     )
     with pytest.raises(ValueError, match="correlated"):
         asyncio.run(component.on_cell_message(event))
+
+
+def test_poubelle_emits_durable_sdf_invocation_without_waiting_for_reply() -> None:
+    component, access = _component()
+    invocation_ref = "sdf-intake-invocation:" + "c" * 64
+    command = {
+        "kind": "sdf.intake.invoke",
+        "schema": "missipy.research.sdf_intake_invocation_command.v2",
+        "invocation_ref": invocation_ref,
+        "request": {
+            "intake_ref": "github-research-intake:test",
+            "work_package_ref": "research-work-package:test",
+            "authoritative_request_digest": "d" * 64,
+        },
+        "authoritative_issue": {"schema": "missipy.github.issue.source_snapshot.v1"},
+    }
+
+    async def accept_orientation(_context: Any) -> Mapping[str, object]:
+        return {
+            **_receipt(),
+            "sdf_invocation_command": command,
+            "sdf_invocation_ref": invocation_ref,
+            "sdf_invocation_readback_verified": True,
+        }
+
+    component.intake_processor.accept_orientation = accept_orientation
+    event, _payload = _request()
+    response = asyncio.run(component.on_cell_message(event))
+
+    assert len(access.emitted) == 1
+    emitted = access.emitted[0]
+    assert emitted.type is EventType.CELL_MESSAGE
+    assert emitted.source == POUBELLE_COMPONENT_REF
+    assert emitted.dest == SDF_RESEARCH_SPECIALIST_COMPONENT_REF
+    assert emitted.request is None
+    assert emitted.correlation_id == invocation_ref
+    assert emitted.payload == command
+    assert emitted.metadata["operation"] == "sdf.intake.invoke"
+    assert emitted.metadata["scheduler_authorization_granted"] is False
+    assert response.payload["invocation_dispatched"] is True
+    assert response.payload["analysis_dispatched"] is False
+    assert response.payload["scheduler_authorization_granted"] is False
