@@ -16,11 +16,11 @@ from context.git_exchange_artifact_watcher import (
 from context.git_exchange_refined_artifact_receiver import (
     GitExchangeRefinedArtifactReceiver,
 )
-from context.git_exchange_server_processor import GitExchangeServerProcessor
 from context.git_exchange_component_models_0289 import (
     GIT_EXCHANGE_COMPONENT_MODEL,
     GIT_EXCHANGE_TYPE_GRAPH,
 )
+from context.git_exchange_server_processor import GitExchangeServerProcessor
 from contracts.component import Component
 from contracts.event import Event, EventType
 from contracts.local_process import (
