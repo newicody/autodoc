@@ -13,6 +13,8 @@ from typing import Any
 SDF_INTAKE_INVOCATION_SCHEMA = "missipy.research.sdf_intake_invocation.v1"
 SDF_RESEARCH_SPECIALIST_COMPONENT_REF = "component:sdf-research-specialist"
 SDF_INTAKE_INVOCATION_COMMAND_KIND = "sdf.intake.invoke"
+SDF_INTAKE_INVOCATION_ACK_KIND = "sdf.intake.invocation.ack"
+SDF_INTAKE_INVOCATION_ACK_SCHEMA = "missipy.research.sdf_intake_invocation_ack.v1"
 SDF_INTAKE_INVOCATION_COMMAND_SCHEMA = (
     "missipy.research.sdf_intake_invocation_command.v2"
 )
@@ -236,6 +238,8 @@ def sdf_intake_invocation_request_from_mapping(
 
 __all__ = (
     "SDF_INTAKE_INVOCATION_COMMAND_KIND",
+    "SDF_INTAKE_INVOCATION_ACK_KIND",
+    "SDF_INTAKE_INVOCATION_ACK_SCHEMA",
     "SDF_INTAKE_INVOCATION_COMMAND_SCHEMA",
     "SDF_INTAKE_INVOCATION_RESULT_SCHEMA",
     "SDF_INTAKE_INVOCATION_SCHEMA",
