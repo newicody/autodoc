@@ -7,8 +7,17 @@ from typing import Any
 import pytest
 
 from context.poubelle_component_0308 import PoubelleComponent
-from context.poubelle_component_models_0308 import POUBELLE_COMPONENT_MODEL
+from context.poubelle_component_models_0308 import (
+    POUBELLE_COMPONENT_MODEL,
+    POUBELLE_TYPE_GRAPH,
+)
 from context.poubelle_intake_processor_0308 import PoubelleIntakeProcessor
+from contracts.component_model import (
+    ComponentPropertyDescriptor,
+    ComponentPropertyMutability,
+    ComponentPropertyOperation,
+    ComponentPropertyScope,
+)
 from contracts.event import Event, EventType
 from contracts.poubelle_intake import (
     POUBELLE_COMPONENT_REF,
@@ -140,6 +149,46 @@ def test_poubelle_is_an_independent_standard_component() -> None:
     context = asyncio.run(component.context())
     assert context["component_ref"] == POUBELLE_COMPONENT_REF
     assert context["project_v2_association"]["controls_research_admission"] is False
+
+
+def test_poubelle_model_generates_typed_immutable_instance_properties() -> None:
+    component, _access = _component()
+    property_names = {
+        "repository",
+        "base_revision_ref",
+        "project_v2_id",
+        "project_v2_status_field_id",
+        "interval_seconds",
+    }
+    specifications = {
+        item.name: item for item in PoubelleComponent.__resolved_component_properties__
+    }
+
+    assert PoubelleComponent.__component_type_graph__ is POUBELLE_TYPE_GRAPH
+    assert set(specifications) == property_names
+    for name in property_names:
+        specification = specifications[name]
+        assert specification.scope is ComponentPropertyScope.INSTANCE
+        assert specification.mutability is ComponentPropertyMutability.IMMUTABLE
+        assert specification.operations == frozenset({ComponentPropertyOperation.READ})
+        assert isinstance(PoubelleComponent.__dict__[name], ComponentPropertyDescriptor)
+
+    assert component.repository == "newicody/projects"
+    assert component.base_revision_ref == "context-revision:sdf-base-test"
+    assert component.project_v2_id is None
+    assert component.project_v2_status_field_id is None
+    assert component.interval_seconds == 30.0
+
+    with pytest.raises(AttributeError, match="not writable"):
+        component.interval_seconds = 60.0
+
+
+def test_poubelle_type_graph_rejects_invalid_polling_intervals() -> None:
+    with pytest.raises(ValueError, match="below minimum"):
+        POUBELLE_TYPE_GRAPH.validate_value(
+            "type:missipy.duration.seconds.v1",
+            -1.0,
+        )
 
 
 def test_poubelle_accepts_sdf_cell_request_and_returns_proposal_receipt() -> None:
