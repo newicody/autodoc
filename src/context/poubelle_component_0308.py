@@ -239,9 +239,16 @@ class PoubelleComponent(Component):
                 or not invocation_ref.startswith("sdf-intake-invocation:")
                 or event.correlation_id != invocation_ref
                 or event.metadata.get("invocation_ref") != invocation_ref
+                or not isinstance(payload.get("status"), str)
                 or payload.get("status") not in SDF_INTAKE_INVOCATION_STATES
+                or not isinstance(payload.get("status_revision_ref"), str)
+                or not payload["status_revision_ref"].startswith("context-revision:")
+                or isinstance(payload.get("status_sequence"), bool)
+                or not isinstance(payload.get("status_sequence"), int)
+                or payload["status_sequence"] < 1
                 or payload.get("readback_verified") is not True
                 or payload.get("scheduler_admission_granted") is not False
+                or event.metadata.get("scheduler_authorization_granted") is not False
             ):
                 raise ValueError("SDF invocation acknowledgement is invalid or uncorrelated")
             self._last_sdf_invocation_ack = dict(payload)
