@@ -81,6 +81,8 @@ from contracts.poubelle_intake import (
 from contracts.sdf_intake_invocation_0301 import (
     SDF_INTAKE_INVOCATION_COMMAND_KIND,
     SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
+    SDF_INTAKE_INVOCATION_ACK_KIND,
+    SDF_INTAKE_INVOCATION_ACK_SCHEMA,
     SDF_INTAKE_INVOCATION_RESULT_SCHEMA,
     SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
     SDFIntakeInvocationRequest,
@@ -1947,6 +1949,34 @@ class SDFResearchSpecialistComponent(Component):
                 blueprints.blocked_plan_refs
             ),
         }
+        await self._cell_access.emit_event(
+            Event(
+                type=EventType.CELL_MESSAGE,
+                source=self.name,
+                dest=POUBELLE_COMPONENT_REF,
+                payload={
+                    "kind": SDF_INTAKE_INVOCATION_ACK_KIND,
+                    "schema": SDF_INTAKE_INVOCATION_ACK_SCHEMA,
+                    "invocation_ref": request.invocation_ref,
+                    "intake_ref": request.intake_ref,
+                    "status": "blocked",
+                    "reason": blocked_reason,
+                    "status_revision_ref": status_receipt.revision_ref,
+                    "status_sequence": status_receipt.sequence,
+                    "readback_verified": status_receipt.readback_verified,
+                    "run_ref": run_identity.run_ref,
+                    "candidate_ref": candidate.candidate_ref,
+                    "analysis_started": False,
+                    "scheduler_admission_granted": False,
+                },
+                correlation_id=request.invocation_ref,
+                metadata={
+                    "operation": SDF_INTAKE_INVOCATION_ACK_KIND,
+                    "invocation_ref": request.invocation_ref,
+                    "scheduler_authorization_granted": False,
+                },
+            )
+        )
         return CellMessageResponse(
             payload={
                 "kind": "sdf.intake.invocation.result",
