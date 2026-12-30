@@ -53,10 +53,14 @@ def test_git_exchange_model_generates_typed_immutable_instance_properties() -> N
     )
     property_names = {"repository", "branch", "interval_seconds"}
     specifications = {
-        item.name: item for item in GitExchangeComponent.__resolved_component_properties__
+        item.name: item
+        for item in GitExchangeComponent.__resolved_component_properties__
     }
 
-    assert GitExchangeComponent.__component_model_spec__ is GIT_EXCHANGE_COMPONENT_MODEL
+    assert (
+        GitExchangeComponent.__component_model_spec__
+        is GIT_EXCHANGE_COMPONENT_MODEL
+    )
     assert GitExchangeComponent.__component_type_graph__ is GIT_EXCHANGE_TYPE_GRAPH
     assert set(specifications) == property_names
     for name in property_names:
