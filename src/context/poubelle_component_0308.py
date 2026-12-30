@@ -42,8 +42,11 @@ from contracts.poubelle_intake import (
     SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
 )
 from contracts.sdf_intake_invocation_0301 import (
+    SDF_INTAKE_INVOCATION_ACK_KIND,
+    SDF_INTAKE_INVOCATION_ACK_SCHEMA,
     SDF_INTAKE_INVOCATION_COMMAND_KIND,
     SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
+    SDF_INTAKE_INVOCATION_STATES,
 )
 
 _LOG = logging.getLogger("missipy.poubelle")
@@ -106,6 +109,7 @@ class PoubelleComponent(Component):
         self._status = "created"
         self._intake_count = 0
         self._last_intake_receipt: Mapping[str, object] | None = None
+        self._last_sdf_invocation_ack: Mapping[str, object] | None = None
         self._last_reconciliation: Mapping[str, object] | None = None
         self._errors: list[str] = []
 
@@ -185,6 +189,11 @@ class PoubelleComponent(Component):
                 if self._last_intake_receipt is not None
                 else None
             ),
+            "last_sdf_invocation_ack": (
+                dict(self._last_sdf_invocation_ack)
+                if self._last_sdf_invocation_ack is not None
+                else None
+            ),
             "project_v2_association": {
                 "enabled": self.project_v2_id is not None,
                 "project_id": self.project_v2_id,
@@ -214,6 +223,35 @@ class PoubelleComponent(Component):
             raise ValueError("Poubelle request targets another component")
         if event.source != SDF_RESEARCH_SPECIALIST_COMPONENT_REF:
             raise PermissionError("Poubelle intake requests must originate from SDF")
+        if event.metadata.get("operation") == SDF_INTAKE_INVOCATION_ACK_KIND:
+            payload = event.payload
+            invocation_ref = (
+                payload.get("invocation_ref")
+                if isinstance(payload, Mapping)
+                else None
+            )
+            if (
+                event.request is not None
+                or not isinstance(payload, Mapping)
+                or payload.get("kind") != SDF_INTAKE_INVOCATION_ACK_KIND
+                or payload.get("schema") != SDF_INTAKE_INVOCATION_ACK_SCHEMA
+                or not isinstance(invocation_ref, str)
+                or not invocation_ref.startswith("sdf-intake-invocation:")
+                or event.correlation_id != invocation_ref
+                or event.metadata.get("invocation_ref") != invocation_ref
+                or payload.get("status") not in SDF_INTAKE_INVOCATION_STATES
+                or payload.get("readback_verified") is not True
+                or payload.get("scheduler_admission_granted") is not False
+            ):
+                raise ValueError("SDF invocation acknowledgement is invalid or uncorrelated")
+            self._last_sdf_invocation_ack = dict(payload)
+            return CellMessageResponse(
+                payload={
+                    "kind": "poubelle.sdf.invocation.ack.received",
+                    "invocation_ref": invocation_ref,
+                    "recorded": True,
+                }
+            )
         if event.metadata.get("operation") != POUBELLE_INTAKE_REQUEST_KIND:
             raise PermissionError("Poubelle request lacks its declared operation")
         payload = event.payload
