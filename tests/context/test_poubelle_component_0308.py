@@ -210,7 +210,25 @@ def test_poubelle_accepts_sdf_cell_request_and_returns_proposal_receipt() -> Non
     component, _access = _component()
 
     async def accept_orientation(_context: Any) -> Mapping[str, object]:
-        return _receipt()
+        invocation_ref = "sdf-intake-invocation:" + "b" * 64
+        return {
+            **_receipt(),
+            "sdf_invocation_command": {
+                "kind": "sdf.intake.invoke",
+                "schema": "missipy.research.sdf_intake_invocation_command.v2",
+                "invocation_ref": invocation_ref,
+                "request": {
+                    "intake_ref": "github-research-intake:test",
+                    "work_package_ref": "research-work-package:test",
+                    "authoritative_request_digest": "d" * 64,
+                },
+                "authoritative_issue": {
+                    "schema": "missipy.github.issue.source_snapshot.v1",
+                },
+            },
+            "sdf_invocation_ref": invocation_ref,
+            "sdf_invocation_readback_verified": True,
+        }
 
     component.intake_processor.accept_orientation = accept_orientation
     event, _payload = _request()
@@ -222,6 +240,8 @@ def test_poubelle_accepts_sdf_cell_request_and_returns_proposal_receipt() -> Non
     assert response.payload["approval_state"] == "proposed"
     assert response.payload["readback_verified"] is True
     assert response.payload["analysis_dispatched"] is False
+    assert response.payload["invocation_dispatched"] is True
+    assert len(_access.emitted) == 1
     assert response.payload["scheduler_authorization_granted"] is False
 
 
