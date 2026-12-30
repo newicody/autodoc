@@ -25,7 +25,7 @@ from contracts.component_types import (
 )
 
 POUBELLE_TYPE_GRAPH = ComponentTypeGraphSpec(
-    graph_ref="type-graph:missipy.poubelle.v1",
+    graph_ref="type-graph:missipy.poubelle.v2",
     types=(
         ComponentTypeSpec(
             type_ref="type:missipy.github.repository.v1",
@@ -44,7 +44,7 @@ POUBELLE_TYPE_GRAPH = ComponentTypeGraphSpec(
             max_length=512,
         ),
         ComponentTypeSpec(
-            type_ref="type:missipy.github.project_v2_id.v1",
+            type_ref="type:missipy.github.project_v2_id.v2",
             kind=ComponentTypeKind.SCALAR,
             scalar_type=ComponentScalarType.STRING,
             description="GitHub ProjectV2 node identifier.",
@@ -52,7 +52,7 @@ POUBELLE_TYPE_GRAPH = ComponentTypeGraphSpec(
             max_length=128,
         ),
         ComponentTypeSpec(
-            type_ref="type:missipy.github.project_v2_status_field_id.v1",
+            type_ref="type:missipy.github.project_v2_status_field_id.v2",
             kind=ComponentTypeKind.SCALAR,
             scalar_type=ComponentScalarType.STRING,
             description="GitHub ProjectV2 Status field node identifier.",
@@ -73,20 +73,20 @@ POUBELLE_TYPE_GRAPH = ComponentTypeGraphSpec(
             description="Explicit absence of an optional ProjectV2 identifier.",
         ),
         ComponentTypeSpec(
-            type_ref="type:missipy.github.optional_project_v2_id.v1",
+            type_ref="type:missipy.github.optional_project_v2_id.v2",
             kind=ComponentTypeKind.UNION,
             description="ProjectV2 identifier or explicit absence.",
             member_type_refs=(
-                "type:missipy.github.project_v2_id.v1",
+                "type:missipy.github.project_v2_id.v2",
                 "type:missipy.null.v1",
             ),
         ),
         ComponentTypeSpec(
-            type_ref="type:missipy.github.optional_project_v2_status_field_id.v1",
+            type_ref="type:missipy.github.optional_project_v2_status_field_id.v2",
             kind=ComponentTypeKind.UNION,
             description="ProjectV2 Status field identifier or explicit absence.",
             member_type_refs=(
-                "type:missipy.github.project_v2_status_field_id.v1",
+                "type:missipy.github.project_v2_status_field_id.v2",
                 "type:missipy.null.v1",
             ),
         ),
@@ -95,7 +95,7 @@ POUBELLE_TYPE_GRAPH = ComponentTypeGraphSpec(
 
 POUBELLE_COMPONENT_MODEL = ComponentModelSpec(
     model_ref="model:missipy.integration.poubelle",
-    version=1,
+    version=2,
     metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
     purpose=(
         "Independent GitHub Issue intake component verifying Issue lineage, "
@@ -127,7 +127,7 @@ POUBELLE_COMPONENT_MODEL = ComponentModelSpec(
         ),
         ComponentPropertySpec(
             name="project_v2_id",
-            type_ref="type:missipy.github.optional_project_v2_id.v1",
+            type_ref="type:missipy.github.optional_project_v2_id.v2",
             description="Optional GitHub ProjectV2 used for status reconciliation.",
             scope=ComponentPropertyScope.INSTANCE,
             mutability=ComponentPropertyMutability.IMMUTABLE,
@@ -138,7 +138,7 @@ POUBELLE_COMPONENT_MODEL = ComponentModelSpec(
         ),
         ComponentPropertySpec(
             name="project_v2_status_field_id",
-            type_ref="type:missipy.github.optional_project_v2_status_field_id.v1",
+            type_ref="type:missipy.github.optional_project_v2_status_field_id.v2",
             description="Optional ProjectV2 Status field paired with project_v2_id.",
             scope=ComponentPropertyScope.INSTANCE,
             mutability=ComponentPropertyMutability.IMMUTABLE,
