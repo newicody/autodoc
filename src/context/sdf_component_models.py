@@ -21,6 +21,7 @@ SDF_COMPONENT_MODEL = ComponentModelSpec(
         "capability:specialist.research",
         "capability:specialist.multitask_execution",
         "capability:specialist.cellular_executor_access",
+        "capability:specialist.research.initial_analysis",
     ),
     communication_profile_refs=("communication:cell.message",),
     lifecycle_profile_ref="lifecycle:cooperative.message-driven",

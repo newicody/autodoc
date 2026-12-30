@@ -72,13 +72,16 @@ def test_sdf_descriptor_declares_capabilities_without_laboratory_affiliation():
     assert set(capabilities) == {
         "sdf.intake.validate",
         "sdf.invocation.persist",
+        "sdf.research.initial_analysis",
         "love.concept_affect",
         "love.relational_dynamics",
     }
     assert sdf.specialist_ref == "specialist:sdf"
     assert sdf.laboratory_bindings == ()
     assert sdf.availability == "declared"
-    assert dict(sdf.metadata)["research_analysis"] == "not_connected"
+    assert dict(sdf.metadata)["research_analysis"] == (
+        "initial_llm_interpretation_if_configured"
+    )
     assert "gateway" not in dict(sdf.metadata)
     assert dict(sdf.metadata)["e5_profile"] == "not_configured"
 

@@ -372,6 +372,45 @@ def test_poubelle_records_correlated_sdf_invocation_acknowledgement() -> None:
     assert context["last_sdf_invocation_ack"]["status"] == "blocked"
 
 
+def test_poubelle_records_started_sdf_analysis_acknowledgement() -> None:
+    component, _access = _component()
+    invocation_ref = "sdf-intake-invocation:" + "f" * 64
+    event = Event(
+        type=EventType.CELL_MESSAGE,
+        source=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+        dest=POUBELLE_COMPONENT_REF,
+        payload={
+            "kind": "sdf.intake.invocation.ack",
+            "schema": "missipy.research.sdf_intake_invocation_ack.v1",
+            "invocation_ref": invocation_ref,
+            "intake_ref": "github-research-intake:test-started",
+            "status": "started",
+            "reason": None,
+            "status_revision_ref": "context-revision:sdf-status-started-test",
+            "status_sequence": 3,
+            "readback_verified": True,
+            "run_ref": "sdf-run:started-test",
+            "candidate_ref": "sdf-candidate:started-test",
+            "analysis_started": True,
+            "scheduler_admission_granted": False,
+        },
+        correlation_id=invocation_ref,
+        metadata={
+            "operation": "sdf.intake.invocation.ack",
+            "invocation_ref": invocation_ref,
+            "scheduler_authorization_granted": False,
+        },
+    )
+
+    response = asyncio.run(component.on_cell_message(event))
+    context = asyncio.run(component.context())
+
+    assert response.payload["recorded"] is True
+    assert context["last_sdf_invocation_ack"]["status"] == "started"
+    assert context["last_sdf_invocation_ack"]["analysis_started"] is True
+    assert context["last_sdf_invocation_ack"]["scheduler_admission_granted"] is False
+
+
 def test_poubelle_rejects_uncorrelated_sdf_invocation_acknowledgement() -> None:
     component, _access = _component()
     invocation_ref = "sdf-intake-invocation:" + "e" * 64

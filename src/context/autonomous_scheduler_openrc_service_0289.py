@@ -259,6 +259,7 @@ def build_specialist_gare_descriptors(
         SPECIALIST_TASK_REQUEST_SCHEMA,
     )
     from contracts.poubelle_intake import POUBELLE_COMPONENT_REF
+    from contracts.sdf_initial_analysis_0307 import SDF_INITIAL_ANALYSIS_SCHEMA
     from contracts.sdf_intake_invocation_0301 import (
         SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
         SDF_INTAKE_INVOCATION_RESULT_SCHEMA,
@@ -303,6 +304,17 @@ def build_specialist_gare_descriptors(
             "Persist and verify the current pre-admission SDF invocation status.",
             (sdf_request,),
             (f"contract:{SDF_INTAKE_INVOCATION_STATUS_SCHEMA}",),
+            specialist_ref=SDF_SPECIALIST_REF,
+            executor_component_ref=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+        ),
+        _specialist_capability(
+            "sdf.research.initial_analysis",
+            (
+                "Produce a structured initial scientific interpretation. "
+                "Optional services and partial inventories never gate the proposal."
+            ),
+            (sdf_request, sdf_command),
+            (f"contract:{SDF_INITIAL_ANALYSIS_SCHEMA}",),
             specialist_ref=SDF_SPECIALIST_REF,
             executor_component_ref=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
         ),
@@ -402,8 +414,8 @@ def build_specialist_gare_descriptors(
             metadata=(
                 ("capability_execution_model", "scheduler_addressed_components"),
                 ("pre_admission", "true"),
-                ("research_analysis", "not_connected"),
-                ("generation_backend", "not_configured"),
+                ("research_analysis", "initial_llm_interpretation_if_configured"),
+                ("generation_backend", "specialist_cellular_llm_binding"),
                 (
                     "e5_profile",
                     "dedicated_component" if include_e5 else "not_configured",
@@ -434,6 +446,7 @@ def build_specialist_gare(
     e5_component: Component | None = None,
     additional_standard_components: tuple[Component, ...] = (),
     qdrant_memory_enabled: bool = False,
+    initial_analysis_settings: Mapping[str, Any] | None = None,
 ) -> SpecialistGare:
     """Build the specialist registration bundle, not the Gare laboratory."""
     from context.love_concept_affect_specialist_component_0289 import (
@@ -504,6 +517,7 @@ def build_specialist_gare(
                 if e5_component is not None
                 else SPECIALIST_SDF_E5_COMPONENT_REF
             ),
+            initial_analysis_settings=initial_analysis_settings,
         ),
     )
     specialist_refs = {specialist.name for specialist in specialists}
@@ -782,6 +796,18 @@ def build_autonomous_scheduler(
     configured_e5_component_ref = str(
         sdf_configuration.get("e5_component_ref", "")
     ).strip()
+    raw_initial_analysis_settings = sdf_configuration.get("initial_analysis")
+    initial_analysis_settings: Mapping[str, Any] | None = None
+    if raw_initial_analysis_settings is not None:
+        if not isinstance(raw_initial_analysis_settings, Mapping):
+            raise TypeError("[specialists][sdf][initial_analysis] must be a mapping")
+        max_prompt_chars = application_configuration.language_models.get(
+            "max_prompt_chars"
+        )
+        initial_analysis_settings = {
+            **dict(raw_initial_analysis_settings),
+            "max_prompt_chars": max_prompt_chars,
+        }
     specialist_descriptors = build_specialist_gare_descriptors(
         include_e5=True,
         include_poubelle=poubelle_component is not None,
@@ -808,6 +834,7 @@ def build_autonomous_scheduler(
             (poubelle_component,) if poubelle_component is not None else ()
         ),
         qdrant_memory_enabled=specialist_memory_qdrant_component is not None,
+        initial_analysis_settings=initial_analysis_settings,
     )
     specialist_component_entries = specialist_gare.registered_components()
     specialist_components = tuple(

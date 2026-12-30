@@ -247,6 +247,7 @@ class PoubelleComponent(Component):
                 or not isinstance(payload.get("status_sequence"), int)
                 or payload["status_sequence"] < 1
                 or payload.get("readback_verified") is not True
+                or not isinstance(payload.get("analysis_started"), bool)
                 or payload.get("scheduler_admission_granted") is not False
                 or event.metadata.get("scheduler_authorization_granted") is not False
             ):

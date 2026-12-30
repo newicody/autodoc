@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import math
 import struct
 from collections.abc import AsyncGenerator, Mapping
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any, cast
 
@@ -27,6 +28,14 @@ from context.github_research_love_intake_persistence_0287 import (
 from context.llm_access_component_0302 import LLMAccessCellClient
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
 from context.sdf_component_models import SDF_COMPONENT_MODEL
+from context.sdf_initial_analysis_persistence_0307 import (
+    SDFInitialAnalysisIntent,
+    SDFInitialAnalysisResult,
+    load_sdf_initial_analysis_intent_cellular,
+    load_sdf_initial_analysis_result_cellular,
+    persist_sdf_initial_analysis_intent_cellular,
+    persist_sdf_initial_analysis_result_cellular,
+)
 from context.sdf_intake_invocation_persistence_0301 import (
     load_sdf_intake_invocation_cellular,
     persist_sdf_intake_invocation_status_cellular,
@@ -78,6 +87,10 @@ from contracts.poubelle_intake import (
     SDF_POUBELLE_CANDIDATE_KIND,
     SDF_POUBELLE_CANDIDATE_SCHEMA,
 )
+from contracts.sdf_initial_analysis_0307 import (
+    SDFInitialAnalysisContractError,
+    sdf_initial_analysis_from_json,
+)
 from contracts.sdf_intake_invocation_0301 import (
     SDF_INTAKE_INVOCATION_ACK_KIND,
     SDF_INTAKE_INVOCATION_ACK_SCHEMA,
@@ -104,6 +117,251 @@ SDF_E5_RUNTIME_IDENTITY_TIMEOUT_SECONDS = 180.0
 SDF_PROBLEM_PASSAGE_SCHEMA = "missipy.sdf.specialist_memory_passage.problems.v1"
 SDF_PROBLEM_PASSAGE_RECEIPT_SCHEMA = "missipy.sdf.specialist_memory_passage_receipt.v1"
 SDF_SPECIALIST_MEMORY_RECALL_SCHEMA = "missipy.sdf.specialist_memory_recall.v1"
+
+
+@dataclass(frozen=True, slots=True)
+class _SDFInitialAnalysisSettings:
+    model_ref: str
+    allow_experimental: bool
+    timeout_seconds: float
+    max_calls_per_invocation: int
+    max_prompt_chars: int
+
+
+def _config_bool(name: str, value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        normalized = value.strip().casefold()
+        if normalized in {"true", "yes", "1", "on"}:
+            return True
+        if normalized in {"false", "no", "0", "off"}:
+            return False
+    raise ValueError(f"{name} must be an explicit boolean")
+
+
+def _config_int(name: str, value: object) -> int:
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be an integer")
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        normalized = value.strip()
+        if normalized.isdecimal():
+            return int(normalized)
+    raise ValueError(f"{name} must be an integer")
+
+
+def _initial_analysis_settings(
+    raw: Mapping[str, Any] | None,
+    llm_bindings: tuple[tuple[str, str, str], ...],
+) -> _SDFInitialAnalysisSettings | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, Mapping):
+        raise TypeError("initial_analysis settings must be a mapping")
+    enabled = _config_bool("initial_analysis.enabled", raw.get("enabled"))
+    if not enabled:
+        return None
+    model_ref = raw.get("model_ref")
+    allow_experimental = _config_bool(
+        "initial_analysis.allow_experimental",
+        raw.get("allow_experimental"),
+    )
+    timeout_value = raw.get("timeout_seconds")
+    calls_value = raw.get("max_calls_per_invocation")
+    prompt_limit_value = raw.get("max_prompt_chars")
+    try:
+        timeout_seconds = float(timeout_value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("initial_analysis.timeout_seconds must be numeric") from exc
+    if (
+        isinstance(timeout_value, bool)
+        or not math.isfinite(timeout_seconds)
+        or timeout_seconds <= 0
+    ):
+        raise ValueError("initial_analysis.timeout_seconds must be positive")
+    max_calls = _config_int(
+        "initial_analysis.max_calls_per_invocation",
+        calls_value,
+    )
+    max_prompt_chars = _config_int(
+        "initial_analysis.max_prompt_chars",
+        prompt_limit_value,
+    )
+    if max_calls != 1:
+        raise ValueError(
+            "initial_analysis.max_calls_per_invocation must equal one"
+        )
+    if max_prompt_chars < 1:
+        raise ValueError("initial_analysis.max_prompt_chars must be positive")
+    if (
+        not isinstance(model_ref, str)
+        or not model_ref.startswith("model:")
+        or any(character.isspace() for character in model_ref)
+    ):
+        raise ValueError("initial_analysis.model_ref must be a model reference")
+    binding = next(
+        (item for item in llm_bindings if item[0] == model_ref),
+        None,
+    )
+    if binding is not None and binding[2] == "experimental" and not allow_experimental:
+        raise ValueError(
+            "an experimental SDF LLM requires explicit allow_experimental=true"
+        )
+    return _SDFInitialAnalysisSettings(
+        model_ref=model_ref,
+        allow_experimental=allow_experimental,
+        timeout_seconds=timeout_seconds,
+        max_calls_per_invocation=max_calls,
+        max_prompt_chars=max_prompt_chars,
+    )
+
+
+def _build_sdf_initial_analysis_prompt(
+    *,
+    request: SDFIntakeInvocationRequest,
+    authoritative_issue: Mapping[str, Any],
+    parsed_request: Mapping[str, Any],
+    orientation: Mapping[str, Any],
+    task: Any,
+    laboratory_catalog: SDFLaboratoryCatalogSnapshot,
+    owned_executor_catalog: SDFOwnedExecutorCatalogSnapshot,
+    blueprints: SDFResearchLaboratoryBlueprintSnapshot,
+    memory_provision_status: str,
+    problem_memory_status: str,
+    problem_memory_recall: Mapping[str, Any] | None,
+    max_prompt_chars: int,
+) -> str:
+    """Build a bounded prompt from verified inputs and partial inventories."""
+    task_context = {
+        "task_ref": getattr(task, "task_ref", None),
+        "objective": getattr(task, "objective", None),
+        "capability": getattr(task, "capability", None),
+        "task_type_ref": getattr(task, "task_type_ref", None),
+        "context_refs": list(getattr(task, "context_refs", ())),
+        "evidence_refs": list(getattr(task, "evidence_refs", ())),
+    }
+    source_context = {
+        "schema": "missipy.research.sdf_initial_analysis_input.v1",
+        "invocation_ref": request.invocation_ref,
+        "human_authoritative_request": {
+            "issue_ref": authoritative_issue.get("issue_ref"),
+            "title": authoritative_issue.get("title"),
+            "body": authoritative_issue.get("body"),
+            "parsed_request": dict(parsed_request),
+        },
+        "copilot_orientation_hint": {
+            "authority": "advisory_only",
+            "proposal": dict(orientation),
+        },
+        "research_task": task_context,
+        "laboratory_catalog": laboratory_catalog.to_mapping(),
+        "owned_executor_catalog": owned_executor_catalog.to_mapping(),
+        "laboratory_blueprints": blueprints.to_mapping(),
+        "memory": {
+            "provision_status": memory_provision_status,
+            "problem_passage_status": problem_memory_status,
+            "recall_status": (
+                problem_memory_recall.get("status", "not_requested")
+                if isinstance(problem_memory_recall, Mapping)
+                else "not_requested"
+            ),
+            "recalled_problem_passages": (
+                list(problem_memory_recall.get("results", []))
+                if isinstance(problem_memory_recall, Mapping)
+                and isinstance(problem_memory_recall.get("results", []), list)
+                else []
+            ),
+        },
+        "optional_services": [
+            {
+                "name": "Relay",
+                "required": False,
+                "availability": "not_observed",
+                "component_ref": None,
+                "purpose": (
+                    "potential equipment and development-learning environment "
+                    "for the first Gare laboratory; verify before relying on it"
+                ),
+            },
+            {
+                "name": "Metro Opera",
+                "required": False,
+                "availability": "not_observed",
+                "component_ref": None,
+                "purpose": (
+                    "potential optional services; verify before relying on them"
+                ),
+            },
+            {
+                "name": "Kiosk",
+                "required": False,
+                "availability": "not_observed",
+                "component_ref": None,
+                "purpose": (
+                    "potential immutable component and capability catalogue; "
+                    "verify before relying on it"
+                ),
+            },
+        ],
+    }
+    instructions = (
+        "Tu es le spécialiste scientifique SDF. Analyse la demande humaine "
+        "autorisée et l'orientation Copilot consultative fournie séparément. "
+        "La demande humaine est l'autorité ; Copilot n'est qu'une piste à "
+        "examiner, éventuellement contredire. Les inventaires de laboratoires "
+        "et d'exécutants peuvent être partiels : une entrée absente, échouée, "
+        "déclarée ou non vérifiée ne prouve jamais une capacité exécutable. "
+        "Relay, Metro Opera et Kiosk sont facultatifs et non observés dans "
+        "ce runtime : ne suppose pas qu'ils sont déployés ou joignables. Leur "
+        "absence ou leur indisponibilité ne doit pas empêcher ton analyse. "
+        "Les souvenirs récupérés sont des expériences antérieures sourcées, "
+        "pas des vérités définitives. N'invente ni "
+        "composant, ni logiciel disponible, ni preuve, ni visite, ni autorisation. "
+        "Produis une proposition scientifique initiale, pas un plan admis ni "
+        "une exécution. Réponds uniquement par un objet JSON strict contenant "
+        "exactement les clés schema, understanding, orientation_assessment, "
+        "research_axes, assumptions, unknowns, questions, next_steps et "
+        "resource_needs. schema vaut missipy.research.sdf_initial_analysis.v1. "
+        "research_axes contient de 1 à 6 objets title/objective/rationale. "
+        "Les cinq autres champs de liste contiennent au plus 8 chaînes ; "
+        "next_steps en contient au moins une. Aucun champ d'autorisation ou "
+        "de disponibilité ne doit être ajouté.\n\n"
+        "DONNÉES SOURCÉES (JSON) :\n"
+    )
+    prompt = instructions + json.dumps(
+        source_context,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    )
+    if len(prompt) > max_prompt_chars:
+        memory_context = source_context["memory"]
+        if memory_context["recalled_problem_passages"]:
+            memory_context["recalled_problem_passages"] = []
+            memory_context["recall_status"] = "omitted_prompt_limit"
+            if isinstance(problem_memory_recall, dict):
+                problem_memory_recall["status"] = "omitted_prompt_limit"
+                problem_memory_recall["results"] = []
+                problem_memory_recall["receipt"] = {
+                    "status": "omitted_prompt_limit",
+                    "source_refs": [],
+                    "prompt_limit_applied": True,
+                }
+            prompt = instructions + json.dumps(
+                source_context,
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+                allow_nan=False,
+            )
+    if len(prompt) > max_prompt_chars:
+        raise ValueError(
+            "SDF initial-analysis prompt exceeds its configured character limit"
+        )
+    return prompt
 
 
 _SDF_E5_MEMORY_TYPES = (
@@ -137,12 +395,11 @@ class SDFResearchSpecialistComponentError(RuntimeError):
 
 
 class SDFResearchSpecialistComponent(Component):
-    """Validate intake and coordinate SDF-owned cellular research preparation.
+    """Validate intake and produce a pre-admission SDF research interpretation.
 
-    Scientific analysis runs within this ordinary component and uses its
-    proxy-bound cellular clients for all cross-component operations. Until the
-    analysis path is connected to those existing clients, the intake remains
-    durably blocked rather than inventing consultations or evaluations.
+    The initial structured proposal uses existing proxy-bound LLM, E5,
+    PostgreSQL and optional Qdrant clients. Optional services and incomplete
+    catalogues enrich the context but never gate the analysis.
     """
 
     name = SDF_RESEARCH_SPECIALIST_COMPONENT_REF
@@ -159,6 +416,7 @@ class SDFResearchSpecialistComponent(Component):
         ),
         qdrant_memory_enabled: bool = False,
         e5_component_ref: str = SPECIALIST_SDF_E5_COMPONENT_REF,
+        initial_analysis_settings: Mapping[str, Any] | None = None,
     ) -> None:
         if not isinstance(qdrant_memory_enabled, bool):
             raise TypeError("qdrant_memory_enabled must be a boolean")
@@ -207,6 +465,29 @@ class SDFResearchSpecialistComponent(Component):
                 raise ValueError("each LLM model must have its own component")
             seen_components.add(binding[1])
         self._llm_access_bindings = bindings
+        self._initial_analysis_settings = _initial_analysis_settings(
+            initial_analysis_settings,
+            bindings,
+        )
+        initial_model_bound = (
+            self._initial_analysis_settings is not None
+            and any(
+                item[0] == self._initial_analysis_settings.model_ref
+                for item in bindings
+            )
+        )
+        self._initial_analysis_model_bound = initial_model_bound
+        self._initial_analysis_status = (
+            "ready"
+            if initial_model_bound
+            else "waiting_model_binding"
+            if self._initial_analysis_settings is not None
+            else "disabled"
+        )
+        self._last_initial_analysis: dict[str, object] | None = None
+        self._last_initial_analysis_receipt: dict[str, object] | None = None
+        self._last_initial_analysis_error_type: str | None = None
+        self._initial_analysis_lock = asyncio.Lock()
         self._llm_access_clients: dict[str, LLMAccessCellClient] = {}
         self._e5_client: SpecialistE5CellClient | None = None
         self._qdrant_client: SpecialistMemoryQdrantCellClient | None = None
@@ -227,6 +508,9 @@ class SDFResearchSpecialistComponent(Component):
         self._memory_provision_receipt: dict[str, object] | None = None
         self._last_problem_memory_passage_receipt: dict[str, object] | None = None
         self._last_problem_memory_passage_error_type: str | None = None
+        self._last_problem_memory_recall_receipt: dict[str, object] | None = None
+        self._last_problem_memory_recall_error_type: str | None = None
+        self._last_problem_memory_recall_status = "not_requested"
 
     def bind_cell_access(self, cell_access: Any) -> None:
         """Receive the proxy-owned PostgreSQL/memfd request surface."""
@@ -260,7 +544,7 @@ class SDFResearchSpecialistComponent(Component):
         captured_at: str | None = None,
         timeout: float = 5.0,
     ) -> SDFLaboratoryCatalogSnapshot:
-        """Read the nine configured lab catalogues over the canonical cell bus.
+        """Read the configured laboratory catalogues over the canonical cell bus.
 
         This is catalogue discovery only. It never treats a software probe or
         declared capability as an active provider or scheduler handler.
@@ -393,6 +677,7 @@ class SDFResearchSpecialistComponent(Component):
             "capabilities": (
                 "sdf.intake.validate",
                 "sdf.invocation.persist",
+                "sdf.research.initial_analysis",
                 "love.concept_affect",
                 "love.relational_dynamics",
                 "sdf.semantic_memory.embedding",
@@ -437,9 +722,36 @@ class SDFResearchSpecialistComponent(Component):
             "problem_memory_passage_error_type": (
                 self._last_problem_memory_passage_error_type
             ),
-            "sdf_engine": "not_started",
-            "research_analysis": "not_connected",
-            "generation_backend": "not_configured",
+            "problem_memory_recall_status": (
+                "not_configured"
+                if self._qdrant_client is None
+                else self._last_problem_memory_recall_status
+            ),
+            "problem_memory_recall_receipt": (
+                dict(self._last_problem_memory_recall_receipt)
+                if self._last_problem_memory_recall_receipt is not None
+                else None
+            ),
+            "problem_memory_recall_error_type": (
+                self._last_problem_memory_recall_error_type
+            ),
+            "sdf_engine": (
+                "not_started"
+                if self._initial_analysis_settings is None
+                else "waiting_model_binding"
+                if self._initial_analysis_status
+                in {"waiting_model_binding", "sdf_initial_analysis_model_not_bound"}
+                else "pre_admission_initial_analysis"
+                if self._initial_analysis_status in {"ready", "started"}
+                else "analysis_blocked"
+            ),
+            "research_analysis": self._initial_analysis_status,
+            "generation_backend": (
+                self._initial_analysis_settings.model_ref
+                if self._initial_analysis_model_bound
+                and self._initial_analysis_settings is not None
+                else "not_configured"
+            ),
             "consultation_targets": (),
             "laboratory_catalog": (
                 self._last_laboratory_catalog.to_mapping()
@@ -494,6 +806,23 @@ class SDFResearchSpecialistComponent(Component):
                 for model_ref, component_ref, qualification in self._llm_access_bindings
             ),
             "llm_access_clients_bound": len(self._llm_access_clients),
+            "initial_analysis_configuration": (
+                "enabled"
+                if self._initial_analysis_settings is not None
+                else "disabled"
+            ),
+            "initial_analysis_status": self._initial_analysis_status,
+            "initial_analysis_result": (
+                dict(self._last_initial_analysis)
+                if self._last_initial_analysis is not None
+                else None
+            ),
+            "initial_analysis_receipt": (
+                dict(self._last_initial_analysis_receipt)
+                if self._last_initial_analysis_receipt is not None
+                else None
+            ),
+            "initial_analysis_error_type": self._last_initial_analysis_error_type,
             "scheduler_admission_authority": "scheduler",
         }
 
@@ -1611,6 +1940,582 @@ class SDFResearchSpecialistComponent(Component):
             }
         )
 
+    async def _recall_problem_memory_for_initial_analysis(
+        self,
+        *,
+        request: SDFIntakeInvocationRequest,
+        objective: str,
+        exclude_source_ref: str | None,
+    ) -> dict[str, object]:
+        """Best-effort E5/Qdrant recall; PostgreSQL remains the content authority."""
+        self._last_problem_memory_recall_receipt = None
+        self._last_problem_memory_recall_error_type = None
+        if self._qdrant_client is None:
+            self._last_problem_memory_recall_status = "not_configured"
+            return {"status": "not_configured", "results": []}
+        if self._memory_space_ref is None or not self._memory_profile_refs:
+            self._last_problem_memory_recall_status = "unavailable"
+            self._last_problem_memory_recall_error_type = "MemorySpaceUnavailable"
+            return {
+                "status": "unavailable",
+                "error_type": self._last_problem_memory_recall_error_type,
+                "results": [],
+            }
+        profile_ref = next(
+            (
+                ref
+                for ref in self._memory_profile_refs
+                if ref.startswith("specialist-e5-profile:sdf-problems-")
+            ),
+            None,
+        )
+        if profile_ref is None:
+            self._last_problem_memory_recall_status = "unavailable"
+            self._last_problem_memory_recall_error_type = "MissingProblemsProfile"
+            return {
+                "status": "unavailable",
+                "error_type": self._last_problem_memory_recall_error_type,
+                "results": [],
+            }
+        try:
+            recalled = await self.recall_specialist_memory_passages(
+                memory_space_ref=self._memory_space_ref,
+                profile_ref=profile_ref,
+                query_ref=f"qdrant-query:sdf-initial-analysis-{request.suffix}",
+                request_ref=(
+                    f"embedding-request:sdf-initial-analysis-{request.suffix}"
+                ),
+                text=objective,
+                limit=4,
+            )
+        except Exception as exc:  # noqa: BLE001 - recall must not gate analysis
+            self._last_problem_memory_recall_status = "unavailable"
+            self._last_problem_memory_recall_error_type = type(exc).__name__
+            return {
+                "status": "unavailable",
+                "error_type": self._last_problem_memory_recall_error_type,
+                "results": [],
+            }
+        raw_results = recalled.get("results")
+        if (
+            recalled.get("sql_rehydrated") is not True
+            or recalled.get("qdrant_authoritative_content_included") is not False
+            or not isinstance(raw_results, list)
+        ):
+            self._last_problem_memory_recall_status = "unavailable"
+            self._last_problem_memory_recall_error_type = (
+                "InvalidMemoryRecallReceipt"
+            )
+            return {
+                "status": "unavailable",
+                "error_type": self._last_problem_memory_recall_error_type,
+                "results": [],
+            }
+        results: list[dict[str, object]] = []
+        for item in raw_results:
+            if (
+                not isinstance(item, Mapping)
+                or item.get("source_ref") == exclude_source_ref
+            ):
+                continue
+            body = item.get("body")
+            source_ref = item.get("source_ref")
+            revision_ref = item.get("revision_ref")
+            digest = item.get("content_digest")
+            if not all(
+                isinstance(value, str) and value.strip()
+                for value in (body, source_ref, revision_ref, digest)
+            ):
+                continue
+            results.append(
+                {
+                    "source_ref": source_ref,
+                    "revision_ref": revision_ref,
+                    "content_digest": digest,
+                    "score": item.get("score"),
+                    "body": body[:3000],
+                    "body_truncated": len(body) > 3000,
+                }
+            )
+        recall_status = "recalled" if results else "empty"
+        receipt = {
+            "status": recall_status,
+            "schema": recalled.get("schema"),
+            "query_ref": recalled.get("query_ref"),
+            "candidate_count": recalled.get("candidate_count"),
+            "rejected_candidate_count": recalled.get(
+                "rejected_candidate_count"
+            ),
+            "result_count": len(results),
+            "source_refs": [item["source_ref"] for item in results],
+            "sql_rehydrated": True,
+            "qdrant_authoritative_content_included": False,
+        }
+        self._last_problem_memory_recall_status = recall_status
+        self._last_problem_memory_recall_receipt = receipt
+        return {
+            "status": recall_status,
+            "results": results,
+            "receipt": receipt,
+        }
+
+    async def _run_initial_analysis(
+        self,
+        *,
+        client: PostgreSqlCellClient,
+        request: SDFIntakeInvocationRequest,
+        authoritative_issue: Mapping[str, Any],
+        parsed_request: Mapping[str, Any],
+        orientation: Mapping[str, Any],
+        task: Any,
+        candidate_ref: str,
+        laboratory_catalog: SDFLaboratoryCatalogSnapshot,
+        owned_executor_catalog: SDFOwnedExecutorCatalogSnapshot,
+        blueprints: SDFResearchLaboratoryBlueprintSnapshot,
+        memory_provision_status: str,
+        problem_memory_status: str,
+        exclude_memory_source_ref: str | None,
+    ) -> dict[str, object]:
+        """Run or replay the single durable first interpretation call."""
+        self._last_problem_memory_recall_receipt = None
+        self._last_problem_memory_recall_error_type = None
+        self._last_problem_memory_recall_status = "not_requested"
+
+        def restore_memory_recall(intent: SDFInitialAnalysisIntent) -> None:
+            self._last_problem_memory_recall_status = intent.memory_recall_status
+            self._last_problem_memory_recall_error_type = (
+                intent.memory_recall_error_type
+            )
+            if intent.memory_recall_status in {"recalled", "empty"}:
+                self._last_problem_memory_recall_receipt = {
+                    "status": intent.memory_recall_status,
+                    "source_refs": list(intent.memory_source_refs),
+                    "result_count": len(intent.memory_source_refs),
+                    "sql_rehydrated": True,
+                    "qdrant_authoritative_content_included": False,
+                    "replayed_from_intent": True,
+                }
+            elif intent.memory_recall_status == "unavailable":
+                self._last_problem_memory_recall_receipt = {
+                    "status": "unavailable",
+                    "error_type": intent.memory_recall_error_type,
+                    "source_refs": [],
+                    "replayed_from_intent": True,
+                }
+            else:
+                self._last_problem_memory_recall_receipt = None
+
+        async def persist_status(
+            status: str,
+            reason: str | None,
+        ) -> dict[str, object]:
+            receipt = await persist_sdf_intake_invocation_status_cellular(
+                client,
+                request,
+                status=status,
+                reason=reason,
+                observed_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+            )
+            return receipt.to_mapping()
+
+        async def blocked(
+            reason: str,
+            *,
+            analysis_started: bool = False,
+            intent_ref: str | None = None,
+            result_revision_ref: str | None = None,
+            result_receipt: Mapping[str, object] | None = None,
+            error_type: str | None = None,
+            analysis: Mapping[str, Any] | None = None,
+        ) -> dict[str, object]:
+            status_receipt = await persist_status("blocked", reason)
+            self._initial_analysis_status = reason
+            self._last_initial_analysis_error_type = error_type
+            self._last_initial_analysis = (
+                dict(analysis) if analysis is not None else None
+            )
+            self._last_initial_analysis_receipt = (
+                dict(result_receipt) if result_receipt is not None else None
+            )
+            return {
+                "status": "blocked",
+                "reason": reason,
+                "analysis_started": analysis_started,
+                "intent_ref": intent_ref,
+                "result_revision_ref": result_revision_ref,
+                "result_readback_verified": (
+                    result_receipt.get("record_kind") == "result"
+                    and result_receipt.get("readback_verified") is True
+                    if result_receipt is not None
+                    else False
+                ),
+                "analysis": dict(analysis) if analysis is not None else None,
+                "error_type": error_type,
+                "status_receipt": status_receipt,
+            }
+
+        existing_result = await load_sdf_initial_analysis_result_cellular(
+            client,
+            request,
+        )
+        if existing_result is not None:
+            intent, result = existing_result
+            restore_memory_recall(intent)
+            if result.outcome == "valid" and result.analysis is not None:
+                status_receipt = await persist_status("started", None)
+                self._initial_analysis_status = "started"
+                self._last_initial_analysis = dict(result.analysis)
+                self._last_initial_analysis_error_type = None
+                receipt_mapping = {
+                    "intent_ref": intent.intent_ref,
+                    "revision_ref": intent.result_revision_ref,
+                    "record_kind": "result",
+                    "readback_verified": True,
+                    "replayed": True,
+                }
+                self._last_initial_analysis_receipt = receipt_mapping
+                return {
+                    "status": "started",
+                    "reason": None,
+                    "analysis_started": True,
+                    "intent_ref": intent.intent_ref,
+                    "result_revision_ref": intent.result_revision_ref,
+                    "result_readback_verified": True,
+                    "analysis": dict(result.analysis),
+                    "outcome": result.outcome,
+                    "error_type": None,
+                    "result_receipt": receipt_mapping,
+                    "status_receipt": status_receipt,
+                }
+            reason = (
+                "sdf_initial_analysis_output_invalid"
+                if result.outcome == "invalid"
+                else "sdf_initial_analysis_outcome_ambiguous"
+            )
+            return await blocked(
+                reason,
+                analysis_started=True,
+                intent_ref=intent.intent_ref,
+                result_revision_ref=intent.result_revision_ref,
+                result_receipt={
+                    "intent_ref": intent.intent_ref,
+                    "revision_ref": intent.result_revision_ref,
+                    "record_kind": "result",
+                    "readback_verified": True,
+                    "replayed": True,
+                },
+                error_type=result.validation_error or result.error_type,
+            )
+
+        existing_intent = await load_sdf_initial_analysis_intent_cellular(
+            client,
+            request,
+        )
+        if existing_intent is not None:
+            restore_memory_recall(existing_intent)
+            return await blocked(
+                "sdf_initial_analysis_outcome_ambiguous",
+                analysis_started=True,
+                intent_ref=existing_intent.intent_ref,
+                error_type="MissingDurableResult",
+            )
+
+        settings = self._initial_analysis_settings
+        if settings is None:
+            return await blocked("sdf_initial_analysis_disabled")
+
+        binding = next(
+            (
+                item
+                for item in self._llm_access_bindings
+                if item[0] == settings.model_ref
+            ),
+            None,
+        )
+        if binding is None:
+            return await blocked(
+                "sdf_initial_analysis_model_not_bound",
+                error_type="MissingLLMBinding",
+            )
+
+        problem_memory_recall = await self._recall_problem_memory_for_initial_analysis(
+            request=request,
+            objective=task.objective,
+            exclude_source_ref=exclude_memory_source_ref,
+        )
+        try:
+            prompt = _build_sdf_initial_analysis_prompt(
+                request=request,
+                authoritative_issue=authoritative_issue,
+                parsed_request=parsed_request,
+                orientation=orientation,
+                task=task,
+                laboratory_catalog=laboratory_catalog,
+                owned_executor_catalog=owned_executor_catalog,
+                blueprints=blueprints,
+                memory_provision_status=memory_provision_status,
+                problem_memory_status=problem_memory_status,
+                problem_memory_recall=problem_memory_recall,
+                max_prompt_chars=settings.max_prompt_chars,
+            )
+            memory_recall_results = problem_memory_recall.get("results", [])
+            memory_source_refs = tuple(
+                item["source_ref"]
+                for item in memory_recall_results
+                if isinstance(item, Mapping)
+                and isinstance(item.get("source_ref"), str)
+            ) if isinstance(memory_recall_results, list) else ()
+            memory_recall_status = str(
+                problem_memory_recall.get("status", "not_configured")
+            )
+            memory_recall_error_type = problem_memory_recall.get("error_type")
+            self._last_problem_memory_recall_status = str(
+                problem_memory_recall.get("status", "not_configured")
+            )
+            if isinstance(problem_memory_recall.get("receipt"), Mapping):
+                self._last_problem_memory_recall_receipt = dict(
+                    problem_memory_recall["receipt"]
+                )
+            elif self._last_problem_memory_recall_status == "omitted_prompt_limit":
+                self._last_problem_memory_recall_receipt = {
+                    "status": "omitted_prompt_limit",
+                    "source_refs": [],
+                    "prompt_limit_applied": True,
+                }
+        except (TypeError, ValueError) as exc:
+            return await blocked(
+                "sdf_initial_analysis_prompt_invalid",
+                error_type=type(exc).__name__,
+            )
+
+        request_ref = (
+            f"llm-request:sdf-initial-analysis-{request.suffix}"
+        )
+        intent = SDFInitialAnalysisIntent(
+            invocation_ref=request.invocation_ref,
+            request_ref=request_ref,
+            model_ref=settings.model_ref,
+            model_component_ref=binding[1],
+            qualification=binding[2],
+            prompt_digest=hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
+            timeout_seconds=settings.timeout_seconds,
+            created_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+            memory_recall_status=cast(Any, memory_recall_status),
+            memory_source_refs=memory_source_refs,
+            memory_recall_error_type=(
+                memory_recall_error_type
+                if isinstance(memory_recall_error_type, str)
+                else None
+            ),
+        )
+        intent_receipt = await persist_sdf_initial_analysis_intent_cellular(
+            client,
+            request,
+            intent,
+        )
+        if intent_receipt.replayed:
+            restored = await load_sdf_initial_analysis_result_cellular(
+                client,
+                request,
+            )
+            if restored is None:
+                return await blocked(
+                    "sdf_initial_analysis_outcome_ambiguous",
+                    analysis_started=True,
+                    intent_ref=intent.intent_ref,
+                    error_type="ConcurrentOrInterruptedCall",
+                )
+            restored_intent, restored_result = restored
+            if restored_intent != intent:
+                raise SDFResearchSpecialistComponentError(
+                    "replayed initial-analysis intent differs from the current prompt"
+                )
+            if (
+                restored_result.outcome == "valid"
+                and restored_result.analysis is not None
+            ):
+                status_receipt = await persist_status("started", None)
+                self._initial_analysis_status = "started"
+                self._last_initial_analysis = dict(restored_result.analysis)
+                result_receipt = {
+                    **intent_receipt.to_mapping(),
+                    "revision_ref": intent.result_revision_ref,
+                    "record_kind": "result",
+                    "replayed": True,
+                }
+                self._last_initial_analysis_receipt = result_receipt
+                self._last_initial_analysis_error_type = None
+                return {
+                    "status": "started",
+                    "reason": None,
+                    "analysis_started": True,
+                    "intent_ref": intent.intent_ref,
+                    "result_revision_ref": intent.result_revision_ref,
+                    "result_readback_verified": True,
+                    "analysis": dict(restored_result.analysis),
+                    "outcome": restored_result.outcome,
+                    "error_type": None,
+                    "result_receipt": result_receipt,
+                    "status_receipt": status_receipt,
+                }
+            reason = (
+                "sdf_initial_analysis_output_invalid"
+                if restored_result.outcome == "invalid"
+                else "sdf_initial_analysis_outcome_ambiguous"
+            )
+            return await blocked(
+                reason,
+                analysis_started=True,
+                intent_ref=intent.intent_ref,
+                result_revision_ref=intent.result_revision_ref,
+                error_type=(
+                    restored_result.validation_error
+                    or restored_result.error_type
+                ),
+            )
+
+        self._last_initial_analysis_error_type = None
+        try:
+            inference = await self.generate_with_llm(
+                model_ref=settings.model_ref,
+                request_ref=request_ref,
+                prompt=prompt,
+                context={
+                    "invocation_ref": request.invocation_ref,
+                    "intake_ref": request.intake_ref,
+                    "candidate_ref": candidate_ref,
+                    "proposal_only": True,
+                    "scheduler_authorization_granted": False,
+                },
+                timeout=settings.timeout_seconds,
+                allow_experimental=settings.allow_experimental,
+            )
+        except Exception as exc:  # noqa: BLE001 - persisted intent forbids blind retry
+            result = SDFInitialAnalysisResult(
+                intent_ref=intent.intent_ref,
+                outcome="indeterminate",
+                observed_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+                raw_output=None,
+                analysis=None,
+                validation_error=None,
+                error_type=type(exc).__name__,
+                backend=None,
+                model_revision=None,
+                qualification=binding[2],
+            )
+        else:
+            response_metadata = getattr(inference, "metadata", None)
+            model_revision = (
+                response_metadata.get("model_revision")
+                if isinstance(response_metadata, Mapping)
+                else None
+            )
+            response_backend = getattr(inference, "backend", None)
+            response_text = getattr(inference, "text", None)
+            provenance_complete = (
+                isinstance(model_revision, str)
+                and bool(model_revision.strip())
+                and isinstance(response_backend, str)
+                and bool(response_backend.strip())
+                and isinstance(response_text, str)
+            )
+            if not provenance_complete:
+                result = SDFInitialAnalysisResult(
+                    intent_ref=intent.intent_ref,
+                    outcome="indeterminate",
+                    observed_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+                    raw_output=None,
+                    analysis=None,
+                    validation_error=None,
+                    error_type="IncompleteLLMResponseProvenance",
+                    backend=(
+                        response_backend
+                        if isinstance(response_backend, str)
+                        and response_backend.strip()
+                        else None
+                    ),
+                    model_revision=(
+                        model_revision
+                        if isinstance(model_revision, str)
+                        and model_revision.strip()
+                        else None
+                    ),
+                    qualification=binding[2],
+                )
+            else:
+                try:
+                    analysis = sdf_initial_analysis_from_json(response_text)
+                except SDFInitialAnalysisContractError as exc:
+                    result = SDFInitialAnalysisResult(
+                        intent_ref=intent.intent_ref,
+                        outcome="invalid",
+                        observed_at=datetime.now(UTC).isoformat().replace(
+                            "+00:00", "Z"
+                        ),
+                        raw_output=response_text,
+                        analysis=None,
+                        validation_error=type(exc).__name__,
+                        error_type=None,
+                        backend=response_backend,
+                        model_revision=model_revision,
+                        qualification=binding[2],
+                    )
+                else:
+                    result = SDFInitialAnalysisResult(
+                        intent_ref=intent.intent_ref,
+                        outcome="valid",
+                        observed_at=datetime.now(UTC).isoformat().replace(
+                            "+00:00", "Z"
+                        ),
+                        raw_output=response_text,
+                        analysis=analysis.to_mapping(),
+                        validation_error=None,
+                        error_type=None,
+                        backend=response_backend,
+                        model_revision=model_revision,
+                        qualification=binding[2],
+                    )
+
+        result_receipt = await persist_sdf_initial_analysis_result_cellular(
+            client,
+            request,
+            intent,
+            result,
+        )
+        result_receipt_mapping = result_receipt.to_mapping()
+        if result.outcome == "valid" and result.analysis is not None:
+            started_status_receipt = await persist_status("started", None)
+            self._initial_analysis_status = "started"
+            self._last_initial_analysis = dict(result.analysis)
+            self._last_initial_analysis_error_type = None
+            self._last_initial_analysis_receipt = result_receipt_mapping
+            return {
+                "status": "started",
+                "reason": None,
+                "analysis_started": True,
+                "intent_ref": intent.intent_ref,
+                "result_revision_ref": intent.result_revision_ref,
+                "result_readback_verified": result_receipt.readback_verified,
+                "analysis": dict(result.analysis),
+                "outcome": result.outcome,
+                "error_type": None,
+                "result_receipt": result_receipt_mapping,
+                "status_receipt": started_status_receipt,
+            }
+        reason = (
+            "sdf_initial_analysis_output_invalid"
+            if result.outcome == "invalid"
+            else "sdf_initial_analysis_outcome_ambiguous"
+        )
+        return await blocked(
+            reason,
+            analysis_started=True,
+            intent_ref=intent.intent_ref,
+            result_revision_ref=intent.result_revision_ref,
+            result_receipt=result_receipt_mapping,
+            error_type=result.validation_error or result.error_type,
+        )
+
     async def on_cell_message(self, event: Event) -> CellMessageResponse:
         """Verify and record one durable SDF request without granting admission."""
         if self._cell_access is None:
@@ -1848,7 +2753,7 @@ class SDFResearchSpecialistComponent(Component):
                 ),
                 created_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
             )
-        except Exception as exc:  # noqa: BLE001 - preserve a durable blocked intake receipt
+        except Exception as exc:  # noqa: BLE001 - preserve the failure without blocking analysis
             memory_provision_error_type = type(exc).__name__
 
         self._last_problem_memory_passage_receipt = None
@@ -1869,7 +2774,7 @@ class SDFResearchSpecialistComponent(Component):
                         ),
                     )
                 )
-            except Exception as exc:  # noqa: BLE001 - keep intake blocked on memory failure
+            except Exception as exc:  # noqa: BLE001 - preserve the failure without blocking analysis
                 memory_passage_error_type = type(exc).__name__
                 self._last_problem_memory_passage_error_type = memory_passage_error_type
 
@@ -1891,32 +2796,57 @@ class SDFResearchSpecialistComponent(Component):
         )
         self._last_laboratory_blueprints = blueprints
 
-        observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
-        blocked_reason = (
-            "sdf_analysis_not_connected"
+        memory_provision_status = (
+            "accepted" if memory_provision_receipt is not None else "unavailable"
+        )
+        problem_memory_status = (
+            "embedded"
             if memory_passage_receipt is not None
-            else "sdf_problem_memory_passage_failed"
-            if memory_provision_receipt is not None
-            else "sdf_memory_provisioning_failed"
+            else "unavailable"
+            if memory_provision_receipt is None
+            or memory_passage_error_type is not None
+            else "not_created"
         )
-        status_receipt = await persist_sdf_intake_invocation_status_cellular(
-            client,
-            request,
-            status="blocked",
-            reason=blocked_reason,
-            observed_at=observed_at,
-        )
+        async with self._initial_analysis_lock:
+            analysis_run = await self._run_initial_analysis(
+                client=client,
+                request=request,
+                authoritative_issue=authoritative_issue,
+                parsed_request=parsed_request,
+                orientation=orientation,
+                task=task,
+                candidate_ref=candidate.candidate_ref,
+                laboratory_catalog=laboratory_catalog,
+                owned_executor_catalog=owned_executor_catalog,
+                blueprints=blueprints,
+                memory_provision_status=memory_provision_status,
+                problem_memory_status=problem_memory_status,
+                exclude_memory_source_ref=(
+                    str(memory_passage_receipt["passage_ref"])
+                    if isinstance(memory_passage_receipt, Mapping)
+                    and isinstance(memory_passage_receipt.get("passage_ref"), str)
+                    else None
+                ),
+            )
+        invocation_status = str(analysis_run["status"])
+        blocked_reason = analysis_run.get("reason")
+        status_receipt = analysis_run["status_receipt"]
+        if not isinstance(status_receipt, Mapping):
+            raise SDFResearchSpecialistComponentError(
+                "initial-analysis status receipt is malformed"
+            )
+        analysis_started = analysis_run.get("analysis_started") is True
+        initial_analysis = analysis_run.get("analysis")
         self._received += 1
-        self._blocked += 1
+        if invocation_status == "blocked":
+            self._blocked += 1
         self._status = (
-            "analysis_unavailable"
-            if memory_passage_receipt is not None
-            else "problem_memory_passage_failed"
-            if memory_provision_receipt is not None
-            else "memory_provisioning_failed"
+            "analysis_started"
+            if invocation_status == "started"
+            else "analysis_blocked"
         )
         self._last_receipt = {
-            **status_receipt.to_mapping(),
+            **dict(status_receipt),
             "run_ref": run_identity.run_ref,
             "candidate_ref": candidate.candidate_ref,
             "memory_space_provisioning": (
@@ -1931,6 +2861,17 @@ class SDFResearchSpecialistComponent(Component):
                 else None
             ),
             "problem_memory_passage_error_type": memory_passage_error_type,
+            "problem_memory_recall_status": (
+                self._last_problem_memory_recall_status
+            ),
+            "problem_memory_recall": (
+                dict(self._last_problem_memory_recall_receipt)
+                if self._last_problem_memory_recall_receipt is not None
+                else None
+            ),
+            "problem_memory_recall_error_type": (
+                self._last_problem_memory_recall_error_type
+            ),
             "laboratory_catalog_digest": laboratory_catalog.digest,
             "laboratory_catalog_complete": laboratory_catalog.complete,
             "laboratory_catalog_entry_count": len(laboratory_catalog.entries),
@@ -1948,6 +2889,20 @@ class SDFResearchSpecialistComponent(Component):
             "laboratory_blueprint_blocked_plan_refs": list(
                 blueprints.blocked_plan_refs
             ),
+            "initial_analysis": (
+                dict(initial_analysis)
+                if isinstance(initial_analysis, Mapping)
+                else None
+            ),
+            "initial_analysis_outcome": analysis_run.get("outcome"),
+            "initial_analysis_error_type": analysis_run.get("error_type"),
+            "initial_analysis_intent_ref": analysis_run.get("intent_ref"),
+            "initial_analysis_result_revision_ref": analysis_run.get(
+                "result_revision_ref"
+            ),
+            "initial_analysis_result_readback_verified": (
+                analysis_run.get("result_readback_verified") is True
+            ),
         }
         await self._cell_access.emit_event(
             Event(
@@ -1959,14 +2914,14 @@ class SDFResearchSpecialistComponent(Component):
                     "schema": SDF_INTAKE_INVOCATION_ACK_SCHEMA,
                     "invocation_ref": request.invocation_ref,
                     "intake_ref": request.intake_ref,
-                    "status": "blocked",
+                    "status": invocation_status,
                     "reason": blocked_reason,
-                    "status_revision_ref": status_receipt.revision_ref,
-                    "status_sequence": status_receipt.sequence,
-                    "readback_verified": status_receipt.readback_verified,
+                    "status_revision_ref": status_receipt.get("revision_ref"),
+                    "status_sequence": status_receipt.get("sequence"),
+                    "readback_verified": status_receipt.get("readback_verified"),
                     "run_ref": run_identity.run_ref,
                     "candidate_ref": candidate.candidate_ref,
-                    "analysis_started": False,
+                    "analysis_started": analysis_started,
                     "scheduler_admission_granted": False,
                 },
                 correlation_id=request.invocation_ref,
@@ -1985,7 +2940,7 @@ class SDFResearchSpecialistComponent(Component):
                 "intake_ref": request.intake_ref,
                 "run_ref": run_identity.run_ref,
                 "candidate_ref": candidate.candidate_ref,
-                "status": "blocked",
+                "status": invocation_status,
                 "reason": blocked_reason,
                 "memory_space_provisioning": (
                     dict(memory_provision_receipt)
@@ -1999,11 +2954,36 @@ class SDFResearchSpecialistComponent(Component):
                     else None
                 ),
                 "problem_memory_passage_error_type": memory_passage_error_type,
-                "status_revision_ref": status_receipt.revision_ref,
-                "status_sequence": status_receipt.sequence,
-                "readback_verified": status_receipt.readback_verified,
-                "replayed": status_receipt.replayed,
-                "analysis_started": False,
+                "problem_memory_recall_status": (
+                    self._last_problem_memory_recall_status
+                ),
+                "problem_memory_recall": (
+                    dict(self._last_problem_memory_recall_receipt)
+                    if self._last_problem_memory_recall_receipt is not None
+                    else None
+                ),
+                "problem_memory_recall_error_type": (
+                    self._last_problem_memory_recall_error_type
+                ),
+                "initial_analysis": (
+                    dict(initial_analysis)
+                    if isinstance(initial_analysis, Mapping)
+                    else None
+                ),
+                "initial_analysis_outcome": analysis_run.get("outcome"),
+                "initial_analysis_error_type": analysis_run.get("error_type"),
+                "initial_analysis_intent_ref": analysis_run.get("intent_ref"),
+                "initial_analysis_result_revision_ref": analysis_run.get(
+                    "result_revision_ref"
+                ),
+                "initial_analysis_result_readback_verified": (
+                    analysis_run.get("result_readback_verified") is True
+                ),
+                "status_revision_ref": status_receipt.get("revision_ref"),
+                "status_sequence": status_receipt.get("sequence"),
+                "readback_verified": status_receipt.get("readback_verified"),
+                "replayed": status_receipt.get("replayed"),
+                "analysis_started": analysis_started,
                 "scheduler_admission_granted": False,
             }
         )
