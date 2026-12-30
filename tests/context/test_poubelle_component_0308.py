@@ -332,3 +332,66 @@ def test_poubelle_emits_durable_sdf_invocation_without_waiting_for_reply() -> No
     assert response.payload["invocation_dispatched"] is True
     assert response.payload["analysis_dispatched"] is False
     assert response.payload["scheduler_authorization_granted"] is False
+
+
+def test_poubelle_records_correlated_sdf_invocation_acknowledgement() -> None:
+    component, _access = _component()
+    invocation_ref = "sdf-intake-invocation:" + "e" * 64
+    event = Event(
+        type=EventType.CELL_MESSAGE,
+        source=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+        dest=POUBELLE_COMPONENT_REF,
+        payload={
+            "kind": "sdf.intake.invocation.ack",
+            "schema": "missipy.research.sdf_intake_invocation_ack.v1",
+            "invocation_ref": invocation_ref,
+            "intake_ref": "github-research-intake:test",
+            "status": "blocked",
+            "reason": "sdf_analysis_not_connected",
+            "status_revision_ref": "context-revision:sdf-status-test",
+            "status_sequence": 2,
+            "readback_verified": True,
+            "run_ref": "sdf-run:test",
+            "candidate_ref": "sdf-candidate:test",
+            "analysis_started": False,
+            "scheduler_admission_granted": False,
+        },
+        correlation_id=invocation_ref,
+        metadata={
+            "operation": "sdf.intake.invocation.ack",
+            "invocation_ref": invocation_ref,
+            "scheduler_authorization_granted": False,
+        },
+    )
+
+    response = asyncio.run(component.on_cell_message(event))
+    context = asyncio.run(component.context())
+
+    assert response.payload["recorded"] is True
+    assert context["last_sdf_invocation_ack"]["invocation_ref"] == invocation_ref
+    assert context["last_sdf_invocation_ack"]["status"] == "blocked"
+
+
+def test_poubelle_rejects_uncorrelated_sdf_invocation_acknowledgement() -> None:
+    component, _access = _component()
+    invocation_ref = "sdf-intake-invocation:" + "e" * 64
+    event = Event(
+        type=EventType.CELL_MESSAGE,
+        source=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+        dest=POUBELLE_COMPONENT_REF,
+        payload={
+            "kind": "sdf.intake.invocation.ack",
+            "schema": "missipy.research.sdf_intake_invocation_ack.v1",
+            "invocation_ref": invocation_ref,
+            "status": "blocked",
+            "readback_verified": True,
+            "scheduler_admission_granted": False,
+        },
+        correlation_id="sdf-intake-invocation:other",
+        metadata={
+            "operation": "sdf.intake.invocation.ack",
+            "invocation_ref": invocation_ref,
+        },
+    )
+    with pytest.raises(ValueError, match="invalid or uncorrelated"):
+        asyncio.run(component.on_cell_message(event))
