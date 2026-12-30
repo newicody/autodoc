@@ -56,7 +56,7 @@ POUBELLE_TYPE_GRAPH = ComponentTypeGraphSpec(
             kind=ComponentTypeKind.SCALAR,
             scalar_type=ComponentScalarType.STRING,
             description="GitHub ProjectV2 Status field node identifier.",
-            min_length=9,
+            min_length=7,
             max_length=128,
         ),
         ComponentTypeSpec(
