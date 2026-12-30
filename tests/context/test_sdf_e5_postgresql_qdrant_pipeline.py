@@ -92,6 +92,11 @@ class _QdrantExecutor:
         if not self.points:
             raise AssertionError("Qdrant recall ran before projection")
         point = next(iter(self.points.values()))
+        payload = dict(point.payload)
+        for key, value in query.payload_filters:
+            assert payload.get(key) == value
+        for key, values in query.payload_any_filters:
+            assert payload.get(key) in values
         return QdrantRecallResult(
             target=target,
             query=query,
@@ -194,7 +199,7 @@ def _postgresql_authority_binding() -> tuple[
     )
 
 
-async def _wait_for_components_running(scheduler) -> None:
+async def _wait_for_components_running(scheduler: Any) -> None:
     loop = asyncio.get_running_loop()
     deadline = loop.time() + 10.0
     while loop.time() < deadline:
