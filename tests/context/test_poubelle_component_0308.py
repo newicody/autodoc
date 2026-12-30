@@ -142,6 +142,8 @@ def test_poubelle_is_an_independent_standard_component() -> None:
     assert component.name == POUBELLE_COMPONENT_REF
     assert PoubelleComponent.__component_model_spec__ is POUBELLE_COMPONENT_MODEL
     assert POUBELLE_COMPONENT_MODEL.model_ref == "model:missipy.integration.poubelle"
+    assert POUBELLE_COMPONENT_MODEL.version == 2
+    assert POUBELLE_TYPE_GRAPH.graph_ref == "type-graph:missipy.poubelle.v2"
     assert "capability:github.issue.intake" in POUBELLE_COMPONENT_MODEL.capability_refs
     assert component.name != SDF_RESEARCH_SPECIALIST_COMPONENT_REF
     assert isinstance(component.intake_processor, PoubelleIntakeProcessor)
@@ -181,6 +183,17 @@ def test_poubelle_model_generates_typed_immutable_instance_properties() -> None:
 
     with pytest.raises(AttributeError, match="not writable"):
         component.interval_seconds = 60.0
+
+
+def test_poubelle_type_graph_accepts_explicit_absent_project_binding() -> None:
+    POUBELLE_TYPE_GRAPH.validate_value(
+        "type:missipy.github.optional_project_v2_id.v2",
+        None,
+    )
+    POUBELLE_TYPE_GRAPH.validate_value(
+        "type:missipy.github.optional_project_v2_status_field_id.v2",
+        None,
+    )
 
 
 def test_poubelle_type_graph_rejects_invalid_polling_intervals() -> None:
