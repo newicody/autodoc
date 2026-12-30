@@ -80,6 +80,20 @@ class _DataBlocks:
     def __init__(self) -> None:
         self.released: list[str] = []
 
+    def create(
+        self,
+        data: bytes,
+        *,
+        content_schema: str,
+        zone: str,
+        handle_id: str | None = None,
+    ) -> Any:
+        del data, content_schema, zone, handle_id
+        raise AssertionError("catalogue discovery must not invoke E5 embedding")
+
+    def read(self, handle_id: str) -> bytes:
+        raise AssertionError(f"catalogue discovery must not read E5 block {handle_id}")
+
     @staticmethod
     def iter_chunks(handle_id: str):
         raise KeyError(handle_id)
@@ -142,7 +156,7 @@ class _CellAccess:
         return response
 
 
-def test_laboratory_component_refs_match_the_canonical_nine_lab_catalogue() -> None:
+def test_laboratory_component_refs_match_the_canonical_ten_lab_catalogue() -> None:
     assert tuple(
         ref.removeprefix("component:laboratory-")
         for ref in SDF_LABORATORY_COMPONENT_REFS
@@ -162,7 +176,7 @@ def test_catalogue_snapshot_keeps_declared_labs_distinct_from_providers() -> Non
     )
 
     assert snapshot.complete is True
-    assert len(snapshot.entries) == 9
+    assert len(snapshot.entries) == len(EXPECTED_LABORATORY_IDS)
     assert snapshot.failed_component_refs == ()
     assert all(item.availability == "declared" for item in snapshot.entries)
     assert all(item.load_status == "not_connected" for item in snapshot.entries)
@@ -199,7 +213,7 @@ def test_catalogue_snapshot_rejects_mismatched_laboratory_identity() -> None:
 
     assert snapshot.complete is False
     assert snapshot.failed_component_refs == (first,)
-    assert len(snapshot.entries) == 8
+    assert len(snapshot.entries) == len(EXPECTED_LABORATORY_IDS) - 1
 
 
 def test_sdf_discovers_laboratories_only_through_cell_messages() -> None:

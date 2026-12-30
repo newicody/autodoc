@@ -24,6 +24,7 @@ SDF_LABORATORY_COMPONENT_REFS = (
     "component:laboratory-video",
     "component:laboratory-schematics",
     "component:laboratory-music",
+    "component:laboratory-gare",
 )
 SDF_CONFIGURED_LABORATORY_CONTEXT_SCHEMA = (
     "missipy.configured_laboratory_context.v1"
