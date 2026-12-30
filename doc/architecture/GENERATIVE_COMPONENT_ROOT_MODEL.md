@@ -72,37 +72,37 @@ Cette taxonomie est une hypothèse. Certains éléments seront peut-être des
 facettes plutôt que des métaclasses. Le nombre de métacomposants ne doit pas
 être fixé d'avance : il résultera de la matrice des propriétés.
 
-## 3. Fusion GitExchange / Poubelle
+## 3. Séparation Git Exchange / Poubelle
 
-GitExchange et Poubelle doivent former **un seul composant** d'intégration
-GitHub échange/intake, avec une identité, une configuration, un contrat
-cellulaire, un cycle de vie et un état de service unifiés. Il n'y aura plus
-de frontière ComponentProxy entre les deux anciennes classes.
+Git Exchange et Poubelle sont **deux composants standard distincts**. Ils
+conservent chacun leur identité, leur modèle génératif, leur configuration,
+leur état, leur cycle de vie et leur propre frontière `ComponentProxy`. La
+similarité de certaines opérations GitHub ne justifie ni leur fusion ni une
+métaclasse commune créée uniquement pour regrouper leurs noms.
 
-Le modèle fusionné doit couvrir leurs fonctions actuelles :
+- **Git Exchange** surveille le dépôt d'échange, vérifie la provenance et
+  l'intégrité des artefacts Git, collecte les contextes Scheduler requis,
+  publie les artefacts d'échange et transmet les candidats vérifiés au SDF.
+- **Poubelle** possède l'intake GitHub : lectures REST/GraphQL nécessaires,
+  vérification de filiation des Issues, persistance/readback des révisions
+  d'intake et réconciliation du statut ProjectV2.
+- **SDF** demeure le spécialiste scientifique indépendant. Dans le flux
+  actuellement raccordé, Git Exchange lui transmet le candidat par
+  `CELL_MESSAGE`, puis le SDF adresse à Poubelle une demande d'intake par le
+  même chemin cellulaire canonique.
+- **LocalProcess** reste un composant distinct chargé de l'exécution locale
+  contrôlée. Les deux composants Git l'appellent par son interface cellulaire
+  et ne lancent pas eux-mêmes de processus.
 
-- surveillance périodique du dépôt et détection de candidats/artefacts ;
-- réception et validation des artefacts d'orientation ;
-- résolution de filiation des Issues et des révisions de contexte ;
-- gestion de l'intake et transmission au SDF des éléments validés ;
-- publication et récupération des artefacts d'échange ;
-- projection ProjectV2 facultative, sans en faire une autorité d'approbation ;
-- demande d'opérations locales à LocalProcess selon son contrat et ses
-  autorisations explicites.
+Les méthodes réellement communes peuvent être extraites en contrats ou
+utilitaires neutres, ou placées dans le composant qui porte leur responsabilité
+métier. Cette factorisation ne fusionne ni les identités Component ni les
+modèles Git Exchange et Poubelle.
 
-La fusion ne requiert pas une méthode monolithique. Les responsabilités
-internes peuvent rester réparties entre collaborateurs privés, contrats et
-facettes, mais ceux-ci appartiennent à une seule instance composant et à une
-seule frontière proxy.
-
-Le dépôt, la branche, la cadence, les identifiants ProjectV2 et les limites
-sont des paramètres d'instance. Les schémas d'intake, de filiation, d'échange
-et les invariants de provenance relèvent du modèle/contrat. Les compteurs,
-derniers scans, reçus, erreurs et états de réconciliation sont runtime.
-
-Le composant unifié transmet les candidats au SDF. Le SDF reste le demandeur
-fonctionnel des traitements qu'il initie et garde son autonomie. La fusion
-n'absorbe ni le rôle scientifique du SDF ni l'autorité du Scheduler.
+Les paramètres d'instance restent propres à chaque composant : dépôt/branche/
+cadence pour Git Exchange ; dépôt, révision de base, association ProjectV2 et
+cadence de réconciliation pour Poubelle. Les compteurs, scans, reçus, erreurs
+et états de réconciliation restent runtime.
 
 ## 4. Composants à inclure dès la modélisation
 
@@ -114,13 +114,13 @@ déclarés dans `config/components.ini`, sous
 `[laboratories][gare]`. Elle relève du modèle génératif commun des
 laboratoires et de sa spécialisation versionnée `model:missipy.laboratory.gare`.
 
-Le SDF est un spécialiste particulier membre de Gare. Cette appartenance est
-déclarée par son `SpecialistLaboratoryBinding` vers
-`laboratory:gare` ; elle décrit une compatibilité et un rattachement
-fonctionnel, pas une filiation de classes ni une propriété de cycle de vie.
-Le composant SDF, ses exécutants et ses services restent des instances
-indépendantes, chacune enregistrée et encadrée par son propre
-`ComponentProxy` sous Scheduler B.
+Gare est le laboratoire de développement du SDF et du reste du projet. Cela
+ne fait pas du SDF un membre permanent du laboratoire et ne lie pas les
+propriétés, variables ou modèle du spécialiste à ceux de Gare. Le SDF conserve
+son identité et son modèle autonomes. Lorsqu'il doit communiquer avec Gare ou
+un autre laboratoire, il utilise les contrats de visite et de messagerie
+existants ; les références au laboratoire sont alors des données de l'échange,
+pas une propriété permanente du modèle spécialiste.
 
 `SpecialistGare` désigne encore un assemblage de composants utilisé par la
 fabrique Scheduler historique ; ce n'est pas le modèle ni l'instance runtime

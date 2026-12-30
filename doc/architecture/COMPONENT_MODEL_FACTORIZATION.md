@@ -37,9 +37,22 @@ Différences à préserver :
 - LocalProcess possède les processus OS, les limites de sortie, les timeouts, l'annulation et le nettoyage ; Poubelle et GitExchange l'appellent par CELL_MESSAGE et ne lancent pas eux-mêmes de processus.
 - Le composant intégration ne devient pas un lanceur générique ; le composant processus ne devient pas un publisher Git métier.
 
-### Composants pairs — SDF, Poubelle et GitExchange
+### Composants pairs — SDF, Poubelle et Git Exchange
 
-SDF (`component:sdf-research-specialist`) et Poubelle (`component:poubelle`) sont deux composants standard indépendants composés par la Gare. Scheduler B les enregistre derrière deux `ComponentProxy` distincts ; aucun ne crée ou ne possède l'autre et ils ne partagent pas leur cycle de vie. GitExchange surveille les artefacts du dépôt d'échange et transmet un candidat au SDF. Le SDF décide de déclencher l'intake et adresse à Poubelle une demande avec les références, digests et paramètres. Poubelle effectue les opérations GitHub et retourne un reçu corrélé. Le chemin est `GitExchange → SDF → Poubelle`, exclusivement via `request_cell()`/CELL_MESSAGE sur l'EventBus canonique.
+SDF (`component:sdf-research-specialist`), Poubelle (`component:poubelle`) et
+Git Exchange (`component:git-exchange`) sont trois composants standard
+indépendants, enregistrés par Scheduler B derrière trois `ComponentProxy`
+distincts. Aucun ne crée, ne possède ou ne contrôle le cycle de vie d'un autre.
+La dataclass historique `SpecialistGare` regroupe temporairement certaines
+instances dans la fabrique ; elle ne représente pas le laboratoire Gare et
+n'établit aucune relation de possession.
+
+Git Exchange surveille les artefacts du dépôt d'échange, vérifie leur provenance
+et transmet un candidat au SDF. Le SDF décide de déclencher l'intake et adresse
+à Poubelle une demande avec les références, digests et paramètres. Poubelle
+porte les opérations GitHub d'intake et retourne un reçu corrélé. Le chemin
+actuellement raccordé est `Git Exchange → SDF → Poubelle`, exclusivement via
+`request_cell()`/CELL_MESSAGE sur l'EventBus canonique.
 
 Une réponse Poubelle `approval_state=proposed` est seulement une proposition persistée et relue. Elle ne déclenche ni invocation scientifique SDF, ni admission, ni graphe exécutable. Une approbation humaine explicite et liée au cycle, à la révision et au digest exacts reste nécessaire ; Scheduler B garde l'autorité d'admission et de lancement.
 

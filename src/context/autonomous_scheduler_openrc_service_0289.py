@@ -24,11 +24,9 @@ from context.portable_specialist_contract_0284 import (
     PORTABLE_SPECIALIST_DESCRIPTOR_SCHEMA,
     SPECIALIST_CAPABILITY_SCHEMA,
     SPECIALIST_EXECUTION_PROFILE_SCHEMA,
-    SPECIALIST_LABORATORY_BINDING_SCHEMA,
     PortableSpecialistDescriptor,
     SpecialistCapabilityContract,
     SpecialistExecutionProfile,
-    SpecialistLaboratoryBinding,
 )
 from context.specialist_memory_qdrant_component import (
     SpecialistMemoryQdrantComponent,
@@ -147,7 +145,6 @@ def _specialist_descriptor(
     display_name: str,
     specialist_version: str,
     capabilities: tuple[SpecialistCapabilityContract, ...],
-    laboratory_ref: str | None,
     metadata: tuple[tuple[str, str], ...],
 ) -> PortableSpecialistDescriptor:
     accepted_inputs = tuple(dict.fromkeys(
@@ -160,20 +157,6 @@ def _specialist_descriptor(
         for capability in capabilities
         for contract_ref in capability.produced_output_contract_refs
     ))
-    bindings = ()
-    if laboratory_ref is not None:
-        bindings = (
-            SpecialistLaboratoryBinding(
-                schema=SPECIALIST_LABORATORY_BINDING_SCHEMA,
-                specialist_ref=specialist_ref,
-                laboratory_ref=laboratory_ref,
-                visit_modes=("resident", "visitor"),
-                required_laboratory_capabilities=(
-                    "specialist.multitask_execution",
-                ),
-                priority=10,
-            ),
-        )
     return PortableSpecialistDescriptor(
         schema=PORTABLE_SPECIALIST_DESCRIPTOR_SCHEMA,
         specialist_ref=specialist_ref,
@@ -192,7 +175,7 @@ def _specialist_descriptor(
             accelerator_required=False,
             metadata=(("component_ref", component_ref),),
         ),
-        laboratory_bindings=bindings,
+        laboratory_bindings=(),
         availability="declared",
         metadata=(
             ("component_ref", component_ref),
@@ -254,7 +237,6 @@ def build_specialist_gare_descriptors(
     include_e5: bool = False,
     include_poubelle: bool = False,
     e5_component_ref: str | None = None,
-    laboratory_ref: str = "laboratory:gare",
 ) -> Mapping[str, PortableSpecialistDescriptor]:
     """Describe each implemented specialist at its root component boundary."""
     from context.laboratory_framework_contract_0273 import (
@@ -294,12 +276,6 @@ def build_specialist_gare_descriptors(
             SPECIALIST_E5_RUNTIME_IDENTITY_RESULT_CONTRACT_REF,
         )
 
-    if (
-        not isinstance(laboratory_ref, str)
-        or not laboratory_ref.startswith("laboratory:")
-        or any(character.isspace() for character in laboratory_ref)
-    ):
-        raise ValueError("laboratory_ref must be a typed laboratory reference")
     if include_e5 and (
         not isinstance(e5_component_ref, str)
         or not e5_component_ref.startswith("component:")
@@ -423,7 +399,6 @@ def build_specialist_gare_descriptors(
             display_name="SDF research scientist",
             specialist_version="0301",
             capabilities=capabilities,
-            laboratory_ref=laboratory_ref,
             metadata=(
                 ("capability_execution_model", "scheduler_addressed_components"),
                 ("pre_admission", "true"),
@@ -436,81 +411,6 @@ def build_specialist_gare_descriptors(
             ),
         ),
     })
-
-
-def validate_specialist_laboratory_bindings(
-    descriptors: Mapping[str, PortableSpecialistDescriptor],
-    component_configuration: Mapping[str, object],
-) -> None:
-    """Validate specialist bindings against the loaded laboratory INI catalogue."""
-    laboratories = component_configuration.get("laboratories")
-    if not isinstance(laboratories, Mapping):
-        raise TypeError("components.ini requires a laboratories mapping")
-
-    for descriptor in descriptors.values():
-        if not isinstance(descriptor, PortableSpecialistDescriptor):
-            raise TypeError("specialist descriptors must be portable descriptors")
-        for binding in descriptor.laboratory_bindings:
-            matches = tuple(
-                (laboratory_id, section)
-                for laboratory_id, section in laboratories.items()
-                if isinstance(section, Mapping)
-                and section.get("ref") == binding.laboratory_ref
-            )
-            if len(matches) != 1:
-                raise ValueError(
-                    f"specialist {descriptor.specialist_ref} requires exactly one "
-                    f"configured laboratory {binding.laboratory_ref}"
-                )
-
-            laboratory_id, section = matches[0]
-            enabled_value = section.get("enabled", "true")
-            if isinstance(enabled_value, bool):
-                enabled = enabled_value
-            else:
-                normalized_enabled = str(enabled_value).strip().casefold()
-                if normalized_enabled not in {
-                    "true", "false", "yes", "no", "1", "0",
-                }:
-                    raise ValueError(
-                        f"laboratory {laboratory_id} has an invalid enabled value"
-                    )
-                enabled = normalized_enabled in {"true", "yes", "1"}
-            if not enabled:
-                raise ValueError(
-                    f"specialist {descriptor.specialist_ref} is bound to disabled "
-                    f"laboratory {binding.laboratory_ref}"
-                )
-
-            configured_capabilities = section.get("capabilities", ())
-            if isinstance(configured_capabilities, str):
-                capabilities = tuple(
-                    item.strip() for item in configured_capabilities.split(",")
-                )
-            elif isinstance(configured_capabilities, (list, tuple)):
-                capabilities = tuple(configured_capabilities)
-            else:
-                raise TypeError(
-                    f"laboratory {laboratory_id} capabilities must be a sequence"
-                )
-            if any(
-                not isinstance(item, str) or not item.strip()
-                for item in capabilities
-            ):
-                raise ValueError(
-                    f"laboratory {laboratory_id} has invalid capability declarations"
-                )
-
-            missing = (
-                set(binding.required_laboratory_capabilities)
-                - set(capabilities)
-            )
-            if missing:
-                raise ValueError(
-                    f"laboratory {binding.laboratory_ref} does not provide "
-                    "required specialist capabilities: "
-                    + ", ".join(sorted(missing))
-                )
 
 
 def _attach_specialist_descriptor(
@@ -882,18 +782,10 @@ def build_autonomous_scheduler(
     configured_e5_component_ref = str(
         sdf_configuration.get("e5_component_ref", "")
     ).strip()
-    configured_laboratory_ref = str(
-        sdf_configuration.get("laboratory_ref", "")
-    ).strip()
     specialist_descriptors = build_specialist_gare_descriptors(
         include_e5=True,
         include_poubelle=poubelle_component is not None,
         e5_component_ref=configured_e5_component_ref,
-        laboratory_ref=configured_laboratory_ref,
-    )
-    validate_specialist_laboratory_bindings(
-        specialist_descriptors,
-        application_configuration.components,
     )
     sdf_e5_component = build_configured_specialist_e5_component(
         application_configuration,

@@ -87,7 +87,7 @@ définies qu'après identification des propriétés et invariants réellement
 communs. Le catalogue initial reste ouvert et ne constitue pas une liste de
 métaclasses à implémenter immédiatement.
 
-Le modèle de départ, la fusion GitExchange/Poubelle et le périmètre élargi
+Le modèle de départ, la séparation Git Exchange/Poubelle et le périmètre élargi
 (Gare, Relay, Kiosk, Metro Opera, Bibliothèque) sont désormais décrits dans
 `GENERATIVE_COMPONENT_ROOT_MODEL.md`. Ce document est la référence pour
 déduire les métacomposants et les modèles concrets avant tout portage.
@@ -98,17 +98,21 @@ d'apprentissage et bibliothèque de connaissances sont des responsabilités
 candidates à représenter comme métacomposants ou facettes ; leur statut ne
 doit pas être figé avant la comparaison de leurs propriétés.
 
-**Décision de fusion :** GitExchange et Poubelle ne sont plus deux modèles de
-composants ni deux métaclasses spécialisées. Ils forment un composant unique
-d'intégration GitHub échange/intake. Les responsabilités actuellement réparties
-entre les deux classes peuvent rester des collaborateurs internes, mais
-l'identité, le contrat composant et la frontière ComponentProxy sont uniques.
+**Séparation Git Exchange / Poubelle :** ce sont deux composants standard
+distincts, avec des modèles, identités, configurations, états, cycles de vie et
+frontières `ComponentProxy` propres. Git Exchange surveille et publie les
+artefacts d'échange Git puis transmet les candidats vérifiés au SDF. Poubelle
+porte l'intake GitHub, la filiation des Issues, la persistance et la projection
+ProjectV2. Des méthodes réellement communes peuvent être factorisées sans
+fusionner les composants ni leurs modèles.
 
-**Gare :** elle est destinée à devenir un composant standard de composition,
-avec sa propre identité et son propre ComponentProxy. Elle compose les
-composants pairs sans posséder leurs proxies ni leur cycle de vie. La
-`SpecialistGare` actuellement présente dans le code reste une dataclass de
-composition historique ; elle n'est pas encore le composant runtime cible.
+**Gare :** elle est un laboratoire configuré, spécialisé à partir du modèle
+génératif commun des laboratoires. C'est le laboratoire de développement du
+SDF et du reste du projet ; elle possède ses propres identité, modèle,
+configuration et `ComponentProxy`. Elle ne compose pas les composants pairs,
+ne possède pas leurs proxies et ne leur impose pas de cycle de vie. La
+`SpecialistGare` du code est une dataclass historique d'assemblage de fabrique,
+pas le laboratoire Gare ni un composant runtime de composition.
 
 **Composants futurs :** Relay, Kiosk, Metro Opera et Bibliothèque font partie
 du périmètre de modélisation dès maintenant. Relay est un espace
@@ -381,20 +385,26 @@ Scheduler B demeure l'unique autorité qui calcule et réserve les budgets. Le c
 
 Un cgroup ne peut isoler le code Python d'une instance co-localisée dans le processus Scheduler. Une isolation propre exige une frontière de processus vérifiable. Les modèles peuvent déclarer qu'une capacité nécessite une telle frontière ; seuls le lanceur et le contrôle runtime existants peuvent en prouver l'application.
 
-## 9. Composition et place de la Gare
+## 9. Laboratoire Gare et composition runtime
 
-La génération des classes ne remplace pas la composition.
+La génération des classes ne remplace pas la composition runtime.
 
-La Gare est un composant standard doté de son propre modèle, de sa propre identité et de son propre ComponentProxy. Elle compose ou décrit les instances et les relations nécessaires à un ensemble de spécialistes et de composants standards.
+Gare est un laboratoire configuré, doté de son modèle, de son identité et de
+son propre `ComponentProxy`. Son rôle est de fournir au SDF et au projet un
+environnement de développement et un catalogue logiciel déclaré. Elle ne
+compose pas les instances spécialistes, ne possède pas leurs proxies et ne
+leur impose pas de cycle de vie.
 
-Elle ne :
-- crée pas de Scheduler ;
-- possède pas les proxies des composants pairs ;
-- héberge pas leur cycle de vie ;
-- crée pas un EventBus ou un Registry secondaire ;
-- ne contourne pas l'enregistrement canonique du Scheduler B.
+Le spécialiste conserve son modèle, ses propriétés et ses variables propres.
+Aucun `laboratory_ref` permanent n'est requis dans son descripteur ou sa
+configuration. Une communication avec un laboratoire est portée par le
+contrat de visite ou de message concerné, avec les références de laboratoire,
+spécialiste, objectif, contrats I/O, contexte et route de retour nécessaires.
 
-Chaque composant généré reste autonome. Le Scheduler B crée ou reçoit un ComponentProxy par instance et inscrit ensemble le proxy et son placement dans le Registry canonique.
+La dataclass historique `SpecialistGare` reste un assemblage de fabrique ;
+elle ne représente ni le laboratoire Gare ni un gestionnaire runtime. Scheduler
+B reste l'unique autorité qui enregistre les composants indépendants derrière
+leurs `ComponentProxy` respectifs.
 
 La création d'une classe après le démarrage du Scheduler ne signifie pas que l'instance peut s'enregistrer à chaud. La création dynamique d'instances runtime nécessitera un chemin explicite autorisé par Scheduler B. Ce contrat ne prétend pas que ce chemin existe aujourd'hui.
 

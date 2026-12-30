@@ -439,14 +439,15 @@ La taxonomie est un outil d'analyse ; elle ne préjuge pas du nombre final de m�
 
 Le modèle doit couvrir les composants existants et les composants futurs explicitement décidés :
 
-- **Composant d'intégration GitHub échange/intake unifié** : fusionne les responsabilités historiques de GitExchange et Poubelle. Une identité, une configuration, un contrat cellulaire, un cycle de vie, un état de service et une frontière ComponentProxy. Les fonctions internes peuvent être réparties entre modules/facettes/collaborateurs privés ; il ne reste pas deux composants runtime cibles.
+- **Git Exchange** : composant d'intégration dédié à la surveillance du dépôt d'échange, la vérification de provenance des artefacts, la collecte/publication du `server_context` et la transmission de candidats vérifiés au SDF.
+- **Poubelle** : composant d'intégration GitHub distinct, dédié à l'intake des Issues, à la vérification de filiation, à la persistance/readback et à la réconciliation ProjectV2. Il conserve son modèle, son identité, son cycle de vie et son `ComponentProxy` propres. Des méthodes réellement communes peuvent être factorisées sans fusionner les deux composants.
 - **SDF** : spécialiste scientifique. Il reçoit des intake validés et garde la décision scientifique. Il ne possède pas les composants standards qu'il sollicite.
 - **LocalProcess** : composant standard d'exécution locale contrôlée, indépendant ; les appelants autorisés sont explicitement déclarés.
 - **Services** : PostgreSQL, LLM, E5 et Qdrant restent des composants distincts avec leurs autorités et sémantiques propres.
 - **Exécutants Love** : composants standards indépendants, de même famille générale, utilisés via interfaces cellulaires ; ils ne sont pas des sous-spécialistes SDF.
 - **ConfiguredLaboratory** : composant de configuration/laboratoire selon son contrat réel ; ne pas lui attribuer le rôle d'un moteur de recherche complet sans implémentation.
 - **Observers** : KernelTelemetry et LinuxHardwareCollector gardent leurs sources, unités et sémantiques distinctes.
-- **Gare** : laboratoire configuré spécialisé à partir du modèle génératif commun des laboratoires. Son profil et son catalogue de logiciels sont déclarés dans `[laboratories][gare]` de `components.ini`. Le SDF y est déclaré comme spécialiste membre par `SpecialistLaboratoryBinding`. Cette appartenance ne transfère ni identité, ni proxy, ni état runtime, ni cycle de vie ; Scheduler B conserve l'autorité runtime.
+- **Gare** : laboratoire de développement du SDF et du reste du projet, spécialisé à partir du modèle génératif commun des laboratoires. Son profil et son catalogue de logiciels sont déclarés dans `[laboratories][gare]` de `components.ini`. Le SDF reste indépendant : aucun rattachement permanent ni aucune liaison de modèle/propriétés au laboratoire. Les communications utilisent les contrats de visite et de messagerie existants.
 - **Metro Opera** : composant indépendant qui expose ses propres services.
 - **Bibliothèque** : composant autonome de connaissances, extérieur aux laboratoires, avec registres de connaissances/sources/provenances/versions.
 - **Relay** : espace d'apprentissage (« cabane du SDF »), indépendant ; le SDF en est utilisateur/bénéficiaire, pas propriétaire.
@@ -454,19 +455,19 @@ Le modèle doit couvrir les composants existants et les composants futurs explic
 
 Ces composants futurs entrent dans le modèle conceptuel, sans prétendre qu'ils sont déjà implémentés. Ne pas inventer d'autres composants futurs sans décision ou source explicite.
 
-## 9. Laboratoires, appartenance et hiérarchie runtime
+## 9. Laboratoires, consultations et hiérarchie runtime
 
 La Gare est un laboratoire configuré comme les autres laboratoires du projet. Son modèle est une spécialisation versionnée du modèle génératif générique des laboratoires ; son profil et son catalogue logiciel proviennent de `config/components.ini` sous `[laboratories][gare]`. Le catalogue INI décrit les logiciels et sondes déclarés ; une sonde ne prouve ni l'exécution d'une visite ni la disponibilité d'un fournisseur runtime.
 
-Le SDF est un spécialiste particulier membre de Gare. Son `SpecialistLaboratoryBinding` vers `laboratory:gare` exprime ce rattachement fonctionnel et les modes de visite autorisés. Ce lien ne déduit aucune filiation de classes et ne crée pas implicitement de relation dans `ComponentHierarchy`. Il ne transfère pas à Gare l'identité, les états, les permissions ou le cycle de vie du SDF.
+Le SDF est un spécialiste indépendant de Gare. Son modèle génératif et ses propriétés ne contiennent pas de référence permanente au laboratoire. Gare est son laboratoire de développement, mais son activation ou son catalogue de capacités ne conditionnent pas la construction du composant SDF ni son enregistrement dans Scheduler B.
 
-Lors de la construction du Scheduler, chaque liaison spécialiste–laboratoire est validée contre le catalogue INI chargé : la référence doit correspondre à un unique laboratoire, celui-ci doit être activé et ses capacités déclarées doivent inclure toutes les capacités requises par le spécialiste. Une référence absente ou ambiguë, un laboratoire désactivé ou une capacité manquante bloque la construction avant la création des services du spécialiste. Cette validation établit la cohérence du catalogue, pas la disponibilité d'un provider ni l'exécution d'une visite.
+Lorsqu'un spécialiste doit consulter un laboratoire, la relation est portée par la demande effective : `LaboratoryVisitRequest` ou `SpecialistLaboratoryMessageV2` identifie le spécialiste, le laboratoire d'origine/de destination, l'objectif, les contrats d'entrée/sortie, le contexte et la route de retour. Ces références décrivent l'échange et sa provenance ; elles ne créent ni appartenance durable, ni filiation de modèle, ni lien de propriétés.
 
 Chaque composant SDF, exécutant, service ou laboratoire conserve sa propre identité et son propre `ComponentProxy`. Scheduler B reste l'autorité unique d'enregistrement runtime, d'admission, de placement, de dispatch et de cycle de vie. Les interactions intercomposants passent par les interfaces cellulaires canoniques ; aucune relation d'appartenance métier ne les remplace.
 
 Le SDF sollicite les autres laboratoires selon leurs contrats, capacités et disponibilités. Il ne les instancie pas et ne prend pas autorité sur leur construction runtime, leur admission ou leur exécution.
 
-LocalProcess peut être placé hiérarchiquement sous le composant d'intégration GitHub unifié selon le placement retenu ; cette relation décrit hiérarchie et budgets, pas une permission implicite. Tout appelant additionnel doit être explicitement autorisé. Les détails de placement devront être réconciliés avec le modèle fusionné avant modification runtime.
+LocalProcess peut être placé hiérarchiquement sous Poubelle dans la composition actuelle ; cette relation décrit hiérarchie et budgets, pas une permission implicite. Git Exchange reste un composant pair distinct et possède ses propres autorisations d'appel. Tout appelant additionnel doit être explicitement autorisé.
 
 ## 10. Tests de conformité obligatoires
 
@@ -499,7 +500,7 @@ La migration doit conserver des tests de chemin vivant pour les capacités déj�
 - Préserver les frontières d'injection et les factories existantes ; les dépendances runtime ne sont pas des propriétés héritées.
 - Introduire le générateur et les spécifications immuables d'abord, puis les métacomposants minimaux, puis un composant pilote, enfin migrer progressivement.
 - Garder le runtime existant fonctionnel pendant chaque étape ; pas de big-bang ni de second framework.
-- Le modèle GitHub cible fusionné ne doit pas être matérialisé par deux Component ou deux proxies. Les fonctions peuvent rester séparées en collaborateurs privés.
+- Git Exchange et Poubelle restent deux composants GitHub distincts, avec deux modèles et deux proxies. Une factorisation de fonctions internes ne fusionne pas leurs identités runtime.
 - Les composants futurs sont modélisés sans simuler une implémentation absente.
 - Tout écart constaté entre le modèle et le code est documenté comme écart, jamais masqué par une annotation ou un test artificiel.
 
@@ -533,7 +534,7 @@ Un changement de contrat public doit être versionné et accompagné de tests de
 - ajouter des tests de règles lorsque l'invariant est automatisable.
 
 Les décisions récentes suivantes prévalent sur les descriptions historiques contraires :
-- GitExchange et Poubelle sont fusionnés conceptuellement en un seul composant d'intégration GitHub échange/intake ;
+- Git Exchange et Poubelle restent deux composants d'intégration distincts, avec des responsabilités et des modèles propres ;
 - Scheduler B et l'EventBus canoniques restent inchangés et seuls ;
 - les métaclasses ne font pas de recherche et n'exécutent pas de boucle applicative ;
 - `yield` relève du générateur coopératif de composant, piloté par Scheduler B ;
@@ -1966,7 +1967,7 @@ PostgreSQL, Qdrant et OpenVINO/E5 doivent être intégrés à Scheduler B par le
 - Ne pas imposer un objet universel : commandes, capacités, états, résultats métier, artefacts et observations restent des contrats distincts lorsqu'ils ont des significations différentes.
 - Maintenir une représentation canonique en mémoire et sérialiser à la frontière nécessaire. Éviter les DTO/mappings intermédiaires et les copies équivalentes ; les contenus volumineux restent référencés par DataHandle/memfd.
 - Préserver schémas versionnés, provenance, corrélation, permissions, idempotence, validation, compatibilité utile et propriété/libération des blocs.
-- Conserver la distinction entre le résultat OS de LocalProcess et les reçus métier d'intégration GitHub. Les références aux opérations GitExchange dans cet historique désignent les anciennes responsabilités d'échange, désormais regroupées avec l'intake dans un seul composant d'intégration ; elles ne justifient pas une seconde identité Component.
+- Conserver la distinction entre le résultat OS de LocalProcess et les reçus métier d'intégration GitHub. Git Exchange et Poubelle gardent des identités Component distinctes : le premier porte l'échange d'artefacts Git, le second l'intake et le suivi GitHub.
 - Mesurer la factorisation : objets créés, conversions, copies, taille des enveloppes, allocations lorsque mesurables, duplication de logique, complexité des tests et compatibilité.
 - Une factorisation n'est acceptée que si son gain est vérifiable et ne réduit ni la lisibilité ni les garanties du contrat.
 
@@ -2107,12 +2108,12 @@ puis transmet le contexte applicatif aux fabriques et composants.
   [règle 0300 — handoff SDF pré-admission et construction du graphe Scheduler B](0300_sdf_preadmission_scheduler_graph_handoff_rule.md).
 
 
-## Règle — Gare comme laboratoire et SDF comme spécialiste membre
+## Règle — Gare comme laboratoire de développement du SDF
 
 - La Gare est un laboratoire à part entière, au même niveau que les autres laboratoires configurés. Son profil, ses capacités et son catalogue de logiciels sont déclarés dans `config/components.ini`, section `[laboratories][gare]`.
 - La Gare réutilise le modèle génératif commun des laboratoires et le spécialise par un lien de modèle explicite et versionné. Elle n'introduit pas une famille de composition dédiée.
-- Le SDF est un spécialiste particulier membre de Gare. Son descripteur déclare un `SpecialistLaboratoryBinding` vers `laboratory:gare`, avec les modes résident et visiteur et les capacités de laboratoire exigées.
-- La liaison de laboratoire est une relation de compatibilité/appartenance métier. Elle n'est ni une filiation de classes, ni un placement runtime, ni une délégation de propriété ou de cycle de vie.
+- La Gare est le laboratoire de développement du SDF et du reste du projet. Le SDF ne lui appartient pas : aucun `SpecialistLaboratoryBinding` permanent vers `laboratory:gare` n'est déclaré dans sa configuration ou son descripteur.
+- Les modèles, propriétés et variables du spécialiste sont indépendants de ceux du laboratoire. Les références au laboratoire apparaissent uniquement dans les demandes de visite, messages, contextes d'échange et provenances qui en ont besoin.
 - Le composant racine SDF conserve sa propre identité et son propre `ComponentProxy`. Les exécutants Love, le composant E5 dédié au SDF, Poubelle et les autres services demeurent des composants indépendants enregistrés et pilotés par Scheduler B.
 - Le catalogue logiciel INI décrit des références, des types de sondes, des cibles et leurs finalités. Les sondes vérifient la présence d'un exécutable ou d'un module ; elles ne lancent aucun logiciel et ne prouvent pas qu'un provider de visite est raccordé.
 - `SpecialistGare` est une dataclass historique utilisée comme assemblage transitoire par la fabrique Scheduler ; elle ne représente pas le laboratoire Gare et ne possède aucune autorité runtime.
@@ -2134,28 +2135,25 @@ puis transmet le contexte applicatif aux fabriques et composants.
 ## Addendum — SDF développeur pré-admission, équipement et apprentissage
 
 - Le SDF ne se limite pas à instruire et rapporter une proposition : il étudie la demande humaine et l'orientation Copilot consultative, puis développe la solution proposée en enrichissant les spécialistes, capacités, outils, contextes et plans métier. Ses plans et blueprints restent pré-admission. Scheduler B conserve la création du graphe exécutable, l'admission, les réservations, le lancement, l'exécution, la reprise et l'annulation.
-- Relay, Kiosk et Metro Opera sont trois composants standard indépendants, composés et enregistrés séparément des spécialistes par la Gare et Scheduler B. Le SDF utilise leurs interfaces cellulaires : Relay pour les capacités d'équipement, Kiosk pour consulter le catalogue immuable des composants/capacités et Metro Opera pour les services qu'il expose. Le SDF ne les instancie ni ne les possède ; aucun composant ne doit être recréé ou rattaché à son cycle de vie.
+- Relay, Kiosk et Metro Opera sont trois composants standard indépendants enregistrés séparément par Scheduler B. La Gare reste un laboratoire de développement ; elle ne compose pas ces composants et ne possède pas leurs proxies. Le SDF utilise leurs interfaces cellulaires : Relay pour les capacités d'équipement, Kiosk pour consulter le catalogue immuable des composants/capacités et Metro Opera pour les services qu'il expose. Le SDF ne les instancie ni ne les possède.
 - Une capacité validée peut enrichir Kiosk par une nouvelle version immuable, sans modifier les versions antérieures. Le SDF décide lui-même si chaque spécialiste descendant utilise Relay, Kiosk ou Metro Opera à sa naissance ; aucun héritage automatique n'est imposé.
 - La Bibliothèque est un composant standard autonome, indépendant et extérieur aux laboratoires. Elle entretient ses propres registres, accepte de gros contenus et répond par CELL_MESSAGE/EventBus ; un laboratoire peut la consulter via son interface sans la posséder ni l'instancier. Les informations reçues peuvent influencer une inférence via les révisions/notifications d'impact existantes. Les lots déjà engagés conservent leur contexte ; les nouvelles informations sont appliquées à une frontière sûre ou à une branche.
 - Les INI déclarent les composants validés, leurs fabriques/références et leur disponibilité ; ils ne décrivent pas entièrement leur initialisation et ne stockent pas les paramètres appris ni les méthodes acquises. Les acquis relèvent des espaces d'apprentissage et de mémoire du spécialiste, pas de la configuration de déploiement.
-- Les paramètres d'un laboratoire peuvent influencer les représentations de solutions, les axes de recherche, les hypothèses et la manière dont son spécialiste utilise ses outils. Cette influence relève des contextes versionnés existants, sans extension de manager.
+- Les informations reçues d'un laboratoire (capacités observées, contraintes, résultats et preuves) peuvent influencer les propositions du spécialiste via les contextes versionnés et contrats d'échange existants. Elles ne deviennent pas des propriétés ou variables permanentes du modèle spécialiste.
 - L'état machine transmis à Copilot réutilise `ServerComponentStateSnapshot`, les contextes cellulaires propriétaires et `GitExchangeServerProcessor`. `LinuxHardwareCollector` collecte périodiquement les mesures physiques et expose ses snapshots/historiques par requête cellulaire ; `KernelTelemetry` observe les événements eBPF fork/exec/exit, expose ses capacités, interfaces et sa fraîcheur dans son contexte, puis retourne les événements détaillés sur sélection cellulaire bornée. `GitExchangeServerProcessor` demande les contextes au Scheduler par `CONTEXT_REQUEST`, les normalise et publie `server_context` ; il ne collecte pas lui-même les mesures et n'est pas un composant runtime autonome. Les événements eBPF détaillés ne sont pas inclus dans ce snapshot générique : ils restent disponibles via l'interface cellulaire de `KernelTelemetry`. Le SDF n'est pas dépendant de Git Exchange pour les lire. Ne pas créer un composant agrégateur d'état machine ou un nouveau contrat de snapshot.
 - La première tranche SDF raccorde l'équipement existant, le LLM, E5/mémoire propre et l'analyse structurée de la proposition. La création effective d'un laboratoire, de ses providers logiciels et de sa Bibliothèque est une extension ultérieure ; elle ne doit pas être confondue avec la capacité du SDF à concevoir et préparer sa solution.
 - Toute sortie LLM reste une proposition. Elle est validée par rapport aux contrats, références, preuves, capacités et disponibilités réellement observés. Un modèle expérimental demeure explicitement expérimental ; aucun budget, timeout, coût ou retry n'est inventé.
 
 
-## Règle — composant d'intégration GitHub échange/intake unifié
+## Règle — responsabilités séparées de Git Exchange et Poubelle
 
-Cette règle remplace le modèle historique à deux composants GitExchange et Poubelle. Les noms de classes, modules, schémas, tables et fonctions historiques peuvent subsister pendant la migration ou pour la compatibilité des données ; ils ne justifient pas deux identités runtime cibles.
-
-- Le contrôle périodique du dépôt, l'échange d'artefacts, la détection et la validation initiale des candidats, la filiation des Issues/révisions, l'intake GitHub, les lectures REST/GraphQL, la persistance/readback et la projection ProjectV2 relèvent d'un seul composant standard d'intégration GitHub échange/intake.
-- Ce composant possède une seule identité de modèle et d'instance, une configuration, un contrat cellulaire, un état de service, un cycle de vie et une frontière ComponentProxy. Les fonctions internes peuvent rester organisées en modules, collaborateurs privés ou facettes ; elles ne deviennent pas des composants Component autonomes par simple séparation de code.
-- Le SDF reste un composant spécialiste indépendant et conserve l'autorité scientifique sur l'analyse et les décisions de recherche. Il ne possède pas le composant d'intégration, ne l'instancie pas et ne contrôle pas son cycle de vie. Il peut lui adresser une demande par le contrat cellulaire existant.
-- Le composant unifié réalise la collecte et la validation initiale puis transmet au SDF uniquement les intake validés, avec leurs références, digests, filiations et provenance. Il n'existe pas deux proxies correspondant aux anciennes responsabilités ni un chemin runtime cible `GitExchange → SDF → Poubelle`.
-- Le déclenchement périodique visé est externe et minimal : cron crée un fichier-signal ; un watcher intégré au runtime canonique détecte ce signal et adresse une requête au SDF via les mécanismes cellulaires/EventBus ; le SDF demande au composant d'intégration GitHub de vérifier le dépôt. Le script cron ne réalise ni accès GitHub, ni intake, ni décision métier. Le signal n'est retiré qu'après prise en charge réussie. Cette chaîne décrit la cible ; elle ne doit pas être déclarée implémentée avant les tests correspondants.
-- Une proposition Copilot ou un intake portant `approval_state=proposed` ne crée pas, à lui seul, un graphe exécutable ni une admission Scheduler. Toute approbation humaine requise reste explicite, authentifiée et liée à l'Issue, au cycle, à la révision et au digest concernés ; une nouvelle révision invalide une approbation devenue obsolète.
-- LocalProcess demeure un composant standard indépendant qui exécute uniquement les opérations bornées et allowlistées. Son placement hiérarchique et ses appelants autorisés devront être réconciliés avec le composant d'intégration unifié ; une relation parent/enfant ne constitue jamais une permission et chaque appelant additionnel reste explicitement autorisé.
-- Scheduler B reste l'unique propriétaire de l'admission, de l'ordonnancement, du cycle de vie et des mécanismes runtime ; l'EventBus canonique transporte les messages cellulaires et observations. `request_cell()`, `emit_event()`, ComponentProxy et DataHandle/memfd sont réutilisés selon leurs contrats existants. Aucun runtime, bus, queue, worker, Registry ou proxy parallèle n'est ajouté.
+- Git Exchange possède la surveillance du dépôt d'échange, la lecture et la validation de provenance des artefacts Git, la collecte/publication du `server_context` et la transmission des candidats vérifiés au SDF.
+- Poubelle possède l'intake GitHub : lectures REST/GraphQL d'Issues, vérification de filiation, persistance/readback des snapshots et révisions, et réconciliation ProjectV2.
+- Les deux composants conservent leurs modèles, identités, états, configurations, cycles de vie et proxies séparés. Une méthode commune peut être factorisée si son invariant est réellement partagé ; cette factorisation ne fusionne jamais les composants.
+- Le chemin actuellement raccordé est `GitExchange → SDF → Poubelle` (Git Exchange) : Git Exchange remet le candidat au SDF par CELL_MESSAGE ; le SDF décide d'adresser une demande d'intake à Poubelle ; Poubelle retourne un reçu corrélé. Les contrats et provenances restent propres à chaque étape.
+- Une proposition portant `approval_state=proposed` ne crée pas, à elle seule, un graphe exécutable ni une admission Scheduler. Toute approbation humaine requise reste explicite, authentifiée et liée à l'Issue, au cycle, à la révision et au digest concernés.
+- LocalProcess demeure un composant standard indépendant qui exécute uniquement les opérations bornées et allowlistées. Son placement actuel sous Poubelle décrit hiérarchie et budgets, pas une permission implicite ; Git Exchange conserve ses propres autorisations d'appel.
+- Scheduler B reste l'unique propriétaire de l'admission, de l'ordonnancement, du cycle de vie et des mécanismes runtime ; l'EventBus canonique transporte les messages cellulaires et observations. `request_cell()`, `emit_event()`, ComponentProxy et DataHandle/memfd sont réutilisés. Aucun runtime, bus, queue, worker, Registry ou proxy parallèle n'est ajouté.
 - Le statut ProjectV2 reste une projection de suivi ; il ne constitue jamais, à lui seul, une approbation humaine ni une autorisation d'admission.
 
 
@@ -2173,7 +2171,7 @@ Le présent `code_rule.md` est la référence normative unique et l'axe de déve
 
 ### 2. Niveaux métaclassiques connus
 
-Les familles candidates sont Service, Specialist, Integration, Executor, Observer, Laboratory et Composition ; elles ne deviennent des métaclasses qu'après validation de propriétés et contrats réellement communs. Les responsabilités historiques de GitExchange et Poubelle convergent vers un seul modèle de composant d'intégration GitHub échange/intake. PostgreSQL, LLM, E5, Qdrant, SDF, LocalProcess, les exécutants Love, KernelTelemetry, LinuxHardwareCollector et ConfiguredLaboratoryComponent restent des modèles de composants distincts à confronter à la matrice. La famille et le nombre des métaclasses ne sont pas figés par cet inventaire.
+Les familles candidates sont Service, Specialist, Integration, Executor, Observer, Laboratory et Composition ; elles ne deviennent des métaclasses qu'après validation de propriétés et contrats réellement communs. Git Exchange et Poubelle restent deux modèles de composants d'intégration distincts, à confronter séparément à la matrice des propriétés et contrats. PostgreSQL, LLM, E5, Qdrant, SDF, LocalProcess, les exécutants Love, KernelTelemetry, LinuxHardwareCollector et ConfiguredLaboratoryComponent restent également des modèles de composants distincts à auditer. La famille et le nombre des métaclasses ne sont pas figés par cet inventaire.
 
 Une métaclasse spécialisée ne doit être créée que si elle porte des propriétés, validations ou comportements communs vérifiables. Une ressemblance de nom ou de domaine ne suffit pas.
 
@@ -2205,11 +2203,14 @@ génératif commun des laboratoires. Sa classe concrète déclarée,
 modèle `ConfiguredLaboratoryComponent`. Son profil et son catalogue logiciel
 sont chargés depuis `[laboratories][gare]` de `components.ini`.
 
-Le SDF appartient fonctionnellement à ce laboratoire par un
-`SpecialistLaboratoryBinding` explicite. Ce rattachement ne fait pas du SDF
-un sous-objet Python ou un enfant de `ComponentHierarchy`. Les composants
-SDF, exécutants Love, E5 et services continuent d'être enregistrés séparément,
-chacun avec son propre `ComponentProxy` et son cycle de vie Scheduler B.
+Le SDF est développé dans l'environnement Gare, mais ne lui est pas
+fonctionnellement rattaché par un `SpecialistLaboratoryBinding` permanent.
+Il conserve son modèle, ses propriétés et ses variables indépendants. Les
+communications avec Gare ou d'autres laboratoires utilisent les références
+portées par les demandes de visite et messages cellulaires. Les composants
+SDF, exécutants Love, E5, Git Exchange, Poubelle et services sont enregistrés
+séparément, chacun avec son propre `ComponentProxy` et son cycle de vie
+Scheduler B.
 
 `SpecialistGare` reste provisoirement une dataclass de la fabrique Scheduler
 pour assembler les racines spécialistes et les exécutants indépendants. Elle

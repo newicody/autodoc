@@ -15,7 +15,7 @@ Ce document confirme que le SDF est un composant standard MissiPy. Il ne doit po
 
 ### Un seul runtime SDF, possédé par Scheduler B
 
-Le runtime SDF est le composant racine existant `component:sdf-research-specialist`, composé par la Gare et enregistré par Scheduler B derrière son `ComponentProxy`.
+Le runtime SDF est le composant racine existant `component:sdf-research-specialist`, construit par la fabrique Scheduler parmi les composants indépendants et enregistré par Scheduler B derrière son `ComponentProxy`. Le bundle historique `SpecialistGare` ne représente pas le laboratoire Gare ; le véritable `GareLaboratoryComponent` est configuré et enregistré séparément depuis `components.ini`.
 
 - Scheduler B compose, initialise, ordonnance et arrête les composants. Il reste l'unique propriétaire du cycle de vie.
 - Le composant SDF déjà enregistré traite les demandes qui lui sont adressées. On ne crée pas une seconde instance runtime du SDF, un nouveau moteur de service, un worker, un gestionnaire, une boucle, un thread ou un Scheduler.

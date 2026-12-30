@@ -513,37 +513,37 @@ statut reste `provider_implementation_unverified` et
 `live_specialist_dispatch=not_migrated`. Les tests des interfaces seules ne
 permettent pas de relever ce statut.
 
-## Gare — laboratoire, catalogue logiciel et spécialiste résident
+## Gare — laboratoire de développement et catalogue logiciel
 
 La Gare est un laboratoire à part entière, au même titre que les autres
 laboratoires configurés. Son profil et son catalogue de logiciels sont
 déclarés dans `config/components.ini`, sous `[laboratories][gare]`.
 Elle utilise le modèle génératif commun des laboratoires et sa spécialisation
-versionnée `model:missipy.laboratory.gare`. Elle ne constitue pas un
-métacomposant de composition séparé.
+versionnée `model:missipy.laboratory.gare`. Elle constitue le laboratoire de
+développement du SDF et du reste du projet ; elle n'est pas une composition de
+composants spécialistes.
 
-Le SDF est un spécialiste particulier membre de la Gare. Son descripteur
-déclare une liaison `SpecialistLaboratoryBinding` vers
-`laboratory:gare`, avec les modes résident et visiteur. Cette liaison est
-une déclaration d'appartenance/compatibilité fonctionnelle ; elle ne crée pas
-une filiation de classes, ne déduit pas de placement dans
-`ComponentHierarchy` et ne transfère aucun cycle de vie.
+Le SDF n'est pas membre de Gare et son descripteur ne déclare pas de
+`SpecialistLaboratoryBinding` permanent vers `laboratory:gare`. Le modèle,
+les propriétés et les variables du spécialiste sont indépendants du modèle et
+des propriétés du laboratoire. Le SDF peut communiquer avec Gare et les autres
+laboratoires au moyen des contrats de visite et de messagerie existants. Les
+références de laboratoire sont alors limitées à l'échange concerné (visite,
+conversation, provenance ou route de retour), et ne deviennent pas des
+propriétés permanentes du spécialiste.
 
-Au moment de construire le Scheduler, chaque liaison est confrontée au
-catalogue INI chargé : la référence doit correspondre à un unique laboratoire,
-celui-ci doit être activé et ses capacités déclarées doivent inclure toutes
-celles exigées par le spécialiste. Une référence absente ou ambiguë, un
-laboratoire désactivé ou une capacité manquante bloque la construction.
-Cette validation vérifie la cohérence du catalogue ; elle ne prétend pas
-qu'un provider d'exécution ou une visite soit disponible.
+Le démarrage du Scheduler ne conditionne donc pas l'enregistrement du SDF à
+la présence, à l'activation ou aux capacités déclarées de Gare. La disponibilité
+d'un laboratoire et l'autorisation d'une visite sont vérifiées dans le contexte
+de la demande effective ; une sonde logicielle INI ne prouve pas qu'un provider
+d'exécution ou une visite soit disponible.
 
-Le composant racine SDF, les exécutants Love, le composant E5 dédié au SDF et
-les autres services restent des composants MissiPy indépendants. Chacun
-conserve sa propre identité, son `ComponentProxy` et son cycle de vie sous
-Scheduler B. La Gare n'instancie ni ne possède leurs proxies. La dataclass
-historique `SpecialistGare` reste, pendant la migration, un assemblage de
-composants de la fabrique Scheduler ; elle ne représente pas le laboratoire
-Gare lui-même.
+Le composant racine SDF, les exécutants Love, le composant E5 dédié au SDF,
+Git Exchange, Poubelle et les autres services restent des composants MissiPy
+indépendants. Chacun conserve sa propre identité, son `ComponentProxy` et son
+cycle de vie sous Scheduler B. Gare ne les instancie pas et ne possède pas
+leurs proxies. La dataclass historique `SpecialistGare` reste un assemblage
+de fabrique ; elle ne représente pas le laboratoire Gare lui-même.
 
 Le SDF conserve sa responsabilité scientifique : il sollicite les laboratoires
 adaptés à chaque recherche selon leurs contrats, capacités et disponibilités.

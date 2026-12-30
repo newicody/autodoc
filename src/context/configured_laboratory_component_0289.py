@@ -129,12 +129,12 @@ GARE_LABORATORY_MODEL = ComponentModelSpec(
     version=1,
     metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
     purpose=(
-        "Gare research laboratory specialization and its declared specialist catalogue."
+        "Gare development laboratory for the SDF and the wider Autodoc project."
     ),
     type_graph_ref=LABORATORY_TYPE_GRAPH.graph_ref,
     capability_refs=(
         "capability:gare.research.environment",
-        "capability:gare.specialist.membership",
+        "capability:gare.sdf.development",
         "capability:gare.sdf.integration",
     ),
     communication_profile_refs=("communication:cell.message",),

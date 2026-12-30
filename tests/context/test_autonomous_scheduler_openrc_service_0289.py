@@ -13,7 +13,6 @@ from context.autonomous_scheduler_openrc_service_0289 import (
     build_specialist_gare,
     build_specialist_gare_descriptors,
     build_specialist_memory_qdrant_component,
-    validate_specialist_laboratory_bindings,
 )
 from context.configured_laboratory_component_0289 import (
     GareLaboratoryComponent,
@@ -37,96 +36,32 @@ from runtime.controlproxy_scheduler_handler import (
 )
 
 
-def _laboratory_catalogue_with_gare_overrides(**overrides: object) -> dict[str, object]:
-    configuration = load_application_configuration()
-    laboratories = dict(configuration.components["laboratories"])
-    gare = dict(laboratories["gare"])
-    gare.update(overrides)
-    laboratories["gare"] = gare
-    return {"laboratories": laboratories}
-
-
-def test_specialist_laboratory_binding_matches_enabled_ini_profile() -> None:
-    configuration = load_application_configuration()
+def test_sdf_specialist_descriptor_has_no_static_laboratory_binding() -> None:
     descriptors = build_specialist_gare_descriptors()
+    sdf = descriptors["component:sdf-research-specialist"]
 
-    assert validate_specialist_laboratory_bindings(
-        descriptors,
-        configuration.components,
-    ) is None
-
-
-def test_specialist_laboratory_binding_rejects_non_mapping_catalogue() -> None:
-    with pytest.raises(TypeError, match="requires a laboratories mapping"):
-        validate_specialist_laboratory_bindings(
-            build_specialist_gare_descriptors(),
-            {"laboratories": None},
-        )
+    assert sdf.specialist_ref == "specialist:sdf"
+    assert sdf.laboratory_bindings == ()
 
 
-def test_specialist_laboratory_binding_rejects_disabled_laboratory() -> None:
-    with pytest.raises(ValueError, match="bound to disabled laboratory"):
-        validate_specialist_laboratory_bindings(
-            build_specialist_gare_descriptors(),
-            _laboratory_catalogue_with_gare_overrides(enabled="false"),
-        )
-
-
-def test_specialist_laboratory_binding_rejects_missing_required_capability() -> None:
-    with pytest.raises(
-        ValueError,
-        match="does not provide required specialist capabilities",
-    ):
-        validate_specialist_laboratory_bindings(
-            build_specialist_gare_descriptors(),
-            _laboratory_catalogue_with_gare_overrides(
-                capabilities="gare.research.environment",
-            ),
-        )
-
-
-def test_specialist_laboratory_binding_rejects_missing_or_ambiguous_lab_ref() -> None:
-    descriptors = build_specialist_gare_descriptors()
-    with pytest.raises(ValueError, match="exactly one configured laboratory"):
-        validate_specialist_laboratory_bindings(
-            descriptors,
-            _laboratory_catalogue_with_gare_overrides(
-                ref="laboratory:another",
-            ),
-        )
-
-    configuration = _laboratory_catalogue_with_gare_overrides()
-    laboratories = configuration["laboratories"]
-    assert isinstance(laboratories, dict)
-    duplicate = dict(laboratories["gare"])
-    laboratories["gare-copy"] = duplicate
-    with pytest.raises(ValueError, match="exactly one configured laboratory"):
-        validate_specialist_laboratory_bindings(
-            descriptors,
-            configuration,
-        )
-
-
-def test_scheduler_build_rejects_gare_without_required_specialist_capability() -> None:
+def test_scheduler_build_does_not_require_gare_membership_capabilities() -> None:
     configuration = load_application_configuration()
     components = dict(configuration.components)
     laboratories = dict(components["laboratories"])
     gare = dict(laboratories["gare"])
+    gare["enabled"] = "false"
     gare["capabilities"] = "gare.research.environment"
     laboratories["gare"] = gare
     components["laboratories"] = laboratories
-    invalid_configuration = replace(configuration, components=components)
 
-    with pytest.raises(
-        ValueError,
-        match="does not provide required specialist capabilities",
-    ):
-        build_autonomous_scheduler(
-            application_configuration=invalid_configuration,
-        )
+    scheduler = build_autonomous_scheduler(
+        application_configuration=replace(configuration, components=components),
+    )
+
+    assert scheduler.registry.get("component:sdf-research-specialist") is not None
 
 
-def test_gare_declares_sdf_with_two_existing_component_capability_groups():
+def test_sdf_descriptor_declares_capabilities_without_laboratory_affiliation():
     from context.love_study_contracts_0287 import LOVE_STUDIES_LABORATORY_REF
 
     descriptors = build_specialist_gare_descriptors()
@@ -141,14 +76,7 @@ def test_gare_declares_sdf_with_two_existing_component_capability_groups():
         "love.relational_dynamics",
     }
     assert sdf.specialist_ref == "specialist:sdf"
-    assert len(sdf.laboratory_bindings) == 1
-    gare_binding = sdf.laboratory_bindings[0]
-    assert gare_binding.laboratory_ref == "laboratory:gare"
-    assert gare_binding.specialist_ref == "specialist:sdf"
-    assert gare_binding.visit_modes == ("resident", "visitor")
-    assert gare_binding.required_laboratory_capabilities == (
-        "specialist.multitask_execution",
-    )
+    assert sdf.laboratory_bindings == ()
     assert sdf.availability == "declared"
     assert dict(sdf.metadata)["research_analysis"] == "not_connected"
     assert "gateway" not in dict(sdf.metadata)
@@ -563,13 +491,7 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         laboratory_bindings = sdf_context[
             "portable_specialist_descriptor"
         ]["laboratory_bindings"]
-        assert len(laboratory_bindings) == 1
-        assert laboratory_bindings[0]["laboratory_ref"] == "laboratory:gare"
-        assert laboratory_bindings[0]["specialist_ref"] == "specialist:sdf"
-        assert laboratory_bindings[0]["visit_modes"] == ["resident", "visitor"]
-        assert laboratory_bindings[0]["required_laboratory_capabilities"] == [
-            "specialist.multitask_execution",
-        ]
+        assert laboratory_bindings == []
         history = None
         loop = asyncio.get_running_loop()
         deadline = loop.time() + 3.0
@@ -851,11 +773,9 @@ def test_gare_composes_dedicated_sdf_e5_as_an_independent_peer():
         specialist_key="sdf",
         runtime_factory=lambda: cast(SpecialistE5Runtime, object()),
     )
-    specialist_settings = application_configuration.components["specialists"]["sdf"]
     descriptors = build_specialist_gare_descriptors(
         include_e5=True,
         e5_component_ref=e5_component.name,
-        laboratory_ref=str(specialist_settings["laboratory_ref"]),
     )
     sdf = descriptors["component:sdf-research-specialist"]
     embedding_capability = next(

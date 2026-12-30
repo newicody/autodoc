@@ -462,24 +462,37 @@ encore `SDFResearchSpecialist.analyze()` et ne choisit aucun provider. Le modèl
 
 **Validation A8 :** les tests de work package, de construction/readback intake et de rejet des digests/provenances altérés sont ajoutés. Le test opt-in `test_live_sdf_intake_provenance_and_subject_readback_via_openrc_scheduler_b` exerce maintenant la persistance et la relecture CAS par le proxy Git Exchange existant, sur le PostgreSQL installé et le Scheduler B canonique. Ruff, pytest ciblés et ce test live restent à exécuter localement avant de marquer cette tranche validée.
 
-## 16. Gare et composition du spécialiste SDF — 21 décembre 2026
+## 16. Gare laboratoire de développement et bundle historique de fabrique
 
-La **Gare** est le point de composition générique des spécialistes :
-`build_specialist_gare_components()`. Elle construit un groupe par
-spécialiste, composé du composant racine portant son identité et son
-`PortableSpecialistDescriptor`, puis des composants runtime qui exécutent ses
-capacités. Le catalogue `build_specialist_gare_descriptors()` porte un
-descripteur par spécialiste implémenté. À ce stade du dépôt, le SDF est le
-seul spécialiste racine raccordé.
+La **Gare** est un laboratoire configuré à part entière. Son modèle
+`model:missipy.laboratory.gare`, son identité runtime, son profil et son
+catalogue logiciel proviennent de `GareLaboratoryComponent` et de la section
+`[laboratories][gare]` de `config/components.ini`. Elle constitue le
+laboratoire de développement du SDF et du reste du projet ; elle ne représente
+pas une composition runtime des spécialistes.
 
-La Gare compose le groupe SDF dans cet ordre : le composant racine
+Le nom historique `build_specialist_gare()` désigne une fabrique qui retourne
+une dataclass `SpecialistGare`. Ce bundle transitoire regroupe le composant
+racine SDF et les composants standards indépendants qui exécutent certaines
+capacités. Il ne représente ni l'instance du laboratoire Gare, ni une relation
+de propriété ou d'appartenance. Le véritable composant Gare est construit
+séparément par `build_configured_laboratory_components()` à partir de l'INI.
+
+Le catalogue `build_specialist_gare_descriptors()` décrit les capacités du
+spécialiste racine SDF. Le descripteur SDF ne déclare aucun
+`SpecialistLaboratoryBinding` permanent vers `laboratory:gare`. Les références
+à un laboratoire restent attachées aux demandes de visite, messages et
+contextes d'échange qui en ont besoin ; elles ne deviennent pas des propriétés
+ou variables du spécialiste.
+
+Le bundle `SpecialistGare` regroupe le composant racine
 `component:sdf-research-specialist`, puis les deux composants exécutants Love
 existants `component:specialist-love-concept-affect` et
 `component:specialist-love-relational-dynamics`. Ces deux derniers ne sont
 pas des spécialistes autonomes et ne reçoivent aucun
 `PortableSpecialistDescriptor`. Ils exposent
 `capability_owner_ref=specialist:sdf`, les capacités réellement exécutées
-et le laboratoire d'exécution éventuel.
+et, pour les visites concernées, les références du laboratoire d'exécution.
 
 Le descripteur SDF porte deux capacités d'accueil/persistance exécutées par le
 composant racine, puis deux contrats de délégation, un par composant Love.
@@ -496,10 +509,11 @@ deux exécutants et interprète leurs résultats. Ce déclencheur ne vaut pas
 admission : Scheduler B conserve exclusivement la sélection, l'admission, la
 réservation, le dispatch et la clôture des tâches.
 
-La Gare retourne le composant racine et ses exécutants ; Scheduler B les
-enregistre tous derrière le `ComponentProxy` canonique. Le SDF est donc
-initialisé au démarrage sans attendre Git Exchange ou un intake. La Gare
-n'est ni un composant runtime, ni un proxy, ni un registre, ni un routeur.
+Le bundle `SpecialistGare` retourne le composant racine et ses exécutants ;
+Scheduler B les enregistre chacun derrière son `ComponentProxy` canonique.
+Le composant laboratoire `GareLaboratoryComponent` est enregistré séparément
+comme laboratoire configuré. Le SDF est initialisé au démarrage sans attendre
+Git Exchange ou un intake ; il n'est pas rattaché au cycle de vie de Gare.
 Aucun EventBus, DataBus/memfd, Registry, manager, cycle de vie ou Scheduler
 parallèle n'est ajouté.
 
@@ -603,10 +617,11 @@ réutilisable pour les modèles génératifs :
   indépendante du Registry canonique de Scheduler B et raccordée à l'EventBus
   partagé. Chaque instance possède un seul runtime, un BackendRegistry
   et un InferenceAdapter limités à son modèle.
-- La Gare fournit à chaque instance l'allowlist des spécialistes racines
-  réellement composés. Tous les spécialistes peuvent l'adresser par
-  CELL_MESSAGE/EventBus ; le SDF en est le premier consommateur, sans le
-  posséder.
+- La fabrique du Scheduler transmet à chaque `LLMAccessComponent` l'allowlist
+  des spécialistes racines effectivement déclarés et composés. Tous les
+  spécialistes autorisés peuvent l'adresser par CELL_MESSAGE/EventBus ; le
+  SDF en est le premier consommateur, sans le posséder. Gare n'assure pas
+  cette composition et ne possède pas les instances LLM.
 - Le texte du prompt passe par DataHandle/memfd. Le résultat texte revient
   par un DataHandle distinct, avec digest, modèle servi, révision, backend et
   qualification. Aucune persistance métier n'est effectuée par ce composant.
@@ -630,14 +645,15 @@ src/inference/openvino_genai_runtime.py et règle
 
 ## Mise à jour 26 — SDF constructeur des laboratoires et frontières E5/Qdrant — 21 décembre 2026
 
-La responsabilité de construction des laboratoires est désormais verrouillée :
-le SDF construit les laboratoires adaptés à chaque work package en assemblant
-les capacités, composants exécutants standards, providers/logiciels disponibles,
-contrats I/O, budgets, contraintes et dépendances nécessaires. La Gare ne
-construit pas les laboratoires ; elle compose uniquement le spécialiste racine
-et les composants standard que ce spécialiste possède. La composition d'un
-laboratoire reste une responsabilité métier du SDF dans son graphe de travail,
-pas une nouvelle couche d'orchestration.
+La responsabilité de préparation scientifique est portée par le SDF : il
+construit les blueprints de laboratoires adaptés à chaque work package en
+rassemblant capacités, composants exécutants standards, providers/logiciels
+disponibles, contrats I/O, budgets, contraintes et dépendances nécessaires.
+Gare reste son laboratoire de développement configuré ; elle ne construit pas
+les laboratoires de recherche, ne compose pas les composants du SDF et ne
+possède pas ceux qu'il consulte. Le bundle historique `SpecialistGare` ne
+constitue qu'un assemblage transitoire de la fabrique Scheduler. La composition
+runtime réelle reste sous l'autorité du Scheduler B.
 
 Le Scheduler B demeure l'unique propriétaire du cycle de vie des composants,
 de la validation des bindings, de l'admission, des réservations, du lancement,
@@ -663,14 +679,17 @@ La frontière `SDFResearchGateway` reste le protocole interne du moteur pur.
 Le composant racine SDF doit en fournir l'implémentation à travers ses clients
 cellulaires ; aucun composant ou service runtime distinct n'est créé.
 L'implémentation réelle et l'appel à `SDFResearchSpecialist.analyze()`
-restent à faire. Les deux composants Love sont des exécutants standards indépendants
-composés par la Gare, chacun avec son propre ComponentProxy et son cycle de vie.
+restent à faire. Les deux composants Love sont des exécutants standards
+indépendants enregistrés par Scheduler B, chacun avec son propre
+`ComponentProxy` et son cycle de vie. Le bundle `SpecialistGare` peut les
+rassembler dans la fabrique, mais le laboratoire Gare ne les possède pas.
 Leurs visites requièrent admission et réservation Scheduler.
 
-La cible d'inférence est corrigée : chaque spécialiste qui utilise E5 dispose d'un composant E5 standard dédié,
-indépendant et composé par la Gare, ses profils/configuration/mémoire et son
-cycle de vie ; il n'y a ni E5 global mutualisé ni composant par profil de
-mémoire. Tous les modèles génératifs passent par l'unique `LLMAccessComponent`
+La cible d'inférence est corrigée : chaque spécialiste qui utilise E5 dispose
+d'un composant E5 standard dédié, indépendant, avec ses profils/configuration/
+mémoire et son propre cycle de vie. La fabrique Scheduler enregistre cette
+instance comme composant pair ; Gare ne la compose ni ne la possède. Il n'y a
+ni E5 global mutualisé ni composant par profil de mémoire. Tous les modèles génératifs passent par l'unique `LLMAccessComponent`
 global, qui sélectionne chaque backend par `model_ref`. Qdrant est un composant
 de service global partagé ; son
 binding qdrant-client réel et son authorizer PostgreSQL doivent encore être
@@ -714,15 +733,16 @@ seul contrôler la validation finale, le graphe, l'admission et le lancement.
 ## Mise à jour 28 — blueprints de laboratoires SDF pré-admission — 21 décembre 2026
 
 Le SDF lit maintenant, via `ComponentCellAccess`, le contexte live des
-deux composants Love indépendants composés par la Gare au moyen de
-`component.context.request`. Le
-snapshot valide l'identité de chaque composant, son ComponentProxy
-`RUNNING`, son propriétaire de capacité `specialist:sdf`, son laboratoire, ses
-capacités et l'autorité Scheduler. Il ne soumet aucune visite.
+deux composants Love indépendants enregistrés par Scheduler B au moyen de
+`component.context.request`. Le snapshot valide l'identité de chaque
+composant, son ComponentProxy `RUNNING`, son propriétaire de capacité
+`specialist:sdf`, ses capacités et l'autorité Scheduler. Les références de
+laboratoire sont vérifiées dans les demandes de visite concernées ; la lecture
+du contexte ne crée aucune appartenance permanente et ne soumet aucune visite.
 
 Le module `context.sdf_research_laboratory_blueprint` compose ensuite un
 blueprint de recherche à partir du candidat, du catalogue des neuf laboratoires,
-des contextes des enfants et du descripteur Gare. Il garde les objets
+des contextes des composants exécutants et du descripteur du spécialiste SDF. Il garde les objets
 `SpecialistTaskPlan` / `SpecialistTaskRequest` canoniques, donc leurs
 dépendances, contrats, contraintes, critères, preuves, contexte, artefacts
 d'entrée, idempotence et éventuel binding d'inférence déclaratif sont
@@ -861,7 +881,7 @@ La réalisation d'un premier laboratoire exécutable, de ses fournisseurs logici
 
 ### Écart de preuve de composition
 
-Au HEAD audité `3d7ae072066ea30499a5f9f1520a68864f17ac4c`, le chemin canonique visible dans `build_autonomous_scheduler()`, `build_specialist_gare()` et `config/components.ini` n'expose toujours pas les références de composition ni les routes cellulaires de Relay, Kiosk et Metro Opera. La composition étudiée enregistre bien les producteurs matériels/eBPF, les racines spécialistes et les laboratoires configurés, mais aucune référence Relay/Kiosk/Metro Opera n'y apparaît. Leur emplacement réel reste donc à localiser avant de valider l'étape 1 ; ce constat n'autorise ni leur recréation ni leur rattachement au cycle de vie du SDF.
+Au HEAD audité `3d7ae072066ea30499a5f9f1520a68864f17ac4c`, le chemin canonique visible dans `build_autonomous_scheduler()`, le bundle de fabrique `build_specialist_gare()` et `config/components.ini` n'expose toujours pas les références de composition ni les routes cellulaires de Relay, Kiosk et Metro Opera. La composition Scheduler étudiée enregistre les producteurs matériels/eBPF, les racines spécialistes et les laboratoires configurés ; Gare apparaît comme laboratoire configuré indépendant, pas comme wrapper de composition. Aucune référence Relay/Kiosk/Metro Opera n'y apparaît. Leur emplacement réel reste donc à localiser avant de valider l'étape 1 ; ce constat n'autorise ni leur recréation ni leur rattachement au cycle de vie du SDF.
 
 
 ### Verrou préalable à la première interprétation LLM
@@ -885,9 +905,11 @@ SDF uniquement les intake validés par `CELL_MESSAGE`. Le SDF ne les instancie
 pas, ne les possède pas et ne les poll pas ; il contrôle la provenance et la
 cohérence durable de l'intake reçu avant son traitement scientifique.
 
-La Gare compose ces producteurs indépendamment du spécialiste. Git Exchange,
+Scheduler B enregistre ces producteurs comme composants indépendants de la
+racine SDF. Le laboratoire Gare est un composant configuré distinct ; il ne
+compose pas les producteurs et ne possède pas leurs proxies. Git Exchange,
 actuellement producteur d'intake du flux décrit, est enregistré séparément de
 la racine SDF. Les exécutants Love et tout autre composant standard mobilisable
-par le SDF sont eux aussi composés comme composants indépendants ; le SDF ne
+par le SDF sont eux aussi enregistrés comme composants indépendants ; le SDF ne
 possède aucun composant runtime. `capability_owner_ref` désigne le propriétaire
 métier d'une capacité et ne crée pas de relation parent/enfant dans le Registry.
