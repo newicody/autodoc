@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from context.poubelle_component_0308 import PoubelleComponent
+from context.poubelle_component_models_0308 import POUBELLE_COMPONENT_MODEL
 from context.poubelle_intake_processor_0308 import PoubelleIntakeProcessor
 from contracts.event import Event, EventType
 from contracts.poubelle_intake import (
@@ -130,6 +131,9 @@ def _request() -> tuple[Event, dict[str, object]]:
 def test_poubelle_is_an_independent_standard_component() -> None:
     component, _access = _component()
     assert component.name == POUBELLE_COMPONENT_REF
+    assert PoubelleComponent.__component_model_spec__ is POUBELLE_COMPONENT_MODEL
+    assert POUBELLE_COMPONENT_MODEL.model_ref == "model:missipy.integration.poubelle"
+    assert "capability:github.issue.intake" in POUBELLE_COMPONENT_MODEL.capability_refs
     assert component.name != SDF_RESEARCH_SPECIALIST_COMPONENT_REF
     assert isinstance(component.intake_processor, PoubelleIntakeProcessor)
     assert not hasattr(component, "scheduler")
