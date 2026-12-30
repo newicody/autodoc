@@ -32,10 +32,6 @@ from contracts.local_process import (
     LOCAL_PROCESS_GITHUB_ISSUE_BODY_UPDATE_OPERATION,
     LocalProcessRequest,
 )
-from contracts.sdf_intake_invocation_0301 import (
-    SDF_INTAKE_INVOCATION_COMMAND_KIND,
-    SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
-)
 from contracts.poubelle_intake import (
     POUBELLE_COMPONENT_REF,
     POUBELLE_INTAKE_PARAMETERS_SCHEMA,
@@ -44,6 +40,10 @@ from contracts.poubelle_intake import (
     POUBELLE_INTAKE_RESULT_KIND,
     POUBELLE_INTAKE_RESULT_SCHEMA,
     SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+)
+from contracts.sdf_intake_invocation_0301 import (
+    SDF_INTAKE_INVOCATION_COMMAND_KIND,
+    SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
 )
 
 _LOG = logging.getLogger("missipy.poubelle")
