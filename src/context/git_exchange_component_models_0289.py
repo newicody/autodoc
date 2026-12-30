@@ -53,8 +53,8 @@ GIT_EXCHANGE_COMPONENT_MODEL = ComponentModelSpec(
     version=1,
     metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
     purpose=(
-        "Git artifact transport component polling immutable exchange artifacts, "
-        "delegating initial state intake and forwarding verified proposals."
+        "Git artifact component collecting server state, publishing exchange "
+        "artifacts and forwarding verified proposals."
     ),
     type_graph_ref=GIT_EXCHANGE_TYPE_GRAPH.graph_ref,
     properties=(
@@ -94,8 +94,8 @@ GIT_EXCHANGE_COMPONENT_MODEL = ComponentModelSpec(
     ),
     capability_refs=(
         "capability:git.artifact.poll",
-        "capability:git.server_context.collect.delegate",
-        "capability:git.server_context.publish.delegate",
+        "capability:git.server_context.collect",
+        "capability:git.server_context.publish",
         "capability:git.copilot_orientation.verify",
         "capability:git.copilot_orientation.retrieve",
         "capability:git.copilot_orientation.persist",
