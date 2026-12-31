@@ -15,7 +15,7 @@ Le but est d'unifier le cycle de vie, les frontières cellulaires, l'accès aux 
 - `src/runtime/memfd_data_block.py` : création, scellement, lecture, duplication et fermeture des blocs.
 - `src/runtime/memfd_fd_transport.py` : transfert interprocessus corrélé par AF_UNIX/SOCK_SEQPACKET et SCM_RIGHTS.
 - `src/context/configured_laboratory_component_0289.py` : composant Laboratoire concret conforme au contrat Component.
-- `src/context/native_love_laboratory_first_specialist_0287.py` et `native_love_laboratory_second_specialist_0287.py` : capacités métier spécialistes actuellement portées par des providers exécutés dans le contexte d'une visite de laboratoire.
+- `src/context/native_love_laboratory_first_specialist_0287.py` et `native_love_laboratory_second_specialist_0287.py` : moteurs métier/providers Love réutilisés par les composants spécialistes cellulaires `LoveConceptAffectSpecialistComponent` et `LoveRelationalDynamicsSpecialistComponent`.
 - `src/context/native_love_laboratory_scheduler_binding_0287.py` et `native_love_laboratory_collaboration_scheduler_binding_0287.py` : raccords au Scheduler existant.
 - `src/context/specialist_laboratory_message_v2_0287.py` : échanges typés, corrélation, idempotence, artefacts et continuation.
 - `src/experts/sdf_research_specialist.py` : algorithme métier SDF non encore raccordé au composant runtime ; sa refactorisation a retiré `SDFResearchGateway` et expose des callbacks d'opérations fournis par le composant propriétaire. Le raccordement cellulaire de ces callbacks et leur persistance/readback restent à terminer.
@@ -25,7 +25,7 @@ Le but est d'unifier le cycle de vie, les frontières cellulaires, l'accès aux 
 | Surface | État observé | Conséquence |
 |---|---|---|
 | Laboratoires configurés 0289 | Implémentent directement `Component`, les hooks communs et `on_cell_message()`. | Référence de cycle de vie à conserver. |
-| Spécialistes Love | Leur logique métier est aujourd'hui portée par des providers/visites, pas par des instances `Component` autonomes. | Leurs contrats métier sont réutilisables, mais leur modèle d'hébergement n'est pas encore uniforme avec les composants Laboratoire. |
+| Spécialistes Love | Deux classes `Component` dédiées existent et sont composées dans Scheduler B ; elles réutilisent les moteurs/providers métier Love. | Les frontières runtime cellulaires sont présentes ; leurs `ComponentModelSpec` versionnés restent à déclarer. |
 | Échanges spécialiste/laboratoire | Contrats v2 avec identité, conversation, visite, corrélation, idempotence, artefacts et références. | À conserver comme protocole métier ; il ne remplace pas le transport EventBus/memfd. |
 | Scheduler | Les bindings réutilisent le Scheduler et ses handlers. | Aucun spécialiste ni laboratoire ne crée son propre ordonnanceur ou n'admet sa propre tâche. |
 | Accès cellulaire | `ComponentCellAccess.request_cell()` et `data_blocks` existent déjà via le proxy. | Tout nouveau raccord doit utiliser cette façade, pas un port direct injecté d'un autre composant. |
@@ -611,17 +611,17 @@ pas à lui seul un contrat propre aux spécialistes.
 
 ### Matrice des éléments observés
 
-| Élément candidat | SDF Component | Spécialistes Love historiques | Laboratoire configuré | E5 dédié | Conclusion |
+| Élément candidat | SDF | Love concept/affect | Love dynamique relationnelle | E5 dédié | Conclusion |
 |---|---|---|---|---|---|
-| Identité et version de modèle | `ComponentModelSpec` versionné | Identités et contrats métier de provider/visite ; pas de modèle Component spécialiste commun démontré | `Component` et modèle de laboratoire | `ComponentModelSpec` versionné | Déjà couvert par le modèle racine ; pas distinctif de Specialist |
-| Mission scientifique | Analyse/recherche SDF | Analyse conceptuelle/affective ou dynamique relationnelle | Environnement et exécution de laboratoire | Embedding multilingue | Sémantique variable ; pas de propriété commune démontrée |
-| Capacités | Références `capability:specialist.*` propres au SDF | Ensembles de capacités propres à chaque provider | Capacités de laboratoire/logiciels | Capacités d'inférence et d'embedding | Même mécanisme déclaratif, valeurs et sémantiques différentes |
-| Entrées/sorties | Contrats d'intake, invocation et analyse SDF | Contrats de visite, tâche et résultats spécialisés | Contrats de visite et de contexte | Demandes/réponses d'embedding | Contrats typés spécifiques ; aucun contrat I/O Specialist commun établi |
-| Communication cellulaire | `CELL_MESSAGE`, accès par proxy | Messages v2 de collaboration dans le chemin historique | `CELL_MESSAGE` via le proxy | Profil cellulaire déclaré | Mécanisme universel Component, non propriété Specialist |
-| Accès DataHandle/memfd | Utilisé selon les échanges et résultats | Pas de preuve d'un contrat Component uniforme sur les providers historiques | Façades communes du proxy | Même infrastructure si nécessaire | Facette runtime transversale ; usage conditionnel, pas invariant Specialist |
-| Cycle de vie Component | Hooks du composant runtime SDF | Providers exécutés dans le contexte d'une visite ; pas d'instance Component spécialiste uniforme prouvée | Hooks Component | Cycle de vie d'un exécuteur Component | Le cycle de vie appartient à la racine Component ; les providers historiques ne prouvent pas une spécialisation |
-| Analyse, interprétation, proposition | Responsabilité métier du SDF | Responsabilités métier spécialisées, différentes entre providers | Le laboratoire prépare/exécute un environnement | Exécution d'embedding, sans décision scientifique | Responsabilités sémantiques, pas contrat structurel commun |
-| Relation à Gare/laboratoire | Le SDF est le spécialiste de Gare | Spécialistes Love mobilisés dans des visites de laboratoire | Le laboratoire porte environnement et logiciels | E5 est un exécuteur dédié, non un spécialiste | Relations de composition/visite distinctes ; non héritables comme métaclasse |
+| Classe runtime | `SDFResearchSpecialistComponent(Component)` | `LoveConceptAffectSpecialistComponent(Component)` | `LoveRelationalDynamicsSpecialistComponent(Component)` | `SpecialistE5EmbeddingComponent(Component)` | Trois composants spécialistes runtime existent ; E5 est un exécuteur standard |
+| Modèle génératif déclaré | `SDF_COMPONENT_MODEL` via `__component_model_spec__` | Aucun `__component_model_spec__` dans la classe | Aucun `__component_model_spec__` dans la classe | `SPECIALIST_E5_COMPONENT_MODEL` | Un seul des trois spécialistes runtime possède aujourd'hui un `ComponentModelSpec` propre |
+| Finalité/capacités | Intake, analyse scientifique initiale, mémoire et orchestration d'exécutants | Extraction de preuves, concepts, affects, synthèse locale | Dynamique relationnelle et validation de l'analyse source | Embedding multilingue | Sémantiques différentes ; E5 ne doit pas être rangé dans Specialist |
+| Entrées et sorties | Intake/invocation Poubelle, orientation Copilot, résultats d'analyse et preuves | Visite/étude/tâche ; texte source en DataHandle ; résultat de visite | Visite/étude/tâche et résultat précédent dans un bloc JSON DataHandle ; résultat de continuation | Requête d'embedding et vecteur | Enveloppes et schémas spécifiques ; pas de contrat I/O Specialist commun démontré |
+| Admission | Analyse initiale après intake accepté et readbacks ; pas d'approbation humaine supplémentaire ; Scheduler B garde l'admission des tâches suivantes | Refuse les visites sans source Scheduler et références de réservation/tâche admises | Même exigence d'admission Scheduler pour la continuation | Exécution d'un service d'embedding sous les règles du runtime | Les étapes métier ne partagent pas un même contrat d'admission Specialist |
+| Frontière d'accès | `bind_cell_access(ComponentCellAccess)`, avec clients cellulaires et accès DataHandle | `bind_data_blocks_access(ComponentDataBlockAccess)` | `bind_data_blocks_access(ComponentDataBlockAccess)` | Accès cellulaire dédié aux demandes d'embedding | Les deux composants Love partagent une façade DataBlock ; le SDF expose un accès cellulaire plus large |
+| Cycle de vie | `initialize()`, `tick()`, `context()`, messages cellulaires | Même famille de hooks `Component` | Même famille de hooks `Component` | Cycle de vie Component | Contrat universel de `Component`, pas une propriété distinctive de Specialist |
+| Lien au laboratoire | Le SDF est le spécialiste de Gare, son laboratoire | Les deux visites sont rattachées à `LOVE_STUDIES_LABORATORY_REF` | Idem, avec parentage de visite | E5 est associé au spécialiste consommateur, pas à un laboratoire comme spécialiste | Relations métier/configuration différentes ; ne pas les rendre héritables |
+| État et persistance | État d'analyse et reçus durables par clients cellulaires SQL ; mémoire selon services configurés | Compteurs runtime ; le composant n'écrit pas lui-même la persistance durable | Compteurs runtime ; le composant n'écrit pas lui-même la persistance durable | État d'exécution technique et profil E5 | La persistance n'est pas un invariant commun ; l'autorité reste dans les composants/services responsables |
 
 ### Décision
 
@@ -679,3 +679,82 @@ de modèles.
 Cet audit est documentaire et porte sur les implémentations actuellement
 présentes ; il ne prétend pas que les providers Love historiques sont déjà
 migrés en composants runtime spécialistes.
+
+### Actualisation runtime et générative — audit au 31 décembre 2026
+
+L'inventaire des classes et des tests de la branche montre que les spécialistes
+Love ne sont plus seulement des providers exécutés dans un handler de visite.
+Deux composants spécialistes dédiés existent désormais :
+
+- `LoveConceptAffectSpecialistComponent`, défini dans
+  `src/context/love_concept_affect_specialist_component_0289.py` ;
+- `LoveRelationalDynamicsSpecialistComponent`, défini dans
+  `src/context/love_relational_dynamics_specialist_component_0290.py`.
+
+Les deux héritent de `contracts.component.Component`. Le test
+`tests/context/test_love_relational_dynamics_specialist_component_0290.py`
+récupère les deux instances dans le Registry construit par
+`build_autonomous_scheduler()`, attend leur état RUNNING et les sollicite
+par `scheduler.request_cell()`. Il couvre donc un chemin cellulaire des deux
+composants sous Scheduler B, et pas seulement un appel direct de méthode.
+
+Leur structure commune effectivement observée est limitée : hooks
+`initialize()`, `tick()`, `context()`, traitement `on_cell_message()`,
+liaison de `ComponentDataBlockAccess`, compteurs d'exécution, validation de
+l'admission Scheduler et échange de résultats via DataHandle. Cette structure
+reste toutefois soit le contrat universel de `Component`, soit le patron
+technique de ces deux composants Love. Elle n'est pas encore partagée avec le
+SDF au même niveau : le SDF reçoit `ComponentCellAccess`, réalise l'intake
+initial après les readbacks Poubelle et déclenche son analyse pré-admission ;
+les deux composants Love exigent une visite explicitement admise par Scheduler
+avant leur traitement. Leurs données d'entrée et leurs contrats de résultat
+sont également différents.
+
+Surtout, la représentation runtime ne doit pas être confondue avec la
+déclaration générative :
+
+- `SDFResearchSpecialistComponent` déclare
+  `__component_model_spec__ = SDF_COMPONENT_MODEL`.
+- Les classes Love concept/affect et Love dynamique relationnelle n'ont pas
+  encore de `__component_model_spec__`. Leur absence reste permise par
+  `ComponentMeta` pendant la migration progressive ; elle signifie que leurs
+  modèles versionnés ne sont pas encore formalisés, pas que les composants
+  runtime n'existent pas.
+- `SpecialistE5EmbeddingComponent` déclare un modèle, mais ce modèle est celui
+  d'un exécuteur d'embedding standard. Son lien à un spécialiste ne le transforme
+  pas en spécialiste et il ne sert pas de preuve supplémentaire pour la famille
+  Specialist.
+
+### Décision actualisée
+
+La présence de trois composants runtime spécialistes confirme qu'il existe
+plusieurs implémentations concrètes de ce rôle. Elle ne suffit toujours pas à
+justifier `SpecialistMeta` : un seul de ces trois composants possède aujourd'hui
+un modèle génératif explicite, et les similitudes runtime des trois se ramènent
+principalement au contrat racine `Component`. Les deux composants Love partagent
+un protocole d'admission et une façade DataBlock plus proches entre eux, mais
+le SDF suit une frontière et une étape métier distinctes. Les missions, entrées,
+sorties, liens au laboratoire et responsabilités de persistance ne constituent
+pas un contrat structurel uniforme à hériter.
+
+La décision reste donc :
+
+1. Conserver `COMPONENT_META_ROOT_SPEC` pour le SDF et les composants Love.
+2. Ne créer ni `SpecialistMeta`, ni parent de modèle Specialist artificiel, ni
+   classe de base runtime commune pour simplement factoriser les hooks déjà
+   fournis par `Component`.
+3. Formaliser séparément les `ComponentModelSpec` des deux composants Love,
+   avec leurs capacités, profils de communication/cycle de vie, contrats I/O
+   réellement prouvés et provenance. Cette étape doit conserver la
+   `ComponentMeta` racine et ne doit pas préjuger d'une spécialisation.
+4. Réexaminer une métacomposante Specialist uniquement après cette
+   modélisation, si elle fait apparaître des propriétés spécialisées dont le
+   sens, le type, la portée, la validation et la règle d'héritage sont identiques
+   dans au moins deux modèles et distinctes du contrat universel Component.
+
+Cette actualisation remplace les constats de transition antérieurs qui
+indiquaient que les spécialistes Love n'étaient pas encore hébergés comme
+composants. Elle ne déclare pas terminés les readbacks SQL/CAS de production,
+ni la persistance durable des résultats Love, ni un backend OpenVINO pour ces
+deux composants : leurs propres contextes/tests signalent le backend lexical
+local et l'absence d'écriture durable effectuée par ces composants.
