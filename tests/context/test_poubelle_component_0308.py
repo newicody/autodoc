@@ -139,7 +139,6 @@ def _request() -> tuple[Event, dict[str, object]]:
         "parameters": {
             "schema": POUBELLE_INTAKE_PARAMETERS_SCHEMA,
             "approval_state": "proposed",
-            "require_human_approval": False,
             "analysis_enabled": True,
             "scheduler_admission_enabled": False,
         },
@@ -275,11 +274,11 @@ def test_poubelle_rejects_non_sdf_callers(source: str) -> None:
         asyncio.run(component.on_cell_message(event))
 
 
-def test_poubelle_rejects_human_approval_or_scheduler_admission_parameters() -> None:
+def test_poubelle_rejects_scheduler_admission_parameters() -> None:
     component, _access = _component()
     original, payload = _request()
     parameters = dict(payload["parameters"])
-    parameters["require_human_approval"] = True
+    parameters["scheduler_admission_enabled"] = True
     payload["parameters"] = parameters
     event = Event(
         type=EventType.CELL_MESSAGE,
