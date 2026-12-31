@@ -191,6 +191,7 @@ def test_sdf_operation_result_lookup_rejects_a_different_request_digest() -> Non
         asyncio.run(
             load_sdf_cell_operation_result_cellular(
                 client,
+                run_ref="sdf-run:operation-persistence",
                 operation="assess",
                 candidate_ref="sdf-candidate:root",
                 recipient_ref="component:sdf-llm",
@@ -215,6 +216,7 @@ def test_sdf_operation_result_lookup_rejects_a_tampered_object_body() -> None:
         asyncio.run(
             load_sdf_cell_operation_result_cellular(
                 client,
+                run_ref="sdf-run:operation-persistence",
                 operation="assess",
                 candidate_ref="sdf-candidate:root",
                 recipient_ref="component:sdf-llm",
