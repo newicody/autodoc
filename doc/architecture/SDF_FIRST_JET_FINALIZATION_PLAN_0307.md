@@ -2,10 +2,11 @@
 
 ## Statut et portée
 
-- Révision : 28 décembre 2026.
+- Révision : 31 décembre 2026.
 - Dépôt : `newicody/autodoc`.
 - Branche : `docs/unification-027x`.
-- Base de l'audit : HEAD `030c39ca408e056fa0fb28c8450d27378aac555a`.
+- Base de validation locale rapportée : HEAD `53bc671334b3b38dce69526a7c1f9e1ff4548443` (Ruff OK, 89 tests ciblés).
+- La refactorisation courante du moteur `SDFResearchSpecialist` reste à valider localement.
 - Référence métier : section « Go SDF » de `doc/ROADMAP.md` du 22 décembre 2026.
 - Objectif : achever le premier parcours SDF utile, avec les composants et logiciels déjà présents, sans multiplier les runtimes ni préparer à l'avance tout l'écosystème logiciel.
 
@@ -89,29 +90,29 @@ La Bibliothèque reste un composant standard indépendant, hors des laboratoires
 | Composant racine SDF | Présent, cellulaire, avec découverte des catalogues, mémoire et clients LLM/E5/Qdrant. |
 | Intake Git Exchange | Validation du contexte, de la filiation Issue, du corps humain, des digests et de la provenance Copilot. |
 | Invocation SDF | Identité immuable, persistance SQL/CAS, statut append-only et readback. |
-| E5 personnel | Provisionnement du profil et embedding réel du passage humain. |
+| E5 personnel | Provisionnement, embedding du passage `problems` et rappel initial via E5/Qdrant ; contenus réhydratés depuis PostgreSQL. |
 | Qdrant | Projection et rappel cellulaire ; contenu réhydraté et validé par PostgreSQL. |
 | Inventaire | Les neuf catalogues de laboratoires sont lus par CELL_MESSAGE ; ils restent descriptifs. |
 | Blueprints | Le SDF construit déjà des blueprints pré-admission et conserve explicitement les bloqueurs. |
 | Recherche SDF | Classe métier `SDFResearchSpecialist`, méthode `analyze()`, contrats, codecs, Pareto, reçus et checkpoint/reprise présents. |
 | Projection Scheduler | Garde-fou Pareto, projecteur, bindings et écriture/readback de graphe par le composant PostgreSQL existants. |
-| LLM | `LLMAccessComponent` et son client cellulaire sont composés. `generate_with_llm()` existe côté SDF mais n'est pas encore appelé par le traitement d'intake. |
+| LLM | Première interprétation effectivement appelée depuis le composant SDF via `LLMAccessCellClient`, avec contrat JSON strict, intention/résultat persistés et relus. Qwen3 reste expérimental. |
 | État de proposition de projet | `ResearchProjectSnapshot` conserve `proposed/approved/rejected` pour compatibilité et traçabilité ; `proposed` ne bloque pas le déclenchement automatique de l’analyse initiale SDF. |
 
 ### Limites réellement constatées
 
-1. `SDFResearchSpecialistComponent.on_cell_message()` vérifie l'entrée, construit le candidat racine, prépare la mémoire, découvre les catalogues et construit les blueprints, puis écrit `blocked / sdf_analysis_not_connected`. Il ne raccorde pas encore les opérations du port SDF au traitement de recherche.
-2. Le LLM est composé, mais le traitement d'intake ne l'appelle pas. Le modèle configuré est expérimental et sa révision locale n'est pas épinglée. Les garde-fous de la règle 0302 restent obligatoires.
-3. Le passage mémoire E5 est produit et Qdrant peut le projeter/rappeler ; l'utilisation effective d'un rappel personnel dans le contexte du raisonnement SDF n'est pas encore démontrée.
+1. Le composant SDF vérifie l'intake, reconstruit le candidat racine, prépare la mémoire, découvre les catalogues et blueprints, puis exécute la première interprétation LLM pré-admission. Cette réussite ne signifie pas que `SDFResearchSpecialist.analyze()` a terminé.
+2. Le modèle Qwen3 reste expérimental et sa révision locale n'est pas épinglée. Les garde-fous de la règle 0302 restent obligatoires.
+3. Le profil personnel `problems` est le premier profil réellement exploité ; le rappel initial est réhydraté depuis PostgreSQL. Les autres profils ne sont pas encore raccordés au raisonnement scientifique complet.
 4. Aucun destinataire de consultation pré-admission ne doit être inféré depuis les neuf catalogues. Les deux composants Love exécutants exigent admission et réservation Scheduler ; ils ne sont pas des cibles de consultation pré-admission.
-5. L'algorithme historique conserve encore SDFResearchGateway, un protocole désormais interdit. Il n'est pas utilisé par le composant SDF et doit être refactorisé avant activation.
+5. Le protocole `SDFResearchGateway` a été retiré du moteur pur. Celui-ci reçoit désormais des fonctions d'opération ; le composant SDF doit encore fournir ces opérations au moyen de son `ComponentCellAccess` et des composants réellement disponibles.
 6. Les blueprints restent bloqués par le mapping Handler/capability/version/contrats I/O, les profils de ressources et l'absence de provider de visite prouvé. Ne pas supprimer ces bloqueurs artificiellement.
 7. Le catalogue Scheduler contient les dix handlers du pipeline GitHub Research Love. Ils ne sont pas des handlers SDF génériques. Ne pas ajouter un onzième handler à l'invariant Love et ne pas réutiliser un handler incompatible.
 8. `handler_admission.enabled=false` reste actif. Aucun timeout, budget, retry, coût ou profil de ressources n'est inventé.
 9. L'intake `PoubelleIntakeProcessor.accept_orientation()` conserve actuellement les schémas SQL/CAS historiques `github-research-intake` et les références de tâche Love pour compatibilité. Ces noms de payload ne font pas de Poubelle un composant Love : Poubelle est le composant standard propriétaire de l'intake GitHub, et le SDF reste le consommateur scientifique distinct.
 10. LocalProcess reste un service GitHub allowlisté, pas un exécuteur général de commandes ou de logiciels.
 
-Les validations communiquées par l'utilisateur sur le code antérieur couvrent l'intake, E5, la projection/récupération Qdrant et les règles ciblées. Elles ne prouvent pas encore l'analyse SDF active, l'utilisation du LLM, le cycle humain multi-tours ni une admission/exécution SDF.
+Les validations locales communiquées par l'utilisateur au commit `53bc671334b3b38dce69526a7c1f9e1ff4548443` couvrent Ruff et 89 tests ciblés, dont l'intake, l'invocation automatique, la première interprétation LLM, sa persistance/readback et les échanges cellulaires. Elles ne prouvent pas encore le traitement complet par `SDFResearchSpecialist.analyze()`, les consultations scientifiques réelles, le dialogue humain multi-tours ni une admission/exécution de bout en bout. La refactorisation du moteur publiée après cette validation reste à vérifier localement.
 
 ## 4. Intake humain itératif et déclenchement automatique de l'analyse SDF
 
@@ -194,25 +195,25 @@ Adapter les workflows GitHub existants pour accepter plusieurs révisions humain
 
 **Acceptation :** un test intégré montre au moins deux tours de clarification et deux cycles append-only reliés au même projet ; chaque orientation vérifiée déclenche une invocation SDF déterministe liée au digest humain exact. Aucun graphe ni lancement n'a lieu pendant la seule analyse pré-admission.
 
-### Étape 2 — Raccorder le LLM et la mémoire existants au SDF
+### Étape 2 — Première interprétation LLM et mémoire personnelle
 
-Réutiliser `generate_with_llm()`, `LLMAccessCellClient`, `recall_specialist_memory_passages()` et les clients E5/Qdrant existants. Définir/valider le contrat de sortie structurée et les paramètres explicites requis par la règle 0302 : opt-in expérimental, délai, plafond d'appels et gestion d'une génération ambiguë. Le modèle reste `experimental` tant qu'il n'a pas été qualifié.
+Cette étape est déjà raccordée dans le composant SDF. Conserver `generate_with_llm()`, `LLMAccessCellClient`, `recall_specialist_memory_passages()` et les clients E5/Qdrant existants. Le résultat JSON strict, l'intention d'appel, le résultat, les digests et les readbacks sont conservés. Le modèle reste `experimental` tant qu'il n'est pas qualifié.
 
-Le rappel E5 doit utiliser le rôle `query:`, les passages `passage:`, le profil personnel SDF et les objets SQL réhydratés. La présence d'un vecteur ou d'un score Qdrant n'est jamais une preuve.
+Le rappel utilise le rôle `query:`, les passages `passage:`, le profil personnel SDF et les contenus réhydratés depuis PostgreSQL. Une absence ou panne du rappel facultatif est tracée sans empêcher la première interprétation ; une similarité vectorielle n'est jamais une preuve.
 
-**Acceptation :** le test montre l'appel cellulaire LLM depuis le composant SDF, le retour memfd vérifié, l'interprétation structurée validée et l'inclusion effective d'un souvenir SDF relu depuis PostgreSQL dans le contexte de raisonnement.
+**Acceptation déjà couverte :** appel cellulaire LLM, retour memfd vérifié, interprétation structurée, intention/résultat persistés et relus, rappel mémoire borné et provenance conservée.
 
 ### Étape 3 — Raccorder le traitement de recherche existant dans le composant SDF
 
-Refactoriser l'algorithme historique pour supprimer SDFResearchGateway, puis intégrer le traitement scientifique au composant SDF standard avec ses clients cellulaires existants. Aucun port ou adaptateur particulier ne doit être créé. Le composant traite la requête reçue par CELL_MESSAGE avec les budgets et checkpoints déjà définis. Ne pas créer de boucle ou de tâche de fond.
+Le protocole `SDFResearchGateway` a été retiré du moteur pur. Intégrer maintenant `SDFResearchSpecialist.analyze()` au composant SDF standard. Le composant fournit les opérations nécessaires directement depuis son `ComponentCellAccess`, en utilisant les clients et les composants cellulaires réels. Aucun port, protocole, objet Gateway ou adaptateur particulier ne doit être recréé. Le traitement utilise les budgets validés et les checkpoints PostgreSQL existants ; aucune boucle ou tâche de fond n'est ajoutée.
 
 Les cibles de `consult()` doivent être des composants réellement composés et joignables, avec contrats, corrélation, idempotence, autorisation et reçu vérifiables. Les catalogues ne sont pas des consultations. Les exécutants Love qui exigent admission/réservation restent exclus des consultations pré-admission.
 
 **Acceptation :** une demande issue d'un intake vérifié produit un rapport SDF typé, des reçus réconciliables et des checkpoints persistés/relus par PostgreSQL. Un rejeu identique ne répète pas un effet acquitté. Si la cible ou le reçu n'est pas prouvable, le traitement reste bloqué.
 
-### Étape 4 — Remettre le plan au Scheduler B existant
+### Étape 4 — Raccorder les résultats scientifiques aux décisions de Scheduler B
 
-Réutiliser les candidats, plans, blueprints, garde-fou Pareto, `ResearchSpecialistPlanBinding`, `SchedulerHandlerCatalog`, projecteur de graphe et writer PostgreSQL déjà présents. Les mappings `task_type_ref → command_type + capability_ref + contract_version`, contrats I/O et profils de ressources doivent être exacts et résolus depuis le catalogue réel. Pas de valeur par défaut.
+Dans le même Scheduler B, réutiliser les candidats, plans, blueprints, garde-fou Pareto, `ResearchSpecialistPlanBinding`, `SchedulerHandlerCatalog`, projecteur de graphe et writer PostgreSQL déjà présents. Les mappings `task_type_ref → command_type + capability_ref + contract_version`, contrats I/O et profils de ressources doivent être exacts et résolus depuis le catalogue réel. Pas de valeur par défaut.
 
 Le graphe initial est écrit par `PostgreSqlCellClient.put_initial_graph()` via le composant SQL existant puis relu exactement. Scheduler B reste seul autorisé à admettre et lancer. `handler_admission.enabled=false` ne change pas tant que les handlers réellement nécessaires et leurs politiques ne sont pas explicitement validés.
 
@@ -246,6 +247,6 @@ Le premier exécutable pilote, un laboratoire et son unique provider réel ne se
 
 ## 7. Prochaine tranche de code
 
-La prochaine tranche n'ajoute pas de moteur ni de Gateway. Elle adapte le cycle d'intake GitHub existant pour plusieurs tours humains et le déclenchement automatique après orientation vérifiée, tout en réutilisant les snapshots, révisions, digests, parentages, workflows et composants déjà présents. En parallèle, la composition de Relay/Kiosk/Metro Opera doit être retrouvée et réconciliée avec Scheduler B avant tout appel.
+La prochaine tranche raccorde `SDFResearchSpecialist.analyze()` au composant SDF existant. Elle adapte le candidat racine à la première interprétation LLM persistée, fournit les opérations de consultation/évaluation/génération par les interfaces cellulaires réelles, puis relie les checkpoints et le rapport aux lectures/écritures PostgreSQL existantes. Les opérations sans destinataire disponible restent non effectuées ; aucune réponse ou preuve n'est simulée. Les budgets opérationnels doivent être explicitement configurés, jamais inventés.
 
-Une fois ces deux frontières prouvées, le composant SDF standard intègre le traitement scientifique autour de ses clients LLM/E5 et des interfaces cellulaires disponibles, puis remet son plan au Scheduler B. Chaque étape reste observable, rejouable et bloquée en cas de preuve manquante.
+Scheduler B reste le runtime commun pendant tout le traitement. Les résultats scientifiques deviennent progressivement exploitables par ses mécanismes de planification et ses décisions d'admission, sans créer un passage vers un second Scheduler ni contourner ses politiques.
