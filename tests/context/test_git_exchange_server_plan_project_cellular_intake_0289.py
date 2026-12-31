@@ -168,6 +168,41 @@ class _Scheduler:
                 "metadata": dict(metadata or {}),
             })
             request_ref = str(payload["request_ref"])
+            invocation_ref = "sdf-intake-invocation:" + "f" * 64
+            invocation_request = {
+                "invocation_ref": invocation_ref,
+                "intake_ref": "github-research-intake:test",
+                "intake_revision_ref": "context-revision:github-research-intake-test",
+                "work_package_ref": "research-work-package:test",
+                "authoritative_request_digest": "e" * 64,
+            }
+            self.events.append(
+                Event(
+                    type=EventType.CELL_MESSAGE,
+                    source="component:poubelle",
+                    dest=self.component_ref,
+                    payload={
+                        "kind": "sdf.intake.invoke",
+                        "schema": "missipy.research.sdf_intake_invocation_command.v2",
+                        "invocation_ref": invocation_ref,
+                        "request": invocation_request,
+                        "authoritative_issue": {
+                            "schema": "missipy.github.issue.source_snapshot.v1",
+                        },
+                    },
+                    correlation_id=invocation_ref,
+                    metadata={
+                        "operation": "sdf.intake.invoke",
+                        "invocation_ref": invocation_ref,
+                        "intake_ref": invocation_request["intake_ref"],
+                        "work_package_ref": invocation_request["work_package_ref"],
+                        "authoritative_request_digest": invocation_request[
+                            "authoritative_request_digest"
+                        ],
+                        "scheduler_authorization_granted": False,
+                    },
+                )
+            )
             return Event(
                 type=EventType.CELL_MESSAGE,
                 source="component:poubelle",
@@ -181,8 +216,14 @@ class _Scheduler:
                     "approval_state": "proposed",
                     "snapshot_ref": "research-project-snapshot:test",
                     "revision_ref": "context-revision:test",
+                    "intake_ref": invocation_request["intake_ref"],
+                    "intake_revision_ref": invocation_request["intake_revision_ref"],
+                    "sdf_invocation_ref": invocation_ref,
+                    "sdf_invocation_readback_verified": True,
+                    "project_snapshot_readback_verified": True,
                     "readback_verified": True,
                     "analysis_dispatched": False,
+                    "invocation_dispatched": True,
                     "scheduler_authorization_granted": False,
                 },
             )
@@ -754,7 +795,7 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
 
 
 
-def test_sdf_requests_poubelle_and_keeps_intake_proposal_unapproved() -> None:
+def test_sdf_requests_poubelle_and_dispatches_pre_admission_invocation() -> None:
     _initial, server_context, artifact = _orientation_context()
     scheduler = _Scheduler()
     component = SDFResearchSpecialistComponent()
@@ -783,7 +824,10 @@ def test_sdf_requests_poubelle_and_keeps_intake_proposal_unapproved() -> None:
     first = asyncio.run(component.on_cell_message(event))
     second = asyncio.run(component.on_cell_message(event))
 
-    assert first.payload["status"] == "awaiting_human_approval"
+    assert first.payload["status"] == "invocation_dispatched"
+    assert first.payload["invocation_dispatched"] is True
+    assert first.payload["sdf_invocation_readback_verified"] is True
+    assert first.payload["project_snapshot_readback_verified"] is True
     assert first.payload["approval_state"] == "proposed"
     assert first.payload["analysis_dispatched"] is False
     assert first.payload["scheduler_admission_granted"] is False
@@ -791,6 +835,12 @@ def test_sdf_requests_poubelle_and_keeps_intake_proposal_unapproved() -> None:
     assert first.payload["poubelle_component_ref"] == "component:poubelle"
     assert second.payload == first.payload
     assert scheduler.sdf_requests == []
+    assert len(scheduler.events) == 2
+    assert all(
+        event.payload["kind"] == "sdf.intake.invoke"
+        and event.correlation_id == "sdf-intake-invocation:" + "f" * 64
+        for event in scheduler.events
+    )
     assert len(scheduler.poubelle_requests) == 2
     request = scheduler.poubelle_requests[0]
     assert request["destination"] == "component:poubelle"
@@ -799,9 +849,7 @@ def test_sdf_requests_poubelle_and_keeps_intake_proposal_unapproved() -> None:
     assert payload["schema"] == POUBELLE_INTAKE_REQUEST_SCHEMA
     assert payload["parameters"] == {
         "schema": POUBELLE_INTAKE_PARAMETERS_SCHEMA,
-        "approval_state": "proposed",
-        "require_human_approval": True,
-        "analysis_enabled": False,
+        "analysis_enabled": True,
         "scheduler_admission_enabled": False,
     }
 
