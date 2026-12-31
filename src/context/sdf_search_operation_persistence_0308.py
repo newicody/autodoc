@@ -368,6 +368,7 @@ def _build_result(
 async def load_sdf_cell_operation_result_cellular(
     client: PostgreSqlCellClient,
     *,
+    run_ref: str,
     operation: str,
     candidate_ref: str,
     recipient_ref: str,
@@ -377,6 +378,7 @@ async def load_sdf_cell_operation_result_cellular(
     """Load one result by its exact idempotency key and verify its SQL revision."""
     if not callable(getattr(client, "execute", None)):
         raise TypeError("client must expose PostgreSQL cellular execute()")
+    _typed_ref("run_ref", run_ref, "sdf-run:")
     if operation not in SDF_CELL_OPERATIONS:
         raise ValueError("unsupported SDF cell operation")
     _typed_ref("candidate_ref", candidate_ref, "sdf-candidate:")
@@ -443,6 +445,10 @@ async def load_sdf_cell_operation_result_cellular(
         or hashlib.sha256(payload_bytes).hexdigest()
         != expected_digest.removeprefix("sha256:")
         or content_digest != expected_digest
+        or raw_object.get("schema") != CONTEXT_AUTHORITY_OBJECT_SCHEMA
+        or raw_object.get("object_ref") != object_ref
+        or raw_object.get("title")
+        != f"SDF {operation} result {_key_digest(idempotency_key)[:12]}"
         or raw_object.get("content_schema_ref")
         != SDF_CELL_OPERATION_RESULT_SCHEMA
         or raw_object.get("object_kind") != SDF_CELL_OPERATION_RESULT_OBJECT_KIND
@@ -493,6 +499,8 @@ async def load_sdf_cell_operation_result_cellular(
         or raw_revision.get("significance") != "material"
         or raw_revision.get("evidence_refs") != record["evidence_refs"]
         or raw_revision.get("producer_specialist_ref") != "specialist:sdf"
+        or raw_revision.get("producer_task_ref") is not None
+        or raw_revision.get("producer_laboratory_ref") is not None
         or raw_revision.get("metadata") != expected_revision_metadata
         or raw_revision.get("created_at") != record["created_at"]
     ):
@@ -500,7 +508,8 @@ async def load_sdf_cell_operation_result_cellular(
             "SDF operation result revision metadata diverges"
         )
     if (
-        record["operation"] != operation
+        record["run_ref"] != run_ref
+        or record["operation"] != operation
         or record["candidate_ref"] != candidate_ref
         or record["recipient_ref"] != recipient_ref
         or record["idempotency_key"] != idempotency_key
@@ -640,6 +649,7 @@ async def persist_sdf_cell_operation_result_cellular(
 
     restored = await load_sdf_cell_operation_result_cellular(
         client,
+        run_ref=run_ref,
         operation=operation,
         candidate_ref=candidate_ref,
         recipient_ref=recipient_ref,
