@@ -18,7 +18,7 @@ Le but est d'unifier le cycle de vie, les frontières cellulaires, l'accès aux 
 - `src/context/native_love_laboratory_first_specialist_0287.py` et `native_love_laboratory_second_specialist_0287.py` : capacités métier spécialistes actuellement portées par des providers exécutés dans le contexte d'une visite de laboratoire.
 - `src/context/native_love_laboratory_scheduler_binding_0287.py` et `native_love_laboratory_collaboration_scheduler_binding_0287.py` : raccords au Scheduler existant.
 - `src/context/specialist_laboratory_message_v2_0287.py` : échanges typés, corrélation, idempotence, artefacts et continuation.
-- `src/experts/sdf_research_specialist.py` : algorithme SDF historique, non raccordé au composant runtime ; il conserve une dépendance SDFResearchGateway désormais interdite et doit être refactorisé avant toute activation.
+- `src/experts/sdf_research_specialist.py` : algorithme métier SDF non encore raccordé au composant runtime ; sa refactorisation a retiré `SDFResearchGateway` et expose des callbacks d'opérations fournis par le composant propriétaire. Le raccordement cellulaire de ces callbacks et leur persistance/readback restent à terminer.
 
 ## Constat d'audit 5.0
 
@@ -74,7 +74,7 @@ Qdrant reste un composant de service global partagé dans la composition canoniq
 
 Le spécialiste conserve la responsabilité métier : il choisit le profil E5 autorisé pour son besoin, transmet les références du contexte de travail exact, interprète le rappel, puis valide les propositions générées contre ses contrats, preuves et contraintes. Le composant d'inférence ne possède pas sa mémoire scientifique, ne choisit pas son contexte projet, ne crée pas de tâche et ne décide pas de la validité scientifique. Son état persistant se limite aux références/versionnements nécessaires à la reconstruction ; les modèles chargés, tokenizers, pipelines et handles natifs sont réinjectés au démarrage.
 
-Aucun composant spécialiste ne possède de Gateway, y compris comme port métier interne. Le SDF est un Component standard et utilise directement les interfaces cellulaires communes mises à sa disposition par son ComponentProxy, en particulier ComponentCellAccess, ainsi que les clients cellulaires standards déjà existants. L'ancien algorithme SDFResearchSpecialist contient encore SDFResearchGateway ; ce chemin hérité n'est pas un runtime valide et ne doit pas être raccordé. Il reste à refactoriser pour que l'analyse et les échanges relèvent du composant SDF existant, sans protocole spécialisé.
+Aucun composant spécialiste ne possède de Gateway, y compris comme port métier interne. Le SDF est un Component standard et utilise directement les interfaces cellulaires communes mises à sa disposition par son ComponentProxy, en particulier ComponentCellAccess, ainsi que les clients cellulaires standards déjà existants. La refactorisation de `SDFResearchSpecialist` a retiré `SDFResearchGateway` : l'algorithme reçoit maintenant les callbacks d'opérations et le writer de checkpoints depuis son composant propriétaire. Ces callbacks ne sont toutefois pas encore raccordés au parcours runtime du composant SDF ; leur implémentation doit réutiliser ComponentCellAccess et les clients cellulaires existants, sans protocole spécialisé.
 
 ## Règles d'accès memfd à appliquer sans variante
 
