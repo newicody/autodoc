@@ -302,10 +302,10 @@ def _specialist(cell: _Cell) -> SDFResearchSpecialist:
 def _analyze(
     specialist: SDFResearchSpecialist,
     cell: _Cell,
-    *args: object,
-    **kwargs: object,
+    *args,
+    **kwargs,
 ):
-    return _analyze(specialist, cell,
+    return specialist.analyze(
         *args,
         recipient_ref=cell.recipient_ref,
         find_operation_receipt=cell.find_receipt,
