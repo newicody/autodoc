@@ -1,10 +1,17 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import importlib.util
 from types import SimpleNamespace
 
 import pytest
+from configobj import ConfigObj
 
+from context.configured_laboratory_component_0289 import (
+    DEFAULT_COMPONENTS_CONFIG,
+    build_configured_laboratory_components,
+)
 from context.sdf_laboratory_catalog_0303 import (
     SDF_LABORATORY_COMPONENT_REFS,
     build_sdf_laboratory_catalog_snapshot,
@@ -312,3 +319,107 @@ def test_consultation_fanout_sends_only_matching_tasks_and_applies_budget() -> N
     ]
     assert len(consultations) == 2
     assert component._last_consultation_target_refs == (mechanics, physics)
+
+class _CellDataBlocks:
+    def iter_chunks(self, handle_id: str):
+        raise KeyError(handle_id)
+
+    def release(self, handle_id: str) -> None:
+        del handle_id
+
+
+class _LaboratoryCellAccess:
+    component_ref = "component:sdf-research-specialist"
+
+    def __init__(self, laboratories):
+        self._laboratories = {
+            component.name: component for component in laboratories
+        }
+        self.data_blocks = _CellDataBlocks()
+
+    async def request_cell(
+        self,
+        destination: str,
+        payload: dict[str, object],
+        *,
+        timeout: float = 5.0,
+        metadata: dict[str, object] | None = None,
+        data_handles: tuple[object, ...] = (),
+    ) -> Event:
+        del timeout, data_handles
+        laboratory = self._laboratories[destination]
+        request_metadata = dict(metadata or {})
+        correlation_id = str(
+            request_metadata.get("request_ref")
+            or request_metadata.get("sdf_invocation_ref")
+            or "cell-correlation:test"
+        )
+        request = Event(
+            EventType.CELL_MESSAGE,
+            source=self.component_ref,
+            dest=destination,
+            correlation_id=correlation_id,
+            payload=payload,
+            metadata=request_metadata,
+        )
+        response = await laboratory.on_cell_message(request)
+        return Event(
+            EventType.CELL_MESSAGE,
+            source=destination,
+            dest=self.component_ref,
+            correlation_id=correlation_id,
+            payload=response,
+        )
+
+
+@pytest.mark.asyncio
+async def test_sdf_cellular_consultation_receives_real_sympy_evidence() -> None:
+    if importlib.util.find_spec("sympy") is None:
+        pytest.skip("SymPy is not installed in this test environment")
+    config = ConfigObj(
+        str(DEFAULT_COMPONENTS_CONFIG),
+        encoding="utf-8",
+        interpolation=False,
+        list_values=True,
+    )
+    laboratories = build_configured_laboratory_components(
+        config,
+        config_digest=hashlib.sha256(
+            DEFAULT_COMPONENTS_CONFIG.read_bytes()
+        ).hexdigest(),
+    )
+    for laboratory in laboratories:
+        await laboratory.initialize()
+
+    component = SDFResearchSpecialistComponent()
+    component.bind_cell_access(_LaboratoryCellAccess(laboratories))
+    snapshot = await component.discover_laboratory_catalog(
+        invocation_ref="sdf-intake-invocation:cellular-consultation-test",
+        captured_at="2026-12-31T12:00:00Z",
+    )
+    assert snapshot.complete is True
+
+    candidate = _candidate_with_capabilities("mathematics.symbolic")
+    candidate.plans[0].tasks[0].objective = (
+        "sympy.simplify:(x**2 - 1)/(x - 1)"
+    )
+    consultations = await component._consult_research_laboratories(
+        candidate=candidate,
+        run_ref="sdf-run:cellular-consultation-test",
+        max_consultations=10,
+    )
+
+    assert len(consultations) == 1
+    consultation = consultations[0]
+    assert consultation.source_ref == "laboratory:mathematics"
+    assert consultation.source_kind == "laboratory"
+    assert consultation.method_ref == "method:sympy-symbolic-simplification.v1"
+    assert consultation.evidence_refs
+    assert "x + 1" in consultation.recommendation
+    assert component._last_consultation_target_refs == (
+        "component:laboratory-mathematics",
+    )
+    assert any(
+        item.startswith("evidence_payload_json=")
+        for item in consultation.constraints
+    )
