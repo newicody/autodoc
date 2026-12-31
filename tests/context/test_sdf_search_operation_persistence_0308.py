@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 
@@ -105,18 +105,28 @@ def _assessment() -> SDFCandidateAssessment:
     )
 
 
-def _persist_arguments(value: object, *, operation: str = "assess") -> dict[str, object]:
+def _key(
+    operation: Literal["consult", "assess", "propose_variants"],
+) -> str:
+    return build_sdf_cell_operation_idempotency_key(
+        run_ref="sdf-run:operation-persistence",
+        operation=operation,
+        candidate_ref="sdf-candidate:root",
+        recipient_ref="component:sdf-llm",
+    )
+
+
+def _persist_arguments(
+    value: object,
+    *,
+    operation: Literal["consult", "assess", "propose_variants"] = "assess",
+) -> dict[str, object]:
     return {
         "run_ref": "sdf-run:operation-persistence",
         "operation": operation,
         "candidate_ref": "sdf-candidate:root",
         "recipient_ref": "component:sdf-llm",
-        "idempotency_key": build_sdf_cell_operation_idempotency_key(
-            run_ref="sdf-run:operation-persistence",
-            operation=operation,
-            candidate_ref="sdf-candidate:root",
-            recipient_ref="component:sdf-llm",
-        ),
+        "idempotency_key": _key(operation),
         "request_digest": "a" * 64,
         "value": value,
         "model_calls_used": 1 if operation == "assess" else 0,
@@ -143,12 +153,7 @@ def test_sdf_assessment_result_is_committed_read_back_and_replayed() -> None:
             operation="assess",
             candidate_ref="sdf-candidate:root",
             recipient_ref="component:sdf-llm",
-            idempotency_key=build_sdf_cell_operation_idempotency_key(
-                run_ref="sdf-run:operation-persistence",
-                operation="assess",
-                candidate_ref="sdf-candidate:root",
-                recipient_ref="component:sdf-llm",
-            ),
+            idempotency_key=_key("assess"),
             request_digest="a" * 64,
         )
     )
@@ -181,12 +186,7 @@ def test_sdf_empty_variant_batch_round_trips_as_a_typed_result() -> None:
             operation="propose_variants",
             candidate_ref="sdf-candidate:root",
             recipient_ref="component:sdf-llm",
-            idempotency_key=build_sdf_cell_operation_idempotency_key(
-                run_ref="sdf-run:operation-persistence",
-                operation="propose_variants",
-                candidate_ref="sdf-candidate:root",
-                recipient_ref="component:sdf-llm",
-            ),
+            idempotency_key=_key("propose_variants"),
             request_digest="a" * 64,
         )
     )
@@ -213,12 +213,7 @@ def test_sdf_operation_result_lookup_rejects_a_different_request_digest() -> Non
                 operation="assess",
                 candidate_ref="sdf-candidate:root",
                 recipient_ref="component:sdf-llm",
-                idempotency_key=build_sdf_cell_operation_idempotency_key(
-                run_ref="sdf-run:operation-persistence",
-                operation="assess",
-                candidate_ref="sdf-candidate:root",
-                recipient_ref="component:sdf-llm",
-            ),
+                idempotency_key=_key("assess"),
                 request_digest="b" * 64,
             )
         )
@@ -243,12 +238,7 @@ def test_sdf_operation_result_lookup_rejects_a_tampered_object_body() -> None:
                 operation="assess",
                 candidate_ref="sdf-candidate:root",
                 recipient_ref="component:sdf-llm",
-                idempotency_key=build_sdf_cell_operation_idempotency_key(
-                run_ref="sdf-run:operation-persistence",
-                operation="assess",
-                candidate_ref="sdf-candidate:root",
-                recipient_ref="component:sdf-llm",
-            ),
+                idempotency_key=_key("assess"),
                 request_digest="a" * 64,
             )
         )
@@ -264,12 +254,7 @@ def test_missing_sdf_operation_result_returns_none() -> None:
             operation="assess",
             candidate_ref="sdf-candidate:root",
             recipient_ref="component:sdf-llm",
-            idempotency_key=build_sdf_cell_operation_idempotency_key(
-                run_ref="sdf-run:operation-persistence",
-                operation="assess",
-                candidate_ref="sdf-candidate:root",
-                recipient_ref="component:sdf-llm",
-            ),
+            idempotency_key=_key("assess"),
             request_digest="a" * 64,
         )
     )
