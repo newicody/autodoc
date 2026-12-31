@@ -467,19 +467,22 @@ Aucun code runtime n'a été modifié dans cet audit complémentaire. Cette pré
 
 ## Gare — composition des spécialistes et composants standards
 
-La **Gare** est le point de composition générique des spécialistes racines et
-des composants standards dans build_specialist_gare(), dans
-context.autonomous_scheduler_openrc_service_0289. Elle ne crée pas une
-hiérarchie d'héritage entre les responsabilités métier. Elle remet à
-Scheduler B les instances composées ; Scheduler B les enregistre dans son
-Registry canonique derrière un ComponentProxy distinct par composant.
+La **Gare** est le laboratoire de développement du SDF et du reste du
+projet. Son profil et son catalogue de logiciels sont déclarés dans
+`config/components.ini`, et son modèle spécialisé est
+`model:missipy.laboratory.gare`. Elle comprend le SDF comme son spécialiste
+scientifique particulier, ainsi que les composants standards nécessaires à
+son environnement. Cette composition métier ne crée pas une hiérarchie
+d'héritage entre leurs modèles et ne confère pas à Gare la propriété de leurs
+instances runtime.
 
-À l'état du checkout audité, le seul spécialiste racine déclaré est
-specialist:sdf, porté par component:sdf-research-specialist. La Gare
-compose également les composants standard Love et le composant E5 dédié au
-SDF comme des composants indépendants. Les exécutants Love ne sont pas des
-composants possédés par le SDF et ne sont pas instanciés à l'intérieur de
-SDFResearchSpecialistComponent.
+À l'état du checkout audité, le spécialiste déclaré est
+`specialist:sdf`, porté par `component:sdf-research-specialist`. Lorsqu'il
+est déployé comme composant, le SDF conserve son propre `ComponentProxy`.
+La Gare compose également les composants standard Love et le composant E5
+dédié au SDF comme des composants runtime distincts. Les exécutants Love ne
+sont pas des composants possédés par le SDF et ne sont pas instanciés à
+l'intérieur de `SDFResearchSpecialistComponent`.
 
 Un descripteur spécialiste peut déclarer les capacités nécessaires à sa
 mission et leur correspondance vers un composant standard par
