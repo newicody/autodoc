@@ -37,6 +37,9 @@ class _DataBlocks:
     def create(self, *_args, **_kwargs):
         raise AssertionError("this metadata-only test creates no data blocks")
 
+    def release(self, _handle_id: str) -> None:
+        raise AssertionError("this metadata-only test owns no data blocks")
+
 
 class _CellAccess:
     component_ref = POUBELLE_COMPONENT_REF
