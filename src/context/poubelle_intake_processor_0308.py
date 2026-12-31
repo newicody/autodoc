@@ -70,6 +70,7 @@ from contracts.git_artifact_exchange import (
     validate_git_exchange_artifact,
     validate_git_exchange_artifact_v2,
 )
+
 SOURCE_ISSUE_SNAPSHOT_SCHEMA = "missipy.github.issue.source_snapshot.v1"
 
 
