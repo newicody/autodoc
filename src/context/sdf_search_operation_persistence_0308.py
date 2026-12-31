@@ -25,12 +25,10 @@ from context.postgresql_cell_client_0287 import (
     PostgreSqlCellClientError,
 )
 from contracts.sdf_specialist import (
-    SDF_CELL_OPERATION_RECEIPT_SCHEMA,
-    SDF_CANDIDATE_SCHEMA,
-    SDF_CELL_OPERATION_RESULT_SCHEMA,
-    SDF_CELL_OPERATIONS,
-    SDFCellOperationReceipt,
+    SDFCandidateAssessment,
+    SDFConsultation,
 )
+from contracts.sdf_specialist_recovery import SDF_CELL_OPERATIONS
 from contracts.sdf_specialist_codec import (
     sdf_candidate_assessment_from_mapping,
     sdf_candidate_assessment_to_mapping,
@@ -116,10 +114,7 @@ def _value_to_mapping(
     if operation == "consult":
         if not isinstance(value, tuple):
             raise TypeError("consult result must be a tuple")
-        if not all(
-            item.__class__.__name__ == "SDFConsultation"
-            for item in value
-        ):
+        if not all(isinstance(item, SDFConsultation) for item in value):
             raise TypeError("consult result must contain SDFConsultation values")
         if model_calls_used or tool_calls_used:
             raise ValueError("consult operations do not charge model or tool calls")
@@ -128,8 +123,6 @@ def _value_to_mapping(
             "items": [sdf_consultation_to_mapping(item) for item in value],
         }
     if operation == "assess":
-        from contracts.sdf_specialist import SDFCandidateAssessment
-
         if not isinstance(value, SDFCandidateAssessment):
             raise TypeError("assess result must be SDFCandidateAssessment")
         if (
@@ -169,17 +162,15 @@ def _value_from_mapping(
     kind = value.get("kind")
     if operation == "consult" and kind == "consultations":
         raw_items = value.get("items")
-        if not isinstance(raw_items, Sequence) or isinstance(
-            raw_items, (str, bytes, bytearray)
+        if (
+            not isinstance(raw_items, Sequence)
+            or isinstance(raw_items, (str, bytes, bytearray))
+            or not all(isinstance(item, Mapping) for item in raw_items)
         ):
             raise SDFCellOperationPersistenceError(
-                "consultation results must be a sequence"
+                "consultation results must be a sequence of objects"
             )
-        return tuple(
-            sdf_consultation_from_mapping(item)
-            for item in raw_items
-            if isinstance(item, Mapping)
-        )
+        return tuple(sdf_consultation_from_mapping(item) for item in raw_items)
     if operation == "assess" and kind == "assessment":
         raw_item = value.get("item")
         if not isinstance(raw_item, Mapping):
@@ -203,10 +194,12 @@ def _value_from_mapping(
             raise SDFCellOperationPersistenceError(
                 "variant candidates must be a sequence"
             )
+        if not all(isinstance(item, Mapping) for item in raw_candidates):
+            raise SDFCellOperationPersistenceError(
+                "variant candidates must contain objects"
+            )
         candidates = tuple(
-            sdf_plan_candidate_from_mapping(item)
-            for item in raw_candidates
-            if isinstance(item, Mapping)
+            sdf_plan_candidate_from_mapping(item) for item in raw_candidates
         )
         return SDFVariantBatch(
             candidates=candidates,
@@ -536,7 +529,7 @@ async def persist_sdf_cell_operation_result_cellular(
 ) -> SDFCellOperationResult:
     """Write an immutable result and return it only after exact SQL readback."""
     _typed_ref("run_ref", run_ref, "sdf-run:")
-    if operation not in SDF_CELL_OPERATION_RECEIPT_SCHEMA and operation not in SDF_CELL_OPERATIONS:
+    if operation not in SDF_CELL_OPERATIONS:
         raise ValueError("unsupported SDF cell operation")
     _typed_ref("candidate_ref", candidate_ref, "sdf-candidate:")
     _typed_ref("recipient_ref", recipient_ref)
