@@ -48,13 +48,13 @@ from context.love_study_contracts_0287 import (
     LoveStudyRequest,
 )
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
-from context.sdf_intake_invocation_persistence_0301 import (
-    persist_sdf_intake_invocation_cellular,
-)
 from context.research_project_durable_snapshot_0287 import (
     ResearchProjectSnapshot,
     load_research_project_snapshot_cellular,
     persist_research_project_snapshot_cellular,
+)
+from context.sdf_intake_invocation_persistence_0301 import (
+    persist_sdf_intake_invocation_cellular,
 )
 from context.specialist_laboratory_message_v2_0287 import (
     SPECIALIST_ARTIFACT_REFERENCE_SCHEMA,
@@ -74,7 +74,7 @@ from contracts.git_artifact_exchange import (
     validate_git_exchange_artifact_v2,
 )
 from contracts.sdf_intake_invocation_0301 import (
-    build_sdf_intake_invocation_request,
+    build_sdf_intake_invocation_request_from_source_artifact,
 )
 
 SOURCE_ISSUE_SNAPSHOT_SCHEMA = "missipy.github.issue.source_snapshot.v1"
@@ -477,11 +477,11 @@ class PoubelleIntakeProcessor:
         authoritative_request_digest = hashlib.sha256(
             str(source_issue["body"]).encode("utf-8")
         ).hexdigest()
-        invocation = build_sdf_intake_invocation_request(
+        invocation = build_sdf_intake_invocation_request_from_source_artifact(
             intake_ref=love_intake["receipt"].intake_ref,
             intake_revision_ref=love_intake["receipt"].revision_ref,
             work_package_ref=love_intake["work_package_ref"],
-            authoritative_request_ref=request_artifact_ref,
+            request_artifact_ref=request_artifact_ref,
             authoritative_request_digest=authoritative_request_digest,
             source_proposal_ref=love_intake["source_proposal_ref"],
             subject_artifact_ref=love_intake["subject_artifact_ref"],
