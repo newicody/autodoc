@@ -44,7 +44,20 @@ def test_rule_uses_poubelle_peer_handoff_and_automatic_sdf_invocation() -> None:
     assert "persist_sdf_intake_invocation_cellular" in processor
     assert "build_sdf_intake_invocation_request" in processor
     assert "SDF_INTAKE_INVOCATION_COMMAND_KIND" in poubelle
-    assert "scheduler_admission_enabled" in component
+    for token in (
+        '"approval_state": "proposed"',
+        '"require_human_approval": False',
+        '"analysis_enabled": candidate_kind == "copilot_orientation"',
+        '"scheduler_admission_enabled": False',
+    ):
+        assert token in component
+    for token in (
+        '"approval_state") != "proposed"',
+        '"require_human_approval") is not False',
+        '"analysis_enabled") is not analysis_enabled',
+        '"scheduler_admission_enabled") is not False',
+    ):
+        assert token in poubelle
     assert '"approval_state": "proposed"' in processor
     assert '"analysis_dispatched": False' in processor
     assert '"scheduler_authorization_granted": False' in processor
