@@ -1967,6 +1967,7 @@ class SDFResearchSpecialistComponent(Component):
             payload={
                 "kind": "sdf.poubelle.intake.ack",
                 "schema": "missipy.sdf.poubelle_intake_ack.v1",
+                "poubelle_component_ref": POUBELLE_COMPONENT_REF,
                 "request_ref": request_ref,
                 "candidate_kind": candidate_kind,
                 "approval_state": "proposed",
