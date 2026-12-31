@@ -18,7 +18,7 @@ from contracts.sdf_specialist_codec import (
 )
 from contracts.sdf_specialist_recovery import (
     SDF_SEARCH_CHECKPOINT_SCHEMA_V1,
-    SDFGatewayOperationReceipt,
+    SDFCellOperationReceipt,
     SDFIntakeRunIdentity,
     SDFRunIdentity,
     SDFSearchCheckpoint,
@@ -149,11 +149,11 @@ def sdf_run_identity_from_mapping(
     return restored
 
 
-def sdf_gateway_operation_receipt_to_mapping(
-    value: SDFGatewayOperationReceipt,
+def sdf_cell_operation_receipt_to_mapping(
+    value: SDFCellOperationReceipt,
 ) -> dict[str, object]:
-    if not isinstance(value, SDFGatewayOperationReceipt):
-        raise TypeError("value must be SDFGatewayOperationReceipt")
+    if not isinstance(value, SDFCellOperationReceipt):
+        raise TypeError("value must be SDFCellOperationReceipt")
     return {
         "schema": value.schema,
         "idempotency_key": value.idempotency_key,
@@ -163,7 +163,7 @@ def sdf_gateway_operation_receipt_to_mapping(
         "recipient_ref": value.recipient_ref,
         "request_digest": value.request_digest,
         "state": value.state,
-        "gateway_receipt_ref": value.gateway_receipt_ref,
+        "cell_receipt_ref": value.cell_receipt_ref,
         "response_digest": value.response_digest,
         "result_refs": list(value.result_refs),
         "model_calls_used": value.model_calls_used,
@@ -172,9 +172,9 @@ def sdf_gateway_operation_receipt_to_mapping(
     }
 
 
-def sdf_gateway_operation_receipt_from_mapping(
+def sdf_cell_operation_receipt_from_mapping(
     value: Mapping[str, Any],
-) -> SDFGatewayOperationReceipt:
+) -> SDFCellOperationReceipt:
     keys = frozenset(
         {
             "schema",
@@ -185,7 +185,7 @@ def sdf_gateway_operation_receipt_from_mapping(
             "recipient_ref",
             "request_digest",
             "state",
-            "gateway_receipt_ref",
+            "cell_receipt_ref",
             "response_digest",
             "result_refs",
             "model_calls_used",
@@ -193,8 +193,8 @@ def sdf_gateway_operation_receipt_from_mapping(
             "tool_calls_used",
         }
     )
-    item = _mapping(value, name="SDF gateway operation receipt", keys=keys)
-    restored = SDFGatewayOperationReceipt(
+    item = _mapping(value, name="SDF cell operation receipt", keys=keys)
+    restored = SDFCellOperationReceipt(
         schema=item["schema"],
         idempotency_key=item["idempotency_key"],
         run_ref=item["run_ref"],
@@ -203,15 +203,15 @@ def sdf_gateway_operation_receipt_from_mapping(
         recipient_ref=item["recipient_ref"],
         request_digest=item["request_digest"],
         state=item["state"],
-        gateway_receipt_ref=item["gateway_receipt_ref"],
+        cell_receipt_ref=item["cell_receipt_ref"],
         response_digest=item["response_digest"],
         result_refs=_sequence(item["result_refs"], name="result_refs"),
         model_calls_used=item["model_calls_used"],
         consultations_used=item["consultations_used"],
         tool_calls_used=item["tool_calls_used"],
     )
-    if sdf_gateway_operation_receipt_to_mapping(restored) != dict(item):
-        raise ValueError("SDF gateway operation receipt mapping is not canonical")
+    if sdf_cell_operation_receipt_to_mapping(restored) != dict(item):
+        raise ValueError("SDF cell operation receipt mapping is not canonical")
     return restored
 
 
@@ -244,7 +244,7 @@ def sdf_search_checkpoint_to_mapping(
             for item in value.assessments
         ],
         "operation_receipts": [
-            sdf_gateway_operation_receipt_to_mapping(item)
+            sdf_cell_operation_receipt_to_mapping(item)
             for item in value.operation_receipts
         ],
         "model_calls_used": value.model_calls_used,
@@ -323,7 +323,7 @@ def sdf_search_checkpoint_from_mapping(
             for assessment in _sequence(item["assessments"], name="assessments")
         ),
         operation_receipts=tuple(
-            sdf_gateway_operation_receipt_from_mapping(receipt)
+            sdf_cell_operation_receipt_from_mapping(receipt)
             for receipt in _sequence(
                 item["operation_receipts"], name="operation_receipts"
             )
@@ -348,8 +348,8 @@ def sdf_search_checkpoint_from_mapping(
 __all__ = (
     "sdf_canonical_json_bytes",
     "sdf_canonical_mapping_digest",
-    "sdf_gateway_operation_receipt_from_mapping",
-    "sdf_gateway_operation_receipt_to_mapping",
+    "sdf_cell_operation_receipt_from_mapping",
+    "sdf_cell_operation_receipt_to_mapping",
     "sdf_run_identity_from_mapping",
     "sdf_run_identity_to_mapping",
     "sdf_search_checkpoint_from_mapping",
