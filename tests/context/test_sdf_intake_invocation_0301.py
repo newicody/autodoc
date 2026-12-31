@@ -23,7 +23,6 @@ from contracts.sdf_intake_invocation_0301 import (
     sdf_intake_invocation_request_from_mapping,
 )
 
-
 STAMP = "2026-12-20T10:00:00Z"
 
 
@@ -243,6 +242,15 @@ def test_invocation_refuses_unaccepted_or_mismatched_intake_revision() -> None:
     assert client.calls == ["context.revision.get"]
 
 class _SDFDataBlocks:
+    def create(self, *_args: Any, **_kwargs: Any) -> None:
+        raise AssertionError("approval guard must run before data-block creation")
+
+    def read(self, *_args: Any, **_kwargs: Any) -> None:
+        raise AssertionError("approval guard must run before data-block reads")
+
+    def release(self, *_args: Any, **_kwargs: Any) -> None:
+        raise AssertionError("approval guard must run before data-block release")
+
     def iter_chunks(self, *_args: Any, **_kwargs: Any) -> None:
         raise AssertionError("approval guard must run before data access")
 
