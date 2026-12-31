@@ -18,6 +18,9 @@ from contracts.sdf_specialist import (
     SDFCandidateAssessment,
     SDFMetricScore,
 )
+from contracts.sdf_specialist_recovery import (
+    build_sdf_cell_operation_idempotency_key,
+)
 from experts.sdf_research_specialist import SDFVariantBatch
 
 STAMP = "2026-12-31T12:00:00Z"
@@ -108,7 +111,12 @@ def _persist_arguments(value: object, *, operation: str = "assess") -> dict[str,
         "operation": operation,
         "candidate_ref": "sdf-candidate:root",
         "recipient_ref": "component:sdf-llm",
-        "idempotency_key": f"sdf-idempotency:{operation}-root",
+        "idempotency_key": build_sdf_cell_operation_idempotency_key(
+            run_ref="sdf-run:operation-persistence",
+            operation=operation,
+            candidate_ref="sdf-candidate:root",
+            recipient_ref="component:sdf-llm",
+        ),
         "request_digest": "a" * 64,
         "value": value,
         "model_calls_used": 1 if operation == "assess" else 0,
@@ -135,7 +143,12 @@ def test_sdf_assessment_result_is_committed_read_back_and_replayed() -> None:
             operation="assess",
             candidate_ref="sdf-candidate:root",
             recipient_ref="component:sdf-llm",
-            idempotency_key="sdf-idempotency:assess-root",
+            idempotency_key=build_sdf_cell_operation_idempotency_key(
+                run_ref="sdf-run:operation-persistence",
+                operation="assess",
+                candidate_ref="sdf-candidate:root",
+                recipient_ref="component:sdf-llm",
+            ),
             request_digest="a" * 64,
         )
     )
@@ -168,7 +181,12 @@ def test_sdf_empty_variant_batch_round_trips_as_a_typed_result() -> None:
             operation="propose_variants",
             candidate_ref="sdf-candidate:root",
             recipient_ref="component:sdf-llm",
-            idempotency_key="sdf-idempotency:propose_variants-root",
+            idempotency_key=build_sdf_cell_operation_idempotency_key(
+                run_ref="sdf-run:operation-persistence",
+                operation="propose_variants",
+                candidate_ref="sdf-candidate:root",
+                recipient_ref="component:sdf-llm",
+            ),
             request_digest="a" * 64,
         )
     )
@@ -195,7 +213,12 @@ def test_sdf_operation_result_lookup_rejects_a_different_request_digest() -> Non
                 operation="assess",
                 candidate_ref="sdf-candidate:root",
                 recipient_ref="component:sdf-llm",
-                idempotency_key="sdf-idempotency:assess-root",
+                idempotency_key=build_sdf_cell_operation_idempotency_key(
+                run_ref="sdf-run:operation-persistence",
+                operation="assess",
+                candidate_ref="sdf-candidate:root",
+                recipient_ref="component:sdf-llm",
+            ),
                 request_digest="b" * 64,
             )
         )
@@ -220,7 +243,12 @@ def test_sdf_operation_result_lookup_rejects_a_tampered_object_body() -> None:
                 operation="assess",
                 candidate_ref="sdf-candidate:root",
                 recipient_ref="component:sdf-llm",
-                idempotency_key="sdf-idempotency:assess-root",
+                idempotency_key=build_sdf_cell_operation_idempotency_key(
+                run_ref="sdf-run:operation-persistence",
+                operation="assess",
+                candidate_ref="sdf-candidate:root",
+                recipient_ref="component:sdf-llm",
+            ),
                 request_digest="a" * 64,
             )
         )
@@ -236,7 +264,12 @@ def test_missing_sdf_operation_result_returns_none() -> None:
             operation="assess",
             candidate_ref="sdf-candidate:root",
             recipient_ref="component:sdf-llm",
-            idempotency_key="sdf-idempotency:missing",
+            idempotency_key=build_sdf_cell_operation_idempotency_key(
+                run_ref="sdf-run:operation-persistence",
+                operation="assess",
+                candidate_ref="sdf-candidate:root",
+                recipient_ref="component:sdf-llm",
+            ),
             request_digest="a" * 64,
         )
     )
