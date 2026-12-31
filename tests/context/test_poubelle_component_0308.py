@@ -142,6 +142,9 @@ def _request() -> tuple[Event, dict[str, object]]:
         "source_revision": source_revision,
         "parameters": {
             "schema": POUBELLE_INTAKE_PARAMETERS_SCHEMA,
+            "approval_state": "proposed",
+            "require_human_approval": False,
+            "analysis_enabled": True,
             "scheduler_admission_enabled": False,
         },
     }
@@ -290,6 +293,34 @@ def test_poubelle_rejects_scheduler_admission_parameters() -> None:
         metadata=original.metadata,
     )
     with pytest.raises(PermissionError, match="Scheduler admission disabled"):
+        asyncio.run(component.on_cell_message(event))
+
+
+@pytest.mark.parametrize(
+    ("parameter", "value"),
+    (
+        ("approval_state", "approved"),
+        ("require_human_approval", True),
+        ("analysis_enabled", False),
+    ),
+)
+def test_poubelle_requires_proposed_intake_without_human_approval_and_with_analysis(
+    parameter: str,
+    value: object,
+) -> None:
+    component, _access = _component()
+    original, payload = _request()
+    parameters = dict(payload["parameters"])
+    parameters[parameter] = value
+    payload["parameters"] = parameters
+    event = Event(
+        type=EventType.CELL_MESSAGE,
+        source=original.source,
+        dest=original.dest,
+        payload=payload,
+        metadata=original.metadata,
+    )
+    with pytest.raises(PermissionError, match="without human approval"):
         asyncio.run(component.on_cell_message(event))
 
 
