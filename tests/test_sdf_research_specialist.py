@@ -24,11 +24,11 @@ from contracts.sdf_specialist import (
 )
 from contracts.sdf_specialist_recovery import build_sdf_run_identity
 from experts.sdf_research_specialist import (
-    SDFGatewayOperationResult,
+    SDFCellOperationResult,
     SDFResearchSpecialist,
     SDFResearchSpecialistError,
     SDFVariantBatch,
-    sdf_gateway_operation_result_digest,
+    sdf_cell_operation_result_digest,
 )
 
 _TIMESTAMP = "2026-12-16T06:00:00Z"
@@ -113,9 +113,9 @@ def _assessment(candidate_ref: str, score: float) -> SDFCandidateAssessment:
     )
 
 
-class _Gateway:
+class _Cell:
     def __init__(self, *, lose_first_consult_reply: bool = False) -> None:
-        self.receipts: dict[str, SDFGatewayOperationResult] = {}
+        self.receipts: dict[str, SDFCellOperationResult] = {}
         self.request_digests: dict[str, str] = {}
         self.calls: dict[str, int] = {}
         self.lose_first_consult_reply = lose_first_consult_reply
@@ -147,22 +147,22 @@ class _Gateway:
         value: object,
         model_calls_used: int = 0,
         tool_calls_used: int = 0,
-    ) -> SDFGatewayOperationResult:
+    ) -> SDFCellOperationResult:
         previous_digest = self.request_digests.get(idempotency_key)
         if previous_digest is not None and previous_digest != request_digest:
             raise AssertionError("idempotency key reused with another request")
         existing = self.receipts.get(idempotency_key)
         if existing is not None:
             return existing
-        response = SDFGatewayOperationResult(
+        response = SDFCellOperationResult(
             recipient_ref=recipient_ref,
             idempotency_key=idempotency_key,
             request_digest=request_digest,
-            gateway_receipt_ref=(
-                f"gateway-receipt:{operation}-"
+            cell_receipt_ref=(
+                f"cell-receipt:{operation}-"
                 f"{idempotency_key.removeprefix('sdf-idempotency:')[:16]}"
             ),
-            response_digest=sdf_gateway_operation_result_digest(
+            response_digest=sdf_cell_operation_result_digest(
                 operation,
                 value,
                 model_calls_used=model_calls_used,
@@ -177,7 +177,7 @@ class _Gateway:
         self.calls[operation] = self.calls.get(operation, 0) + 1
         if operation == "consult" and self.lose_first_consult_reply:
             self.lose_first_consult_reply = False
-            raise RuntimeError("simulated lost gateway response after commit")
+            raise RuntimeError("simulated lost cell response after commit")
         return response
 
     async def consult(
@@ -290,15 +290,29 @@ def _run_identity():
     )
 
 
-def _specialist(gateway: _Gateway) -> SDFResearchSpecialist:
+def _specialist(cell: _Cell) -> SDFResearchSpecialist:
     scientist = ResearchScientist(
         scientist_ref="research-scientist:sdf",
         display_name="SDF",
         created_at=_TIMESTAMP,
     )
-    return SDFResearchSpecialist(
-        gateway=gateway,
-        scientist=scientist,
+    return SDFResearchSpecialist(scientist=scientist)
+
+
+def _analyze(
+    specialist: SDFResearchSpecialist,
+    cell: _Cell,
+    *args: object,
+    **kwargs: object,
+):
+    return _analyze(specialist, cell,
+        *args,
+        recipient_ref=cell.recipient_ref,
+        find_operation_receipt=cell.find_receipt,
+        consult_operation=cell.consult,
+        assess_operation=cell.assess,
+        propose_variants_operation=cell.propose_variants,
+        **kwargs,
     )
 
 
@@ -329,12 +343,12 @@ def _checkpoint_writer(checkpoints):
 
 
 def test_sdf_search_consults_and_returns_pareto_frontier() -> None:
-    gateway = _Gateway()
-    specialist = _specialist(gateway)
+    cell = _Cell()
+    specialist = _specialist(cell)
     checkpoints = []
 
     result = asyncio.run(
-        specialist.analyze(
+        _analyze(specialist, cell,
             _candidate("sdf-candidate:initial"),
             budget=_budget(),
             run_identity=_run_identity(),
@@ -359,8 +373,8 @@ def test_sdf_search_consults_and_returns_pareto_frontier() -> None:
 
 
 def test_sdf_retries_uncommitted_initial_checkpoint_with_same_payload() -> None:
-    gateway = _Gateway()
-    specialist = _specialist(gateway)
+    cell = _Cell()
+    specialist = _specialist(cell)
     initial = _candidate("sdf-candidate:initial")
     identity = _run_identity()
     stored_objects = {}
@@ -386,7 +400,7 @@ def test_sdf_retries_uncommitted_initial_checkpoint_with_same_payload() -> None:
 
     try:
         asyncio.run(
-            specialist.analyze(
+            _analyze(specialist, cell,
                 initial,
                 budget=_budget(),
                 run_identity=identity,
@@ -398,10 +412,10 @@ def test_sdf_retries_uncommitted_initial_checkpoint_with_same_payload() -> None:
     else:
         raise AssertionError("simulated pre-revision failure did not interrupt run")
 
-    assert gateway.calls == {}
+    assert cell.calls == {}
     first_checkpoint = stored_objects[1]
     result = asyncio.run(
-        specialist.analyze(
+        _analyze(specialist, cell,
             initial,
             budget=_budget(),
             run_identity=identity,
@@ -414,9 +428,9 @@ def test_sdf_retries_uncommitted_initial_checkpoint_with_same_payload() -> None:
     assert result.report.stop_reason == "frontier_exhausted"
 
 
-def test_sdf_checkpoint_writer_must_confirm_readback_before_gateway_calls() -> None:
-    gateway = _Gateway()
-    specialist = _specialist(gateway)
+def test_sdf_checkpoint_writer_must_confirm_readback_before_cell_calls() -> None:
+    cell = _Cell()
+    specialist = _specialist(cell)
 
     async def invalid_writer(checkpoint):
         return {
@@ -427,7 +441,7 @@ def test_sdf_checkpoint_writer_must_confirm_readback_before_gateway_calls() -> N
 
     try:
         asyncio.run(
-            specialist.analyze(
+            _analyze(specialist, cell,
                 _candidate("sdf-candidate:initial"),
                 budget=_budget(),
                 run_identity=_run_identity(),
@@ -439,18 +453,18 @@ def test_sdf_checkpoint_writer_must_confirm_readback_before_gateway_calls() -> N
     else:
         raise AssertionError("an unverified checkpoint was accepted")
 
-    assert gateway.calls == {}
+    assert cell.calls == {}
 
 
-def test_sdf_resume_reconciles_committed_gateway_receipt_after_lost_reply() -> None:
-    gateway = _Gateway(lose_first_consult_reply=True)
-    specialist = _specialist(gateway)
+def test_sdf_resume_reconciles_committed_cell_receipt_after_lost_reply() -> None:
+    cell = _Cell(lose_first_consult_reply=True)
+    specialist = _specialist(cell)
     checkpoints = []
     writer = _checkpoint_writer(checkpoints)
 
     try:
         asyncio.run(
-            specialist.analyze(
+            _analyze(specialist, cell,
                 _candidate("sdf-candidate:initial"),
                 budget=_budget(),
                 run_identity=_run_identity(),
@@ -458,17 +472,17 @@ def test_sdf_resume_reconciles_committed_gateway_receipt_after_lost_reply() -> N
             )
         )
     except RuntimeError as exc:
-        assert "lost gateway response" in str(exc)
+        assert "lost cell response" in str(exc)
     else:
         raise AssertionError("simulated lost response did not interrupt the run")
 
     interrupted = checkpoints[-1]
     assert interrupted.stage == "consult"
-    assert interrupted.requires_gateway_receipt_reconciliation is True
+    assert interrupted.requires_cell_receipt_reconciliation is True
     assert interrupted.operation_receipts[-1].state == "ambiguous"
 
     result = asyncio.run(
-        specialist.analyze(
+        _analyze(specialist, cell,
             _candidate("sdf-candidate:initial"),
             budget=_budget(),
             run_identity=_run_identity(),
@@ -478,14 +492,14 @@ def test_sdf_resume_reconciles_committed_gateway_receipt_after_lost_reply() -> N
     )
 
     assert result.report.stop_reason == "frontier_exhausted"
-    assert gateway.calls["consult"] == 2
+    assert cell.calls["consult"] == 2
     assert result.report.consultations_used == 2
     assert checkpoints[-1].stage == "finished"
 
 
 def test_sdf_final_checkpoint_is_identical_after_uncommitted_object() -> None:
-    gateway = _Gateway()
-    specialist = _specialist(gateway)
+    cell = _Cell()
+    specialist = _specialist(cell)
     initial = _candidate("sdf-candidate:initial")
     identity = _run_identity()
     objects = {}
@@ -513,7 +527,7 @@ def test_sdf_final_checkpoint_is_identical_after_uncommitted_object() -> None:
 
     try:
         asyncio.run(
-            specialist.analyze(
+            _analyze(specialist, cell,
                 initial,
                 budget=_budget(),
                 run_identity=identity,
@@ -531,7 +545,7 @@ def test_sdf_final_checkpoint_is_identical_after_uncommitted_object() -> None:
     assert previous_committed.stage != "finished"
 
     restored = asyncio.run(
-        specialist.analyze(
+        _analyze(specialist, cell,
             initial,
             budget=_budget(),
             run_identity=identity,
@@ -546,8 +560,8 @@ def test_sdf_final_checkpoint_is_identical_after_uncommitted_object() -> None:
 
 
 def test_sdf_budget_final_checkpoint_replay_does_not_consume_pending_frontier() -> None:
-    gateway = _Gateway()
-    specialist = _specialist(gateway)
+    cell = _Cell()
+    specialist = _specialist(cell)
     initial = _candidate("sdf-candidate:initial")
     identity = _run_identity()
     budget = SDFSearchBudget(
@@ -583,7 +597,7 @@ def test_sdf_budget_final_checkpoint_replay_does_not_consume_pending_frontier() 
 
     try:
         asyncio.run(
-            specialist.analyze(
+            _analyze(specialist, cell,
                 initial,
                 budget=budget,
                 run_identity=identity,
@@ -603,9 +617,9 @@ def test_sdf_budget_final_checkpoint_replay_does_not_consume_pending_frontier() 
     )
     assert previous_committed.stage == "ready"
 
-    calls_before_resume = dict(gateway.calls)
+    calls_before_resume = dict(cell.calls)
     restored = asyncio.run(
-        specialist.analyze(
+        _analyze(specialist, cell,
             initial,
             budget=budget,
             run_identity=identity,
@@ -623,20 +637,20 @@ def test_sdf_budget_final_checkpoint_replay_does_not_consume_pending_frontier() 
         "sdf-assessment:initial",
     )
     assert restored.report.consultations_used == 1
-    assert gateway.calls == calls_before_resume
+    assert cell.calls == calls_before_resume
     assert objects[uncommitted_final.sequence] == uncommitted_final
     assert committed[uncommitted_final.sequence] == uncommitted_final
 
 
 def test_sdf_resume_rejects_receipt_digest_that_does_not_match_saved_result() -> None:
-    gateway = _Gateway()
-    specialist = _specialist(gateway)
+    cell = _Cell()
+    specialist = _specialist(cell)
     checkpoints = []
     initial = _candidate("sdf-candidate:initial")
     identity = _run_identity()
 
     asyncio.run(
-        specialist.analyze(
+        _analyze(specialist, cell,
             initial,
             budget=_budget(),
             run_identity=identity,
@@ -647,11 +661,11 @@ def test_sdf_resume_rejects_receipt_digest_that_does_not_match_saved_result() ->
     receipts = list(finished.operation_receipts)
     receipts[0] = replace(receipts[0], response_digest="0" * 64)
     tampered = replace(finished, operation_receipts=tuple(receipts))
-    calls_before = dict(gateway.calls)
+    calls_before = dict(cell.calls)
 
     try:
         asyncio.run(
-            specialist.analyze(
+            _analyze(specialist, cell,
                 initial,
                 budget=_budget(),
                 run_identity=identity,
@@ -664,29 +678,29 @@ def test_sdf_resume_rejects_receipt_digest_that_does_not_match_saved_result() ->
     else:
         raise AssertionError("checkpoint with a mismatched receipt digest was accepted")
 
-    assert gateway.calls == calls_before
+    assert cell.calls == calls_before
 
 
-def test_sdf_finished_resume_returns_same_report_without_gateway_calls() -> None:
-    gateway = _Gateway()
-    specialist = _specialist(gateway)
+def test_sdf_finished_resume_returns_same_report_without_cell_calls() -> None:
+    cell = _Cell()
+    specialist = _specialist(cell)
     checkpoints = []
     writer = _checkpoint_writer(checkpoints)
     initial = _candidate("sdf-candidate:initial")
     run_identity = _run_identity()
 
     first = asyncio.run(
-        specialist.analyze(
+        _analyze(specialist, cell,
             initial,
             budget=_budget(),
             run_identity=run_identity,
             checkpoint_writer=writer,
         )
     )
-    call_counts = dict(gateway.calls)
+    call_counts = dict(cell.calls)
     checkpoint_count = len(checkpoints)
     restored = asyncio.run(
-        specialist.analyze(
+        _analyze(specialist, cell,
             initial,
             budget=_budget(),
             run_identity=run_identity,
@@ -696,7 +710,7 @@ def test_sdf_finished_resume_returns_same_report_without_gateway_calls() -> None
     )
 
     assert restored == first
-    assert gateway.calls == call_counts
+    assert cell.calls == call_counts
     assert len(checkpoints) == checkpoint_count
 
 
@@ -717,7 +731,7 @@ def test_sdf_specialist_rejects_noncanonical_scientist_identity() -> None:
     )
     try:
         SDFResearchSpecialist(
-            gateway=_Gateway(),
+            cell=_Cell(),
             scientist=scientist,
         )
     except ValueError as exc:
