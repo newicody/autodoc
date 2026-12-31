@@ -117,7 +117,7 @@ La Bibliothèque reste un composant standard indépendant, hors des laboratoires
 11. LocalProcess reste un service GitHub allowlisté, pas un exécuteur général de commandes ou de logiciels.
 12. Le parcours GitHub est encore essentiellement à un tour ; l'enchaînement de plusieurs Issues humaines de continuation et cycles append-only reste à fermer.
 
-Les validations communiquées par l'utilisateur sur le code antérieur couvrent l'intake, E5, la projection/récupération Qdrant et les règles ciblées. Elles ne prouvent pas encore l'analyse SDF active, l'utilisation du LLM, le cycle humain multi-tours ni une admission/exécution SDF.
+Les validations locales communiquées par l'utilisateur au commit `53bc671334b3b38dce69526a7c1f9e1ff4548443` couvrent Ruff et 89 tests ciblés, dont l'intake, l'invocation automatique, la première interprétation LLM SDF, sa persistance/readback, E5/Qdrant, les échanges cellulaires et les règles pré-admission. Elles ne prouvent pas encore le traitement complet par `SDFResearchSpecialist.analyze()`, les consultations scientifiques réelles, le dialogue humain multi-tours, le rapport final, ni une admission/exécution de bout en bout.
 
 ## 4. Intake humain itératif et déclenchement automatique de l'analyse SDF
 
