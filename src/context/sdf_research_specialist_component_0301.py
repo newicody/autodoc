@@ -1951,6 +1951,9 @@ class SDFResearchSpecialistComponent(Component):
                 "revision_ref": revision_ref,
                 "sdf_invocation_ref": invocation_ref,
                 "invocation_dispatched": invocation_dispatched,
+                "project_snapshot_readback_verified": (
+                    result.get("project_snapshot_readback_verified") is True
+                ),
                 "readback_verified": True,
                 "analysis_dispatched": False,
                 "scheduler_admission_granted": False,
@@ -1966,6 +1969,9 @@ class SDFResearchSpecialistComponent(Component):
                 "revision_ref": revision_ref,
                 "sdf_invocation_ref": invocation_ref,
                 "invocation_dispatched": invocation_dispatched,
+                "project_snapshot_readback_verified": (
+                    result.get("project_snapshot_readback_verified") is True
+                ),
                 "readback_verified": True,
                 "analysis_dispatched": False,
                 "scheduler_admission_granted": False,
