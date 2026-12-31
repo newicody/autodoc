@@ -14,8 +14,10 @@ from context.sdf_search_operation_persistence_0308 import (
 )
 from contracts.sdf_specialist import (
     SDF_ASSESSMENT_SCHEMA,
+    SDF_CONSULTATION_SCHEMA,
     SDF_SCORE_SCHEMA,
     SDFCandidateAssessment,
+    SDFConsultation,
     SDFMetricScore,
 )
 from contracts.sdf_specialist_recovery import (
@@ -105,6 +107,21 @@ def _assessment() -> SDFCandidateAssessment:
     )
 
 
+def _consultation() -> SDFConsultation:
+    return SDFConsultation(
+        schema=SDF_CONSULTATION_SCHEMA,
+        consultation_ref="sdf-consultation:physics-context",
+        candidate_ref="sdf-candidate:root",
+        source_ref="laboratory:physics",
+        source_kind="laboratory",
+        received_at=STAMP,
+        method_ref="method:catalogue-context-read.v1",
+        recommendation="Consulter le catalogue physique après l'admission.",
+        constraints=("Aucun calcul pré-admission n'est déclenché.",),
+        evidence_refs=("artifact:human-request",),
+    )
+
+
 def _key(
     operation: Literal["consult", "assess", "propose_variants"],
 ) -> str:
@@ -171,6 +188,32 @@ def test_sdf_assessment_result_is_committed_read_back_and_replayed() -> None:
     assert revision["evidence_refs"] == ["artifact:human-request"]
 
 
+def test_sdf_consultation_result_round_trips_as_a_typed_tuple() -> None:
+    client = _MemoryAuthorityClient()
+    arguments = _persist_arguments(
+        (_consultation(),),
+        operation="consult",
+    )
+
+    persisted = asyncio.run(
+        persist_sdf_cell_operation_result_cellular(client, **arguments)
+    )
+    restored = asyncio.run(
+        load_sdf_cell_operation_result_cellular(
+            client,
+            run_ref="sdf-run:operation-persistence",
+            operation="consult",
+            candidate_ref="sdf-candidate:root",
+            recipient_ref="component:sdf-llm",
+            idempotency_key=_key("consult"),
+            request_digest="a" * 64,
+        )
+    )
+
+    assert restored == persisted
+    assert restored.value == (_consultation(),)
+
+
 def test_sdf_empty_variant_batch_round_trips_as_a_typed_result() -> None:
     client = _MemoryAuthorityClient()
     batch = SDFVariantBatch(candidates=())
@@ -194,6 +237,20 @@ def test_sdf_empty_variant_batch_round_trips_as_a_typed_result() -> None:
     assert restored == persisted
     assert isinstance(restored.value, SDFVariantBatch)
     assert restored.value.candidates == ()
+
+
+def test_sdf_persistence_rejects_an_idempotency_key_for_another_lineage() -> None:
+    client = _MemoryAuthorityClient()
+    arguments = _persist_arguments(_assessment())
+    arguments["idempotency_key"] = "sdf-idempotency:wrong-lineage"
+
+    with pytest.raises(ValueError, match="operation lineage"):
+        asyncio.run(
+            persist_sdf_cell_operation_result_cellular(client, **arguments)
+        )
+
+    assert client.objects == {}
+    assert client.revisions == {}
 
 
 def test_sdf_operation_result_lookup_rejects_a_different_request_digest() -> None:
