@@ -86,7 +86,8 @@ métaclasse commune créée uniquement pour regrouper leurs noms.
 - **Poubelle** possède l'intake GitHub : lectures REST/GraphQL nécessaires,
   vérification de filiation des Issues, persistance/readback des révisions
   d'intake et réconciliation du statut ProjectV2.
-- **SDF** demeure le spécialiste scientifique indépendant. Dans le flux
+- **SDF** est le spécialiste scientifique de Gare. Il conserve son identité
+  runtime propre lorsqu'il est déployé comme composant. Dans le flux
   actuellement raccordé, Git Exchange lui transmet le candidat par
   `CELL_MESSAGE`, puis le SDF adresse à Poubelle une demande d'intake par le
   même chemin cellulaire canonique.
