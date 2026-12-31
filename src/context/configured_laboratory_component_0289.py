@@ -191,7 +191,7 @@ def _sympy_expression_from_ast(sympy: Any, node: ast.AST) -> Any:
     if isinstance(node, ast.Constant):
         value = node.value
         if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise ValueError("only integer and real numeric constants are supported")
+            raise TypeError("only integer and real numeric constants are supported")
         if isinstance(value, int):
             return sympy.Integer(value)
         return sympy.Rational(str(value))
@@ -346,23 +346,22 @@ class ConfiguredLaboratoryComponent(Component):
             self._domain = domain
             self._role = role
             consultation_provider = laboratory.get("consultation_provider")
-            if consultation_provider is not None:
-                if (
-                    not isinstance(consultation_provider, str)
-                    or consultation_provider.strip()
-                    != _SYMPY_CONSULTATION_PROVIDER
-                    or self.laboratory_id != "mathematics"
-                    or "mathematics.symbolic" not in capabilities
-                    or not any(
-                        item.software_ref == "sympy"
-                        and item.probe_kind == "python_module"
-                        for item in discovered
-                    )
-                ):
-                    raise ValueError(
-                        "consultation_provider must be the declared mathematics "
-                        "SymPy symbolic provider with its matching capability and probe"
-                    )
+            if consultation_provider is not None and (
+                not isinstance(consultation_provider, str)
+                or consultation_provider.strip()
+                != _SYMPY_CONSULTATION_PROVIDER
+                or self.laboratory_id != "mathematics"
+                or "mathematics.symbolic" not in capabilities
+                or not any(
+                    item.software_ref == "sympy"
+                    and item.probe_kind == "python_module"
+                    for item in discovered
+                )
+            ):
+                raise ValueError(
+                    "consultation_provider must be the declared mathematics "
+                    "SymPy symbolic provider with its matching capability and probe"
+                )
 
             self._laboratory_ref = laboratory_ref
             self._display_name = display_name

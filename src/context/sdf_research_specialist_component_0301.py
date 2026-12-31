@@ -2674,7 +2674,7 @@ class SDFResearchSpecialistComponent(Component):
     ) -> tuple[tuple[str, tuple[LaboratoryResearchConsultationTask, ...]], ...]:
         """Match requested task capabilities against the verified lab snapshot."""
         snapshot = self._last_laboratory_catalog
-        if not isinstance(snapshot, SDFLaboratoryCatalogSnapshot):
+        if snapshot is None:
             raise RuntimeError("sdf_laboratory_catalog_not_discovered")
 
         tasks_by_ref: dict[str, LaboratoryResearchConsultationTask] = {}

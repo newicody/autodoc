@@ -422,4 +422,3 @@ async def test_laboratory_rejects_uncorrelated_sdf_consultation() -> None:
 
     with pytest.raises(PermissionError, match="identity is not correlated"):
         await component.on_cell_message(event)
-\n
