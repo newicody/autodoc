@@ -139,7 +139,6 @@ def _request() -> tuple[Event, dict[str, object]]:
         "source_revision": source_revision,
         "parameters": {
             "schema": POUBELLE_INTAKE_PARAMETERS_SCHEMA,
-            "approval_state": "proposed",
             "analysis_enabled": True,
             "scheduler_admission_enabled": False,
         },
