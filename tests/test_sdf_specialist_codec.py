@@ -41,13 +41,13 @@ from contracts.sdf_specialist_codec import (
     sdf_search_report_to_mapping,
 )
 from contracts.sdf_specialist_recovery import (
-    SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA,
+    SDF_CELL_OPERATION_RECEIPT_SCHEMA,
     SDF_SEARCH_CHECKPOINT_SCHEMA_V1,
-    SDFGatewayOperationReceipt,
+    SDFCellOperationReceipt,
     SDFIntakeRunIdentity,
     SDFRecoveryContractError,
     SDFRunIdentity,
-    build_sdf_gateway_idempotency_key,
+    build_sdf_cell_operation_idempotency_key,
     build_sdf_intake_run_identity,
     build_sdf_run_identity,
     build_sdf_search_checkpoint,
@@ -55,8 +55,8 @@ from contracts.sdf_specialist_recovery import (
 )
 from contracts.sdf_specialist_recovery_codec import (
     sdf_canonical_mapping_digest,
-    sdf_gateway_operation_receipt_from_mapping,
-    sdf_gateway_operation_receipt_to_mapping,
+    sdf_cell_operation_receipt_from_mapping,
+    sdf_cell_operation_receipt_to_mapping,
     sdf_run_identity_from_mapping,
     sdf_run_identity_to_mapping,
     sdf_search_checkpoint_from_mapping,
@@ -420,7 +420,7 @@ def _variant(candidate_ref: str) -> SDFPlanCandidate:
     )
 
 
-def _gateway_receipt(
+def _cell_receipt(
     run_identity: SDFRunIdentity,
     *,
     operation: Literal["consult", "assess", "propose_variants"],
@@ -430,10 +430,10 @@ def _gateway_receipt(
     model_calls_used: int = 0,
     consultations_used: int = 0,
     tool_calls_used: int = 0,
-) -> SDFGatewayOperationReceipt:
-    return SDFGatewayOperationReceipt(
-        schema=SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA,
-        idempotency_key=build_sdf_gateway_idempotency_key(
+) -> SDFCellOperationReceipt:
+    return SDFCellOperationReceipt(
+        schema=SDF_CELL_OPERATION_RECEIPT_SCHEMA,
+        idempotency_key=build_sdf_cell_operation_idempotency_key(
             run_ref=run_identity.run_ref,
             operation=operation,
             candidate_ref="sdf-candidate:root",
@@ -445,8 +445,8 @@ def _gateway_receipt(
         recipient_ref=recipient_ref,
         request_digest="b" * 64,
         state=state,
-        gateway_receipt_ref=(
-            f"gateway-receipt:{operation}" if state == "acknowledged" else None
+        cell_receipt_ref=(
+            f"cell-receipt:{operation}" if state == "acknowledged" else None
         ),
         response_digest="c" * 64 if state == "acknowledged" else None,
         result_refs=result_refs,
@@ -500,35 +500,35 @@ def test_sdf_run_identity_is_stable_and_bound_to_reloaded_provenance() -> None:
         sdf_run_identity_from_mapping({**mapping, "run_ref": "sdf-run:invalid"})
 
 
-def test_sdf_gateway_idempotency_key_is_recipient_scoped_and_reversible() -> None:
+def test_sdf_cell_idempotency_key_is_recipient_scoped_and_reversible() -> None:
     identity = _run_identity()
-    key = build_sdf_gateway_idempotency_key(
+    key = build_sdf_cell_operation_idempotency_key(
         run_ref=identity.run_ref,
         operation="consult",
         candidate_ref="sdf-candidate:root",
         recipient_ref="laboratory:physics",
     )
-    other_recipient_key = build_sdf_gateway_idempotency_key(
+    other_recipient_key = build_sdf_cell_operation_idempotency_key(
         run_ref=identity.run_ref,
         operation="consult",
         candidate_ref="sdf-candidate:root",
         recipient_ref="laboratory:mathematics",
     )
     assert key != other_recipient_key
-    assert key != build_sdf_gateway_idempotency_key(
+    assert key != build_sdf_cell_operation_idempotency_key(
         run_ref=identity.run_ref,
         operation="assess",
         candidate_ref="sdf-candidate:root",
         recipient_ref="laboratory:physics",
     )
-    assert key != build_sdf_gateway_idempotency_key(
+    assert key != build_sdf_cell_operation_idempotency_key(
         run_ref=identity.run_ref,
         operation="consult",
         candidate_ref="sdf-candidate:other",
         recipient_ref="laboratory:physics",
     )
 
-    receipt = _gateway_receipt(
+    receipt = _cell_receipt(
         identity,
         operation="consult",
         recipient_ref="laboratory:physics",
@@ -536,10 +536,10 @@ def test_sdf_gateway_idempotency_key_is_recipient_scoped_and_reversible() -> Non
         result_refs=("sdf-consultation:root",),
         consultations_used=1,
     )
-    mapping = sdf_gateway_operation_receipt_to_mapping(receipt)
-    assert sdf_gateway_operation_receipt_from_mapping(mapping) == receipt
-    assert sdf_gateway_operation_receipt_to_mapping(
-        sdf_gateway_operation_receipt_from_mapping(mapping)
+    mapping = sdf_cell_operation_receipt_to_mapping(receipt)
+    assert sdf_cell_operation_receipt_from_mapping(mapping) == receipt
+    assert sdf_cell_operation_receipt_to_mapping(
+        sdf_cell_operation_receipt_from_mapping(mapping)
     ) == mapping
 
 
@@ -559,7 +559,7 @@ def test_sdf_checkpoint_round_trip_preserves_frontier_order_and_usage() -> None:
         max_tool_calls=5,
     )
     receipts = (
-        _gateway_receipt(
+        _cell_receipt(
             identity,
             operation="consult",
             recipient_ref="laboratory:physics",
@@ -567,7 +567,7 @@ def test_sdf_checkpoint_round_trip_preserves_frontier_order_and_usage() -> None:
             result_refs=(consultation.consultation_ref,),
             consultations_used=1,
         ),
-        _gateway_receipt(
+        _cell_receipt(
             identity,
             operation="assess",
             recipient_ref="specialist:sdf",
@@ -576,7 +576,7 @@ def test_sdf_checkpoint_round_trip_preserves_frontier_order_and_usage() -> None:
             model_calls_used=assessment.model_call_count,
             tool_calls_used=assessment.tool_call_count,
         ),
-        _gateway_receipt(
+        _cell_receipt(
             identity,
             operation="propose_variants",
             recipient_ref="specialist:sdf",
@@ -698,7 +698,7 @@ def test_sdf_checkpoint_round_trip_preserves_frontier_order_and_usage() -> None:
         )
 
 
-def test_sdf_ambiguous_gateway_operation_blocks_automatic_resume() -> None:
+def test_sdf_ambiguous_cell_operation_blocks_automatic_resume() -> None:
     identity = _run_identity()
     budget = SDFSearchBudget(
         schema=SDF_SEARCH_BUDGET_SCHEMA,
@@ -708,7 +708,7 @@ def test_sdf_ambiguous_gateway_operation_blocks_automatic_resume() -> None:
         max_consultations=9,
         max_tool_calls=5,
     )
-    ambiguous = _gateway_receipt(
+    ambiguous = _cell_receipt(
         identity,
         operation="consult",
         recipient_ref="laboratory:physics",
@@ -731,7 +731,7 @@ def test_sdf_ambiguous_gateway_operation_blocks_automatic_resume() -> None:
         tool_calls_used=0,
         active_candidate_ref="sdf-candidate:root",
     )
-    assert checkpoint.requires_gateway_receipt_reconciliation
+    assert checkpoint.requires_cell_receipt_reconciliation
     mapping = sdf_search_checkpoint_to_mapping(checkpoint)
     assert sdf_search_checkpoint_from_mapping(mapping) == checkpoint
     with pytest.raises(SDFRecoveryContractError, match="counters"):
