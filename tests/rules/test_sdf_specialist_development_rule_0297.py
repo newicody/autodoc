@@ -609,7 +609,7 @@ def test_poubelle_is_an_independent_intake_peer_and_owns_github_operations() -> 
     assert "GitExchangeServerPlanProjectIntakePublisher" not in git_exchange
     assert "GitHubIssueProjectGraphQLLineageResolver" not in git_exchange
     assert "GitHubProjectV2StatusReconciler" not in git_exchange
-    assert "persist_sdf_intake_invocation_cellular" not in processor
+    assert "persist_sdf_intake_invocation_cellular" in processor
     assert '"approval_state": "proposed"' in processor
     assert '"analysis_dispatched": False' in processor
 
