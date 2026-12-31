@@ -2956,7 +2956,7 @@ class SDFResearchSpecialistComponent(Component):
                 analysis_run.get("result_readback_verified") is True
             ),
         }
-        await self._cell_access.emit_event(
+        published_ack_handles = await self._cell_access.emit_event(
             Event(
                 type=EventType.CELL_MESSAGE,
                 source=self.name,
@@ -2984,6 +2984,10 @@ class SDFResearchSpecialistComponent(Component):
                 },
             )
         )
+        release_data_block = getattr(self._cell_access.data_blocks, "release", None)
+        if callable(release_data_block):
+            for handle in published_ack_handles:
+                release_data_block(handle.handle_id)
         return CellMessageResponse(
             payload={
                 "kind": "sdf.intake.invocation.result",
