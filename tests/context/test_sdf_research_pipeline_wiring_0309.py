@@ -380,11 +380,7 @@ class _LaboratoryCellAccess:
         del timeout, data_handles
         laboratory = self._laboratories[destination]
         request_metadata = dict(metadata or {})
-        correlation_id = str(
-            request_metadata.get("request_ref")
-            or request_metadata.get("sdf_invocation_ref")
-            or "cell-correlation:test"
-        )
+        correlation_id = f"cell-correlation:{uuid.uuid4().hex}"
         request = Event(
             EventType.CELL_MESSAGE,
             source=self.component_ref,

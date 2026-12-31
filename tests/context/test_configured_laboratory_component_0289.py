@@ -273,7 +273,7 @@ def _research_consultation_event(component, request):
         EventType.CELL_MESSAGE,
         source=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
         dest=component.name,
-        correlation_id=request.request_ref,
+        correlation_id="cell-correlation:test",
         payload=request.to_mapping(),
         metadata={
             "operation": LABORATORY_RESEARCH_CONSULTATION_KIND,
@@ -415,7 +415,7 @@ async def test_laboratory_rejects_uncorrelated_sdf_consultation() -> None:
         EventType.CELL_MESSAGE,
         source=event.source,
         dest=event.dest,
-        correlation_id="laboratory-consultation-request:wrong",
+        correlation_id=None,
         payload=event.payload,
         metadata=event.metadata,
     )

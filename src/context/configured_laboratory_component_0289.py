@@ -660,7 +660,8 @@ class ConfiguredLaboratoryComponent(Component):
                 or event.metadata.get("run_ref") != request.run_ref
                 or event.metadata.get("candidate_ref") != request.candidate_ref
                 or event.metadata.get("laboratory_ref") != request.laboratory_ref
-                or event.correlation_id != request.request_ref
+                or not isinstance(event.correlation_id, str)
+                or not event.correlation_id.strip()
             ):
                 raise PermissionError(
                     "laboratory research consultation identity is not correlated"
