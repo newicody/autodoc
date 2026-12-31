@@ -10,6 +10,9 @@ from context.sdf_laboratory_catalog_0303 import (
     build_sdf_laboratory_catalog_snapshot,
 )
 from contracts.event import Event, EventType
+from contracts.laboratory_research_consultation import (
+    LaboratoryResearchConsultationResult,
+)
 from context.sdf_research_specialist_component_0301 import (
     SDFResearchSpecialistComponent,
     _sdf_search_budget_settings,
@@ -155,6 +158,8 @@ def _candidate_with_capabilities(*capabilities: str):
     )
     return SimpleNamespace(
         candidate_ref="sdf-candidate:capability-selection",
+        source_proposal_ref="copilot-proposal:capability-selection",
+        work_package_ref="research-work-package:capability-selection",
         plans=(SimpleNamespace(tasks=tasks),),
     )
 
@@ -232,3 +237,78 @@ def test_matching_disabled_laboratory_is_consulted_for_explicit_unavailable_outc
     )
 
     assert tuple(ref for ref, _tasks in targets) == (mathematics,)
+
+
+
+def test_consultation_fanout_sends_only_matching_tasks_and_applies_budget() -> None:
+    mathematics = "component:laboratory-mathematics"
+    physics = "component:laboratory-physics"
+    mechanics = "component:laboratory-mechanical-analytical"
+    snapshot = _laboratory_catalog_snapshot(
+        {
+            mathematics: ("mathematics.symbolic",),
+            physics: ("physics.classical",),
+            mechanics: ("mechanics.analytical",),
+        }
+    )
+    component = SDFResearchSpecialistComponent()
+    component._last_laboratory_catalog = snapshot
+    component._cell_access = SimpleNamespace(
+        data_blocks=SimpleNamespace(release=lambda _handle_id: None)
+    )
+    candidate = _candidate_with_capabilities(
+        "mathematics.symbolic",
+        "physics.classical",
+        "mechanics.analytical",
+    )
+    received: list[tuple[str, tuple[str, ...]]] = []
+
+    async def request_laboratory(**kwargs):
+        component_ref = kwargs["component_ref"]
+        tasks = kwargs["tasks"]
+        received.append((
+            component_ref,
+            tuple(task.capability for task in tasks),
+        ))
+        request_ref = (
+            "laboratory-consultation-request:"
+            + component_ref.removeprefix("component:laboratory-")
+        )
+        result = LaboratoryResearchConsultationResult(
+            request_ref=request_ref,
+            run_ref="sdf-run:capability-selection",
+            candidate_ref=candidate.candidate_ref,
+            laboratory_ref=(
+                "laboratory:"
+                + component_ref.removeprefix("component:laboratory-")
+            ),
+            status="partial",
+            method_ref="method:catalogue-only",
+            recommendation="Aucun provider scientifique configuré.",
+            constraints=("reason=research_provider_not_configured",),
+            evidence_refs=(),
+            scientific_analysis_performed=False,
+        )
+        return request_ref, Event(
+            EventType.CELL_MESSAGE,
+            source=component_ref,
+            dest=component.name,
+            payload={"ok": True, "result": result.to_mapping()},
+        )
+
+    component._request_laboratory_consultation = request_laboratory
+
+    consultations = asyncio.run(
+        component._consult_research_laboratories(
+            candidate=candidate,
+            run_ref="sdf-run:capability-selection",
+            max_consultations=2,
+        )
+    )
+
+    assert received == [
+        (mechanics, ("mechanics.analytical",)),
+        (physics, ("physics.classical",)),
+    ]
+    assert len(consultations) == 2
+    assert component._last_consultation_target_refs == (mechanics, physics)

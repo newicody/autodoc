@@ -671,6 +671,7 @@ class SDFResearchSpecialistComponent(Component):
             sdf_component_ref=self.name,
         )
         self._last_laboratory_catalog = snapshot
+        self._last_consultation_target_refs = ()
         return snapshot
 
     async def discover_executor_catalog(
