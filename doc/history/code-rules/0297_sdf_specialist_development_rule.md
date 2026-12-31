@@ -419,12 +419,15 @@ aucune tâche exécutable.
 
 Le lancement de `SDFResearchSpecialist.analyze()` exige les cinq valeurs
 explicites de `SDFSearchBudget` : `max_candidates`, `max_depth`,
-`max_model_calls`, `max_consultations` et `max_tool_calls`. Elles doivent
-être fournies dans `[specialists][sdf][research]` de
-`config/components.ini`. Une section absente laisse l'analyse initiale
-disponible mais place la recherche en attente avec le statut d'invocation
-`blocked` et la raison `sdf_search_budget_not_configured`. Une section
-partielle ou une valeur non-positive est refusée. Aucun budget de production
+`max_model_calls`, `max_consultations` et `max_tool_calls`. Les valeurs par
+défaut initiales sont déclarées dans `[specialists][sdf][research]` de
+`config/components.ini` : respectivement `8`, `2`, `16`, `12` et `8`.
+Ce sont des plafonds métier prudents pour la recherche pré-admission ; ils
+sont configurables et ne constituent ni des budgets d'exécution Scheduler B,
+ni des garanties de consommation. Une section absente laisse l'analyse
+initiale disponible mais place la recherche en attente avec le statut
+d'invocation `blocked` et la raison `sdf_search_budget_not_configured`.
+Une section partielle ou une valeur non-positive est refusée. Aucun budget
 n'est déduit des tests, des maxima contractuels ou d'un autre composant.
 
 Les trois opérations utilisent les clés d'idempotence et la persistance SQL
