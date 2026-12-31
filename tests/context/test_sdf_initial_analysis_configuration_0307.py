@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import pytest
 
 from context.sdf_research_specialist_component_0301 import (
-    SDFResearchSpecialistComponent,
     _initial_analysis_settings,
+    SDFResearchSpecialistComponent,
 )
 
 
