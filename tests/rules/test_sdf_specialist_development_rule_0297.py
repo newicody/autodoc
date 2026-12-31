@@ -21,6 +21,12 @@ LIVE_POSTGRESQL_TESTS = (
     ROOT / "tests/context/test_love_postgresql_live_cell_integration_0287.py"
 )
 ENGINE_TESTS = ROOT / "tests/test_sdf_research_specialist.py"
+SEARCH_PERSISTENCE = (
+    ROOT / "src/context/sdf_search_operation_persistence_0308.py"
+)
+SEARCH_PERSISTENCE_TESTS = (
+    ROOT / "tests/context/test_sdf_search_operation_persistence_0308.py"
+)
 
 
 def test_sdf_plan_keeps_scope_and_single_scheduler_authority() -> None:
@@ -607,3 +613,45 @@ def test_poubelle_is_an_independent_intake_peer_and_owns_github_operations() -> 
     assert '"approval_state": "proposed"' in processor
     assert '"analysis_dispatched": False' in processor
 
+
+
+
+def test_sdf_operation_results_use_the_existing_sql_authority() -> None:
+    persistence = SEARCH_PERSISTENCE.read_text(encoding="utf-8")
+    tests = SEARCH_PERSISTENCE_TESTS.read_text(encoding="utf-8")
+    rule = RULE.read_text(encoding="utf-8")
+    plan = PLAN.read_text(encoding="utf-8")
+
+    for token in (
+        "build_sdf_cell_operation_idempotency_key",
+        "SDF_CELL_OPERATION_RESULT_SCHEMA",
+        "context.object.put",
+        "context.revision.put",
+        "context.revision.get",
+        "context.revision.bundle.read",
+        "sdf_canonical_json_bytes",
+        "sdf_canonical_mapping_digest",
+        "sdf_candidate_assessment_from_mapping",
+        "sdf_consultation_from_mapping",
+        "sdf_variant_batch_from_mapping",
+        "scheduler_authorization_granted",
+        "load_sdf_cell_operation_result_cellular",
+    ):
+        assert token in persistence
+
+    for token in (
+        "test_sdf_assessment_result_is_committed_read_back_and_replayed",
+        "test_sdf_consultation_result_round_trips_as_a_typed_tuple",
+        "test_sdf_empty_variant_batch_round_trips_as_a_typed_result",
+        "test_sdf_persistence_rejects_an_idempotency_key_for_another_lineage",
+        "test_sdf_operation_result_lookup_rejects_a_different_request_digest",
+        "test_sdf_operation_result_lookup_rejects_a_tampered_object_body",
+        "test_missing_sdf_operation_result_returns_none",
+    ):
+        assert token in tests
+
+    assert "## 119. Persistance des résultats d'opérations de recherche SDF" in rule
+    assert "aucune approbation humaine explicite ne précède cette première analyse" in rule
+    assert "ne constitue pas une barrière d'approbation" in rule
+    assert "sdf_search_operation_persistence_0308.py" in plan
+    assert "le résultat n'a pas été enregistré avant une interruption" in plan
