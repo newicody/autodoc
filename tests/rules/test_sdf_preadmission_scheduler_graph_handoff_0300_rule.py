@@ -68,7 +68,7 @@ def test_rule_uses_poubelle_peer_handoff_and_automatic_sdf_invocation() -> None:
     assert "READY n'est pas ADMITTED" in rule
 
 
-def test_rule_requires_human_authority_and_immutable_cellular_invocation() -> None:
+def test_rule_preserves_human_issue_authority_and_immutable_cellular_invocation() -> None:
     rule = RULE.read_text(encoding="utf-8")
     intake = (
         ROOT / "src/context/poubelle_intake_processor_0308.py"
