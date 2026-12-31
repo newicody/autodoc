@@ -429,10 +429,20 @@ async def load_sdf_cell_operation_result_cellular(
     )
     bundled_revision = bundle.get("revision")
     raw_objects = bundle.get("objects")
+    raw_artifacts = bundle.get("artifacts")
+    raw_relations = bundle.get("relations")
+    raw_projections = bundle.get("projections")
     if (
         not isinstance(bundled_revision, Mapping)
         or dict(bundled_revision) != dict(raw_revision)
         or not isinstance(raw_objects, list)
+        or len(raw_objects) != 1
+        or not isinstance(raw_artifacts, list)
+        or raw_artifacts
+        or not isinstance(raw_relations, list)
+        or raw_relations
+        or not isinstance(raw_projections, list)
+        or raw_projections
     ):
         raise SDFCellOperationPersistenceError(
             "SDF operation result revision bundle is incomplete"
@@ -467,7 +477,21 @@ async def load_sdf_cell_operation_result_cellular(
     payload_bytes = sdf_canonical_json_bytes(record)
     expected_digest = "sha256:" + sdf_canonical_mapping_digest(record)
     if (
-        body.encode("utf-8") != payload_bytes
+        set(raw_object)
+        != {
+            "schema",
+            "object_ref",
+            "object_kind",
+            "content_schema_ref",
+            "content_digest",
+            "title",
+            "body",
+            "storage_ref",
+            "media_type",
+            "byte_count",
+            "metadata",
+        }
+        or body.encode("utf-8") != payload_bytes
         or hashlib.sha256(payload_bytes).hexdigest()
         != expected_digest.removeprefix("sha256:")
         or content_digest != expected_digest
@@ -516,7 +540,23 @@ async def load_sdf_cell_operation_result_cellular(
         "payload_digest": expected_digest,
     }
     if (
-        raw_revision.get("schema") != CONTEXT_REVISION_SCHEMA
+        set(raw_revision)
+        != {
+            "schema",
+            "revision_ref",
+            "context_ref",
+            "parent_revision_refs",
+            "memberships",
+            "validation_status",
+            "significance",
+            "evidence_refs",
+            "producer_task_ref",
+            "producer_specialist_ref",
+            "producer_laboratory_ref",
+            "created_at",
+            "metadata",
+        }
+        or raw_revision.get("schema") != CONTEXT_REVISION_SCHEMA
         or raw_revision.get("revision_ref") != revision_ref
         or raw_revision.get("context_ref") != context_ref
         or raw_revision.get("parent_revision_refs") != []
