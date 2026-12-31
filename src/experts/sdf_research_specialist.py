@@ -1,8 +1,9 @@
 """Bounded initial research-plan exploration for the SDF specialist.
 
-The specialist owns only its scientific analysis loop. Laboratory/model access is
-provided by an injected cell that must use MissiPy's existing cellular
-interfaces. Scheduler admission and execution are deliberately out of scope.
+The specialist owns only its scientific exploration algorithm. The owning SDF
+component performs external operations through its existing ComponentCellAccess
+and passes those operation functions into the algorithm. Scheduler admission
+and execution are deliberately out of scope.
 """
 from __future__ import annotations
 
@@ -1213,8 +1214,12 @@ __all__ = (
     "SDF_SCIENTIST_REF",
     "SDF_SPECIALIST_REF",
     "SDFCheckpointWriter",
+    "SDFRecipientResolver",
+    "SDFOperationReceiptLookup",
+    "SDFConsultOperation",
+    "SDFAssessOperation",
+    "SDFProposeVariantsOperation",
     "SDFCellOperationResult",
-    "SDFResearchCell",
     "SDFResearchResult",
     "SDFResearchSpecialist",
     "SDFResearchSpecialistError",
