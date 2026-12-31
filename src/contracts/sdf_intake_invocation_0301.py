@@ -205,6 +205,32 @@ def build_sdf_intake_invocation_request(
     )
 
 
+def build_sdf_intake_invocation_request_from_source_artifact(
+    *,
+    intake_ref: str,
+    intake_revision_ref: str,
+    work_package_ref: str,
+    request_artifact_ref: str,
+    authoritative_request_digest: str,
+    source_proposal_ref: str,
+    subject_artifact_ref: str,
+    scientist_ref: str,
+    created_at: str,
+) -> SDFIntakeInvocationRequest:
+    """Bind a verified source Issue artifact to its durable SDF invocation."""
+    return build_sdf_intake_invocation_request(
+        intake_ref=intake_ref,
+        intake_revision_ref=intake_revision_ref,
+        work_package_ref=work_package_ref,
+        authoritative_request_ref=request_artifact_ref,
+        authoritative_request_digest=authoritative_request_digest,
+        source_proposal_ref=source_proposal_ref,
+        subject_artifact_ref=subject_artifact_ref,
+        scientist_ref=scientist_ref,
+        created_at=created_at,
+    )
+
+
 def sdf_intake_invocation_request_from_mapping(
     value: Mapping[str, Any],
 ) -> SDFIntakeInvocationRequest:
@@ -249,5 +275,6 @@ __all__ = (
     "SDFIntakeInvocationContractError",
     "SDFIntakeInvocationRequest",
     "build_sdf_intake_invocation_request",
+    "build_sdf_intake_invocation_request_from_source_artifact",
     "sdf_intake_invocation_request_from_mapping",
 )
