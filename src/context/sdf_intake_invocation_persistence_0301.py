@@ -286,7 +286,7 @@ async def persist_sdf_intake_invocation_status_cellular(
             "observed_at must be an explicit UTC timestamp"
         )
     try:
-        timestamp = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+        timestamp = datetime.fromisoformat(observed_at)
     except ValueError as exc:
         raise SDFIntakeInvocationPersistenceError(
             "observed_at must be an ISO-8601 UTC timestamp"
@@ -624,7 +624,7 @@ def _build_status_revision(
             "status revision timestamp must be UTC"
         )
     try:
-        timestamp = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+        timestamp = datetime.fromisoformat(observed_at)
     except ValueError as exc:
         raise SDFIntakeInvocationPersistenceError(
             "status revision timestamp must be ISO-8601 UTC"

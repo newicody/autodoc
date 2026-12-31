@@ -43,8 +43,6 @@ from context.sdf_intake_invocation_persistence_0301 import (
 )
 from context.sdf_laboratory_catalog_0303 import (
     SDF_LABORATORY_COMPONENT_REFS,
-    SDFLaboratoryCatalogEntry,
-    SDFLaboratoryCatalogError,
     SDFLaboratoryCatalogSnapshot,
     build_sdf_laboratory_catalog_snapshot,
 )
