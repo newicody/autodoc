@@ -262,7 +262,7 @@ class _SDFCellAccess:
         raise AssertionError("invocation validation must run before cellular I/O")
 
 
-def test_sdf_validates_poubelle_invocation_without_human_approval_gate() -> None:
+def test_sdf_requires_authoritative_issue_before_cellular_access() -> None:
     component = SDFResearchSpecialistComponent()
     component.bind_cell_access(_SDFCellAccess())
     request = _request()
@@ -275,6 +275,15 @@ def test_sdf_validates_poubelle_invocation_without_human_approval_gate() -> None
             "schema": "missipy.research.sdf_intake_invocation_command.v2",
             "invocation_ref": request.invocation_ref,
             "request": request.to_mapping(),
+        },
+        correlation_id=request.invocation_ref,
+        metadata={
+            "operation": "sdf.intake.invoke",
+            "invocation_ref": request.invocation_ref,
+            "intake_ref": request.intake_ref,
+            "work_package_ref": request.work_package_ref,
+            "authoritative_request_digest": request.authoritative_request_digest,
+            "scheduler_authorization_granted": False,
         },
     )
 
