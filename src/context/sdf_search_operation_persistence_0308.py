@@ -28,7 +28,10 @@ from contracts.sdf_specialist import (
     SDFCandidateAssessment,
     SDFConsultation,
 )
-from contracts.sdf_specialist_recovery import SDF_CELL_OPERATIONS
+from contracts.sdf_specialist_recovery import (
+    SDF_CELL_OPERATIONS,
+    build_sdf_cell_operation_idempotency_key,
+)
 from contracts.sdf_specialist_codec import (
     sdf_candidate_assessment_from_mapping,
     sdf_candidate_assessment_to_mapping,
@@ -384,8 +387,19 @@ async def load_sdf_cell_operation_result_cellular(
     _typed_ref("candidate_ref", candidate_ref, "sdf-candidate:")
     _typed_ref("recipient_ref", recipient_ref)
     _digest("request_digest", request_digest)
-    if not idempotency_key.startswith("sdf-idempotency:"):
+    if (
+        not isinstance(idempotency_key, str)
+        or not idempotency_key.startswith("sdf-idempotency:")
+    ):
         raise ValueError("idempotency_key must use the SDF namespace")
+    expected_key = build_sdf_cell_operation_idempotency_key(
+        run_ref=run_ref,
+        operation=operation,
+        candidate_ref=candidate_ref,
+        recipient_ref=recipient_ref,
+    )
+    if idempotency_key != expected_key:
+        raise ValueError("idempotency_key does not match the SDF operation lineage")
 
     object_ref, revision_ref, context_ref = _result_refs(idempotency_key)
     revision_result = await client.execute(
@@ -548,6 +562,14 @@ async def persist_sdf_cell_operation_result_cellular(
         or not idempotency_key.startswith("sdf-idempotency:")
     ):
         raise ValueError("idempotency_key must use the SDF namespace")
+    expected_key = build_sdf_cell_operation_idempotency_key(
+        run_ref=run_ref,
+        operation=operation,
+        candidate_ref=candidate_ref,
+        recipient_ref=recipient_ref,
+    )
+    if idempotency_key != expected_key:
+        raise ValueError("idempotency_key does not match the SDF operation lineage")
     model_calls = _non_negative_int("model_calls_used", model_calls_used)
     tool_calls = _non_negative_int("tool_calls_used", tool_calls_used)
     if not isinstance(created_at, str) or not created_at.endswith("Z"):
