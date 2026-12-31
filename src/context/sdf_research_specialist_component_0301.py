@@ -484,7 +484,6 @@ class SDFResearchSpecialistComponent(Component):
             if self._initial_analysis_settings is not None
             else "disabled"
         )
-        self._human_approval_handoff_enabled = False
         self._last_initial_analysis: dict[str, object] | None = None
         self._last_initial_analysis_receipt: dict[str, object] | None = None
         self._last_initial_analysis_error_type: str | None = None
@@ -1875,8 +1874,8 @@ class SDFResearchSpecialistComponent(Component):
                 "parameters": {
                     "schema": POUBELLE_INTAKE_PARAMETERS_SCHEMA,
                     "approval_state": "proposed",
-                    "require_human_approval": True,
-                    "analysis_enabled": False,
+                    "require_human_approval": False,
+                    "analysis_enabled": True,
                     "scheduler_admission_enabled": False,
                 },
             },
@@ -1904,10 +1903,20 @@ class SDFResearchSpecialistComponent(Component):
             or result.get("approval_state") != "proposed"
             or result.get("readback_verified") is not True
             or result.get("analysis_dispatched") is not False
+            or result.get("invocation_dispatched")
+            is not (candidate_kind == "copilot_orientation")
             or result.get("scheduler_authorization_granted") is not False
         ):
             raise SDFResearchSpecialistComponentError(
-                "Poubelle did not return the correlated durable proposal receipt"
+                "Poubelle did not return the correlated durable intake receipt"
+            )
+        invocation_ref = result.get("sdf_invocation_ref")
+        if candidate_kind == "copilot_orientation" and (
+            not isinstance(invocation_ref, str)
+            or not invocation_ref.startswith("sdf-intake-invocation:")
+        ):
+            raise SDFResearchSpecialistComponentError(
+                "Poubelle did not return the dispatched SDF invocation reference"
             )
         snapshot_ref = result.get("snapshot_ref")
         revision_ref = result.get("revision_ref")
@@ -1921,25 +1930,46 @@ class SDFResearchSpecialistComponent(Component):
                 "Poubelle receipt lacks durable snapshot/revision references"
             )
         self._received += 1
-        self._status = "awaiting_human_approval"
-        self._last_receipt = {
-            "request_ref": request_ref,
-            "candidate_kind": candidate_kind,
-            "poubelle_component_ref": POUBELLE_COMPONENT_REF,
-            "approval_state": "proposed",
-            "snapshot_ref": snapshot_ref,
-            "revision_ref": revision_ref,
-            "readback_verified": True,
-            "analysis_dispatched": False,
-            "scheduler_admission_granted": False,
-        }
+        invocation_dispatched = candidate_kind == "copilot_orientation"
+        immediate_status = (
+            "invocation_dispatched" if invocation_dispatched else "intake_proposed"
+        )
+        previous_receipt = self._last_receipt
+        command_already_processed = (
+            invocation_dispatched
+            and isinstance(previous_receipt, Mapping)
+            and previous_receipt.get("invocation_ref") == invocation_ref
+        )
+        if not command_already_processed:
+            self._status = immediate_status
+            self._last_receipt = {
+                "request_ref": request_ref,
+                "candidate_kind": candidate_kind,
+                "poubelle_component_ref": POUBELLE_COMPONENT_REF,
+                "approval_state": "proposed",
+                "snapshot_ref": snapshot_ref,
+                "revision_ref": revision_ref,
+                "sdf_invocation_ref": invocation_ref,
+                "invocation_dispatched": invocation_dispatched,
+                "readback_verified": True,
+                "analysis_dispatched": False,
+                "scheduler_admission_granted": False,
+            }
         return CellMessageResponse(
             payload={
                 "kind": "sdf.poubelle.intake.ack",
                 "schema": "missipy.sdf.poubelle_intake_ack.v1",
-                **self._last_receipt,
+                "request_ref": request_ref,
                 "candidate_kind": candidate_kind,
-                "status": "awaiting_human_approval",
+                "approval_state": "proposed",
+                "snapshot_ref": snapshot_ref,
+                "revision_ref": revision_ref,
+                "sdf_invocation_ref": invocation_ref,
+                "invocation_dispatched": invocation_dispatched,
+                "readback_verified": True,
+                "analysis_dispatched": False,
+                "scheduler_admission_granted": False,
+                "status": immediate_status,
             }
         )
 
@@ -2520,7 +2550,7 @@ class SDFResearchSpecialistComponent(Component):
         )
 
     async def on_cell_message(self, event: Event) -> CellMessageResponse:
-        """Accept intake candidates; gate invocation on the human-approval handoff."""
+        """Handle GitExchange candidates and Poubelle-triggered SDF invocations."""
         if self._cell_access is None:
             raise RuntimeError("SDF component cell access is not bound")
         if event.dest != self.name:
@@ -2532,11 +2562,6 @@ class SDFResearchSpecialistComponent(Component):
             return await self._trigger_poubelle_intake(event, payload)
         if event.source != POUBELLE_COMPONENT_REF:
             raise PermissionError("SDF scientific invocation must originate from Poubelle")
-        if not self._human_approval_handoff_enabled:
-            raise PermissionError(
-                "SDF invocation is disabled until Poubelle verifies and persists "
-                "the matching human approval"
-            )
         if (
             payload.get("kind") != SDF_INTAKE_INVOCATION_COMMAND_KIND
             or payload.get("schema") != SDF_INTAKE_INVOCATION_COMMAND_SCHEMA
