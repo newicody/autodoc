@@ -1,7 +1,7 @@
 """Stable SDF run identity and immutable bounded-search recovery contracts.
 
 These contracts describe resumable state only. They do not create persistence,
-a gateway, a Scheduler hook or an execution path.
+a cell, a Scheduler hook or an execution path.
 """
 from __future__ import annotations
 
@@ -21,15 +21,16 @@ from contracts.sdf_specialist import (
 
 SDF_RUN_IDENTITY_SCHEMA = "missipy.research.sdf_run_identity.v1"
 SDF_INTAKE_RUN_IDENTITY_SCHEMA = "missipy.research.sdf_intake_run_identity.v1"
-SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA = (
-    "missipy.research.sdf_gateway_operation_receipt.v1"
+SDF_CELL_OPERATION_RECEIPT_SCHEMA = (
+    "missipy.research.sdf_cell_operation_receipt.v1"
 )
 SDF_SEARCH_CHECKPOINT_SCHEMA_V1 = "missipy.research.sdf_search_checkpoint.v1"
-SDF_SEARCH_CHECKPOINT_SCHEMA = "missipy.research.sdf_search_checkpoint.v2"
-SDF_SEARCH_ALGORITHM_VERSION = "missipy.research.sdf_search_algorithm.v2"
+SDF_SEARCH_CHECKPOINT_SCHEMA_V2 = "missipy.research.sdf_search_checkpoint.v2"
+SDF_SEARCH_CHECKPOINT_SCHEMA = "missipy.research.sdf_search_checkpoint.v3"
+SDF_SEARCH_ALGORITHM_VERSION = "missipy.research.sdf_search_algorithm.v3"
 
-SDF_GATEWAY_OPERATIONS = frozenset({"consult", "assess", "propose_variants"})
-SDF_GATEWAY_OPERATION_STATES = frozenset({"prepared", "ambiguous", "acknowledged"})
+SDF_CELL_OPERATIONS = frozenset({"consult", "assess", "propose_variants"})
+SDF_CELL_OPERATION_STATES = frozenset({"prepared", "ambiguous", "acknowledged"})
 SDF_SEARCH_STAGES = frozenset(
     {"ready", "consult", "assess", "propose_variants", "finished"}
 )
@@ -315,7 +316,7 @@ def build_sdf_intake_run_identity(
     )
 
 
-def build_sdf_gateway_idempotency_key(
+def build_sdf_cell_operation_idempotency_key(
     *,
     run_ref: str,
     operation: Literal["consult", "assess", "propose_variants"],
@@ -326,11 +327,11 @@ def build_sdf_gateway_idempotency_key(
     _validate_ref("run_ref", run_ref, "sdf-run:")
     _validate_ref("candidate_ref", candidate_ref, "sdf-candidate:")
     _validate_ref("recipient_ref", recipient_ref)
-    if not isinstance(operation, str) or operation not in SDF_GATEWAY_OPERATIONS:
-        raise SDFRecoveryContractError("unsupported SDF gateway operation")
+    if not isinstance(operation, str) or operation not in SDF_CELL_OPERATIONS:
+        raise SDFRecoveryContractError("unsupported SDF cell operation")
     return "sdf-idempotency:" + _canonical_digest(
         {
-            "schema": SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA,
+            "schema": SDF_CELL_OPERATION_RECEIPT_SCHEMA,
             "run_ref": run_ref,
             "operation": operation,
             "candidate_ref": candidate_ref,
@@ -340,8 +341,8 @@ def build_sdf_gateway_idempotency_key(
 
 
 @dataclass(frozen=True, slots=True)
-class SDFGatewayOperationReceipt:
-    """Append-only evidence for one recipient-scoped gateway operation."""
+class SDFCellOperationReceipt:
+    """Append-only evidence for one recipient-scoped cell operation."""
 
     schema: str
     idempotency_key: str
@@ -351,7 +352,7 @@ class SDFGatewayOperationReceipt:
     recipient_ref: str
     request_digest: str
     state: Literal["prepared", "ambiguous", "acknowledged"]
-    gateway_receipt_ref: str | None = None
+    cell_receipt_ref: str | None = None
     response_digest: str | None = None
     result_refs: tuple[str, ...] = ()
     model_calls_used: int = 0
@@ -359,15 +360,15 @@ class SDFGatewayOperationReceipt:
     tool_calls_used: int = 0
 
     def __post_init__(self) -> None:
-        if self.schema != SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA:
+        if self.schema != SDF_CELL_OPERATION_RECEIPT_SCHEMA:
             raise SDFRecoveryContractError(
-                "unsupported SDF gateway receipt schema"
+                "unsupported SDF cell receipt schema"
             )
         _validate_ref("run_ref", self.run_ref, "sdf-run:")
         _validate_ref("candidate_ref", self.candidate_ref, "sdf-candidate:")
         _validate_ref("recipient_ref", self.recipient_ref)
         _validate_digest("request_digest", self.request_digest)
-        expected_key = build_sdf_gateway_idempotency_key(
+        expected_key = build_sdf_cell_operation_idempotency_key(
             run_ref=self.run_ref,
             operation=self.operation,
             candidate_ref=self.candidate_ref,
@@ -379,9 +380,9 @@ class SDFGatewayOperationReceipt:
             )
         if (
             not isinstance(self.state, str)
-            or self.state not in SDF_GATEWAY_OPERATION_STATES
+            or self.state not in SDF_CELL_OPERATION_STATES
         ):
-            raise SDFRecoveryContractError("unsupported gateway operation state")
+            raise SDFRecoveryContractError("unsupported cell operation state")
         results = _unique_refs("result_refs", self.result_refs)
         object.__setattr__(self, "result_refs", results)
         for name in ("model_calls_used", "consultations_used", "tool_calls_used"):
@@ -389,7 +390,7 @@ class SDFGatewayOperationReceipt:
 
         if self.state != "acknowledged":
             if (
-                self.gateway_receipt_ref is not None
+                self.cell_receipt_ref is not None
                 or self.response_digest is not None
                 or results
                 or self.model_calls_used
@@ -401,7 +402,7 @@ class SDFGatewayOperationReceipt:
                 )
             return
 
-        _validate_ref("gateway_receipt_ref", self.gateway_receipt_ref)
+        _validate_ref("cell_receipt_ref", self.cell_receipt_ref)
         _validate_digest("response_digest", self.response_digest)
         expected_prefix = {
             "consult": "sdf-consultation:",
@@ -410,7 +411,7 @@ class SDFGatewayOperationReceipt:
         }[self.operation]
         if any(not value.startswith(expected_prefix) for value in results):
             raise SDFRecoveryContractError(
-                "gateway result references do not match the operation"
+                "cell result references do not match the operation"
             )
         if self.operation == "consult":
             if self.consultations_used != len(results):
@@ -470,7 +471,7 @@ class SDFSearchCheckpoint:
     completed_candidate_refs: tuple[str, ...]
     consultations: tuple[SDFConsultation, ...]
     assessments: tuple[SDFCandidateAssessment, ...]
-    operation_receipts: tuple[SDFGatewayOperationReceipt, ...]
+    operation_receipts: tuple[SDFCellOperationReceipt, ...]
     model_calls_used: int
     consultations_used: int
     tool_calls_used: int
@@ -806,28 +807,28 @@ class SDFSearchCheckpoint:
 
         receipts = tuple(self.operation_receipts)
         if not all(
-            isinstance(item, SDFGatewayOperationReceipt) for item in receipts
+            isinstance(item, SDFCellOperationReceipt) for item in receipts
         ):
             raise SDFRecoveryContractError(
-                "operation_receipts must contain typed gateway receipts"
+                "operation_receipts must contain typed cell receipts"
             )
         receipt_keys = tuple(item.idempotency_key for item in receipts)
         if len(receipt_keys) != len(set(receipt_keys)):
-            raise SDFRecoveryContractError("gateway idempotency keys must be unique")
+            raise SDFRecoveryContractError("cell idempotency keys must be unique")
         acknowledged_consultations: list[str] = []
         acknowledged_assessments: list[str] = []
         acknowledged_variants: list[str] = []
         for receipt in receipts:
             if receipt.run_ref != self.run_identity.run_ref:
-                raise SDFRecoveryContractError("gateway receipt belongs to another run")
+                raise SDFRecoveryContractError("cell receipt belongs to another run")
             if receipt.candidate_ref not in candidate_refs:
                 raise SDFRecoveryContractError(
-                    "gateway receipt references an unknown candidate"
+                    "cell receipt references an unknown candidate"
                 )
             if receipt.state != "acknowledged":
                 if receipt.candidate_ref != self.active_candidate_ref:
                     raise SDFRecoveryContractError(
-                        "unresolved gateway operations must belong to "
+                        "unresolved cell operations must belong to "
                         "the active candidate"
                     )
                 expected_stage = {
@@ -837,7 +838,7 @@ class SDFSearchCheckpoint:
                 }[receipt.operation]
                 if self.stage != expected_stage:
                     raise SDFRecoveryContractError(
-                        "unresolved gateway operation must match the checkpoint stage"
+                        "unresolved cell operation must match the checkpoint stage"
                     )
                 continue
             if receipt.candidate_ref not in processed_candidate_refs:
@@ -888,14 +889,14 @@ class SDFSearchCheckpoint:
             or set(acknowledged_consultations) != set(consultation_by_ref)
         ):
             raise SDFRecoveryContractError(
-                "every retained consultation must have one acknowledged gateway receipt"
+                "every retained consultation must have one acknowledged cell receipt"
             )
         if (
             len(acknowledged_assessments) != len(set(acknowledged_assessments))
             or set(acknowledged_assessments) != set(assessment_by_ref)
         ):
             raise SDFRecoveryContractError(
-                "every retained assessment must have one acknowledged gateway receipt"
+                "every retained assessment must have one acknowledged cell receipt"
             )
         non_root_refs = candidate_refs - {root_candidates[0].candidate_ref}
         if (
@@ -930,7 +931,7 @@ class SDFSearchCheckpoint:
             or self.tool_calls_used != expected_tool_calls
         ):
             raise SDFRecoveryContractError(
-                "checkpoint counters must equal acknowledged gateway usage"
+                "checkpoint counters must equal acknowledged cell usage"
             )
         if self.consultations_used != len(consultations):
             raise SDFRecoveryContractError(
@@ -948,11 +949,11 @@ class SDFSearchCheckpoint:
             item.state != "acknowledged" for item in receipts
         ):
             raise SDFRecoveryContractError(
-                "a finished checkpoint cannot contain unresolved gateway operations"
+                "a finished checkpoint cannot contain unresolved cell operations"
             )
 
     @property
-    def requires_gateway_receipt_reconciliation(self) -> bool:
+    def requires_cell_receipt_reconciliation(self) -> bool:
         """True when a possibly-sent operation must be looked up before resuming."""
         return any(
             item.state in {"prepared", "ambiguous"}
@@ -972,7 +973,7 @@ def build_sdf_search_checkpoint(
     completed_candidate_refs: tuple[str, ...],
     consultations: tuple[SDFConsultation, ...],
     assessments: tuple[SDFCandidateAssessment, ...],
-    operation_receipts: tuple[SDFGatewayOperationReceipt, ...],
+    operation_receipts: tuple[SDFCellOperationReceipt, ...],
     model_calls_used: int,
     consultations_used: int,
     tool_calls_used: int,
@@ -1022,9 +1023,9 @@ def build_sdf_search_checkpoint(
 
 
 __all__ = (
-    "SDF_GATEWAY_OPERATIONS",
-    "SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA",
-    "SDF_GATEWAY_OPERATION_STATES",
+    "SDF_CELL_OPERATIONS",
+    "SDF_CELL_OPERATION_RECEIPT_SCHEMA",
+    "SDF_CELL_OPERATION_STATES",
     "SDF_INTAKE_RUN_IDENTITY_SCHEMA",
     "SDF_RUN_IDENTITY_SCHEMA",
     "SDF_SEARCH_ALGORITHM_VERSION",
@@ -1032,12 +1033,12 @@ __all__ = (
     "SDF_SEARCH_CHECKPOINT_SCHEMA_V1",
     "SDF_SEARCH_STAGES",
     "SDF_STOP_REASONS",
-    "SDFGatewayOperationReceipt",
+    "SDFCellOperationReceipt",
     "SDFIntakeRunIdentity",
     "SDFRecoveryContractError",
     "SDFRunIdentity",
     "SDFSearchCheckpoint",
-    "build_sdf_gateway_idempotency_key",
+    "build_sdf_cell_operation_idempotency_key",
     "build_sdf_intake_run_identity",
     "build_sdf_run_identity",
     "build_sdf_search_checkpoint",
