@@ -131,6 +131,7 @@ def test_sdf_assessment_result_is_committed_read_back_and_replayed() -> None:
     restored = asyncio.run(
         load_sdf_cell_operation_result_cellular(
             client,
+            run_ref="sdf-run:operation-persistence",
             operation="assess",
             candidate_ref="sdf-candidate:root",
             recipient_ref="component:sdf-llm",
@@ -163,6 +164,7 @@ def test_sdf_empty_variant_batch_round_trips_as_a_typed_result() -> None:
     restored = asyncio.run(
         load_sdf_cell_operation_result_cellular(
             client,
+            run_ref="sdf-run:operation-persistence",
             operation="propose_variants",
             candidate_ref="sdf-candidate:root",
             recipient_ref="component:sdf-llm",
@@ -228,6 +230,7 @@ def test_missing_sdf_operation_result_returns_none() -> None:
     result = asyncio.run(
         load_sdf_cell_operation_result_cellular(
             client,
+            run_ref="sdf-run:operation-persistence",
             operation="assess",
             candidate_ref="sdf-candidate:root",
             recipient_ref="component:sdf-llm",
