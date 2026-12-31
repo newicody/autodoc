@@ -164,6 +164,10 @@ def _value_from_mapping(
 ) -> object:
     kind = value.get("kind")
     if operation == "consult" and kind == "consultations":
+        if model_calls_used or tool_calls_used:
+            raise SDFCellOperationPersistenceError(
+                "consult operations cannot charge model or tool calls"
+            )
         raw_items = value.get("items")
         if (
             not isinstance(raw_items, Sequence)
@@ -295,6 +299,16 @@ def _validate_record(
     evidence_refs = tuple(
         _typed_ref("evidence_ref", item) for item in raw_evidence_refs
     )
+    expected_key = build_sdf_cell_operation_idempotency_key(
+        run_ref=run_ref,
+        operation=operation,
+        candidate_ref=candidate_ref,
+        recipient_ref=recipient_ref,
+    )
+    if idempotency_key != expected_key:
+        raise SDFCellOperationPersistenceError(
+            "idempotency_key does not match the SDF operation lineage"
+        )
     if len(evidence_refs) != len(set(evidence_refs)):
         raise SDFCellOperationPersistenceError(
             "evidence_refs must be unique"
