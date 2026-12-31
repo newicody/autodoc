@@ -594,3 +594,88 @@ Le modèle génératif du composant SDF reste déclaré dans `src/context/sdf_co
 La référence stable du composant E5 du SDF est déclarée dans `config/components.ini`, sous `[specialists][sdf].e5_component_ref`. La fabrique reconstruit l'instance `SpecialistE5EmbeddingComponent` avec cette référence à chaque démarrage. L'identité logique reste ainsi stable tandis que l'objet Python et son unique `ComponentProxy` sont recréés.
 
 Chaque spécialiste utilisant E5 reçoit sa propre instance E5, sa propre référence `component_ref`, son propre état et son propre proxy. Les instances utilisent toutes la même classe concrète et le même `ComponentModelSpec` standard E5, mais ne partagent pas leur runtime ou leur cycle de vie. Le lien spécialiste–E5 est une association fonctionnelle/configuration, pas une filiation générative, une relation parent/enfant dans `ComponentHierarchy` ou une possession du cycle de vie. Les échanges continuent d'utiliser les contrats cellulaires existants, CELL_MESSAGE et DataHandle/memfd.
+
+## Audit des propriétés communes de Specialist — décision
+
+### Périmètre et critères
+
+La question auditée est précise : les composants qui portent une mission de
+spécialiste partagent-ils des propriétés de modèle et des contrats structurels
+dont le sens, le type, la portée, la validation et la règle d'héritage sont
+identiques, au point de justifier une métaclasse dérivée de `ComponentMeta` ?
+
+La comparaison distingue les modèles `Component`, les capacités métier et
+les providers historiques. Une responsabilité scientifique commune n'est pas
+à elle seule une propriété de classe. Un mécanisme universel du runtime n'est
+pas à lui seul un contrat propre aux spécialistes.
+
+### Matrice des éléments observés
+
+| Élément candidat | SDF Component | Spécialistes Love historiques | Laboratoire configuré | E5 dédié | Conclusion |
+|---|---|---|---|---|---|
+| Identité et version de modèle | `ComponentModelSpec` versionné | Identités et contrats métier de provider/visite ; pas de modèle Component spécialiste commun démontré | `Component` et modèle de laboratoire | `ComponentModelSpec` versionné | Déjà couvert par le modèle racine ; pas distinctif de Specialist |
+| Mission scientifique | Analyse/recherche SDF | Analyse conceptuelle/affective ou dynamique relationnelle | Environnement et exécution de laboratoire | Embedding multilingue | Sémantique variable ; pas de propriété commune démontrée |
+| Capacités | Références `capability:specialist.*` propres au SDF | Ensembles de capacités propres à chaque provider | Capacités de laboratoire/logiciels | Capacités d'inférence et d'embedding | Même mécanisme déclaratif, valeurs et sémantiques différentes |
+| Entrées/sorties | Contrats d'intake, invocation et analyse SDF | Contrats de visite, tâche et résultats spécialisés | Contrats de visite et de contexte | Demandes/réponses d'embedding | Contrats typés spécifiques ; aucun contrat I/O Specialist commun établi |
+| Communication cellulaire | `CELL_MESSAGE`, accès par proxy | Messages v2 de collaboration dans le chemin historique | `CELL_MESSAGE` via le proxy | Profil cellulaire déclaré | Mécanisme universel Component, non propriété Specialist |
+| Accès DataHandle/memfd | Utilisé selon les échanges et résultats | Pas de preuve d'un contrat Component uniforme sur les providers historiques | Façades communes du proxy | Même infrastructure si nécessaire | Facette runtime transversale ; usage conditionnel, pas invariant Specialist |
+| Cycle de vie Component | Hooks du composant runtime SDF | Providers exécutés dans le contexte d'une visite ; pas d'instance Component spécialiste uniforme prouvée | Hooks Component | Cycle de vie d'un exécuteur Component | Le cycle de vie appartient à la racine Component ; les providers historiques ne prouvent pas une spécialisation |
+| Analyse, interprétation, proposition | Responsabilité métier du SDF | Responsabilités métier spécialisées, différentes entre providers | Le laboratoire prépare/exécute un environnement | Exécution d'embedding, sans décision scientifique | Responsabilités sémantiques, pas contrat structurel commun |
+| Relation à Gare/laboratoire | Le SDF est le spécialiste de Gare | Spécialistes Love mobilisés dans des visites de laboratoire | Le laboratoire porte environnement et logiciels | E5 est un exécuteur dédié, non un spécialiste | Relations de composition/visite distinctes ; non héritables comme métaclasse |
+
+### Décision
+
+**La métaclasse spécialisée `SpecialistMeta` n'est pas justifiée par les
+éléments présents dans le dépôt à cette date.** La matrice ne révèle pas de
+propriété spécialisée dont la définition, le type, la portée, la validation
+et la résolution d'héritage seraient à la fois communes au SDF et aux autres
+spécialistes observés. Les invariants établis — identité de modèle, capacités,
+contrats I/O, communication, cycle de vie et provenance — sont déjà portés
+par `ComponentModelSpec`, ses contrats et les mécanismes universels du
+runtime.
+
+En conséquence :
+
+- `SDF_COMPONENT_MODEL` conserve `COMPONENT_META_ROOT_SPEC` ;
+- le modèle E5 dédié reste lui aussi rattaché à la métaclasse racine et demeure
+  un modèle d'exécuteur indépendant ;
+- aucun `SpecialistMeta`, modèle parent Specialist artificiel ou classe de
+  base runtime spécialiste n'est ajouté ;
+- les contrats métier SDF et Love restent spécifiques tant qu'une sémantique
+  commune n'est pas démontrée ;
+- le rôle du SDF comme spécialiste de Gare reste une relation métier de
+  composition, pas une dérivation de métaclasse ni une hiérarchie runtime.
+
+Cette décision ne ferme pas la possibilité d'une métaclasse spécialisée
+ultérieure. Elle fixe les preuves nécessaires avant de la créer : au moins
+deux modèles spécialistes Component réellement comparables, une matrice de
+propriétés communes avec types et portées identiques, des contrats I/O ou
+d'invocation communs, des règles d'héritage explicites et des tests positifs
+et négatifs démontrant que la métaclasse refuse les divergences. Une facette
+déclarative suffit si le besoin est transversal et ne définit pas une famille
+de modèles.
+
+### Sources de l'audit
+
+- `src/contracts/component_meta.py` : amorçage et validation des métaclasses ;
+  `ComponentMeta` vérifie le modèle déclaré et son lien parent.
+- `src/contracts/component_model.py` : champs universels de
+  `ComponentModelSpec`, propriétés typées, contrats I/O et règles de
+  résolution d'héritage.
+- `src/context/sdf_component_models.py` : modèles SDF et E5 tous deux
+  rattachés à `COMPONENT_META_ROOT_SPEC`, avec capacités et finalités distinctes.
+- `src/context/sdf_research_specialist_component_0301.py` : composant runtime
+  SDF et contrats cellulaires propres à son intake/analyse.
+- `src/context/native_love_laboratory_first_specialist_0287.py` et
+  `src/context/native_love_laboratory_second_specialist_0287.py` : providers
+  métier spécialistes et contrats de visite/collaboration ; ils ne démontrent
+  pas une famille uniforme de classes Component spécialistes.
+- `src/context/configured_laboratory_component_0289.py` : référence du
+  composant Laboratoire et de son cycle de vie.
+- `doc/history/code-rules/code_rule.md`, sections 0 à 3 : distinction des
+  niveaux génératifs, rôle borné des métaclasses et exigence de preuve d'une
+  sémantique commune.
+
+Cet audit est documentaire et porte sur les implémentations actuellement
+présentes ; il ne prétend pas que les providers Love historiques sont déjà
+migrés en composants runtime spécialistes.
