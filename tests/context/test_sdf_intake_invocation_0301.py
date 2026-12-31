@@ -9,6 +9,7 @@ import pytest
 from context.sdf_intake_invocation_persistence_0301 import (
     SDFIntakeInvocationPersistenceError,
     load_sdf_intake_invocation_cellular,
+    load_sdf_intake_invocation_status_cellular,
     persist_sdf_intake_invocation_cellular,
     persist_sdf_intake_invocation_status_cellular,
 )
@@ -292,3 +293,52 @@ def test_sdf_requires_authoritative_issue_before_cellular_access() -> None:
         match="transformed authoritative Issue",
     ):
         asyncio.run(component.on_cell_message(event))
+
+
+
+def test_latest_invocation_status_is_read_back_without_state_regression() -> None:
+    client = _CellClient()
+    request = _request()
+    asyncio.run(persist_sdf_intake_invocation_cellular(client, request))
+
+    requested = asyncio.run(
+        load_sdf_intake_invocation_status_cellular(client, request)
+    )
+    assert requested.status == "requested"
+    assert requested.sequence == 1
+    assert requested.readback_verified is True
+
+    started = asyncio.run(
+        persist_sdf_intake_invocation_status_cellular(
+            client,
+            request,
+            status="started",
+            reason=None,
+            observed_at="2026-12-20T10:01:00Z",
+        )
+    )
+    restored_started = asyncio.run(
+        load_sdf_intake_invocation_status_cellular(client, request)
+    )
+    assert restored_started.status == "started"
+    assert restored_started.revision_ref == started.revision_ref
+    assert restored_started.sequence == started.sequence
+    assert restored_started.readback_verified is True
+    assert restored_started.replayed is True
+
+    completed = asyncio.run(
+        persist_sdf_intake_invocation_status_cellular(
+            client,
+            request,
+            status="completed",
+            reason=None,
+            observed_at="2026-12-20T10:02:00Z",
+        )
+    )
+    restored_completed = asyncio.run(
+        load_sdf_intake_invocation_status_cellular(client, request)
+    )
+    assert restored_completed.status == "completed"
+    assert restored_completed.revision_ref == completed.revision_ref
+    assert restored_completed.readback_verified is True
+    assert restored_completed.replayed is True

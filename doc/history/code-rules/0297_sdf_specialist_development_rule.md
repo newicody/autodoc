@@ -390,3 +390,43 @@ durable n'est retrouvé à la reprise, l'opération reste bloquée : aucun nouve
 appel ni double comptage ne sont autorisés. Ce mécanisme de persistance ne
 raccorde pas à lui seul les callbacks, ne fournit pas de destinataire de
 consultation et ne valide aucun budget opérationnel.
+
+## 120. Parcours de recherche SDF raccordé au composant
+
+Après le readback réussi de l'analyse initiale, le composant SDF lance le
+moteur de recherche métier via ses opérations internes et son
+`ComponentCellAccess`. Les consultations interrogent les composants de
+laboratoire par `laboratory.context.request`. Une réponse de catalogue et
+d'état descriptif est conservée comme consultation partielle ; une absence ou
+une réponse non vérifiable est conservée comme indisponibilité. Aucune de ces
+réponses ne devient une preuve d'exécution ou un résultat scientifique. Les
+spécialistes Love restent exclus de cette phase pré-admission conformément au
+point 117.
+
+L'évaluation et les variantes utilisent le LLM configuré et qualifié selon les
+règles existantes. L'évaluation reprend strictement chaque critère de réussite
+du candidat et ne peut citer que les preuves présentes dans son intake. Les
+variantes peuvent uniquement améliorer les objectifs, contraintes et critères
+des tâches existantes ; elles préservent les spécialistes, contrats, capacités,
+dépendances, proposition source et filiation parent-enfant. Elles ne créent
+aucune tâche exécutable.
+
+Le lancement de `SDFResearchSpecialist.analyze()` exige les cinq valeurs
+explicites de `SDFSearchBudget` : `max_candidates`, `max_depth`,
+`max_model_calls`, `max_consultations` et `max_tool_calls`. Elles doivent
+être fournies dans `[specialists][sdf][research]` de
+`config/components.ini`. Une section absente laisse l'analyse initiale
+disponible mais place la recherche en attente avec le statut d'invocation
+`blocked` et la raison `sdf_search_budget_not_configured`. Une section
+partielle ou une valeur non-positive est refusée. Aucun budget de production
+n'est déduit des tests, des maxima contractuels ou d'un autre composant.
+
+Les trois opérations utilisent les clés d'idempotence et la persistance SQL
+existantes. Le checkpoint complet est écrit et relu avant la suite ; une
+opération ambiguë sans reçu durable bloque la reprise au lieu d'être répétée.
+Le rapport est reconstruit de manière déterministe depuis le checkpoint
+terminal relu, qui conserve les candidats, consultations, évaluations,
+frontière de Pareto et `report_ref`. L'accusé cellulaire vers Poubelle expose
+ce rapport et sa révision de checkpoint. La fin de ce parcours ne crée ni
+graphe exécutable ni admission : Scheduler B conserve cette autorité.
+

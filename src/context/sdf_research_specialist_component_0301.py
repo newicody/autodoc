@@ -38,10 +38,17 @@ from context.sdf_initial_analysis_persistence_0307 import (
 )
 from context.sdf_intake_invocation_persistence_0301 import (
     load_sdf_intake_invocation_cellular,
+    load_sdf_intake_invocation_status_cellular,
     persist_sdf_intake_invocation_status_cellular,
+)
+from context.sdf_search_operation_persistence_0308 import (
+    load_sdf_cell_operation_result_cellular,
+    persist_sdf_cell_operation_result_cellular,
 )
 from context.sdf_laboratory_catalog_0303 import (
     SDF_LABORATORY_COMPONENT_REFS,
+    SDFLaboratoryCatalogEntry,
+    SDFLaboratoryCatalogError,
     SDFLaboratoryCatalogSnapshot,
     build_sdf_laboratory_catalog_snapshot,
 )
@@ -75,6 +82,7 @@ from context.specialist_multitask_model_0287 import (
 from contracts.component import Component
 from contracts.event import CellMessageResponse, Event, EventType
 from contracts.inference import InferenceResult
+from contracts.research_scientist import ResearchScientist
 from contracts.poubelle_intake import (
     GIT_EXCHANGE_COMPONENT_REF,
     POUBELLE_COMPONENT_REF,
@@ -101,7 +109,19 @@ from contracts.sdf_intake_invocation_0301 import (
     SDFIntakeInvocationRequest,
     sdf_intake_invocation_request_from_mapping,
 )
-from contracts.sdf_specialist import SDF_CANDIDATE_SCHEMA, SDFPlanCandidate
+from contracts.sdf_specialist import (
+    SDF_ASSESSMENT_SCHEMA,
+    SDF_CANDIDATE_SCHEMA,
+    SDF_CONSULTATION_SCHEMA,
+    SDF_SCORE_SCHEMA,
+    SDF_SEARCH_BUDGET_SCHEMA,
+    SDFCandidateAssessment,
+    SDFConsultation,
+    SDFMetricScore,
+    SDFPlanCandidate,
+    SDFSearchBudget,
+)
+from contracts.sdf_specialist_codec import sdf_plan_candidate_to_mapping
 from contracts.sdf_specialist_recovery import build_sdf_intake_run_identity
 from contracts.sdf_specialist_recovery_codec import sdf_canonical_mapping_digest
 from contracts.specialist_e5_profile import (
@@ -112,6 +132,11 @@ from contracts.specialist_e5_profile import (
     SpecialistE5Profile,
 )
 from contracts.specialist_memory_space import SpecialistMemorySpace
+from experts.sdf_research_specialist import (
+    SDFResearchSpecialist,
+    SDFVariantBatch,
+)
+from experts.sdf_research_specialist_codec import sdf_research_result_to_mapping
 
 SDF_E5_RUNTIME_IDENTITY_TIMEOUT_SECONDS = 180.0
 SDF_PROBLEM_PASSAGE_SCHEMA = "missipy.sdf.specialist_memory_passage.problems.v1"
@@ -215,6 +240,41 @@ def _initial_analysis_settings(
         timeout_seconds=timeout_seconds,
         max_calls_per_invocation=max_calls,
         max_prompt_chars=max_prompt_chars,
+    )
+
+
+
+def _sdf_search_budget_settings(
+    raw: Mapping[str, Any] | None,
+) -> SDFSearchBudget | None:
+    """Load operator-supplied business limits; never invent production values."""
+    if raw is None:
+        return None
+    if not isinstance(raw, Mapping):
+        raise TypeError("[specialists][sdf][research] must be a mapping")
+    required = {
+        "max_candidates",
+        "max_depth",
+        "max_model_calls",
+        "max_consultations",
+        "max_tool_calls",
+    }
+    if set(raw) != required:
+        raise ValueError(
+            "[specialists][sdf][research] must define exactly the five "
+            "SDFSearchBudget limits; no production defaults are available"
+        )
+    return SDFSearchBudget(
+        schema=SDF_SEARCH_BUDGET_SCHEMA,
+        max_candidates=_config_int("research.max_candidates", raw["max_candidates"]),
+        max_depth=_config_int("research.max_depth", raw["max_depth"]),
+        max_model_calls=_config_int(
+            "research.max_model_calls", raw["max_model_calls"]
+        ),
+        max_consultations=_config_int(
+            "research.max_consultations", raw["max_consultations"]
+        ),
+        max_tool_calls=_config_int("research.max_tool_calls", raw["max_tool_calls"]),
     )
 
 
@@ -417,6 +477,7 @@ class SDFResearchSpecialistComponent(Component):
         qdrant_memory_enabled: bool = False,
         e5_component_ref: str = SPECIALIST_SDF_E5_COMPONENT_REF,
         initial_analysis_settings: Mapping[str, Any] | None = None,
+        research_settings: Mapping[str, Any] | None = None,
     ) -> None:
         if not isinstance(qdrant_memory_enabled, bool):
             raise TypeError("qdrant_memory_enabled must be a boolean")
@@ -469,6 +530,7 @@ class SDFResearchSpecialistComponent(Component):
             initial_analysis_settings,
             bindings,
         )
+        self._research_budget = _sdf_search_budget_settings(research_settings)
         initial_model_bound = (
             self._initial_analysis_settings is not None
             and any(
@@ -487,6 +549,14 @@ class SDFResearchSpecialistComponent(Component):
         self._last_initial_analysis: dict[str, object] | None = None
         self._last_initial_analysis_receipt: dict[str, object] | None = None
         self._last_initial_analysis_error_type: str | None = None
+        self._last_research_status = (
+            "waiting_budget_configuration"
+            if self._initial_analysis_settings is not None
+            else "disabled"
+        )
+        self._last_research_result: dict[str, object] | None = None
+        self._last_research_error_type: str | None = None
+        self._last_research_checkpoint: dict[str, object] | None = None
         self._initial_analysis_lock = asyncio.Lock()
         self._llm_access_clients: dict[str, LLMAccessCellClient] = {}
         self._e5_client: SpecialistE5CellClient | None = None
@@ -754,7 +824,20 @@ class SDFResearchSpecialistComponent(Component):
                 and self._initial_analysis_settings is not None
                 else "not_configured"
             ),
-            "consultation_targets": (),
+            "consultation_targets": SDF_LABORATORY_COMPONENT_REFS,
+            "research_status": self._last_research_status,
+            "research_budget_configured": self._research_budget is not None,
+            "research_result": (
+                dict(self._last_research_result)
+                if self._last_research_result is not None
+                else None
+            ),
+            "research_error_type": self._last_research_error_type,
+            "research_checkpoint": (
+                dict(self._last_research_checkpoint)
+                if self._last_research_checkpoint is not None
+                else None
+            ),
             "laboratory_catalog": (
                 self._last_laboratory_catalog.to_mapping()
                 if self._last_laboratory_catalog is not None
@@ -2213,7 +2296,16 @@ class SDFResearchSpecialistComponent(Component):
             intent, result = existing_result
             restore_memory_recall(intent)
             if result.outcome == "valid" and result.analysis is not None:
-                status_receipt = await persist_status("started", None)
+                latest_status = await load_sdf_intake_invocation_status_cellular(
+                    client,
+                    request,
+                )
+                if latest_status.status == "completed":
+                    status_receipt = latest_status.to_mapping()
+                    invocation_state = "completed"
+                else:
+                    status_receipt = await persist_status("started", None)
+                    invocation_state = "started"
                 self._initial_analysis_status = "started"
                 self._last_initial_analysis = dict(result.analysis)
                 self._last_initial_analysis_error_type = None
@@ -2226,7 +2318,7 @@ class SDFResearchSpecialistComponent(Component):
                 }
                 self._last_initial_analysis_receipt = receipt_mapping
                 return {
-                    "status": "started",
+                    "status": invocation_state,
                     "reason": None,
                     "analysis_started": True,
                     "intent_ref": intent.intent_ref,
@@ -2567,6 +2659,897 @@ class SDFResearchSpecialistComponent(Component):
             error_type=result.validation_error or result.error_type,
         )
 
+
+    def _ordered_research_laboratory_refs(
+        self,
+        candidate: SDFPlanCandidate,
+    ) -> tuple[str, ...]:
+        """Prioritize declared catalogues matching the candidate's task domains."""
+        capability_roots = {
+            task.capability.split(".", 1)[0].casefold()
+            for plan in candidate.plans
+            for task in plan.tasks
+        }
+        entries = (
+            {
+                entry.component_ref: entry
+                for entry in self._last_laboratory_catalog.entries
+            }
+            if self._last_laboratory_catalog is not None
+            else {}
+        )
+
+        def rank(component_ref: str) -> tuple[int, int]:
+            entry = entries.get(component_ref)
+            if entry is None or not capability_roots:
+                return (1, SDF_LABORATORY_COMPONENT_REFS.index(component_ref))
+            matches = any(
+                capability.split(".", 1)[0].casefold() in capability_roots
+                for capability in entry.capabilities
+            )
+            return (
+                0 if matches else 1,
+                SDF_LABORATORY_COMPONENT_REFS.index(component_ref),
+            )
+
+        return tuple(sorted(SDF_LABORATORY_COMPONENT_REFS, key=rank))
+
+    async def _consult_research_laboratories(
+        self,
+        *,
+        candidate: SDFPlanCandidate,
+        run_ref: str,
+        max_consultations: int,
+    ) -> tuple[SDFConsultation, ...]:
+        """Query actual lab cells; descriptive replies remain partial, never execution proof."""
+        if self._cell_access is None:
+            raise RuntimeError("SDF component cell access is not bound")
+        if (
+            isinstance(max_consultations, bool)
+            or not isinstance(max_consultations, int)
+            or max_consultations < 0
+        ):
+            raise ValueError("max_consultations must be a non-negative integer")
+        targets = self._ordered_research_laboratory_refs(candidate)[
+            :max_consultations
+        ]
+        if not targets:
+            return ()
+        replies = await asyncio.gather(
+            *(
+                self._cell_access.request_cell(
+                    component_ref,
+                    {"kind": "laboratory.context.request"},
+                    timeout=5.0,
+                    metadata={
+                        "request_purpose": "sdf_research_consultation",
+                        "sdf_run_ref": run_ref,
+                        "sdf_candidate_ref": candidate.candidate_ref,
+                    },
+                )
+                for component_ref in targets
+            ),
+            return_exceptions=True,
+        )
+        received_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+        consultations: list[SDFConsultation] = []
+        for component_ref, reply in zip(targets, replies, strict=True):
+            if isinstance(reply, asyncio.CancelledError):
+                raise reply
+            if isinstance(reply, Event) and reply.data_handles:
+                for handle in reply.data_handles:
+                    self._cell_access.data_blocks.release(handle.handle_id)
+            source_ref = (
+                "laboratory:" + component_ref.removeprefix("component:laboratory-")
+            )
+            method_ref = "method:sdf-laboratory-context-readback.v1"
+            try:
+                entry = SDFLaboratoryCatalogEntry.from_cell_response(
+                    component_ref,
+                    reply,
+                    sdf_component_ref=self.name,
+                )
+            except (SDFLaboratoryCatalogError, TypeError, ValueError):
+                outcome = "unavailable"
+                recommendation = (
+                    "Aucun contexte cellulaire vérifiable n'a été reçu de ce "
+                    "laboratoire pour cette consultation."
+                )
+                constraints = (
+                    "consultation_status=unavailable",
+                    "execution_eligibility=not_proven",
+                    "no_scientific_result_claimed=true",
+                )
+                source_digest = sdf_canonical_mapping_digest(
+                    {
+                        "run_ref": run_ref,
+                        "candidate_ref": candidate.candidate_ref,
+                        "component_ref": component_ref,
+                        "outcome": outcome,
+                    }
+                )
+            else:
+                outcome = "partial"
+                recommendation = (
+                    "Réponse cellulaire vérifiée : catalogue et état descriptif "
+                    "du laboratoire uniquement. Cette réponse ne constitue ni "
+                    "une évaluation scientifique ni une preuve de capacité "
+                    "d'exécution."
+                )
+                constraints = (
+                    f"consultation_status={outcome}",
+                    f"availability={entry.availability}",
+                    f"load_status={entry.load_status}",
+                    f"execution_backend={entry.execution_backend}",
+                    "execution_eligibility=not_proven",
+                    *(
+                        f"declared_capability={value}"
+                        for value in entry.capabilities
+                    ),
+                    *(
+                        "software_probe="
+                        f"{probe.software_ref}:{'present' if probe.available else 'absent'}"
+                        for probe in entry.software_probes
+                    ),
+                )
+                source_digest = sdf_canonical_mapping_digest(
+                    {
+                        "component_ref": entry.component_ref,
+                        "laboratory_ref": entry.laboratory_ref,
+                        "config_digest": entry.config_digest,
+                        "availability": entry.availability,
+                        "load_status": entry.load_status,
+                        "execution_backend": entry.execution_backend,
+                        "capabilities": list(entry.capabilities),
+                        "software": [
+                            item.to_mapping() for item in entry.software_probes
+                        ],
+                    }
+                )
+            consultation_digest = sdf_canonical_mapping_digest(
+                {
+                    "candidate_ref": candidate.candidate_ref,
+                    "source_ref": source_ref,
+                    "source_digest": source_digest,
+                    "method_ref": method_ref,
+                }
+            )
+            consultations.append(
+                SDFConsultation(
+                    schema=SDF_CONSULTATION_SCHEMA,
+                    consultation_ref=f"sdf-consultation:{consultation_digest[:24]}",
+                    candidate_ref=candidate.candidate_ref,
+                    source_ref=source_ref,
+                    source_kind="laboratory",
+                    received_at=received_at,
+                    method_ref=method_ref,
+                    recommendation=recommendation,
+                    constraints=constraints,
+                    evidence_refs=(),
+                )
+            )
+        return tuple(consultations)
+
+    async def _generate_research_json(
+        self,
+        *,
+        operation: str,
+        idempotency_key: str,
+        run_ref: str,
+        candidate_ref: str,
+        instruction: str,
+        input_mapping: Mapping[str, object],
+    ) -> Mapping[str, Any]:
+        settings = self._initial_analysis_settings
+        if settings is None:
+            raise RuntimeError("SDF cellular LLM settings are not configured")
+        prompt = (
+            instruction
+            + "\n\nDONNÉES SOURCÉES (JSON) :\n"
+            + json.dumps(
+                dict(input_mapping),
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+                allow_nan=False,
+            )
+        )
+        if len(prompt) > settings.max_prompt_chars:
+            raise ValueError(
+                f"SDF {operation} prompt exceeds the configured character limit"
+            )
+        request_digest = hashlib.sha256(
+            idempotency_key.encode("utf-8")
+        ).hexdigest()
+        inference = await self.generate_with_llm(
+            model_ref=settings.model_ref,
+            request_ref=f"llm-request:sdf-{operation}-{request_digest[:24]}",
+            prompt=prompt,
+            context={
+                "operation": f"sdf.research.{operation}",
+                "run_ref": run_ref,
+                "candidate_ref": candidate_ref,
+                "proposal_only": True,
+                "execution_authorized": False,
+                "scheduler_authorization_granted": False,
+            },
+            timeout=settings.timeout_seconds,
+            allow_experimental=settings.allow_experimental,
+        )
+        if (
+            not isinstance(inference.backend, str)
+            or not inference.backend.strip()
+            or not isinstance(inference.text, str)
+            or not inference.text.strip()
+        ):
+            raise RuntimeError(
+                "SDF research LLM response lacks text/backend provenance"
+            )
+        try:
+            decoded = json.loads(inference.text)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"SDF {operation} response is not strict JSON") from exc
+        if not isinstance(decoded, Mapping):
+            raise TypeError(f"SDF {operation} response must be a JSON object")
+        return decoded
+
+    @staticmethod
+    def _research_dimensions(
+        candidate: SDFPlanCandidate,
+    ) -> tuple[dict[str, str], ...]:
+        dimensions: dict[str, dict[str, str]] = {}
+        for plan in candidate.plans:
+            for task in plan.tasks:
+                for criterion in task.success_criteria:
+                    digest = sdf_canonical_mapping_digest(
+                        {
+                            "plan_ref": plan.plan_ref,
+                            "task_ref": task.task_ref,
+                            "criterion": criterion,
+                        }
+                    )
+                    dimension_ref = f"sdf-dimension:criterion-{digest[:24]}"
+                    dimensions[dimension_ref] = {
+                        "dimension_ref": dimension_ref,
+                        "plan_ref": plan.plan_ref,
+                        "task_ref": task.task_ref,
+                        "criterion": criterion,
+                    }
+        return tuple(dimensions.values())
+
+    async def _assess_research_candidate(
+        self,
+        *,
+        client: PostgreSqlCellClient,
+        run_ref: str,
+        candidate: SDFPlanCandidate,
+        consultations: tuple[SDFConsultation, ...],
+        initial_analysis: Mapping[str, object],
+        max_model_calls: int,
+        recipient_ref: str,
+        idempotency_key: str,
+        request_digest: str,
+    ):
+        settings = self._initial_analysis_settings
+        if settings is None:
+            raise RuntimeError("SDF research LLM settings are not configured")
+        if max_model_calls < 1:
+            raise ValueError("SDF assessment has no remaining model-call budget")
+        dimensions = self._research_dimensions(candidate)
+        if not dimensions:
+            raise ValueError("SDF candidate has no success-criteria dimensions")
+        allowed_evidence_refs = tuple(candidate.evidence_refs)
+        output = await self._generate_research_json(
+            operation="assess",
+            idempotency_key=idempotency_key,
+            run_ref=run_ref,
+            candidate_ref=candidate.candidate_ref,
+            instruction=(
+                "Tu réalises une évaluation SDF pré-admission, provisoire et "
+                "multidimensionnelle. Évalue chaque critère fourni, sans ajouter "
+                "de dimension, de preuve, de capacité ou de résultat expérimental. "
+                "Les catalogues de laboratoire sont descriptifs : une disponibilité "
+                "déclarée ou une sonde logicielle ne prouve jamais une capacité "
+                "d'exécution. La confiance est une estimation du modèle, pas une "
+                "mesure calibrée. Réponds uniquement en JSON strict avec exactement "
+                "schema, summary et scores. schema vaut "
+                "missipy.research.sdf_candidate_assessment_generation.v1. scores "
+                "contient exactement un objet par dimension, chacun avec exactement "
+                "dimension_ref, value, confidence, rationale et evidence_refs. "
+                "value et confidence sont compris entre 0 et 1. Chaque score cite "
+                "au moins une référence d'évidence autorisée."
+            ),
+            input_mapping={
+                "schema": "missipy.research.sdf_candidate_assessment_input.v1",
+                "candidate": sdf_plan_candidate_to_mapping(candidate),
+                "initial_analysis": dict(initial_analysis),
+                "consultations": [
+                    {
+                        "schema": item.schema,
+                        "consultation_ref": item.consultation_ref,
+                        "source_ref": item.source_ref,
+                        "recommendation": item.recommendation,
+                        "constraints": list(item.constraints),
+                    }
+                    for item in consultations
+                ],
+                "dimensions": list(dimensions),
+                "allowed_evidence_refs": list(allowed_evidence_refs),
+            },
+        )
+        if set(output) != {"schema", "summary", "scores"} or output.get(
+            "schema"
+        ) != "missipy.research.sdf_candidate_assessment_generation.v1":
+            raise ValueError("SDF assessment response has an unsupported shape")
+        summary = output.get("summary")
+        raw_scores = output.get("scores")
+        if (
+            not isinstance(summary, str)
+            or not summary.strip()
+            or not isinstance(raw_scores, list)
+            or len(raw_scores) != len(dimensions)
+        ):
+            raise ValueError("SDF assessment response omits its summary or scores")
+        dimension_refs = {item["dimension_ref"] for item in dimensions}
+        scores: list[SDFMetricScore] = []
+        assessed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+        for raw_score in raw_scores:
+            if (
+                not isinstance(raw_score, Mapping)
+                or set(raw_score)
+                != {
+                    "dimension_ref",
+                    "value",
+                    "confidence",
+                    "rationale",
+                    "evidence_refs",
+                }
+            ):
+                raise ValueError("SDF assessment score has an invalid shape")
+            dimension_ref = raw_score.get("dimension_ref")
+            rationale = raw_score.get("rationale")
+            raw_evidence = raw_score.get("evidence_refs")
+            if (
+                not isinstance(dimension_ref, str)
+                or dimension_ref not in dimension_refs
+                or not isinstance(rationale, str)
+                or not rationale.strip()
+                or not isinstance(raw_evidence, list)
+                or not raw_evidence
+                or any(not isinstance(item, str) for item in raw_evidence)
+                or len(raw_evidence) != len(set(raw_evidence))
+                or not set(raw_evidence).issubset(set(allowed_evidence_refs))
+            ):
+                raise ValueError(
+                    "SDF assessment score cites an unknown dimension/evidence"
+                )
+            scores.append(
+                SDFMetricScore(
+                    schema=SDF_SCORE_SCHEMA,
+                    dimension_ref=dimension_ref,
+                    value=raw_score.get("value"),
+                    direction="maximize",
+                    confidence=raw_score.get("confidence"),
+                    assessor_ref=settings.model_ref,
+                    method_ref="method:sdf-llm-provisional-assessment.v1",
+                    assessed_at=assessed_at,
+                    evidence_refs=tuple(raw_evidence),
+                    rationale=rationale,
+                )
+            )
+        if {item.dimension_ref for item in scores} != dimension_refs:
+            raise ValueError("SDF assessment does not cover every success criterion")
+        assessment_digest = sdf_canonical_mapping_digest(
+            {
+                "candidate_ref": candidate.candidate_ref,
+                "request_digest": request_digest,
+                "scores": [
+                    {
+                        "dimension_ref": item.dimension_ref,
+                        "value": item.value,
+                        "confidence": item.confidence,
+                    }
+                    for item in scores
+                ],
+            }
+        )
+        assessment = SDFCandidateAssessment(
+            schema=SDF_ASSESSMENT_SCHEMA,
+            assessment_ref=f"sdf-assessment:{assessment_digest[:24]}",
+            candidate_ref=candidate.candidate_ref,
+            assessed_at=assessed_at,
+            scores=tuple(scores),
+            evidence_refs=tuple(
+                dict.fromkeys(ref for score in scores for ref in score.evidence_refs)
+            ),
+            summary=summary,
+            model_call_count=1,
+            tool_call_count=0,
+        )
+        return await persist_sdf_cell_operation_result_cellular(
+            client,
+            run_ref=run_ref,
+            operation="assess",
+            candidate_ref=candidate.candidate_ref,
+            recipient_ref=recipient_ref,
+            idempotency_key=idempotency_key,
+            request_digest=request_digest,
+            value=assessment,
+            model_calls_used=1,
+            tool_calls_used=0,
+            evidence_refs=tuple(
+                dict.fromkeys((*candidate.evidence_refs, *assessment.evidence_refs))
+            ),
+            created_at=assessed_at,
+        )
+
+    async def _propose_research_variants(
+        self,
+        *,
+        client: PostgreSqlCellClient,
+        run_ref: str,
+        candidate: SDFPlanCandidate,
+        assessment: SDFCandidateAssessment,
+        consultations: tuple[SDFConsultation, ...],
+        next_depth: int,
+        max_candidates: int,
+        max_model_calls: int,
+        recipient_ref: str,
+        idempotency_key: str,
+        request_digest: str,
+    ):
+        if max_model_calls < 1:
+            raise ValueError("SDF variant generation has no remaining model-call budget")
+        task_descriptors = tuple(
+            {
+                "plan_ref": plan.plan_ref,
+                "task_ref": task.task_ref,
+                "objective": task.objective,
+                "constraints": list(task.constraints),
+                "success_criteria": list(task.success_criteria),
+            }
+            for plan in candidate.plans
+            for task in plan.tasks
+        )
+        output = await self._generate_research_json(
+            operation="propose-variants",
+            idempotency_key=idempotency_key,
+            run_ref=run_ref,
+            candidate_ref=candidate.candidate_ref,
+            instruction=(
+                "Tu proposes des variantes de plan SDF pré-admission. Tu ne crées "
+                "aucun spécialiste, composant, capacité, logiciel, visite ou tâche "
+                "exécutable. Tu peux uniquement reformuler/améliorer objective, "
+                "constraints et success_criteria des tâches déjà fournies. Préserve "
+                "leurs identités et leurs contrats. Retourne zéro variante si aucune "
+                "amélioration défendable n'est possible. Réponds uniquement en JSON "
+                "strict avec exactement schema et variants. schema vaut "
+                "missipy.research.sdf_variant_generation.v1. variants est une liste "
+                "de longueur au plus max_candidates ; chaque variante contient "
+                "exactement rationale et task_updates. Chaque task_update contient "
+                "exactement plan_ref, task_ref, objective, constraints et "
+                "success_criteria, pour chaque tâche fournie exactement une fois."
+            ),
+            input_mapping={
+                "schema": "missipy.research.sdf_variant_generation_input.v1",
+                "candidate": sdf_plan_candidate_to_mapping(candidate),
+                "assessment": {
+                    "assessment_ref": assessment.assessment_ref,
+                    "summary": assessment.summary,
+                    "scores": [
+                        {
+                            "dimension_ref": item.dimension_ref,
+                            "value": item.value,
+                            "direction": item.direction,
+                            "confidence": item.confidence,
+                            "rationale": item.rationale,
+                        }
+                        for item in assessment.scores
+                    ],
+                },
+                "consultations": [
+                    {
+                        "source_ref": item.source_ref,
+                        "recommendation": item.recommendation,
+                        "constraints": list(item.constraints),
+                    }
+                    for item in consultations
+                ],
+                "task_descriptors": list(task_descriptors),
+                "next_depth": next_depth,
+                "max_candidates": max_candidates,
+            },
+        )
+        if set(output) != {"schema", "variants"} or output.get(
+            "schema"
+        ) != "missipy.research.sdf_variant_generation.v1":
+            raise ValueError("SDF variant response has an unsupported shape")
+        raw_variants = output.get("variants")
+        if (
+            not isinstance(raw_variants, list)
+            or len(raw_variants) > max_candidates
+        ):
+            raise ValueError("SDF variant response exceeds the candidate budget")
+        expected_task_keys = {
+            (item["plan_ref"], item["task_ref"]) for item in task_descriptors
+        }
+        original_task_by_key = {
+            (plan.plan_ref, task.task_ref): task
+            for plan in candidate.plans
+            for task in plan.tasks
+        }
+        stamp = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+        variants: list[SDFPlanCandidate] = []
+        for raw_variant in raw_variants:
+            if (
+                not isinstance(raw_variant, Mapping)
+                or set(raw_variant) != {"rationale", "task_updates"}
+                or not isinstance(raw_variant.get("rationale"), str)
+                or not raw_variant.get("rationale", "").strip()
+                or not isinstance(raw_variant.get("task_updates"), list)
+            ):
+                raise ValueError("SDF variant has an invalid shape")
+            updates: dict[tuple[str, str], Mapping[str, Any]] = {}
+            for raw_update in raw_variant["task_updates"]:
+                if (
+                    not isinstance(raw_update, Mapping)
+                    or set(raw_update)
+                    != {
+                        "plan_ref",
+                        "task_ref",
+                        "objective",
+                        "constraints",
+                        "success_criteria",
+                    }
+                ):
+                    raise ValueError("SDF variant task update has an invalid shape")
+                key = (raw_update.get("plan_ref"), raw_update.get("task_ref"))
+                objective = raw_update.get("objective")
+                constraints = raw_update.get("constraints")
+                success_criteria = raw_update.get("success_criteria")
+                if (
+                    key not in expected_task_keys
+                    or key in updates
+                    or not isinstance(objective, str)
+                    or not objective.strip()
+                    or not isinstance(constraints, list)
+                    or any(
+                        not isinstance(item, str) or not item.strip()
+                        for item in constraints
+                    )
+                    or not isinstance(success_criteria, list)
+                    or not success_criteria
+                    or any(
+                        not isinstance(item, str) or not item.strip()
+                        for item in success_criteria
+                    )
+                ):
+                    raise ValueError("SDF variant task update is incomplete or unbound")
+                original = original_task_by_key[key]
+                if (
+                    objective == original.objective
+                    and tuple(constraints) == original.constraints
+                    and tuple(success_criteria) == original.success_criteria
+                ):
+                    raise ValueError("SDF variant does not change its parent plan")
+                updates[key] = raw_update
+            if set(updates) != expected_task_keys:
+                raise ValueError("SDF variant must preserve every original task")
+            ordered_updates = [dict(updates[key]) for key in sorted(updates)]
+            variant_seed = sdf_canonical_mapping_digest(
+                {
+                    "parent_candidate_ref": candidate.candidate_ref,
+                    "updates": ordered_updates,
+                }
+            )
+            plan_variants: list[SpecialistTaskPlan] = []
+            for plan in candidate.plans:
+                plan_seed = sdf_canonical_mapping_digest(
+                    {
+                        "variant_seed": variant_seed,
+                        "parent_plan_ref": plan.plan_ref,
+                    }
+                )
+                new_plan_ref = f"specialist-task-plan:sdf-variant-{plan_seed[:24]}"
+                task_ref_map = {
+                    task.task_ref: (
+                        "specialist-task:sdf-variant-"
+                        + sdf_canonical_mapping_digest(
+                            {
+                                "variant_seed": variant_seed,
+                                "plan_ref": plan.plan_ref,
+                                "task_ref": task.task_ref,
+                            }
+                        )[:24]
+                    )
+                    for task in plan.tasks
+                }
+                updated_tasks = []
+                for task in plan.tasks:
+                    update = updates[(plan.plan_ref, task.task_ref)]
+                    task_seed = sdf_canonical_mapping_digest(
+                        {
+                            "variant_seed": variant_seed,
+                            "plan_ref": plan.plan_ref,
+                            "task_ref": task.task_ref,
+                        }
+                    )
+                    updated_tasks.append(
+                        replace(
+                            task,
+                            task_ref=task_ref_map[task.task_ref],
+                            plan_ref=new_plan_ref,
+                            objective=update["objective"],
+                            constraints=tuple(update["constraints"]),
+                            success_criteria=tuple(update["success_criteria"]),
+                            idempotency_key=f"sdf-variant-task:{task_seed[:24]}",
+                            metadata={
+                                **dict(task.metadata),
+                                "sdf_parent_task_ref": task.task_ref,
+                                "sdf_parent_candidate_ref": candidate.candidate_ref,
+                            },
+                        )
+                    )
+                dependencies = tuple(
+                    replace(
+                        dependency,
+                        task_ref=task_ref_map[dependency.task_ref],
+                        depends_on_task_ref=task_ref_map[
+                            dependency.depends_on_task_ref
+                        ],
+                    )
+                    for dependency in plan.dependencies
+                )
+                plan_variants.append(
+                    SpecialistTaskPlan(
+                        schema=SPECIALIST_TASK_PLAN_SCHEMA,
+                        plan_ref=new_plan_ref,
+                        mission_ref=plan.mission_ref,
+                        specialist_ref=plan.specialist_ref,
+                        tasks=tuple(updated_tasks),
+                        dependencies=dependencies,
+                        requested_parallelism=plan.requested_parallelism,
+                    )
+                )
+            variants.append(
+                SDFPlanCandidate(
+                    schema=SDF_CANDIDATE_SCHEMA,
+                    candidate_ref=f"sdf-candidate:{variant_seed[:24]}",
+                    source_proposal_ref=candidate.source_proposal_ref,
+                    work_package_ref=candidate.work_package_ref,
+                    created_at=stamp,
+                    depth=next_depth,
+                    plans=tuple(plan_variants),
+                    rationale=raw_variant["rationale"],
+                    parent_candidate_ref=candidate.candidate_ref,
+                    context_refs=tuple(
+                        dict.fromkeys(
+                            (
+                                *candidate.context_refs,
+                                assessment.assessment_ref,
+                                *(item.consultation_ref for item in consultations),
+                            )
+                        )
+                    ),
+                    evidence_refs=tuple(
+                        dict.fromkeys(
+                            (
+                                *candidate.evidence_refs,
+                                *assessment.evidence_refs,
+                            )
+                        )
+                    ),
+                )
+            )
+        batch = SDFVariantBatch(
+            candidates=tuple(variants),
+            model_calls_used=1,
+            tool_calls_used=0,
+        )
+        return await persist_sdf_cell_operation_result_cellular(
+            client,
+            run_ref=run_ref,
+            operation="propose_variants",
+            candidate_ref=candidate.candidate_ref,
+            recipient_ref=recipient_ref,
+            idempotency_key=idempotency_key,
+            request_digest=request_digest,
+            value=batch,
+            model_calls_used=1,
+            tool_calls_used=0,
+            evidence_refs=tuple(
+                dict.fromkeys(
+                    (
+                        *candidate.evidence_refs,
+                        *assessment.evidence_refs,
+                    )
+                )
+            ),
+            created_at=stamp,
+        )
+
+    async def _run_sdf_research_pipeline(
+        self,
+        *,
+        client: PostgreSqlCellClient,
+        request: SDFIntakeInvocationRequest,
+        run_identity: Any,
+        candidate: SDFPlanCandidate,
+        initial_analysis: Mapping[str, object],
+    ) -> dict[str, object]:
+        budget = self._research_budget
+        settings = self._initial_analysis_settings
+        if budget is None:
+            raise RuntimeError("sdf_search_budget_not_configured")
+        if settings is None or settings.model_ref not in self._llm_access_clients:
+            raise RuntimeError("sdf_research_llm_not_bound")
+        model_component_ref = self._llm_access_clients[settings.model_ref].component_ref
+        operation_identity: dict[str, str] = {}
+
+        def recipient_ref(
+            operation: str,
+            active_candidate: SDFPlanCandidate,
+        ) -> str:
+            operation_identity["operation"] = operation
+            operation_identity["candidate_ref"] = active_candidate.candidate_ref
+            return self.name if operation == "consult" else model_component_ref
+
+        async def find_operation_receipt(
+            *,
+            recipient_ref: str,
+            idempotency_key: str,
+            request_digest: str,
+        ):
+            operation = operation_identity.get("operation")
+            candidate_ref = operation_identity.get("candidate_ref")
+            if operation is None or candidate_ref is None:
+                raise RuntimeError("SDF operation receipt lookup lacks its lineage")
+            return await load_sdf_cell_operation_result_cellular(
+                client,
+                run_ref=run_identity.run_ref,
+                operation=operation,
+                candidate_ref=candidate_ref,
+                recipient_ref=recipient_ref,
+                idempotency_key=idempotency_key,
+                request_digest=request_digest,
+            )
+
+        async def checkpoint_writer(checkpoint):
+            return await client.put_sdf_checkpoint(checkpoint)
+
+        async def consult_operation(
+            active_candidate: SDFPlanCandidate,
+            *,
+            max_consultations: int,
+            recipient_ref: str,
+            idempotency_key: str,
+            request_digest: str,
+        ):
+            consultations = await self._consult_research_laboratories(
+                candidate=active_candidate,
+                run_ref=run_identity.run_ref,
+                max_consultations=max_consultations,
+            )
+            return await persist_sdf_cell_operation_result_cellular(
+                client,
+                run_ref=run_identity.run_ref,
+                operation="consult",
+                candidate_ref=active_candidate.candidate_ref,
+                recipient_ref=recipient_ref,
+                idempotency_key=idempotency_key,
+                request_digest=request_digest,
+                value=consultations,
+                model_calls_used=0,
+                tool_calls_used=0,
+                evidence_refs=active_candidate.evidence_refs,
+                created_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+            )
+
+        async def assess_operation(
+            active_candidate: SDFPlanCandidate,
+            consultations: tuple[SDFConsultation, ...],
+            *,
+            max_model_calls: int,
+            max_tool_calls: int,
+            recipient_ref: str,
+            idempotency_key: str,
+            request_digest: str,
+        ):
+            del max_tool_calls
+            return await self._assess_research_candidate(
+                client=client,
+                run_ref=run_identity.run_ref,
+                candidate=active_candidate,
+                consultations=consultations,
+                initial_analysis=initial_analysis,
+                max_model_calls=max_model_calls,
+                recipient_ref=recipient_ref,
+                idempotency_key=idempotency_key,
+                request_digest=request_digest,
+            )
+
+        async def propose_variants_operation(
+            active_candidate: SDFPlanCandidate,
+            assessment: SDFCandidateAssessment,
+            consultations: tuple[SDFConsultation, ...],
+            *,
+            next_depth: int,
+            max_candidates: int,
+            max_model_calls: int,
+            max_tool_calls: int,
+            recipient_ref: str,
+            idempotency_key: str,
+            request_digest: str,
+        ):
+            del max_tool_calls
+            return await self._propose_research_variants(
+                client=client,
+                run_ref=run_identity.run_ref,
+                candidate=active_candidate,
+                assessment=assessment,
+                consultations=consultations,
+                next_depth=next_depth,
+                max_candidates=max_candidates,
+                max_model_calls=max_model_calls,
+                recipient_ref=recipient_ref,
+                idempotency_key=idempotency_key,
+                request_digest=request_digest,
+            )
+
+        scientist = ResearchScientist(
+            scientist_ref=request.scientist_ref,
+            display_name="SDF",
+            created_at=request.created_at,
+        )
+        specialist = SDFResearchSpecialist(scientist=scientist)
+        resume_checkpoint = await client.get_latest_sdf_checkpoint(
+            run_ref=run_identity.run_ref
+        )
+        if resume_checkpoint is not None and resume_checkpoint.stage == "finished":
+            budget = resume_checkpoint.budget
+        result = await specialist.analyze(
+            candidate,
+            budget=budget,
+            run_identity=run_identity,
+            checkpoint_writer=checkpoint_writer,
+            recipient_ref=recipient_ref,
+            find_operation_receipt=find_operation_receipt,
+            consult_operation=consult_operation,
+            assess_operation=assess_operation,
+            propose_variants_operation=propose_variants_operation,
+            resume_checkpoint=resume_checkpoint,
+        )
+        final_checkpoint = await client.get_latest_sdf_checkpoint(
+            run_ref=run_identity.run_ref
+        )
+        if (
+            final_checkpoint is None
+            or final_checkpoint.stage != "finished"
+            or final_checkpoint.final_report_ref != result.report.report_ref
+        ):
+            raise RuntimeError(
+                "SDF final report is not backed by its finished checkpoint"
+            )
+        return {
+            "status": "completed",
+            "result": sdf_research_result_to_mapping(result),
+            "report_ref": result.report.report_ref,
+            "stop_reason": result.report.stop_reason,
+            "checkpoint_ref": final_checkpoint.checkpoint_ref,
+            "checkpoint_sequence": final_checkpoint.sequence,
+            "checkpoint_revision_ref": (
+                "context-revision:sdf-run-"
+                f"{run_identity.run_ref.removeprefix('sdf-run:')}:"
+                f"{final_checkpoint.sequence}"
+            ),
+            "model_calls_used": result.report.model_calls_used,
+            "consultations_used": result.report.consultations_used,
+            "tool_calls_used": result.report.tool_calls_used,
+            "candidate_count": len(result.candidates),
+            "assessment_count": len(result.assessments),
+            "consultation_count": len(result.consultations),
+        }
+
     async def on_cell_message(self, event: Event) -> CellMessageResponse:
         """Handle GitExchange candidates and Poubelle-triggered SDF invocations."""
         if self._cell_access is None:
@@ -2892,13 +3875,148 @@ class SDFResearchSpecialistComponent(Component):
             )
         analysis_started = analysis_run.get("analysis_started") is True
         initial_analysis = analysis_run.get("analysis")
+        research_run: dict[str, object] = {
+            "status": "not_started",
+            "report_ref": None,
+            "checkpoint_ref": None,
+            "checkpoint_sequence": None,
+            "checkpoint_revision_ref": None,
+            "error_type": None,
+        }
+        if (
+            analysis_started
+            and isinstance(initial_analysis, Mapping)
+            and analysis_run.get("result_readback_verified") is True
+        ):
+            analysis_revision_ref = analysis_run.get("result_revision_ref")
+            if not isinstance(analysis_revision_ref, str):
+                raise SDFResearchSpecialistComponentError(
+                    "verified initial analysis lacks its result revision"
+                )
+            candidate = replace(
+                candidate,
+                context_refs=tuple(
+                    dict.fromkeys((*candidate.context_refs, analysis_revision_ref))
+                ),
+                evidence_refs=tuple(
+                    dict.fromkeys((*candidate.evidence_refs, analysis_revision_ref))
+                ),
+            )
+            if invocation_status == "completed" and self._research_budget is None:
+                checkpoint = await client.get_latest_sdf_checkpoint(
+                    run_ref=run_identity.run_ref
+                )
+                if (
+                    checkpoint is None
+                    or checkpoint.stage != "finished"
+                    or checkpoint.final_report_ref is None
+                ):
+                    raise SDFResearchSpecialistComponentError(
+                        "completed SDF invocation lacks its final search checkpoint"
+                    )
+                research_run = {
+                    "status": "completed",
+                    "report_ref": checkpoint.final_report_ref,
+                    "checkpoint_ref": checkpoint.checkpoint_ref,
+                    "checkpoint_sequence": checkpoint.sequence,
+                    "checkpoint_revision_ref": (
+                        "context-revision:sdf-run-"
+                        f"{run_identity.run_ref.removeprefix('sdf-run:')}:"
+                        f"{checkpoint.sequence}"
+                    ),
+                    "stop_reason": checkpoint.stop_reason,
+                    "result": None,
+                }
+            elif self._research_budget is None:
+                blocked_reason = "sdf_search_budget_not_configured"
+                status_receipt = await persist_sdf_intake_invocation_status_cellular(
+                    client,
+                    request,
+                    status="blocked",
+                    reason=blocked_reason,
+                    observed_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+                )
+                invocation_status = "blocked"
+                research_run = {
+                    **research_run,
+                    "status": "waiting_budget_configuration",
+                }
+            else:
+                try:
+                    research_run = await self._run_sdf_research_pipeline(
+                        client=client,
+                        request=request,
+                        run_identity=run_identity,
+                        candidate=candidate,
+                        initial_analysis=initial_analysis,
+                    )
+                except Exception as exc:  # noqa: BLE001 - checkpoints preserve ambiguous effects
+                    research_error_type = type(exc).__name__
+                    blocked_reason = f"sdf_research_pipeline:{research_error_type}"
+                    if invocation_status != "completed":
+                        status_receipt = await persist_sdf_intake_invocation_status_cellular(
+                            client,
+                            request,
+                            status="failed",
+                            reason=blocked_reason[:512],
+                            observed_at=datetime.now(UTC).isoformat().replace(
+                                "+00:00", "Z"
+                            ),
+                        )
+                        invocation_status = "failed"
+                    research_run = {
+                        **research_run,
+                        "status": "failed",
+                        "error_type": research_error_type,
+                    }
+                else:
+                    status_receipt = await persist_sdf_intake_invocation_status_cellular(
+                        client,
+                        request,
+                        status="completed",
+                        reason=None,
+                        observed_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+                    )
+                    invocation_status = "completed"
+                    blocked_reason = None
+        self._last_research_status = str(research_run.get("status", "not_started"))
+        self._last_research_error_type = (
+            str(research_run["error_type"])
+            if isinstance(research_run.get("error_type"), str)
+            else None
+        )
+        self._last_research_result = (
+            dict(research_run["result"])
+            if isinstance(research_run.get("result"), Mapping)
+            else None
+        )
+        self._last_research_checkpoint = {
+            key: value
+            for key, value in research_run.items()
+            if key in {
+                "report_ref",
+                "checkpoint_ref",
+                "checkpoint_sequence",
+                "checkpoint_revision_ref",
+                "stop_reason",
+                "model_calls_used",
+                "consultations_used",
+                "tool_calls_used",
+                "candidate_count",
+                "assessment_count",
+                "consultation_count",
+            }
+            and value is not None
+        }
         self._received += 1
-        if invocation_status == "blocked":
+        if invocation_status in {"blocked", "failed"}:
             self._blocked += 1
         self._status = (
-            "analysis_started"
-            if invocation_status == "started"
-            else "analysis_blocked"
+            "research_complete"
+            if invocation_status == "completed"
+            else "research_blocked"
+            if invocation_status in {"blocked", "failed"}
+            else "analysis_started"
         )
         self._last_receipt = {
             **dict(status_receipt),
@@ -2958,6 +4076,20 @@ class SDFResearchSpecialistComponent(Component):
             "initial_analysis_result_readback_verified": (
                 analysis_run.get("result_readback_verified") is True
             ),
+            "research_status": research_run.get("status"),
+            "research_report_ref": research_run.get("report_ref"),
+            "research_checkpoint_ref": research_run.get("checkpoint_ref"),
+            "research_checkpoint_sequence": research_run.get("checkpoint_sequence"),
+            "research_checkpoint_revision_ref": research_run.get(
+                "checkpoint_revision_ref"
+            ),
+            "research_stop_reason": research_run.get("stop_reason"),
+            "research_error_type": research_run.get("error_type"),
+            "research_result": (
+                dict(research_run["result"])
+                if isinstance(research_run.get("result"), Mapping)
+                else None
+            ),
         }
         published_ack_handles = await self._cell_access.emit_event(
             Event(
@@ -2977,6 +4109,14 @@ class SDFResearchSpecialistComponent(Component):
                     "run_ref": run_identity.run_ref,
                     "candidate_ref": candidate.candidate_ref,
                     "analysis_started": analysis_started,
+                    "research_status": research_run.get("status"),
+                    "research_report_ref": research_run.get("report_ref"),
+                    "research_checkpoint_ref": research_run.get("checkpoint_ref"),
+                    "research_checkpoint_sequence": research_run.get(
+                        "checkpoint_sequence"
+                    ),
+                    "research_stop_reason": research_run.get("stop_reason"),
+                    "research_error_type": research_run.get("error_type"),
                     "scheduler_admission_granted": False,
                 },
                 correlation_id=request.invocation_ref,
@@ -3043,6 +4183,22 @@ class SDFResearchSpecialistComponent(Component):
                 "readback_verified": status_receipt.get("readback_verified"),
                 "replayed": status_receipt.get("replayed"),
                 "analysis_started": analysis_started,
+                "research_status": research_run.get("status"),
+                "research_report_ref": research_run.get("report_ref"),
+                "research_checkpoint_ref": research_run.get("checkpoint_ref"),
+                "research_checkpoint_sequence": research_run.get(
+                    "checkpoint_sequence"
+                ),
+                "research_checkpoint_revision_ref": research_run.get(
+                    "checkpoint_revision_ref"
+                ),
+                "research_stop_reason": research_run.get("stop_reason"),
+                "research_error_type": research_run.get("error_type"),
+                "research_result": (
+                    dict(research_run["result"])
+                    if isinstance(research_run.get("result"), Mapping)
+                    else None
+                ),
                 "scheduler_admission_granted": False,
             }
         )

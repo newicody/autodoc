@@ -611,9 +611,10 @@ class SDFResearchSpecialist:
 
         while active_candidate_ref is not None or frontier:
             if active_candidate_ref is None:
-                if len(candidate_by_ref) >= budget.max_candidates:
-                    stop_reason = "candidate_budget"
-                    break
+                if len(candidate_by_ref) > budget.max_candidates:
+                    raise SDFResearchSpecialistError(
+                        "restored SDF frontier exceeds the candidate budget"
+                    )
                 if frontier and model_calls_used >= budget.max_model_calls:
                     stop_reason = "model_budget"
                     break

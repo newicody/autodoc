@@ -478,6 +478,100 @@ async def persist_sdf_intake_invocation_status_cellular(
     )
 
 
+
+async def load_sdf_intake_invocation_status_cellular(
+    client: SDFInvocationCellClient,
+    request: SDFIntakeInvocationRequest,
+) -> SDFIntakeInvocationStatusReceipt:
+    """Reload and verify the latest append-only status of one SDF invocation."""
+    _require_cell_client(client)
+    if not isinstance(request, SDFIntakeInvocationRequest):
+        raise TypeError("request must be SDFIntakeInvocationRequest")
+    durable_request = await load_sdf_intake_invocation_cellular(
+        client,
+        request.invocation_ref,
+    )
+    if durable_request != request:
+        raise SDFIntakeInvocationPersistenceError(
+            "status lookup request differs from the durable invocation"
+        )
+    listed = await client.execute(
+        "context.revision.list", {"context_ref": request.context_ref}
+    )
+    raw_revisions = listed.get("revisions")
+    if not isinstance(raw_revisions, list) or not raw_revisions:
+        raise SDFIntakeInvocationPersistenceError(
+            "SDF invocation has no durable status history"
+        )
+    latest: Mapping[str, Any] | None = None
+    latest_sequence = 0
+    for raw_revision in raw_revisions:
+        if not isinstance(raw_revision, Mapping):
+            raise SDFIntakeInvocationPersistenceError(
+                "SDF invocation status list contains a malformed revision"
+            )
+        metadata = raw_revision.get("metadata")
+        sequence = metadata.get("sequence") if isinstance(metadata, Mapping) else None
+        if (
+            isinstance(sequence, bool)
+            or not isinstance(sequence, int)
+            or sequence < 1
+        ):
+            raise SDFIntakeInvocationPersistenceError(
+                "SDF invocation status list contains an invalid sequence"
+            )
+        if sequence > latest_sequence:
+            latest = raw_revision
+            latest_sequence = sequence
+    if latest is None:
+        raise SDFIntakeInvocationPersistenceError(
+            "SDF invocation latest status is missing"
+        )
+    metadata = latest.get("metadata")
+    if not isinstance(metadata, Mapping):
+        raise SDFIntakeInvocationPersistenceError(
+            "SDF invocation latest status metadata is malformed"
+        )
+    state = metadata.get("state")
+    reason = metadata.get("reason")
+    observed_at = metadata.get("observed_at")
+    if latest_sequence == 1 and state == "requested":
+        if len(raw_revisions) != 1:
+            raise SDFIntakeInvocationPersistenceError(
+                "requested SDF invocation unexpectedly has additional status revisions"
+            )
+        revision = _request_revision(request)
+        if dict(latest) != revision.to_mapping():
+            raise SDFIntakeInvocationPersistenceError(
+                "SDF invocation request revision differs from its canonical form"
+            )
+        await _verify_bundle(
+            client,
+            request.revision_ref,
+            revision.to_mapping(),
+            {request.object_ref: _request_object(request).to_mapping()},
+        )
+        return SDFIntakeInvocationStatusReceipt(
+            request.invocation_ref, "requested", None,
+            request.revision_ref, 1, True, True,
+        )
+    if (
+        state not in {"blocked", "started", "completed", "failed"}
+        or (reason is not None and not isinstance(reason, str))
+        or not isinstance(observed_at, str)
+    ):
+        raise SDFIntakeInvocationPersistenceError(
+            "SDF invocation latest status fields are invalid"
+        )
+    return await persist_sdf_intake_invocation_status_cellular(
+        client,
+        request,
+        status=state,
+        reason=reason,
+        observed_at=observed_at,
+    )
+
+
 def _build_status_object(
     request: SDFIntakeInvocationRequest,
     *,
@@ -714,6 +808,7 @@ __all__ = (
     "SDFIntakeInvocationReceipt",
     "SDFIntakeInvocationStatusReceipt",
     "load_sdf_intake_invocation_cellular",
+    "load_sdf_intake_invocation_status_cellular",
     "persist_sdf_intake_invocation_cellular",
     "persist_sdf_intake_invocation_status_cellular",
 )

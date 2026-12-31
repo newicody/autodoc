@@ -815,3 +815,36 @@ def test_sdf_specialist_rejects_noncanonical_scientist_identity() -> None:
         assert "research-scientist:sdf" in str(exc)
     else:
         raise AssertionError("non-SDF identity was accepted")
+
+
+
+def test_candidate_budget_one_still_evaluates_the_root_candidate() -> None:
+    cell = _Cell()
+    specialist = _specialist(cell)
+    checkpoints = []
+    budget = SDFSearchBudget(
+        schema=SDF_SEARCH_BUDGET_SCHEMA,
+        max_candidates=1,
+        max_depth=1,
+        max_model_calls=10,
+        max_consultations=10,
+        max_tool_calls=10,
+    )
+
+    result = asyncio.run(
+        _analyze(
+            specialist,
+            cell,
+            _candidate("sdf-candidate:initial"),
+            budget=budget,
+            run_identity=_run_identity(),
+            checkpoint_writer=_checkpoint_writer(checkpoints),
+        )
+    )
+
+    assert result.report.candidate_refs == ("sdf-candidate:initial",)
+    assert len(result.assessments) == 1
+    assert result.report.stop_reason == "candidate_budget"
+    assert cell.calls.get("consult") == 1
+    assert cell.calls.get("assess") == 1
+    assert cell.calls.get("propose_variants", 0) == 0

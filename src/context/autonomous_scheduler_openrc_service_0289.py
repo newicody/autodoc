@@ -448,6 +448,7 @@ def build_specialist_gare(
     additional_standard_components: tuple[Component, ...] = (),
     qdrant_memory_enabled: bool = False,
     initial_analysis_settings: Mapping[str, Any] | None = None,
+    research_settings: Mapping[str, Any] | None = None,
 ) -> SpecialistGare:
     """Build the specialist registration bundle, not the Gare laboratory."""
     from context.love_concept_affect_specialist_component_0289 import (
@@ -519,6 +520,7 @@ def build_specialist_gare(
                 else SPECIALIST_SDF_E5_COMPONENT_REF
             ),
             initial_analysis_settings=initial_analysis_settings,
+            research_settings=research_settings,
         ),
     )
     specialist_refs = {specialist.name for specialist in specialists}
@@ -798,6 +800,12 @@ def build_autonomous_scheduler(
         sdf_configuration.get("e5_component_ref", "")
     ).strip()
     raw_initial_analysis_settings = sdf_configuration.get("initial_analysis")
+    raw_research_settings = sdf_configuration.get("research")
+    research_settings: Mapping[str, Any] | None = None
+    if raw_research_settings is not None:
+        if not isinstance(raw_research_settings, Mapping):
+            raise TypeError("[specialists][sdf][research] must be a mapping")
+        research_settings = dict(raw_research_settings)
     initial_analysis_settings: Mapping[str, Any] | None = None
     if raw_initial_analysis_settings is not None:
         if not isinstance(raw_initial_analysis_settings, Mapping):
@@ -836,6 +844,7 @@ def build_autonomous_scheduler(
         ),
         qdrant_memory_enabled=specialist_memory_qdrant_component is not None,
         initial_analysis_settings=initial_analysis_settings,
+        research_settings=research_settings,
     )
     specialist_component_entries = specialist_gare.registered_components()
     specialist_components = tuple(
