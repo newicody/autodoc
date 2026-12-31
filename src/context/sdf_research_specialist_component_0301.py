@@ -3552,6 +3552,18 @@ class SDFResearchSpecialistComponent(Component):
                 run_ref=run_identity.run_ref,
                 max_consultations=max_consultations,
             )
+            operation_evidence_refs = tuple(
+                dict.fromkeys(
+                    (
+                        *active_candidate.evidence_refs,
+                        *(
+                            evidence_ref
+                            for consultation in consultations
+                            for evidence_ref in consultation.evidence_refs
+                        ),
+                    )
+                )
+            )
             return await persist_sdf_cell_operation_result_cellular(
                 client,
                 run_ref=run_identity.run_ref,
@@ -3563,7 +3575,7 @@ class SDFResearchSpecialistComponent(Component):
                 value=consultations,
                 model_calls_used=0,
                 tool_calls_used=0,
-                evidence_refs=active_candidate.evidence_refs,
+                evidence_refs=operation_evidence_refs,
                 created_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
             )
 

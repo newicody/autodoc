@@ -491,3 +491,14 @@ effectivement consultées ; l'existence d'un profil ou d'une capability
 déclarée ne constitue toujours ni un provider actif ni une éligibilité
 d'exécution. Aucun binding Scheduler ou graphe de tâches n'est créé par
 cette sélection.
+
+
+## 123. Persistance des références d'évidence de consultation
+
+La révision SQL d'une opération `consult` conserve l'union ordonnée sans
+doublons des références d'évidence du candidat et des références d'évidence
+retournées par chaque consultation typée. Le corps immuable de l'opération
+conserve en parallèle les consultations complètes, leurs méthodes, statuts,
+contraintes et résultats. Ainsi, les preuves produites par un provider
+consultatif restent reliées à la révision SQL de l'opération, sans être
+confondues avec les preuves humaines autorisées pour l'évaluation SDF.
