@@ -830,3 +830,17 @@ composants. Elle ne déclare pas terminés les readbacks SQL/CAS de production,
 ni la persistance durable des résultats Love, ni un backend OpenVINO pour ces
 deux composants : leurs propres contextes/tests signalent le backend lexical
 local et l'absence d'écriture durable effectuée par ces composants.
+
+
+## Consultation scientifique pré-admission distincte d'une visite
+
+Une consultation pré-admission peut effectuer une analyse consultative
+explicitement bornée sans lancer de tâche de laboratoire. Le premier provider
+raccordé est celui des mathématiques : la configuration déclare
+`sympy-symbolic-v1`, qui simplifie uniquement les expressions transmises
+avec le préfixe `sympy.simplify:` et la grammaire arithmétique sûre définie
+par la règle SDF 0297, point 121. Le résultat et son digest sont conservés dans
+le résultat d'opération SDF déjà persisté. Il reste `partial` et
+`execution_eligibility=not_proven`. Ce provider consultatif n'active pas le
+backend d'exécution du laboratoire et ne remplace jamais une visite admise
+par Scheduler B.

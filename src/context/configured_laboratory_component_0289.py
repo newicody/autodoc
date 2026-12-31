@@ -7,8 +7,12 @@ orchestration.
 """
 from __future__ import annotations
 
+import ast
 import asyncio
+import hashlib
+import importlib
 import importlib.util
+import json
 import shutil
 from collections.abc import AsyncGenerator, Mapping
 from dataclasses import dataclass
@@ -57,6 +61,10 @@ EXPECTED_LABORATORY_IDS = (
     "music",
     "gare",
 )
+_SYMPY_CONSULTATION_PROVIDER = "sympy-symbolic-v1"
+_SYMPY_PROVIDER_REF = "provider:mathematics-sympy-symbolic.v1"
+_SYMPY_METHOD_REF = "method:sympy-symbolic-simplification.v1"
+_SYMPY_OBJECTIVE_PREFIX = "sympy.simplify:"
 
 LABORATORY_TYPE_GRAPH = ComponentTypeGraphSpec(
     graph_ref="type-graph:missipy.laboratory.v1",
@@ -176,6 +184,45 @@ class LaboratorySoftwareProbe:
         }
 
 
+def _sympy_expression_from_ast(sympy: Any, node: ast.AST) -> Any:
+    """Build a SymPy expression from a deliberately small, non-executable AST."""
+    if isinstance(node, ast.Expression):
+        return _sympy_expression_from_ast(sympy, node.body)
+    if isinstance(node, ast.Constant):
+        value = node.value
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError("only integer and real numeric constants are supported")
+        if isinstance(value, int):
+            return sympy.Integer(value)
+        return sympy.Rational(str(value))
+    if isinstance(node, ast.Name):
+        if node.id.startswith("_") or not node.id.isidentifier():
+            raise ValueError("private or invalid symbols are not supported")
+        return sympy.Symbol(node.id)
+    if isinstance(node, ast.UnaryOp):
+        operand = _sympy_expression_from_ast(sympy, node.operand)
+        if isinstance(node.op, ast.UAdd):
+            return operand
+        if isinstance(node.op, ast.USub):
+            return -operand
+        raise ValueError("unsupported unary operator")
+    if isinstance(node, ast.BinOp):
+        left = _sympy_expression_from_ast(sympy, node.left)
+        right = _sympy_expression_from_ast(sympy, node.right)
+        if isinstance(node.op, ast.Add):
+            return left + right
+        if isinstance(node.op, ast.Sub):
+            return left - right
+        if isinstance(node.op, ast.Mult):
+            return left * right
+        if isinstance(node.op, ast.Div):
+            return left / right
+        if isinstance(node.op, ast.Pow):
+            return left ** right
+        raise ValueError("unsupported binary operator")
+    raise ValueError("expression contains unsupported syntax")
+
+
 class ConfiguredLaboratoryComponent(Component):
     """One domain laboratory configured by a ConfigObj INI file.
 
@@ -213,6 +260,7 @@ class ConfiguredLaboratoryComponent(Component):
         self._enabled = True
         self._availability = "unavailable"
         self._software: tuple[LaboratorySoftwareProbe, ...] = ()
+        self._consultation_provider: str | None = None
         self._config_error: str | None = None
         self._observed_at: str | None = None
         self._context_updates: dict[str, dict[str, object]] = {}
@@ -297,9 +345,33 @@ class ConfiguredLaboratoryComponent(Component):
             self._display_name = display_name
             self._domain = domain
             self._role = role
+            consultation_provider = laboratory.get("consultation_provider")
+            if consultation_provider is not None:
+                if (
+                    not isinstance(consultation_provider, str)
+                    or consultation_provider.strip()
+                    != _SYMPY_CONSULTATION_PROVIDER
+                    or self.laboratory_id != "mathematics"
+                    or "mathematics.symbolic" not in capabilities
+                    or not any(
+                        item.software_ref == "sympy"
+                        and item.probe_kind == "python_module"
+                        for item in discovered
+                    )
+                ):
+                    raise ValueError(
+                        "consultation_provider must be the declared mathematics "
+                        "SymPy symbolic provider with its matching capability and probe"
+                    )
+
+            self._laboratory_ref = laboratory_ref
+            self._display_name = display_name
+            self._domain = domain
+            self._role = role
             self._capabilities = tuple(str(item) for item in capabilities)
             self._enabled = enabled
             self._software = tuple(discovered)
+            self._consultation_provider = consultation_provider
             self._availability = "declared" if enabled else "disabled"
             self._config_error = None
         except Exception as exc:  # noqa: BLE001 - one invalid lab must not stop Scheduler siblings
@@ -342,6 +414,201 @@ class ConfiguredLaboratoryComponent(Component):
             "execution_backend": "not_configured",
             "execution_authority": "scheduler",
         }
+
+    def _sympy_research_consultation(
+        self,
+        request: LaboratoryResearchConsultationRequest,
+    ) -> LaboratoryResearchConsultationResult:
+        """Run only the explicitly requested symbolic simplifications in-process."""
+        probe = next(
+            (
+                item for item in self._software
+                if item.software_ref == "sympy"
+                and item.probe_kind == "python_module"
+            ),
+            None,
+        )
+        if probe is None or not probe.available:
+            return LaboratoryResearchConsultationResult(
+                request_ref=request.request_ref,
+                run_ref=request.run_ref,
+                candidate_ref=request.candidate_ref,
+                laboratory_ref=self._laboratory_ref,
+                status="unavailable",
+                method_ref="method:mathematics-sympy-provider-readiness.v1",
+                recommendation=(
+                    "Le provider symbolique est déclaré, mais le module SymPy "
+                    "n'est pas disponible dans cet environnement."
+                ),
+                constraints=(
+                    "reason=research_provider_software_unavailable",
+                    "software_probe=sympy:absent",
+                    "scientific_analysis_performed=false",
+                    "proposal_only=true",
+                    "execution_eligibility=not_proven",
+                ),
+                evidence_refs=(),
+                scientific_analysis_performed=False,
+                provider_ref=_SYMPY_PROVIDER_REF,
+            )
+        try:
+            sympy = importlib.import_module("sympy")
+        except Exception:  # noqa: BLE001 - a broken optional provider is unavailable
+            return LaboratoryResearchConsultationResult(
+                request_ref=request.request_ref,
+                run_ref=request.run_ref,
+                candidate_ref=request.candidate_ref,
+                laboratory_ref=self._laboratory_ref,
+                status="unavailable",
+                method_ref="method:mathematics-sympy-provider-readiness.v1",
+                recommendation=(
+                    "Le module SymPy a été détecté mais ne peut pas être chargé ; "
+                    "aucune analyse symbolique n'a été exécutée."
+                ),
+                constraints=(
+                    "reason=research_provider_import_failed",
+                    "software_probe=sympy:present_but_unloadable",
+                    "scientific_analysis_performed=false",
+                    "proposal_only=true",
+                    "execution_eligibility=not_proven",
+                ),
+                evidence_refs=(),
+                scientific_analysis_performed=False,
+                provider_ref=_SYMPY_PROVIDER_REF,
+            )
+
+        findings: list[tuple[str, str, str]] = []
+        evidence_refs: list[str] = []
+        evidence_payloads: list[str] = []
+        unsupported_task_refs: list[str] = []
+        for task in request.tasks:
+            objective = task.objective.strip()
+            if (
+                task.capability != "mathematics.symbolic"
+                or not objective.startswith(_SYMPY_OBJECTIVE_PREFIX)
+            ):
+                unsupported_task_refs.append(task.task_ref)
+                continue
+            expression_source = objective.removeprefix(
+                _SYMPY_OBJECTIVE_PREFIX
+            ).strip()
+            if not expression_source:
+                unsupported_task_refs.append(task.task_ref)
+                continue
+            try:
+                expression_tree = ast.parse(expression_source, mode="eval")
+                expression = _sympy_expression_from_ast(sympy, expression_tree)
+                simplified = sympy.simplify(expression)
+            except Exception:  # noqa: BLE001 - malformed input stays a partial result
+                unsupported_task_refs.append(task.task_ref)
+                continue
+
+            simplified_text = str(simplified)
+            evidence_payload = {
+                "schema": "missipy.laboratory.mathematics.symbolic_evidence.v1",
+                "request_ref": request.request_ref,
+                "run_ref": request.run_ref,
+                "candidate_ref": request.candidate_ref,
+                "source_proposal_ref": request.source_proposal_ref,
+                "laboratory_ref": request.laboratory_ref,
+                "task_ref": task.task_ref,
+                "capability": task.capability,
+                "input_expression": expression_source,
+                "simplified_expression": simplified_text,
+                "sympy_srepr": sympy.srepr(simplified),
+                "sympy_version": str(getattr(sympy, "__version__", "unknown")),
+                "method_ref": _SYMPY_METHOD_REF,
+                "provider_ref": _SYMPY_PROVIDER_REF,
+                "proposal_only": True,
+                "execution_authorized": False,
+                "execution_eligibility": "not_proven",
+            }
+            evidence_json = json.dumps(
+                evidence_payload,
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+                allow_nan=False,
+            )
+            evidence_digest = hashlib.sha256(
+                evidence_json.encode("utf-8")
+            ).hexdigest()
+            evidence_refs.append(f"laboratory-evidence:{evidence_digest}")
+            evidence_payloads.append(evidence_json)
+            findings.append((task.task_ref, expression_source, simplified_text))
+
+        if not findings:
+            return LaboratoryResearchConsultationResult(
+                request_ref=request.request_ref,
+                run_ref=request.run_ref,
+                candidate_ref=request.candidate_ref,
+                laboratory_ref=self._laboratory_ref,
+                status="partial",
+                method_ref="method:mathematics-sympy-input-screening.v1",
+                recommendation=(
+                    "Le provider SymPy est disponible, mais aucune tâche ne "
+                    "contient une expression symbolique dans le format consultatif "
+                    "'sympy.simplify:<expression>'. Aucune analyse scientifique "
+                    "n'est revendiquée."
+                ),
+                constraints=(
+                    "reason=research_provider_input_not_supported",
+                    f"provider_ref={_SYMPY_PROVIDER_REF}",
+                    "supported_capability=mathematics.symbolic",
+                    "supported_objective_prefix=sympy.simplify:",
+                    "scientific_analysis_performed=false",
+                    "proposal_only=true",
+                    "execution_eligibility=not_proven",
+                    *(
+                        f"unsupported_task_ref={task_ref}"
+                        for task_ref in unsupported_task_refs
+                    ),
+                ),
+                evidence_refs=(),
+                scientific_analysis_performed=False,
+                provider_ref=_SYMPY_PROVIDER_REF,
+            )
+
+        constraints = [
+            "reason=consultation_scope_limited",
+            f"provider_ref={_SYMPY_PROVIDER_REF}",
+            f"method_ref={_SYMPY_METHOD_REF}",
+            "supported_capability=mathematics.symbolic",
+            "supported_objective_prefix=sympy.simplify:",
+            "scientific_analysis_performed=true",
+            "proposal_only=true",
+            "execution_authorized=false",
+            "execution_eligibility=not_proven",
+        ]
+        constraints.extend(
+            f"evidence_payload_json={payload}" for payload in evidence_payloads
+        )
+        constraints.extend(
+            f"unsupported_task_ref={task_ref}"
+            for task_ref in unsupported_task_refs
+        )
+        rendered_findings = "; ".join(
+            f"{task_ref}: {expression} → {simplified}"
+            for task_ref, expression, simplified in findings
+        )
+        return LaboratoryResearchConsultationResult(
+            request_ref=request.request_ref,
+            run_ref=request.run_ref,
+            candidate_ref=request.candidate_ref,
+            laboratory_ref=self._laboratory_ref,
+            status="partial",
+            method_ref=_SYMPY_METHOD_REF,
+            recommendation=(
+                "SymPy a effectivement simplifié les expressions indiquées : "
+                f"{rendered_findings}. Le résultat reste partiel : le provider "
+                "ne valide pas à lui seul l'ensemble des critères de réussite "
+                "de la tâche."
+            ),
+            constraints=tuple(constraints),
+            evidence_refs=tuple(evidence_refs),
+            scientific_analysis_performed=True,
+            provider_ref=_SYMPY_PROVIDER_REF,
+        )
 
     async def on_cell_message(self, event: Event) -> dict[str, Any]:
         """Answer targeted EventBus requests using this component's current context."""
@@ -417,42 +684,45 @@ class ConfiguredLaboratoryComponent(Component):
                     scientific_analysis_performed=False,
                 )
             else:
-                context = await self.context()
-                software = context["software"]
-                result = LaboratoryResearchConsultationResult(
-                    request_ref=request.request_ref,
-                    run_ref=request.run_ref,
-                    candidate_ref=request.candidate_ref,
-                    laboratory_ref=self._laboratory_ref,
-                    status="partial",
-                    method_ref="method:laboratory-catalogue-only.v1",
-                    recommendation=(
-                        "Consultation cellulaire reçue. Le laboratoire fournit "
-                        "uniquement son catalogue déclaratif et ses sondes logicielles ; "
-                        "aucun fournisseur de recherche scientifique n'est configuré, "
-                        "donc aucun résultat scientifique ou d'exécution n'est avancé."
-                    ),
-                    constraints=(
-                        "reason=research_provider_not_configured",
-                        f"availability={context['availability']}",
-                        f"load_status={context['load']['status']}",
-                        f"execution_backend={context['execution_backend']}",
-                        "scientific_analysis_performed=false",
-                        "execution_eligibility=not_proven",
-                        *(
-                            f"declared_capability={value}"
-                            for value in context["capabilities"]
+                if self._consultation_provider == _SYMPY_CONSULTATION_PROVIDER:
+                    result = self._sympy_research_consultation(request)
+                else:
+                    context = await self.context()
+                    software = context["software"]
+                    result = LaboratoryResearchConsultationResult(
+                        request_ref=request.request_ref,
+                        run_ref=request.run_ref,
+                        candidate_ref=request.candidate_ref,
+                        laboratory_ref=self._laboratory_ref,
+                        status="partial",
+                        method_ref="method:laboratory-catalogue-only.v1",
+                        recommendation=(
+                            "Consultation cellulaire reçue. Le laboratoire fournit "
+                            "uniquement son catalogue déclaratif et ses sondes logicielles ; "
+                            "aucun fournisseur de recherche scientifique n'est configuré, "
+                            "donc aucun résultat scientifique ou d'exécution n'est avancé."
                         ),
-                        *(
-                            "software_probe="
-                            f"{item['software_ref']}:"
-                            f"{'present' if item['available'] else 'absent'}"
-                            for item in software
+                        constraints=(
+                            "reason=research_provider_not_configured",
+                            f"availability={context['availability']}",
+                            f"load_status={context['load']['status']}",
+                            f"execution_backend={context['execution_backend']}",
+                            "scientific_analysis_performed=false",
+                            "execution_eligibility=not_proven",
+                            *(
+                                f"declared_capability={value}"
+                                for value in context["capabilities"]
+                            ),
+                            *(
+                                "software_probe="
+                                f"{item['software_ref']}:"
+                                f"{'present' if item['available'] else 'absent'}"
+                                for item in software
+                            ),
                         ),
-                    ),
-                    evidence_refs=(),
-                    scientific_analysis_performed=False,
-                )
+                        evidence_refs=(),
+                        scientific_analysis_performed=False,
+                    )
             return {"ok": True, "result": result.to_mapping()}
         if kind in {"laboratory.context.request", "laboratory.capabilities.request"}:
             return {"ok": True, "context": await self.context()}

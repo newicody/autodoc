@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
+import json
 from collections.abc import Mapping
 
 import pytest
@@ -242,7 +244,11 @@ def test_gare_is_a_versioned_specialization_of_the_laboratory_model() -> None:
     assert issubclass(GareLaboratoryComponent, ConfiguredLaboratoryComponent)
 
 
-def _research_consultation_request(laboratory_id: str):
+def _research_consultation_request(
+    laboratory_id: str,
+    *,
+    objective: str = "Évaluer une formulation symbolique.",
+):
     return LaboratoryResearchConsultationRequest(
         request_ref="laboratory-consultation-request:test",
         run_ref="sdf-run:test",
@@ -254,7 +260,7 @@ def _research_consultation_request(laboratory_id: str):
             LaboratoryResearchConsultationTask(
                 task_ref="specialist-task:test",
                 capability="mathematics.symbolic",
-                objective="Évaluer une formulation symbolique.",
+                objective=objective,
                 constraints=("Ne pas lancer de calcul non autorisé.",),
                 success_criteria=("Identifier les hypothèses symboliques.",),
             ),
@@ -282,6 +288,7 @@ def _research_consultation_event(component, request):
 @pytest.mark.asyncio
 async def test_laboratory_returns_explicit_partial_consultation_without_fake_science() -> None:
     configuration, digest = _laboratory_configuration("mathematics")
+    configuration.pop("consultation_provider", None)
     component = ConfiguredLaboratoryComponent(
         "mathematics", configuration=configuration, config_digest=digest
     )
@@ -302,6 +309,77 @@ async def test_laboratory_returns_explicit_partial_consultation_without_fake_sci
     assert result.provider_ref is None
     assert result.execution_eligibility == "not_proven"
     assert "research_provider_not_configured" in result.constraints
+
+
+@pytest.mark.asyncio
+async def test_mathematics_lab_performs_a_real_sympy_symbolic_consultation() -> None:
+    if importlib.util.find_spec("sympy") is None:
+        pytest.skip("SymPy is not installed in this test environment")
+    configuration, digest = _laboratory_configuration("mathematics")
+    component = ConfiguredLaboratoryComponent(
+        "mathematics", configuration=configuration, config_digest=digest
+    )
+    await component.initialize()
+    request = _research_consultation_request(
+        "mathematics",
+        objective="sympy.simplify:(x**2 - 1)/(x - 1)",
+    )
+
+    reply = await component.on_cell_message(
+        _research_consultation_event(component, request)
+    )
+
+    result = LaboratoryResearchConsultationResult.from_mapping(reply["result"])
+    assert result.status == "partial"
+    assert result.scientific_analysis_performed is True
+    assert result.provider_ref == "provider:mathematics-sympy-symbolic.v1"
+    assert result.method_ref == "method:sympy-symbolic-simplification.v1"
+    assert len(result.evidence_refs) == 1
+    evidence_json = next(
+        item.removeprefix("evidence_payload_json=")
+        for item in result.constraints
+        if item.startswith("evidence_payload_json=")
+    )
+    evidence = json.loads(evidence_json)
+    expected_digest = hashlib.sha256(
+        json.dumps(
+            evidence,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        ).encode("utf-8")
+    ).hexdigest()
+    assert result.evidence_refs == (f"laboratory-evidence:{expected_digest}",)
+    assert evidence["input_expression"] == "(x**2 - 1)/(x - 1)"
+    assert evidence["simplified_expression"] == "x + 1"
+    assert evidence["execution_authorized"] is False
+    assert evidence["execution_eligibility"] == "not_proven"
+
+
+@pytest.mark.asyncio
+async def test_sympy_provider_rejects_executable_expression_syntax() -> None:
+    if importlib.util.find_spec("sympy") is None:
+        pytest.skip("SymPy is not installed in this test environment")
+    configuration, digest = _laboratory_configuration("mathematics")
+    component = ConfiguredLaboratoryComponent(
+        "mathematics", configuration=configuration, config_digest=digest
+    )
+    await component.initialize()
+    request = _research_consultation_request(
+        "mathematics",
+        objective="sympy.simplify:__import__('os').system('true')",
+    )
+
+    reply = await component.on_cell_message(
+        _research_consultation_event(component, request)
+    )
+
+    result = LaboratoryResearchConsultationResult.from_mapping(reply["result"])
+    assert result.status == "partial"
+    assert result.scientific_analysis_performed is False
+    assert result.evidence_refs == ()
+    assert "reason=research_provider_input_not_supported" in result.constraints
 
 
 @pytest.mark.asyncio

@@ -436,3 +436,32 @@ frontière de Pareto et `report_ref`. L'accusé cellulaire vers Poubelle expose
 ce rapport et sa révision de checkpoint. La fin de ce parcours ne crée ni
 graphe exécutable ni admission : Scheduler B conserve cette autorité.
 
+
+
+## 121. Premier provider de consultation scientifique réel — mathématiques
+
+Le laboratoire `laboratory:mathematics` déclare explicitement
+`consultation_provider = sympy-symbolic-v1` dans
+`config/components.ini`. Ce provider utilise uniquement le module SymPy
+détecté par la sonde logicielle déjà déclarée. Il est invoqué par le
+`CELL_MESSAGE` de consultation existant, à l'intérieur du composant du
+laboratoire ; il ne crée ni composant, ni proxy, ni worker, ni scheduler, ni
+passerelle, ni store.
+
+Le sous-contrat accepté pour `mathematics.symbolic` est une tâche dont
+`objective` commence exactement par `sympy.simplify:`, suivi d'une
+expression composée de nombres réels, symboles, parenthèses et opérateurs
+`+`, `-`, `*`, `/`, `**`. L'expression est analysée comme AST et
+reconstruite avec les primitives SymPy ; aucun `eval`, appel de fonction,
+attribut, import ou sous-processus n'est permis.
+
+Le provider exécute une simplification symbolique réelle et incorpore le
+payload de calcul canonique à la consultation persistée. La référence
+`laboratory-evidence:<sha256>` est le digest de ce payload. Le résultat
+reste toujours `partial` : cette opération ne vérifie pas à elle seule tous
+les critères de réussite de la tâche, ne constitue pas une preuve formelle et
+ne confère aucune éligibilité d'exécution. Une expression absente ou hors
+grammaire reste partielle sans analyse ni évidence ; SymPy absent ou
+inchargeable produit `unavailable`. Les autres laboratoires gardent leur
+réponse honnête `partial`/ `unavailable` tant qu'aucun provider propre à
+leur domaine n'est réellement raccordé.
