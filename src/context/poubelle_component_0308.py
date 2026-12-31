@@ -273,7 +273,6 @@ class PoubelleComponent(Component):
         if (
             not isinstance(parameters, Mapping)
             or parameters.get("schema") != POUBELLE_INTAKE_PARAMETERS_SCHEMA
-            or parameters.get("analysis_enabled") is not True
             or parameters.get("scheduler_admission_enabled") is not False
         ):
             raise PermissionError(
