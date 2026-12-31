@@ -54,3 +54,17 @@ def test_component_exposes_lab_targets_without_inventing_search_budget() -> None
     assert context["consultation_targets"] == SDF_LABORATORY_COMPONENT_REFS
     assert context["research_budget_configured"] is False
     assert context["research_status"] == "waiting_budget_configuration"
+
+
+
+def test_research_budget_parser_rejects_non_positive_values() -> None:
+    with pytest.raises(ValueError, match="max_consultations"):
+        _sdf_search_budget_settings(
+            {
+                "max_candidates": "1",
+                "max_depth": "1",
+                "max_model_calls": "1",
+                "max_consultations": "0",
+                "max_tool_calls": "1",
+            }
+        )

@@ -405,8 +405,11 @@ point 117.
 
 L'évaluation et les variantes utilisent le LLM configuré et qualifié selon les
 règles existantes. L'évaluation reprend strictement chaque critère de réussite
-du candidat et ne peut citer que les preuves présentes dans son intake. Les
-variantes peuvent uniquement améliorer les objectifs, contraintes et critères
+du candidat ; chaque score déclare sa direction `maximize` ou `minimize` et
+ne peut citer que les références de l'Issue humaine, du sujet source et de
+l'intake vérifié. L'analyse initiale et l'orientation Copilot restent des
+propositions, jamais des preuves. Les variantes peuvent uniquement améliorer
+les objectifs, contraintes et critères
 des tâches existantes ; elles préservent les spécialistes, contrats, capacités,
 dépendances, proposition source et filiation parent-enfant. Elles ne créent
 aucune tâche exécutable.

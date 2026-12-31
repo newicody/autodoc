@@ -41,10 +41,6 @@ from context.sdf_intake_invocation_persistence_0301 import (
     load_sdf_intake_invocation_status_cellular,
     persist_sdf_intake_invocation_status_cellular,
 )
-from context.sdf_search_operation_persistence_0308 import (
-    load_sdf_cell_operation_result_cellular,
-    persist_sdf_cell_operation_result_cellular,
-)
 from context.sdf_laboratory_catalog_0303 import (
     SDF_LABORATORY_COMPONENT_REFS,
     SDFLaboratoryCatalogEntry,
@@ -57,6 +53,10 @@ from context.sdf_research_laboratory_blueprint import (
     SDFResearchLaboratoryBlueprintSnapshot,
     build_sdf_owned_executor_catalog_snapshot,
     build_sdf_research_laboratory_blueprint_snapshot,
+)
+from context.sdf_search_operation_persistence_0308 import (
+    load_sdf_cell_operation_result_cellular,
+    persist_sdf_cell_operation_result_cellular,
 )
 from context.specialist_e5_cell_client import (
     SpecialistE5CellClient,
@@ -82,7 +82,6 @@ from context.specialist_multitask_model_0287 import (
 from contracts.component import Component
 from contracts.event import CellMessageResponse, Event, EventType
 from contracts.inference import InferenceResult
-from contracts.research_scientist import ResearchScientist
 from contracts.poubelle_intake import (
     GIT_EXCHANGE_COMPONENT_REF,
     POUBELLE_COMPONENT_REF,
@@ -95,6 +94,7 @@ from contracts.poubelle_intake import (
     SDF_POUBELLE_CANDIDATE_KIND,
     SDF_POUBELLE_CANDIDATE_SCHEMA,
 )
+from contracts.research_scientist import ResearchScientist
 from contracts.sdf_initial_analysis_0307 import (
     SDFInitialAnalysisContractError,
     sdf_initial_analysis_from_json,
@@ -2660,39 +2660,10 @@ class SDFResearchSpecialistComponent(Component):
         )
 
 
-    def _ordered_research_laboratory_refs(
-        self,
-        candidate: SDFPlanCandidate,
-    ) -> tuple[str, ...]:
-        """Prioritize declared catalogues matching the candidate's task domains."""
-        capability_roots = {
-            task.capability.split(".", 1)[0].casefold()
-            for plan in candidate.plans
-            for task in plan.tasks
-        }
-        entries = (
-            {
-                entry.component_ref: entry
-                for entry in self._last_laboratory_catalog.entries
-            }
-            if self._last_laboratory_catalog is not None
-            else {}
-        )
-
-        def rank(component_ref: str) -> tuple[int, int]:
-            entry = entries.get(component_ref)
-            if entry is None or not capability_roots:
-                return (1, SDF_LABORATORY_COMPONENT_REFS.index(component_ref))
-            matches = any(
-                capability.split(".", 1)[0].casefold() in capability_roots
-                for capability in entry.capabilities
-            )
-            return (
-                0 if matches else 1,
-                SDF_LABORATORY_COMPONENT_REFS.index(component_ref),
-            )
-
-        return tuple(sorted(SDF_LABORATORY_COMPONENT_REFS, key=rank))
+    @staticmethod
+    def _ordered_research_laboratory_refs() -> tuple[str, ...]:
+        """Return the versioned configured target order used by operation digests."""
+        return SDF_LABORATORY_COMPONENT_REFS
 
     async def _consult_research_laboratories(
         self,
@@ -2710,9 +2681,7 @@ class SDFResearchSpecialistComponent(Component):
             or max_consultations < 0
         ):
             raise ValueError("max_consultations must be a non-negative integer")
-        targets = self._ordered_research_laboratory_refs(candidate)[
-            :max_consultations
-        ]
+        targets = self._ordered_research_laboratory_refs()[:max_consultations]
         if not targets:
             return ()
         replies = await asyncio.gather(
@@ -2925,6 +2894,7 @@ class SDFResearchSpecialistComponent(Component):
         candidate: SDFPlanCandidate,
         consultations: tuple[SDFConsultation, ...],
         initial_analysis: Mapping[str, object],
+        authoritative_evidence_refs: tuple[str, ...],
         max_model_calls: int,
         recipient_ref: str,
         idempotency_key: str,
@@ -2938,7 +2908,13 @@ class SDFResearchSpecialistComponent(Component):
         dimensions = self._research_dimensions(candidate)
         if not dimensions:
             raise ValueError("SDF candidate has no success-criteria dimensions")
-        allowed_evidence_refs = tuple(candidate.evidence_refs)
+        allowed_evidence_refs = tuple(authoritative_evidence_refs)
+        if not allowed_evidence_refs or not set(allowed_evidence_refs).issubset(
+            set(candidate.evidence_refs)
+        ):
+            raise ValueError(
+                "SDF assessment evidence is not bound to the authoritative intake"
+            )
         output = await self._generate_research_json(
             operation="assess",
             idempotency_key=idempotency_key,
@@ -2955,14 +2931,21 @@ class SDFResearchSpecialistComponent(Component):
                 "schema, summary et scores. schema vaut "
                 "missipy.research.sdf_candidate_assessment_generation.v1. scores "
                 "contient exactement un objet par dimension, chacun avec exactement "
-                "dimension_ref, value, confidence, rationale et evidence_refs. "
-                "value et confidence sont compris entre 0 et 1. Chaque score cite "
-                "au moins une référence d'évidence autorisée."
+                "dimension_ref, direction, value, confidence, rationale et evidence_refs. "
+                "direction vaut maximize ou minimize et correspond au sens du critère ; "
+                "value et confidence sont compris entre 0 et 1. Pour minimize, une "
+                "valeur plus faible est meilleure. Chaque score cite au moins une "
+                "référence d'évidence autorisée. L'analyse initiale reste une "
+                "proposition LLM, pas une preuve."
             ),
             input_mapping={
                 "schema": "missipy.research.sdf_candidate_assessment_input.v1",
                 "candidate": sdf_plan_candidate_to_mapping(candidate),
-                "initial_analysis": dict(initial_analysis),
+                "initial_analysis": {
+                    "role": "proposal_only",
+                    "authority": "non_authoritative",
+                    "content": dict(initial_analysis),
+                },
                 "consultations": [
                     {
                         "schema": item.schema,
@@ -2999,6 +2982,7 @@ class SDFResearchSpecialistComponent(Component):
                 or set(raw_score)
                 != {
                     "dimension_ref",
+                    "direction",
                     "value",
                     "confidence",
                     "rationale",
@@ -3007,11 +2991,13 @@ class SDFResearchSpecialistComponent(Component):
             ):
                 raise ValueError("SDF assessment score has an invalid shape")
             dimension_ref = raw_score.get("dimension_ref")
+            direction = raw_score.get("direction")
             rationale = raw_score.get("rationale")
             raw_evidence = raw_score.get("evidence_refs")
             if (
                 not isinstance(dimension_ref, str)
                 or dimension_ref not in dimension_refs
+                or direction not in {"maximize", "minimize"}
                 or not isinstance(rationale, str)
                 or not rationale.strip()
                 or not isinstance(raw_evidence, list)
@@ -3028,7 +3014,7 @@ class SDFResearchSpecialistComponent(Component):
                     schema=SDF_SCORE_SCHEMA,
                     dimension_ref=dimension_ref,
                     value=raw_score.get("value"),
-                    direction="maximize",
+                    direction=direction,
                     confidence=raw_score.get("confidence"),
                     assessor_ref=settings.model_ref,
                     method_ref="method:sdf-llm-provisional-assessment.v1",
@@ -3046,6 +3032,7 @@ class SDFResearchSpecialistComponent(Component):
                 "scores": [
                     {
                         "dimension_ref": item.dimension_ref,
+                        "direction": item.direction,
                         "value": item.value,
                         "confidence": item.confidence,
                     }
@@ -3462,6 +3449,15 @@ class SDFResearchSpecialistComponent(Component):
                 candidate=active_candidate,
                 consultations=consultations,
                 initial_analysis=initial_analysis,
+                authoritative_evidence_refs=tuple(
+                    dict.fromkeys(
+                        (
+                            request.authoritative_request_ref,
+                            request.subject_artifact_ref,
+                            request.intake_revision_ref,
+                        )
+                    )
+                ),
                 max_model_calls=max_model_calls,
                 recipient_ref=recipient_ref,
                 idempotency_key=idempotency_key,
