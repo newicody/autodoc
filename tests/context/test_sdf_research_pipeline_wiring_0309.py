@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import importlib.util
 import uuid
+from collections.abc import Iterator
 from types import SimpleNamespace
 
 import pytest
@@ -21,11 +22,12 @@ from context.sdf_research_specialist_component_0301 import (
     SDFResearchSpecialistComponent,
     _sdf_search_budget_settings,
 )
+from contracts.data_handle import DataHandle
 from contracts.event import Event, EventType
-from runtime.memfd_data_block import MemfdDataBlock
 from contracts.laboratory_research_consultation import (
     LaboratoryResearchConsultationResult,
 )
+from runtime.memfd_data_block import MemfdDataBlock
 
 
 def test_search_budget_is_optional_but_never_defaulted() -> None:
@@ -335,7 +337,7 @@ class _CellDataBlocks:
         content_schema: str,
         zone: str = "component",
         handle_id: str | None = None,
-    ):
+    ) -> DataHandle:
         handle_id = handle_id or f"block:{uuid.uuid4().hex}"
         block = MemfdDataBlock.create(
             data,
@@ -350,7 +352,12 @@ class _CellDataBlocks:
     def read(self, handle_id: str) -> bytes:
         return self._blocks[handle_id].read_bytes()
 
-    def iter_chunks(self, handle_id: str, *, chunk_size: int = 1024 * 1024):
+    def iter_chunks(
+        self,
+        handle_id: str,
+        *,
+        chunk_size: int = 1024 * 1024,
+    ) -> Iterator[bytes]:
         return self._blocks[handle_id].iter_chunks(chunk_size)
 
     def release(self, handle_id: str) -> None:
