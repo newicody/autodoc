@@ -114,6 +114,7 @@ def _receipt() -> dict[str, object]:
         },
         "sdf_invocation_ref": "sdf-intake-invocation:" + "b" * 64,
         "sdf_invocation_readback_verified": True,
+        "project_snapshot_readback_verified": True,
         "readback_verified": True,
         "analysis_dispatched": False,
         "scheduler_authorization_granted": False,
