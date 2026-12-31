@@ -18,13 +18,13 @@ from context.configured_laboratory_component_0289 import (
     build_configured_laboratory_components,
 )
 from contracts.event import Event, EventType
-from contracts.sdf_intake_invocation_0301 import SDF_RESEARCH_SPECIALIST_COMPONENT_REF
 from contracts.laboratory_research_consultation import (
     LABORATORY_RESEARCH_CONSULTATION_KIND,
     LaboratoryResearchConsultationRequest,
     LaboratoryResearchConsultationResult,
     LaboratoryResearchConsultationTask,
 )
+from contracts.sdf_intake_invocation_0301 import SDF_RESEARCH_SPECIALIST_COMPONENT_REF
 
 
 def _laboratory_configuration(
@@ -308,7 +308,7 @@ async def test_laboratory_returns_explicit_partial_consultation_without_fake_sci
     assert result.evidence_refs == ()
     assert result.provider_ref is None
     assert result.execution_eligibility == "not_proven"
-    assert "research_provider_not_configured" in result.constraints
+    assert "reason=research_provider_not_configured" in result.constraints
 
 
 @pytest.mark.asyncio
