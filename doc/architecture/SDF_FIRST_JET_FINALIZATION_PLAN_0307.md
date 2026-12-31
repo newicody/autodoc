@@ -94,7 +94,7 @@ La Bibliothèque reste un composant standard indépendant, hors des laboratoires
 | Qdrant | Projection et rappel cellulaire ; contenu réhydraté et validé par PostgreSQL. |
 | Inventaire | Les neuf catalogues de laboratoires sont lus par CELL_MESSAGE ; ils restent descriptifs. |
 | Blueprints | Le SDF construit déjà des blueprints pré-admission et conserve explicitement les bloqueurs. |
-| Recherche SDF | Classe métier `SDFResearchSpecialist`, méthode `analyze()`, contrats, codecs, Pareto, reçus et checkpoint/reprise présents. |
+| Recherche SDF | Classe métier `SDFResearchSpecialist`, méthode `analyze()`, contrats, codecs, Pareto, reçus et checkpoint/reprise présents ; persistance durable des résultats d'opérations ajoutée mais pas encore raccordée au moteur. |
 | Projection Scheduler | Garde-fou Pareto, projecteur, bindings et écriture/readback de graphe par le composant PostgreSQL existants. |
 | LLM | Première interprétation effectivement appelée depuis le composant SDF via `LLMAccessCellClient`, avec contrat JSON strict, intention/résultat persistés et relus. Qwen3 reste expérimental. |
 | État de proposition de projet | `ResearchProjectSnapshot` conserve `proposed/approved/rejected` pour compatibilité et traçabilité ; `proposed` ne bloque pas le déclenchement automatique de l’analyse initiale SDF. |
@@ -105,7 +105,7 @@ La Bibliothèque reste un composant standard indépendant, hors des laboratoires
 2. Le modèle Qwen3 reste expérimental et sa révision locale n'est pas épinglée. Les garde-fous de la règle 0302 restent obligatoires.
 3. Le profil personnel `problems` est le premier profil réellement exploité ; le rappel initial est réhydraté depuis PostgreSQL. Les autres profils ne sont pas encore raccordés au raisonnement scientifique complet.
 4. Aucun destinataire de consultation pré-admission ne doit être inféré depuis les neuf catalogues. Les deux composants Love exécutants exigent admission et réservation Scheduler ; ils ne sont pas des cibles de consultation pré-admission.
-5. Le protocole `SDFResearchGateway` a été retiré du moteur pur. Celui-ci reçoit désormais des fonctions d'opération ; le composant SDF doit encore fournir ces opérations au moyen de son `ComponentCellAccess` et des composants réellement disponibles.
+5. Le protocole `SDFResearchGateway` a été retiré du moteur pur. Celui-ci reçoit désormais des fonctions d'opération ; le composant SDF doit encore fournir ces opérations au moyen de son `ComponentCellAccess` et des composants réellement disponibles. Une première persistance des résultats cellulaires via les objets/révisions PostgreSQL et leur readback exact existe désormais dans `sdf_search_operation_persistence_0308.py`, mais elle n'est pas encore utilisée par le moteur.
 6. Les blueprints restent bloqués par le mapping Handler/capability/version/contrats I/O, les profils de ressources et l'absence de provider de visite prouvé. Ne pas supprimer ces bloqueurs artificiellement.
 7. Le catalogue Scheduler contient les dix handlers du pipeline GitHub Research Love. Ils ne sont pas des handlers SDF génériques. Ne pas ajouter un onzième handler à l'invariant Love et ne pas réutiliser un handler incompatible.
 8. `handler_admission.enabled=false` reste actif. Aucun timeout, budget, retry, coût ou profil de ressources n'est inventé.
@@ -247,6 +247,8 @@ Le premier exécutable pilote, un laboratoire et son unique provider réel ne se
 
 ## 7. Prochaine tranche de code
 
-La prochaine tranche raccorde `SDFResearchSpecialist.analyze()` au composant SDF existant. Elle adapte le candidat racine à la première interprétation LLM persistée, fournit les opérations de consultation/évaluation/génération par les interfaces cellulaires réelles, puis relie les checkpoints et le rapport aux lectures/écritures PostgreSQL existantes. Les opérations sans destinataire disponible restent non effectuées ; aucune réponse ou preuve n'est simulée. Les budgets opérationnels doivent être explicitement configurés, jamais inventés.
+Une première brique est publiée : `sdf_search_operation_persistence_0308.py` enregistre chaque résultat typé dans un objet de contexte immuable, crée la révision-manifeste déterministe à partir de la clé SDF canonique, puis relit le bundle et revalide les codecs, digests, identités et compteurs. Elle réutilise le `PostgreSqlCellClient` et les opérations `context.object`/`context.revision` existants ; aucune table ni store dédié n'est ajouté. Ce reçu SDF prouve uniquement la persistance/readback de la réponse reçue. Si l'appel cellulaire a été exécuté mais que son résultat n'a pas été enregistré avant une interruption, la reprise reste bloquée et ne répète pas l'appel.
+
+La suite raccorde les callbacks d'opération et `SDFResearchSpecialist.analyze()` au composant SDF existant. Elle adapte le candidat racine à la première interprétation LLM persistée et fournit l'évaluation/génération via les interfaces cellulaires réelles. La consultation reste absente tant qu'aucun destinataire réellement composé n'est disponible. Les checkpoints et le rapport restent dans PostgreSQL. L'activation exige des paramètres de recherche explicitement validés, dont les cinq plafonds du budget et le modèle/délai propres à cette phase ; aucune valeur n'est héritée de `initial_analysis` ni inventée.
 
 Scheduler B reste le runtime commun pendant tout le traitement. Les résultats scientifiques deviennent progressivement exploitables par ses mécanismes de planification et ses décisions d'admission, sans créer un passage vers un second Scheduler ni contourner ses politiques.
