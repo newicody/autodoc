@@ -849,7 +849,6 @@ def test_sdf_requests_poubelle_and_dispatches_pre_admission_invocation() -> None
     assert payload["schema"] == POUBELLE_INTAKE_REQUEST_SCHEMA
     assert payload["parameters"] == {
         "schema": POUBELLE_INTAKE_PARAMETERS_SCHEMA,
-        "analysis_enabled": True,
         "scheduler_admission_enabled": False,
     }
 
