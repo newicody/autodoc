@@ -274,22 +274,6 @@ class PoubelleComponent(Component):
             or payload.get("schema") != POUBELLE_INTAKE_REQUEST_SCHEMA
         ):
             raise ValueError("unsupported Poubelle intake request")
-        parameters = payload.get("parameters")
-        if (
-            not isinstance(parameters, Mapping)
-            or parameters.get("schema") != POUBELLE_INTAKE_PARAMETERS_SCHEMA
-            or parameters.get("scheduler_admission_enabled") is not False
-        ):
-            raise PermissionError(
-                "Poubelle requires verified intake analysis and keeps Scheduler admission disabled"
-            )
-        request_ref = payload.get("request_ref")
-        if (
-            not isinstance(request_ref, str)
-            or not request_ref.strip()
-            or event.metadata.get("request_ref") != request_ref
-        ):
-            raise ValueError("Poubelle request_ref must be present and correlated")
         candidate_kind = payload.get("candidate_kind")
         source_revision = payload.get("source_revision")
         if (
@@ -300,6 +284,27 @@ class PoubelleComponent(Component):
             or event.metadata.get("source_revision") != source_revision
         ):
             raise ValueError("Poubelle candidate identity or source revision is invalid")
+        parameters = payload.get("parameters")
+        analysis_enabled = candidate_kind == "copilot_orientation"
+        if (
+            not isinstance(parameters, Mapping)
+            or parameters.get("schema") != POUBELLE_INTAKE_PARAMETERS_SCHEMA
+            or parameters.get("approval_state") != "proposed"
+            or parameters.get("require_human_approval") is not False
+            or parameters.get("analysis_enabled") is not analysis_enabled
+            or parameters.get("scheduler_admission_enabled") is not False
+        ):
+            raise PermissionError(
+                "Poubelle requires proposed intake without human approval, "
+                "analysis enabled only for Copilot orientation, and Scheduler admission disabled"
+            )
+        request_ref = payload.get("request_ref")
+        if (
+            not isinstance(request_ref, str)
+            or not request_ref.strip()
+            or event.metadata.get("request_ref") != request_ref
+        ):
+            raise ValueError("Poubelle request_ref must be present and correlated")
         artifact = payload.get("artifact")
         if not isinstance(artifact, Mapping):
             raise TypeError("Poubelle request must carry a Git artifact")
