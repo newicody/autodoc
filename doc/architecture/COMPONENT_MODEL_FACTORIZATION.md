@@ -37,15 +37,17 @@ Différences à préserver :
 - LocalProcess possède les processus OS, les limites de sortie, les timeouts, l'annulation et le nettoyage ; Poubelle et GitExchange l'appellent par CELL_MESSAGE et ne lancent pas eux-mêmes de processus.
 - Le composant intégration ne devient pas un lanceur générique ; le composant processus ne devient pas un publisher Git métier.
 
-### Composants pairs — SDF, Poubelle et Git Exchange
+### Composition métier de Gare et composants runtime du flux Git
 
-SDF (`component:sdf-research-specialist`), Poubelle (`component:poubelle`) et
-Git Exchange (`component:git-exchange`) sont trois composants standard
-indépendants, enregistrés par Scheduler B derrière trois `ComponentProxy`
-distincts. Aucun ne crée, ne possède ou ne contrôle le cycle de vie d'un autre.
-La dataclass historique `SpecialistGare` regroupe temporairement certaines
-instances dans la fabrique ; elle ne représente pas le laboratoire Gare et
-n'établit aucune relation de possession.
+Gare est le laboratoire auquel appartient le spécialiste SDF. Le SDF, Gare,
+Poubelle et Git Exchange conservent néanmoins des identités runtime et des
+responsabilités distinctes : lorsqu'ils sont déployés comme composants, chacun
+est enregistré par Scheduler B derrière son propre `ComponentProxy`. Cette
+séparation technique n'annule pas la relation métier SDF-spécialiste de Gare.
+Aucun de ces composants ne crée, ne possède ou ne contrôle le cycle de vie
+runtime d'un autre. La dataclass historique `SpecialistGare` regroupe
+temporairement certaines instances dans la fabrique ; elle ne représente ni
+le laboratoire Gare ni la relation de spécialisation métier du SDF.
 
 Git Exchange surveille les artefacts du dépôt d'échange, vérifie leur provenance
 et transmet un candidat au SDF. Le SDF décide de déclencher l'intake et adresse
@@ -54,7 +56,7 @@ porte les opérations GitHub d'intake et retourne un reçu corrélé. Le chemin
 actuellement raccordé est `Git Exchange → SDF → Poubelle`, exclusivement via
 `request_cell()`/CELL_MESSAGE sur l'EventBus canonique.
 
-Une réponse Poubelle `approval_state=proposed` est seulement une proposition persistée et relue. Elle ne déclenche ni invocation scientifique SDF, ni admission, ni graphe exécutable. Une approbation humaine explicite et liée au cycle, à la révision et au digest exacts reste nécessaire ; Scheduler B garde l'autorité d'admission et de lancement.
+Une réponse Poubelle `approval_state=proposed` est un état de suivi de la proposition, jamais une barrière d'approbation. Après acceptation de l'intake et vérification des readbacks exacts, l'orientation Copilot v2 vérifiée déclenche automatiquement l'analyse scientifique initiale du SDF ; aucune approbation humaine explicite n'est requise à cette étape. Une orientation `legacy_server_plan` ne déclenche pas cette analyse. Cette analyse initiale ne réalise ni admission ni lancement de graphe : Scheduler B conserve l'autorité exclusive sur l'admission et l'exécution.
 
 ### 2. Autorités de données et services d'infrastructure
 
@@ -75,19 +77,27 @@ Ces responsabilités ne sont pas interchangeables et ne doivent pas être fusion
 
 ### 3. Spécialistes
 
-Le spécialiste unique actuel est le moteur SDF (`specialist:sdf`). Les composants
-Love sont des exécutants cellulaires des capacités déclarées dans le descripteur
-SDF ; ils ne possèdent pas d'identité spécialiste autonome dans la Gare.
+Le SDF est le spécialiste de Gare. Il porte une mission scientifique et une
+identité propres au sein du laboratoire ; il ne constitue pas un laboratoire
+supplémentaire ni un spécialiste extérieur à Gare. Son implémentation runtime
+est un composant standard distinct de l'implémentation runtime du laboratoire,
+avec son propre `ComponentProxy` lorsque les deux sont déployés comme
+composants.
 
 Traits du spécialiste SDF :
-- identité et mission scientifiques propres ;
+- identité et mission scientifiques propres, dans la composition métier de Gare ;
 - réception de demandes typées par CELL_MESSAGE ;
 - accès aux blocs de données via DataHandle ;
 - raisonnement, orchestration des capacités et interprétation des résultats.
 
-Les exécutants Love exposent leurs capacités et leur propriétaire SDF. Ils
-conservent leurs contrats d'entrée/sortie et leurs moteurs métier internes,
-mais ne définissent ni mission scientifique autonome ni stratégie propre.
+Les exécutants Love exposent leurs capacités et leur relation au spécialiste
+SDF. Ils conservent leurs contrats d'entrée/sortie et leurs moteurs métier
+internes ; ils ne définissent pas, par cette seule relation, une mission
+scientifique autonome ni une stratégie propre.
+
+La classe Python `SDFResearchSpecialist` porte l'algorithme métier d'analyse ;
+`SDFResearchSpecialistComponent` porte l'intégration au runtime Component.
+Aucune de ces deux classes n'est une métaclasse.
 
 ### 4. Laboratoires et exécuteurs scientifiques
 
