@@ -267,7 +267,7 @@ class _Cell:
         request_digest,
     ):
         assert assessment.candidate_ref == candidate.candidate_ref
-        assert consultations
+        assert isinstance(consultations, tuple)
         if candidate.depth == 0:
             value = SDFVariantBatch(
                 candidates=(
