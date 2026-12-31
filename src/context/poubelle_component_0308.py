@@ -145,8 +145,13 @@ class PoubelleComponent(Component):
         if not callable(getattr(cell_access, "emit_event", None)):
             raise TypeError("cell_access must expose emit_event()")
         data_blocks = getattr(cell_access, "data_blocks", None)
-        if not callable(getattr(data_blocks, "create", None)):
-            raise TypeError("cell_access must expose its existing data-block access")
+        if (
+            not callable(getattr(data_blocks, "create", None))
+            or not callable(getattr(data_blocks, "release", None))
+        ):
+            raise TypeError(
+                "cell_access must expose create() and release() for data-block access"
+            )
         if self._cell_access is not None:
             raise RuntimeError("Poubelle cellular access is already bound")
         self._cell_access = cell_access
@@ -364,7 +369,7 @@ class PoubelleComponent(Component):
                 raise PoubelleComponentError(
                     "Poubelle SDF invocation command failed durable identity checks"
                 )
-            await self._cell_access.emit_event(
+            published_handles = await self._cell_access.emit_event(
                 Event(
                     type=EventType.CELL_MESSAGE,
                     source=self.name,
@@ -383,6 +388,8 @@ class PoubelleComponent(Component):
                     },
                 )
             )
+            for handle in published_handles:
+                self._cell_access.data_blocks.release(handle.handle_id)
             result = {
                 **{
                     key: value
