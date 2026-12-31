@@ -224,12 +224,12 @@ Sur un même parcours, prouver :
 1. le fil humain initial et ses tours successifs ;
 2. les snapshots humains/CAS et leurs digests exacts ;
 3. la filiation Copilot hint-only à chaque cycle ;
-4. l'approbation humaine explicite du cycle final et de son digest ;
+4. la création et le readback de l'invocation SDF pour chaque orientation vérifiée, sans approbation humaine ;
 5. l'appel LLM existant avec sa qualification ;
 6. l'utilisation réelle de la mémoire E5 personnelle et le rappel Qdrant → SQL ;
 7. le traitement SDF existant avec reçus idempotents, checkpoints et readback ;
 8. les blueprints sourcés, le candidat retenu et le graphe Scheduler B ;
-9. la décision d'admission du Scheduler, distincte de l'approbation humaine ;
+9. la décision d'admission du Scheduler selon ses politiques et capacités propres ;
 10. le rejeu sans doublon et l'observation du cycle de vie OpenRC.
 
 ## 6. Hors périmètre du premier jet
@@ -242,10 +242,10 @@ Sur un même parcours, prouver :
 - Construire la Bibliothèque maintenant.
 - Contourner `handler_admission.enabled=false`, utiliser les composants Love comme consultations pré-admission ou considérer une capacité déclarée comme un provider disponible.
 
-Le premier exécutable pilote, un laboratoire et son unique provider réel ne seront choisis qu'après la clôture du premier jet SDF et l'approbation d'un besoin concret. Le SDF identifiera le minimum nécessaire ; on n'intègre pas les logiciels « au cas où ».
+Le premier exécutable pilote, un laboratoire et son unique provider réel ne seront choisis qu'après la clôture du premier jet SDF et la sélection d'un besoin concret. Le SDF identifiera le minimum nécessaire ; on n'intègre pas les logiciels « au cas où ».
 
 ## 7. Prochaine tranche de code
 
-La prochaine tranche n'ajoute pas de moteur ni de Gateway. Elle adapte le cycle d'intake GitHub existant pour plusieurs tours humains et une approbation explicite, tout en réutilisant les snapshots, révisions, digests, parentages, workflows et composants déjà présents. En parallèle, la composition de Relay/Kiosk/Metro Opera doit être retrouvée et réconciliée avec Scheduler B avant tout appel.
+La prochaine tranche n'ajoute pas de moteur ni de Gateway. Elle adapte le cycle d'intake GitHub existant pour plusieurs tours humains et le déclenchement automatique après orientation vérifiée, tout en réutilisant les snapshots, révisions, digests, parentages, workflows et composants déjà présents. En parallèle, la composition de Relay/Kiosk/Metro Opera doit être retrouvée et réconciliée avec Scheduler B avant tout appel.
 
 Une fois ces deux frontières prouvées, le composant SDF standard intègre le traitement scientifique autour de ses clients LLM/E5 et des interfaces cellulaires disponibles, puis remet son plan au Scheduler B. Chaque étape reste observable, rejouable et bloquée en cas de preuve manquante.
