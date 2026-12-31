@@ -239,6 +239,7 @@ class GitExchangeComponent(Component):
                 expected_invocation_dispatch
                 and (
                     result.get("project_snapshot_readback_verified") is not True
+                    or result.get("sdf_invocation_readback_verified") is not True
                     or not isinstance(result.get("sdf_invocation_ref"), str)
                     or not result["sdf_invocation_ref"].startswith(
                         "sdf-intake-invocation:"
