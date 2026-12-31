@@ -328,6 +328,7 @@ class PoubelleComponent(Component):
             or result.get("status") != "proposed"
             or result.get("approval_state") != "proposed"
             or result.get("readback_verified") is not True
+            or result.get("project_snapshot_readback_verified") is not True
             or result.get("analysis_dispatched") is not False
             or result.get("scheduler_authorization_granted") is not False
         ):
