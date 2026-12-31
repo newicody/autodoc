@@ -18,13 +18,13 @@ from context.configured_laboratory_component_0289 import (
     build_configured_laboratory_components,
 )
 from contracts.event import Event, EventType
-from contracts.sdf_intake_invocation_0301 import SDF_RESEARCH_SPECIALIST_COMPONENT_REF
 from contracts.laboratory_research_consultation import (
     LABORATORY_RESEARCH_CONSULTATION_KIND,
     LaboratoryResearchConsultationRequest,
     LaboratoryResearchConsultationResult,
     LaboratoryResearchConsultationTask,
 )
+from contracts.sdf_intake_invocation_0301 import SDF_RESEARCH_SPECIALIST_COMPONENT_REF
 
 
 def _laboratory_configuration(
@@ -273,7 +273,7 @@ def _research_consultation_event(component, request):
         EventType.CELL_MESSAGE,
         source=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
         dest=component.name,
-        correlation_id="cell-correlation:test",
+        correlation_id=request.request_ref,
         payload=request.to_mapping(),
         metadata={
             "operation": LABORATORY_RESEARCH_CONSULTATION_KIND,

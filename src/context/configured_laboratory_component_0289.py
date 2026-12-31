@@ -613,6 +613,8 @@ class ConfiguredLaboratoryComponent(Component):
         """Answer targeted EventBus requests using this component's current context."""
         payload = event.payload
         kind = payload.get("kind") if isinstance(payload, Mapping) else None
+        if kind is None and isinstance(event.metadata, Mapping):
+            kind = event.metadata.get("operation")
         if kind == "laboratory.context.update":
             notification = payload.get("notification")
             if (
@@ -658,6 +660,7 @@ class ConfiguredLaboratoryComponent(Component):
                 or event.metadata.get("run_ref") != request.run_ref
                 or event.metadata.get("candidate_ref") != request.candidate_ref
                 or event.metadata.get("laboratory_ref") != request.laboratory_ref
+                or event.correlation_id != request.request_ref
             ):
                 raise PermissionError(
                     "laboratory research consultation identity is not correlated"

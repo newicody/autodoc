@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import importlib.util
+import uuid
 from types import SimpleNamespace
 
 import pytest
@@ -21,6 +22,7 @@ from context.sdf_research_specialist_component_0301 import (
     _sdf_search_budget_settings,
 )
 from contracts.event import Event, EventType
+from runtime.memfd_data_block import MemfdDataBlock
 from contracts.laboratory_research_consultation import (
     LaboratoryResearchConsultationResult,
 )
@@ -321,11 +323,40 @@ def test_consultation_fanout_sends_only_matching_tasks_and_applies_budget() -> N
     assert component._last_consultation_target_refs == (mechanics, physics)
 
 class _CellDataBlocks:
-    def iter_chunks(self, handle_id: str):
-        raise KeyError(handle_id)
+    """Test adapter exposing the same memfd data-block operations as ComponentCellAccess."""
+
+    def __init__(self) -> None:
+        self._blocks: dict[str, MemfdDataBlock] = {}
+
+    def create(
+        self,
+        data: bytes | bytearray | memoryview,
+        *,
+        content_schema: str,
+        zone: str = "component",
+        handle_id: str | None = None,
+    ):
+        handle_id = handle_id or f"block:{uuid.uuid4().hex}"
+        block = MemfdDataBlock.create(
+            data,
+            handle_id=handle_id,
+            content_schema=content_schema,
+            producer="component:sdf-research-specialist",
+            zone=zone,
+        )
+        self._blocks[handle_id] = block
+        return block.handle
+
+    def read(self, handle_id: str) -> bytes:
+        return self._blocks[handle_id].read_bytes()
+
+    def iter_chunks(self, handle_id: str, *, chunk_size: int = 1024 * 1024):
+        return self._blocks[handle_id].iter_chunks(chunk_size)
 
     def release(self, handle_id: str) -> None:
-        del handle_id
+        block = self._blocks.pop(handle_id, None)
+        if block is not None:
+            block.close()
 
 
 class _LaboratoryCellAccess:
