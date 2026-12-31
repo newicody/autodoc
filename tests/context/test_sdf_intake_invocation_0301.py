@@ -243,28 +243,29 @@ def test_invocation_refuses_unaccepted_or_mismatched_intake_revision() -> None:
 
 class _SDFDataBlocks:
     def create(self, *_args: Any, **_kwargs: Any) -> None:
-        raise AssertionError("approval guard must run before data-block creation")
+        raise AssertionError("invocation validation must run before data-block creation")
 
     def read(self, *_args: Any, **_kwargs: Any) -> None:
-        raise AssertionError("approval guard must run before data-block reads")
+        raise AssertionError("invocation validation must run before data-block reads")
 
     def release(self, *_args: Any, **_kwargs: Any) -> None:
-        raise AssertionError("approval guard must run before data-block release")
+        raise AssertionError("invocation validation must run before data-block release")
 
     def iter_chunks(self, *_args: Any, **_kwargs: Any) -> None:
-        raise AssertionError("approval guard must run before data access")
+        raise AssertionError("invocation validation must run before data access")
 
 
 class _SDFCellAccess:
     data_blocks = _SDFDataBlocks()
 
     async def request_cell(self, *_args: Any, **_kwargs: Any) -> None:
-        raise AssertionError("approval guard must run before cellular I/O")
+        raise AssertionError("invocation validation must run before cellular I/O")
 
 
-def test_sdf_rejects_poubelle_invocation_until_human_approval_is_wired() -> None:
+def test_sdf_validates_poubelle_invocation_without_human_approval_gate() -> None:
     component = SDFResearchSpecialistComponent()
     component.bind_cell_access(_SDFCellAccess())
+    request = _request()
     event = Event(
         type=EventType.CELL_MESSAGE,
         source=POUBELLE_COMPONENT_REF,
@@ -272,8 +273,13 @@ def test_sdf_rejects_poubelle_invocation_until_human_approval_is_wired() -> None
         payload={
             "kind": "sdf.intake.invoke",
             "schema": "missipy.research.sdf_intake_invocation_command.v2",
+            "invocation_ref": request.invocation_ref,
+            "request": request.to_mapping(),
         },
     )
 
-    with pytest.raises(PermissionError, match="matching human approval"):
+    with pytest.raises(
+        TypeError,
+        match="transformed authoritative Issue",
+    ):
         asyncio.run(component.on_cell_message(event))
