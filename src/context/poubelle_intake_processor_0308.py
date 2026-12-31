@@ -401,45 +401,6 @@ class PoubelleIntakeProcessor:
         self.last_poubelle_intake_receipt = love_intake["receipt"].to_mapping()
         self.last_love_intake_receipt = self.last_poubelle_intake_receipt
 
-        authoritative_request_digest = hashlib.sha256(
-            str(source_issue["body"]).encode("utf-8")
-        ).hexdigest()
-        invocation = build_sdf_intake_invocation_request(
-            intake_ref=love_intake["receipt"].intake_ref,
-            intake_revision_ref=love_intake["receipt"].revision_ref,
-            work_package_ref=love_intake["work_package_ref"],
-            authoritative_request_ref=request_artifact_ref,
-            authoritative_request_digest=authoritative_request_digest,
-            source_proposal_ref=love_intake["source_proposal_ref"],
-            subject_artifact_ref=love_intake["subject_artifact_ref"],
-            scientist_ref="research-scientist:sdf",
-            created_at=str(source_issue["updated_at"]),
-        )
-        invocation_receipt = await persist_sdf_intake_invocation_cellular(
-            PostgreSqlCellClient(self.cell_access),
-            invocation,
-        )
-        if not invocation_receipt.readback_verified:
-            raise PoubelleIntakeError(
-                "SDF invocation PostgreSQL readback was not verified"
-            )
-        sdf_invocation_command = {
-            "kind": "sdf.intake.invoke",
-            "schema": "missipy.research.sdf_intake_invocation_command.v2",
-            "invocation_ref": invocation.invocation_ref,
-            "request": invocation.to_mapping(),
-            "authoritative_issue": {
-                **dict(source_issue),
-                "body_sha256": authoritative_request_digest,
-                "parsed_request": {
-                    "objective": human_request["objective"],
-                    "success_criteria": list(human_request["success_criteria"]),
-                    "constraints": list(human_request["constraints"]),
-                    "context_level": human_request["context_level"],
-                },
-            },
-        }
-
         project_proposal = {
             "schema": "missipy.research.project_proposal.v1",
             "objective": human_request["objective"],
@@ -512,6 +473,45 @@ class PoubelleIntakeProcessor:
             snapshot,
             postgresql_client=client,
         )
+        authoritative_request_digest = hashlib.sha256(
+            str(source_issue["body"]).encode("utf-8")
+        ).hexdigest()
+        invocation = build_sdf_intake_invocation_request(
+            intake_ref=love_intake["receipt"].intake_ref,
+            intake_revision_ref=love_intake["receipt"].revision_ref,
+            work_package_ref=love_intake["work_package_ref"],
+            authoritative_request_ref=request_artifact_ref,
+            authoritative_request_digest=authoritative_request_digest,
+            source_proposal_ref=love_intake["source_proposal_ref"],
+            subject_artifact_ref=love_intake["subject_artifact_ref"],
+            scientist_ref="research-scientist:sdf",
+            created_at=str(source_issue["updated_at"]),
+        )
+        invocation_receipt = await persist_sdf_intake_invocation_cellular(
+            PostgreSqlCellClient(self.cell_access),
+            invocation,
+        )
+        if not invocation_receipt.readback_verified:
+            raise PoubelleIntakeError(
+                "SDF invocation PostgreSQL readback was not verified"
+            )
+        sdf_invocation_command = {
+            "kind": "sdf.intake.invoke",
+            "schema": "missipy.research.sdf_intake_invocation_command.v2",
+            "invocation_ref": invocation.invocation_ref,
+            "request": invocation.to_mapping(),
+            "authoritative_issue": {
+                **dict(source_issue),
+                "body_sha256": authoritative_request_digest,
+                "parsed_request": {
+                    "objective": human_request["objective"],
+                    "success_criteria": list(human_request["success_criteria"]),
+                    "constraints": list(human_request["constraints"]),
+                    "context_level": human_request["context_level"],
+                },
+            },
+        }
+
         self.last_persistence_receipt = receipt
         await self.receiver(
             artifact,
@@ -548,7 +548,11 @@ class PoubelleIntakeProcessor:
             "sdf_invocation_command": sdf_invocation_command,
             "sdf_invocation_ref": invocation.invocation_ref,
             "sdf_invocation_readback_verified": invocation_receipt.readback_verified,
-            "readback_verified": bool(love_intake["receipt"].readback_verified),
+            "project_snapshot_readback_verified": True,
+            "readback_verified": bool(
+                love_intake["receipt"].readback_verified
+                and invocation_receipt.readback_verified
+            ),
             "analysis_dispatched": False,
             "scheduler_authorization_granted": False,
         }
