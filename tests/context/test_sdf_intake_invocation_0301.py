@@ -243,14 +243,14 @@ def test_invocation_refuses_unaccepted_or_mismatched_intake_revision() -> None:
     assert client.calls == ["context.revision.get"]
 
 class _SDFDataBlocks:
-    def iter_chunks(self, *_args, **_kwargs):
+    def iter_chunks(self, *_args: Any, **_kwargs: Any) -> None:
         raise AssertionError("approval guard must run before data access")
 
 
 class _SDFCellAccess:
     data_blocks = _SDFDataBlocks()
 
-    async def request_cell(self, *_args, **_kwargs):
+    async def request_cell(self, *_args: Any, **_kwargs: Any) -> None:
         raise AssertionError("approval guard must run before cellular I/O")
 
 
