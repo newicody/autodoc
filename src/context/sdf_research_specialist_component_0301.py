@@ -1901,6 +1901,10 @@ class SDFResearchSpecialistComponent(Component):
             or result.get("approval_state") != "proposed"
             or result.get("readback_verified") is not True
             or result.get("project_snapshot_readback_verified") is not True
+            or (
+                candidate_kind == "copilot_orientation"
+                and result.get("sdf_invocation_readback_verified") is not True
+            )
             or result.get("analysis_dispatched") is not False
             or result.get("invocation_dispatched")
             is not (candidate_kind == "copilot_orientation")
@@ -1953,6 +1957,9 @@ class SDFResearchSpecialistComponent(Component):
                 "project_snapshot_readback_verified": (
                     result.get("project_snapshot_readback_verified") is True
                 ),
+                "sdf_invocation_readback_verified": (
+                    result.get("sdf_invocation_readback_verified") is True
+                ),
                 "readback_verified": True,
                 "analysis_dispatched": False,
                 "scheduler_admission_granted": False,
@@ -1970,6 +1977,9 @@ class SDFResearchSpecialistComponent(Component):
                 "invocation_dispatched": invocation_dispatched,
                 "project_snapshot_readback_verified": (
                     result.get("project_snapshot_readback_verified") is True
+                ),
+                "sdf_invocation_readback_verified": (
+                    result.get("sdf_invocation_readback_verified") is True
                 ),
                 "readback_verified": True,
                 "analysis_dispatched": False,
