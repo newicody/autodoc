@@ -1,10 +1,15 @@
 from __future__ import annotations
 
 import asyncio
+from types import SimpleNamespace
 
 import pytest
 
-from context.sdf_laboratory_catalog_0303 import SDF_LABORATORY_COMPONENT_REFS
+from context.sdf_laboratory_catalog_0303 import (
+    SDF_LABORATORY_COMPONENT_REFS,
+    build_sdf_laboratory_catalog_snapshot,
+)
+from contracts.event import Event, EventType
 from context.sdf_research_specialist_component_0301 import (
     SDFResearchSpecialistComponent,
     _sdf_search_budget_settings,
@@ -51,7 +56,8 @@ def test_component_exposes_lab_targets_without_inventing_search_budget() -> None
     )
     context = asyncio.run(component.context())
 
-    assert context["consultation_targets"] == SDF_LABORATORY_COMPONENT_REFS
+    assert context["laboratory_component_refs"] == SDF_LABORATORY_COMPONENT_REFS
+    assert context["consultation_targets"] == ()
     assert context["research_budget_configured"] is False
     assert context["research_status"] == "waiting_budget_configuration"
 
@@ -82,3 +88,147 @@ def test_sdf_uses_the_versioned_laboratory_consultation_message() -> None:
         LABORATORY_RESEARCH_CONSULTATION_REQUEST_SCHEMA
         == "missipy.laboratory.research_consultation_request.v1"
     )
+
+
+
+def _laboratory_catalog_snapshot(
+    capabilities_by_component: dict[str, tuple[str, ...]],
+    *,
+    disabled_component_refs: tuple[str, ...] = (),
+    failed_component_refs: tuple[str, ...] = (),
+):
+    responses: dict[str, object] = {}
+    for component_ref in SDF_LABORATORY_COMPONENT_REFS:
+        if component_ref in failed_component_refs:
+            continue
+        laboratory_id = component_ref.removeprefix("component:laboratory-")
+        disabled = component_ref in disabled_component_refs
+        context = {
+            "schema": "missipy.configured_laboratory_context.v1",
+            "component_ref": component_ref,
+            "laboratory_ref": f"laboratory:{laboratory_id}",
+            "display_name": laboratory_id,
+            "domain": laboratory_id,
+            "role": "configured laboratory",
+            "enabled": not disabled,
+            "availability": "disabled" if disabled else "declared",
+            "capabilities": list(capabilities_by_component.get(component_ref, ())),
+            "software": [],
+            "software_probe_count": 0,
+            "software_available_count": 0,
+            "load": {
+                "status": "not_connected",
+                "active_visits": None,
+                "queued_visits": None,
+                "reason": "catalogue fixture only",
+            },
+            "config_digest": "a" * 64,
+            "observed_at": "2026-12-31T12:00:00Z",
+            "config_error": None,
+            "execution_backend": "not_configured",
+            "execution_authority": "scheduler",
+        }
+        responses[component_ref] = Event(
+            EventType.CELL_MESSAGE,
+            source=component_ref,
+            dest="component:sdf-research-specialist",
+            payload={"ok": True, "context": context},
+        )
+    return build_sdf_laboratory_catalog_snapshot(
+        "sdf-intake-invocation:catalog-test",
+        responses,
+        captured_at="2026-12-31T12:00:00Z",
+        sdf_component_ref="component:sdf-research-specialist",
+    )
+
+
+def _candidate_with_capabilities(*capabilities: str):
+    tasks = tuple(
+        SimpleNamespace(
+            task_ref=f"specialist-task:{index}",
+            capability=capability,
+            objective=f"Étudier {capability}.",
+            constraints=(),
+            success_criteria=(f"Critère {capability}.",),
+        )
+        for index, capability in enumerate(capabilities)
+    )
+    return SimpleNamespace(
+        candidate_ref="sdf-candidate:capability-selection",
+        plans=(SimpleNamespace(tasks=tasks),),
+    )
+
+
+def test_laboratory_consultations_match_exact_requested_capabilities_in_catalogue_order() -> None:
+    mathematics = "component:laboratory-mathematics"
+    physics = "component:laboratory-physics"
+    mechanics = "component:laboratory-mechanical-analytical"
+    snapshot = _laboratory_catalog_snapshot(
+        {
+            mathematics: ("mathematics.symbolic",),
+            physics: ("physics.classical",),
+            mechanics: ("mechanics.analytical",),
+        }
+    )
+    component = SDFResearchSpecialistComponent()
+    component._last_laboratory_catalog = snapshot
+
+    targets = component._ordered_research_laboratory_targets(
+        _candidate_with_capabilities(
+            "mathematics.symbolic",
+            "physics.classical",
+            "mechanics.analytical",
+            "mathematics.numeric",
+        )
+    )
+
+    assert tuple(ref for ref, _tasks in targets) == (
+        mechanics,
+        physics,
+        mathematics,
+    )
+    assert tuple(task.capability for task in targets[0][1]) == (
+        "mechanics.analytical",
+    )
+    assert tuple(task.capability for task in targets[1][1]) == (
+        "physics.classical",
+    )
+    assert tuple(task.capability for task in targets[2][1]) == (
+        "mathematics.symbolic",
+    )
+
+
+def test_laboratory_selection_does_not_infer_prefix_or_unobserved_capabilities() -> None:
+    mathematics = "component:laboratory-mathematics"
+    missing = "component:laboratory-physics"
+    snapshot = _laboratory_catalog_snapshot(
+        {mathematics: ("mathematics.symbolic",)},
+        failed_component_refs=(missing,),
+    )
+    component = SDFResearchSpecialistComponent()
+    component._last_laboratory_catalog = snapshot
+
+    targets = component._ordered_research_laboratory_targets(
+        _candidate_with_capabilities(
+            "mathematics.numeric",
+            "physics.classical",
+        )
+    )
+
+    assert targets == ()
+
+
+def test_matching_disabled_laboratory_is_consulted_for_explicit_unavailable_outcome() -> None:
+    mathematics = "component:laboratory-mathematics"
+    snapshot = _laboratory_catalog_snapshot(
+        {mathematics: ("mathematics.symbolic",)},
+        disabled_component_refs=(mathematics,),
+    )
+    component = SDFResearchSpecialistComponent()
+    component._last_laboratory_catalog = snapshot
+
+    targets = component._ordered_research_laboratory_targets(
+        _candidate_with_capabilities("mathematics.symbolic")
+    )
+
+    assert tuple(ref for ref, _tasks in targets) == (mathematics,)

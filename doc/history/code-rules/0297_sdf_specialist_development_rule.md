@@ -465,3 +465,29 @@ grammaire reste partielle sans analyse ni évidence ; SymPy absent ou
 inchargeable produit `unavailable`. Les autres laboratoires gardent leur
 réponse honnête `partial`/ `unavailable` tant qu'aucun provider propre à
 leur domaine n'est réellement raccordé.
+
+
+## 122. Sélection des consultations selon le catalogue réellement relu
+
+Le SDF ne sollicite plus l'ensemble des laboratoires par ordre fixe. Après
+lecture cellulaire et validation du snapshot courant, il associe chaque tâche
+aux seules entrées dont la liste de capacités déclarées contient exactement
+la capability demandée par cette tâche. La correspondance est stricte :
+aucune correspondance par préfixe, nom de domaine, sonde logicielle ou
+supposition sémantique n'est admise.
+
+Les laboratoires sont parcourus dans l'ordre canonique
+`SDF_LABORATORY_COMPONENT_REFS`, quelle que soit l'ordre des tâches ou des
+réponses. Chaque laboratoire ne reçoit que les tâches correspondant à ses
+capacités déclarées. Une entrée absente du snapshot (échec de lecture,
+identité invalide ou contexte non vérifié) ne peut pas être sollicitée.
+Une entrée désactivée mais encore identifiée par son catalogue peut être
+consultée afin qu'elle retourne explicitement `unavailable`.
+
+Le budget `max_consultations` s'applique après cette sélection et limite le
+nombre de laboratoires effectivement contactés. Le composant expose
+séparément la liste des références de laboratoires configurés et les cibles
+effectivement consultées ; l'existence d'un profil ou d'une capability
+déclarée ne constitue toujours ni un provider actif ni une éligibilité
+d'exécution. Aucun binding Scheduler ou graphe de tâches n'est créé par
+cette sélection.

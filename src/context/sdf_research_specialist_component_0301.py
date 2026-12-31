@@ -574,6 +574,7 @@ class SDFResearchSpecialistComponent(Component):
         self._last_run_ref: str | None = None
         self._last_candidate_ref: str | None = None
         self._last_laboratory_catalog: SDFLaboratoryCatalogSnapshot | None = None
+        self._last_consultation_target_refs: tuple[str, ...] = ()
         self._last_owned_executor_catalog: SDFOwnedExecutorCatalogSnapshot | None = None
         self._last_laboratory_blueprints: (
             SDFResearchLaboratoryBlueprintSnapshot | None
@@ -829,7 +830,8 @@ class SDFResearchSpecialistComponent(Component):
                 and self._initial_analysis_settings is not None
                 else "not_configured"
             ),
-            "consultation_targets": SDF_LABORATORY_COMPONENT_REFS,
+            "laboratory_component_refs": SDF_LABORATORY_COMPONENT_REFS,
+            "consultation_targets": self._last_consultation_target_refs,
             "research_status": self._last_research_status,
             "research_budget_configured": self._research_budget is not None,
             "research_result": (
@@ -2665,10 +2667,57 @@ class SDFResearchSpecialistComponent(Component):
         )
 
 
-    @staticmethod
-    def _ordered_research_laboratory_refs() -> tuple[str, ...]:
-        """Return the versioned configured target order used by operation digests."""
-        return SDF_LABORATORY_COMPONENT_REFS
+    def _ordered_research_laboratory_targets(
+        self,
+        candidate: SDFPlanCandidate,
+    ) -> tuple[tuple[str, tuple[LaboratoryResearchConsultationTask, ...]], ...]:
+        """Match requested task capabilities against the verified lab snapshot."""
+        snapshot = self._last_laboratory_catalog
+        if not isinstance(snapshot, SDFLaboratoryCatalogSnapshot):
+            raise RuntimeError("sdf_laboratory_catalog_not_discovered")
+
+        tasks_by_ref: dict[str, LaboratoryResearchConsultationTask] = {}
+        for plan in candidate.plans:
+            for task in plan.tasks:
+                consultation_task = LaboratoryResearchConsultationTask(
+                    task_ref=task.task_ref,
+                    capability=task.capability,
+                    objective=task.objective,
+                    constraints=tuple(task.constraints),
+                    success_criteria=tuple(task.success_criteria),
+                )
+                previous = tasks_by_ref.get(consultation_task.task_ref)
+                if previous is not None and previous != consultation_task:
+                    raise RuntimeError(
+                        "candidate reuses a task reference with conflicting consultation data"
+                    )
+                tasks_by_ref.setdefault(
+                    consultation_task.task_ref,
+                    consultation_task,
+                )
+
+        requested_tasks = tuple(tasks_by_ref.values())
+        entries_by_component = {
+            entry.component_ref: entry for entry in snapshot.entries
+        }
+        targets: list[
+            tuple[str, tuple[LaboratoryResearchConsultationTask, ...]]
+        ] = []
+        for component_ref in SDF_LABORATORY_COMPONENT_REFS:
+            entry = entries_by_component.get(component_ref)
+            if entry is None:
+                continue
+            matched_tasks = tuple(
+                task
+                for task in requested_tasks
+                if task.capability in entry.capabilities
+            )
+            if matched_tasks:
+                # Disabled/unavailable entries remain addressable when their
+                # declared catalogue still identifies a relevant capability:
+                # the cell returns the authoritative unavailable outcome.
+                targets.append((component_ref, matched_tasks))
+        return tuple(targets)
 
     async def _consult_research_laboratories(
         self,
@@ -2686,20 +2735,13 @@ class SDFResearchSpecialistComponent(Component):
             or max_consultations < 0
         ):
             raise ValueError("max_consultations must be a non-negative integer")
-        targets = self._ordered_research_laboratory_refs()[:max_consultations]
-        if not targets:
+        targets_with_tasks = self._ordered_research_laboratory_targets(
+            candidate
+        )[:max_consultations]
+        targets = tuple(component_ref for component_ref, _tasks in targets_with_tasks)
+        self._last_consultation_target_refs = targets
+        if not targets_with_tasks:
             return ()
-        tasks = tuple(
-            LaboratoryResearchConsultationTask(
-                task_ref=task.task_ref,
-                capability=task.capability,
-                objective=task.objective,
-                constraints=tuple(task.constraints),
-                success_criteria=tuple(task.success_criteria),
-            )
-            for plan in candidate.plans
-            for task in plan.tasks
-        )
         replies = await asyncio.gather(
             *(
                 self._request_laboratory_consultation(
@@ -2708,7 +2750,7 @@ class SDFResearchSpecialistComponent(Component):
                     run_ref=run_ref,
                     tasks=tasks,
                 )
-                for component_ref in targets
+                for component_ref, tasks in targets_with_tasks
             ),
             return_exceptions=True,
         )
