@@ -25,7 +25,6 @@ SDF_CELL_OPERATION_RECEIPT_SCHEMA = (
     "missipy.research.sdf_cell_operation_receipt.v1"
 )
 SDF_SEARCH_CHECKPOINT_SCHEMA_V1 = "missipy.research.sdf_search_checkpoint.v1"
-SDF_SEARCH_CHECKPOINT_SCHEMA_V2 = "missipy.research.sdf_search_checkpoint.v2"
 SDF_SEARCH_CHECKPOINT_SCHEMA = "missipy.research.sdf_search_checkpoint.v3"
 SDF_SEARCH_ALGORITHM_VERSION = "missipy.research.sdf_search_algorithm.v3"
 
