@@ -913,3 +913,7 @@ la racine SDF. Les exécutants Love et tout autre composant standard mobilisable
 par le SDF sont eux aussi enregistrés comme composants indépendants ; le SDF ne
 possède aucun composant runtime. `capability_owner_ref` désigne le propriétaire
 métier d'une capacité et ne crée pas de relation parent/enfant dans le Registry.
+
+### État de la persistance des opérations de recherche SDF — 31 décembre 2026
+
+Le module `src/context/sdf_search_operation_persistence_0308.py` persiste désormais les résultats typés des opérations `consult`, `assess` et `propose_variants` dans l'autorité SQL existante, avec clés d'idempotence, digests et readback vérifié. Cette brique est testée indépendamment ; sa présence ne signifie pas que le moteur `SDFResearchSpecialist.analyze()` est raccordé au traitement runtime. La composition métaclassique du SDF reste gouvernée par `COMPONENT_LABORATORY_SPECIALIST_MODEL.md` et la règle générale : aucune métaclasse métier `Specialist` ne sera créée avant démonstration de propriétés et contrats réellement communs.
