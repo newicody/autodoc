@@ -269,8 +269,8 @@ def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
         "source_proposal_ref",
         "provenance_root_digest",
         "build_sdf_run_identity",
-        "SDFGatewayOperationReceipt",
-        "build_sdf_gateway_idempotency_key",
+        "SDFCellOperationReceipt",
+        "build_sdf_cell_operation_idempotency_key",
         "prepared",
         "ambiguous",
         "acknowledged",
@@ -278,23 +278,23 @@ def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
         "frontier_candidate_refs",
         "previous_revision_ref",
         "budget_digest",
-        "requires_gateway_receipt_reconciliation",
+        "requires_cell_receipt_reconciliation",
     ):
         assert token in recovery
     for token in (
         "sdf_canonical_json_bytes",
         "sdf_canonical_mapping_digest",
         "sdf_run_identity_to_mapping",
-        "sdf_gateway_operation_receipt_to_mapping",
+        "sdf_cell_operation_receipt_to_mapping",
         "sdf_search_checkpoint_to_mapping",
         "sdf_search_checkpoint_from_mapping",
     ):
         assert token in recovery_codec
     for token in (
         "test_sdf_run_identity_is_stable_and_bound_to_reloaded_provenance",
-        "test_sdf_gateway_idempotency_key_is_recipient_scoped_and_reversible",
+        "test_sdf_cell_idempotency_key_is_recipient_scoped_and_reversible",
         "test_sdf_checkpoint_round_trip_preserves_frontier_order_and_usage",
-        "test_sdf_ambiguous_gateway_operation_blocks_automatic_resume",
+        "test_sdf_ambiguous_cell_operation_blocks_automatic_resume",
         "test_sdf_checkpoint_rejects_mismatched_budget_and_noncanonical_fields",
         "test_sdf_canonical_json_digest_rejects_non_finite_numbers",
     ):
@@ -302,17 +302,17 @@ def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
     assert "budget_stopped" in codec_tests
     for token in (
         "test_sdf_search_consults_and_returns_pareto_frontier",
-        "test_sdf_checkpoint_writer_must_confirm_readback_before_gateway_calls",
+        "test_sdf_checkpoint_writer_must_confirm_readback_before_cell_calls",
         "test_sdf_final_checkpoint_is_identical_after_uncommitted_object",
         "test_sdf_budget_final_checkpoint_replay_does_not_consume_pending_frontier",
-        "test_sdf_resume_reconciles_committed_gateway_receipt_after_lost_reply",
+        "test_sdf_resume_reconciles_committed_cell_receipt_after_lost_reply",
         "test_sdf_resume_rejects_receipt_digest_that_does_not_match_saved_result",
-        "test_sdf_finished_resume_returns_same_report_without_gateway_calls",
+        "test_sdf_finished_resume_returns_same_report_without_cell_calls",
     ):
         assert token in engine_tests
     for token in (
         "SDFRunIdentity",
-        "SDFGatewayOperationReceipt",
+        "SDFCellOperationReceipt",
         "SDFSearchCheckpoint",
         "run_ref",
         "ambiguous",
@@ -341,9 +341,9 @@ def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
         "put_sdf_checkpoint",
         "get_sdf_checkpoint",
         "SDFRunIdentity",
-        "SDFGatewayOperationReceipt",
+        "SDFCellOperationReceipt",
         "SDFSearchCheckpoint",
-        "requires_gateway_receipt_reconciliation",
+        "requires_cell_receipt_reconciliation",
         "n'écrit aucun objet/révision/artefact",
     ):
         assert token in audit
@@ -553,6 +553,9 @@ def test_sdf_gateway_port_is_superseded_by_the_standard_component_model() -> Non
     component = (ROOT / "src/context/sdf_research_specialist_component_0301.py").read_text(
         encoding="utf-8"
     )
+    expert = (ROOT / "src/experts/sdf_research_specialist.py").read_text(
+        encoding="utf-8"
+    )
     assert "117." in rule
     assert "5. Le SDF est un composant standard MissiPy." in rule
     assert "101. Le composant SDF ne possède aucun Gateway" in rule
@@ -560,6 +563,9 @@ def test_sdf_gateway_port_is_superseded_by_the_standard_component_model() -> Non
     assert "sdf_gateway_not_composed" not in rule
     assert "ComponentCellAccess" in rule
     assert "SDFResearchGateway" not in component
+    assert "SDFResearchGateway" not in expert
+    assert "class SDFResearchSpecialist" in expert
+    assert "recipient_ref: SDFRecipientResolver" in expert
     assert '"research_analysis": "not_connected"' in component
 
 def test_poubelle_is_an_independent_intake_peer_and_owns_github_operations() -> None:
