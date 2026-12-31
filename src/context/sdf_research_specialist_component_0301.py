@@ -1874,7 +1874,6 @@ class SDFResearchSpecialistComponent(Component):
                 "parameters": {
                     "schema": POUBELLE_INTAKE_PARAMETERS_SCHEMA,
                     "approval_state": "proposed",
-                    "require_human_approval": False,
                     "analysis_enabled": True,
                     "scheduler_admission_enabled": False,
                 },
@@ -2601,7 +2600,11 @@ class SDFResearchSpecialistComponent(Component):
                 "pushed authoritative Issue payload is malformed or has a mismatched digest"
             )
         if (
-            payload.get("invocation_ref") != request.invocation_ref
+            event.request is not None
+            or event.correlation_id != request.invocation_ref
+            or event.metadata.get("operation")
+            != SDF_INTAKE_INVOCATION_COMMAND_KIND
+            or payload.get("invocation_ref") != request.invocation_ref
             or event.metadata.get("invocation_ref") != request.invocation_ref
             or event.metadata.get("intake_ref") != request.intake_ref
             or event.metadata.get("work_package_ref") != request.work_package_ref
