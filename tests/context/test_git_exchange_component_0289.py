@@ -227,6 +227,7 @@ async def test_git_exchange_sdf_and_poubelle_use_the_canonical_scheduler_cell_bu
         interval_seconds=3600.0,
     )
     accepted_contexts = []
+    invocation_received = asyncio.Event()
     invocation_ref = "sdf-intake-invocation:" + "d" * 64
     invocation_command = {
         "kind": "sdf.intake.invoke",
@@ -271,6 +272,7 @@ async def test_git_exchange_sdf_and_poubelle_use_the_canonical_scheduler_cell_bu
             assert event.metadata["scheduler_authorization_granted"] is False
             self._status = "invocation_received"
             self._last_receipt = {"invocation_ref": invocation_ref}
+            invocation_received.set()
             return CellMessageResponse(payload={"invocation_received": True})
         return await original_sdf_handler(self, event)
 
@@ -312,6 +314,7 @@ async def test_git_exchange_sdf_and_poubelle_use_the_canonical_scheduler_cell_bu
             server_context=server_context,
             source_revision="git-commit:" + "b" * 40,
         )
+        await asyncio.wait_for(invocation_received.wait(), timeout=2.0)
 
         assert result["status"] == "invocation_dispatched"
         assert result["invocation_dispatched"] is True
