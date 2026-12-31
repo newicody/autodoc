@@ -1,7 +1,7 @@
 """Bounded initial research-plan exploration for the SDF specialist.
 
 The specialist owns only its scientific analysis loop. Laboratory/model access is
-provided by an injected gateway that must use MissiPy's existing cellular
+provided by an injected cell that must use MissiPy's existing cellular
 interfaces. Scheduler admission and execution are deliberately out of scope.
 """
 from __future__ import annotations
@@ -9,7 +9,6 @@ from __future__ import annotations
 from collections import deque
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import Protocol
 
 from contracts.research_scientist import ResearchScientist
 from contracts.sdf_specialist import (
@@ -26,13 +25,13 @@ from contracts.sdf_specialist_codec import (
     sdf_plan_candidate_to_mapping,
 )
 from contracts.sdf_specialist_recovery import (
-    SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA,
+    SDF_CELL_OPERATION_RECEIPT_SCHEMA,
     SDF_SEARCH_ALGORITHM_VERSION,
-    SDFGatewayOperationReceipt,
+    SDFCellOperationReceipt,
     SDFIntakeRunIdentity,
     SDFRunIdentity,
     SDFSearchCheckpoint,
-    build_sdf_gateway_idempotency_key,
+    build_sdf_cell_operation_idempotency_key,
     build_sdf_search_checkpoint,
     sdf_search_budget_digest,
 )
@@ -43,7 +42,7 @@ SDF_SPECIALIST_REF = "specialist:sdf"
 
 
 class SDFResearchSpecialistError(ValueError):
-    """Raised when an SDF gateway response violates its bounded contract."""
+    """Raised when an SDF cell response violates its bounded contract."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,13 +72,13 @@ class SDFVariantBatch:
 
 
 @dataclass(frozen=True, slots=True)
-class SDFGatewayOperationResult:
+class SDFCellOperationResult:
     """Provider result paired with its durable, idempotency-keyed receipt."""
 
     recipient_ref: str
     idempotency_key: str
     request_digest: str
-    gateway_receipt_ref: str
+    cell_receipt_ref: str
     response_digest: str
     value: object
     model_calls_used: int = 0
@@ -113,12 +112,12 @@ class SDFGatewayOperationResult:
                 "request_digest must be a lowercase SHA-256 digest"
             )
         if (
-            not isinstance(self.gateway_receipt_ref, str)
-            or ":" not in self.gateway_receipt_ref
-            or not self.gateway_receipt_ref.split(":", 1)[0]
+            not isinstance(self.cell_receipt_ref, str)
+            or ":" not in self.cell_receipt_ref
+            or not self.cell_receipt_ref.split(":", 1)[0]
         ):
             raise SDFResearchSpecialistError(
-                "gateway_receipt_ref must be a typed reference"
+                "cell_receipt_ref must be a typed reference"
             )
         if (
             not isinstance(self.response_digest, str)
@@ -139,7 +138,7 @@ class SDFGatewayOperationResult:
                 )
 
 
-def sdf_gateway_operation_result_digest(
+def sdf_cell_operation_result_digest(
     operation: str,
     value: object,
     *,
@@ -173,7 +172,7 @@ def sdf_gateway_operation_result_digest(
             "tool_calls_used": value.tool_calls_used,
         }
     else:
-        raise ValueError(f"unsupported SDF gateway operation: {operation}")
+        raise ValueError(f"unsupported SDF cell operation: {operation}")
     return sdf_canonical_mapping_digest(
         {
             "operation": operation,
@@ -184,65 +183,17 @@ def sdf_gateway_operation_result_digest(
     )
 
 
-class SDFResearchGateway(Protocol):
-    """Idempotent adapter to already-authorized cellular capabilities.
-
-    Every operation accepts a stable idempotency key and request digest.
-    find_receipt must be a durable lookup: None proves that the operation has
-    no committed result. Repeating an operation with the same key and digest
-    must return the same receipt without repeating its side effect.
-    """
-
-    def recipient_ref(
-        self,
-        operation: str,
-        candidate: SDFPlanCandidate,
-    ) -> str: ...
-
-    async def find_receipt(
-        self,
-        *,
-        recipient_ref: str,
-        idempotency_key: str,
-        request_digest: str,
-    ) -> SDFGatewayOperationResult | None: ...
-
-    async def consult(
-        self,
-        candidate: SDFPlanCandidate,
-        *,
-        max_consultations: int,
-        recipient_ref: str,
-        idempotency_key: str,
-        request_digest: str,
-    ) -> SDFGatewayOperationResult: ...
-
-    async def assess(
-        self,
-        candidate: SDFPlanCandidate,
-        consultations: Sequence[SDFConsultation],
-        *,
-        max_model_calls: int,
-        max_tool_calls: int,
-        recipient_ref: str,
-        idempotency_key: str,
-        request_digest: str,
-    ) -> SDFGatewayOperationResult: ...
-
-    async def propose_variants(
-        self,
-        candidate: SDFPlanCandidate,
-        assessment: SDFCandidateAssessment,
-        consultations: Sequence[SDFConsultation],
-        *,
-        next_depth: int,
-        max_candidates: int,
-        max_model_calls: int,
-        max_tool_calls: int,
-        recipient_ref: str,
-        idempotency_key: str,
-        request_digest: str,
-    ) -> SDFGatewayOperationResult: ...
+SDFRecipientResolver = Callable[
+    [str, SDFPlanCandidate],
+    str | None,
+]
+SDFOperationReceiptLookup = Callable[
+    ...,
+    Awaitable[SDFCellOperationResult | None],
+]
+SDFConsultOperation = Callable[..., Awaitable[SDFCellOperationResult]]
+SDFAssessOperation = Callable[..., Awaitable[SDFCellOperationResult]]
+SDFProposeVariantsOperation = Callable[..., Awaitable[SDFCellOperationResult]]
 
 
 SDFCheckpointWriter = Callable[
@@ -309,7 +260,6 @@ class SDFResearchSpecialist:
     def __init__(
         self,
         *,
-        gateway: SDFResearchGateway,
         scientist: ResearchScientist,
     ) -> None:
         if not isinstance(scientist, ResearchScientist):
@@ -318,7 +268,6 @@ class SDFResearchSpecialist:
             raise SDFResearchSpecialistError(
                 f"scientist identity must be {SDF_SCIENTIST_REF}"
             )
-        self._gateway = gateway
         self._scientist = scientist
 
     @property
@@ -332,6 +281,11 @@ class SDFResearchSpecialist:
         budget: SDFSearchBudget,
         run_identity: SDFRunIdentity | SDFIntakeRunIdentity,
         checkpoint_writer: SDFCheckpointWriter,
+        recipient_ref: SDFRecipientResolver,
+        find_operation_receipt: SDFOperationReceiptLookup,
+        consult_operation: SDFConsultOperation,
+        assess_operation: SDFAssessOperation,
+        propose_variants_operation: SDFProposeVariantsOperation,
         resume_checkpoint: SDFSearchCheckpoint | None = None,
     ) -> SDFResearchResult:
         """Run or resume an ordered, receipt-reconciled, durable SDF exploration."""
@@ -358,12 +312,16 @@ class SDFResearchSpecialist:
             raise SDFResearchSpecialistError(
                 "run identity does not match the candidate or SDF scientist"
             )
-        for name in ("recipient_ref", "find_receipt"):
-            if not callable(getattr(self._gateway, name, None)):
-                raise SDFResearchSpecialistError(
-                    "SDF gateway does not support durable receipt "
-                    f"reconciliation: {name}"
-                )
+        operations = {
+            "recipient_ref": recipient_ref,
+            "find_operation_receipt": find_operation_receipt,
+            "consult_operation": consult_operation,
+            "assess_operation": assess_operation,
+            "propose_variants_operation": propose_variants_operation,
+        }
+        for name, operation in operations.items():
+            if not callable(operation):
+                raise TypeError(f"{name} must be callable")
 
         def revision_ref(sequence: int) -> str:
             digest = run_identity.run_ref.removeprefix("sdf-run:")
@@ -380,7 +338,7 @@ class SDFResearchSpecialist:
             completed_refs: list[str] = []
             consultation_by_ref: dict[str, SDFConsultation] = {}
             assessment_by_candidate: dict[str, SDFCandidateAssessment] = {}
-            receipt_by_key: dict[str, SDFGatewayOperationReceipt] = {}
+            receipt_by_key: dict[str, SDFCellOperationReceipt] = {}
             model_calls_used = 0
             tool_calls_used = 0
             consultations_used = 0
@@ -488,28 +446,33 @@ class SDFResearchSpecialist:
             previous_revision_ref = revision_ref(sequence)
             sequence += 1
 
-        async def perform_gateway_operation(
+        async def perform_cell_operation(
             *,
             operation: str,
             candidate: SDFPlanCandidate,
             request_mapping: Mapping[str, object],
-            invoke: Callable[..., Awaitable[SDFGatewayOperationResult]],
+            invoke: Callable[..., Awaitable[SDFCellOperationResult]],
             apply_result: Callable[
                 [object], tuple[tuple[str, ...], int, int, int]
             ],
             stage_after_result: str | None = None,
+            recipient_override: str | None = None,
         ) -> bool:
             nonlocal stage, model_calls_used, consultations_used, tool_calls_used
-            recipient = self._gateway.recipient_ref(operation, candidate)
+            recipient = (
+                recipient_override
+                if recipient_override is not None
+                else recipient_ref(operation, candidate)
+            )
             if (
                 not isinstance(recipient, str)
                 or ":" not in recipient
                 or not recipient.split(":", 1)[0]
             ):
                 raise SDFResearchSpecialistError(
-                    "gateway returned an invalid cellular recipient reference"
+                    "cell returned an invalid cellular recipient reference"
                 )
-            key = build_sdf_gateway_idempotency_key(
+            key = build_sdf_cell_operation_idempotency_key(
                 run_ref=run_identity.run_ref,
                 operation=operation,
                 candidate_ref=candidate.candidate_ref,
@@ -524,7 +487,7 @@ class SDFResearchSpecialist:
             ]
             if len(related) > 1:
                 raise SDFResearchSpecialistError(
-                    "multiple gateway receipts exist for one SDF operation"
+                    "multiple cell receipts exist for one SDF operation"
                 )
             receipt = related[0] if related else None
             if receipt is not None:
@@ -533,7 +496,7 @@ class SDFResearchSpecialist:
                     or receipt.recipient_ref != recipient
                 ):
                     raise SDFResearchSpecialistError(
-                        "gateway recipient or operation identity changed during SDF recovery"
+                        "cell recipient or operation identity changed during SDF recovery"
                     )
                 if receipt.state == "acknowledged":
                     # Its immutable checkpoint already proves which request was
@@ -542,11 +505,11 @@ class SDFResearchSpecialist:
                     return False
                 if receipt.request_digest != request_digest:
                     raise SDFResearchSpecialistError(
-                        "gateway request changed during unresolved SDF recovery"
+                        "cell request changed during unresolved SDF recovery"
                     )
             else:
-                receipt = SDFGatewayOperationReceipt(
-                    schema=SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA,
+                receipt = SDFCellOperationReceipt(
+                    schema=SDF_CELL_OPERATION_RECEIPT_SCHEMA,
                     idempotency_key=key,
                     run_ref=run_identity.run_ref,
                     operation=operation,
@@ -558,16 +521,22 @@ class SDFResearchSpecialist:
                 receipt_by_key[key] = receipt
                 await persist_current()
 
+            reconciling = receipt.state == "ambiguous"
             if receipt.state == "prepared":
                 receipt = replace(receipt, state="ambiguous")
                 receipt_by_key[key] = receipt
                 await persist_current()
 
-            stored = await self._gateway.find_receipt(
+            stored = await find_operation_receipt(
                 recipient_ref=recipient,
                 idempotency_key=key,
                 request_digest=request_digest,
             )
+            if reconciling and stored is None:
+                raise SDFResearchSpecialistError(
+                    "ambiguous SDF cell operation has no durable receipt; "
+                    "refusing to repeat the operation"
+                )
             response = (
                 stored
                 if stored is not None
@@ -577,9 +546,9 @@ class SDFResearchSpecialist:
                     request_digest=request_digest,
                 )
             )
-            if not isinstance(response, SDFGatewayOperationResult):
+            if not isinstance(response, SDFCellOperationResult):
                 raise SDFResearchSpecialistError(
-                    "gateway response lacks a durable operation receipt"
+                    "cell response lacks a durable operation receipt"
                 )
             if (
                 response.recipient_ref != recipient
@@ -587,10 +556,10 @@ class SDFResearchSpecialist:
                 or response.request_digest != request_digest
             ):
                 raise SDFResearchSpecialistError(
-                    "gateway receipt does not match the requested "
+                    "cell receipt does not match the requested "
                     "destination and idempotency key"
                 )
-            expected_digest = sdf_gateway_operation_result_digest(
+            expected_digest = sdf_cell_operation_result_digest(
                 operation,
                 response.value,
                 model_calls_used=response.model_calls_used,
@@ -598,7 +567,7 @@ class SDFResearchSpecialist:
             )
             if response.response_digest != expected_digest:
                 raise SDFResearchSpecialistError(
-                    "gateway response digest does not match its typed result"
+                    "cell response digest does not match its typed result"
                 )
             result_refs, models, consultations_delta, tools = apply_result(
                 response.value
@@ -610,10 +579,10 @@ class SDFResearchSpecialist:
                 != (len(result_refs) if operation == "consult" else 0)
             ):
                 raise SDFResearchSpecialistError(
-                    "gateway usage counters do not match the typed result"
+                    "cell usage counters do not match the typed result"
                 )
-            receipt_by_key[key] = SDFGatewayOperationReceipt(
-                schema=SDF_GATEWAY_OPERATION_RECEIPT_SCHEMA,
+            receipt_by_key[key] = SDFCellOperationReceipt(
+                schema=SDF_CELL_OPERATION_RECEIPT_SCHEMA,
                 idempotency_key=key,
                 run_ref=run_identity.run_ref,
                 operation=operation,
@@ -621,7 +590,7 @@ class SDFResearchSpecialist:
                 recipient_ref=recipient,
                 request_digest=request_digest,
                 state="acknowledged",
-                gateway_receipt_ref=response.gateway_receipt_ref,
+                cell_receipt_ref=response.cell_receipt_ref,
                 response_digest=response.response_digest,
                 result_refs=result_refs,
                 model_calls_used=models,
@@ -662,7 +631,8 @@ class SDFResearchSpecialist:
 
             if stage == "consult":
                 remaining_consultations = budget.max_consultations - consultations_used
-                if remaining_consultations > 0:
+                consultation_recipient = recipient_ref("consult", candidate)
+                if remaining_consultations > 0 and consultation_recipient is not None:
                     request_mapping = {
                         "operation": "consult",
                         "candidate": sdf_plan_candidate_to_mapping(candidate),
@@ -679,12 +649,12 @@ class SDFResearchSpecialist:
                             isinstance(item, SDFConsultation) for item in value
                         ):
                             raise SDFResearchSpecialistError(
-                                "gateway consult result must contain "
+                                "cell consult result must contain "
                                 "typed consultations"
                             )
                         if len(value) > remaining_consultations:
                             raise SDFResearchSpecialistError(
-                                "gateway exceeded the consultation budget"
+                                "cell exceeded the consultation budget"
                             )
                         for item in value:
                             if item.candidate_ref != candidate.candidate_ref:
@@ -709,19 +679,20 @@ class SDFResearchSpecialist:
                         candidate: SDFPlanCandidate = candidate,
                         max_consultations: int = remaining_consultations,
                         **kwargs: str,
-                    ) -> SDFGatewayOperationResult:
-                        return await self._gateway.consult(
+                    ) -> SDFCellOperationResult:
+                        return await consult_operation(
                             candidate,
                             max_consultations=max_consultations,
                             **kwargs,
                         )
 
-                    await perform_gateway_operation(
+                    await perform_cell_operation(
                         operation="consult",
                         candidate=candidate,
                         request_mapping=request_mapping,
                         invoke=invoke_consult,
                         apply_result=apply_consult,
+                        recipient_override=consultation_recipient,
                     )
                 stage = "assess"
                 await persist_current()
@@ -765,11 +736,11 @@ class SDFResearchSpecialist:
                         )
                     if value.model_call_count > remaining_models:
                         raise SDFResearchSpecialistError(
-                            "gateway exceeded the model-call budget"
+                            "cell exceeded the model-call budget"
                         )
                     if value.tool_call_count > remaining_tools:
                         raise SDFResearchSpecialistError(
-                            "gateway exceeded the tool-call budget"
+                            "cell exceeded the tool-call budget"
                         )
                     assessment_by_candidate[candidate.candidate_ref] = value
                     return (
@@ -786,8 +757,8 @@ class SDFResearchSpecialist:
                     max_model_calls: int = remaining_models,
                     max_tool_calls: int = remaining_tools,
                     **kwargs: str,
-                ) -> SDFGatewayOperationResult:
-                    return await self._gateway.assess(
+                ) -> SDFCellOperationResult:
+                    return await assess_operation(
                         candidate,
                         active_consultations,
                         max_model_calls=max_model_calls,
@@ -795,13 +766,19 @@ class SDFResearchSpecialist:
                         **kwargs,
                     )
 
-                await perform_gateway_operation(
+                assessment_recipient = recipient_ref("assess", candidate)
+                if assessment_recipient is None:
+                    raise SDFResearchSpecialistError(
+                        "no cellular component is configured for SDF assessment"
+                    )
+                await perform_cell_operation(
                     operation="assess",
                     candidate=candidate,
                     request_mapping=request_mapping,
                     invoke=invoke_assess,
                     apply_result=apply_assessment,
                     stage_after_result="propose_variants",
+                    recipient_override=assessment_recipient,
                 )
 
             assessment = assessment_by_candidate.get(candidate.candidate_ref)
@@ -828,6 +805,11 @@ class SDFResearchSpecialist:
                         item for item in consultation_by_ref.values()
                         if item.candidate_ref == candidate.candidate_ref
                     )
+                    variant_recipient = recipient_ref("propose_variants", candidate)
+                    if variant_recipient is None:
+                        raise SDFResearchSpecialistError(
+                            "no cellular component is configured for SDF variant generation"
+                        )
                     request_mapping = {
                         "operation": "propose_variants",
                         "candidate": sdf_plan_candidate_to_mapping(candidate),
@@ -852,7 +834,7 @@ class SDFResearchSpecialist:
                     ) -> tuple[tuple[str, ...], int, int, int]:
                         if not isinstance(value, SDFVariantBatch):
                             raise SDFResearchSpecialistError(
-                                "gateway returned an invalid variant batch"
+                                "cell returned an invalid variant batch"
                             )
                         if value.model_calls_used > remaining_models:
                             raise SDFResearchSpecialistError(
@@ -885,7 +867,7 @@ class SDFResearchSpecialist:
                                 )
                             if variant.candidate_ref in candidate_by_ref:
                                 raise SDFResearchSpecialistError(
-                                    "gateway returned a duplicate candidate"
+                                    "cell returned a duplicate candidate"
                                 )
                             candidate_by_ref[variant.candidate_ref] = variant
                             frontier.append(variant.candidate_ref)
@@ -905,8 +887,8 @@ class SDFResearchSpecialist:
                         max_model_calls: int = remaining_models,
                         max_tool_calls: int = remaining_tools,
                         **kwargs: str,
-                    ) -> SDFGatewayOperationResult:
-                        return await self._gateway.propose_variants(
+                    ) -> SDFCellOperationResult:
+                        return await propose_variants_operation(
                             candidate,
                             assessment,
                             active_consultations,
@@ -917,12 +899,13 @@ class SDFResearchSpecialist:
                             **kwargs,
                         )
 
-                    await perform_gateway_operation(
+                    await perform_cell_operation(
                         operation="propose_variants",
                         candidate=candidate,
                         request_mapping=request_mapping,
                         invoke=invoke_variants,
                         apply_result=apply_variants,
+                        recipient_override=variant_recipient,
                     )
 
             if candidate.candidate_ref not in completed_refs:
@@ -1005,7 +988,7 @@ class SDFResearchSpecialist:
     @staticmethod
     def _validate_checkpoint_receipts(
         *,
-        receipts: Mapping[str, SDFGatewayOperationReceipt],
+        receipts: Mapping[str, SDFCellOperationReceipt],
         candidates: Mapping[str, SDFPlanCandidate],
         assessments: Mapping[str, SDFCandidateAssessment],
         consultations: Mapping[str, SDFConsultation],
@@ -1046,7 +1029,7 @@ class SDFResearchSpecialist:
                     raise SDFResearchSpecialistError(
                         "checkpoint variant receipt references a missing candidate"
                     ) from exc
-            expected_digest = sdf_gateway_operation_result_digest(
+            expected_digest = sdf_cell_operation_result_digest(
                 receipt.operation,
                 value,
                 model_calls_used=receipt.model_calls_used,
@@ -1054,7 +1037,7 @@ class SDFResearchSpecialist:
             )
             if expected_digest != receipt.response_digest:
                 raise SDFResearchSpecialistError(
-                    "checkpoint gateway receipt digest does not match its saved results"
+                    "checkpoint cell receipt digest does not match its saved results"
                 )
 
     async def _persist_checkpoint(
@@ -1071,7 +1054,7 @@ class SDFResearchSpecialist:
         completed_refs: Sequence[str],
         consultations: Mapping[str, SDFConsultation],
         assessments: Mapping[str, SDFCandidateAssessment],
-        receipts: Mapping[str, SDFGatewayOperationReceipt],
+        receipts: Mapping[str, SDFCellOperationReceipt],
         model_calls_used: int,
         consultations_used: int,
         tool_calls_used: int,
@@ -1230,11 +1213,11 @@ __all__ = (
     "SDF_SCIENTIST_REF",
     "SDF_SPECIALIST_REF",
     "SDFCheckpointWriter",
-    "SDFGatewayOperationResult",
-    "SDFResearchGateway",
+    "SDFCellOperationResult",
+    "SDFResearchCell",
     "SDFResearchResult",
     "SDFResearchSpecialist",
     "SDFResearchSpecialistError",
     "SDFVariantBatch",
-    "sdf_gateway_operation_result_digest",
+    "sdf_cell_operation_result_digest",
 )
