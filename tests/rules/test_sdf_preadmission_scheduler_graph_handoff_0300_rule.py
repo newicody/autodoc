@@ -21,7 +21,7 @@ POSTGRESQL_CLIENT = ROOT / "src/context/postgresql_cell_client_0287.py"
 POSTGRESQL_COMPONENT = ROOT / "src/context/love_postgresql_authority_component_0287.py"
 
 
-def test_rule_uses_poubelle_peer_handoff_and_keeps_proposal_unapproved() -> None:
+def test_rule_uses_poubelle_peer_handoff_and_automatic_sdf_invocation() -> None:
     rule = RULE.read_text(encoding="utf-8")
     intake_compat = INTAKE.read_text(encoding="utf-8")
     processor = (
@@ -41,8 +41,10 @@ def test_rule_uses_poubelle_peer_handoff_and_keeps_proposal_unapproved() -> None
     assert "GitExchange → SDF → Poubelle" in rule
     assert "PoubelleIntakeProcessor" in intake_compat
     assert "async def accept_orientation(" in processor
-    assert "persist_sdf_intake_invocation_cellular" not in processor
-    assert "SDF_INTAKE_INVOCATION_COMMAND_KIND" not in processor
+    assert "persist_sdf_intake_invocation_cellular" in processor
+    assert "build_sdf_intake_invocation_request" in processor
+    assert "SDF_INTAKE_INVOCATION_COMMAND_KIND" in poubelle
+    assert "scheduler_admission_enabled" in component
     assert '"approval_state": "proposed"' in processor
     assert '"analysis_dispatched": False' in processor
     assert '"scheduler_authorization_granted": False' in processor
