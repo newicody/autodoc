@@ -1,5 +1,7 @@
 # Première interprétation LLM du SDF — état 0307
 
+> **Portée supersédée pour le déclenchement.** Ce document décrit l'étape LLM antérieure. La règle 0300, section 18, et le plan `SDF_FIRST_JET_FINALIZATION_PLAN_0307.md` prévalent : un snapshot `proposed` ne crée aucune invocation SDF. L'analyse décrite ici ne peut être déclenchée qu'après une approbation humaine explicite, authentifiée et liée à la révision exacte. Tant que ce raccord n'est pas implémenté, le chemin reste fermé.
+
 ## Raccordement
 
 Le chemin Poubelle → SDF peut amorcer une première interprétation scientifique pré-admission à partir de la demande humaine vérifiée et de l'orientation Copilot consultative.

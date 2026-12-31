@@ -12,6 +12,11 @@ from context.sdf_intake_invocation_persistence_0301 import (
     persist_sdf_intake_invocation_cellular,
     persist_sdf_intake_invocation_status_cellular,
 )
+from context.sdf_research_specialist_component_0301 import (
+    SDFResearchSpecialistComponent,
+)
+from contracts.event import Event, EventType
+from contracts.poubelle_intake import POUBELLE_COMPONENT_REF
 from contracts.sdf_intake_invocation_0301 import (
     SDFIntakeInvocationContractError,
     build_sdf_intake_invocation_request,
@@ -236,3 +241,31 @@ def test_invocation_refuses_unaccepted_or_mismatched_intake_revision() -> None:
     assert not client.objects
     assert not client.revisions
     assert client.calls == ["context.revision.get"]
+
+class _SDFDataBlocks:
+    def iter_chunks(self, *_args, **_kwargs):
+        raise AssertionError("approval guard must run before data access")
+
+
+class _SDFCellAccess:
+    data_blocks = _SDFDataBlocks()
+
+    async def request_cell(self, *_args, **_kwargs):
+        raise AssertionError("approval guard must run before cellular I/O")
+
+
+def test_sdf_rejects_poubelle_invocation_until_human_approval_is_wired() -> None:
+    component = SDFResearchSpecialistComponent()
+    component.bind_cell_access(_SDFCellAccess())
+    event = Event(
+        type=EventType.CELL_MESSAGE,
+        source=POUBELLE_COMPONENT_REF,
+        dest=component.name,
+        payload={
+            "kind": "sdf.intake.invoke",
+            "schema": "missipy.research.sdf_intake_invocation_command.v2",
+        },
+    )
+
+    with pytest.raises(PermissionError, match="matching human approval"):
+        asyncio.run(component.on_cell_message(event))

@@ -484,6 +484,7 @@ class SDFResearchSpecialistComponent(Component):
             if self._initial_analysis_settings is not None
             else "disabled"
         )
+        self._human_approval_handoff_enabled = False
         self._last_initial_analysis: dict[str, object] | None = None
         self._last_initial_analysis_receipt: dict[str, object] | None = None
         self._last_initial_analysis_error_type: str | None = None
@@ -2519,7 +2520,7 @@ class SDFResearchSpecialistComponent(Component):
         )
 
     async def on_cell_message(self, event: Event) -> CellMessageResponse:
-        """Verify and record one durable SDF request without granting admission."""
+        """Accept intake candidates; gate invocation on the human-approval handoff."""
         if self._cell_access is None:
             raise RuntimeError("SDF component cell access is not bound")
         if event.dest != self.name:
@@ -2531,6 +2532,11 @@ class SDFResearchSpecialistComponent(Component):
             return await self._trigger_poubelle_intake(event, payload)
         if event.source != POUBELLE_COMPONENT_REF:
             raise PermissionError("SDF scientific invocation must originate from Poubelle")
+        if not self._human_approval_handoff_enabled:
+            raise PermissionError(
+                "SDF invocation is disabled until Poubelle verifies and persists "
+                "the matching human approval"
+            )
         if (
             payload.get("kind") != SDF_INTAKE_INVOCATION_COMMAND_KIND
             or payload.get("schema") != SDF_INTAKE_INVOCATION_COMMAND_SCHEMA

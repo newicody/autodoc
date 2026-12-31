@@ -6,7 +6,10 @@ from typing import Any
 
 import pytest
 
-from context.poubelle_component_0308 import PoubelleComponent
+from context.poubelle_component_0308 import (
+    PoubelleComponent,
+    PoubelleComponentError,
+)
 from context.poubelle_component_models_0308 import (
     POUBELLE_COMPONENT_MODEL,
     POUBELLE_TYPE_GRAPH,
@@ -207,28 +210,10 @@ def test_poubelle_type_graph_rejects_invalid_polling_intervals() -> None:
 
 
 def test_poubelle_accepts_sdf_cell_request_and_returns_proposal_receipt() -> None:
-    component, _access = _component()
+    component, access = _component()
 
     async def accept_orientation(_context: Any) -> Mapping[str, object]:
-        invocation_ref = "sdf-intake-invocation:" + "b" * 64
-        return {
-            **_receipt(),
-            "sdf_invocation_command": {
-                "kind": "sdf.intake.invoke",
-                "schema": "missipy.research.sdf_intake_invocation_command.v2",
-                "invocation_ref": invocation_ref,
-                "request": {
-                    "intake_ref": "github-research-intake:test",
-                    "work_package_ref": "research-work-package:test",
-                    "authoritative_request_digest": "d" * 64,
-                },
-                "authoritative_issue": {
-                    "schema": "missipy.github.issue.source_snapshot.v1",
-                },
-            },
-            "sdf_invocation_ref": invocation_ref,
-            "sdf_invocation_readback_verified": True,
-        }
+        return _receipt()
 
     component.intake_processor.accept_orientation = accept_orientation
     event, _payload = _request()
@@ -240,9 +225,10 @@ def test_poubelle_accepts_sdf_cell_request_and_returns_proposal_receipt() -> Non
     assert response.payload["approval_state"] == "proposed"
     assert response.payload["readback_verified"] is True
     assert response.payload["analysis_dispatched"] is False
-    assert response.payload["invocation_dispatched"] is True
-    assert len(_access.emitted) == 1
     assert response.payload["scheduler_authorization_granted"] is False
+    assert "sdf_invocation_command" not in response.payload
+    assert "sdf_invocation_ref" not in response.payload
+    assert access.emitted == []
 
 
 @pytest.mark.parametrize("source", ["component:git-exchange", "component:unknown"])
@@ -292,13 +278,12 @@ def test_poubelle_rejects_mismatched_correlation_reference() -> None:
         asyncio.run(component.on_cell_message(event))
 
 
-def test_poubelle_emits_durable_sdf_invocation_without_waiting_for_reply() -> None:
+def test_poubelle_rejects_processor_result_with_sdf_invocation_command() -> None:
     component, access = _component()
-    invocation_ref = "sdf-intake-invocation:" + "c" * 64
     command = {
         "kind": "sdf.intake.invoke",
         "schema": "missipy.research.sdf_intake_invocation_command.v2",
-        "invocation_ref": invocation_ref,
+        "invocation_ref": "sdf-intake-invocation:" + "c" * 64,
         "request": {
             "intake_ref": "github-research-intake:test",
             "work_package_ref": "research-work-package:test",
@@ -311,27 +296,17 @@ def test_poubelle_emits_durable_sdf_invocation_without_waiting_for_reply() -> No
         return {
             **_receipt(),
             "sdf_invocation_command": command,
-            "sdf_invocation_ref": invocation_ref,
+            "sdf_invocation_ref": command["invocation_ref"],
             "sdf_invocation_readback_verified": True,
         }
 
     component.intake_processor.accept_orientation = accept_orientation
     event, _payload = _request()
-    response = asyncio.run(component.on_cell_message(event))
 
-    assert len(access.emitted) == 1
-    emitted = access.emitted[0]
-    assert emitted.type is EventType.CELL_MESSAGE
-    assert emitted.source == POUBELLE_COMPONENT_REF
-    assert emitted.dest == SDF_RESEARCH_SPECIALIST_COMPONENT_REF
-    assert emitted.request is None
-    assert emitted.correlation_id == invocation_ref
-    assert emitted.payload == command
-    assert emitted.metadata["operation"] == "sdf.intake.invoke"
-    assert emitted.metadata["scheduler_authorization_granted"] is False
-    assert response.payload["invocation_dispatched"] is True
-    assert response.payload["analysis_dispatched"] is False
-    assert response.payload["scheduler_authorization_granted"] is False
+    with pytest.raises(PoubelleComponentError, match="cannot prepare or dispatch"):
+        asyncio.run(component.on_cell_message(event))
+
+    assert access.emitted == []
 
 
 def test_poubelle_records_correlated_sdf_invocation_acknowledgement() -> None:
