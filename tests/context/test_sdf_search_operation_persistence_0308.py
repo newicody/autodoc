@@ -285,7 +285,9 @@ def test_sdf_operation_result_lookup_rejects_a_tampered_object_body() -> None:
         )
     )
     object_ref = next(iter(client.objects))
-    client.objects[object_ref]["body"] = "{}"
+    client.objects[object_ref]["body"] = (
+        " " + str(client.objects[object_ref]["body"])
+    )
 
     with pytest.raises(SDFCellOperationPersistenceError, match="canonical"):
         asyncio.run(
