@@ -116,8 +116,10 @@ def _consultation() -> SDFConsultation:
         source_kind="laboratory",
         received_at=STAMP,
         method_ref="method:catalogue-context-read.v1",
-        recommendation="Consulter le catalogue physique après l'admission.",
-        constraints=("Aucun calcul pré-admission n'est déclenché.",),
+        recommendation=(
+            "Les métadonnées de laboratoire ne prouvent pas une capacité active."
+        ),
+        constraints=("Cette fixture ne déclenche aucun service.",),
         evidence_refs=("artifact:human-request",),
     )
 
