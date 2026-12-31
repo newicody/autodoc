@@ -218,17 +218,35 @@ class GitExchangeComponent(Component):
         if response.source != SDF_RESEARCH_SPECIALIST_COMPONENT_REF or response.dest != self.name:
             raise RuntimeError("SDF candidate acknowledgement source or destination mismatch")
         result = response.payload
+        expected_invocation_dispatch = candidate_kind == "copilot_orientation"
+        expected_status = (
+            "invocation_dispatched"
+            if expected_invocation_dispatch
+            else "intake_proposed"
+        )
         if (
             not isinstance(result, Mapping)
             or result.get("kind") != "sdf.poubelle.intake.ack"
             or result.get("schema") != "missipy.sdf.poubelle_intake_ack.v1"
-            or result.get("status") != "awaiting_human_approval"
+            or result.get("status") != expected_status
             or result.get("candidate_kind") != candidate_kind
             or result.get("approval_state") != "proposed"
+            or result.get("invocation_dispatched") is not expected_invocation_dispatch
+            or result.get("readback_verified") is not True
             or result.get("analysis_dispatched") is not False
             or result.get("scheduler_admission_granted") is not False
+            or (
+                expected_invocation_dispatch
+                and (
+                    result.get("project_snapshot_readback_verified") is not True
+                    or not isinstance(result.get("sdf_invocation_ref"), str)
+                    or not result["sdf_invocation_ref"].startswith(
+                        "sdf-intake-invocation:"
+                    )
+                )
+            )
         ):
-            raise RuntimeError("SDF did not acknowledge a proposal-only Poubelle intake")
+            raise RuntimeError("SDF did not acknowledge the verified intake handoff")
         return dict(result)
 
     def _github_api_json(self, endpoint: str) -> Mapping[str, Any]:
