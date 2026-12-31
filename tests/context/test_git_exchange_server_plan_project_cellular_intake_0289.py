@@ -701,7 +701,17 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert source_snapshot["request_artifact_ref"] == (
         _authoritative_issue()["request_artifact_ref"]
     )
-    assert len(scheduler.revisions) == 2
+    assert len(scheduler.revisions) == 3
+    invocation_objects = [
+        item for item in scheduler.objects.values()
+        if item.get("object_kind") == "sdf_intake_invocation"
+    ]
+    assert len(invocation_objects) == 1
+    invocation_payload = json.loads(str(invocation_objects[0]["body"]))
+    assert invocation_payload["intake_ref"].startswith("github-research-intake:")
+    assert invocation_payload["authoritative_request_digest"] == (
+        hashlib.sha256(_authoritative_issue()["body"].encode("utf-8")).hexdigest()
+    )
     intake_objects = [
         item for item in scheduler.objects.values()
         if item.get("object_kind") == "github-research-intake"
@@ -772,8 +782,8 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert source_snapshot["updated_at"] == _authoritative_issue()["created_at"]
 
     asyncio.run(intake.accept_orientation(context))
-    assert len(scheduler.objects) == 2
-    assert len(scheduler.revisions) == 2
+    assert len(scheduler.objects) == 3
+    assert len(scheduler.revisions) == 3
     assert len(scheduler.artifacts) == 2
     assert scheduler.sdf_requests == []
     assert intake.last_love_intake_receipt["action"] == "replay"
@@ -849,6 +859,9 @@ def test_sdf_requests_poubelle_and_dispatches_pre_admission_invocation() -> None
     assert payload["schema"] == POUBELLE_INTAKE_REQUEST_SCHEMA
     assert payload["parameters"] == {
         "schema": POUBELLE_INTAKE_PARAMETERS_SCHEMA,
+        "approval_state": "proposed",
+        "require_human_approval": False,
+        "analysis_enabled": True,
         "scheduler_admission_enabled": False,
     }
 
