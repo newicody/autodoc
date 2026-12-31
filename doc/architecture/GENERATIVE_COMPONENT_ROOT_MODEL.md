@@ -114,13 +114,25 @@ déclarés dans `config/components.ini`, sous
 `[laboratories][gare]`. Elle relève du modèle génératif commun des
 laboratoires et de sa spécialisation versionnée `model:missipy.laboratory.gare`.
 
-Gare est le laboratoire de développement du SDF et du reste du projet. Cela
-ne fait pas du SDF un membre permanent du laboratoire et ne lie pas les
-propriétés, variables ou modèle du spécialiste à ceux de Gare. Le SDF conserve
-son identité et son modèle autonomes. Lorsqu'il doit communiquer avec Gare ou
-un autre laboratoire, il utilise les contrats de visite et de messagerie
-existants ; les références au laboratoire sont alors des données de l'échange,
-pas une propriété permanente du modèle spécialiste.
+Gare est le laboratoire de développement du SDF et du reste du projet.
+Le SDF est le spécialiste de Gare : son appartenance au laboratoire est une
+relation de composition métier explicite, et non une simple destination de
+visite occasionnelle. Cette relation ne fusionne toutefois pas leurs modèles,
+leurs propriétés, leurs variables, leurs configurations ou leurs identités.
+
+Le SDF conserve son modèle de spécialiste et son identité runtime propres.
+Lorsqu'il est déployé comme composant, il possède donc son instance
+`Component` et son `ComponentProxy` ; Gare reste de son côté le composant
+Laboratoire. Cette séparation runtime ne retire pas le SDF de Gare et ne
+transforme pas le spécialiste en laboratoire autonome extérieur à Gare.
+Les échanges avec Gare et les autres laboratoires utilisent les contrats de
+visite et de messagerie existants.
+
+La famille `Specialist` reste un métacomposant candidat tant que la matrice
+des propriétés et contrats communs n'a pas démontré sa cohérence. Le modèle
+SDF ne doit donc pas être rattaché à une métaclasse spécialisée inventée par
+anticipation : il conserve la métaclasse explicitement déclarée aujourd'hui
+jusqu'à validation d'une spécialisation réelle.
 
 `SpecialistGare` désigne encore un assemblage de composants utilisé par la
 fabrique Scheduler historique ; ce n'est pas le modèle ni l'instance runtime
