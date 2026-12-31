@@ -145,6 +145,7 @@ class _CellAccess:
                 "sdf_invocation_ref": "sdf-intake-invocation:" + "c" * 64,
                 "invocation_dispatched": True,
                 "project_snapshot_readback_verified": True,
+                "sdf_invocation_readback_verified": True,
                 "readback_verified": True,
                 "analysis_dispatched": False,
                 "scheduler_admission_granted": False,
