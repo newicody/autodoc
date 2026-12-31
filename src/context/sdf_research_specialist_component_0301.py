@@ -2689,7 +2689,6 @@ class SDFResearchSpecialistComponent(Component):
                 self._cell_access.request_cell(
                     component_ref,
                     {"kind": "laboratory.context.request"},
-                    timeout=5.0,
                     metadata={
                         "request_purpose": "sdf_research_consultation",
                         "sdf_run_ref": run_ref,
