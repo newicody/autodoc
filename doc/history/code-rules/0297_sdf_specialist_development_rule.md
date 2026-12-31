@@ -349,12 +349,15 @@ allowlistés ; elle ne lance pas elle-même de shell ou de processus.
 
 Poubelle retourne au SDF un reçu corrélé qui identifie la proposition, son
 Issue racine/source/résultat, son cycle, ses références de snapshot/révision,
-ses digests et le readback vérifié. Un état `approval_state=proposed` reste
-une proposition : Poubelle ne crée aucune invocation SDF et n'active aucune
-analyse. La validation humaine doit être explicite, authentifiée et liée à
-l'Issue, au cycle, à la révision et au digest exacts. Toute révision suivante
-requiert une nouvelle approbation. Tant que cette porte n'est pas implémentée
-et prouvée, aucune invocation SDF ne doit être émise.
+ses digests et le readback vérifié. Un état `approval_state=proposed` reste une proposition durable pour le
+suivi et la traçabilité ; il ne constitue pas une barrière d'approbation. Dès
+que l'intake accepté et l'invocation déterministe ont été persistés puis relus
+exactement, Poubelle transmet l'invocation au SDF par CELL_MESSAGE. Aucune
+approbation humaine explicite ne précède cette première analyse. L'Issue
+humaine relue, son corps et son digest restent l'autorité ; l'orientation
+Copilot reste consultative. Si une reformulation Copilot doit devenir une
+nouvelle demande faisant autorité, elle exige une nouvelle Issue ou révision
+adoptée par l'humain, conformément au point 90.
 
 LocalProcess reste un composant standard distinct. Son parent hiérarchique
 actuel est Poubelle ; GitExchange est déclaré comme appelant additionnel
