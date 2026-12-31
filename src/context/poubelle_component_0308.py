@@ -44,6 +44,8 @@ from contracts.poubelle_intake import (
 from contracts.sdf_intake_invocation_0301 import (
     SDF_INTAKE_INVOCATION_ACK_KIND,
     SDF_INTAKE_INVOCATION_ACK_SCHEMA,
+    SDF_INTAKE_INVOCATION_COMMAND_KIND,
+    SDF_INTAKE_INVOCATION_COMMAND_SCHEMA,
     SDF_INTAKE_INVOCATION_STATES,
 )
 
@@ -272,11 +274,13 @@ class PoubelleComponent(Component):
             not isinstance(parameters, Mapping)
             or parameters.get("schema") != POUBELLE_INTAKE_PARAMETERS_SCHEMA
             or parameters.get("approval_state") != "proposed"
-            or parameters.get("require_human_approval") is not True
-            or parameters.get("analysis_enabled") is not False
+            or parameters.get("require_human_approval") is not False
+            or parameters.get("analysis_enabled") is not True
             or parameters.get("scheduler_admission_enabled") is not False
         ):
-            raise PermissionError("Poubelle accepts proposal-only requests pending human approval")
+            raise PermissionError(
+                "Poubelle requires verified intake analysis and keeps Scheduler admission disabled"
+            )
         request_ref = payload.get("request_ref")
         if (
             not isinstance(request_ref, str)
@@ -329,19 +333,80 @@ class PoubelleComponent(Component):
             or result.get("scheduler_authorization_granted") is not False
         ):
             raise PoubelleComponentError(
-                "Poubelle did not return a verified proposal-only receipt"
+                "Poubelle did not return a verified proposal receipt"
             )
-        if any(
-            key in result
-            for key in (
-                "sdf_invocation_command",
-                "sdf_invocation_ref",
-                "sdf_invocation_readback_verified",
+
+        if candidate_kind == "copilot_orientation":
+            command = result.get("sdf_invocation_command")
+            invocation_ref = (
+                command.get("invocation_ref")
+                if isinstance(command, Mapping)
+                else None
             )
-        ):
-            raise PoubelleComponentError(
-                "unapproved intake cannot prepare or dispatch an SDF invocation"
+            request = command.get("request") if isinstance(command, Mapping) else None
+            authoritative_issue = (
+                command.get("authoritative_issue")
+                if isinstance(command, Mapping)
+                else None
             )
+            if (
+                not isinstance(command, Mapping)
+                or command.get("kind") != SDF_INTAKE_INVOCATION_COMMAND_KIND
+                or command.get("schema") != SDF_INTAKE_INVOCATION_COMMAND_SCHEMA
+                or not isinstance(invocation_ref, str)
+                or not invocation_ref.startswith("sdf-intake-invocation:")
+                or not isinstance(request, Mapping)
+                or request.get("invocation_ref") != invocation_ref
+                or request.get("intake_ref") != result.get("intake_ref")
+                or request.get("intake_revision_ref") != result.get("intake_revision_ref")
+                or not isinstance(authoritative_issue, Mapping)
+                or result.get("sdf_invocation_ref") != invocation_ref
+                or result.get("sdf_invocation_readback_verified") is not True
+            ):
+                raise PoubelleComponentError(
+                    "Poubelle SDF invocation command failed durable identity checks"
+                )
+            await self._cell_access.emit_event(
+                Event(
+                    type=EventType.CELL_MESSAGE,
+                    source=self.name,
+                    dest=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+                    payload=dict(command),
+                    correlation_id=invocation_ref,
+                    metadata={
+                        "operation": SDF_INTAKE_INVOCATION_COMMAND_KIND,
+                        "invocation_ref": invocation_ref,
+                        "intake_ref": request.get("intake_ref"),
+                        "work_package_ref": request.get("work_package_ref"),
+                        "authoritative_request_digest": request.get(
+                            "authoritative_request_digest"
+                        ),
+                        "scheduler_authorization_granted": False,
+                    },
+                )
+            )
+            result = {
+                **{
+                    key: value
+                    for key, value in result.items()
+                    if key != "sdf_invocation_command"
+                },
+                "invocation_dispatched": True,
+            }
+        else:
+            if any(
+                key in result
+                for key in (
+                    "sdf_invocation_command",
+                    "sdf_invocation_ref",
+                    "sdf_invocation_readback_verified",
+                )
+            ):
+                raise PoubelleComponentError(
+                    "legacy server-plan intake cannot dispatch an SDF invocation"
+                )
+            result = {**dict(result), "invocation_dispatched": False}
+
         receipt = {
             "kind": POUBELLE_INTAKE_RESULT_KIND,
             "schema": POUBELLE_INTAKE_RESULT_SCHEMA,
