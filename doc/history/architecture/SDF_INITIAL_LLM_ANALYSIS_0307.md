@@ -1,6 +1,6 @@
 # Première interprétation LLM du SDF — état 0307
 
-> **Portée supersédée pour le déclenchement.** Ce document décrit l'étape LLM antérieure. La règle 0300, section 18, et le plan `SDF_FIRST_JET_FINALIZATION_PLAN_0307.md` prévalent : un snapshot `proposed` ne crée aucune invocation SDF. L'analyse décrite ici ne peut être déclenchée qu'après une approbation humaine explicite, authentifiée et liée à la révision exacte. Tant que ce raccord n'est pas implémenté, le chemin reste fermé.
+> **Déclenchement actif.** Après validation et readback de l'intake Poubelle, l'orientation Copilot v2 déclenche automatiquement l'invocation SDF pré-admission. approval_state=proposed reste un état de suivi du projet et ne nécessite aucune approbation humaine explicite. Scheduler B conserve intégralement l'admission et l'exécution.
 
 ## Raccordement
 
