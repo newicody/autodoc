@@ -1873,6 +1873,9 @@ class SDFResearchSpecialistComponent(Component):
                 **predecessor_payload,
                 "parameters": {
                     "schema": POUBELLE_INTAKE_PARAMETERS_SCHEMA,
+                    "approval_state": "proposed",
+                    "require_human_approval": False,
+                    "analysis_enabled": candidate_kind == "copilot_orientation",
                     "scheduler_admission_enabled": False,
                 },
             },
