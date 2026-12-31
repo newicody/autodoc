@@ -95,6 +95,8 @@ def _receipt() -> dict[str, object]:
         "source_revision": "git-commit:" + "b" * 40,
         "poubelle_intake_ref": "github-research-intake:test",
         "poubelle_intake_revision_ref": "context-revision:github-research-intake-test",
+        "intake_ref": "github-research-intake:test",
+        "intake_revision_ref": "context-revision:github-research-intake-test",
         "sdf_invocation_command": {
             "kind": "sdf.intake.invoke",
             "schema": "missipy.research.sdf_intake_invocation_command.v2",
