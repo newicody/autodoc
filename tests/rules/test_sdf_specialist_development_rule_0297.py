@@ -312,7 +312,7 @@ def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
         assert token in engine_tests
     for token in (
         "SDFRunIdentity",
-        "SDFCellOperationReceipt",
+        "SDFGatewayOperationReceipt",
         "SDFSearchCheckpoint",
         "run_ref",
         "ambiguous",
@@ -341,9 +341,9 @@ def test_sdf_recovery_identity_receipts_and_checkpoints_are_versioned() -> None:
         "put_sdf_checkpoint",
         "get_sdf_checkpoint",
         "SDFRunIdentity",
-        "SDFCellOperationReceipt",
+        "SDFGatewayOperationReceipt",
         "SDFSearchCheckpoint",
-        "requires_cell_receipt_reconciliation",
+        "requires_gateway_receipt_reconciliation",
         "n'écrit aucun objet/révision/artefact",
     ):
         assert token in audit
