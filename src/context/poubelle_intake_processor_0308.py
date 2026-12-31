@@ -70,10 +70,6 @@ from contracts.git_artifact_exchange import (
     validate_git_exchange_artifact,
     validate_git_exchange_artifact_v2,
 )
-from contracts.sdf_intake_invocation_0301 import (
-    build_sdf_intake_invocation_request,
-)
-
 SOURCE_ISSUE_SNAPSHOT_SCHEMA = "missipy.github.issue.source_snapshot.v1"
 
 
