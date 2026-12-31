@@ -1901,6 +1901,7 @@ class SDFResearchSpecialistComponent(Component):
             or result.get("status") != "proposed"
             or result.get("approval_state") != "proposed"
             or result.get("readback_verified") is not True
+            or result.get("project_snapshot_readback_verified") is not True
             or result.get("analysis_dispatched") is not False
             or result.get("invocation_dispatched")
             is not (candidate_kind == "copilot_orientation")
