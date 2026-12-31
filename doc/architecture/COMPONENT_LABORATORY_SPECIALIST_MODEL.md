@@ -55,6 +55,35 @@ Le modèle commun porte le cycle de vie et le transport. Les spécialisations re
 Un spécialiste peut être hébergé par un composant spécialisé ou participer à une visite d'un laboratoire selon la composition réelle. Dans les deux cas, toute frontière entre composants est une requête cellulaire adressée et corrélée. Un appel de fonction interne à un même composant reste autorisé ; un appel direct à la méthode d'un autre composant ne l'est pas.
 
 
+## Distinction des niveaux génératifs et runtime
+
+Pour le modèle Laboratoire/Spécialiste, les termes suivants désignent des
+niveaux différents et ne doivent pas être utilisés comme synonymes :
+
+- **Métaclasse** : mécanisme de construction et de validation des classes
+  Component. `ComponentMetaFactoryMeta` amorce les métaclasses autorisées ;
+  `ComponentMeta` est la métaclasse racine actuelle. Une métaclasse ne possède
+  ni instance runtime, ni cycle de vie, ni proxy, ni mission métier.
+- **Métacomposant** : famille sémantique de modèles dont les propriétés et
+  contrats communs ont été démontrés. `Specialist` est actuellement une
+  famille candidate ; ce nom ne prouve pas à lui seul qu'une métaclasse
+  spécialisée existe ou doit être créée.
+- **Modèle spécialisé** : spécification déclarative versionnée rattachée à une
+  famille validée. La filiation de modèles n'impose ni héritage Python, ni
+  hiérarchie runtime, ni possession d'instance.
+- **Classe concrète** : classe Python construite ou validée par une métaclasse
+  Component. Elle porte le comportement de la catégorie d'instance.
+- **Instance Component** : objet runtime hébergé par le Scheduler B et encadré
+  par son ComponentProxy.
+
+En conséquence, le SDF est un spécialiste de Gare au niveau métier. Son
+composant runtime n'est pas sa métaclasse ; son algorithme
+`SDFResearchSpecialist` n'est pas non plus une classe de métaclasse. Le modèle
+`SDF_COMPONENT_MODEL` continue d'utiliser `COMPONENT_META_ROOT_SPEC` tant
+qu'une matrice de propriétés et de contrats ne justifie pas une métaclasse
+`Specialist` dérivée. Il ne faut ni créer `SpecialistMeta` par convention de
+nommage, ni « dériver le SDF » pour représenter son appartenance à Gare.
+
 ### Capacités d'inférence et responsabilité des spécialistes
 
 Les modèles et leurs runtimes sont des capacités techniques consommées par un spécialiste ; ils ne deviennent ni des spécialistes, ni des laboratoires, ni des identités scientifiques.
