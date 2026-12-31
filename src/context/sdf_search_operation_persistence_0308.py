@@ -28,15 +28,15 @@ from contracts.sdf_specialist import (
     SDFCandidateAssessment,
     SDFConsultation,
 )
-from contracts.sdf_specialist_recovery import (
-    SDF_CELL_OPERATIONS,
-    build_sdf_cell_operation_idempotency_key,
-)
 from contracts.sdf_specialist_codec import (
     sdf_candidate_assessment_from_mapping,
     sdf_candidate_assessment_to_mapping,
     sdf_consultation_from_mapping,
     sdf_consultation_to_mapping,
+)
+from contracts.sdf_specialist_recovery import (
+    SDF_CELL_OPERATIONS,
+    build_sdf_cell_operation_idempotency_key,
 )
 from contracts.sdf_specialist_recovery_codec import (
     sdf_canonical_json_bytes,
@@ -564,8 +564,7 @@ async def persist_sdf_cell_operation_result_cellular(
 ) -> SDFCellOperationResult:
     """Write an immutable result and return it only after exact SQL readback."""
     _typed_ref("run_ref", run_ref, "sdf-run:")
-    if operation not in SDF_CELL_OPERATIONS:
-        raise ValueError("unsupported SDF cell operation")
+    operation = _operation_name(operation)
     _typed_ref("candidate_ref", candidate_ref, "sdf-candidate:")
     _typed_ref("recipient_ref", recipient_ref)
     _digest("request_digest", request_digest)
