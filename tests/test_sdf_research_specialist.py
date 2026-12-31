@@ -114,13 +114,23 @@ def _assessment(candidate_ref: str, score: float) -> SDFCandidateAssessment:
 
 
 class _Cell:
-    def __init__(self, *, lose_first_consult_reply: bool = False) -> None:
+    def __init__(
+        self,
+        *,
+        lose_first_consult_reply: bool = False,
+        hide_committed_receipt: bool = False,
+        expose_consult: bool = True,
+    ) -> None:
         self.receipts: dict[str, SDFCellOperationResult] = {}
         self.request_digests: dict[str, str] = {}
         self.calls: dict[str, int] = {}
         self.lose_first_consult_reply = lose_first_consult_reply
+        self.hide_committed_receipt = hide_committed_receipt
+        self.expose_consult = expose_consult
 
-    def recipient_ref(self, operation, candidate) -> str:
+    def recipient_ref(self, operation, candidate) -> str | None:
+        if operation == "consult" and not self.expose_consult:
+            return None
         return f"component:sdf-test-{operation}"
 
     async def find_receipt(
@@ -135,6 +145,8 @@ class _Cell:
             request_digest,
         }:
             raise AssertionError("idempotency key reused with another request")
+        if self.hide_committed_receipt:
+            return None
         return self.receipts.get(idempotency_key)
 
     def _record(
@@ -225,7 +237,7 @@ class _Cell:
         idempotency_key,
         request_digest,
     ):
-        assert consultations
+        assert isinstance(consultations, tuple)
         assert max_model_calls >= 1
         assert max_tool_calls >= 0
         score = 0.6 if candidate.depth == 0 else 0.9
@@ -290,7 +302,7 @@ def _run_identity():
     )
 
 
-def _specialist(cell: _Cell) -> SDFResearchSpecialist:
+def _specialist(_cell: _Cell) -> SDFResearchSpecialist:
     scientist = ResearchScientist(
         scientist_ref="research-scientist:sdf",
         display_name="SDF",
@@ -496,6 +508,74 @@ def test_sdf_resume_reconciles_committed_cell_receipt_after_lost_reply() -> None
     assert result.report.consultations_used == 2
     assert checkpoints[-1].stage == "finished"
 
+
+
+def test_sdf_search_continues_without_optional_consultation_target() -> None:
+    cell = _Cell(expose_consult=False)
+    specialist = _specialist(cell)
+    checkpoints = []
+
+    result = asyncio.run(
+        _analyze(
+            specialist,
+            cell,
+            _candidate("sdf-candidate:initial"),
+            budget=_budget(),
+            run_identity=_run_identity(),
+            checkpoint_writer=_checkpoint_writer(checkpoints),
+        )
+    )
+
+    assert result.report.consultations_used == 0
+    assert result.consultations == ()
+    assert cell.calls.get("consult", 0) == 0
+    assert result.report.stop_reason == "frontier_exhausted"
+
+
+def test_sdf_ambiguous_cell_operation_is_not_repeated_without_receipt() -> None:
+    cell = _Cell(
+        lose_first_consult_reply=True,
+        hide_committed_receipt=True,
+    )
+    specialist = _specialist(cell)
+    checkpoints = []
+    writer = _checkpoint_writer(checkpoints)
+
+    try:
+        asyncio.run(
+            _analyze(
+                specialist,
+                cell,
+                _candidate("sdf-candidate:initial"),
+                budget=_budget(),
+                run_identity=_run_identity(),
+                checkpoint_writer=writer,
+            )
+        )
+    except RuntimeError as exc:
+        assert "lost cell response" in str(exc)
+    else:
+        raise AssertionError("simulated lost response did not interrupt the run")
+
+    interrupted = checkpoints[-1]
+    try:
+        asyncio.run(
+            _analyze(
+                specialist,
+                cell,
+                _candidate("sdf-candidate:initial"),
+                budget=_budget(),
+                run_identity=_run_identity(),
+                checkpoint_writer=writer,
+                resume_checkpoint=interrupted,
+            )
+        )
+    except SDFResearchSpecialistError as exc:
+        assert "refusing to repeat" in str(exc)
+    else:
+        raise AssertionError("ambiguous operation was repeated without a receipt")
+
+    assert cell.calls["consult"] == 1
 
 def test_sdf_final_checkpoint_is_identical_after_uncommitted_object() -> None:
     cell = _Cell()
@@ -730,10 +810,7 @@ def test_sdf_specialist_rejects_noncanonical_scientist_identity() -> None:
         created_at=_TIMESTAMP,
     )
     try:
-        SDFResearchSpecialist(
-            cell=_Cell(),
-            scientist=scientist,
-        )
+        SDFResearchSpecialist(scientist=scientist)
     except ValueError as exc:
         assert "research-scientist:sdf" in str(exc)
     else:
