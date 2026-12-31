@@ -16,13 +16,13 @@ from context.sdf_laboratory_catalog_0303 import (
     SDF_LABORATORY_COMPONENT_REFS,
     build_sdf_laboratory_catalog_snapshot,
 )
-from contracts.event import Event, EventType
-from contracts.laboratory_research_consultation import (
-    LaboratoryResearchConsultationResult,
-)
 from context.sdf_research_specialist_component_0301 import (
     SDFResearchSpecialistComponent,
     _sdf_search_budget_settings,
+)
+from contracts.event import Event, EventType
+from contracts.laboratory_research_consultation import (
+    LaboratoryResearchConsultationResult,
 )
 
 
