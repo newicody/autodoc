@@ -1,10 +1,8 @@
 # Règle 0307 — première interprétation scientifique SDF par LLM cellulaire
 
-> **Supersession du déclenchement :** la section 18 de la règle 0300 et le plan `SDF_FIRST_JET_FINALIZATION_PLAN_0307.md` prévalent sur tout déclenchement automatique décrit ici. Un intake `proposed` ne peut créer d'invocation ni lancer l'analyse. La commande SDF attend une approbation humaine explicite, authentifiée et liée au contenu/cycle courant ; son raccord reste à réaliser.
-
 ## Portée
 
-Cette règle raccorde la première interprétation d'une demande de recherche par le SDF. Elle ne prétend pas raccorder le gateway scientifique complet, les consultations de laboratoire avec exécution réelle, la validation scientifique complète, l'admission Scheduler ou la publication finale dans Git.
+Cette règle raccorde la première interprétation d'une demande de recherche par le SDF. Après validation de la filiation, de l'Issue humaine, de l'intake et de leurs readbacks, l'orientation Copilot v2 déclenche automatiquement une invocation SDF pré-admission. Aucun accord humain explicite supplémentaire n'est requis. La valeur de suivi approval_state=proposed ne constitue pas une barrière d'entrée. Cette règle ne prétend pas raccorder le gateway scientifique complet, les consultations de laboratoire avec exécution réelle, la validation scientifique complète, l'admission Scheduler ou la publication finale dans Git.
 
 ## Autorité des entrées
 
@@ -63,4 +61,4 @@ Le parseur refuse les champs inconnus, les champs manquants, les types incorrect
 - tests PostgreSQL cellulaires d'intention/résultat, readback, replay et collision ;
 - tests de configuration : opt-in expérimental, timeout explicite, un seul appel, modèle lié ou liaison absente sans échec de démarrage ;
 - tests du rappel mémoire facultatif, de la réhydratation SQL et de la provenance des passages ;
-- tests du chemin d'intake confirmant que la réponse structurée est retournée et que Scheduler n'accorde aucune admission.
+- tests du chemin d'intake confirmant que l'orientation Copilot vérifiée déclenche une invocation après readback, que l'analyse reste pré-admission et que Scheduler n'accorde aucune admission.
