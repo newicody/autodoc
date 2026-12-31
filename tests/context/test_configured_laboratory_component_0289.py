@@ -16,6 +16,13 @@ from context.configured_laboratory_component_0289 import (
     build_configured_laboratory_components,
 )
 from contracts.event import Event, EventType
+from contracts.sdf_intake_invocation_0301 import SDF_RESEARCH_SPECIALIST_COMPONENT_REF
+from contracts.laboratory_research_consultation import (
+    LABORATORY_RESEARCH_CONSULTATION_KIND,
+    LaboratoryResearchConsultationRequest,
+    LaboratoryResearchConsultationResult,
+    LaboratoryResearchConsultationTask,
+)
 
 
 def _laboratory_configuration(
@@ -233,3 +240,108 @@ def test_gare_is_a_versioned_specialization_of_the_laboratory_model() -> None:
         item.name for item in GareLaboratoryComponent.__resolved_component_properties__
     ) == ("config_digest", "laboratory_id")
     assert issubclass(GareLaboratoryComponent, ConfiguredLaboratoryComponent)
+
+
+def _research_consultation_request(laboratory_id: str):
+    return LaboratoryResearchConsultationRequest(
+        request_ref="laboratory-consultation-request:test",
+        run_ref="sdf-run:test",
+        candidate_ref="sdf-candidate:test",
+        source_proposal_ref="copilot-proposal:test",
+        work_package_ref="research-work-package:test",
+        laboratory_ref=f"laboratory:{laboratory_id}",
+        tasks=(
+            LaboratoryResearchConsultationTask(
+                task_ref="specialist-task:test",
+                capability="mathematics.symbolic",
+                objective="Évaluer une formulation symbolique.",
+                constraints=("Ne pas lancer de calcul non autorisé.",),
+                success_criteria=("Identifier les hypothèses symboliques.",),
+            ),
+        ),
+    )
+
+
+def _research_consultation_event(component, request):
+    return Event(
+        EventType.CELL_MESSAGE,
+        source=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+        dest=component.name,
+        correlation_id=request.request_ref,
+        payload=request.to_mapping(),
+        metadata={
+            "operation": LABORATORY_RESEARCH_CONSULTATION_KIND,
+            "request_ref": request.request_ref,
+            "run_ref": request.run_ref,
+            "candidate_ref": request.candidate_ref,
+            "laboratory_ref": request.laboratory_ref,
+        },
+    )
+
+
+@pytest.mark.asyncio
+async def test_laboratory_returns_explicit_partial_consultation_without_fake_science() -> None:
+    configuration, digest = _laboratory_configuration("mathematics")
+    component = ConfiguredLaboratoryComponent(
+        "mathematics", configuration=configuration, config_digest=digest
+    )
+    await component.initialize()
+    request = _research_consultation_request("mathematics")
+
+    reply = await component.on_cell_message(
+        _research_consultation_event(component, request)
+    )
+
+    assert reply["ok"] is True
+    result = LaboratoryResearchConsultationResult.from_mapping(reply["result"])
+    assert result.status == "partial"
+    assert result.request_ref == request.request_ref
+    assert result.laboratory_ref == request.laboratory_ref
+    assert result.scientific_analysis_performed is False
+    assert result.evidence_refs == ()
+    assert result.provider_ref is None
+    assert result.execution_eligibility == "not_proven"
+    assert "research_provider_not_configured" in result.constraints
+
+
+@pytest.mark.asyncio
+async def test_disabled_laboratory_returns_unavailable_consultation() -> None:
+    configuration, digest = _laboratory_configuration("mathematics")
+    configuration["enabled"] = "false"
+    component = ConfiguredLaboratoryComponent(
+        "mathematics", configuration=configuration, config_digest=digest
+    )
+    await component.initialize()
+    request = _research_consultation_request("mathematics")
+
+    reply = await component.on_cell_message(
+        _research_consultation_event(component, request)
+    )
+
+    result = LaboratoryResearchConsultationResult.from_mapping(reply["result"])
+    assert result.status == "unavailable"
+    assert result.scientific_analysis_performed is False
+    assert result.evidence_refs == ()
+
+
+@pytest.mark.asyncio
+async def test_laboratory_rejects_uncorrelated_sdf_consultation() -> None:
+    configuration, digest = _laboratory_configuration("mathematics")
+    component = ConfiguredLaboratoryComponent(
+        "mathematics", configuration=configuration, config_digest=digest
+    )
+    await component.initialize()
+    request = _research_consultation_request("mathematics")
+    event = _research_consultation_event(component, request)
+    event = Event(
+        EventType.CELL_MESSAGE,
+        source=event.source,
+        dest=event.dest,
+        correlation_id="laboratory-consultation-request:wrong",
+        payload=event.payload,
+        metadata=event.metadata,
+    )
+
+    with pytest.raises(PermissionError, match="identity is not correlated"):
+        await component.on_cell_message(event)
+\n

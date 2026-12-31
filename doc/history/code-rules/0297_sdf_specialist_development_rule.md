@@ -395,13 +395,16 @@ consultation et ne valide aucun budget opérationnel.
 
 Après le readback réussi de l'analyse initiale, le composant SDF lance le
 moteur de recherche métier via ses opérations internes et son
-`ComponentCellAccess`. Les consultations interrogent les composants de
-laboratoire par `laboratory.context.request`. Une réponse de catalogue et
-d'état descriptif est conservée comme consultation partielle ; une absence ou
-une réponse non vérifiable est conservée comme indisponibilité. Aucune de ces
-réponses ne devient une preuve d'exécution ou un résultat scientifique. Les
-spécialistes Love restent exclus de cette phase pré-admission conformément au
-point 117.
+`ComponentCellAccess`. Les consultations utilisent le contrat
+`laboratory.research.consult`, corrélé par run, candidat et laboratoire.
+Chaque cellule configurée renvoie un résultat typé : les implémentations sans
+provider scientifique répondent explicitement `partial` avec un résultat vide
+et la raison `research_provider_not_configured`, ou `unavailable` si le
+laboratoire est désactivé ou mal configuré. Un résultat `empty` n'est valide
+que si une consultation scientifique a réellement été exécutée ; un résultat
+`complete` exige des références d'évidence. Aucune de ces réponses ne
+confère une autorisation d'exécution. Les spécialistes Love restent exclus de
+cette phase pré-admission conformément au point 117.
 
 L'évaluation et les variantes utilisent le LLM configuré et qualifié selon les
 règles existantes. L'évaluation reprend strictement chaque critère de réussite

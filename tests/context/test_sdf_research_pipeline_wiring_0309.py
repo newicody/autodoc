@@ -68,3 +68,17 @@ def test_research_budget_parser_rejects_non_positive_values() -> None:
                 "max_tool_calls": "1",
             }
         )
+
+
+
+def test_sdf_uses_the_versioned_laboratory_consultation_message() -> None:
+    from contracts.laboratory_research_consultation import (
+        LABORATORY_RESEARCH_CONSULTATION_KIND,
+        LABORATORY_RESEARCH_CONSULTATION_REQUEST_SCHEMA,
+    )
+
+    assert LABORATORY_RESEARCH_CONSULTATION_KIND == "laboratory.research.consult"
+    assert (
+        LABORATORY_RESEARCH_CONSULTATION_REQUEST_SCHEMA
+        == "missipy.laboratory.research_consultation_request.v1"
+    )

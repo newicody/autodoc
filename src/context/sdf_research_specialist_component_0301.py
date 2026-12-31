@@ -82,6 +82,13 @@ from context.specialist_multitask_model_0287 import (
 from contracts.component import Component
 from contracts.event import CellMessageResponse, Event, EventType
 from contracts.inference import InferenceResult
+from contracts.laboratory_research_consultation import (
+    LABORATORY_RESEARCH_CONSULTATION_KIND,
+    LaboratoryResearchConsultationContractError,
+    LaboratoryResearchConsultationRequest,
+    LaboratoryResearchConsultationResult,
+    LaboratoryResearchConsultationTask,
+)
 from contracts.poubelle_intake import (
     GIT_EXCHANGE_COMPONENT_REF,
     POUBELLE_COMPONENT_REF,
@@ -2672,7 +2679,7 @@ class SDFResearchSpecialistComponent(Component):
         run_ref: str,
         max_consultations: int,
     ) -> tuple[SDFConsultation, ...]:
-        """Query actual lab cells; descriptive replies remain partial, never execution proof."""
+        """Send typed pre-admission consultation requests to configured lab cells."""
         if self._cell_access is None:
             raise RuntimeError("SDF component cell access is not bound")
         if (
@@ -2684,16 +2691,24 @@ class SDFResearchSpecialistComponent(Component):
         targets = self._ordered_research_laboratory_refs()[:max_consultations]
         if not targets:
             return ()
+        tasks = tuple(
+            LaboratoryResearchConsultationTask(
+                task_ref=task.task_ref,
+                capability=task.capability,
+                objective=task.objective,
+                constraints=tuple(task.constraints),
+                success_criteria=tuple(task.success_criteria),
+            )
+            for plan in candidate.plans
+            for task in plan.tasks
+        )
         replies = await asyncio.gather(
             *(
-                self._cell_access.request_cell(
-                    component_ref,
-                    {"kind": "laboratory.context.request"},
-                    metadata={
-                        "request_purpose": "sdf_research_consultation",
-                        "sdf_run_ref": run_ref,
-                        "sdf_candidate_ref": candidate.candidate_ref,
-                    },
+                self._request_laboratory_consultation(
+                    component_ref=component_ref,
+                    candidate=candidate,
+                    run_ref=run_ref,
+                    tasks=tasks,
                 )
                 for component_ref in targets
             ),
@@ -2710,70 +2725,55 @@ class SDFResearchSpecialistComponent(Component):
             source_ref = (
                 "laboratory:" + component_ref.removeprefix("component:laboratory-")
             )
-            method_ref = "method:sdf-laboratory-context-readback.v1"
+            fallback_method_ref = "method:sdf-laboratory-consultation-cell.v1"
             try:
-                entry = SDFLaboratoryCatalogEntry.from_cell_response(
-                    component_ref,
-                    reply,
-                    sdf_component_ref=self.name,
-                )
-            except (SDFLaboratoryCatalogError, TypeError, ValueError):
-                outcome = "unavailable"
+                result = self._parse_laboratory_consultation_reply(reply)
+                if (
+                    result.laboratory_ref != source_ref
+                    or result.run_ref != run_ref
+                    or result.candidate_ref != candidate.candidate_ref
+                ):
+                    raise LaboratoryResearchConsultationContractError(
+                        "laboratory consultation result lineage differs from its request"
+                    )
+            except (
+                LaboratoryResearchConsultationContractError,
+                TypeError,
+                ValueError,
+            ):
+                status = "unavailable"
+                method_ref = fallback_method_ref
                 recommendation = (
-                    "Aucun contexte cellulaire vérifiable n'a été reçu de ce "
-                    "laboratoire pour cette consultation."
+                    "Aucune réponse de consultation cellulaire vérifiable n'a été "
+                    "reçue de ce laboratoire."
                 )
                 constraints = (
                     "consultation_status=unavailable",
+                    "reason=cellular_response_unavailable_or_invalid",
+                    "scientific_analysis_performed=false",
                     "execution_eligibility=not_proven",
-                    "no_scientific_result_claimed=true",
                 )
+                evidence_refs: tuple[str, ...] = ()
                 source_digest = sdf_canonical_mapping_digest(
                     {
                         "run_ref": run_ref,
                         "candidate_ref": candidate.candidate_ref,
                         "component_ref": component_ref,
-                        "outcome": outcome,
+                        "status": status,
                     }
                 )
             else:
-                outcome = "partial"
-                recommendation = (
-                    "Réponse cellulaire vérifiée : catalogue et état descriptif "
-                    "du laboratoire uniquement. Cette réponse ne constitue ni "
-                    "une évaluation scientifique ni une preuve de capacité "
-                    "d'exécution."
-                )
+                status = result.status
+                method_ref = result.method_ref
+                recommendation = result.recommendation
                 constraints = (
-                    f"consultation_status={outcome}",
-                    f"availability={entry.availability}",
-                    f"load_status={entry.load_status}",
-                    f"execution_backend={entry.execution_backend}",
-                    "execution_eligibility=not_proven",
-                    *(
-                        f"declared_capability={value}"
-                        for value in entry.capabilities
-                    ),
-                    *(
-                        "software_probe="
-                        f"{probe.software_ref}:{'present' if probe.available else 'absent'}"
-                        for probe in entry.software_probes
-                    ),
+                    f"consultation_status={result.status}",
+                    f"scientific_analysis_performed={str(result.scientific_analysis_performed).lower()}",
+                    f"execution_eligibility={result.execution_eligibility}",
+                    *result.constraints,
                 )
-                source_digest = sdf_canonical_mapping_digest(
-                    {
-                        "component_ref": entry.component_ref,
-                        "laboratory_ref": entry.laboratory_ref,
-                        "config_digest": entry.config_digest,
-                        "availability": entry.availability,
-                        "load_status": entry.load_status,
-                        "execution_backend": entry.execution_backend,
-                        "capabilities": list(entry.capabilities),
-                        "software": [
-                            item.to_mapping() for item in entry.software_probes
-                        ],
-                    }
-                )
+                evidence_refs = result.evidence_refs
+                source_digest = sdf_canonical_mapping_digest(result.to_mapping())
             consultation_digest = sdf_canonical_mapping_digest(
                 {
                     "candidate_ref": candidate.candidate_ref,
@@ -2793,10 +2793,90 @@ class SDFResearchSpecialistComponent(Component):
                     method_ref=method_ref,
                     recommendation=recommendation,
                     constraints=constraints,
-                    evidence_refs=(),
+                    evidence_refs=evidence_refs,
                 )
             )
         return tuple(consultations)
+
+    async def _request_laboratory_consultation(
+        self,
+        *,
+        component_ref: str,
+        candidate: SDFPlanCandidate,
+        run_ref: str,
+        tasks: tuple[LaboratoryResearchConsultationTask, ...],
+    ) -> object:
+        identity = {
+            "run_ref": run_ref,
+            "candidate_ref": candidate.candidate_ref,
+            "source_proposal_ref": candidate.source_proposal_ref,
+            "work_package_ref": candidate.work_package_ref,
+            "laboratory_ref": (
+                "laboratory:" + component_ref.removeprefix("component:laboratory-")
+            ),
+            "tasks": [item.to_mapping() for item in tasks],
+        }
+        request_digest = sdf_canonical_mapping_digest(identity)
+        request = LaboratoryResearchConsultationRequest(
+            request_ref=f"laboratory-consultation-request:{request_digest[:24]}",
+            run_ref=run_ref,
+            candidate_ref=candidate.candidate_ref,
+            source_proposal_ref=candidate.source_proposal_ref,
+            work_package_ref=candidate.work_package_ref,
+            laboratory_ref=identity["laboratory_ref"],
+            tasks=tasks,
+        )
+        return await self._cell_access.request_cell(
+            component_ref,
+            request.to_mapping(),
+            metadata={
+                "operation": LABORATORY_RESEARCH_CONSULTATION_KIND,
+                "request_ref": request.request_ref,
+                "run_ref": request.run_ref,
+                "candidate_ref": request.candidate_ref,
+                "laboratory_ref": request.laboratory_ref,
+            },
+        )
+
+    def _parse_laboratory_consultation_reply(
+        self,
+        reply: object,
+    ) -> LaboratoryResearchConsultationResult:
+        if (
+            not isinstance(reply, Event)
+            or reply.type is not EventType.CELL_MESSAGE
+            or not isinstance(reply.source, str)
+            or not reply.source.startswith("component:laboratory-")
+            or reply.dest != self.name
+            or reply.data_handles
+        ):
+            raise LaboratoryResearchConsultationContractError(
+                "laboratory consultation response envelope is invalid"
+            )
+        payload = reply.payload
+        if (
+            not isinstance(payload, Mapping)
+            or payload.get("ok") is not True
+            or not isinstance(payload.get("result"), Mapping)
+        ):
+            raise LaboratoryResearchConsultationContractError(
+                "laboratory consultation response result is missing"
+            )
+        result = LaboratoryResearchConsultationResult.from_mapping(
+            payload["result"]
+        )
+        expected_lab_ref = (
+            "laboratory:"
+            + reply.source.removeprefix("component:laboratory-")
+        )
+        if (
+            result.laboratory_ref != expected_lab_ref
+            or reply.correlation_id != result.request_ref
+        ):
+            raise LaboratoryResearchConsultationContractError(
+                "laboratory consultation response correlation differs"
+            )
+        return result
 
     async def _generate_research_json(
         self,

@@ -34,6 +34,12 @@ from contracts.component_types import (
     ComponentTypeSpec,
 )
 from contracts.event import Event, EventType
+from contracts.sdf_intake_invocation_0301 import SDF_RESEARCH_SPECIALIST_COMPONENT_REF
+from contracts.laboratory_research_consultation import (
+    LABORATORY_RESEARCH_CONSULTATION_KIND,
+    LaboratoryResearchConsultationRequest,
+    LaboratoryResearchConsultationResult,
+)
 
 CONFIGURED_LABORATORY_COMPONENT_VERSION = "0289.r2"
 DEFAULT_COMPONENTS_CONFIG = (
@@ -368,6 +374,87 @@ class ConfiguredLaboratoryComponent(Component):
                 "task_ref": task_ref,
                 "target_revision_ref": target_revision_ref,
             }
+        if kind == LABORATORY_RESEARCH_CONSULTATION_KIND:
+            if (
+                event.type is not EventType.CELL_MESSAGE
+                or event.dest != self.name
+                or event.source != SDF_RESEARCH_SPECIALIST_COMPONENT_REF
+            ):
+                raise PermissionError(
+                    "research consultations must be cellular requests from SDF"
+                )
+            request = LaboratoryResearchConsultationRequest.from_mapping(payload)
+            if (
+                request.laboratory_ref != self._laboratory_ref
+                or event.correlation_id != request.request_ref
+                or event.metadata.get("operation")
+                != LABORATORY_RESEARCH_CONSULTATION_KIND
+                or event.metadata.get("request_ref") != request.request_ref
+                or event.metadata.get("run_ref") != request.run_ref
+                or event.metadata.get("candidate_ref") != request.candidate_ref
+                or event.metadata.get("laboratory_ref") != request.laboratory_ref
+            ):
+                raise PermissionError(
+                    "laboratory research consultation identity is not correlated"
+                )
+            if self._availability in {"disabled", "unavailable"}:
+                result = LaboratoryResearchConsultationResult(
+                    request_ref=request.request_ref,
+                    run_ref=request.run_ref,
+                    candidate_ref=request.candidate_ref,
+                    laboratory_ref=self._laboratory_ref,
+                    status="unavailable",
+                    method_ref="method:laboratory-consultation-availability.v1",
+                    recommendation=(
+                        "Le laboratoire est indisponible pour cette consultation ; "
+                        "aucun résultat scientifique n'a été produit."
+                    ),
+                    constraints=(
+                        f"availability={self._availability}",
+                        "scientific_analysis_performed=false",
+                        "execution_eligibility=not_proven",
+                    ),
+                    evidence_refs=(),
+                    scientific_analysis_performed=False,
+                )
+            else:
+                context = await self.context()
+                software = context["software"]
+                result = LaboratoryResearchConsultationResult(
+                    request_ref=request.request_ref,
+                    run_ref=request.run_ref,
+                    candidate_ref=request.candidate_ref,
+                    laboratory_ref=self._laboratory_ref,
+                    status="partial",
+                    method_ref="method:laboratory-catalogue-only.v1",
+                    recommendation=(
+                        "Consultation cellulaire reçue. Le laboratoire fournit "
+                        "uniquement son catalogue déclaratif et ses sondes logicielles ; "
+                        "aucun fournisseur de recherche scientifique n'est configuré, "
+                        "donc aucun résultat scientifique ou d'exécution n'est avancé."
+                    ),
+                    constraints=(
+                        "reason=research_provider_not_configured",
+                        f"availability={context['availability']}",
+                        f"load_status={context['load']['status']}",
+                        f"execution_backend={context['execution_backend']}",
+                        "scientific_analysis_performed=false",
+                        "execution_eligibility=not_proven",
+                        *(
+                            f"declared_capability={value}"
+                            for value in context["capabilities"]
+                        ),
+                        *(
+                            "software_probe="
+                            f"{item['software_ref']}:"
+                            f"{'present' if item['available'] else 'absent'}"
+                            for item in software
+                        ),
+                    ),
+                    evidence_refs=(),
+                    scientific_analysis_performed=False,
+                )
+            return {"ok": True, "result": result.to_mapping()}
         if kind in {"laboratory.context.request", "laboratory.capabilities.request"}:
             return {"ok": True, "context": await self.context()}
         if kind == "laboratory.software.request":
