@@ -33,6 +33,78 @@ Le but est d'unifier le cycle de vie, les frontières cellulaires, l'accès aux 
 | Transfert interprocessus | `send_memfd_fds()` / `recv_memfd_fds()` existent et exigent un canal AF_UNIX/SOCK_SEQPACKET. | Pas de nouveau protocole FD ; le contrôle et la corrélation restent liés au message cellulaire. |
 | Inférence et solveurs | La déclaration/probe d'un logiciel ne prouve pas qu'un backend est configuré ou exécuté. | Les contextes doivent distinguer capacité déclarée, disponibilité détectée, backend configuré et exécution prouvée. |
 
+## Audit comparatif des classes spécialistes cellulaires existantes
+
+L'audit porte maintenant sur les classes réellement présentes dans le runtime,
+et non sur les seuls providers métier historiques.
+
+| Représentation | Classe / modèle constaté | Contrat structurel disponible |
+|---|---|---|
+| SDF de Gare | `SDFResearchSpecialistComponent`, avec `SDF_COMPONENT_MODEL` | Seul modèle spécialiste examiné qui déclare actuellement un `ComponentModelSpec` versionné. Il utilise `COMPONENT_META_ROOT_SPEC`, expose ses capacités et profils de cycle de vie/communication, puis reçoit l'accès cellulaire du proxy par `bind_cell_access()`. Le rôle métier du SDF reste celui de spécialiste de Gare. |
+| Spécialiste Love concept/affect | `LoveConceptAffectSpecialistComponent` | Sous-classe concrète de `Component`, avec `bind_data_blocks_access()`, `initialize()`, `tick()`, `context()` et `on_cell_message()`. Aucun `__component_model_spec__` n'est déclaré dans cette classe. |
+| Spécialiste Love relationnel | `LoveRelationalDynamicsSpecialistComponent` | Même membrane générale `Component` et mêmes hooks cellulaires que le spécialiste Love concept/affect. Aucun `__component_model_spec__` n'est déclaré dans cette classe. |
+| Exécuteur E5 dédié | `SpecialistE5EmbeddingComponent`, avec `SPECIALIST_E5_COMPONENT_MODEL` | Modèle versionné fondé sur la métaclasse racine, mais sa mission est l'embedding/exécution. Il ne constitue pas un troisième spécialiste à inclure dans la famille. |
+| Providers Love natifs | `NativeLoveLaboratoryProvider` et `NativeLoveCollaborativeLaboratoryProvider` | Objets providers métier utilisés par les composants et le binding du laboratoire ; ils ne dérivent pas de `Component` et ne sont donc pas des modèles de composants spécialistes. |
+
+### Invariants effectivement communs
+
+Les deux classes Love partagent une partie de leur forme runtime : héritage de
+`Component`, liaison de l'accès memfd fourni par le proxy, hooks coopératifs,
+réception d'un `CELL_MESSAGE` adressé par le Scheduler, validation des
+références d'admission, vérification du digest du bloc d'entrée, émission d'un
+résultat référencé par `DataHandle` et libération du bloc reçu.
+
+Ces éléments ne démontrent pas une métaclasse spécialisée :
+
+- les hooks `Component` et la validation de classe relèvent déjà du contrat et
+  de la métaclasse racine communs à tous les composants ;
+- `CELL_MESSAGE`, `ComponentProxy`, `DataHandle` et memfd sont des moyens
+  runtime transversaux, pas des propriétés propres aux spécialistes ;
+- le schéma de contexte commun `missipy.specialist.component_context.v1`
+  décrit un état observable ; il ne constitue pas un `ComponentPropertySpec`
+  versionné ni un contrat d'héritage de modèle.
+
+### Différences métier qui empêchent encore une factorisation de modèle
+
+Les deux composants Love ne reçoivent pas le même contrat d'entrée. Le
+spécialiste concept/affect reçoit le texte d'étude dans un bloc
+`missipy.love.study.text.v1`, référencé par
+`subject_text_handle_id`. Le spécialiste relationnel reçoit un bloc JSON
+`missipy.love.relational_dynamics.input_data.v1`, qui contient le texte et
+le résultat vérifié de la première visite. Il valide en plus la filiation de
+visite et l'identité du spécialiste précédent avant d'exécuter sa continuation.
+
+Le SDF suit encore un autre parcours : intake, vérification de provenance et
+invocation de recherche pré-admission, avec accès cellulaire à plusieurs
+services. Son modèle versionné ne déclare pas de propriétés communes aux deux
+composants Love, et ceux-ci ne déclarent actuellement aucun modèle versionné
+permettant une comparaison fiable des propriétés, contrats I/O ou règles
+d'héritage.
+
+Il existe donc une membrane runtime commune, mais aucune preuve actuelle d'un
+ensemble de propriétés de modèle propres aux spécialistes, identiques par
+sémantique et soumises aux mêmes règles de validation et de propagation. Le
+fait que les deux composants Love partagent des hooks ou des opérations de
+transport ne suffit pas à transformer ces responsabilités génériques en
+propriétés d'une métaclasse `Specialist`.
+
+### Décision après comparaison des classes concrètes
+
+- Conserver `ComponentMeta` comme métaclasse racine des trois composants
+  spécialistes examinés ; ne pas créer `SpecialistMeta`.
+- Conserver `SDF_COMPONENT_MODEL` sur `COMPONENT_META_ROOT_SPEC`.
+- Ne pas créer de lien d'héritage de modèle entre Gare et SDF : l'appartenance
+  du SDF à Gare est une relation métier/de composition du laboratoire, pas une
+  dérivation de métaclasse ni une relation parent-enfant runtime.
+- Avant de réexaminer la factorisation, déclarer les `ComponentModelSpec`
+  manquants des deux composants Love avec leurs seules capacités et leurs
+  contrats réellement établis. La comparaison devra ensuite porter sur les
+  propriétés, contrats I/O et règles de propagation effectivement identiques,
+  et non sur les seuls noms ou hooks communs.
+
+Cette étape ne modifie aucun comportement runtime et ne transforme aucun
+provider Love en composant.
+
 ## Modèle de développement unifié cible
 
 Un Laboratoire et un Spécialiste qui doivent participer au runtime comme composants sont construits selon la même membrane du noyau :
