@@ -20,8 +20,9 @@ from contracts.component_model import (
     ComponentPropertyOperation,
     ComponentPropertyScope,
 )
-from contracts.event import Event, EventType
+from contracts.event import CellMessageResponse, Event, EventType
 from contracts.poubelle_intake import (
+    POUBELLE_COMPONENT_REF,
     SDF_POUBELLE_CANDIDATE_KIND,
     SDF_POUBELLE_CANDIDATE_SCHEMA,
     SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
@@ -138,9 +139,13 @@ class _CellAccess:
             payload={
                 "kind": "sdf.poubelle.intake.ack",
                 "schema": "missipy.sdf.poubelle_intake_ack.v1",
-                "status": "awaiting_human_approval",
+                "status": "invocation_dispatched",
                 "approval_state": "proposed",
                 "candidate_kind": payload["candidate_kind"],
+                "sdf_invocation_ref": "sdf-intake-invocation:" + "c" * 64,
+                "invocation_dispatched": True,
+                "project_snapshot_readback_verified": True,
+                "readback_verified": True,
                 "analysis_dispatched": False,
                 "scheduler_admission_granted": False,
             },
@@ -172,7 +177,8 @@ def test_git_exchange_forwards_candidate_to_sdf_over_cell_bus() -> None:
                 server_context=server_context,
                 source_revision=revision,
             )
-            assert result["status"] == "awaiting_human_approval"
+            assert result["status"] == "invocation_dispatched"
+            assert result["invocation_dispatched"] is True
             assert len(access.requests) == 1
             destination, payload, timeout, metadata = access.requests[0]
             assert destination == SDF_RESEARCH_SPECIALIST_COMPONENT_REF
@@ -221,6 +227,22 @@ async def test_git_exchange_sdf_and_poubelle_use_the_canonical_scheduler_cell_bu
         interval_seconds=3600.0,
     )
     accepted_contexts = []
+    invocation_ref = "sdf-intake-invocation:" + "d" * 64
+    invocation_command = {
+        "kind": "sdf.intake.invoke",
+        "schema": "missipy.research.sdf_intake_invocation_command.v2",
+        "invocation_ref": invocation_ref,
+        "request": {
+            "invocation_ref": invocation_ref,
+            "intake_ref": "github-research-intake:cell-bus-test",
+            "intake_revision_ref": "context-revision:github-research-intake-cell-bus-test",
+            "work_package_ref": "research-work-package:cell-bus-test",
+            "authoritative_request_digest": "e" * 64,
+        },
+        "authoritative_issue": {
+            "schema": "missipy.github.issue.source_snapshot.v1",
+        },
+    }
 
     async def persist_proposal(context):
         accepted_contexts.append(context)
@@ -229,12 +251,37 @@ async def test_git_exchange_sdf_and_poubelle_use_the_canonical_scheduler_cell_bu
             "approval_state": "proposed",
             "snapshot_ref": "research-project-snapshot:cell-bus-test",
             "revision_ref": "context-revision:cell-bus-test",
+            "intake_ref": "github-research-intake:cell-bus-test",
+            "intake_revision_ref": "context-revision:github-research-intake-cell-bus-test",
+            "sdf_invocation_command": invocation_command,
+            "sdf_invocation_ref": invocation_ref,
+            "sdf_invocation_readback_verified": True,
+            "project_snapshot_readback_verified": True,
             "readback_verified": True,
             "analysis_dispatched": False,
             "scheduler_authorization_granted": False,
         }
 
-    # Keep persistence isolated; Poubelle's actual CELL_MESSAGE handler remains active.
+    original_sdf_handler = SDFResearchSpecialistComponent.on_cell_message
+
+    async def capture_invocation(self, event):
+        if event.source == POUBELLE_COMPONENT_REF:
+            assert event.correlation_id == invocation_ref
+            assert event.metadata["operation"] == "sdf.intake.invoke"
+            assert event.metadata["scheduler_authorization_granted"] is False
+            self._status = "invocation_received"
+            self._last_receipt = {"invocation_ref": invocation_ref}
+            return CellMessageResponse(payload={"invocation_received": True})
+        return await original_sdf_handler(self, event)
+
+    monkeypatch.setattr(
+        SDFResearchSpecialistComponent,
+        "on_cell_message",
+        capture_invocation,
+    )
+
+    # Keep persistence and scientific inference isolated; the real Scheduler B
+    # cell bus still routes the verified Poubelle invocation to the SDF proxy.
     poubelle.intake_processor.accept_orientation = persist_proposal
     proxies = tuple(
         ComponentProxy(component, scheduler)
@@ -266,7 +313,8 @@ async def test_git_exchange_sdf_and_poubelle_use_the_canonical_scheduler_cell_bu
             source_revision="git-commit:" + "b" * 40,
         )
 
-        assert result["status"] == "awaiting_human_approval"
+        assert result["status"] == "invocation_dispatched"
+        assert result["invocation_dispatched"] is True
         assert result["approval_state"] == "proposed"
         assert result["analysis_dispatched"] is False
         assert result["scheduler_admission_granted"] is False
@@ -275,10 +323,11 @@ async def test_git_exchange_sdf_and_poubelle_use_the_canonical_scheduler_cell_bu
         assert accepted_contexts[0].server_context == server_context
         assert accepted_contexts[0].source_revision == "git-commit:" + "b" * 40
         assert sdf._received == 1
-        assert sdf._status == "awaiting_human_approval"
-        assert sdf._last_receipt["poubelle_component_ref"] == poubelle.name
+        assert sdf._status == "invocation_received"
+        assert sdf._last_receipt["invocation_ref"] == invocation_ref
         assert poubelle._intake_count == 1
         assert poubelle._last_intake_receipt["approval_state"] == "proposed"
+        assert poubelle._last_intake_receipt["invocation_dispatched"] is True
         assert event_bus._memfd_deliveries == {}
         assert all(not proxy.active_data_handles for proxy in proxies)
     finally:
