@@ -10,7 +10,6 @@ from context.sdf_research_specialist_component_0301 import (
     _initial_analysis_settings,
 )
 
-
 BINDINGS = (("model:qwen3-1.7b-int4-ov", "component:llm-access", "experimental"),)
 
 
