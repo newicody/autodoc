@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, Literal, cast
 
 from context.context_revision_sql_authority_0287 import (
     CONTEXT_AUTHORITY_OBJECT_SCHEMA,
@@ -37,8 +37,6 @@ from contracts.sdf_specialist_codec import (
     sdf_candidate_assessment_to_mapping,
     sdf_consultation_from_mapping,
     sdf_consultation_to_mapping,
-    sdf_plan_candidate_from_mapping,
-    sdf_plan_candidate_to_mapping,
 )
 from contracts.sdf_specialist_recovery_codec import (
     sdf_canonical_json_bytes,
@@ -49,11 +47,24 @@ from experts.sdf_research_specialist import (
     SDFVariantBatch,
     sdf_cell_operation_result_digest,
 )
+from experts.sdf_research_specialist_codec import (
+    sdf_variant_batch_from_mapping,
+    sdf_variant_batch_to_mapping,
+)
 
 SDF_CELL_OPERATION_RESULT_SCHEMA = (
     "missipy.research.sdf_cell_operation_result.v1"
 )
 SDF_CELL_OPERATION_RESULT_OBJECT_KIND = "sdf_cell_operation_result"
+SDFCellOperationName = Literal["consult", "assess", "propose_variants"]
+
+
+def _operation_name(value: object) -> SDFCellOperationName:
+    if not isinstance(value, str) or value not in SDF_CELL_OPERATIONS:
+        raise SDFCellOperationPersistenceError(
+            "unsupported SDF cell-operation name"
+        )
+    return cast(SDFCellOperationName, value)
 
 
 class SDFCellOperationPersistenceError(PostgreSqlCellClientError):
@@ -108,7 +119,7 @@ def _result_refs(idempotency_key: str) -> tuple[str, str, str]:
 
 
 def _value_to_mapping(
-    operation: str,
+    operation: SDFCellOperationName,
     value: object,
     *,
     model_calls_used: int,
@@ -147,16 +158,13 @@ def _value_to_mapping(
             raise ValueError("variant usage differs from its durable receipt")
         return {
             "kind": "variants",
-            "candidates": [
-                sdf_plan_candidate_to_mapping(item)
-                for item in value.candidates
-            ],
+            "batch": sdf_variant_batch_to_mapping(value),
         }
     raise ValueError(f"unsupported SDF cell operation: {operation}")
 
 
 def _value_from_mapping(
-    operation: str,
+    operation: SDFCellOperationName,
     value: Mapping[str, Any],
     *,
     model_calls_used: int,
@@ -194,25 +202,20 @@ def _value_from_mapping(
             )
         return assessment
     if operation == "propose_variants" and kind == "variants":
-        raw_candidates = value.get("candidates")
-        if not isinstance(raw_candidates, Sequence) or isinstance(
-            raw_candidates, (str, bytes, bytearray)
+        raw_batch = value.get("batch")
+        if not isinstance(raw_batch, Mapping):
+            raise SDFCellOperationPersistenceError(
+                "variant batch must be an object"
+            )
+        batch = sdf_variant_batch_from_mapping(raw_batch)
+        if (
+            batch.model_calls_used != model_calls_used
+            or batch.tool_calls_used != tool_calls_used
         ):
             raise SDFCellOperationPersistenceError(
-                "variant candidates must be a sequence"
+                "variant usage differs from its durable receipt"
             )
-        if not all(isinstance(item, Mapping) for item in raw_candidates):
-            raise SDFCellOperationPersistenceError(
-                "variant candidates must contain objects"
-            )
-        candidates = tuple(
-            sdf_plan_candidate_from_mapping(item) for item in raw_candidates
-        )
-        return SDFVariantBatch(
-            candidates=candidates,
-            model_calls_used=model_calls_used,
-            tool_calls_used=tool_calls_used,
-        )
+        return batch
     raise SDFCellOperationPersistenceError(
         "operation result kind does not match its operation"
     )
@@ -261,11 +264,7 @@ def _validate_record(
             "unsupported SDF cell-operation result schema"
         )
     run_ref = _typed_ref("run_ref", value.get("run_ref"), "sdf-run:")
-    operation = value.get("operation")
-    if not isinstance(operation, str) or operation not in SDF_CELL_OPERATIONS:
-        raise SDFCellOperationPersistenceError(
-            "unsupported SDF cell-operation name"
-        )
+    operation = _operation_name(value.get("operation"))
     candidate_ref = _typed_ref(
         "candidate_ref", value.get("candidate_ref"), "sdf-candidate:"
     )
@@ -351,7 +350,7 @@ def _build_result(
     result_mapping = validated["result"]
     if not isinstance(result_mapping, Mapping):
         raise SDFCellOperationPersistenceError("stored result is malformed")
-    operation = str(validated["operation"])
+    operation = _operation_name(validated["operation"])
     model_calls_used = int(validated["model_calls_used"])
     tool_calls_used = int(validated["tool_calls_used"])
     value = _value_from_mapping(
@@ -396,8 +395,7 @@ async def load_sdf_cell_operation_result_cellular(
     if not callable(getattr(client, "execute", None)):
         raise TypeError("client must expose PostgreSQL cellular execute()")
     _typed_ref("run_ref", run_ref, "sdf-run:")
-    if operation not in SDF_CELL_OPERATIONS:
-        raise ValueError("unsupported SDF cell operation")
+    operation = _operation_name(operation)
     _typed_ref("candidate_ref", candidate_ref, "sdf-candidate:")
     _typed_ref("recipient_ref", recipient_ref)
     _digest("request_digest", request_digest)
