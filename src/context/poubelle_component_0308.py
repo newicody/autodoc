@@ -55,7 +55,7 @@ _ALLOWED_CANDIDATE_KINDS = frozenset({"copilot_orientation", "legacy_server_plan
 
 
 class PoubelleComponentError(RuntimeError):
-    """Raised when Poubelle cannot persist a correlated proposal-only intake."""
+    """Raised when Poubelle cannot persist or dispatch a verified intake."""
 
 
 class PoubelleComponent(Component):
@@ -274,7 +274,6 @@ class PoubelleComponent(Component):
             not isinstance(parameters, Mapping)
             or parameters.get("schema") != POUBELLE_INTAKE_PARAMETERS_SCHEMA
             or parameters.get("approval_state") != "proposed"
-            or parameters.get("require_human_approval") is not False
             or parameters.get("analysis_enabled") is not True
             or parameters.get("scheduler_admission_enabled") is not False
         ):
