@@ -492,7 +492,7 @@ def test_sdf_go_scope_reuses_machine_state_and_defers_lab_runtime() -> None:
     assert "ne crée pas le graphe scheduler exécutable" in rule.casefold()
 
 
-def test_sdf_initial_llm_path_stays_gated_until_durable_result_contract() -> None:
+def test_sdf_initial_llm_path_uses_durable_cellular_result_contract() -> None:
     component = (
         ROOT / "src/context/sdf_research_specialist_component_0301.py"
     ).read_text(encoding="utf-8")
@@ -511,7 +511,10 @@ def test_sdf_initial_llm_path_stays_gated_until_durable_result_contract() -> Non
     intake_handler = component.split(
         "async def on_cell_message", maxsplit=1
     )[1]
-    assert "generate_with_llm(" not in intake_handler
+    assert "_run_initial_analysis(" in intake_handler
+    assert "generate_with_llm(" in component
+    assert "persist_sdf_initial_analysis_intent_cellular" in component
+    assert "persist_sdf_initial_analysis_result_cellular" in component
     assert "timeout: float" in component
     assert "allow_experimental: bool = False" in component
     assert "timeout=timeout" in llm_component
@@ -566,7 +569,9 @@ def test_sdf_gateway_port_is_superseded_by_the_standard_component_model() -> Non
     assert "SDFResearchGateway" not in expert
     assert "class SDFResearchSpecialist" in expert
     assert "recipient_ref: SDFRecipientResolver" in expert
-    assert '"research_analysis": "not_connected"' in component
+    assert '"research_analysis": self._initial_analysis_status' in component
+    assert "_run_initial_analysis(" in component
+    assert "generate_with_llm(" in component
 
 def test_poubelle_is_an_independent_intake_peer_and_owns_github_operations() -> None:
     code_rule = CODE_RULE.read_text(encoding="utf-8")
