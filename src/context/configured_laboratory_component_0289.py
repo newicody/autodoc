@@ -34,12 +34,12 @@ from contracts.component_types import (
     ComponentTypeSpec,
 )
 from contracts.event import Event, EventType
-from contracts.sdf_intake_invocation_0301 import SDF_RESEARCH_SPECIALIST_COMPONENT_REF
 from contracts.laboratory_research_consultation import (
     LABORATORY_RESEARCH_CONSULTATION_KIND,
     LaboratoryResearchConsultationRequest,
     LaboratoryResearchConsultationResult,
 )
+from contracts.sdf_intake_invocation_0301 import SDF_RESEARCH_SPECIALIST_COMPONENT_REF
 
 CONFIGURED_LABORATORY_COMPONENT_VERSION = "0289.r2"
 DEFAULT_COMPONENTS_CONFIG = (
@@ -386,7 +386,6 @@ class ConfiguredLaboratoryComponent(Component):
             request = LaboratoryResearchConsultationRequest.from_mapping(payload)
             if (
                 request.laboratory_ref != self._laboratory_ref
-                or event.correlation_id != request.request_ref
                 or event.metadata.get("operation")
                 != LABORATORY_RESEARCH_CONSULTATION_KIND
                 or event.metadata.get("request_ref") != request.request_ref

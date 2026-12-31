@@ -19,7 +19,7 @@ LABORATORY_RESEARCH_CONSULTATION_RESULT_SCHEMA = (
     "missipy.laboratory.research_consultation_result.v1"
 )
 
-_REFERENCE_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\\s]+$")
+_REFERENCE_RE = re.compile(r"^[a-z][a-z0-9-]*:[^\s]+$")
 
 
 class LaboratoryResearchConsultationContractError(ValueError):

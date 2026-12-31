@@ -2716,9 +2716,14 @@ class SDFResearchSpecialistComponent(Component):
         )
         received_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         consultations: list[SDFConsultation] = []
-        for component_ref, reply in zip(targets, replies, strict=True):
-            if isinstance(reply, asyncio.CancelledError):
-                raise reply
+        for component_ref, reply_result in zip(targets, replies, strict=True):
+            if isinstance(reply_result, asyncio.CancelledError):
+                raise reply_result
+            if isinstance(reply_result, Exception):
+                expected_request_ref = None
+                reply = reply_result
+            else:
+                expected_request_ref, reply = reply_result
             if isinstance(reply, Event) and reply.data_handles:
                 for handle in reply.data_handles:
                     self._cell_access.data_blocks.release(handle.handle_id)
@@ -2727,7 +2732,14 @@ class SDFResearchSpecialistComponent(Component):
             )
             fallback_method_ref = "method:sdf-laboratory-consultation-cell.v1"
             try:
-                result = self._parse_laboratory_consultation_reply(reply)
+                if expected_request_ref is None:
+                    raise LaboratoryResearchConsultationContractError(
+                        "laboratory consultation request did not return"
+                    )
+                result = self._parse_laboratory_consultation_reply(
+                    reply,
+                    expected_request_ref=expected_request_ref,
+                )
                 if (
                     result.laboratory_ref != source_ref
                     or result.run_ref != run_ref
@@ -2805,7 +2817,7 @@ class SDFResearchSpecialistComponent(Component):
         candidate: SDFPlanCandidate,
         run_ref: str,
         tasks: tuple[LaboratoryResearchConsultationTask, ...],
-    ) -> object:
+    ) -> tuple[str, object]:
         identity = {
             "run_ref": run_ref,
             "candidate_ref": candidate.candidate_ref,
@@ -2826,7 +2838,7 @@ class SDFResearchSpecialistComponent(Component):
             laboratory_ref=identity["laboratory_ref"],
             tasks=tasks,
         )
-        return await self._cell_access.request_cell(
+        reply = await self._cell_access.request_cell(
             component_ref,
             request.to_mapping(),
             metadata={
@@ -2837,10 +2849,13 @@ class SDFResearchSpecialistComponent(Component):
                 "laboratory_ref": request.laboratory_ref,
             },
         )
+        return request.request_ref, reply
 
     def _parse_laboratory_consultation_reply(
         self,
         reply: object,
+        *,
+        expected_request_ref: str,
     ) -> LaboratoryResearchConsultationResult:
         if (
             not isinstance(reply, Event)
@@ -2871,7 +2886,7 @@ class SDFResearchSpecialistComponent(Component):
         )
         if (
             result.laboratory_ref != expected_lab_ref
-            or reply.correlation_id != result.request_ref
+            or result.request_ref != expected_request_ref
         ):
             raise LaboratoryResearchConsultationContractError(
                 "laboratory consultation response correlation differs"

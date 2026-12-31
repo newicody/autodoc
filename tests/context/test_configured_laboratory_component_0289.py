@@ -267,7 +267,7 @@ def _research_consultation_event(component, request):
         EventType.CELL_MESSAGE,
         source=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
         dest=component.name,
-        correlation_id=request.request_ref,
+        correlation_id="cell-correlation:test",
         payload=request.to_mapping(),
         metadata={
             "operation": LABORATORY_RESEARCH_CONSULTATION_KIND,
