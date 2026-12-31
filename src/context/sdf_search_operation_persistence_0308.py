@@ -185,7 +185,17 @@ def _value_from_mapping(
             raise SDFCellOperationPersistenceError(
                 "consultation results must be a sequence of objects"
             )
-        return tuple(sdf_consultation_from_mapping(item) for item in raw_items)
+        consultations = tuple(
+            sdf_consultation_from_mapping(item) for item in raw_items
+        )
+        if any(
+            sdf_consultation_to_mapping(restored) != dict(raw)
+            for raw, restored in zip(raw_items, consultations, strict=True)
+        ):
+            raise SDFCellOperationPersistenceError(
+                "consultation result mapping is not canonical"
+            )
+        return consultations
     if operation == "assess" and kind == "assessment":
         raw_item = value.get("item")
         if not isinstance(raw_item, Mapping):
@@ -193,6 +203,10 @@ def _value_from_mapping(
                 "assessment result must be an object"
             )
         assessment = sdf_candidate_assessment_from_mapping(raw_item)
+        if sdf_candidate_assessment_to_mapping(assessment) != dict(raw_item):
+            raise SDFCellOperationPersistenceError(
+                "assessment result mapping is not canonical"
+            )
         if (
             assessment.model_call_count != model_calls_used
             or assessment.tool_call_count != tool_calls_used
@@ -208,6 +222,10 @@ def _value_from_mapping(
                 "variant batch must be an object"
             )
         batch = sdf_variant_batch_from_mapping(raw_batch)
+        if sdf_variant_batch_to_mapping(batch) != dict(raw_batch):
+            raise SDFCellOperationPersistenceError(
+                "variant batch mapping is not canonical"
+            )
         if (
             batch.model_calls_used != model_calls_used
             or batch.tool_calls_used != tool_calls_used
