@@ -256,6 +256,7 @@ class PoubelleIntakeProcessor:
             "cycle_ordinal": lineage.cycle_ordinal,
             "source_revision": context.source_revision,
             # The persistence primitive returns only after exact object/revision readback.
+            "project_snapshot_readback_verified": True,
             "readback_verified": True,
             "analysis_dispatched": False,
             "scheduler_authorization_granted": False,
