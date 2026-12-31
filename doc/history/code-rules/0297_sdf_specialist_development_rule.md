@@ -366,3 +366,24 @@ n'est introduit. Scheduler B conserve la composition, le cycle de vie,
 l'admission, les réservations et le lancement. Le contrat complet est défini
 par les règles 0289 et 0297 et par
 `doc/architecture/SDF_FIRST_JET_FINALIZATION_PLAN_0307.md`.
+
+
+## 119. Persistance des résultats d'opérations de recherche SDF
+
+Le composant SDF persiste un résultat d'opération typé dans un objet de contexte
+immuable et une révision-manifeste déterministe du PostgreSQL existant, indexés
+par la clé canonique liée au run, à l'opération, au candidat et au destinataire.
+Il réutilise `context.object.put`, `context.revision.put` et
+`context.revision.bundle.read` via le `PostgreSqlCellClient` existant. La
+lecture revalide l'identité, le contenu JSON canonique, les digests, les
+compteurs d'usage et les codecs contractuels/experts versionnés. Aucun store,
+table, worker, connexion ou runtime supplémentaire n'est ajouté.
+
+Ce reçu local prouve uniquement que le résultat reçu par SDF a été persisté
+puis relu exactement ; il ne prétend pas prouver l'exécution d'un destinataire
+externe lorsque le SDF s'interrompt avant cet enregistrement. L'intention
+ambiguous reste dans le checkpoint précédant l'appel. Si aucun résultat SDF
+durable n'est retrouvé à la reprise, l'opération reste bloquée : aucun nouvel
+appel ni double comptage ne sont autorisés. Ce mécanisme de persistance ne
+raccorde pas à lui seul les callbacks, ne fournit pas de destinataire de
+consultation et ne valide aucun budget opérationnel.
