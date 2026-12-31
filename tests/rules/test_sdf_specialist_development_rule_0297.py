@@ -651,7 +651,7 @@ def test_sdf_operation_results_use_the_existing_sql_authority() -> None:
         assert token in tests
 
     assert "## 119. Persistance des résultats d'opérations de recherche SDF" in rule
-    assert "aucune approbation humaine explicite ne précède cette première analyse" in rule
+    assert "Aucune approbation humaine explicite ne précède cette première analyse" in rule
     assert "ne constitue pas une barrière d'approbation" in rule
     assert "sdf_search_operation_persistence_0308.py" in plan
     assert "le résultat n'a pas été enregistré avant une interruption" in plan
