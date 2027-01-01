@@ -168,11 +168,11 @@ def test_sdf_and_poubelle_classes_bind_the_exact_compiled_models() -> None:
     assert tuple(
         item.name for item in poubelle_type.__resolved_component_properties__
     ) == (
-        "repository",
         "base_revision_ref",
+        "interval_seconds",
         "project_v2_id",
         "project_v2_status_field_id",
-        "interval_seconds",
+        "repository",
     )
 
 
