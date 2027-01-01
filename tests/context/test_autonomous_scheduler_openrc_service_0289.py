@@ -292,8 +292,11 @@ def test_scheduler_registers_gare_executors_as_independent_roots():
 
 
 def _build_scheduler(**kwargs: Any) -> Scheduler:
+    application_configuration = kwargs.pop("application_configuration", None)
     return build_autonomous_scheduler(
-        application_configuration=load_application_configuration(),
+        application_configuration=(
+            application_configuration or load_application_configuration()
+        ),
         **kwargs,
     )
 
@@ -575,7 +578,9 @@ async def test_git_exchange_is_registered_as_a_scheduler_component(tmp_path):
             git_exchange_repository="newicody/projects",
             git_exchange_branch="master",
         )
+    configuration = load_application_configuration()
     scheduler = _build_scheduler(
+        application_configuration=configuration,
         postgresql_component=LovePostgreSqlAuthorityComponent(
             lambda: cast(LovePostgreSqlAuthorityBinding, object())
         ),
@@ -618,7 +623,6 @@ async def test_git_exchange_is_registered_as_a_scheduler_component(tmp_path):
     assert proxy is not None
     assert type(proxy).__name__ == "ComponentProxy"
     assert proxy.name == GitExchangeComponent.name
-    configuration = load_application_configuration()
     assert type(proxy._real).__component_model_spec__ is (
         configuration.component_models["model:missipy.integration.git_exchange"]
     )
