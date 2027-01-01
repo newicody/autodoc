@@ -17,7 +17,8 @@ exclusivement par le `ComponentCellAccess` existant.
   `kernel.telemetry.status.request`. Le SDF ne reçoit que le statut et les
   compteurs agrégés d'événements retenus et de processus actifs.
 - Les deux requêtes sont ponctuelles, liées à l'invocation et exécutées en
-  parallèle. Aucune sélection d'événements, lecture de snapshot de processus,
+  parallèle. Le délai n'est pas redéfini par le SDF : il reste celui de la
+  façade `ComponentCellAccess.request_cell()` existante. Aucune sélection d'événements, lecture de snapshot de processus,
   ligne de commande, PID ou identité de processus n'est transmise au LLM.
 - Les enveloppes `CELL_MESSAGE`, l'identité source/destination et les formes
   des réponses sont vérifiées. Les descripteurs inattendus sont libérés et la

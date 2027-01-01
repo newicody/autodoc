@@ -32,12 +32,12 @@ class _CellAccess:
         destination: str,
         payload: dict[str, object],
         *,
-        timeout: float,
-        metadata: dict[str, object],
+        timeout: float = 5.0,
+        metadata: dict[str, object] | None = None,
     ) -> Event:
-        self.calls.append((destination, payload, metadata))
+        self.calls.append((destination, payload, dict(metadata or {})))
         reply = self.replies[destination]
-        if isinstance(reply, BaseException):
+        if isinstance(reply, Exception):
             raise reply
         if not isinstance(reply, Event):
             raise TypeError("test reply must be Event")

@@ -747,7 +747,6 @@ class SDFResearchSpecialistComponent(Component):
         *,
         invocation_ref: str,
         captured_at: str | None = None,
-        timeout: float = 5.0,
     ) -> dict[str, object]:
         """Read bounded hardware and kernel summaries from existing peer cells.
 
@@ -760,14 +759,6 @@ class SDFResearchSpecialistComponent(Component):
             raise RuntimeError("SDF component cell access is not bound")
         if not isinstance(invocation_ref, str) or not invocation_ref.strip():
             raise ValueError("invocation_ref must be non-empty")
-        if (
-            isinstance(timeout, bool)
-            or not isinstance(timeout, (int, float))
-            or not math.isfinite(timeout)
-            or timeout <= 0
-        ):
-            raise ValueError("machine context timeout must be finite and positive")
-
         observed_at = captured_at or datetime.now(UTC).isoformat().replace(
             "+00:00", "Z"
         )
@@ -790,7 +781,6 @@ class SDFResearchSpecialistComponent(Component):
                 self._cell_access.request_cell(
                     component_ref,
                     payload,
-                    timeout=float(timeout),
                     metadata={
                         "request_purpose": purpose,
                         "sdf_invocation_ref": invocation_ref,
@@ -807,7 +797,7 @@ class SDFResearchSpecialistComponent(Component):
         ) -> tuple[Mapping[str, Any] | None, str | None]:
             if isinstance(reply, asyncio.CancelledError):
                 raise reply
-            if isinstance(reply, BaseException):
+            if isinstance(reply, Exception):
                 return None, type(reply).__name__
             if (
                 not isinstance(reply, Event)
