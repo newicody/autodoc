@@ -299,7 +299,8 @@ def _run_identity():
         scheduler_command_ref="scheduler-command:sdf-specialist-test",
         work_package_ref=_WORK_PACKAGE_REF,
         source_proposal_ref=_PROPOSAL_REF,
-        provenance_root_digest="b" * 64,        scientist_ref="research-scientist:sdf",
+        provenance_root_digest="b" * 64,
+        scientist_ref="research-scientist:sdf",
     )
 
 
@@ -598,7 +599,8 @@ def test_sdf_final_checkpoint_is_identical_after_uncommitted_object() -> None:
             raise RuntimeError("simulated failure before final revision commit")
         committed[checkpoint.sequence] = checkpoint
         run_digest = checkpoint.run_identity.run_ref.removeprefix("sdf-run:")
-        return {            "revision_ref": (
+        return {
+            "revision_ref": (
                 f"context-revision:sdf-run-{run_digest}:{checkpoint.sequence}"
             ),
             "checkpoint_ref": checkpoint.checkpoint_ref,
@@ -849,6 +851,7 @@ def test_candidate_budget_one_still_evaluates_the_root_candidate() -> None:
     assert cell.calls.get("assess") == 1
     assert cell.calls.get("propose_variants", 0) == 0
 
+
 def _intake_invocation_and_identity():
     from contracts.sdf_intake_invocation_0301 import (
         build_sdf_intake_invocation_request,
@@ -1030,10 +1033,10 @@ async def test_scheduler_receives_sdf_report_through_its_owned_dispatcher(
     import context.sdf_scheduler_report_handoff_0311 as receipt_module
     from contracts.component import Component
     from contracts.event import Event, EventType, Request
+    from contracts.lifecycle import ComponentState
     from contracts.sdf_scheduler_report_0311 import (
         build_sdf_scheduler_report_submission,
     )
-    from contracts.lifecycle import ComponentState
     from kernel.dispatcher import Dispatcher
     from kernel.event_bus import EventBus
     from kernel.queue import PriorityQueue
