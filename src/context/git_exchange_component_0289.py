@@ -1,4 +1,4 @@
-"""Git artifact watcher and publisher; intake requests are delegated to SDF."""
+"""Git artifact watcher and publisher; verified intake is delegated to Poubelle."""
 from __future__ import annotations
 
 import asyncio
@@ -26,10 +26,14 @@ from contracts.local_process import (
     LocalProcessRequest,
 )
 from contracts.poubelle_intake import (
+    POUBELLE_COMPONENT_REF,
+    POUBELLE_INTAKE_PARAMETERS_SCHEMA,
+    POUBELLE_INTAKE_REQUEST_KIND,
+    POUBELLE_INTAKE_REQUEST_SCHEMA,
     POUBELLE_INTAKE_REQUEST_TIMEOUT_SECONDS,
-    SDF_POUBELLE_CANDIDATE_KIND,
-    SDF_POUBELLE_CANDIDATE_SCHEMA,
-    SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+    POUBELLE_INTAKE_RESULT_KIND,
+    POUBELLE_INTAKE_RESULT_SCHEMA,
+    build_poubelle_intake_request_ref,
 )
 
 _LOG = logging.getLogger("missipy.git_exchange")
@@ -37,7 +41,7 @@ _LOCAL_PROCESS_REQUEST_TIMEOUT_SECONDS = 12.0
 
 
 class GitExchangeComponent(Component):
-    """Poll Git artifacts and send verified intake candidates to SDF."""
+    """Poll Git artifacts and send verified intake requests to Poubelle."""
 
     name = "component:git-exchange"
 
@@ -140,7 +144,7 @@ class GitExchangeComponent(Component):
                 "git.copilot_orientation.verify",
                 "git.copilot_orientation.retrieve",
                 "git.copilot_orientation.persist",
-                "sdf.poubelle.intake.candidate.publish",
+                "poubelle.intake.request.publish",
             ),
         }
 
@@ -148,7 +152,7 @@ class GitExchangeComponent(Component):
         self,
         context: GitExchangeServerPlanArtifactContext,
     ) -> None:
-        await self._request_sdf_intake_candidate(
+        await self._request_poubelle_intake(
             candidate_kind="legacy_server_plan",
             artifact=context.artifact,
             initial_artifact=context.initial_artifact,
@@ -159,14 +163,14 @@ class GitExchangeComponent(Component):
         self,
         context: GitExchangeCopilotOrientationArtifactContext,
     ) -> None:
-        await self._request_sdf_intake_candidate(
+        await self._request_poubelle_intake(
             candidate_kind="copilot_orientation",
             artifact=context.artifact,
             server_context=context.server_context,
             source_revision=context.source_revision,
         )
 
-    async def _request_sdf_intake_candidate(
+    async def _request_poubelle_intake(
         self,
         *,
         candidate_kind: str,
@@ -175,72 +179,89 @@ class GitExchangeComponent(Component):
         server_context: Mapping[str, Any] | None = None,
         initial_artifact: Mapping[str, Any] | None = None,
     ) -> Mapping[str, Any]:
-        """Pass a verified Git artifact candidate to SDF over CELL_MESSAGE."""
+        """Pass a verified Git artifact to Poubelle over CELL_MESSAGE."""
         if self._cell_access is None:
             raise RuntimeError("GitExchange cellular access is not bound")
         if candidate_kind == "copilot_orientation":
             if not isinstance(server_context, Mapping) or initial_artifact is not None:
-                raise TypeError("orientation candidate requires server_context only")
+                raise TypeError("orientation intake requires server_context only")
             predecessor = {"server_context": dict(server_context)}
         elif candidate_kind == "legacy_server_plan":
             if not isinstance(initial_artifact, Mapping) or server_context is not None:
-                raise TypeError("legacy candidate requires initial_artifact only")
+                raise TypeError("legacy intake requires initial_artifact only")
             predecessor = {"initial_artifact": dict(initial_artifact)}
         else:
             raise ValueError("unsupported Poubelle candidate kind")
-        if not isinstance(source_revision, str) or not source_revision.startswith("git-commit:"):
+        if not isinstance(source_revision, str) or not source_revision.startswith(
+            "git-commit:"
+        ):
             raise ValueError("candidate source_revision must identify a Git commit")
+        request_ref = build_poubelle_intake_request_ref(
+            candidate_kind, artifact, source_revision,
+        )
         response = await self._cell_access.request_cell(
-            SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+            POUBELLE_COMPONENT_REF,
             {
-                "kind": SDF_POUBELLE_CANDIDATE_KIND,
-                "schema": SDF_POUBELLE_CANDIDATE_SCHEMA,
+                "kind": POUBELLE_INTAKE_REQUEST_KIND,
+                "schema": POUBELLE_INTAKE_REQUEST_SCHEMA,
+                "request_ref": request_ref,
                 "candidate_kind": candidate_kind,
                 "artifact": dict(artifact),
                 "source_revision": source_revision,
                 **predecessor,
+                "parameters": {
+                    "schema": POUBELLE_INTAKE_PARAMETERS_SCHEMA,
+                    "approval_state": "proposed",
+                    "require_human_approval": False,
+                    "analysis_enabled": candidate_kind == "copilot_orientation",
+                    "scheduler_admission_enabled": False,
+                },
             },
             timeout=POUBELLE_INTAKE_REQUEST_TIMEOUT_SECONDS,
             metadata={
-                "operation": SDF_POUBELLE_CANDIDATE_KIND,
+                "operation": POUBELLE_INTAKE_REQUEST_KIND,
+                "request_ref": request_ref,
                 "candidate_kind": candidate_kind,
                 "source_revision": source_revision,
                 "scheduler_authorization_granted": False,
             },
         )
-        if response.source != SDF_RESEARCH_SPECIALIST_COMPONENT_REF or response.dest != self.name:
-            raise RuntimeError("SDF candidate acknowledgement source or destination mismatch")
+        if response.source != POUBELLE_COMPONENT_REF or response.dest != self.name:
+            raise RuntimeError("Poubelle response source or destination mismatch")
         result = response.payload
-        expected_invocation_dispatch = candidate_kind == "copilot_orientation"
-        expected_status = (
-            "invocation_dispatched"
-            if expected_invocation_dispatch
-            else "intake_proposed"
-        )
+        invocation_expected = candidate_kind == "copilot_orientation"
         if (
             not isinstance(result, Mapping)
-            or result.get("kind") != "sdf.poubelle.intake.ack"
-            or result.get("schema") != "missipy.sdf.poubelle_intake_ack.v1"
-            or result.get("status") != expected_status
+            or result.get("kind") != POUBELLE_INTAKE_RESULT_KIND
+            or result.get("schema") != POUBELLE_INTAKE_RESULT_SCHEMA
+            or result.get("request_ref") != request_ref
             or result.get("candidate_kind") != candidate_kind
+            or result.get("status") != "proposed"
             or result.get("approval_state") != "proposed"
-            or result.get("invocation_dispatched") is not expected_invocation_dispatch
+            or result.get("invocation_dispatched") is not invocation_expected
             or result.get("readback_verified") is not True
+            or result.get("project_snapshot_readback_verified") is not True
             or result.get("analysis_dispatched") is not False
-            or result.get("scheduler_admission_granted") is not False
-            or (
-                expected_invocation_dispatch
-                and (
-                    result.get("project_snapshot_readback_verified") is not True
-                    or result.get("sdf_invocation_readback_verified") is not True
-                    or not isinstance(result.get("sdf_invocation_ref"), str)
-                    or not result["sdf_invocation_ref"].startswith(
-                        "sdf-intake-invocation:"
-                    )
-                )
-            )
+            or result.get("scheduler_authorization_granted") is not False
         ):
-            raise RuntimeError("SDF did not acknowledge the verified intake handoff")
+            raise RuntimeError("Poubelle did not acknowledge the verified durable intake")
+        snapshot_ref = result.get("snapshot_ref")
+        revision_ref = result.get("revision_ref")
+        if (
+            not isinstance(snapshot_ref, str)
+            or not snapshot_ref.startswith("research-project-snapshot:")
+            or not isinstance(revision_ref, str)
+            or not revision_ref.startswith("context-revision:")
+        ):
+            raise RuntimeError("Poubelle receipt lacks durable snapshot/revision references")
+        if invocation_expected:
+            invocation_ref = result.get("sdf_invocation_ref")
+            if (
+                not isinstance(invocation_ref, str)
+                or not invocation_ref.startswith("sdf-intake-invocation:")
+                or result.get("sdf_invocation_readback_verified") is not True
+            ):
+                raise RuntimeError("Poubelle did not confirm the durable SDF invocation")
         return dict(result)
 
     def _github_api_json(self, endpoint: str) -> Mapping[str, Any]:

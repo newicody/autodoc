@@ -29,6 +29,8 @@ from contracts.local_process import (
     LocalProcessRequest,
 )
 from contracts.poubelle_intake import (
+    GIT_EXCHANGE_COMPONENT_REF,
+    POUBELLE_CANDIDATE_KINDS,
     POUBELLE_COMPONENT_REF,
     POUBELLE_INTAKE_PARAMETERS_SCHEMA,
     POUBELLE_INTAKE_REQUEST_KIND,
@@ -36,6 +38,7 @@ from contracts.poubelle_intake import (
     POUBELLE_INTAKE_RESULT_KIND,
     POUBELLE_INTAKE_RESULT_SCHEMA,
     SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+    build_poubelle_intake_request_ref,
 )
 from contracts.sdf_intake_invocation_0301 import (
     SDF_INTAKE_INVOCATION_ACK_KIND,
@@ -47,7 +50,6 @@ from contracts.sdf_intake_invocation_0301 import (
 
 _LOG = logging.getLogger("missipy.poubelle")
 _LOCAL_PROCESS_REQUEST_TIMEOUT_SECONDS = 12.0
-_ALLOWED_CANDIDATE_KINDS = frozenset({"copilot_orientation", "legacy_server_plan"})
 
 
 class PoubelleComponentError(RuntimeError):
@@ -219,9 +221,12 @@ class PoubelleComponent(Component):
             raise RuntimeError("Poubelle cellular access is not bound")
         if event.dest != self.name:
             raise ValueError("Poubelle request targets another component")
-        if event.source != SDF_RESEARCH_SPECIALIST_COMPONENT_REF:
-            raise PermissionError("Poubelle intake requests must originate from SDF")
-        if event.metadata.get("operation") == SDF_INTAKE_INVOCATION_ACK_KIND:
+        operation = event.metadata.get("operation")
+        if operation == SDF_INTAKE_INVOCATION_ACK_KIND:
+            if event.source != SDF_RESEARCH_SPECIALIST_COMPONENT_REF:
+                raise PermissionError(
+                    "SDF invocation acknowledgements must originate from SDF"
+                )
             payload = event.payload
             invocation_ref = (
                 payload.get("invocation_ref")
@@ -258,7 +263,11 @@ class PoubelleComponent(Component):
                     "recorded": True,
                 }
             )
-        if event.metadata.get("operation") != POUBELLE_INTAKE_REQUEST_KIND:
+        if event.source != GIT_EXCHANGE_COMPONENT_REF:
+            raise PermissionError(
+                "Poubelle intake requests must originate from GitExchange"
+            )
+        if operation != POUBELLE_INTAKE_REQUEST_KIND:
             raise PermissionError("Poubelle request lacks its declared operation")
         payload = event.payload
         if (
@@ -270,7 +279,7 @@ class PoubelleComponent(Component):
         candidate_kind = payload.get("candidate_kind")
         source_revision = payload.get("source_revision")
         if (
-            candidate_kind not in _ALLOWED_CANDIDATE_KINDS
+            candidate_kind not in POUBELLE_CANDIDATE_KINDS
             or not isinstance(source_revision, str)
             or not source_revision.startswith("git-commit:")
             or event.metadata.get("candidate_kind") != candidate_kind
@@ -292,15 +301,19 @@ class PoubelleComponent(Component):
                 "analysis enabled only for Copilot orientation, and Scheduler admission disabled"
             )
         request_ref = payload.get("request_ref")
+        artifact = payload.get("artifact")
+        if not isinstance(artifact, Mapping):
+            raise TypeError("Poubelle request must carry a Git artifact")
         if (
             not isinstance(request_ref, str)
             or not request_ref.strip()
             or event.metadata.get("request_ref") != request_ref
         ):
             raise ValueError("Poubelle request_ref must be present and correlated")
-        artifact = payload.get("artifact")
-        if not isinstance(artifact, Mapping):
-            raise TypeError("Poubelle request must carry a Git artifact")
+        if request_ref != build_poubelle_intake_request_ref(
+            str(candidate_kind), artifact, source_revision,
+        ):
+            raise ValueError("Poubelle request_ref does not match the candidate identity")
         if candidate_kind == "copilot_orientation":
             predecessor = payload.get("server_context")
             if not isinstance(predecessor, Mapping):

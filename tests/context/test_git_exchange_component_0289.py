@@ -21,9 +21,12 @@ from contracts.component_model import (
 from contracts.event import CellMessageResponse, Event, EventType
 from contracts.poubelle_intake import (
     POUBELLE_COMPONENT_REF,
-    SDF_POUBELLE_CANDIDATE_KIND,
-    SDF_POUBELLE_CANDIDATE_SCHEMA,
+    POUBELLE_INTAKE_REQUEST_KIND,
+    POUBELLE_INTAKE_REQUEST_SCHEMA,
+    POUBELLE_INTAKE_RESULT_KIND,
+    POUBELLE_INTAKE_RESULT_SCHEMA,
     SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+    build_poubelle_intake_request_ref,
 )
 from kernel.dispatcher import Dispatcher
 from kernel.event_bus import EventBus
@@ -107,7 +110,7 @@ def test_git_exchange_context_declares_candidate_handoff_only() -> None:
     )
     context = asyncio.run(component.context())
     assert context["component_ref"] == "component:git-exchange"
-    assert "sdf.poubelle.intake.candidate.publish" in context["capabilities"]
+    assert "poubelle.intake.request.publish" in context["capabilities"]
     assert "github.project_v2.status.poll" not in context["capabilities"]
     assert "github.issue.lineage.verify" not in context["capabilities"]
 
@@ -146,10 +149,13 @@ class _CellAccess:
             source=destination,
             dest=self.component_ref,
             payload={
-                "kind": "sdf.poubelle.intake.ack",
-                "schema": "missipy.sdf.poubelle_intake_ack.v1",
-                "status": "invocation_dispatched",
+                "kind": POUBELLE_INTAKE_RESULT_KIND,
+                "schema": POUBELLE_INTAKE_RESULT_SCHEMA,
+                "request_ref": payload["request_ref"],
+                "status": "proposed",
                 "approval_state": "proposed",
+                "snapshot_ref": "research-project-snapshot:test",
+                "revision_ref": "context-revision:test",
                 "candidate_kind": payload["candidate_kind"],
                 "sdf_invocation_ref": "sdf-intake-invocation:" + "c" * 64,
                 "invocation_dispatched": True,
@@ -157,12 +163,13 @@ class _CellAccess:
                 "sdf_invocation_readback_verified": True,
                 "readback_verified": True,
                 "analysis_dispatched": False,
+                "scheduler_authorization_granted": False,
                 "scheduler_admission_granted": False,
             },
         )
 
 
-def test_git_exchange_forwards_candidate_to_sdf_over_cell_bus() -> None:
+def test_git_exchange_forwards_verified_intake_to_poubelle_over_cell_bus() -> None:
     async def scenario() -> None:
         component = GitExchangeComponent(
             repository="newicody/projects",
@@ -181,24 +188,31 @@ def test_git_exchange_forwards_candidate_to_sdf_over_cell_bus() -> None:
         }
         revision = "git-commit:" + "b" * 40
         try:
-            result = await component._request_sdf_intake_candidate(
+            result = await component._request_poubelle_intake(
                 candidate_kind="copilot_orientation",
                 artifact=artifact,
                 server_context=server_context,
                 source_revision=revision,
             )
-            assert result["status"] == "invocation_dispatched"
+            assert result["status"] == "proposed"
             assert result["invocation_dispatched"] is True
             assert len(access.requests) == 1
             destination, payload, timeout, metadata = access.requests[0]
-            assert destination == SDF_RESEARCH_SPECIALIST_COMPONENT_REF
-            assert payload["kind"] == SDF_POUBELLE_CANDIDATE_KIND
-            assert payload["schema"] == SDF_POUBELLE_CANDIDATE_SCHEMA
+            assert destination == POUBELLE_COMPONENT_REF
+            assert payload["kind"] == POUBELLE_INTAKE_REQUEST_KIND
+            assert payload["schema"] == POUBELLE_INTAKE_REQUEST_SCHEMA
+            assert payload["request_ref"] == build_poubelle_intake_request_ref(
+                "copilot_orientation", artifact, revision,
+            )
+            assert payload["parameters"]["approval_state"] == "proposed"
+            assert payload["parameters"]["require_human_approval"] is False
+            assert payload["parameters"]["scheduler_admission_enabled"] is False
             assert payload["artifact"] == artifact
             assert payload["server_context"] == server_context
             assert payload["source_revision"] == revision
             assert timeout == 300.0
-            assert metadata["operation"] == SDF_POUBELLE_CANDIDATE_KIND
+            assert metadata["operation"] == POUBELLE_INTAKE_REQUEST_KIND
+            assert metadata["request_ref"] == payload["request_ref"]
             assert metadata["scheduler_authorization_granted"] is False
         finally:
             await component.finalize()
@@ -209,7 +223,7 @@ def test_git_exchange_forwards_candidate_to_sdf_over_cell_bus() -> None:
 
 
 @pytest.mark.asyncio
-async def test_git_exchange_sdf_and_poubelle_use_the_canonical_scheduler_cell_bus(
+async def test_git_exchange_poubelle_and_sdf_use_the_canonical_scheduler_cell_bus(
     monkeypatch,
 ) -> None:
     async def idle_git_exchange_tick(component):
@@ -318,7 +332,7 @@ async def test_git_exchange_sdf_and_poubelle_use_the_canonical_scheduler_cell_bu
                 "git-artifact:newicody/projects:abc123:server-context.json"
             ),
         }
-        result = await git_exchange._request_sdf_intake_candidate(
+        result = await git_exchange._request_poubelle_intake(
             candidate_kind="copilot_orientation",
             artifact=artifact,
             server_context=server_context,
@@ -326,7 +340,7 @@ async def test_git_exchange_sdf_and_poubelle_use_the_canonical_scheduler_cell_bu
         )
         await asyncio.wait_for(invocation_received.wait(), timeout=2.0)
 
-        assert result["status"] == "invocation_dispatched"
+        assert result["status"] == "proposed"
         assert result["invocation_dispatched"] is True
         assert result["approval_state"] == "proposed"
         assert result["analysis_dispatched"] is False
@@ -362,7 +376,7 @@ def test_git_exchange_rejects_an_unqualified_candidate() -> None:
         await component.initialize()
         try:
             with pytest.raises(ValueError, match="source_revision"):
-                await component._request_sdf_intake_candidate(
+                await component._request_poubelle_intake(
                     candidate_kind="copilot_orientation",
                     artifact={"artifact_ref": "artifact"},
                     server_context={},

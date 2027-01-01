@@ -24,6 +24,7 @@ from contracts.component_model import (
 )
 from contracts.event import Event, EventType
 from contracts.poubelle_intake import (
+    GIT_EXCHANGE_COMPONENT_REF,
     POUBELLE_COMPONENT_REF,
     POUBELLE_INTAKE_PARAMETERS_SCHEMA,
     POUBELLE_INTAKE_REQUEST_KIND,
@@ -31,6 +32,7 @@ from contracts.poubelle_intake import (
     POUBELLE_INTAKE_RESULT_KIND,
     POUBELLE_INTAKE_RESULT_SCHEMA,
     SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+    build_poubelle_intake_request_ref,
 )
 
 
@@ -135,17 +137,20 @@ def _receipt() -> dict[str, object]:
 
 
 def _request() -> tuple[Event, dict[str, object]]:
-    request_ref = "poubelle-intake-request:test"
     source_revision = "git-commit:" + "b" * 40
+    artifact = {
+        "artifact_ref": "git-artifact:newicody/projects:abc123:copilot-orientation.json",
+        "payload_digest": "a" * 64,
+    }
+    request_ref = build_poubelle_intake_request_ref(
+        "copilot_orientation", artifact, source_revision,
+    )
     payload: dict[str, object] = {
         "kind": POUBELLE_INTAKE_REQUEST_KIND,
         "schema": POUBELLE_INTAKE_REQUEST_SCHEMA,
         "request_ref": request_ref,
         "candidate_kind": "copilot_orientation",
-        "artifact": {
-            "artifact_ref": "git-artifact:newicody/projects:abc123:copilot-orientation.json",
-            "payload_digest": "a" * 64,
-        },
+        "artifact": artifact,
         "server_context": {
             "artifact_ref": "git-artifact:newicody/projects:abc123:server-context.json",
         },
@@ -167,12 +172,29 @@ def _request() -> tuple[Event, dict[str, object]]:
     }
     event = Event(
         type=EventType.CELL_MESSAGE,
-        source=SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
+        source=GIT_EXCHANGE_COMPONENT_REF,
         dest=POUBELLE_COMPONENT_REF,
         payload=payload,
         metadata=metadata,
     )
     return event, payload
+
+
+def test_poubelle_request_ref_is_stable_and_bound_to_candidate_identity() -> None:
+    artifact = {
+        "artifact_ref": "git-artifact:newicody/projects:abc123:orientation.json",
+        "payload_digest": "a" * 64,
+    }
+    revision = "git-commit:" + "b" * 40
+    first = build_poubelle_intake_request_ref("copilot_orientation", artifact, revision)
+    replay = build_poubelle_intake_request_ref("copilot_orientation", dict(artifact), revision)
+
+    assert first == replay
+    assert build_poubelle_intake_request_ref("legacy_server_plan", artifact, revision) != first
+    other_revision = "git-commit:" + "c" * 40
+    assert build_poubelle_intake_request_ref(
+        "copilot_orientation", artifact, other_revision,
+    ) != first
 
 
 def test_poubelle_is_an_independent_standard_component() -> None:
@@ -296,8 +318,11 @@ def test_poubelle_accepts_sdf_cell_request_and_dispatches_invocation() -> None:
     assert emitted.metadata["scheduler_authorization_granted"] is False
 
 
-@pytest.mark.parametrize("source", ["component:git-exchange", "component:unknown"])
-def test_poubelle_rejects_non_sdf_callers(source: str) -> None:
+@pytest.mark.parametrize(
+    "source",
+    [SDF_RESEARCH_SPECIALIST_COMPONENT_REF, "component:unknown"],
+)
+def test_poubelle_rejects_non_git_exchange_intake_sources(source: str) -> None:
     component, _access = _component()
     original, payload = _request()
     event = Event(
@@ -307,7 +332,7 @@ def test_poubelle_rejects_non_sdf_callers(source: str) -> None:
         payload=payload,
         metadata=original.metadata,
     )
-    with pytest.raises(PermissionError, match="must originate from SDF"):
+    with pytest.raises(PermissionError, match="must originate from GitExchange"):
         asyncio.run(component.on_cell_message(event))
 
 

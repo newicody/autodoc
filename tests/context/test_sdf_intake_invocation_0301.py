@@ -17,7 +17,10 @@ from context.sdf_research_specialist_component_0301 import (
     SDFResearchSpecialistComponent,
 )
 from contracts.event import Event, EventType
-from contracts.poubelle_intake import POUBELLE_COMPONENT_REF
+from contracts.poubelle_intake import (
+    GIT_EXCHANGE_COMPONENT_REF,
+    POUBELLE_COMPONENT_REF,
+)
 from contracts.sdf_intake_invocation_0301 import (
     SDFIntakeInvocationContractError,
     build_sdf_intake_invocation_request,
@@ -294,6 +297,20 @@ def test_sdf_requires_authoritative_issue_before_cellular_access() -> None:
     ):
         asyncio.run(component.on_cell_message(event))
 
+
+
+def test_sdf_rejects_direct_git_exchange_intake_messages() -> None:
+    component = SDFResearchSpecialistComponent()
+    component.bind_cell_access(_SDFCellAccess())
+    event = Event(
+        type=EventType.CELL_MESSAGE,
+        source=GIT_EXCHANGE_COMPONENT_REF,
+        dest=component.name,
+        payload={},
+    )
+
+    with pytest.raises(PermissionError, match="must originate from Poubelle"):
+        asyncio.run(component.on_cell_message(event))
 
 
 def test_latest_invocation_status_is_read_back_without_state_regression() -> None:
