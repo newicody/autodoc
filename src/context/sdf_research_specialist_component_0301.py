@@ -4037,6 +4037,119 @@ class SDFResearchSpecialistComponent(Component):
             )
         self._last_run_ref = run_identity.run_ref
         self._last_candidate_ref = candidate.candidate_ref
+        # Completed invocations are read-only replays: do not repeat E5,
+        # memory projection, catalogue discovery, or initial-analysis work.
+        latest_status = await load_sdf_intake_invocation_status_cellular(client, request)
+        if latest_status.status == "completed":
+            restored = await load_sdf_initial_analysis_result_cellular(client, request)
+            if restored is None or restored[1].outcome != "valid" or restored[1].analysis is None:
+                raise SDFResearchSpecialistComponentError(
+                    "completed SDF invocation lacks its verified initial analysis"
+                )
+            analysis_intent, analysis_result = restored
+            analysis_revision_ref = analysis_intent.result_revision_ref
+            initial_analysis = dict(analysis_result.analysis)
+            candidate = replace(
+                candidate,
+                context_refs=tuple(dict.fromkeys((*candidate.context_refs, analysis_revision_ref))),
+                evidence_refs=tuple(dict.fromkeys((*candidate.evidence_refs, analysis_revision_ref))),
+            )
+            research_run = await _load_completed_sdf_research_run(client, run_identity.run_ref)
+            status_receipt = latest_status.to_mapping()
+            self._initial_analysis_status = "started"
+            self._last_initial_analysis = dict(initial_analysis)
+            self._last_initial_analysis_error_type = None
+            self._last_initial_analysis_receipt = {
+                "intent_ref": analysis_intent.intent_ref,
+                "revision_ref": analysis_revision_ref,
+                "record_kind": "result",
+                "readback_verified": True,
+                "replayed": True,
+            }
+            self._last_research_status = "completed"
+            self._last_research_error_type = None
+            self._last_research_result = None
+            self._last_research_checkpoint = {
+                key: value for key, value in research_run.items()
+                if key in {"report_ref", "checkpoint_ref", "checkpoint_sequence", "checkpoint_revision_ref", "stop_reason"}
+                and value is not None
+            }
+            self._received += 1
+            self._status = "research_complete"
+            self._last_receipt = {
+                **status_receipt,
+                "run_ref": run_identity.run_ref,
+                "candidate_ref": candidate.candidate_ref,
+                "memory_space_provisioning": None,
+                "problem_memory_passage": None,
+                "initial_analysis": dict(initial_analysis),
+                "initial_analysis_outcome": analysis_result.outcome,
+                "initial_analysis_intent_ref": analysis_intent.intent_ref,
+                "initial_analysis_result_revision_ref": analysis_revision_ref,
+                "initial_analysis_result_readback_verified": True,
+                "research_status": "completed",
+                "research_report_ref": research_run.get("report_ref"),
+                "research_checkpoint_ref": research_run.get("checkpoint_ref"),
+                "research_checkpoint_sequence": research_run.get("checkpoint_sequence"),
+                "research_checkpoint_revision_ref": research_run.get("checkpoint_revision_ref"),
+                "research_stop_reason": research_run.get("stop_reason"),
+            }
+            published_ack_handles = await self._cell_access.emit_event(Event(
+                type=EventType.CELL_MESSAGE, source=self.name, dest=POUBELLE_COMPONENT_REF,
+                payload={
+                    "kind": SDF_INTAKE_INVOCATION_ACK_KIND,
+                    "schema": SDF_INTAKE_INVOCATION_ACK_SCHEMA,
+                    "invocation_ref": request.invocation_ref,
+                    "intake_ref": request.intake_ref,
+                    "status": "completed",
+                    "reason": None,
+                    "status_revision_ref": status_receipt.get("revision_ref"),
+                    "status_sequence": status_receipt.get("sequence"),
+                    "readback_verified": status_receipt.get("readback_verified"),
+                    "run_ref": run_identity.run_ref,
+                    "candidate_ref": candidate.candidate_ref,
+                    "analysis_started": True,
+                    "research_status": "completed",
+                    "research_report_ref": research_run.get("report_ref"),
+                    "research_checkpoint_ref": research_run.get("checkpoint_ref"),
+                    "research_checkpoint_sequence": research_run.get("checkpoint_sequence"),
+                    "research_stop_reason": research_run.get("stop_reason"),
+                    "scheduler_admission_granted": False,
+                },
+                correlation_id=request.invocation_ref,
+                metadata={"operation": SDF_INTAKE_INVOCATION_ACK_KIND, "invocation_ref": request.invocation_ref, "scheduler_authorization_granted": False},
+            ))
+            release_data_block = getattr(self._cell_access.data_blocks, "release", None)
+            if callable(release_data_block):
+                for handle in published_ack_handles:
+                    release_data_block(handle.handle_id)
+            return CellMessageResponse(payload={
+                "kind": "sdf.intake.invocation.result",
+                "schema": SDF_INTAKE_INVOCATION_RESULT_SCHEMA,
+                "invocation_ref": request.invocation_ref,
+                "intake_ref": request.intake_ref,
+                "run_ref": run_identity.run_ref,
+                "candidate_ref": candidate.candidate_ref,
+                "status": "completed",
+                "reason": None,
+                "initial_analysis": dict(initial_analysis),
+                "initial_analysis_outcome": analysis_result.outcome,
+                "initial_analysis_intent_ref": analysis_intent.intent_ref,
+                "initial_analysis_result_revision_ref": analysis_revision_ref,
+                "initial_analysis_result_readback_verified": True,
+                "status_revision_ref": status_receipt.get("revision_ref"),
+                "status_sequence": status_receipt.get("sequence"),
+                "readback_verified": status_receipt.get("readback_verified"),
+                "replayed": True,
+                "analysis_started": True,
+                "research_status": "completed",
+                "research_report_ref": research_run.get("report_ref"),
+                "research_checkpoint_ref": research_run.get("checkpoint_ref"),
+                "research_checkpoint_sequence": research_run.get("checkpoint_sequence"),
+                "research_checkpoint_revision_ref": research_run.get("checkpoint_revision_ref"),
+                "research_stop_reason": research_run.get("stop_reason"),
+                "scheduler_admission_granted": False,
+            })
         memory_provision_receipt: dict[str, object] | None = None
         memory_provision_error_type: str | None = None
         memory_passage_receipt: dict[str, object] | None = None
