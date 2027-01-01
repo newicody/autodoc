@@ -809,11 +809,14 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert scheduler.sdf_requests == []
     assert intake.last_love_intake_receipt["action"] == "replay"
     assert len(received) == 2
-    assert received[1][1]["durable_project_ref"] == received[0][1]["durable_project_ref"]
-    assert received[1][1]["durable_snapshot_ref"] == received[0][1]["durable_snapshot_ref"]
-    assert received[1][1]["durable_love_intake_ref"] == received[0][1]["durable_love_intake_ref"]
-    assert received[1][1]["specialist_task_ref"] == received[0][1]["specialist_task_ref"]
-    assert received[1][1]["laboratory_visit_ref"] == received[0][1]["laboratory_visit_ref"]
+    for key in (
+        "durable_project_ref",
+        "durable_snapshot_ref",
+        "durable_love_intake_ref",
+        "specialist_task_ref",
+        "laboratory_visit_ref",
+    ):
+        assert received[1][1][key] == received[0][1][key]
     intake_objects = [
         item for item in scheduler.objects.values()
         if item.get("object_kind") == "github-research-intake"
