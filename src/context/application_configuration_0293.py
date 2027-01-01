@@ -8,6 +8,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
+from context.component_definition_compiler import compile_component_definitions
 from context.love_installed_runtime_factory_0287 import (
     InstalledRuntimeFactorySettings,
     load_installed_runtime_factory_settings,
@@ -20,7 +21,6 @@ from context.scheduler_runtime_configuration_0287 import (
     SchedulerRuntimeSettings,
     load_scheduler_runtime_settings,
 )
-from context.component_definition_compiler import compile_component_definitions
 from contracts.component_model import ComponentModelSpec
 from contracts.component_types import ComponentTypeGraphSpec
 from contracts.scheduler import CANONICAL_SCHEDULER_REF
