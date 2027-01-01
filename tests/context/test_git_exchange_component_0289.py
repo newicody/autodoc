@@ -25,7 +25,6 @@ from contracts.poubelle_intake import (
     POUBELLE_INTAKE_REQUEST_SCHEMA,
     POUBELLE_INTAKE_RESULT_KIND,
     POUBELLE_INTAKE_RESULT_SCHEMA,
-    SDF_RESEARCH_SPECIALIST_COMPONENT_REF,
     build_poubelle_intake_request_ref,
 )
 from kernel.dispatcher import Dispatcher
@@ -349,7 +348,6 @@ async def test_git_exchange_poubelle_and_sdf_use_the_canonical_scheduler_cell_bu
         assert accepted_contexts[0].artifact == artifact
         assert accepted_contexts[0].server_context == server_context
         assert accepted_contexts[0].source_revision == "git-commit:" + "b" * 40
-        assert sdf._received == 1
         assert sdf._status == "invocation_received"
         assert sdf._last_receipt["invocation_ref"] == invocation_ref
         assert poubelle._intake_count == 1

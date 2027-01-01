@@ -252,7 +252,12 @@ def test_server_response_issue_creation_attaches_one_child_and_reuses_marker(mon
     )
     assert issue["number"] == 108
     assert any(
-        args[2] == "repos/newicody/projects/issues/41/sub_issues"
+        len(args) >= 3
+        and args[:3] == (
+            "--method",
+            "POST",
+            "repos/newicody/projects/issues/41/sub_issues",
+        )
         and "-F" in args
         and "sub_issue_id=10800" in args
         for args, _allow_404 in calls

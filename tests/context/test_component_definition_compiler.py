@@ -55,7 +55,7 @@ def test_components_ini_compiles_existing_component_models_and_types() -> None:
     assert git_exchange_graph.graph_ref == "type-graph:missipy.git_exchange.v1"
     assert git_exchange.purpose == (
         "Git artifact component collecting server state, publishing exchange "
-        "artifacts and forwarding verified proposals."
+        "artifacts and forwarding verified intake requests to Poubelle."
     )
     assert tuple(item.name for item in git_exchange.properties) == (
         "repository",
@@ -69,7 +69,7 @@ def test_components_ini_compiles_existing_component_models_and_types() -> None:
         "capability:git.copilot_orientation.verify",
         "capability:git.copilot_orientation.retrieve",
         "capability:git.copilot_orientation.persist",
-        "capability:sdf.poubelle.intake.candidate.publish",
+        "capability:poubelle.intake.request.publish",
     )
     assert git_exchange_graph.get(
         "type:missipy.git_exchange.interval_seconds.v1"
@@ -84,13 +84,9 @@ def test_components_ini_compiles_existing_component_models_and_types() -> None:
         "cellular executors and specialist-owned memory."
     )
     assert tuple(item.contract_ref for item in sdf.input_contracts) == (
-        "contract:missipy.sdf.poubelle_intake_candidate.v1",
-        "contract:missipy.poubelle.intake_result.v1",
         "contract:missipy.research.sdf_intake_invocation_command.v2",
     )
     assert tuple(item.contract_ref for item in sdf.output_contracts) == (
-        "contract:missipy.poubelle.intake_request.v1",
-        "contract:missipy.sdf.poubelle_intake_ack.v1",
         "contract:missipy.research.sdf_intake_invocation_ack.v1",
     )
     assert tuple(item.contract_ref for item in poubelle.input_contracts) == (
