@@ -186,11 +186,17 @@ def test_poubelle_request_ref_is_stable_and_bound_to_candidate_identity() -> Non
         "payload_digest": "a" * 64,
     }
     revision = "git-commit:" + "b" * 40
-    first = build_poubelle_intake_request_ref("copilot_orientation", artifact, revision)
-    replay = build_poubelle_intake_request_ref("copilot_orientation", dict(artifact), revision)
+    first = build_poubelle_intake_request_ref(
+        "copilot_orientation", artifact, revision,
+    )
+    replay = build_poubelle_intake_request_ref(
+        "copilot_orientation", dict(artifact), revision,
+    )
 
     assert first == replay
-    assert build_poubelle_intake_request_ref("legacy_server_plan", artifact, revision) != first
+    assert build_poubelle_intake_request_ref(
+        "legacy_server_plan", artifact, revision,
+    ) != first
     other_revision = "git-commit:" + "c" * 40
     assert build_poubelle_intake_request_ref(
         "copilot_orientation", artifact, other_revision,
@@ -297,7 +303,7 @@ def test_poubelle_accepts_sdf_cell_request_and_dispatches_invocation() -> None:
         "type:missipy.poubelle.intake_result.v1",
         dict(response.payload),
     )
-    assert response.payload["request_ref"] == "poubelle-intake-request:test"
+    assert response.payload["request_ref"] == _payload["request_ref"]
     assert response.payload["status"] == "proposed"
     assert response.payload["approval_state"] == "proposed"
     assert response.payload["readback_verified"] is True

@@ -344,7 +344,7 @@ async def test_git_exchange_poubelle_and_sdf_use_the_canonical_scheduler_cell_bu
         assert result["invocation_dispatched"] is True
         assert result["approval_state"] == "proposed"
         assert result["analysis_dispatched"] is False
-        assert result["scheduler_admission_granted"] is False
+        assert result["scheduler_authorization_granted"] is False
         assert len(accepted_contexts) == 1
         assert accepted_contexts[0].artifact == artifact
         assert accepted_contexts[0].server_context == server_context

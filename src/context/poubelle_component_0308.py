@@ -279,7 +279,8 @@ class PoubelleComponent(Component):
         candidate_kind = payload.get("candidate_kind")
         source_revision = payload.get("source_revision")
         if (
-            candidate_kind not in POUBELLE_CANDIDATE_KINDS
+            not isinstance(candidate_kind, str)
+            or candidate_kind not in POUBELLE_CANDIDATE_KINDS
             or not isinstance(source_revision, str)
             or not source_revision.startswith("git-commit:")
             or event.metadata.get("candidate_kind") != candidate_kind
