@@ -790,7 +790,7 @@ def _build_task_blueprint(
                 if not matched:
                     continue
                 if (
-                    metadata.get("capability_owner_ref") != specialist_ref
+                    metadata.get("declaring_specialist_ref") != specialist_ref
                     or metadata.get("dispatch_boundary") != "scheduler.cell_message"
                 ):
                     blockers.append("gare_capability_ownership_or_dispatch_mismatch")
