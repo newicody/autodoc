@@ -14,6 +14,14 @@ class _DataBlocks:
     def __init__(self) -> None:
         self.released: list[str] = []
 
+    @staticmethod
+    def create(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("E5 embedding is not part of machine-context discovery")
+
+    @staticmethod
+    def read(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("E5 embedding is not part of machine-context discovery")
+
     def iter_chunks(self, handle_id: str):
         raise KeyError(handle_id)
 

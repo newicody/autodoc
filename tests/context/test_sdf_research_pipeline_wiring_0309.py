@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import pytest
 from configobj import ConfigObj
 
+from context.component_definition_compiler import compile_component_definitions
 from context.configured_laboratory_component_0289 import (
     DEFAULT_COMPONENTS_CONFIG,
     build_configured_laboratory_components,
@@ -416,8 +417,11 @@ async def test_sdf_cellular_consultation_receives_real_sympy_evidence() -> None:
         interpolation=False,
         list_values=True,
     )
+    definitions = compile_component_definitions(config)
     laboratories = build_configured_laboratory_components(
         config,
+        component_models=definitions.models,
+        component_type_graphs=definitions.type_graphs,
         config_digest=hashlib.sha256(
             DEFAULT_COMPONENTS_CONFIG.read_bytes()
         ).hexdigest(),
