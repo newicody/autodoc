@@ -40,6 +40,7 @@ from contracts.git_artifact_exchange import (
     build_git_exchange_artifact_v2,
 )
 from contracts.poubelle_intake import (
+    POUBELLE_INTAKE_REQUEST_KIND,
     POUBELLE_INTAKE_RESULT_KIND,
     POUBELLE_INTAKE_RESULT_SCHEMA,
     SDF_POUBELLE_CANDIDATE_KIND,
