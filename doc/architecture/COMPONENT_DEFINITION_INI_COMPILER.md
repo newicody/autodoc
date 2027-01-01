@@ -44,8 +44,15 @@ inconnue, une forme incohérente ou une limite invalide fait échouer le
 chargement.
 
 Pour une énumération, `enum_values` déclare une liste de valeurs textuelles.
-`enum_values_json` permet de déclarer des valeurs scalaires JSON explicites,
-une valeur par élément ConfigObj.
+`enum_values_json` permet de déclarer des scalaires JSON typés, un élément par
+valeur ConfigObj (par exemple `enum_values_json = 1, 2, true`). Pour préserver
+les guillemets d'une chaîne JSON, la valeur JSON est entourée de guillemets
+simples INI, par exemple `enum_values_json = '"active"', '"ready"'`.
+
+Les champs `default_json` et `inheritance_constraint_json` attendent du JSON
+canonique. Pour éviter que les virgules internes soient interprétées comme une
+liste ConfigObj, le texte JSON complet doit être entouré de guillemets simples
+INI, par exemple `default_json = '{"labels":["a","b"]}'`.
 
 ### Modèles de composants
 
