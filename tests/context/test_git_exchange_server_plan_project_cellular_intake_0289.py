@@ -788,7 +788,24 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
         "source_proposal_ref": proposal_receipt["source_proposal_ref"],
         "invocation_ref": proposal_receipt["sdf_invocation_ref"],
     }
-    second_receipt = asyncio.run(intake.accept_orientation(context))
+    # Recreate the publisher/processor while retaining only the durable SQL/CAS
+    # authority. This models process restart rather than replay on one instance.
+    restarted_intake = GitExchangeServerPlanProjectIntakePublisher(
+        repository="newicody/projects",
+        lineage_resolver=_LineageResolver(),
+        issue_reader=lambda _endpoint: _authoritative_issue(),
+        base_revision_ref="context-revision:love-base-test",
+        receiver=receiver,
+    )
+    restarted_intake.bind_cell_access(scheduler)
+    restarted_context = GitExchangeCopilotOrientationArtifactContext(
+        artifact=artifact,
+        server_context=server_context,
+        source_revision="git-commit:" + "c" * 40,
+    )
+    second_receipt = asyncio.run(
+        restarted_intake.accept_orientation(restarted_context)
+    )
     second_durable_refs = {
         "project_ref": second_receipt["project_ref"],
         "snapshot_ref": second_receipt["snapshot_ref"],
@@ -805,7 +822,7 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert len(scheduler.revisions) == 3
     assert len(scheduler.artifacts) == 2
     assert scheduler.sdf_requests == []
-    assert intake.last_love_intake_receipt["action"] == "replay"
+    assert restarted_intake.last_love_intake_receipt["action"] == "replay"
     assert len(received) == 2
     for key in (
         "durable_project_ref",
