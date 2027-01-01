@@ -1,0 +1,166 @@
+# Matrice de compatibilité des composants, spécialistes et contrats — 0309
+
+## Statut, périmètre et méthode
+
+Cette matrice est un état de rapprochement documentaire et source pour préparer la
+prochaine tranche de composition et de déclarations INI. Elle ne constitue ni une
+nouvelle architecture ni une autorisation de migration runtime.
+
+Base de travail : branche `docs/unification-027x`, HEAD
+`5c3047931df6895bfe8f0fbcb5228d5eb835bf7b` (1er janvier 2027).
+
+Sources principales examinées :
+
+- `doc/DEVELOPMENT_CONTRACT.md` et `doc/history/code-rules/code_rule.md` ;
+- `doc/ROADMAP.md` et `doc/architecture/FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md` ;
+- `doc/architecture/COMPONENT_ARCHITECTURE_CONFORMANCE_AUDIT_0308.md` ;
+- `doc/architecture/COMPONENT_LABORATORY_SPECIALIST_MODEL.md` ;
+- `doc/architecture/GENERATIVE_COMPONENT_ROOT_MODEL.md` ;
+- `doc/architecture/SDF_FIRST_JET_FINALIZATION_PLAN_0307.md` ;
+- `doc/architecture/SPECIALIST_SEMANTIC_MEMORY.md` et
+  `doc/history/architecture/SDF_E5_PASSAGE_SOURCE_MAPPING_0306.md` ;
+- `src/context/autonomous_scheduler_openrc_service_0289.py`,
+  `src/context/component_definition_compiler.py`,
+  `src/runtime/component.py` et
+  `src/contracts/component_hierarchy.py`.
+
+Les états ci-dessous distinguent strictement :
+- **présent** : contrat ou code source identifié ;
+- **partiel** : mécanisme présent, mais composition ou usage effectif incomplet ;
+- **absent du chemin audité** : aucune déclaration/composition retrouvée dans les
+  surfaces examinées ; cela ne prouve pas l'absence de tout code historique ;
+- **à décider** : la source ne permet pas de trancher sans inventer une identité,
+  un contrat ou une relation.
+
+Aucun test, contrôle Ruff/Pyright ou cycle OpenRC n'est déclaré exécuté par cet audit.
+
+## 1. Invariants communs non négociables
+
+| Sujet | Contrat canonique | Conséquence pour la matrice |
+|---|---|---|
+| Cycle de vie | `Component`, `ComponentProxyBase`, `ComponentProxy`, Registry et Scheduler B | Tout composant runtime est un Component standard exposé par son proxy. Le Scheduler B crée/enregistre/démarre/arrête les proxies. |
+| Autorité | Scheduler B unique, construit par `build_autonomous_scheduler()` | Aucun spécialiste, laboratoire, composition ou composant ne possède admission, réservation, dispatch ou cycle de vie d'un autre composant. |
+| Composition | Composition métier/fonctionnelle distincte du Registry et de la hiérarchie runtime | Une appartenance à une Gare ne doit pas être confondue automatiquement avec un parent `ComponentPlacement`. |
+| Requête de service | `ComponentCellAccess.request_cell()` et `CELL_MESSAGE` via EventBus | Les appels inter-composants ne sont pas des appels Python directs et ne deviennent pas implicitement des tâches Scheduler. |
+| Événement à dispatcher | `ComponentCellAccess.emit_event()` puis Scheduler/PolicyEngine/queue/Dispatcher/EventBus | Réserver ce chemin aux événements qui exigent admission, ordre, handler ou dispatch. |
+| Observation | `publish_observation()` avec ses restrictions | Ne pas utiliser l'observation comme canal de commande ou de données. |
+| Données | `DataHandle`, `ComponentDataBlockAccess`, memfd et propriété des blocs par les proxies | Les corps volumineux ne sont pas copiés dans les enveloppes JSON ni sérialisés une seconde fois. |
+| Hiérarchie | `ComponentPlacement` et `ComponentHierarchy` | Un parent runtime doit être une référence `component:` existante, unique et acyclique. Le budget relatif ne prouve pas une limite cgroup appliquée. |
+| Déclarations | INI chargé une fois par la configuration centrale, compilation en spécifications typées | Les INI décrivent ; ils ne contiennent ni logique exécutable, ni proxy, ni connexion, ni tâche Scheduler. |
+| Mémoire | PostgreSQL autoritatif ; Qdrant projection reconstructible ; E5 embedding | Le rappel Qdrant ne fournit que des candidats. Le contenu et l'autorisation sont réhydratés/vérifiés via PostgreSQL. |
+| Modèles | LLM génératif distinct d'E5 | Aucun profil d'embedding ne devient modèle génératif ou évaluateur par convention de nom. |
+
+## 2. Matrice des identités et responsabilités
+
+| Élément | Nature / identité | Contrat ou responsabilité métier | Runtime / composition observés | Mémoire et données | État / écart |
+|---|---|---|---|---|---|
+| Gare | Composition métier de spécialistes et composants standards ; ne pas lui attribuer une identité `component:` sans source | Cadre fonctionnel auquel appartiennent les spécialistes et services de laboratoire | `SpecialistGareComposition` regroupe spécialistes et composants standards ; `registered_components()` renvoie actuellement les entrées avec parent runtime `None` | Pas de magasin ni d'autorité propres | **Partiel** : composition métier identifiée, mais la relation à la hiérarchie runtime n'est pas matérialisée. Ne pas inventer un composant Gare parent. |
+| SDF | Spécialiste métier `specialist:sdf`, composant runtime `component:sdf-research-specialist` | Cadrage scientifique pré-admission, interprétation initiale, propositions et plans ; ne décide pas admission/lancement | `SDFResearchSpecialistComponent` standard, proxy propre, construit dans la composition Gare | Espace mémoire personnel ; E5 dédié ; PostgreSQL autoritatif, Qdrant projection | **Partiel** : identité runtime et premier chemin d'analyse initiale existent ; moteur de recherche complet, consultations et raccord final restent à achever. Appartenance fonctionnelle à Gare à préserver même si aucun parent runtime Gare n'est déclaré. |
+| E5 du SDF | Composant d'embedding dédié, référence configurée dans la section SDF | Embedding E5 multilingue et identité technique du profil/espace vectoriel | `SpecialistE5EmbeddingComponent` construit pour le spécialiste ; appel par interface cellulaire | Profils et espace vectoriel liés au spécialiste ; mémoire non mutualisée | **Partiel** : composant et première utilisation `problems` documentés ; ne pas fusionner avec le LLM ni mutualiser l'espace mémoire. |
+| LLM génératif | Service/composant d'accès à l'inférence, distinct d'E5 | Génération d'une interprétation structurée, avec validation métier de la sortie | Composants d'accès LLM construits par le bootstrap ; appels cellulaires depuis le SDF | Ne possède pas la mémoire scientifique du spécialiste | **Partiel** : premier appel structuré existe ; le backend Qwen3 reste expérimental et non qualifié. |
+| Relay | Composant standard indépendant | Fournir l'équipement et l'environnement initial du SDF | Non retrouvé dans le chemin de composition `build_autonomous_scheduler()` audité ni dans la section active examinée de `components.ini` | Pas de mémoire SDF à posséder | **Absent du chemin audité** : retrouver les contrats/factories existants avant raccord ; ne pas le reconstruire dans le SDF. |
+| Kiosk | Composant standard indépendant | Catalogue immuable et versionné des composants/capacités | Non retrouvé dans le chemin de composition audité | Catalogue versionné, pas Registry runtime ni état dynamique de Poubelle | **Absent du chemin audité** : contrat documentaire à raccorder après localisation de l'implémentation existante. |
+| Metro Opera | Composant standard autonome | Services consultables pour initialisation/apprentissage et autres besoins pertinents | Non retrouvé dans le chemin de composition audité | Conserver provenance des informations consultées | **Absent du chemin audité** : autonomie et caractère optionnel impératifs ; absence/erreur/retour partiel ne bloque pas SDF. |
+| Bibliothèque | Composant standard permanent, distinct des laboratoires | Recherche documentaire, collecte, scraping et conservation de connaissances | Non retrouvé dans la composition runtime examinée ; le document de modèle la décrit comme indépendante et différée | Sources, provenance, versions et références de contenu | **Absent du chemin audité** : ne pas la fusionner avec Kiosk, Relay ou Metro Opera ; retrouver son contrat/factory avant intégration. |
+| Poubelle | Composant standard `component:poubelle` | Intake GitHub, vérification native de filiation Issue, collecte, persistance/readback SQL/CAS | Construite conditionnellement au chemin Git Exchange ; composant pair du SDF dans la composition métier Gare | PostgreSQL/CAS via client cellulaire | **Partiel** : responsabilité d'intake déplacée de GitExchange ; parcours de validation/acceptation humaine et contrats historiques doivent rester distincts de l'invocation SDF. |
+| Git Exchange | Composant standard `component:git-exchange` | Polling du dépôt et transport d'artefacts d'échange ; transmet un candidat vérifié au SDF | Construit par le bootstrap lorsque le dépôt/branch sont configurés | Artefacts Git, digests et filiation ; ne possède pas l'intake natif Poubelle | **Partiel** : frontière cellulaire corrigée ; conserver la séparation Git Exchange/Poubelle. |
+| LocalProcess | Composant standard d'exécution de processus | Opérations de processus explicitement allowlistées, capture bornée, annulation et nettoyage | Composé dans le chemin Git Exchange/Poubelle ; parent runtime configuré Poubelle | Pas d'autorité métier Git ou SQL | **Partiel** : parent hiérarchique et appelants autorisés sont deux contrôles différents. Ne pas en faire un exécuteur général. |
+| PostgreSQL | Composant d'autorité durable | Transactions, objets/révisions, CAS, provenance et readbacks | Composant existant, connexion possédée par le composant ; accès cellulaire par clients | Source canonique durable | **Présent / raccords partiels** : ne pas injecter sa connexion ni son store DB-API dans les consommateurs. |
+| Qdrant | Composant de projection/rappel | Projection et recherche vectorielle | Composant partagé appelé par CELL_MESSAGE/memfd | Projection reconstructible depuis PostgreSQL | **Partiel** : binding réel dépend de la composition/configuration ; aucun contenu Qdrant ne remplace la relecture SQL. |
+| Spécialiste Love concept/affect | Composant spécialiste standard | Analyse Love et visite métier selon ses contrats | Composé par la Gare comme composant spécialiste ; ComponentProxy standard | Mémoire et résultats selon contrats Love | **Partiel** : composant cellulaire présent ; modèle versionné INI/ComponentModelSpec pas encore déclaré pour cette classe. |
+| Spécialiste Love relationnel | Composant spécialiste standard | Analyse des dynamiques relationnelles selon ses contrats | Composé par la Gare comme composant spécialiste ; ComponentProxy standard | Mémoire et résultats selon contrats Love | **Partiel** : même constat ; ne pas attribuer la propriété de ces exécutants au SDF. |
+| Laboratoires configurés | Composants standard `ConfiguredLaboratoryComponent` | Déclarer capacités, disponibilité et contrats de visite ; exécuter seulement avec provider réel | Construits par `build_configured_laboratory_components()` depuis `components.ini` | Résultats/artefacts référencés selon contrat de visite | **Partiel** : déclarations et sondes ne prouvent ni provider réel ni visite exécutée. |
+| Providers scientifiques | Objets métier/provider, pas nécessairement Components | Exécuter une capacité concrète avec entrées/sorties, idempotence, annulation et preuve de fin | Réutilisés par les composants spécialistes/laboratoires ; pas d'autorité Scheduler | Preuves et artefacts référencés | **À qualifier** : sélectionner un provider réel pour la tranche verticale ; ne pas créer un provider factice. |
+
+## 3. Contrats et surfaces transverses à réutiliser
+
+| Contrat / surface | Ce qu'il couvre déjà | Ce qu'il ne faut pas lui faire porter |
+|---|---|---|
+| `Component` | Hooks coopératifs `initialize()`, `tick()`, `context()`, `finalize()` facultatif | Métier de spécialiste, registre de capacités ou cycle de vie d'un autre composant |
+| `ComponentMeta` et `ComponentModelSpec` | Validation du modèle racine, propriétés typées et descripteurs | Création d'un second système de modèles ou exécution de code depuis INI |
+| `ComponentTypeGraphSpec` | Graphe de types et références de types | Runtime de composants, proxies ou composition Scheduler |
+| `ComponentProxy` / `ComponentProxyBase` | Identité runtime, accès cellulaire, transport et propriété des DataHandles | Appels métier directs ou store persistant |
+| `ComponentHierarchy` | Parent unique, références valides, acyclicité, attributs hérités et budgets relatifs | Appartenance fonctionnelle implicite ou quotas OS non observés |
+| Contrats CELL_MESSAGE | Opérations allowlistées, corrélation, requêtes/réponses | Admission Scheduler implicite pour chaque requête de service |
+| Contrats visite laboratoire | Demande/résultat typés, visite, corrélation et reçus | Déclarer une sonde comme exécution réelle |
+| Contrats SDF | Intake, interprétation, candidats, plans, Pareto, preuves et checkpoints | Autorité d'admission ou de dispatch |
+| Contrats E5 | Rôle query/passage, profil et identité d'espace vectoriel | Génération LLM, validation scientifique ou mémoire partagée implicite |
+| Contrats PostgreSQL/CAS | Autorité SQL, révisions, contenu, provenance et readback | Connexion DB-API exposée aux autres composants |
+| Contrats Qdrant | Projection, rappel et références candidates | Autorité de contenu, permission ou état métier canonique |
+| Contrats Git Exchange/Copilot | Artefacts, digests, filiation, orientation consultative | Remplacement du texte de la demande humaine ou acceptation humaine implicite |
+
+## 4. Écart spécifique : modèle INI et runtime
+
+Le compilateur `src/context/component_definition_compiler.py` et le chargement
+central de configuration existent. Ils produisent et exposent des graphes de
+types et modèles typés. Les tests existants comparent encore certaines
+déclarations compilées à des constantes Python telles que
+`LABORATORY_COMPONENT_MODEL` et `GARE_LABORATORY_MODEL`.
+
+Cette comparaison protège contre une dérive, mais ne rend pas les déclarations
+INI effectives dans les classes runtime. La migration doit réutiliser
+`ComponentMeta`, `ComponentModelSpec` et les descripteurs existants, et
+suivre cet ordre :
+
+1. Inventorier les modèles/types/propriétés/contrats déjà présents dans les
+   classes et contrats Python, sans créer de doublons INI.
+2. Déclarer les références et spécialisations réellement stabilisées dans
+   `components.ini`, en préservant ses consommateurs actuels.
+3. Étendre le compilateur uniquement aux champs contractuels manquants et aux
+   validations démontrées nécessaires.
+4. Fournir les spécifications compilées aux classes/factories via la
+   configuration centrale ; aucun composant ne relit les INI.
+5. Faire consommer ces spécifications par `ComponentMeta` et les descripteurs
+   typés ; retirer une constante Python seulement après preuve que le runtime
+   utilise le modèle compilé correspondant.
+6. Ajouter les tests positifs/négatifs du compilateur et les tests de chemin
+   live prouvant que les factories/runtime utilisent les spécifications.
+
+Ne pas placer dans INI de fonctions, imports, callbacks, objets Python,
+instances, proxies, connexions, tâches Scheduler, secrets ou logique métier.
+Les modèles déclaratifs décrivent les contrats ; ils ne fabriquent pas des
+capacités qui n'existent pas dans le code.
+
+## 5. Questions de conception fermées et points restant à prouver
+
+| Point | État actuel | Règle de traitement |
+|---|---|---|
+| Gare comme parent runtime | Le regroupement `SpecialistGareComposition` existe, mais les entrées retournées ont un parent `None`. Aucune identité runtime canonique `component:gare` n'est établie par les sources examinées. | Conserver l'appartenance fonctionnelle SDF→Gare. Ne pas créer un parent `ComponentPlacement` fictif. Confirmer l'identité runtime Gare avant de modifier la hiérarchie. |
+| E5 comme enfant du spécialiste | La référence E5 est configurée et liée au SDF ; l'arbre runtime complet et les placements sont à vérifier. | Conserver un composant E5 dédié par spécialiste et sa mémoire/profil isolés. N'inférer le parent hiérarchique que depuis une composition explicite. |
+| Relay/Kiosk/Metro Opera/Bibliothèque | Leurs contrats/factories ne sont pas visibles dans les surfaces runtime auditées. | Retrouver les définitions historiques et l'état de code avant d'ajouter quoi que ce soit. |
+| Catalogue des laboratoires | Déclarations disponibles ; exécution concrète non prouvée pour la première tranche. | Auditer providers, versions, E/S, prérequis, cycle de vie, idempotence et preuve de fin. |
+| Déclarations INI | Compilation présente ; consommation runtime incomplète. | Poursuivre la migration par famille, sans deuxième système de modèles. |
+| Composition et admission | Composition Gare/SDF d'un côté, admission/dispatch Scheduler B de l'autre. | Ne pas confondre composition, enregistrement runtime, découverte, permission d'appel et admission de tâche. |
+
+## 6. Ordre de travail résultant
+
+1. **Fermer la cartographie source** des contrats/factories de Relay, Kiosk,
+   Metro Opera et Bibliothèque ; aucune implémentation ne sera inventée si
+   elles ne sont pas retrouvées.
+2. **Formaliser la composition Gare** en distinguant explicitement
+   l'appartenance métier du SDF, les pairs standards, les composants enfants
+   dédiés (dont E5), les relations d'accès et les placements runtime.
+3. **Compléter l'inventaire des modèles** pour SDF, E5, composants Love,
+   Poubelle, Git Exchange, laboratoires, PostgreSQL et Qdrant à partir des
+   contrats réellement existants.
+4. **Raccorder les modèles compilés** à `ComponentMeta` et aux factories
+   existantes, d'abord sur une famille limitée, avec tests live du chemin
+   de configuration.
+5. **Reprendre le parcours vertical SDF** : intake vérifié, cadrage LLM/E5,
+   consultations réellement disponibles, plans et graphe projetés,
+   admission Scheduler B, visite réelle, livrable durable et reprise.
+6. Étendre les autres composants/laboratoires seulement après preuve du
+   parcours minimum, conformément à la roadmap.
+
+## 7. Critères d'acceptation de cette cartographie
+
+- Chaque ligne identifie une nature (spécialiste, composant runtime, composition,
+  provider, service d'autorité ou contrat) sans les confondre.
+- Chaque capacité renvoie à un contrat et à un propriétaire identifiables.
+- Aucune appartenance métier n'est transformée implicitement en parent runtime.
+- Aucune déclaration INI n'est annoncée comme capacité exécutée.
+- Aucun composant autonome, Gateway, Registry, EventBus, Scheduler, store ou
+  manager parallèle n'est introduit.
+- Les états « absent », « partiel » et « prouvé » restent distincts.
+- Les tests et validations d'installation sont déclarés uniquement s'ils ont
+  effectivement été exécutés.

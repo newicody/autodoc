@@ -1,0 +1,25 @@
+{
+  "patch_id": "0298-component-contract-compatibility-matrix",
+  "subject": "docs: add component and contract compatibility matrix",
+  "branch": "docs/unification-027x",
+  "base_commit": "5c3047931df6895bfe8f0fbcb5228d5eb835bf7b",
+  "head_commit_before_patch_manifest": "5c3047931df6895bfe8f0fbcb5228d5eb835bf7b",
+  "files": [
+    "doc/architecture/COMPONENT_CONTRACT_COMPATIBILITY_MATRIX_0309.md",
+    "patch/0298-component-contract-compatibility-matrix/README.md",
+    "patch/0298-component-contract-compatibility-matrix/metadata.json",
+    "patch/0298-component-contract-compatibility-matrix/patch.diff"
+  ],
+  "tests": [],
+  "tests_executed": false,
+  "external_dependencies_added": false,
+  "scheduler_modified": false,
+  "runtime_modified": false,
+  "scope": "Cross-source architecture and contract compatibility inventory; no runtime changes",
+  "follow_up_required": [
+    "review the matrix against the current local checkout and recent maintainer decisions",
+    "confirm the canonical runtime identity, if any, for Gare before changing ComponentHierarchy",
+    "locate or explicitly defer existing Relay, Kiosk, Metro Opera and Bibliothèque implementations",
+    "use the matrix to scope the next single INI-to-ComponentMeta migration patch"
+  ]
+}
