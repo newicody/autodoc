@@ -48,6 +48,14 @@ def test_components_ini_compiles_existing_laboratory_models_and_types() -> None:
     assert intake_graph.graph_ref == "type-graph:missipy.poubelle.v2"
     assert poubelle.version == 2
     assert sdf.version == 1
+    assert poubelle.purpose == (
+        "Independent GitHub Issue intake component verifying Issue lineage, "
+        "persisting proposal revisions and reconciling ProjectV2 status."
+    )
+    assert sdf.purpose == (
+        "Research specialist coordinating intake, scientific preparation, "
+        "cellular executors and specialist-owned memory."
+    )
     assert tuple(item.contract_ref for item in sdf.input_contracts) == (
         "contract:missipy.sdf.poubelle_intake_candidate.v1",
         "contract:missipy.poubelle.intake_result.v1",

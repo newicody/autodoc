@@ -46,7 +46,7 @@ def bind_component_model_to_type(
         raise ValueError(f"{model_ref} must reference a compiled type graph")
     type_graph = component_type_graphs.get(graph_ref)
     if not isinstance(type_graph, ComponentTypeGraphSpec):
-        raise ValueError(f"compiled component type graph is unavailable: {graph_ref}")
+        raise TypeError(f"compiled component type graph is unavailable: {graph_ref}")
     type_graph.validate_model(model)
 
     configured_name = f"{component_type.__name__}FromConfiguration"
