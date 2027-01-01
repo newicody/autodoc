@@ -557,7 +557,16 @@ def test_research_pipeline_passes_latest_in_progress_checkpoint_to_engine(
     run_identity = SimpleNamespace(run_ref="sdf-run:resume")
     initial_analysis = {"schema": "missipy.research.sdf_initial_analysis.v1"}
     result = SimpleNamespace(
-        report=SimpleNamespace(report_ref="sdf-report:resumed")
+        report=SimpleNamespace(
+            report_ref="sdf-report:resumed",
+            stop_reason="frontier_exhausted",
+            model_calls_used=2,
+            consultations_used=1,
+            tool_calls_used=0,
+        ),
+        candidates=(),
+        assessments=(),
+        consultations=(),
     )
     observed: dict[str, object] = {}
 
