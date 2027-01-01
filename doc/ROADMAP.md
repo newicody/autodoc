@@ -5918,3 +5918,42 @@ reste une proposition ; la projection est pure ; le client cellulaire
 PostgreSQL réalise la persistance sous l'autorité du composant ; le Scheduler
 B continue de décider. Tant que les correspondances concrètes ne sont pas
 disponibles, le refus de débloquer le blueprint est le comportement correct.
+
+## Audit SDF — incompatibilité exacte du catalogue Handler Scheduler B — 1er janvier 2027
+
+L'audit des classes réellement composées confirme que le mapping plan SDF →
+Handler B n'est pas encore implémentable avec le catalogue présent :
+
+- Le catalogue B est construit depuis les dix types historiques de
+  `HANDLER_TYPES`. Tous leurs descripteurs utilisent
+  `GitHubResearchSchedulerCommand` en version 1, avec des capacités du
+  namespace `capability:github-research.love.*`. Aucun des dix descripteurs
+  ne déclare `input_contract_ref` ni `output_contract_ref`.
+- Le validateur SDF exige les deux références I/O et la concordance stricte
+  avec `SpecialistTaskRequest.input_contract_ref` et
+  `expected_output_contract_ref`. Il refuse donc chacun des handlers actuels
+  avant l'écriture du graphe, quelle que soit une association de noms ou de
+  profils de ressources. Les profils présents restent ceux des étapes du
+  pipeline GitHub Research Love.
+- La requête spécialiste ne contient ni classe de commande Scheduler ni
+  version de Handler. La clé du catalogue reste le triplet explicite
+  `command_type + capability_ref + contract_version`.
+- Les plans de recherche conservent l'identité `specialist:sdf`. Les
+  exécutants Love sont des composants indépendants qui attendent, après
+  admission/réservation Scheduler, leurs enveloppes
+  `specialist.visit.execute` propres, un `DataHandle` conforme et une tâche
+  enfant attribuée à l'identité du spécialiste exécutant. Une tâche du plan
+  SDF ne peut donc pas être transmise telle quelle au provider enfant.
+- Le helper générique `deep_analysis_task_type()` décrit le contrat
+  `contract:missipy.specialist.deep_analysis_request.v1` ; il ne constitue
+  pas à lui seul un mapping vers les contrats spécialisés Love.
+
+La prochaine réalisation est un adaptateur de dispatch post-admission, avec
+commande typée, traduction déterministe de la tâche SDF en tâche enfant
+exécutant, contrats I/O exacts, DataHandle, handler et fabrique réellement
+composés dans Scheduler B, et politiques timeout/retry/ressources vérifiées.
+Il doit préserver la filiation de la tâche et les références Scheduler, sans
+modifier les dix entrées de `HANDLER_TYPES` ni détourner les handlers
+historiques. Scheduler B reste l'unique autorité de persistance du graphe,
+admission, réservation et exécution. Le blueprint reste bloqué et
+`handler_admission.enabled=false` tant que cette chaîne n'est pas prouvée.
