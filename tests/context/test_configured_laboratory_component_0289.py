@@ -4,15 +4,15 @@ import hashlib
 import importlib.util
 import json
 from collections.abc import Mapping
+from pathlib import Path
 
 import pytest
 from configobj import ConfigObj
 
+from context.component_definition_compiler import compile_component_definitions
 from context.configured_laboratory_component_0289 import (
     DEFAULT_COMPONENTS_CONFIG,
     EXPECTED_LABORATORY_IDS,
-    GARE_LABORATORY_MODEL,
-    LABORATORY_COMPONENT_MODEL,
     ConfiguredLaboratoryComponent,
     GareLaboratoryComponent,
     build_configured_laboratory_components,
@@ -40,6 +40,29 @@ def _laboratory_configuration(
     return config["laboratories"][laboratory_id], hashlib.sha256(raw).hexdigest()
 
 
+def _build_laboratory_components(
+    configuration: Mapping[str, object],
+    *,
+    config_digest: str,
+    config_path: Path | None = None,
+) -> tuple[ConfiguredLaboratoryComponent, ...]:
+    definitions = compile_component_definitions(configuration)
+    if config_path is None:
+        return build_configured_laboratory_components(
+            configuration,
+            component_models=definitions.models,
+            component_type_graphs=definitions.type_graphs,
+            config_digest=config_digest,
+        )
+    return build_configured_laboratory_components(
+        configuration,
+        component_models=definitions.models,
+        component_type_graphs=definitions.type_graphs,
+        config_digest=config_digest,
+        config_path=config_path,
+    )
+
+
 @pytest.mark.asyncio
 async def test_ten_laboratory_configs_load_and_report_software_probes() -> None:
     config = ConfigObj(
@@ -48,17 +71,33 @@ async def test_ten_laboratory_configs_load_and_report_software_probes() -> None:
         interpolation=False,
         list_values=True,
     )
+    definitions = compile_component_definitions(config)
     components = build_configured_laboratory_components(
         config,
-        config_digest=hashlib.sha256(DEFAULT_COMPONENTS_CONFIG.read_bytes()).hexdigest(),
+        component_models=definitions.models,
+        component_type_graphs=definitions.type_graphs,
+        config_digest=hashlib.sha256(
+            DEFAULT_COMPONENTS_CONFIG.read_bytes()
+        ).hexdigest(),
     )
     assert (
         tuple(item.laboratory_id for item in components)
         == EXPECTED_LABORATORY_IDS
     )
     gare = next(item for item in components if item.laboratory_id == "gare")
-    assert type(gare) is GareLaboratoryComponent
-    assert gare.__component_model_spec__ is GARE_LABORATORY_MODEL
+    assert isinstance(gare, GareLaboratoryComponent)
+    assert type(gare).__component_model_spec__ is definitions.models[
+        "model:missipy.laboratory.gare"
+    ]
+    mathematics = next(
+        item for item in components if item.laboratory_id == "mathematics"
+    )
+    assert type(mathematics).__component_model_spec__ is definitions.models[
+        "model:missipy.laboratory.configured"
+    ]
+    assert getattr(type(gare), "__component_type_graph__") is (
+        definitions.type_graphs["type-graph:missipy.laboratory.v1"]
+    )
 
     for component in components:
         await component.initialize()
@@ -88,7 +127,7 @@ async def test_disabled_laboratory_is_retained_and_reports_disabled() -> None:
     laboratory_id = EXPECTED_LABORATORY_IDS[0]
     config["laboratories"][laboratory_id]["enabled"] = "false"
 
-    components = build_configured_laboratory_components(
+    components = _build_laboratory_components(
         config,
         config_digest="b" * 64,
     )
@@ -115,7 +154,7 @@ async def test_laboratory_context_reports_injected_components_config_path(
         list_values=True,
     )
     config_path = tmp_path / "components.ini"
-    component = build_configured_laboratory_components(
+    component = _build_laboratory_components(
         config,
         config_digest="a" * 64,
         config_path=config_path,
@@ -224,24 +263,43 @@ def test_components_ini_contains_exactly_ten_laboratory_profiles() -> None:
     assert set(config["laboratories"]) == set(EXPECTED_LABORATORY_IDS)
 
 def test_gare_is_a_versioned_specialization_of_the_laboratory_model() -> None:
-    assert ConfiguredLaboratoryComponent.__component_model_spec__ is (
-        LABORATORY_COMPONENT_MODEL
+    config = ConfigObj(
+        str(DEFAULT_COMPONENTS_CONFIG),
+        encoding="utf-8",
+        interpolation=False,
+        list_values=True,
     )
-    assert ConfiguredLaboratoryComponent.__component_type_graph__ is (
-        GareLaboratoryComponent.__component_type_graph__
+    definitions = compile_component_definitions(config)
+    components = build_configured_laboratory_components(
+        config,
+        component_models=definitions.models,
+        component_type_graphs=definitions.type_graphs,
+        config_digest="c" * 64,
     )
-    assert LABORATORY_COMPONENT_MODEL.model_ref == "model:missipy.laboratory.configured"
-    assert GARE_LABORATORY_MODEL.model_ref == "model:missipy.laboratory.gare"
-    assert GARE_LABORATORY_MODEL.parent_model_ref == (
-        LABORATORY_COMPONENT_MODEL.model_ref
+    configured = next(
+        item for item in components if item.laboratory_id == "mathematics"
     )
-    assert GARE_LABORATORY_MODEL.parent_model_version == (
-        LABORATORY_COMPONENT_MODEL.version
-    )
+    gare = next(item for item in components if item.laboratory_id == "gare")
+    configured_model = definitions.models["model:missipy.laboratory.configured"]
+    gare_model = definitions.models["model:missipy.laboratory.gare"]
+    graph = definitions.type_graphs["type-graph:missipy.laboratory.v1"]
+
+    assert type(configured).__component_model_spec__ is configured_model
+    assert type(gare).__component_model_spec__ is gare_model
+    assert getattr(type(configured), "__component_type_graph__") is graph
+    assert getattr(type(gare), "__component_type_graph__") is graph
     assert tuple(
-        item.name for item in GareLaboratoryComponent.__resolved_component_properties__
+        item.name for item in getattr(
+            type(gare), "__resolved_component_properties__"
+        )
     ) == ("config_digest", "laboratory_id")
-    assert issubclass(GareLaboratoryComponent, ConfiguredLaboratoryComponent)
+    assert configured.laboratory_id == "mathematics"
+    assert configured.config_digest == "c" * 64
+    assert gare.laboratory_id == "gare"
+    assert issubclass(type(gare), GareLaboratoryComponent)
+    assert issubclass(type(gare), ConfiguredLaboratoryComponent)
+    with pytest.raises(AttributeError, match="not writable"):
+        configured.laboratory_id = "physics"
 
 
 def _research_consultation_request(

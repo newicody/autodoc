@@ -18,25 +18,12 @@ from collections.abc import AsyncGenerator, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from contracts.component import Component
-from contracts.component_meta import COMPONENT_META_ROOT_SPEC
-from contracts.component_model import (
-    ComponentModelSpec,
-    ComponentPropertyInheritance,
-    ComponentPropertyMutability,
-    ComponentPropertyScope,
-    ComponentPropertySpec,
-    ComponentPropertyTransmission,
-    ComponentPropertyVisibility,
-)
-from contracts.component_types import (
-    ComponentScalarType,
-    ComponentTypeGraphSpec,
-    ComponentTypeKind,
-    ComponentTypeSpec,
-)
+from contracts.component_meta import ComponentMeta
+from contracts.component_model import ComponentModelSpec
+from contracts.component_types import ComponentTypeGraphSpec
 from contracts.event import Event, EventType
 from contracts.laboratory_research_consultation import (
     LABORATORY_RESEARCH_CONSULTATION_KIND,
@@ -65,102 +52,6 @@ _SYMPY_CONSULTATION_PROVIDER = "sympy-symbolic-v1"
 _SYMPY_PROVIDER_REF = "provider:mathematics-sympy-symbolic.v1"
 _SYMPY_METHOD_REF = "method:sympy-symbolic-simplification.v1"
 _SYMPY_OBJECTIVE_PREFIX = "sympy.simplify:"
-
-LABORATORY_TYPE_GRAPH = ComponentTypeGraphSpec(
-    graph_ref="type-graph:missipy.laboratory.v1",
-    types=(
-        ComponentTypeSpec(
-            type_ref="type:missipy.laboratory.identifier.v1",
-            kind=ComponentTypeKind.SCALAR,
-            scalar_type=ComponentScalarType.STRING,
-            description="Normalized identifier of a configured laboratory.",
-            min_length=1,
-            max_length=128,
-        ),
-        ComponentTypeSpec(
-            type_ref="type:missipy.configuration.digest.v1",
-            kind=ComponentTypeKind.SCALAR,
-            scalar_type=ComponentScalarType.STRING,
-            description=(
-                "SHA-256 digest of the INI configuration supplied to a laboratory."
-            ),
-            max_length=64,
-        ),
-    ),
-)
-
-LABORATORY_COMPONENT_MODEL = ComponentModelSpec(
-    model_ref="model:missipy.laboratory.configured",
-    version=1,
-    metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
-    purpose="Common generated model for INI-configured research laboratories.",
-    type_graph_ref=LABORATORY_TYPE_GRAPH.graph_ref,
-    properties=(
-        ComponentPropertySpec(
-            name="laboratory_id",
-            type_ref="type:missipy.laboratory.identifier.v1",
-            description=(
-                "Stable INI catalogue key identifying this laboratory instance."
-            ),
-            scope=ComponentPropertyScope.INSTANCE,
-            mutability=ComponentPropertyMutability.IMMUTABLE,
-            visibility=ComponentPropertyVisibility.INTERNAL,
-            inheritance=ComponentPropertyInheritance.DEFAULT,
-            transmission=ComponentPropertyTransmission.LOCAL_ONLY,
-            provenance_refs=("source:config.components.ini",),
-        ),
-        ComponentPropertySpec(
-            name="config_digest",
-            type_ref="type:missipy.configuration.digest.v1",
-            description=(
-                "Digest of the INI configuration from which this laboratory was built."
-            ),
-            scope=ComponentPropertyScope.INSTANCE,
-            mutability=ComponentPropertyMutability.IMMUTABLE,
-            visibility=ComponentPropertyVisibility.INTERNAL,
-            inheritance=ComponentPropertyInheritance.DEFAULT,
-            transmission=ComponentPropertyTransmission.LOCAL_ONLY,
-            provenance_refs=("source:config.components.ini",),
-        ),
-    ),
-    capability_refs=(
-        "capability:laboratory.configuration",
-        "capability:laboratory.software.catalogue",
-        "capability:laboratory.software.probe",
-        "capability:laboratory.context.report",
-        "capability:laboratory.context.update",
-    ),
-    communication_profile_refs=("communication:cell.message",),
-    lifecycle_profile_ref="lifecycle:cooperative.message-driven",
-    provenance_refs=(
-        "source:context.configured_laboratory_component_0289",
-        "source:config.components.ini",
-    ),
-)
-
-GARE_LABORATORY_MODEL = ComponentModelSpec(
-    model_ref="model:missipy.laboratory.gare",
-    version=1,
-    metaclass_ref=COMPONENT_META_ROOT_SPEC.metaclass_ref,
-    purpose=(
-        "Gare development laboratory for the SDF and the wider Autodoc project."
-    ),
-    type_graph_ref=LABORATORY_TYPE_GRAPH.graph_ref,
-    capability_refs=(
-        "capability:gare.research.environment",
-        "capability:gare.sdf.development",
-        "capability:gare.sdf.integration",
-    ),
-    communication_profile_refs=("communication:cell.message",),
-    lifecycle_profile_ref="lifecycle:cooperative.message-driven",
-    parent_model_ref=LABORATORY_COMPONENT_MODEL.model_ref,
-    parent_model_version=LABORATORY_COMPONENT_MODEL.version,
-    provenance_refs=(
-        "source:config.components.ini",
-        "source:context.configured_laboratory_component_0289",
-    ),
-)
-
 
 @dataclass(frozen=True, slots=True)
 class LaboratorySoftwareProbe:
@@ -230,9 +121,6 @@ class ConfiguredLaboratoryComponent(Component):
     capabilities live in configuration, while lifecycle and cellular
     communication use the common Component/ComponentProxy/EventBus contracts.
     """
-
-    __component_type_graph__ = LABORATORY_TYPE_GRAPH
-    __component_model_spec__ = LABORATORY_COMPONENT_MODEL
 
     def __init__(
         self,
@@ -744,19 +632,25 @@ class ConfiguredLaboratoryComponent(Component):
 
 
 class GareLaboratoryComponent(ConfiguredLaboratoryComponent):
-    """Gare as a generated laboratory specialization, not a runtime owner."""
+    """Marker base for Gare's specialization.
 
-    __component_type_graph__ = LABORATORY_TYPE_GRAPH
-    __component_model_spec__ = GARE_LABORATORY_MODEL
+    Its component model is supplied by the compiled declaration in components.ini.
+    """
 
 
 def build_configured_laboratory_components(
     configuration: Mapping[str, object],
     *,
+    component_models: Mapping[str, ComponentModelSpec],
+    component_type_graphs: Mapping[str, ComponentTypeGraphSpec],
     config_digest: str,
     config_path: str | Path = DEFAULT_COMPONENTS_CONFIG,
 ) -> tuple[ConfiguredLaboratoryComponent, ...]:
-    """Build laboratory components from the configuration loaded by main()."""
+    """Build laboratories using the compiled component declarations from main()."""
+    if not isinstance(component_models, Mapping):
+        raise TypeError("component_models must be a compiled model mapping")
+    if not isinstance(component_type_graphs, Mapping):
+        raise TypeError("component_type_graphs must be a compiled type graph mapping")
     laboratories = configuration.get("laboratories")
     if not isinstance(laboratories, Mapping):
         raise TypeError("components.ini requires [laboratories]")
@@ -764,12 +658,77 @@ def build_configured_laboratory_components(
         raise ValueError(
             "components.ini must declare exactly the ten configured laboratories"
         )
+
+    configured_model = component_models.get("model:missipy.laboratory.configured")
+    gare_model = component_models.get("model:missipy.laboratory.gare")
+    type_graph = component_type_graphs.get("type-graph:missipy.laboratory.v1")
+    if not isinstance(configured_model, ComponentModelSpec):
+        raise TypeError(
+            "ApplicationConfiguration.component_models is missing the configured "
+            "laboratory model"
+        )
+    if not isinstance(gare_model, ComponentModelSpec):
+        raise TypeError(
+            "ApplicationConfiguration.component_models is missing the Gare model"
+        )
+    if not isinstance(type_graph, ComponentTypeGraphSpec):
+        raise TypeError(
+            "ApplicationConfiguration.component_type_graphs is missing the "
+            "laboratory type graph"
+        )
+    if (
+        configured_model.type_graph_ref != type_graph.graph_ref
+        or gare_model.type_graph_ref != type_graph.graph_ref
+    ):
+        raise ValueError(
+            "laboratory models must reference the compiled laboratory graph"
+        )
+    if configured_model.parent_model_ref is not None:
+        raise ValueError("the configured laboratory model must be a root model")
+    if (
+        gare_model.parent_model_ref != configured_model.model_ref
+        or gare_model.parent_model_version != configured_model.version
+    ):
+        raise ValueError(
+            "the Gare laboratory model must specialize the configured "
+            "laboratory model"
+        )
+
+    # ComponentMeta installs the property descriptors from the exact compiled
+    # specs. No Python mirror of the INI models is kept in this module.
+    configured_component_type = cast(
+        type[ConfiguredLaboratoryComponent],
+        ComponentMeta(
+            "ConfiguredLaboratoryComponentFromINI",
+            (ConfiguredLaboratoryComponent,),
+            {
+                "__module__": __name__,
+                "__qualname__": "ConfiguredLaboratoryComponentFromINI",
+                "__component_model_spec__": configured_model,
+                "__component_type_graph__": type_graph,
+            },
+        ),
+    )
+    gare_component_type = cast(
+        type[ConfiguredLaboratoryComponent],
+        ComponentMeta(
+            "GareLaboratoryComponentFromINI",
+            (configured_component_type, GareLaboratoryComponent),
+            {
+                "__module__": __name__,
+                "__qualname__": "GareLaboratoryComponentFromINI",
+                "__component_model_spec__": gare_model,
+                "__component_type_graph__": type_graph,
+            },
+        ),
+    )
+
     components: list[ConfiguredLaboratoryComponent] = []
     for laboratory_id in EXPECTED_LABORATORY_IDS:
         component_type = (
-            GareLaboratoryComponent
+            gare_component_type
             if laboratory_id == "gare"
-            else ConfiguredLaboratoryComponent
+            else configured_component_type
         )
         components.append(component_type(
             laboratory_id,

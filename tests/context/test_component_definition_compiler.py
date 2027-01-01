@@ -11,9 +11,7 @@ from context.component_definition_compiler import (
     compile_component_definitions,
 )
 from context.configured_laboratory_component_0289 import (
-    GARE_LABORATORY_MODEL,
-    LABORATORY_COMPONENT_MODEL,
-    LABORATORY_TYPE_GRAPH,
+    build_configured_laboratory_components,
 )
 
 
@@ -36,10 +34,21 @@ def test_components_ini_compiles_existing_laboratory_models_and_types() -> None:
     laboratory = compiled.models["model:missipy.laboratory.configured"]
     gare = compiled.models["model:missipy.laboratory.gare"]
 
-    assert graph == LABORATORY_TYPE_GRAPH
-    assert laboratory == LABORATORY_COMPONENT_MODEL
-    assert gare == GARE_LABORATORY_MODEL
+    assert graph.graph_ref == "type-graph:missipy.laboratory.v1"
     assert graph.get("type:missipy.laboratory.identifier.v1").max_length == 128
+    assert laboratory.model_ref == "model:missipy.laboratory.configured"
+    assert tuple(item.name for item in laboratory.properties) == (
+        "laboratory_id",
+        "config_digest",
+    )
+    assert gare.model_ref == "model:missipy.laboratory.gare"
+    assert gare.parent_model_ref == laboratory.model_ref
+    assert gare.parent_model_version == laboratory.version
+    assert gare.capability_refs == (
+        "capability:gare.research.environment",
+        "capability:gare.sdf.development",
+        "capability:gare.sdf.integration",
+    )
     graph.validate_model(laboratory)
     graph.validate_model(gare)
 
@@ -57,6 +66,31 @@ def test_application_configuration_exposes_compiled_component_definitions() -> N
     assert (
         configuration.component_models["model:missipy.laboratory.gare"].parent_model_ref
         == "model:missipy.laboratory.configured"
+    )
+
+
+def test_application_configuration_builds_laboratories_from_compiled_models() -> None:
+    configuration = load_application_configuration()
+    components = build_configured_laboratory_components(
+        configuration.components,
+        component_models=configuration.component_models,
+        component_type_graphs=configuration.component_type_graphs,
+        config_digest=configuration.components_digest,
+        config_path=configuration.config_root / "components.ini",
+    )
+
+    configured = next(
+        item for item in components if item.laboratory_id == "mathematics"
+    )
+    gare = next(item for item in components if item.laboratory_id == "gare")
+    assert type(configured).__component_model_spec__ is (
+        configuration.component_models["model:missipy.laboratory.configured"]
+    )
+    assert type(gare).__component_model_spec__ is (
+        configuration.component_models["model:missipy.laboratory.gare"]
+    )
+    assert getattr(type(gare), "__component_type_graph__") is (
+        configuration.component_type_graphs["type-graph:missipy.laboratory.v1"]
     )
 
 

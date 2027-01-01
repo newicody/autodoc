@@ -17,7 +17,7 @@ Les étapes peuvent nécessiter plusieurs patches intermédiaires. Une étape n'
 
 Le plan directeur [FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md](architecture/FUNCTIONAL_MINIMUM_SERVICE_AND_EXTENSION_PLAN.md) organise désormais la livraison en deux phases. La première finalise un parcours vertical complet : entrée GitHub vérifiée, cadrage SDF avec LLM réel et multilingual-E5 réellement utilisé, sélection et admission Scheduler B, exécution d'un spécialiste dans un laboratoire avec un provider concret, durabilité/reprise minimale et restitution du livrable. Elle formalise les solutions architecturales déjà trouvées et leurs Code Rules/tests. Elle limite volontairement le service à un spécialiste, un laboratoire, un provider et les profils de modèles strictement nécessaires.
 
-La seconde phase étend ce socle : plusieurs spécialistes et laboratoires, sérialisation des interventions et contextes, arbre hiérarchique et pondération des ressources des composants, statistiques des EventCells, nouveaux providers, mémoire sémantique enrichie et recherche multi-laboratoires/probabiliste. Les neuf laboratoires déclarés restent un catalogue, pas neuf capacités prêtes à l'emploi.
+La seconde phase étend ce socle : plusieurs spécialistes et laboratoires, sérialisation des interventions et contextes, arbre hiérarchique et pondération des ressources des composants, statistiques des EventCells, nouveaux providers, mémoire sémantique enrichie et recherche multi-laboratoires/probabiliste. Les neuf laboratoires de domaine et le profil Gare restent des entrées de catalogue ; ils ne prouvent pas neuf capacités scientifiques prêtes à l'emploi.
 
 Pour la mémoire sémantique, la première tranche rattache un `SpecialistMemorySpace`
 personnel à un spécialiste et à ses profils E5 ; les vecteurs sont exécutés par
@@ -51,7 +51,7 @@ Le runtime utilise ConfigObj et exactement cinq fichiers sous `config/`,
 chargés une seule fois au point d'entrée Python par
 `load_application_configuration()` :
 
-- `components.ini` porte les neuf laboratoires ainsi que les configurations
+- `components.ini` porte les neuf laboratoires de domaine et le profil Gare, ainsi que les configurations
   des autres composants et services applicatifs : GitHub artifact fetch,
   Project Push Frame, ProjectV2, workflow dispatch, Git Exchange, Copilot,
   observabilité et service Love secondaire.
@@ -83,6 +83,25 @@ regroupés dans `ApplicationConfiguration`. Les composants et fabriques
 reçoivent les mappings validés ; ils ne relisent pas d'INI. OpenRC ne charge
 aucun fichier de configuration : il démarre, arrête et supervise le processus
 Python.
+
+### Consommation effective des modèles déclarés
+
+La première famille raccordée à la compilation centrale est celle des
+laboratoires configurés. Le Scheduler B transmet à leur factory les
+`component_models` et `component_type_graphs` compilés par
+`load_application_configuration()`. La factory construit les classes
+spécialisées avec `ComponentMeta`, qui installe les descripteurs typés à
+partir des spécifications INI ; les anciennes constantes Python miroir des
+modèles laboratoire et Gare sont supprimées. Gare demeure une spécialisation
+de laboratoire dans ce périmètre, sans identité de composant parent inventée
+ni confusion entre cette classe runtime et l'appartenance fonctionnelle du SDF
+à la Gare.
+
+Cette migration ne couvre pas encore les modèles déclaratifs des autres
+composants et spécialistes. Elle ne transforme ni les déclarations de
+capacités/sondes en providers exécutables, ni le SDF en parcours vertical
+achevé : ces états restent gouvernés par les contrats et la roadmap du service
+minimum. La validation locale des tests de cette tranche reste à effectuer.
 
 La matrice qui relie chaque paramètre à son fichier, son chargeur, son
 consommateur et ses tests est maintenue dans

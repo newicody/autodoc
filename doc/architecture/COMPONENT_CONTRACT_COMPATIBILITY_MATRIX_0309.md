@@ -2,12 +2,12 @@
 
 ## Statut, périmètre et méthode
 
-Cette matrice est un état de rapprochement documentaire et source pour préparer la
-prochaine tranche de composition et de déclarations INI. Elle ne constitue ni une
-nouvelle architecture ni une autorisation de migration runtime.
+Cette matrice est un état de rapprochement documentaire et source pour guider
+la composition et les déclarations INI. Elle ne constitue ni une nouvelle
+architecture ni une généralisation automatique des modèles runtime.
 
-Base de travail : branche `docs/unification-027x`, HEAD
-`5c3047931df6895bfe8f0fbcb5228d5eb835bf7b` (1er janvier 2027).
+Base de travail avant le raccord des modèles : branche `docs/unification-027x`,
+HEAD `7a1331470f37f7be1704052808e249b4b05fd16d` (1er janvier 2027).
 
 Sources principales examinées :
 
@@ -69,7 +69,7 @@ Aucun test, contrôle Ruff/Pyright ou cycle OpenRC n'est déclaré exécuté par
 | Qdrant | Composant de projection/rappel | Projection et recherche vectorielle | Composant partagé appelé par CELL_MESSAGE/memfd | Projection reconstructible depuis PostgreSQL | **Partiel** : binding réel dépend de la composition/configuration ; aucun contenu Qdrant ne remplace la relecture SQL. |
 | Spécialiste Love concept/affect | Composant spécialiste standard | Analyse Love et visite métier selon ses contrats | Composé par la Gare comme composant spécialiste ; ComponentProxy standard | Mémoire et résultats selon contrats Love | **Partiel** : composant cellulaire présent ; modèle versionné INI/ComponentModelSpec pas encore déclaré pour cette classe. |
 | Spécialiste Love relationnel | Composant spécialiste standard | Analyse des dynamiques relationnelles selon ses contrats | Composé par la Gare comme composant spécialiste ; ComponentProxy standard | Mémoire et résultats selon contrats Love | **Partiel** : même constat ; ne pas attribuer la propriété de ces exécutants au SDF. |
-| Laboratoires configurés | Composants standard `ConfiguredLaboratoryComponent` | Déclarer capacités, disponibilité et contrats de visite ; exécuter seulement avec provider réel | Construits par `build_configured_laboratory_components()` depuis `components.ini` | Résultats/artefacts référencés selon contrat de visite | **Partiel** : déclarations et sondes ne prouvent ni provider réel ni visite exécutée. |
+| Laboratoires configurés | Composants standard `ConfiguredLaboratoryComponent` | Déclarer capacités, disponibilité et contrats de visite ; exécuter seulement avec provider réel | Factory alimentée par les modèles/graphes compilés ; classes et descripteurs construits par `ComponentMeta` depuis `components.ini` | Résultats/artefacts référencés selon contrat de visite | **Partiel** : le modèle runtime est effectif ; les déclarations et sondes ne prouvent ni provider réel ni visite exécutée. |
 | Providers scientifiques | Objets métier/provider, pas nécessairement Components | Exécuter une capacité concrète avec entrées/sorties, idempotence, annulation et preuve de fin | Réutilisés par les composants spécialistes/laboratoires ; pas d'autorité Scheduler | Preuves et artefacts référencés | **À qualifier** : sélectionner un provider réel pour la tranche verticale ; ne pas créer un provider factice. |
 
 ## 3. Contrats et surfaces transverses à réutiliser
@@ -92,15 +92,24 @@ Aucun test, contrôle Ruff/Pyright ou cycle OpenRC n'est déclaré exécuté par
 ## 4. Écart spécifique : modèle INI et runtime
 
 Le compilateur `src/context/component_definition_compiler.py` et le chargement
-central de configuration existent. Ils produisent et exposent des graphes de
-types et modèles typés. Les tests existants comparent encore certaines
-déclarations compilées à des constantes Python telles que
-`LABORATORY_COMPONENT_MODEL` et `GARE_LABORATORY_MODEL`.
+central exposent les graphes de types et modèles compilés dans
+`ApplicationConfiguration`. Le premier raccord runtime est maintenant réalisé
+pour la famille des laboratoires configurés : la factory reçoit les mappings
+compilés, construit les classes spécialisées par `ComponentMeta`, puis les
+descripteurs typés sont installés à partir des objets `ComponentModelSpec` et
+`ComponentTypeGraphSpec` exacts issus de `components.ini`. Les constantes
+Python miroirs des modèles laboratoire/Gare ont été retirées. La spécialisation
+Gare reste une classe marqueur de l'implémentation ; ses propriétés et son
+modèle proviennent de la déclaration INI héritée, sans création d'un parent
+runtime `component:gare`.
 
-Cette comparaison protège contre une dérive, mais ne rend pas les déclarations
-INI effectives dans les classes runtime. La migration doit réutiliser
-`ComponentMeta`, `ComponentModelSpec` et les descripteurs existants, et
-suivre cet ordre :
+Ce raccord est limité à cette famille et ses tests ciblés doivent encore être
+exécutés localement. Il ne rend pas automatiquement les modèles des autres
+composants effectifs : spécialistes, services de données, Poubelle, Git Exchange
+et autres composants restent à inventorier et migrer à partir de leurs contrats
+réels. Il ne prouve pas non plus un parcours scientifique SDF complet.
+
+La suite s'appuie sur le raccord réalisé, sans second système de modèles :
 
 1. Inventorier les modèles/types/propriétés/contrats déjà présents dans les
    classes et contrats Python, sans créer de doublons INI.
@@ -109,12 +118,14 @@ suivre cet ordre :
 3. Étendre le compilateur uniquement aux champs contractuels manquants et aux
    validations démontrées nécessaires.
 4. Fournir les spécifications compilées aux classes/factories via la
-   configuration centrale ; aucun composant ne relit les INI.
+   configuration centrale ; ce passage est maintenant raccordé pour les
+   laboratoires configurés, sans lecture d'INI par les composants.
 5. Faire consommer ces spécifications par `ComponentMeta` et les descripteurs
-   typés ; retirer une constante Python seulement après preuve que le runtime
-   utilise le modèle compilé correspondant.
-6. Ajouter les tests positifs/négatifs du compilateur et les tests de chemin
-   live prouvant que les factories/runtime utilisent les spécifications.
+   typés ; ce chemin est réalisé pour les laboratoires configurés. Continuer
+   seulement pour une autre famille après inventaire de ses contrats.
+6. Maintenir les tests positifs/négatifs du compilateur et les tests de chemin
+   runtime ; les tests ajoutés ici vérifient l'identité des spécifications
+   compilées consommées. Leur validation locale reste en attente.
 
 Ne pas placer dans INI de fonctions, imports, callbacks, objets Python,
 instances, proxies, connexions, tâches Scheduler, secrets ou logique métier.
@@ -129,7 +140,7 @@ capacités qui n'existent pas dans le code.
 | E5 comme enfant du spécialiste | La référence E5 est configurée et liée au SDF ; l'arbre runtime complet et les placements sont à vérifier. | Conserver un composant E5 dédié par spécialiste et sa mémoire/profil isolés. N'inférer le parent hiérarchique que depuis une composition explicite. |
 | Relay/Kiosk/Metro Opera/Bibliothèque | Leurs contrats/factories ne sont pas visibles dans les surfaces runtime auditées. | Retrouver les définitions historiques et l'état de code avant d'ajouter quoi que ce soit. |
 | Catalogue des laboratoires | Déclarations disponibles ; exécution concrète non prouvée pour la première tranche. | Auditer providers, versions, E/S, prérequis, cycle de vie, idempotence et preuve de fin. |
-| Déclarations INI | Compilation présente ; consommation runtime incomplète. | Poursuivre la migration par famille, sans deuxième système de modèles. |
+| Déclarations INI | Compilation présente ; consommation runtime effective pour la seule famille des laboratoires configurés. | Migrer les autres familles séparément, sans deuxième système de modèles ni extrapolation de capacité. |
 | Composition et admission | Composition Gare/SDF d'un côté, admission/dispatch Scheduler B de l'autre. | Ne pas confondre composition, enregistrement runtime, découverte, permission d'appel et admission de tâche. |
 
 ## 6. Ordre de travail résultant
@@ -143,9 +154,10 @@ capacités qui n'existent pas dans le code.
 3. **Compléter l'inventaire des modèles** pour SDF, E5, composants Love,
    Poubelle, Git Exchange, laboratoires, PostgreSQL et Qdrant à partir des
    contrats réellement existants.
-4. **Raccorder les modèles compilés** à `ComponentMeta` et aux factories
-   existantes, d'abord sur une famille limitée, avec tests live du chemin
-   de configuration.
+4. **Étendre le raccord des modèles compilés** à `ComponentMeta` et aux
+   factories existantes, famille par famille, après inventaire de leurs contrats.
+   Le premier raccord des laboratoires configurés est publié ; sa validation
+   locale reste à effectuer.
 5. **Reprendre le parcours vertical SDF** : intake vérifié, cadrage LLM/E5,
    consultations réellement disponibles, plans et graphe projetés,
    admission Scheduler B, visite réelle, livrable durable et reprise.

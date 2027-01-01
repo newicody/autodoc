@@ -863,6 +863,8 @@ def build_autonomous_scheduler(
         *specialist_components,
         *build_configured_laboratory_components(
             application_configuration.components,
+            component_models=application_configuration.component_models,
+            component_type_graphs=application_configuration.component_type_graphs,
             config_digest=application_configuration.components_digest,
             config_path=application_configuration.config_root / "components.ini",
         ),
