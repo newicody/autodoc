@@ -14,7 +14,6 @@ from context.configured_laboratory_component_0289 import (
     build_configured_laboratory_components,
 )
 
-
 _COMPONENTS_PATH = Path(__file__).resolve().parents[2] / "config" / "components.ini"
 
 
