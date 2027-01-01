@@ -362,3 +362,52 @@ La commande SDF autorise uniquement l'analyse pré-admission. Les métadonnées 
 LocalProcess reste un composant standard séparé. Dans la composition d'intake, son parent hiérarchique est Poubelle ; GitExchange est un appelant supplémentaire allowlisté. Les deux utilisent leur propre proxy et request_cell().
 
 Les schémas de persistance et les références historiques Love restent compatibles avec les données existantes ; ce point ne constitue pas une migration de schéma. L'analyse SDF peut rester bloquée si le modèle LLM, l'intention, les données requises ou une dépendance obligatoire ne sont pas disponibles ; cette indisponibilité doit être persistée et signalée, sans simuler de résultat ni autoriser Scheduler B.
+
+## 26. Audit exact de compatibilité des handlers SDF — 1er janvier 2027
+
+Le catalogue présent dans Scheduler B ne contient pas encore de binding
+utilisable par les tâches SDF. Ce constat est vérifié sur les classes concrètes,
+pas déduit de leur nom :
+
+- `HANDLER_TYPES` conserve exactement dix handlers historiques. Les dix
+  descripteurs utilisent `GitHubResearchSchedulerCommand`, version 1, et des
+  références `capability:github-research.love.*`. Aucun ne déclare
+  `INPUT_CONTRACT_REF` ni `OUTPUT_CONTRACT_REF` ; leurs descripteurs exposent
+  donc `input_contract_ref=None` et `output_contract_ref=None`.
+- `validate_specialist_handler_bindings()` refuse explicitement un handler
+  sans les deux contrats I/O avant toute persistance. Aucun mapping vers l'un
+  de ces dix handlers ne peut donc devenir valide en fournissant seulement
+  `command_type`, `capability_ref` et `contract_version`. Leurs profils de
+  ressources existants restent ceux de leurs étapes GitHub Research Love ;
+  ils ne sont pas des profils SDF par simple réutilisation de référence.
+- `SpecialistTaskRequest` ne porte ni classe Python de commande Scheduler ni
+  version de contrat Handler. `SpecialistTaskPlan` exige que chaque tâche
+  conserve le `specialist_ref` du plan ; le blueprint SDF exige que ce plan
+  appartienne à `specialist:sdf`.
+- Les composants Love ne reçoivent pas cette tâche SDF comme une commande
+  générique. Le provider concept/affect vérifie que la tâche enfant correspond
+  au spécialiste de la visite, et le composant relationnel exige
+  `LOVE_RELATIONAL_DYNAMICS_SPECIALIST_REF`. Le dispatch attend en outre la
+  commande `specialist.visit.execute` propre au composant, son schéma,
+  les métadonnées d'admission/réservation Scheduler et le `DataHandle`
+  d'entrée conforme. Un forwarding direct de la tâche SDF ne satisfait pas ces
+  contrats.
+
+Le raccord manquant est donc un adaptateur post-admission explicite entre la
+tâche SDF et la visite de l'exécutant indépendant. Il doit préserver la
+référence et la provenance de la tâche SDF, dériver une identité enfant
+déterministe pour le spécialiste exécutant, construire la visite et son
+enveloppe I/O exacte, adresser le composant par le chemin cellulaire Scheduler
+B avec ses DataHandles, puis réconcilier le résultat avec la tâche Scheduler.
+Son contrat Handler doit déclarer les deux références I/O, sa clé complète,
+son provider, ses politiques timeout/retry et son profil de ressources réels ;
+sa fabrique et son exécution doivent être composées dans l'unique Scheduler B.
+Ce chemin d'exécution doit rester distinct des dix types historiques de
+`HANDLER_TYPES` : ne pas détourner leurs commandes ni changer leur cardinalité.
+
+Tant que cet adaptateur, ses contrats et sa politique de ressources ne sont pas
+réellement composés et validés, le blueprint reste `blocked`,
+`register_research_specialist_scheduler_graph()` échoue fermé et
+`handler_admission.enabled=false` reste inchangé. La présence d'un composant
+Love vivant, d'un alias de capability ou d'un profil historique ne prouve ni
+un Handler compatible, ni une admission, ni une visite.
