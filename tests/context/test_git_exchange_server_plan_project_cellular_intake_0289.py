@@ -788,8 +788,8 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
         "source_proposal_ref": proposal_receipt["source_proposal_ref"],
         "invocation_ref": proposal_receipt["sdf_invocation_ref"],
     }
-    # Recreate the publisher/processor while retaining only the durable SQL/CAS
-    # authority. This models process restart rather than replay on one instance.
+    # Recreate the publisher/processor against the retained SQL/CAS test backend.
+    # This models process restart, but is not a real PostgreSQL integration test.
     restarted_intake = GitExchangeServerPlanProjectIntakePublisher(
         repository="newicody/projects",
         lineage_resolver=_LineageResolver(),
@@ -816,6 +816,8 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
         "invocation_ref": second_receipt["sdf_invocation_ref"],
     }
     assert second_durable_refs == first_durable_refs
+    persisted_snapshot = json.loads(str(snapshots[0]["body"]))
+    assert persisted_snapshot["source_revision"] == "git-commit:" + "b" * 40
     assert second_receipt["readback_verified"] is True
     assert second_receipt["sdf_invocation_readback_verified"] is True
     assert len(scheduler.objects) == 3
