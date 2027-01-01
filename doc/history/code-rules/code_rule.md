@@ -2232,3 +2232,101 @@ La génération d'une classe ne constitue jamais une admission ou un enregistrem
 ### Association du spécialiste à son composant E5 dédié
 
 Le SDF et son E5 dédié illustrent une association fonctionnelle/configuration entre deux composants runtime indépendants, pas une filiation de modèles. Le modèle standard `model:missipy.executor.specialist-e5@1` est indépendant de `model:missipy.specialist.sdf@1` et ne déclare aucun parent SDF. La référence stable du composant E5 est configurée par `[specialists][sdf].e5_component_ref` dans `components.ini`. Chaque spécialiste qui utilise E5 possède sa propre instance `SpecialistE5EmbeddingComponent`, sous sa propre référence et son propre proxy, tandis que toutes ces instances réutilisent le même `ComponentModelSpec` standard E5. L'objet et le proxy sont reconstruits au démarrage depuis la référence stable ; ils ne sont ni partagés entre spécialistes ni enfants runtime du spécialiste. Les opérations restent adressées au composant E5 par CELL_MESSAGE et Scheduler B enregistre chaque composant séparément.
+
+
+## Décisions du mainteneur — alignement fonctionnel et déclaratif (2027-01-01)
+
+Le présent addendum consigne les décisions récentes du mainteneur. Dans leur
+périmètre précis, elles remplacent les formulations antérieures incompatibles
+des sections 8, 9 et des règles historiques relatives à la configuration et
+aux composants concernés. Les paragraphes historiques restent conservés pour
+la provenance ; ils ne doivent pas être appliqués contre les décisions
+ci-dessous.
+
+### 1. SDF et Gare
+
+- Le SDF est un spécialiste de la Gare et appartient fonctionnellement à son
+  environnement de laboratoire. Il ne doit pas être décrit comme un spécialiste
+  sans rattachement fonctionnel à la Gare.
+- Cette appartenance ne fusionne pas leurs identités runtime : le SDF conserve
+  son identité de spécialiste, son composant runtime/proxy propre et son
+  périmètre de mémoire ; la Gare conserve son identité de laboratoire, son
+  composant/proxy et ses responsabilités.
+- Le SDF ne contourne pas la Gare pour accéder directement aux laboratoires
+  membres de cet environnement. Les accès concernés passent par les contrats
+  cellulaires et les mécanismes d'accès autorisés de la Gare. Cette règle
+  n'autorise ni proxy enfant implicite, ni passerelle SDF dédiée, ni nouvelle
+  autorité runtime.
+- Scheduler B reste seul responsable de l'enregistrement, de l'admission, du
+  placement, du dispatch et du cycle de vie. Aucune relation fonctionnelle
+  Gare/SDF ne transfère ces responsabilités.
+
+### 2. Rôles fonctionnels des composants associés
+
+Les rôles à retenir sont les suivants ; ils ne doivent pas être remplacés par
+les descriptions historiques incompatibles :
+
+- **Relay** fournit l'équipement initial du SDF.
+- **Kiosk** expose le catalogue immuable et versionné des composants et de
+  leurs capacités. Ce catalogue ne remplace ni Registry, ni Scheduler, ni
+  l'état opérationnel dynamique publié par Poubelle.
+- **Metro Opera** est un composant autonome sollicité pour l'initialisation et
+  l'apprentissage initial. Le SDF peut le consulter lorsque le service est
+  composé et accessible, mais son absence, son indisponibilité, son erreur ou
+  une réponse partielle ne bloque pas l'analyse et la proposition scientifique
+  du SDF ; la limite est tracée.
+- **Bibliothèque** est un composant permanent de recherche documentaire,
+  collecte, scraping et conservation des connaissances. Elle conserve les
+  sources, provenances, versions et références aux contenus. Elle ne doit pas
+  être réduite au catalogue Kiosk ni confondue avec Relay ou Metro Opera.
+
+Ces responsabilités ne prouvent pas que les composants disposent déjà de
+toutes leurs capacités opérationnelles. Une capacité non implémentée ou non
+composée reste indisponible/inconnue ; aucune capacité fictive n'est ajoutée.
+
+### 3. Configuration déclarative des composants
+
+- Exploiter au maximum les fichiers INI existants, en particulier
+  `config/components.ini`, comme source déclarative des définitions et
+  spécialisations de composants, graphes de types, modèles, propriétés,
+  capacités, contrats, profils et compositions lorsque les contrats existants
+  permettent de les exprimer.
+- Le code générique charge, valide, résout et compile ces déclarations en
+  réutilisant les spécifications et contrats typés existants. Les classes et
+  composants métier migrent progressivement vers ces spécifications ; une
+  déclaration INI qui n'est que comparée à une définition Python dupliquée
+  n'est pas encore la source effective du modèle.
+- Les INI ne contiennent ni code exécutable, ni import dynamique arbitraire,
+  ni logique métier, ni secret réel, ni objet runtime, ni proxy, ni connexion,
+  ni tâche Scheduler. Ils ne créent et n'enregistrent aucune instance.
+- Les fabriques et composants continuent de recevoir les mappings ou settings
+  validés depuis le contexte applicatif chargé au point d'entrée Python. Ils
+  ne relisent pas directement les fichiers INI.
+- La migration est incrémentale : préserver les sections et consommateurs
+  opérationnels existants, auditer les implémentations avant toute abstraction,
+  puis migrer un composant pilote et ses tests de chemin vivant. Ne pas créer
+  un second framework de définition ou de composition.
+- Les fichiers de configuration globaux et spécialisés conservent leurs noms
+  et responsabilités déjà retenus par le mainteneur. En particulier,
+  `config/components.ini` reste le fichier des composants ; ne pas le
+  renommer en `config.ini`. Toute modification de la liste des fichiers
+  canoniques doit être cohérente avec les lecteurs, la matrice des
+  consommateurs, les tests et les décisions de configuration les plus récentes.
+
+### 4. Ordre de preuve
+
+Avant de considérer le modèle déclaratif comme finalisé, démontrer que :
+1. les définitions INI sont compilées et leurs références/types/versions sont
+   validés ;
+2. les spécifications compilées sont effectivement utilisées par les classes
+   et fabriques concernées, sans duplication normative en Python ;
+3. les contrats de métaclasses, d'héritage, de descripteurs et de types
+   prescrits plus haut restent respectés ;
+4. les instances runtime sont créées et enregistrées uniquement par le chemin
+   canonique Scheduler B ;
+5. les tests purs de compilation sont complétés par les tests du chemin vivant
+   lorsque le composant est migré.
+
+Une compilation de configuration, une sonde logicielle, une déclaration de
+capacité ou un test unitaire isolé ne constitue pas une preuve d'exécution
+fonctionnelle.
