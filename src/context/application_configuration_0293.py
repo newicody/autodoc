@@ -20,6 +20,9 @@ from context.scheduler_runtime_configuration_0287 import (
     SchedulerRuntimeSettings,
     load_scheduler_runtime_settings,
 )
+from context.component_definition_compiler import compile_component_definitions
+from contracts.component_model import ComponentModelSpec
+from contracts.component_types import ComponentTypeGraphSpec
 from contracts.scheduler import CANONICAL_SCHEDULER_REF
 
 _REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -35,6 +38,8 @@ class ApplicationConfiguration:
     """Contexte unique chargé au point d'entrée Python puis transmis au Scheduler."""
 
     components: Mapping[str, Any]
+    component_type_graphs: Mapping[str, ComponentTypeGraphSpec]
+    component_models: Mapping[str, ComponentModelSpec]
     love_installed_runtime: Mapping[str, Any]
     scheduler: SchedulerRuntimeSettings
     language_models: Mapping[str, Any]
@@ -101,6 +106,7 @@ def load_application_configuration(
         )
     components_mapping = MappingProxyType(dict(components_config))
     _required_section(components_mapping, "laboratories", components_path)
+    component_definitions = compile_component_definitions(components_mapping)
     love_runtime_config = _load_configobj(love_runtime_path)
     nested_runtime = love_runtime_config.get("love_installed_runtime")
     runtime_values = (
@@ -177,6 +183,8 @@ def load_application_configuration(
 
     return ApplicationConfiguration(
         components=components_mapping,
+        component_type_graphs=component_definitions.type_graphs,
+        component_models=component_definitions.models,
         love_installed_runtime=love_installed_runtime,
         scheduler=scheduler,
         language_models=language_models,
