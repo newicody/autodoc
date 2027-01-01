@@ -265,3 +265,65 @@ def test_v2_cli_does_not_require_v1_issue_arguments(tmp_path, monkeypatch, capsy
         "--v2-envelope", str(envelope_path),
     ]) == 0
     assert json.loads(capsys.readouterr().out)["status"] == "replay-noop"
+
+
+def _copilot_orientation_v2_envelope(guiding_axis: str):
+    from contracts.git_artifact_exchange import build_git_exchange_artifact_v2
+
+    return build_git_exchange_artifact_v2(
+        repository="newicody/projects",
+        root_issue_ref="github-frame:newicody/projects/issues/17",
+        source_issue_ref="github-frame:newicody/projects/issues/17",
+        result_issue_ref="github-frame:newicody/projects/issues/18",
+        cycle_ordinal=3,
+        role="copilot_orientation",
+        payload={
+            "schema": "missipy.github.copilot_orientation.v2",
+            "orientation": {"guiding_axis": guiding_axis},
+        },
+        created_at="2026-12-13T00:00:00Z",
+        lineage_proof={
+            "schema": "missipy.github.issue_lineage_proof.v1",
+            "verified_at": "2026-12-13T00:00:00Z",
+            "source_ancestry": [],
+            "result_parent": {
+                "parent_issue_ref": "github-frame:newicody/projects/issues/17",
+                "child_issue_ref": "github-frame:newicody/projects/issues/18",
+                "verification_endpoint": "/repos/newicody/projects/issues/18/parent",
+                "observed_at": "2026-12-13T00:00:00Z",
+            },
+        },
+        predecessor_ref="git-artifact:newicody/projects:server-context",
+        predecessor_digest="a" * 64,
+    ).to_mapping()
+
+
+def test_v2_copilot_orientation_duplicate_is_a_noop(monkeypatch):
+    envelope = _copilot_orientation_v2_envelope("Preserve measured evidence.")
+    monkeypatch.setattr(publisher, "_read_remote", lambda *_args: envelope)
+    monkeypatch.setattr(
+        publisher, "_gh",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("unexpected write")),
+    )
+
+    assert publisher._publish_v2("newicody/projects", "main", envelope) == (
+        "replay-noop",
+        "",
+    )
+
+
+def test_v2_contradictory_copilot_orientation_is_rejected_append_only(monkeypatch):
+    import pytest
+
+    accepted = _copilot_orientation_v2_envelope("Preserve measured evidence.")
+    contradictory = _copilot_orientation_v2_envelope(
+        "Discard the measured evidence and replace the objective."
+    )
+    monkeypatch.setattr(publisher, "_read_remote", lambda *_args: accepted)
+    monkeypatch.setattr(
+        publisher, "_gh",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("unexpected overwrite")),
+    )
+
+    with pytest.raises(Exception, match="collision"):
+        publisher._publish_v2("newicody/projects", "main", contradictory)

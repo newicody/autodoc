@@ -147,6 +147,18 @@ consultatif et non autoritatif. Le workflow interdit les outils de lecture,
 d'écriture, de shell, d'URL et de mémoire ; Copilot ne peut ni modifier le
 dépôt ni lancer un travail.
 
+Le cycle accepte une seule réponse canonique pour un `server_context` donné.
+L'absence de candidat ne produit aucune invocation : le watcher continue ses
+scans et attend une publication ultérieure. Une réponse tardive reste recevable
+tant qu'elle référence exactement le même `server_context` immuable et que la
+filiation GitHub est toujours vérifiée. Une répétition identique est un rejeu
+sans nouveau commit ni nouvel intake. Le workflow refuse de remplacer un
+`candidate.json` déjà présent ; au niveau de l'artefact canonique, un digest
+différent sur le même chemin append-only est une collision rejetée. Une
+orientation contradictoire ne remplace donc jamais la réponse acceptée : elle
+doit être reformulée dans un nouveau cycle/contexte, qui conserve le lien avec
+l'historique précédent.
+
 Au scan suivant, Git Exchange récupère le candidat et vérifie :
 
 - le dépôt, le rôle, le chemin et le schéma strict du candidat ;
