@@ -98,8 +98,13 @@ def test_component_model_compilation_rejects_inheritance_cycles() -> None:
 def test_type_graph_compilation_rejects_unknown_member_type() -> None:
     configuration = _components_configuration()
     configuration["component_type_graphs"]["laboratory"]["types"][
-        "identifier"
-    ]["item_type_ref"] = "type:missing.item.v1"
+        "missing_reference"
+    ] = {
+        "type_ref": "type:missipy.laboratory.missing-reference.v1",
+        "kind": "array",
+        "description": "A test declaration with an unresolved item type.",
+        "item_type_ref": "type:missing.item.v1",
+    }
 
     with pytest.raises(
         ComponentDefinitionCompilationError,
