@@ -254,7 +254,6 @@ def _canonical_enum_values(
 
 
 def _compile_type(
-    type_id: str,
     declaration: Mapping[str, object],
     field: str,
 ) -> ComponentTypeSpec:
@@ -340,7 +339,6 @@ def _compile_type_graphs(
             )
         types = tuple(
             _compile_type(
-                type_id,
                 _mapping(raw_type, f"{field}.types.{type_id}"),
                 f"{field}.types.{type_id}",
             )
