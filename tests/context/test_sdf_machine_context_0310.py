@@ -35,6 +35,7 @@ class _CellAccess:
         timeout: float = 5.0,
         metadata: dict[str, object] | None = None,
     ) -> Event:
+        del timeout
         self.calls.append((destination, payload, dict(metadata or {})))
         reply = self.replies[destination]
         if isinstance(reply, Exception):
