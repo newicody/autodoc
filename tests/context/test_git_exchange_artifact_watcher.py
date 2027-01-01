@@ -489,3 +489,40 @@ def test_watcher_fails_closed_without_cellular_api_or_explicit_runner() -> None:
     )
     with pytest.raises(GitExchangeArtifactWatcherError, match="cellular access is unavailable"):
         watcher._gh_json("repos/newicody/projects/commits/master")
+
+
+@pytest.mark.asyncio
+async def test_late_orientation_candidate_is_dispatched_when_it_appears() -> None:
+    candidate_path = (
+        "autodoc/exchange-candidates/copilot-orientation/issues/79/"
+        "cycles/2/sources/81/candidate.json"
+    )
+    candidate = {
+        "issue_number": 81,
+        "cycle_ordinal": 2,
+        "candidate_path": candidate_path,
+    }
+    paths: set[str] = set()
+    received = []
+    watcher = GitExchangeArtifactWatcher(
+        repository="newicody/projects",
+        branch="master",
+        on_initial_artifact=lambda item: _append([], item),
+        on_copilot_orientation_candidate=lambda item: _append(received, item),
+        run_process=_runner([], {}),
+    )
+    watcher._tree_snapshot = lambda: ("d" * 40, set(paths))  # type: ignore[method-assign]
+    watcher._read_orientation_candidate = (  # type: ignore[method-assign]
+        lambda _path: candidate
+    )
+
+    # No response yet: this is an idle scan, not an intake or an error.
+    assert await watcher.scan_once() == 0
+    assert received == []
+
+    # Copilot publishes later; the next scan picks up the immutable path.
+    paths.add(candidate_path)
+    assert await watcher.scan_once() == 1
+    assert len(received) == 1
+    assert received[0].candidate == candidate
+    assert received[0].source_revision == f"git-commit:{'d' * 40}"
