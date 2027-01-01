@@ -5880,9 +5880,14 @@ Love autour de `GitHubResearchSchedulerCommand` ; leur bootstrap/reader READY
 est encore câblé au runtime externally-managed et ne constitue pas un binding
 automatique des plans SDF. Le projecteur pur
 `project_specialist_plans_to_scheduler_graph()` et l'opération
-`PostgreSqlCellClient.put_initial_graph()` avec readback existent, mais le
+`PostgreSqlCellClient.put_initial_graph()` avec readback existent. La frontière
+`register_research_specialist_scheduler_graph()` exige désormais, avant toute
+écriture, la résolution de chaque tâche contre le HandlerCatalog réel et la
+concordance exacte des plans sources, identités projetées, capabilities,
+versions et contrats I/O. Elle refuse de persister un graphe si le validateur
+est contourné ou si la projection ne correspond plus aux plans validés. Le
 composant SDF ne les appelle pas encore et Scheduler B ne reçoit pas encore de
-proposition SDF reliée à un handler exécutable. Le réglage
+proposition de plan SDF reliée à un handler exécutable. Le réglage
 `handler_admission.enabled=false` reste inchangé.
 
 ### Révision d'une demande pendant un calcul

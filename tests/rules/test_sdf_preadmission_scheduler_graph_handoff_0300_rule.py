@@ -184,6 +184,14 @@ def test_pareto_selection_and_graph_projection_fail_closed_before_admission() ->
     assert "def require_unique_sdf_pareto_candidate(" in graph
     assert "def project_specialist_plans_to_scheduler_graph(" in graph
     assert "async def register_research_specialist_scheduler_graph(" in graph
+    assert "def _validate_projection_for_registration(" in graph
+    assert "validate_specialist_handler_bindings(" in graph
+    registration_start = graph.index("async def register_research_specialist_scheduler_graph(")
+    registration_end = graph.index("\ndef _append_dependency(", registration_start)
+    registration = graph[registration_start:registration_end]
+    assert registration.index("_validate_projection_for_registration(") < registration.index(
+        "continuation_store.put_initial_graph("
+    )
     assert "load_snapshot" in cycle
     assert "put_initial_graph" not in cycle
 

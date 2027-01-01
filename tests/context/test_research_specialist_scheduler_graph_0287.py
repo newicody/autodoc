@@ -419,33 +419,64 @@ def _single_plan_projection():
         mission_suffix="durable",
         specialist_suffix="durable",
         task_suffix="durable",
-        task_type_suffix="durable",
-        capability="research.durable",
+        task_type_suffix="math.solve",
+        capability="math.solve",
     )
-    return project_specialist_plans_to_scheduler_graph(
+    plan_bindings = (ResearchSpecialistPlanBinding("laboratory:math", plan),)
+    projection = project_specialist_plans_to_scheduler_graph(
         work_package_ref="research-work-package:durable",
         command_ref="scheduler-command:durable",
-        plan_bindings=(ResearchSpecialistPlanBinding("laboratory:durable", plan),),
+        plan_bindings=plan_bindings,
         capability_ref_by_task_type={
-            "specialist-task-type:durable": "capability:research.durable",
+            "specialist-task-type:math.solve": "capability:math.solve",
         },
         contract_version_by_task_type={
-            "specialist-task-type:durable": 1,
+            "specialist-task-type:math.solve": 2,
         },
         created_at=UTC,
+    )
+    return projection, plan_bindings
+
+
+def _register_projection(
+    *,
+    projection,
+    plan_bindings,
+    continuation_store,
+    catalog=None,
+):
+    return register_research_specialist_scheduler_graph(
+        projection=projection,
+        plan_bindings=plan_bindings,
+        command_type_by_task_type={
+            "specialist-task-type:math.solve": _CatalogCommand,
+        },
+        capability_ref_by_task_type={
+            "specialist-task-type:math.solve": "capability:math.solve",
+        },
+        contract_version_by_task_type={
+            "specialist-task-type:math.solve": 2,
+        },
+        catalog=(
+            catalog
+            if catalog is not None
+            else SchedulerHandlerCatalog((_CatalogResearchHandler,))
+        ),
+        continuation_store=continuation_store,
+        scheduler_ref="scheduler:canonical",
+        source_transaction_ref="scheduler-graph-bootstrap:durable",
     )
 
 
 @pytest.mark.asyncio
 async def test_projected_graph_registers_through_existing_continuation_store() -> None:
-    projection = _single_plan_projection()
+    projection, plan_bindings = _single_plan_projection()
     store = _ContinuationStore()
 
-    snapshot = await register_research_specialist_scheduler_graph(
+    snapshot = await _register_projection(
         projection=projection,
+        plan_bindings=plan_bindings,
         continuation_store=store,
-        scheduler_ref="scheduler:canonical",
-        source_transaction_ref="scheduler-graph-bootstrap:durable",
     )
 
     assert snapshot.graph.graph_digest == projection.graph.graph_digest
@@ -461,7 +492,7 @@ async def test_projected_graph_registers_through_existing_continuation_store() -
 
 @pytest.mark.asyncio
 async def test_projected_graph_registration_awaits_cellular_writer() -> None:
-    projection = _single_plan_projection()
+    projection, plan_bindings = _single_plan_projection()
 
     class _AsyncContinuationWriter(_ContinuationStore):
         async def put_initial_graph(
@@ -477,11 +508,10 @@ async def test_projected_graph_registration_awaits_cellular_writer() -> None:
                 source_transaction_ref=source_transaction_ref,
             )
 
-    snapshot = await register_research_specialist_scheduler_graph(
+    snapshot = await _register_projection(
         projection=projection,
+        plan_bindings=plan_bindings,
         continuation_store=_AsyncContinuationWriter(),
-        scheduler_ref="scheduler:canonical",
-        source_transaction_ref="scheduler-graph-bootstrap:durable",
     )
 
     assert snapshot.graph.graph_digest == projection.graph.graph_digest
@@ -491,18 +521,67 @@ async def test_projected_graph_registration_awaits_cellular_writer() -> None:
 @pytest.mark.asyncio
 async def test_projected_graph_registration_rejects_mismatched_durable_readback(
 ) -> None:
-    projection = _single_plan_projection()
+    projection, plan_bindings = _single_plan_projection()
 
     with pytest.raises(
         ResearchSpecialistSchedulerGraphError,
         match="durable readback does not match",
     ):
-        await register_research_specialist_scheduler_graph(
+        await _register_projection(
             projection=projection,
+            plan_bindings=plan_bindings,
             continuation_store=_ContinuationStore(mismatched=True),
-            scheduler_ref="scheduler:canonical",
-            source_transaction_ref="scheduler-graph-bootstrap:durable",
         )
+
+
+@pytest.mark.asyncio
+async def test_projected_graph_registration_rejects_unbound_handler_before_write(
+) -> None:
+    projection, plan_bindings = _single_plan_projection()
+    store = _ContinuationStore()
+
+    with pytest.raises(
+        ResearchSpecialistSchedulerGraphError,
+        match="missing active handler",
+    ):
+        await _register_projection(
+            projection=projection,
+            plan_bindings=plan_bindings,
+            continuation_store=store,
+            catalog=SchedulerHandlerCatalog((_OtherCatalogResearchHandler,)),
+        )
+
+    assert store.calls == []
+
+
+@pytest.mark.asyncio
+async def test_projected_graph_registration_rejects_different_source_plans(
+) -> None:
+    projection, _projection_bindings = _single_plan_projection()
+    other_plan = _plan(
+        plan_suffix="durable-other",
+        mission_suffix="durable-other",
+        specialist_suffix="durable-other",
+        task_suffix="durable-other",
+        task_type_suffix="math.solve",
+        capability="math.solve",
+    )
+    other_bindings = (
+        ResearchSpecialistPlanBinding("laboratory:math", other_plan),
+    )
+    store = _ContinuationStore()
+
+    with pytest.raises(
+        ResearchSpecialistSchedulerGraphError,
+        match="source plan references differ",
+    ):
+        await _register_projection(
+            projection=projection,
+            plan_bindings=other_bindings,
+            continuation_store=store,
+        )
+
+    assert store.calls == []
 
 class _CatalogCommand:
     pass

@@ -22,7 +22,7 @@ from context.specialist_multitask_model_0287 import (
 from contracts.sdf_specialist import SDFPlanCandidate, SDFSearchReport
 from kernel.scheduler_canonical_continuation import SchedulerDurableGraphSnapshot
 from kernel.scheduler_handler_catalog import SchedulerHandlerCatalog
-from kernel.scheduler_task_graph import SchedulerTaskGraph
+from kernel.scheduler_task_graph import SchedulerTaskGraph, SchedulerTaskGraphError
 from kernel.scheduler_task_model import (
     SchedulerTask,
     SchedulerTaskDependency,
@@ -515,19 +515,144 @@ def project_specialist_plans_to_scheduler_graph(
 
 
 
+def _validate_projection_for_registration(
+    *,
+    projection: ResearchSpecialistSchedulerGraphProjection,
+    plan_bindings: Sequence[ResearchSpecialistPlanBinding],
+    command_type_by_task_type: Mapping[str, type[object]],
+    capability_ref_by_task_type: Mapping[str, str],
+    contract_version_by_task_type: Mapping[str, int],
+    catalog: SchedulerHandlerCatalog,
+) -> None:
+    """Require an exact HandlerCatalog proof before a graph can be persisted."""
+    bindings = tuple(plan_bindings)
+    resolved_capabilities = validate_specialist_handler_bindings(
+        plan_bindings=bindings,
+        command_type_by_task_type=command_type_by_task_type,
+        capability_ref_by_task_type=capability_ref_by_task_type,
+        contract_version_by_task_type=contract_version_by_task_type,
+        catalog=catalog,
+    )
+    plan_refs = tuple(item.plan.plan_ref for item in bindings)
+    if (
+        len(plan_refs) != len(set(plan_refs))
+        or set(plan_refs) != set(projection.source_plan_refs)
+    ):
+        raise ResearchSpecialistSchedulerGraphError(
+            "source plan references differ from the validated plan bindings"
+        )
+
+    task_sources: dict[
+        str,
+        tuple[ResearchSpecialistPlanBinding, SpecialistTaskRequest],
+    ] = {}
+    for plan_binding in bindings:
+        for specialist_task in plan_binding.plan.tasks:
+            if specialist_task.task_ref in task_sources:
+                raise ResearchSpecialistSchedulerGraphError(
+                    "validated plan bindings contain duplicate specialist task refs"
+                )
+            task_sources[specialist_task.task_ref] = (plan_binding, specialist_task)
+
+    identity_map = projection.specialist_task_to_scheduler_task
+    if set(task_sources) != set(identity_map):
+        raise ResearchSpecialistSchedulerGraphError(
+            "projection task identities differ from the validated plan bindings"
+        )
+
+    expected_resolved_capabilities = {
+        specialist_task.task_type_ref: capability_ref_by_task_type[
+            specialist_task.task_type_ref
+        ]
+        for _plan_binding, specialist_task in task_sources.values()
+    }
+    if resolved_capabilities != expected_resolved_capabilities:
+        raise ResearchSpecialistSchedulerGraphError(
+            "HandlerCatalog resolution differs from the projected capability mapping"
+        )
+
+    contract_versions = dict(contract_version_by_task_type)
+    capabilities = dict(capability_ref_by_task_type)
+    for specialist_task_ref, (
+        plan_binding,
+        specialist_task,
+    ) in task_sources.items():
+        scheduler_task_ref = identity_map[specialist_task_ref]
+        expected_scheduler_task_ref = _scheduler_task_ref(
+            projection.command_ref,
+            specialist_task_ref,
+        )
+        if scheduler_task_ref != expected_scheduler_task_ref:
+            raise ResearchSpecialistSchedulerGraphError(
+                "specialist-to-Scheduler identity mapping is not deterministic"
+            )
+        try:
+            scheduler_task = projection.graph.task(scheduler_task_ref)
+        except SchedulerTaskGraphError as exc:
+            raise ResearchSpecialistSchedulerGraphError(
+                "projected Scheduler task is absent from its graph"
+            ) from exc
+
+        expected_context_refs = _unique_refs(
+            (
+                projection.work_package_ref,
+                plan_binding.laboratory_ref,
+                plan_binding.plan.plan_ref,
+                plan_binding.plan.mission_ref,
+                specialist_task.specialist_ref,
+                specialist_task.conversation_ref,
+                specialist_task.return_route_ref,
+                specialist_task.task_ref,
+                *specialist_task.context_refs,
+            )
+        )
+        expected_evidence_refs = _unique_refs(
+            (
+                plan_binding.plan.plan_ref,
+                specialist_task.task_ref,
+                *specialist_task.evidence_refs,
+                *(
+                    item.artifact_ref
+                    for item in specialist_task.input_artifact_refs
+                ),
+            )
+        )
+        if (
+            scheduler_task.command_ref != projection.command_ref
+            or scheduler_task.task_kind_ref
+            != _task_kind_ref(specialist_task.task_type_ref)
+            or scheduler_task.capability_ref
+            != capabilities[specialist_task.task_type_ref]
+            or scheduler_task.contract_version
+            != contract_versions[specialist_task.task_type_ref]
+            or scheduler_task.priority
+            != min(100, max(0, specialist_task.priority))
+            or set(scheduler_task.context_refs) != set(expected_context_refs)
+            or set(scheduler_task.evidence_refs) != set(expected_evidence_refs)
+        ):
+            raise ResearchSpecialistSchedulerGraphError(
+                "projected Scheduler task differs from its validated specialist task"
+            )
+
+
 async def register_research_specialist_scheduler_graph(
     *,
     projection: ResearchSpecialistSchedulerGraphProjection,
+    plan_bindings: Sequence[ResearchSpecialistPlanBinding],
+    command_type_by_task_type: Mapping[str, type[object]],
+    capability_ref_by_task_type: Mapping[str, str],
+    contract_version_by_task_type: Mapping[str, int],
+    catalog: SchedulerHandlerCatalog,
     continuation_store: SchedulerInitialGraphWriter,
     scheduler_ref: str,
     source_transaction_ref: str,
 ) -> SchedulerDurableGraphSnapshot:
-    """Register one projected graph through the PostgreSQL cellular writer.
+    """Validate the live handler key before persisting one initial graph.
 
-    The injected port is implemented by PostgreSqlCellClient in production.
-    The PostgreSQL component retains its DB-API store and connection, performs
-    the idempotent write, and returns its readback. This boundary verifies that
-    the returned snapshot is exactly the projected initial graph.
+    The PostgreSQL cellular writer is called only after every specialist task
+    resolves against the active HandlerCatalog and the projection is checked
+    against those exact source plans. PostgreSQL owns its DB-API connection;
+    this function receives only the cellular writer port and verifies readback.
     """
 
     if not isinstance(projection, ResearchSpecialistSchedulerGraphProjection):
@@ -538,6 +663,15 @@ async def register_research_specialist_scheduler_graph(
         raise ResearchSpecialistSchedulerGraphError(
             "only a version-one graph can be registered as an initial graph"
         )
+
+    _validate_projection_for_registration(
+        projection=projection,
+        plan_bindings=plan_bindings,
+        command_type_by_task_type=command_type_by_task_type,
+        capability_ref_by_task_type=capability_ref_by_task_type,
+        contract_version_by_task_type=contract_version_by_task_type,
+        catalog=catalog,
+    )
     snapshot_result = continuation_store.put_initial_graph(
         graph=projection.graph,
         scheduler_ref=scheduler_ref,
