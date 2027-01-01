@@ -156,8 +156,8 @@ sans nouveau commit ni nouvel intake. Le workflow refuse de remplacer un
 `candidate.json` déjà présent ; au niveau de l'artefact canonique, un digest
 différent sur le même chemin append-only est une collision rejetée. Une
 orientation contradictoire ne remplace donc jamais la réponse acceptée : elle
-doit être reformulée dans un nouveau cycle/contexte, qui conserve le lien avec
-l'historique précédent.
+doit être reformulée dans un nouveau cycle de cadrage ; le cycle déjà publié
+reste inchangé.
 
 Au scan suivant, Git Exchange récupère le candidat et vérifie :
 
