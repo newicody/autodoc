@@ -124,9 +124,9 @@ def test_application_configuration_exposes_compiled_component_definitions() -> N
     configuration = load_application_configuration()
 
     assert tuple(configuration.component_type_graphs) == (
+        "type-graph:missipy.git_exchange.v1",
         "type-graph:missipy.laboratory.v1",
         "type-graph:missipy.poubelle.v2",
-        "type-graph:missipy.git_exchange.v1",
     )
     assert set(configuration.component_models) == {
         "model:missipy.integration.poubelle",
