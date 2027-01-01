@@ -917,3 +917,33 @@ métier d'une capacité et ne crée pas de relation parent/enfant dans le Regist
 ### État de la persistance des opérations de recherche SDF — 31 décembre 2026
 
 Le module `src/context/sdf_search_operation_persistence_0308.py` persiste désormais les résultats typés des opérations `consult`, `assess` et `propose_variants` dans l'autorité SQL existante, avec clés d'idempotence, digests et readback vérifié. Cette brique est testée indépendamment ; sa présence ne signifie pas que le moteur `SDFResearchSpecialist.analyze()` est raccordé au traitement runtime. La composition métaclassique du SDF reste gouvernée par `COMPONENT_LABORATORY_SPECIALIST_MODEL.md` et la règle générale : aucune métaclasse métier `Specialist` ne sera créée avant démonstration de propriétés et contrats réellement communs.
+
+
+## Mise à jour 32 — contexte matériel et télémétrie bornés dans l'analyse SDF — 1er janvier 2027
+
+Le SDF interroge désormais, par son `ComponentCellAccess` et dans le Scheduler B
+existant, les deux producteurs déjà composés :
+
+- `component:linux-hardware-collector` avec
+  `hardware.snapshot.request` pour le dernier échantillon physique ;
+- `component:kernel-telemetry` avec
+  `kernel.telemetry.status.request` pour le statut et les compteurs agrégés.
+
+Les deux lectures sont ponctuelles et parallèles, liées à l'invocation. Le SDF
+vérifie l'enveloppe cellulaire et la forme des données, conserve les références,
+l'horodatage et un digest du contexte, puis ajoute ce résumé borné au prompt
+d'analyse initiale. Les erreurs, échantillons absents et réponses invalides
+restent des statuts explicites non bloquants.
+
+Les mesures matérielles sont exclusivement physiques : elles ne constituent
+aucune capacité logique Scheduler et ne permettent pas d'inférer une réservation
+ou une admission. La requête de télémétrie ne récupère ni snapshot de processus,
+ni événement brut, ni PID, ni ligne de commande ; seuls les compteurs agrégés
+sont transmis au LLM. Cette tranche ne crée aucune boucle, aucun composant,
+aucun store ni canal de transport.
+
+Cette mise à jour ne valide pas encore la composition de Relay, Kiosk, Metro
+Opera ou Bibliothèque, dont les références et contrats restent à localiser ;
+elle ne les remplace pas et ne les réinstancie pas. Elle ne modifie pas les
+handlers historiques ni les politiques d'admission. La règle dédiée est
+`doc/history/code-rules/0310_sdf_machine_context_enrichment_rule.md`.

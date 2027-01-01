@@ -295,6 +295,7 @@ def _build_sdf_initial_analysis_prompt(
     memory_provision_status: str,
     problem_memory_status: str,
     problem_memory_recall: Mapping[str, Any] | None,
+    machine_context: Mapping[str, object],
     max_prompt_chars: int,
 ) -> str:
     """Build a bounded prompt from verified inputs and partial inventories."""
@@ -323,6 +324,7 @@ def _build_sdf_initial_analysis_prompt(
         "laboratory_catalog": laboratory_catalog.to_mapping(),
         "owned_executor_catalog": owned_executor_catalog.to_mapping(),
         "laboratory_blueprints": blueprints.to_mapping(),
+        "machine_context": dict(machine_context),
         "memory": {
             "provision_status": memory_provision_status,
             "problem_passage_status": problem_memory_status,
@@ -380,8 +382,13 @@ def _build_sdf_initial_analysis_prompt(
         "Relay, Metro Opera et Kiosk sont facultatifs et non observés dans "
         "ce runtime : ne suppose pas qu'ils sont déployés ou joignables. Leur "
         "absence ou leur indisponibilité ne doit pas empêcher ton analyse. "
-        "Les souvenirs récupérés sont des expériences antérieures sourcées, "
-        "pas des vérités définitives. N'invente ni "
+        "Les mesures matérielles sont des observations physiques uniquement : "
+        "elles ne prouvent jamais une capacité ou une admission Scheduler. "
+        "La télémétrie noyau est résumée par des compteurs ; n'infère aucune "
+        "identité de processus et ne demande ni PID ni ligne de commande. "
+        "Une source machine absente ou indisponible limite le contexte sans "
+        "bloquer l'analyse. Les souvenirs récupérés sont des expériences "
+        "antérieures sourcées, pas des vérités définitives. N'invente ni "
         "composant, ni logiciel disponible, ni preuve, ni visite, ni autorisation. "
         "Produis une proposition scientifique initiale, pas un plan admis ni "
         "une exécution. Réponds uniquement par un objet JSON strict contenant "
@@ -573,6 +580,7 @@ class SDFResearchSpecialistComponent(Component):
         self._last_laboratory_catalog: SDFLaboratoryCatalogSnapshot | None = None
         self._last_consultation_target_refs: tuple[str, ...] = ()
         self._last_owned_executor_catalog: SDFOwnedExecutorCatalogSnapshot | None = None
+        self._last_machine_context: dict[str, object] | None = None
         self._last_laboratory_blueprints: (
             SDFResearchLaboratoryBlueprintSnapshot | None
         ) = None
@@ -734,6 +742,274 @@ class SDFResearchSpecialistComponent(Component):
         self._last_owned_executor_catalog = snapshot
         return snapshot
 
+    async def discover_machine_context(
+        self,
+        *,
+        invocation_ref: str,
+        captured_at: str | None = None,
+        timeout: float = 5.0,
+    ) -> dict[str, object]:
+        """Read bounded hardware and kernel summaries from existing peer cells.
+
+        Physical measurements never imply Scheduler capacity. Kernel process
+        identities and raw event records are deliberately not collected.
+        Both sources are optional: transport or response failures are retained
+        as unavailable summaries and never gate the SDF analysis.
+        """
+        if self._cell_access is None:
+            raise RuntimeError("SDF component cell access is not bound")
+        if not isinstance(invocation_ref, str) or not invocation_ref.strip():
+            raise ValueError("invocation_ref must be non-empty")
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not math.isfinite(timeout)
+            or timeout <= 0
+        ):
+            raise ValueError("machine context timeout must be finite and positive")
+
+        observed_at = captured_at or datetime.now(UTC).isoformat().replace(
+            "+00:00", "Z"
+        )
+        hardware_ref = "component:linux-hardware-collector"
+        kernel_ref = "component:kernel-telemetry"
+        requests = (
+            (
+                hardware_ref,
+                {"kind": "hardware.snapshot.request"},
+                "sdf_hardware_snapshot",
+            ),
+            (
+                kernel_ref,
+                {"kind": "kernel.telemetry.status.request"},
+                "sdf_kernel_telemetry_status",
+            ),
+        )
+        replies = await asyncio.gather(
+            *(
+                self._cell_access.request_cell(
+                    component_ref,
+                    payload,
+                    timeout=float(timeout),
+                    metadata={
+                        "request_purpose": purpose,
+                        "sdf_invocation_ref": invocation_ref,
+                    },
+                )
+                for component_ref, payload, purpose in requests
+            ),
+            return_exceptions=True,
+        )
+
+        def read_payload(
+            component_ref: str,
+            reply: object,
+        ) -> tuple[Mapping[str, Any] | None, str | None]:
+            if isinstance(reply, asyncio.CancelledError):
+                raise reply
+            if isinstance(reply, BaseException):
+                return None, type(reply).__name__
+            if (
+                not isinstance(reply, Event)
+                or reply.type is not EventType.CELL_MESSAGE
+                or reply.source != component_ref
+                or reply.dest != self.name
+            ):
+                if isinstance(reply, Event) and reply.data_handles:
+                    for handle in reply.data_handles:
+                        self._cell_access.data_blocks.release(handle.handle_id)
+                return None, "InvalidCellResponseEnvelope"
+            if reply.data_handles:
+                for handle in reply.data_handles:
+                    self._cell_access.data_blocks.release(handle.handle_id)
+                return None, "UnexpectedDataHandles"
+            payload = reply.payload
+            if not isinstance(payload, Mapping):
+                return None, "InvalidCellResponsePayload"
+            return payload, None
+
+        hardware_payload, hardware_error = read_payload(
+            hardware_ref, replies[0]
+        )
+        kernel_payload, kernel_error = read_payload(kernel_ref, replies[1])
+
+        hardware: dict[str, object] = {
+            "component_ref": hardware_ref,
+            "status": "unavailable",
+            "reason": hardware_error or "no_sample",
+            "authority": "physical_measurement_only",
+            "scheduler_capacity_inferred": False,
+            "metrics": [],
+            "metric_count": 0,
+        }
+        if hardware_payload is not None:
+            raw_snapshot = hardware_payload.get("snapshot")
+            if isinstance(raw_snapshot, Mapping) and (
+                hardware_payload.get("ok") is True
+                or raw_snapshot.get("status") == "unavailable"
+            ):
+                raw_sample = raw_snapshot.get("sample")
+                if isinstance(raw_sample, Mapping):
+                    raw_metrics = raw_sample.get("metrics")
+                    sample_status = raw_sample.get("status")
+                    metric_values: list[dict[str, object]] = []
+                    valid_sample = (
+                        raw_sample.get("schema") == "missipy.hardware_sample.v1"
+                        and isinstance(raw_sample.get("sample_id"), str)
+                        and len(raw_sample["sample_id"]) <= 256
+                        and raw_sample["sample_id"].startswith("hardware-sample:")
+                        and isinstance(raw_sample.get("host_ref"), str)
+                        and len(raw_sample["host_ref"]) <= 256
+                        and raw_sample["host_ref"].startswith("host:")
+                        and isinstance(raw_sample.get("source_ref"), str)
+                        and len(raw_sample["source_ref"]) <= 256
+                        and raw_sample["source_ref"].startswith("hardware-source:")
+                        and isinstance(raw_sample.get("observed_at"), str)
+                        and len(raw_sample["observed_at"]) <= 64
+                        and isinstance(sample_status, str)
+                        and sample_status in {"complete", "partial", "unavailable", "error"}
+                        and isinstance(raw_metrics, (tuple, list))
+                    )
+                    if valid_sample:
+                        for raw_metric in raw_metrics[:32]:
+                            if not isinstance(raw_metric, Mapping):
+                                valid_sample = False
+                                break
+                            metric = raw_metric.get("metric")
+                            resource_ref = raw_metric.get("resource_ref")
+                            source_ref = raw_metric.get("source_ref")
+                            unit = raw_metric.get("unit")
+                            value = raw_metric.get("value")
+                            try:
+                                finite_value = (
+                                    not isinstance(value, bool)
+                                    and isinstance(value, (int, float))
+                                    and math.isfinite(float(value))
+                                )
+                            except OverflowError:
+                                finite_value = False
+                            if (
+                                not isinstance(metric, str)
+                                or not metric
+                                or len(metric) > 96
+                                or not isinstance(resource_ref, str)
+                                or len(resource_ref) > 256
+                                or not resource_ref.startswith("resource:")
+                                or not isinstance(source_ref, str)
+                                or source_ref != raw_sample["source_ref"]
+                                or not isinstance(unit, str)
+                                or not unit
+                                or len(unit) > 48
+                                or not finite_value
+                            ):
+                                valid_sample = False
+                                break
+                            metric_values.append(
+                                {
+                                    "metric": metric,
+                                    "resource_ref": resource_ref,
+                                    "source_ref": source_ref,
+                                    "unit": unit,
+                                    "value": value,
+                                }
+                            )
+                    if valid_sample:
+                        raw_errors = raw_sample.get("errors", ())
+                        error_types = [
+                            item.get("error_type")[:96]
+                            for item in raw_errors[:8]
+                            if isinstance(item, Mapping)
+                            and isinstance(item.get("error_type"), str)
+                        ] if isinstance(raw_errors, (tuple, list)) else []
+                        hardware = {
+                            "component_ref": hardware_ref,
+                            "status": sample_status,
+                            "sample_id": raw_sample["sample_id"],
+                            "host_ref": raw_sample["host_ref"],
+                            "source_ref": raw_sample["source_ref"],
+                            "observed_at": raw_sample["observed_at"],
+                            "metric_count": len(raw_metrics),
+                            "metrics": metric_values,
+                            "metrics_truncated": len(raw_metrics) > len(metric_values),
+                            "error_types": error_types,
+                            "authority": "physical_measurement_only",
+                            "scheduler_capacity_inferred": False,
+                        }
+                    else:
+                        hardware["reason"] = "InvalidHardwareSample"
+                elif raw_snapshot.get("status") == "unavailable":
+                    hardware["reason"] = "no_sample"
+                else:
+                    hardware["reason"] = "InvalidHardwareSnapshot"
+            elif hardware_payload.get("ok") is False:
+                hardware["reason"] = "source_not_ready"
+
+        kernel: dict[str, object] = {
+            "component_ref": kernel_ref,
+            "status": "unavailable",
+            "availability": "unknown",
+            "reason": kernel_error or "no_status",
+            "retained_event_count": 0,
+            "active_process_count": 0,
+            "raw_process_details_included": False,
+        }
+        if kernel_payload is not None:
+            raw_status = kernel_payload.get("status")
+            retained_count = kernel_payload.get("retained_event_count")
+            active_count = kernel_payload.get("active_process_count")
+            valid_kernel = (
+                kernel_payload.get("ok") is True
+                and isinstance(raw_status, str)
+                and len(raw_status) <= 64
+                and isinstance(retained_count, int)
+                and not isinstance(retained_count, bool)
+                and retained_count >= 0
+                and isinstance(active_count, int)
+                and not isinstance(active_count, bool)
+                and active_count >= 0
+            )
+            if valid_kernel:
+                availability = (
+                    "available"
+                    if raw_status == "running"
+                    else "unavailable"
+                    if raw_status in {"unavailable", "error", "stopped"}
+                    else "unknown"
+                )
+                kernel = {
+                    "component_ref": kernel_ref,
+                    "status": raw_status,
+                    "availability": availability,
+                    "observed_at": observed_at,
+                    "retained_event_count": retained_count,
+                    "active_process_count": active_count,
+                    "raw_process_details_included": False,
+                }
+            else:
+                kernel["reason"] = (
+                    "source_not_ready"
+                    if kernel_payload.get("ok") is not True
+                    else "InvalidKernelTelemetryStatus"
+                )
+
+        snapshot: dict[str, object] = {
+            "schema": "missipy.research.sdf_machine_context.v1",
+            "invocation_ref": invocation_ref,
+            "captured_at": observed_at,
+            "hardware": hardware,
+            "kernel_telemetry": kernel,
+        }
+        canonical = json.dumps(
+            snapshot,
+            sort_keys=True,
+            ensure_ascii=False,
+            separators=(",", ":"),
+            allow_nan=False,
+        ).encode("utf-8")
+        snapshot["digest"] = hashlib.sha256(canonical).hexdigest()
+        self._last_machine_context = snapshot
+        return dict(snapshot)
+
     async def initialize(self) -> None:
         self._status = "ready"
 
@@ -866,6 +1142,11 @@ class SDFResearchSpecialistComponent(Component):
                 else "complete"
                 if self._last_owned_executor_catalog.complete
                 else "partial"
+            ),
+            "machine_context": (
+                dict(self._last_machine_context)
+                if self._last_machine_context is not None
+                else None
             ),
             "laboratory_blueprints": (
                 self._last_laboratory_blueprints.to_mapping()
@@ -2211,6 +2492,7 @@ class SDFResearchSpecialistComponent(Component):
         laboratory_catalog: SDFLaboratoryCatalogSnapshot,
         owned_executor_catalog: SDFOwnedExecutorCatalogSnapshot,
         blueprints: SDFResearchLaboratoryBlueprintSnapshot,
+        machine_context: Mapping[str, object],
         memory_provision_status: str,
         problem_memory_status: str,
         exclude_memory_source_ref: str | None,
@@ -2401,6 +2683,7 @@ class SDFResearchSpecialistComponent(Component):
                 laboratory_catalog=laboratory_catalog,
                 owned_executor_catalog=owned_executor_catalog,
                 blueprints=blueprints,
+                machine_context=machine_context,
                 memory_provision_status=memory_provision_status,
                 problem_memory_status=problem_memory_status,
                 problem_memory_recall=problem_memory_recall,
@@ -3973,6 +4256,9 @@ class SDFResearchSpecialistComponent(Component):
             specialist_ref="specialist:sdf",
         )
         self._last_laboratory_blueprints = blueprints
+        machine_context = await self.discover_machine_context(
+            invocation_ref=request.invocation_ref,
+        )
 
         memory_provision_status = (
             "accepted" if memory_provision_receipt is not None else "unavailable"
@@ -3997,6 +4283,7 @@ class SDFResearchSpecialistComponent(Component):
                 laboratory_catalog=laboratory_catalog,
                 owned_executor_catalog=owned_executor_catalog,
                 blueprints=blueprints,
+                machine_context=machine_context,
                 memory_provision_status=memory_provision_status,
                 problem_memory_status=problem_memory_status,
                 exclude_memory_source_ref=(
