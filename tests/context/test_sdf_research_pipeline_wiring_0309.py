@@ -497,3 +497,99 @@ async def test_sdf_cellular_consultation_receives_real_sympy_evidence() -> None:
         item.startswith("evidence_payload_json=")
         for item in consultation.constraints
     )
+
+def test_research_pipeline_passes_latest_in_progress_checkpoint_to_engine(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from context import sdf_research_specialist_component as sdf_component_module
+    from experts.sdf_research_specialist import SDFResearchSpecialist
+
+    resume_checkpoint = SimpleNamespace(
+        stage="assess",
+        budget=None,
+        sequence=4,
+        checkpoint_ref="sdf-checkpoint:in-progress",
+    )
+    finished_checkpoint = SimpleNamespace(
+        stage="finished",
+        final_report_ref="sdf-report:resumed",
+        checkpoint_ref="sdf-checkpoint:finished",
+        sequence=7,
+        stop_reason="frontier_exhausted",
+    )
+
+    class _CheckpointClient:
+        def __init__(self) -> None:
+            self.checkpoints = [resume_checkpoint, finished_checkpoint]
+            self.run_refs: list[str] = []
+
+        async def get_latest_sdf_checkpoint(self, *, run_ref: str):
+            self.run_refs.append(run_ref)
+            return self.checkpoints.pop(0)
+
+    client = _CheckpointClient()
+    component = SDFResearchSpecialistComponent(
+        llm_access_bindings=(("model:sdf-test", "component:sdf-test-llm", "qualified"),),
+        initial_analysis_settings={
+            "enabled": True,
+            "model_ref": "model:sdf-test",
+            "allow_experimental": False,
+            "timeout_seconds": 30,
+            "max_calls_per_invocation": 1,
+            "max_prompt_chars": 4096,
+        },
+        research_settings={
+            "max_candidates": 4,
+            "max_depth": 2,
+            "max_model_calls": 8,
+            "max_consultations": 8,
+            "max_tool_calls": 4,
+        },
+    )
+    component._llm_access_clients["model:sdf-test"] = SimpleNamespace(
+        component_ref="component:sdf-test-llm"
+    )
+    candidate = SimpleNamespace(candidate_ref="sdf-candidate:resume")
+    request = SimpleNamespace(
+        scientist_ref="research-scientist:sdf",
+        created_at="2027-01-01T12:00:00Z",
+    )
+    run_identity = SimpleNamespace(run_ref="sdf-run:resume")
+    initial_analysis = {"schema": "missipy.research.sdf_initial_analysis.v1"}
+    result = SimpleNamespace(
+        report=SimpleNamespace(report_ref="sdf-report:resumed")
+    )
+    observed: dict[str, object] = {}
+
+    async def fake_analyze(self, initial_candidate, **kwargs):
+        observed["candidate"] = initial_candidate
+        observed["resume_checkpoint"] = kwargs["resume_checkpoint"]
+        return result
+
+    monkeypatch.setattr(SDFResearchSpecialist, "analyze", fake_analyze)
+    monkeypatch.setattr(
+        sdf_component_module,
+        "sdf_research_result_to_mapping",
+        lambda _result: {"report_ref": "sdf-report:resumed"},
+    )
+
+    research_run = asyncio.run(
+        component._run_sdf_research_pipeline(
+            client=client,
+            request=request,
+            run_identity=run_identity,
+            candidate=candidate,
+            initial_analysis=initial_analysis,
+        )
+    )
+
+    assert observed == {
+        "candidate": candidate,
+        "resume_checkpoint": resume_checkpoint,
+    }
+    assert client.run_refs == ["sdf-run:resume", "sdf-run:resume"]
+    assert research_run["status"] == "completed"
+    assert research_run["report_ref"] == "sdf-report:resumed"
+    assert research_run["checkpoint_ref"] == "sdf-checkpoint:finished"
+    assert research_run["checkpoint_sequence"] == 7
+
