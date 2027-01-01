@@ -95,7 +95,7 @@ async def test_ten_laboratory_configs_load_and_report_software_probes() -> None:
     assert type(mathematics).__component_model_spec__ is definitions.models[
         "model:missipy.laboratory.configured"
     ]
-    assert getattr(type(gare), "__component_type_graph__") is (
+    assert type(gare).__component_type_graph__ is (
         definitions.type_graphs["type-graph:missipy.laboratory.v1"]
     )
 
@@ -286,12 +286,10 @@ def test_gare_is_a_versioned_specialization_of_the_laboratory_model() -> None:
 
     assert type(configured).__component_model_spec__ is configured_model
     assert type(gare).__component_model_spec__ is gare_model
-    assert getattr(type(configured), "__component_type_graph__") is graph
-    assert getattr(type(gare), "__component_type_graph__") is graph
+    assert type(configured).__component_type_graph__ is graph
+    assert type(gare).__component_type_graph__ is graph
     assert tuple(
-        item.name for item in getattr(
-            type(gare), "__resolved_component_properties__"
-        )
+        item.name for item in type(gare).__resolved_component_properties__
     ) == ("config_digest", "laboratory_id")
     assert configured.laboratory_id == "mathematics"
     assert configured.config_digest == "c" * 64

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
 from configobj import ConfigObj
+import pytest
 
 from context.application_configuration_0293 import load_application_configuration
 from context.component_definition_compiler import (
@@ -89,7 +89,7 @@ def test_application_configuration_builds_laboratories_from_compiled_models() ->
     assert type(gare).__component_model_spec__ is (
         configuration.component_models["model:missipy.laboratory.gare"]
     )
-    assert getattr(type(gare), "__component_type_graph__") is (
+    assert type(gare).__component_type_graph__ is (
         configuration.component_type_graphs["type-graph:missipy.laboratory.v1"]
     )
 
