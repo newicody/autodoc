@@ -71,7 +71,12 @@ def test_rule_uses_poubelle_peer_handoff_and_automatic_sdf_invocation() -> None:
     assert "GitExchangeServerPlanProjectIntakePublisher" not in git_exchange
     assert "GitHubIssueProjectGraphQLLineageResolver" not in git_exchange
     assert "GitHubProjectV2StatusReconciler" not in git_exchange
-    assert "PoubelleComponent(" in scheduler
+    assert "from context.poubelle_component_0308 import PoubelleComponent" in scheduler
+    assert "poubelle_component_type = bind_component_model_to_type(" in scheduler
+    assert "poubelle_component = poubelle_component_type(" in scheduler
+    assert "additional_standard_components=(" in scheduler
+    assert "(poubelle_component,) if poubelle_component is not None else ()" in scheduler
+    assert "*specialist_components" in scheduler
     assert "additional_standard_components" in scheduler
     assert 'parent_component_ref="component:poubelle"' in scheduler
     assert "def build_specialist_gare(" in scheduler
