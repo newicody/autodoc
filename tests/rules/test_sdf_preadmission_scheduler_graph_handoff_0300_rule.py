@@ -357,3 +357,54 @@ def test_existing_handler_catalog_is_not_a_direct_sdf_task_binding() -> None:
     assert 'payload.get("kind") != "specialist.visit.execute"' in concept_component
     assert '"scheduler_admission_status") != "admitted"' in concept_component
     assert "scheduler-reservation:" in concept_component
+
+
+
+def test_love_executor_wire_contracts_are_not_generic_sdf_task_payloads() -> None:
+    rule = RULE.read_text(encoding="utf-8")
+    audit = (
+        ROOT
+        / "doc/history/architecture/SDF_LOVE_EXECUTOR_ADAPTER_AUDIT_0304.md"
+    ).read_text(encoding="utf-8")
+    concept = (
+        ROOT / "src/context/love_concept_affect_specialist_component_0289.py"
+    ).read_text(encoding="utf-8")
+    relational = (
+        ROOT / "src/context/love_relational_dynamics_specialist_component_0290.py"
+    ).read_text(encoding="utf-8")
+    task_model = (
+        ROOT / "src/context/specialist_multitask_model_0287.py"
+    ).read_text(encoding="utf-8")
+
+    for token in (
+        "LOVE_STUDY_TEXT_SCHEMA",
+        "LOVE_CONCEPT_AFFECT_RESULT_SCHEMA",
+        "LOVE_SPECIALIST_RESULT_SCHEMA",
+        'payload.get("kind") != "specialist.visit.execute"',
+        '"scheduler_admission_status") != "admitted"',
+        '"durable_write_performed": False',
+    ):
+        assert token in concept
+    for token in (
+        "LOVE_RELATIONAL_DYNAMICS_INPUT_DATA_SCHEMA",
+        "LOVE_RELATIONAL_DYNAMICS_INPUT_SCHEMA",
+        "LOVE_RELATIONAL_DYNAMICS_RESULT_DATA_SCHEMA",
+        "LOVE_RELATIONAL_DYNAMICS_OUTPUT_SCHEMA",
+        '"schema", "subject_text", "first_visit_result"',
+        '"durable_write_performed": False',
+    ):
+        assert token in relational
+    assert "input_contract_ref: str" in task_model
+    assert "expected_output_contract_ref: str" in task_model
+    for token in (
+        "LOVE_STUDY_TEXT_SCHEMA",
+        "LOVE_RELATIONAL_DYNAMICS_INPUT_SCHEMA",
+        "first_visit_result",
+        "LOVE_CONCEPT_AFFECT_RESULT_SCHEMA",
+        "LOVE_RELATIONAL_DYNAMICS_RESULT_DATA_SCHEMA",
+        "durable_write_performed=false",
+        "stdlib_lexical_v1",
+        "openvino_used=false",
+    ):
+        assert token in audit
+        assert token in rule

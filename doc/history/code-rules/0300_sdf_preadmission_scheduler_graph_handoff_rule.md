@@ -411,3 +411,48 @@ réellement composés et validés, le blueprint reste `blocked`,
 `handler_admission.enabled=false` reste inchangé. La présence d'un composant
 Love vivant, d'un alias de capability ou d'un profil historique ne prouve ni
 un Handler compatible, ni une admission, ni une visite.
+
+
+27. **Contrat réel des composants exécutants Love :** le catalogue live de
+    Gare n'expose actuellement que les capacités, le backend et les identités
+    des composants. Il ne constitue pas un contrat de dispatch par tâche.
+    L'adaptateur SDF doit respecter les enveloppes effectivement vérifiées dans
+    les composants :
+    - le composant concept/affect exige une commande
+      `specialist.visit.execute` avec son schéma dédié, une visite, une étude,
+      une tâche enfant et exactement un `DataHandle` de texte UTF-8 portant
+      `LOVE_STUDY_TEXT_SCHEMA`. Il retourne un bloc dont le
+      `content_schema` est `LOVE_CONCEPT_AFFECT_RESULT_SCHEMA`, avec une
+      enveloppe JSON `LOVE_SPECIALIST_RESULT_SCHEMA` ;
+    - le composant relationnel exige son schéma de commande dédié et exactement
+      un `DataHandle` JSON `LOVE_RELATIONAL_DYNAMICS_INPUT_DATA_SCHEMA`.
+      Le JSON interne doit avoir le schéma
+      `LOVE_RELATIONAL_DYNAMICS_INPUT_SCHEMA` et exactement les champs
+      `schema`, `subject_text`, `first_visit_result`. Les métadonnées
+      `study`, la visite et la tâche enfant restent dans la commande. Le
+      résultat est un bloc `LOVE_RELATIONAL_DYNAMICS_RESULT_DATA_SCHEMA`
+      contenant l'enveloppe `LOVE_RELATIONAL_DYNAMICS_OUTPUT_SCHEMA` ;
+    - les deux composants exigent une source `scheduler:main`, le statut
+      `scheduler_admission_status=admitted`, une réservation
+      `scheduler-reservation:` et une tâche `scheduler-task:`. Ils ne
+      confèrent jamais eux-mêmes l'admission et ne réalisent aucune écriture
+      durable du résultat.
+
+    `SpecialistTaskRequest` ne porte qu'une référence de contrat d'entrée et
+    une de sortie. Le chemin relationnel consomme pourtant un paquet de données
+    combinant le texte sujet et le résultat de la visite précédente, tandis que
+    les deux composants retournent des enveloppes de résultat en DataHandle.
+    Le raccord doit donc spécifier explicitement l'encodage/décodage et la
+    conversion entre contrat de tâche, visite enfant et résultat durable ;
+    il ne peut pas assimiler les schémas de l'enveloppe, du bloc et du résultat
+    métier. Le contrat générique de tâche profonde n'est pas cette conversion.
+
+    Avant tout handler SDF, il faut un contrat d'adaptateur versionné qui fixe
+    ces conversions, la filiation parent/enfant, les références de visite et
+    de tentative, les limites de blocs, la validation des digests, la
+    réconciliation idempotente et la persistance du résultat via les
+    composants cellulaires existants. La fabrique, le handler, la politique
+    timeout/retry et le profil de ressources doivent ensuite être réellement
+    composés dans Scheduler B. Le backend observé reste
+    `stdlib_lexical_v1` avec `openvino_used=false` ; il ne prouve pas un
+    provider LLM ni une exécution E5. Aucun dispatch pré-admission n'est permis.
