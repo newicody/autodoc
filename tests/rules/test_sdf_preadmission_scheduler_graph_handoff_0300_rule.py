@@ -303,3 +303,57 @@ def test_sdf_handler_resolution_uses_full_key_and_requires_real_mapping() -> Non
     assert "handler_admission.enabled=false" in rule
     scheduler_config = (ROOT / "config/scheduler.ini").read_text(encoding="utf-8")
     assert "enabled = false" in scheduler_config
+
+
+def test_existing_handler_catalog_is_not_a_direct_sdf_task_binding() -> None:
+    from context.github_research_scheduler_command_0287 import (
+        GitHubResearchSchedulerCommand,
+    )
+    from context.scheduler_handler_admission_manifest_0287 import HANDLER_TYPES
+    from context.specialist_multitask_model_0287 import SpecialistTaskRequest
+
+    descriptors = tuple(handler_type.descriptor() for handler_type in HANDLER_TYPES)
+    assert len(HANDLER_TYPES) == 10
+    assert {item.command_type for item in descriptors} == {
+        GitHubResearchSchedulerCommand
+    }
+    assert {item.contract_version for item in descriptors} == {1}
+    assert all(
+        item.capability_ref.startswith("capability:github-research.love.")
+        for item in descriptors
+    )
+    assert all(
+        item.input_contract_ref is None and item.output_contract_ref is None
+        for item in descriptors
+    )
+    assert "command_type" not in SpecialistTaskRequest.__dataclass_fields__
+    assert "contract_version" not in SpecialistTaskRequest.__dataclass_fields__
+
+    graph = GRAPH.read_text(encoding="utf-8")
+    assert "descriptor.input_contract_ref is None" in graph
+    assert "descriptor.output_contract_ref is None" in graph
+
+    task_model = (
+        ROOT / "src/context/specialist_multitask_model_0287.py"
+    ).read_text(encoding="utf-8")
+    blueprint = BLUEPRINT.read_text(encoding="utf-8")
+    native_first = (
+        ROOT / "src/context/native_love_laboratory_first_specialist_0287.py"
+    ).read_text(encoding="utf-8")
+    relational = (
+        ROOT / "src/context/love_relational_dynamics_specialist_component_0290.py"
+    ).read_text(encoding="utf-8")
+    concept_component = (
+        ROOT / "src/context/love_concept_affect_specialist_component_0289.py"
+    ).read_text(encoding="utf-8")
+
+    assert "if task.specialist_ref != self.specialist_ref" in task_model
+    assert "if plan.specialist_ref != specialist_ref" in blueprint
+    assert "if task.specialist_ref != request.specialist_ref" in native_first
+    assert (
+        "task.specialist_ref != LOVE_RELATIONAL_DYNAMICS_SPECIALIST_REF"
+        in relational
+    )
+    assert 'payload.get("kind") != "specialist.visit.execute"' in concept_component
+    assert '"scheduler_admission_status") != "admitted"' in concept_component
+    assert "scheduler-reservation:" in concept_component
