@@ -835,7 +835,7 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
 
 
 
-def test_sdf_requests_poubelle_and_dispatches_pre_admission_invocation() -> None:
+def test_sdf_rejects_direct_git_exchange_orientation_candidate() -> None:
     _initial, server_context, artifact = _orientation_context()
     scheduler = _Scheduler()
     component = SDFResearchSpecialistComponent()
@@ -861,39 +861,18 @@ def test_sdf_requests_poubelle_and_dispatches_pre_admission_invocation() -> None
         },
     )
 
-    first = asyncio.run(component.on_cell_message(event))
-    second = asyncio.run(component.on_cell_message(event))
+    try:
+        asyncio.run(component.on_cell_message(event))
+    except PermissionError as exc:
+        assert "must originate from Poubelle" in str(exc)
+    else:
+        raise AssertionError(
+            "SDF must reject GitExchange candidates that bypass Poubelle intake"
+        )
 
-    assert first.payload["status"] == "invocation_dispatched"
-    assert first.payload["invocation_dispatched"] is True
-    assert first.payload["sdf_invocation_readback_verified"] is True
-    assert first.payload["project_snapshot_readback_verified"] is True
-    assert first.payload["approval_state"] == "proposed"
-    assert first.payload["analysis_dispatched"] is False
-    assert first.payload["scheduler_admission_granted"] is False
-    assert first.payload["readback_verified"] is True
-    assert first.payload["poubelle_component_ref"] == "component:poubelle"
-    assert second.payload == first.payload
+    assert scheduler.poubelle_requests == []
     assert scheduler.sdf_requests == []
-    assert len(scheduler.events) == 2
-    assert all(
-        event.payload["kind"] == "sdf.intake.invoke"
-        and event.correlation_id == "sdf-intake-invocation:" + "f" * 64
-        for event in scheduler.events
-    )
-    assert len(scheduler.poubelle_requests) == 2
-    request = scheduler.poubelle_requests[0]
-    assert request["destination"] == "component:poubelle"
-    payload = request["payload"]
-    assert payload["kind"] == POUBELLE_INTAKE_REQUEST_KIND
-    assert payload["schema"] == POUBELLE_INTAKE_REQUEST_SCHEMA
-    assert payload["parameters"] == {
-        "schema": POUBELLE_INTAKE_PARAMETERS_SCHEMA,
-        "approval_state": "proposed",
-        "require_human_approval": False,
-        "analysis_enabled": True,
-        "scheduler_admission_enabled": False,
-    }
+    assert scheduler.events == []
 
 
 def test_source_issue_must_match_the_initial_authoritative_request() -> None:
