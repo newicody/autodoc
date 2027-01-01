@@ -9,7 +9,6 @@ from contracts.git_artifact_exchange import build_git_exchange_artifact
 from tools import publish_git_exchange_server_issue as publisher
 
 
-
 def test_github_cli_environment_passes_only_explicitly_allowed_variables(monkeypatch):
     monkeypatch.setenv("GH_TOKEN", "github-token")
     monkeypatch.setenv("GITHUB_TOKEN", "actions-token")
@@ -22,8 +21,6 @@ def test_github_cli_environment_passes_only_explicitly_allowed_variables(monkeyp
     assert environment["GITHUB_TOKEN"] == "actions-token"
     assert "AUTODOC_EXCHANGE_GIT_TOKEN" not in environment
     assert "UNRELATED_SECRET" not in environment
-
-
 
 
 def test_resolve_lineage_accepts_source_as_root(monkeypatch):
