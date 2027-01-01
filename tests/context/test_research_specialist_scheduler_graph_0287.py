@@ -555,6 +555,30 @@ async def test_projected_graph_registration_rejects_unbound_handler_before_write
 
 
 @pytest.mark.asyncio
+async def test_projected_graph_registration_rejects_changed_parallelism_hints() -> None:
+    projection, plan_bindings = _single_plan_projection()
+    changed_projection = replace(
+        projection,
+        requested_parallelism_hints=(
+            (projection.source_plan_refs[0], 2),
+        ),
+    )
+    store = _ContinuationStore()
+
+    with pytest.raises(
+        ResearchSpecialistSchedulerGraphError,
+        match="parallelism hints differ",
+    ):
+        await _register_projection(
+            projection=changed_projection,
+            plan_bindings=plan_bindings,
+            continuation_store=store,
+        )
+
+    assert store.calls == []
+
+
+@pytest.mark.asyncio
 async def test_projected_graph_registration_rejects_different_source_plans(
 ) -> None:
     projection, _projection_bindings = _single_plan_projection()

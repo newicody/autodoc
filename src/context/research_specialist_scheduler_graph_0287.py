@@ -570,6 +570,14 @@ def _validate_projection_for_registration(
         raise ResearchSpecialistSchedulerGraphError(
             "HandlerCatalog resolution differs from the projected capability mapping"
         )
+    expected_parallelism_hints = {
+        item.plan.plan_ref: item.plan.requested_parallelism
+        for item in bindings
+    }
+    if dict(projection.requested_parallelism_hints) != expected_parallelism_hints:
+        raise ResearchSpecialistSchedulerGraphError(
+            "projection parallelism hints differ from the validated source plans"
+        )
 
     contract_versions = dict(contract_version_by_task_type)
     capabilities = dict(capability_ref_by_task_type)
@@ -625,7 +633,9 @@ def _validate_projection_for_registration(
             != capabilities[specialist_task.task_type_ref]
             or scheduler_task.contract_version
             != contract_versions[specialist_task.task_type_ref]
-            or scheduler_task.priority
+            or scheduler_task.initial_priority
+            != min(100, max(0, specialist_task.priority))
+            or scheduler_task.effective_priority
             != min(100, max(0, specialist_task.priority))
             or set(scheduler_task.context_refs) != set(expected_context_refs)
             or set(scheduler_task.evidence_refs) != set(expected_evidence_refs)
