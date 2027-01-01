@@ -501,7 +501,7 @@ async def test_sdf_cellular_consultation_receives_real_sympy_evidence() -> None:
 def test_research_pipeline_passes_latest_in_progress_checkpoint_to_engine(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from context import sdf_research_specialist_component as sdf_component_module
+    from context import sdf_research_specialist_component_0301 as sdf_component_module
     from experts.sdf_research_specialist import SDFResearchSpecialist
 
     resume_checkpoint = SimpleNamespace(
