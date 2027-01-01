@@ -6,13 +6,14 @@ from typing import Any
 
 import pytest
 
+from context.application_configuration_0293 import (
+    ApplicationConfiguration,
+    load_application_configuration,
+)
+from context.component_model_binding_0309 import bind_component_model_to_type
 from context.poubelle_component_0308 import (
     PoubelleComponent,
     PoubelleComponentError,
-)
-from context.poubelle_component_models_0308 import (
-    POUBELLE_COMPONENT_MODEL,
-    POUBELLE_TYPE_GRAPH,
 )
 from context.poubelle_intake_processor_0308 import PoubelleIntakeProcessor
 from contracts.component_model import (
@@ -74,8 +75,17 @@ class _CellAccess:
         )
 
 
-def _component() -> tuple[PoubelleComponent, _CellAccess]:
-    component = PoubelleComponent(
+def _component(
+    configuration: ApplicationConfiguration | None = None,
+) -> tuple[PoubelleComponent, _CellAccess]:
+    configuration = configuration or load_application_configuration()
+    component_type = bind_component_model_to_type(
+        PoubelleComponent,
+        model_ref="model:missipy.integration.poubelle",
+        component_models=configuration.component_models,
+        component_type_graphs=configuration.component_type_graphs,
+    )
+    component = component_type(
         repository="newicody/projects",
         base_revision_ref="context-revision:sdf-base-test",
     )
@@ -166,13 +176,22 @@ def _request() -> tuple[Event, dict[str, object]]:
 
 
 def test_poubelle_is_an_independent_standard_component() -> None:
-    component, _access = _component()
+    configuration = load_application_configuration()
+    component, _access = _component(configuration)
+    configured_type = type(component)
+    model = configured_type.__component_model_spec__
     assert component.name == POUBELLE_COMPONENT_REF
-    assert PoubelleComponent.__component_model_spec__ is POUBELLE_COMPONENT_MODEL
-    assert POUBELLE_COMPONENT_MODEL.model_ref == "model:missipy.integration.poubelle"
-    assert POUBELLE_COMPONENT_MODEL.version == 2
-    assert POUBELLE_TYPE_GRAPH.graph_ref == "type-graph:missipy.poubelle.v2"
-    assert "capability:github.issue.intake" in POUBELLE_COMPONENT_MODEL.capability_refs
+    assert model is configuration.component_models[
+        "model:missipy.integration.poubelle"
+    ]
+    assert model.model_ref == "model:missipy.integration.poubelle"
+    assert model.version == 2
+    assert configured_type.__component_type_graph__ is (
+        configuration.component_type_graphs[
+            "type-graph:missipy.poubelle.v2"
+        ]
+    )
+    assert "capability:github.issue.intake" in model.capability_refs
     assert component.name != SDF_RESEARCH_SPECIALIST_COMPONENT_REF
     assert isinstance(component.intake_processor, PoubelleIntakeProcessor)
     assert not hasattr(component, "scheduler")
@@ -182,7 +201,9 @@ def test_poubelle_is_an_independent_standard_component() -> None:
 
 
 def test_poubelle_model_generates_typed_immutable_instance_properties() -> None:
-    component, _access = _component()
+    configuration = load_application_configuration()
+    component, _access = _component(configuration)
+    configured_type = type(component)
     property_names = {
         "repository",
         "base_revision_ref",
@@ -191,17 +212,21 @@ def test_poubelle_model_generates_typed_immutable_instance_properties() -> None:
         "interval_seconds",
     }
     specifications = {
-        item.name: item for item in PoubelleComponent.__resolved_component_properties__
+        item.name: item for item in configured_type.__resolved_component_properties__
     }
 
-    assert PoubelleComponent.__component_type_graph__ is POUBELLE_TYPE_GRAPH
+    assert configured_type.__component_type_graph__ is (
+        configuration.component_type_graphs[
+            "type-graph:missipy.poubelle.v2"
+        ]
+    )
     assert set(specifications) == property_names
     for name in property_names:
         specification = specifications[name]
         assert specification.scope is ComponentPropertyScope.INSTANCE
         assert specification.mutability is ComponentPropertyMutability.IMMUTABLE
         assert specification.operations == frozenset({ComponentPropertyOperation.READ})
-        assert isinstance(PoubelleComponent.__dict__[name], ComponentPropertyDescriptor)
+        assert isinstance(configured_type.__dict__[name], ComponentPropertyDescriptor)
 
     assert component.repository == "newicody/projects"
     assert component.base_revision_ref == "context-revision:sdf-base-test"
@@ -214,19 +239,22 @@ def test_poubelle_model_generates_typed_immutable_instance_properties() -> None:
 
 
 def test_poubelle_type_graph_accepts_explicit_absent_project_binding() -> None:
-    POUBELLE_TYPE_GRAPH.validate_value(
+    component, _access = _component()
+    type_graph = type(component).__component_type_graph__
+    type_graph.validate_value(
         "type:missipy.github.optional_project_v2_id.v2",
         None,
     )
-    POUBELLE_TYPE_GRAPH.validate_value(
+    type_graph.validate_value(
         "type:missipy.github.optional_project_v2_status_field_id.v2",
         None,
     )
 
 
 def test_poubelle_type_graph_rejects_invalid_polling_intervals() -> None:
+    component, _access = _component()
     with pytest.raises(ValueError, match="below minimum"):
-        POUBELLE_TYPE_GRAPH.validate_value(
+        type(component).__component_type_graph__.validate_value(
             "type:missipy.duration.seconds.v1",
             -1.0,
         )
@@ -243,6 +271,10 @@ def test_poubelle_accepts_sdf_cell_request_and_dispatches_invocation() -> None:
     response = asyncio.run(component.on_cell_message(event))
     assert response.payload["kind"] == POUBELLE_INTAKE_RESULT_KIND
     assert response.payload["schema"] == POUBELLE_INTAKE_RESULT_SCHEMA
+    type(component).__component_type_graph__.validate_value(
+        "type:missipy.poubelle.intake_result.v1",
+        dict(response.payload),
+    )
     assert response.payload["request_ref"] == "poubelle-intake-request:test"
     assert response.payload["status"] == "proposed"
     assert response.payload["approval_state"] == "proposed"
@@ -377,6 +409,12 @@ def test_poubelle_records_correlated_sdf_invocation_acknowledgement() -> None:
             "run_ref": "sdf-run:test",
             "candidate_ref": "sdf-candidate:test",
             "analysis_started": False,
+            "research_status": "not_started",
+            "research_report_ref": None,
+            "research_checkpoint_ref": None,
+            "research_checkpoint_sequence": None,
+            "research_stop_reason": None,
+            "research_error_type": None,
             "scheduler_admission_granted": False,
         },
         correlation_id=invocation_ref,
@@ -387,6 +425,10 @@ def test_poubelle_records_correlated_sdf_invocation_acknowledgement() -> None:
         },
     )
 
+    type(component).__component_type_graph__.validate_value(
+        "type:missipy.research.sdf_intake_invocation_ack.v1",
+        event.payload,
+    )
     response = asyncio.run(component.on_cell_message(event))
     context = asyncio.run(component.context())
 
@@ -415,6 +457,12 @@ def test_poubelle_records_started_sdf_analysis_acknowledgement() -> None:
             "run_ref": "sdf-run:started-test",
             "candidate_ref": "sdf-candidate:started-test",
             "analysis_started": True,
+            "research_status": "not_started",
+            "research_report_ref": None,
+            "research_checkpoint_ref": None,
+            "research_checkpoint_sequence": None,
+            "research_stop_reason": None,
+            "research_error_type": None,
             "scheduler_admission_granted": False,
         },
         correlation_id=invocation_ref,
@@ -425,6 +473,10 @@ def test_poubelle_records_started_sdf_analysis_acknowledgement() -> None:
         },
     )
 
+    type(component).__component_type_graph__.validate_value(
+        "type:missipy.research.sdf_intake_invocation_ack.v1",
+        event.payload,
+    )
     response = asyncio.run(component.on_cell_message(event))
     context = asyncio.run(component.context())
 

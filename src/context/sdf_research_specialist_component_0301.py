@@ -27,7 +27,6 @@ from context.github_research_love_intake_persistence_0287 import (
 )
 from context.llm_access_component_0302 import LLMAccessCellClient
 from context.postgresql_cell_client_0287 import PostgreSqlCellClient
-from context.sdf_component_models import SDF_COMPONENT_MODEL
 from context.sdf_initial_analysis_persistence_0307 import (
     SDFInitialAnalysisIntent,
     SDFInitialAnalysisResult,
@@ -468,8 +467,6 @@ class SDFResearchSpecialistComponent(Component):
     """
 
     name = SDF_RESEARCH_SPECIALIST_COMPONENT_REF
-
-    __component_model_spec__ = SDF_COMPONENT_MODEL
 
     def __init__(
         self,

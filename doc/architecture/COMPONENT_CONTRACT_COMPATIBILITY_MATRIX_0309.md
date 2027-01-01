@@ -7,7 +7,7 @@ la composition et les déclarations INI. Elle ne constitue ni une nouvelle
 architecture ni une généralisation automatique des modèles runtime.
 
 Base de travail avant le raccord des modèles : branche `docs/unification-027x`,
-HEAD `7a1331470f37f7be1704052808e249b4b05fd16d` (1er janvier 2027).
+HEAD `c5f10a8df7419919e83ff6e126e19de76b5512f0` (1er janvier 2027).
 
 Sources principales examinées :
 
@@ -55,14 +55,14 @@ Aucun test, contrôle Ruff/Pyright ou cycle OpenRC n'est déclaré exécuté par
 | Élément | Nature / identité | Contrat ou responsabilité métier | Runtime / composition observés | Mémoire et données | État / écart |
 |---|---|---|---|---|---|
 | Gare | Composition métier de spécialistes et composants standards ; ne pas lui attribuer une identité `component:` sans source | Cadre fonctionnel auquel appartiennent les spécialistes et services de laboratoire | `SpecialistGareComposition` regroupe spécialistes et composants standards ; `registered_components()` renvoie actuellement les entrées avec parent runtime `None` | Pas de magasin ni d'autorité propres | **Partiel** : composition métier identifiée, mais la relation à la hiérarchie runtime n'est pas matérialisée. Ne pas inventer un composant Gare parent. |
-| SDF | Spécialiste métier `specialist:sdf`, composant runtime `component:sdf-research-specialist` | Cadrage scientifique pré-admission, interprétation initiale, propositions et plans ; ne décide pas admission/lancement | `SDFResearchSpecialistComponent` standard, proxy propre, construit dans la composition Gare | Espace mémoire personnel ; E5 dédié ; PostgreSQL autoritatif, Qdrant projection | **Partiel** : identité runtime et premier chemin d'analyse initiale existent ; moteur de recherche complet, consultations et raccord final restent à achever. Appartenance fonctionnelle à Gare à préserver même si aucun parent runtime Gare n'est déclaré. |
+| SDF | Spécialiste métier `specialist:sdf`, composant runtime `component:sdf-research-specialist` | Cadrage scientifique pré-admission, interprétation initiale, propositions et plans ; ne décide pas admission/lancement | `SDFResearchSpecialistComponent` standard, proxy propre, construit dans la composition Gare ; modèle/graphes compilés depuis `components.ini` et liés par `ComponentMeta` dans le bootstrap Scheduler B | Espace mémoire personnel ; E5 dédié ; PostgreSQL autoritatif, Qdrant projection | **Partiel** : les contrats cellulaires d'intake/invocation et le modèle déclaratif sont raccordés ; le moteur de recherche complet, les consultations et le parcours final restent à achever. Appartenance fonctionnelle à Gare préservée sans parent runtime Gare artificiel. |
 | E5 du SDF | Composant d'embedding dédié, référence configurée dans la section SDF | Embedding E5 multilingue et identité technique du profil/espace vectoriel | `SpecialistE5EmbeddingComponent` construit pour le spécialiste ; appel par interface cellulaire | Profils et espace vectoriel liés au spécialiste ; mémoire non mutualisée | **Partiel** : composant et première utilisation `problems` documentés ; ne pas fusionner avec le LLM ni mutualiser l'espace mémoire. |
 | LLM génératif | Service/composant d'accès à l'inférence, distinct d'E5 | Génération d'une interprétation structurée, avec validation métier de la sortie | Composants d'accès LLM construits par le bootstrap ; appels cellulaires depuis le SDF | Ne possède pas la mémoire scientifique du spécialiste | **Partiel** : premier appel structuré existe ; le backend Qwen3 reste expérimental et non qualifié. |
 | Relay | Composant standard indépendant | Fournir l'équipement et l'environnement initial du SDF | Non retrouvé dans le chemin de composition `build_autonomous_scheduler()` audité ni dans la section active examinée de `components.ini` | Pas de mémoire SDF à posséder | **Absent du chemin audité** : retrouver les contrats/factories existants avant raccord ; ne pas le reconstruire dans le SDF. |
 | Kiosk | Composant standard indépendant | Catalogue immuable et versionné des composants/capacités | Non retrouvé dans le chemin de composition audité | Catalogue versionné, pas Registry runtime ni état dynamique de Poubelle | **Absent du chemin audité** : contrat documentaire à raccorder après localisation de l'implémentation existante. |
 | Metro Opera | Composant standard autonome | Services consultables pour initialisation/apprentissage et autres besoins pertinents | Non retrouvé dans le chemin de composition audité | Conserver provenance des informations consultées | **Absent du chemin audité** : autonomie et caractère optionnel impératifs ; absence/erreur/retour partiel ne bloque pas SDF. |
 | Bibliothèque | Composant standard permanent, distinct des laboratoires | Recherche documentaire, collecte, scraping et conservation de connaissances | Non retrouvé dans la composition runtime examinée ; le document de modèle la décrit comme indépendante et différée | Sources, provenance, versions et références de contenu | **Absent du chemin audité** : ne pas la fusionner avec Kiosk, Relay ou Metro Opera ; retrouver son contrat/factory avant intégration. |
-| Poubelle | Composant standard `component:poubelle` | Intake GitHub, vérification native de filiation Issue, collecte, persistance/readback SQL/CAS | Construite conditionnellement au chemin Git Exchange ; composant pair du SDF dans la composition métier Gare | PostgreSQL/CAS via client cellulaire | **Partiel** : responsabilité d'intake déplacée de GitExchange ; parcours de validation/acceptation humaine et contrats historiques doivent rester distincts de l'invocation SDF. |
+| Poubelle | Composant standard `component:poubelle` | Intake GitHub, vérification native de filiation Issue, collecte, persistance/readback SQL/CAS | Construite conditionnellement au chemin Git Exchange ; composant standard associé à la composition Gare ; modèle et propriétés typées compilés depuis `components.ini` via `ComponentMeta` | PostgreSQL/CAS via client cellulaire | **Partiel** : ses contrats d'entrée/sortie avec SDF sont déclarés et raccordés ; le parcours global d'admission/recherche reste distinct et incomplet. |
 | Git Exchange | Composant standard `component:git-exchange` | Polling du dépôt et transport d'artefacts d'échange ; transmet un candidat vérifié au SDF | Construit par le bootstrap lorsque le dépôt/branch sont configurés | Artefacts Git, digests et filiation ; ne possède pas l'intake natif Poubelle | **Partiel** : frontière cellulaire corrigée ; conserver la séparation Git Exchange/Poubelle. |
 | LocalProcess | Composant standard d'exécution de processus | Opérations de processus explicitement allowlistées, capture bornée, annulation et nettoyage | Composé dans le chemin Git Exchange/Poubelle ; parent runtime configuré Poubelle | Pas d'autorité métier Git ou SQL | **Partiel** : parent hiérarchique et appelants autorisés sont deux contrôles différents. Ne pas en faire un exécuteur général. |
 | PostgreSQL | Composant d'autorité durable | Transactions, objets/révisions, CAS, provenance et readbacks | Composant existant, connexion possédée par le composant ; accès cellulaire par clients | Source canonique durable | **Présent / raccords partiels** : ne pas injecter sa connexion ni son store DB-API dans les consommateurs. |
@@ -103,29 +103,42 @@ Gare reste une classe marqueur de l'implémentation ; ses propriétés et son
 modèle proviennent de la déclaration INI héritée, sans création d'un parent
 runtime `component:gare`.
 
-Ce raccord est limité à cette famille et ses tests ciblés doivent encore être
-exécutés localement. Il ne rend pas automatiquement les modèles des autres
-composants effectifs : spécialistes, services de données, Poubelle, Git Exchange
-et autres composants restent à inventorier et migrer à partir de leurs contrats
-réels. Il ne prouve pas non plus un parcours scientifique SDF complet.
+Le second raccord, publié dans cette tranche, couvre maintenant les
+modèles SDF et Poubelle ainsi que leurs frontières cellulaires réelles. Un
+graphe typé partagé est déclaré dans `components.ini`, avec les six contrats
+versionnés échangés entre Git Exchange, SDF et Poubelle. Les structures
+d'artefact, de contexte et d'Issue sont explicitement des objets JSON récursifs
+bornés ; leurs règles métier précises restent appliquées par les producteurs
+et consommateurs, sans duplication dans le compilateur.
+
+Le modèle SDF est injecté dans la classe spécialisée construite au sein de la
+composition Gare existante. Le modèle Poubelle est lié à son implémentation
+standard lorsqu'elle est activée dans le bootstrap. Dans les deux cas, la
+factory utilise les graphes/modèles compilés de `ApplicationConfiguration`
+et `ComponentMeta` ; aucune classe métier parallèle, lecture d'INI par un
+composant ou autorité runtime supplémentaire n'est introduite. Le modèle E5
+reste indépendant.
+
+Cette tranche ne prouve pas le parcours scientifique SDF complet, l'exécution
+de consultations, une admission Scheduler ou un provider de laboratoire.
+Les validations ciblées restent à exécuter localement.
 
 La suite s'appuie sur le raccord réalisé, sans second système de modèles :
 
-1. Inventorier les modèles/types/propriétés/contrats déjà présents dans les
+1. Inventorier les modèles/types/propriétés/contrats encore présents dans les
    classes et contrats Python, sans créer de doublons INI.
 2. Déclarer les références et spécialisations réellement stabilisées dans
    `components.ini`, en préservant ses consommateurs actuels.
 3. Étendre le compilateur uniquement aux champs contractuels manquants et aux
    validations démontrées nécessaires.
 4. Fournir les spécifications compilées aux classes/factories via la
-   configuration centrale ; ce passage est maintenant raccordé pour les
-   laboratoires configurés, sans lecture d'INI par les composants.
+   configuration centrale ; ce passage est raccordé aux laboratoires
+   configurés, au SDF et à Poubelle, sans lecture d'INI par les composants.
 5. Faire consommer ces spécifications par `ComponentMeta` et les descripteurs
-   typés ; ce chemin est réalisé pour les laboratoires configurés. Continuer
-   seulement pour une autre famille après inventaire de ses contrats.
+   typés ; les trois familles raccordées utilisent les objets compilés exacts.
+   Continuer seulement pour une autre famille après inventaire de ses contrats.
 6. Maintenir les tests positifs/négatifs du compilateur et les tests de chemin
-   runtime ; les tests ajoutés ici vérifient l'identité des spécifications
-   compilées consommées. Leur validation locale reste en attente.
+   runtime ; leur validation locale reste en attente.
 
 Ne pas placer dans INI de fonctions, imports, callbacks, objets Python,
 instances, proxies, connexions, tâches Scheduler, secrets ou logique métier.
@@ -151,12 +164,12 @@ capacités qui n'existent pas dans le code.
 2. **Formaliser la composition Gare** en distinguant explicitement
    l'appartenance métier du SDF, les pairs standards, les composants enfants
    dédiés (dont E5), les relations d'accès et les placements runtime.
-3. **Compléter l'inventaire des modèles** pour SDF, E5, composants Love,
-   Poubelle, Git Exchange, laboratoires, PostgreSQL et Qdrant à partir des
-   contrats réellement existants.
+3. **Compléter l'inventaire des modèles** pour E5, composants Love,
+   Git Exchange, laboratoires, PostgreSQL et Qdrant à partir des contrats
+   réellement existants ; les modèles SDF et Poubelle sont maintenant déclarés.
 4. **Étendre le raccord des modèles compilés** à `ComponentMeta` et aux
    factories existantes, famille par famille, après inventaire de leurs contrats.
-   Le premier raccord des laboratoires configurés est publié ; sa validation
+   Les laboratoires configurés, le SDF et Poubelle sont publiés ; leur validation
    locale reste à effectuer.
 5. **Reprendre le parcours vertical SDF** : intake vérifié, cadrage LLM/E5,
    consultations réellement disponibles, plans et graphe projetés,

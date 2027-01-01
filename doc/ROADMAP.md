@@ -5764,3 +5764,35 @@ La construction effective d'un laboratoire exécutable et de ses providers est v
 ### Constat de source à résoudre pendant le raccordement
 
 Au HEAD audité `0e27154420d3cd785b47f6fc0495e5521ec7528c`, `build_specialist_gare()` compose le SDF et ses deux enfants Love. Les références canoniques des composants indépendants Relay/Kiosk/Metro Opera ne sont pas toutes visibles dans le chemin de composition relu ni dans `config/components.ini`. Cette divergence de traçabilité doit être résolue en documentant leur composition indépendante et leurs routes cellulaires, sans les recréer ni les rattacher au SDF.
+
+## Raccord déclaratif des contrats d'intake SDF/Poubelle — 1er janvier 2027
+
+Les modèles de `component:sdf-research-specialist` et `component:poubelle` sont
+maintenant déclarés dans `config/components.ini`, compilés par le chargement
+central et liés à leurs implémentations existantes au moyen de `ComponentMeta`.
+Le graphe historique `type-graph:missipy.poubelle.v2` est étendu,
+sans changer son identité ni les références de propriétés existantes, pour
+couvrir leurs échanges cellulaires versionnés :
+
+- Git Exchange → SDF : `missipy.sdf.poubelle_intake_candidate.v1` ;
+- SDF → Poubelle : `missipy.poubelle.intake_request.v1` ;
+- Poubelle → SDF : `missipy.poubelle.intake_result.v1` ;
+- Poubelle → SDF : `missipy.research.sdf_intake_invocation_command.v2` ;
+- SDF → Poubelle : `missipy.research.sdf_intake_invocation_ack.v1` ;
+- SDF → Git Exchange : `missipy.sdf.poubelle_intake_ack.v1`.
+
+Les champs des enveloppes sont typés ; les artefacts Git, snapshots de contexte
+et Issue autoritaires restent des objets JSON récursifs bornés et sont soumis
+aux validations métier déjà portées par leurs producteurs/consommateurs.
+Aucun nouveau contrat de transport, proxy, composant ou orchestrateur n'est
+ajouté.
+
+Le SDF reste construit comme spécialiste dans la composition métier Gare.
+Poubelle reste un composant standard associé à cette composition et activé
+conditionnellement au chemin Git Exchange. Scheduler B conserve l'unique
+autorité runtime. Le modèle E5 demeure indépendant du modèle SDF.
+
+Ce raccord déclaratif ne vaut ni validation d'un parcours scientifique complet,
+ni preuve d'une consultation, d'une admission Scheduler, d'une visite de
+laboratoire ou d'une exécution provider. Les tests Ruff/Pytest correspondants
+doivent encore être exécutés sur le checkout mainteneur.

@@ -10,8 +10,13 @@ from context.component_definition_compiler import (
     ComponentDefinitionCompilationError,
     compile_component_definitions,
 )
+from context.component_model_binding_0309 import bind_component_model_to_type
 from context.configured_laboratory_component_0289 import (
     build_configured_laboratory_components,
+)
+from context.poubelle_component_0308 import PoubelleComponent
+from context.sdf_research_specialist_component_0301 import (
+    SDFResearchSpecialistComponent,
 )
 
 _COMPONENTS_PATH = Path(__file__).resolve().parents[2] / "config" / "components.ini"
@@ -35,6 +40,34 @@ def test_components_ini_compiles_existing_laboratory_models_and_types() -> None:
 
     assert graph.graph_ref == "type-graph:missipy.laboratory.v1"
     assert graph.get("type:missipy.laboratory.identifier.v1").max_length == 128
+    intake_graph = compiled.type_graphs[
+        "type-graph:missipy.poubelle.v2"
+    ]
+    poubelle = compiled.models["model:missipy.integration.poubelle"]
+    sdf = compiled.models["model:missipy.specialist.sdf"]
+    assert intake_graph.graph_ref == "type-graph:missipy.poubelle.v2"
+    assert poubelle.version == 2
+    assert sdf.version == 1
+    assert tuple(item.contract_ref for item in sdf.input_contracts) == (
+        "contract:missipy.sdf.poubelle_intake_candidate.v1",
+        "contract:missipy.poubelle.intake_result.v1",
+        "contract:missipy.research.sdf_intake_invocation_command.v2",
+    )
+    assert tuple(item.contract_ref for item in sdf.output_contracts) == (
+        "contract:missipy.poubelle.intake_request.v1",
+        "contract:missipy.sdf.poubelle_intake_ack.v1",
+        "contract:missipy.research.sdf_intake_invocation_ack.v1",
+    )
+    assert tuple(item.contract_ref for item in poubelle.input_contracts) == (
+        "contract:missipy.poubelle.intake_request.v1",
+        "contract:missipy.research.sdf_intake_invocation_ack.v1",
+    )
+    assert tuple(item.contract_ref for item in poubelle.output_contracts) == (
+        "contract:missipy.poubelle.intake_result.v1",
+        "contract:missipy.research.sdf_intake_invocation_command.v2",
+    )
+    intake_graph.validate_model(poubelle)
+    intake_graph.validate_model(sdf)
     assert laboratory.model_ref == "model:missipy.laboratory.configured"
     assert tuple(item.name for item in laboratory.properties) == (
         "laboratory_id",
@@ -57,10 +90,13 @@ def test_application_configuration_exposes_compiled_component_definitions() -> N
 
     assert tuple(configuration.component_type_graphs) == (
         "type-graph:missipy.laboratory.v1",
+        "type-graph:missipy.poubelle.v2",
     )
     assert set(configuration.component_models) == {
+        "model:missipy.integration.poubelle",
         "model:missipy.laboratory.configured",
         "model:missipy.laboratory.gare",
+        "model:missipy.specialist.sdf",
     }
     assert (
         configuration.component_models["model:missipy.laboratory.gare"].parent_model_ref
@@ -90,6 +126,45 @@ def test_application_configuration_builds_laboratories_from_compiled_models() ->
     )
     assert type(gare).__component_type_graph__ is (
         configuration.component_type_graphs["type-graph:missipy.laboratory.v1"]
+    )
+
+
+def test_sdf_and_poubelle_classes_bind_the_exact_compiled_models() -> None:
+    configuration = load_application_configuration()
+
+    sdf_type = bind_component_model_to_type(
+        SDFResearchSpecialistComponent,
+        model_ref="model:missipy.specialist.sdf",
+        component_models=configuration.component_models,
+        component_type_graphs=configuration.component_type_graphs,
+    )
+    poubelle_type = bind_component_model_to_type(
+        PoubelleComponent,
+        model_ref="model:missipy.integration.poubelle",
+        component_models=configuration.component_models,
+        component_type_graphs=configuration.component_type_graphs,
+    )
+
+    assert sdf_type.__component_model_spec__ is configuration.component_models[
+        "model:missipy.specialist.sdf"
+    ]
+    assert sdf_type.__component_type_graph__ is configuration.component_type_graphs[
+        "type-graph:missipy.poubelle.v2"
+    ]
+    assert poubelle_type.__component_model_spec__ is configuration.component_models[
+        "model:missipy.integration.poubelle"
+    ]
+    assert poubelle_type.__component_type_graph__ is configuration.component_type_graphs[
+        "type-graph:missipy.poubelle.v2"
+    ]
+    assert tuple(
+        item.name for item in poubelle_type.__resolved_component_properties__
+    ) == (
+        "repository",
+        "base_revision_ref",
+        "project_v2_id",
+        "project_v2_status_field_id",
+        "interval_seconds",
     )
 
 

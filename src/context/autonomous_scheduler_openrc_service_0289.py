@@ -11,9 +11,10 @@ from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any
+from typing import Any, cast
 
 from context.application_configuration_0293 import ApplicationConfiguration
+from context.component_model_binding_0309 import bind_component_model_to_type
 from context.configured_laboratory_component_0289 import (
     build_configured_laboratory_components,
 )
@@ -449,6 +450,7 @@ def build_specialist_gare(
     qdrant_memory_enabled: bool = False,
     initial_analysis_settings: Mapping[str, Any] | None = None,
     research_settings: Mapping[str, Any] | None = None,
+    sdf_component_type: type[Component] | None = None,
 ) -> SpecialistGare:
     """Build the specialist registration bundle, not the Gare laboratory."""
     from context.love_concept_affect_specialist_component_0289 import (
@@ -464,6 +466,20 @@ def build_specialist_gare(
         SPECIALIST_SDF_E5_COMPONENT_REF,
         SpecialistE5EmbeddingComponent,
     )
+
+    if sdf_component_type is None:
+        configured_sdf_component_type = SDFResearchSpecialistComponent
+    elif not isinstance(sdf_component_type, type) or not issubclass(
+        sdf_component_type, SDFResearchSpecialistComponent
+    ):
+        raise TypeError(
+            "sdf_component_type must specialize SDFResearchSpecialistComponent"
+        )
+    else:
+        configured_sdf_component_type = cast(
+            type[SDFResearchSpecialistComponent],
+            sdf_component_type,
+        )
 
     if not isinstance(qdrant_memory_enabled, bool):
         raise TypeError("qdrant_memory_enabled must be a boolean")
@@ -510,7 +526,7 @@ def build_specialist_gare(
         if component is not e5_component
     )
     specialists: tuple[Component, ...] = (
-        SDFResearchSpecialistComponent(
+        configured_sdf_component_type(
             llm_access_bindings=llm_access_bindings,
             executor_component_refs=executor_component_refs,
             qdrant_memory_enabled=qdrant_memory_enabled,
@@ -763,7 +779,13 @@ def build_autonomous_scheduler(
                 "Poubelle requires the configured accepted intake base_revision_ref"
             )
         from context.poubelle_component_0308 import PoubelleComponent
-        poubelle_component = PoubelleComponent(
+        poubelle_component_type = bind_component_model_to_type(
+            PoubelleComponent,
+            model_ref="model:missipy.integration.poubelle",
+            component_models=application_configuration.component_models,
+            component_type_graphs=application_configuration.component_type_graphs,
+        )
+        poubelle_component = poubelle_component_type(
             repository=git_exchange_repository,
             base_revision_ref=poubelle_base_revision_ref,
             project_v2_id=poubelle_project_v2_id,
@@ -817,6 +839,15 @@ def build_autonomous_scheduler(
             **dict(raw_initial_analysis_settings),
             "max_prompt_chars": max_prompt_chars,
         }
+    from context.sdf_research_specialist_component_0301 import (
+        SDFResearchSpecialistComponent,
+    )
+    sdf_component_type = bind_component_model_to_type(
+        SDFResearchSpecialistComponent,
+        model_ref="model:missipy.specialist.sdf",
+        component_models=application_configuration.component_models,
+        component_type_graphs=application_configuration.component_type_graphs,
+    )
     specialist_descriptors = build_specialist_gare_descriptors(
         include_e5=True,
         include_poubelle=poubelle_component is not None,
@@ -845,6 +876,7 @@ def build_autonomous_scheduler(
         qdrant_memory_enabled=specialist_memory_qdrant_component is not None,
         initial_analysis_settings=initial_analysis_settings,
         research_settings=research_settings,
+        sdf_component_type=sdf_component_type,
     )
     specialist_component_entries = specialist_gare.registered_components()
     specialist_components = tuple(

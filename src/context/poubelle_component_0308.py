@@ -19,10 +19,6 @@ from context.github_issue_project_graphql_lineage_resolver_0289 import (
 from context.github_project_v2_status_reconciler_0289 import (
     GitHubProjectV2StatusReconciler,
 )
-from context.poubelle_component_models_0308 import (
-    POUBELLE_COMPONENT_MODEL,
-    POUBELLE_TYPE_GRAPH,
-)
 from context.poubelle_intake_processor_0308 import PoubelleIntakeProcessor
 from contracts.component import Component
 from contracts.event import CellMessageResponse, Event, EventType
@@ -60,9 +56,6 @@ class PoubelleComponentError(RuntimeError):
 
 class PoubelleComponent(Component):
     """Own GitHub Issue lineage, intake persistence and ProjectV2 status projection."""
-
-    __component_type_graph__ = POUBELLE_TYPE_GRAPH
-    __component_model_spec__ = POUBELLE_COMPONENT_MODEL
 
     name = POUBELLE_COMPONENT_REF
 

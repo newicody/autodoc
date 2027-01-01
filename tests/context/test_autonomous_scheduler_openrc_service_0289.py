@@ -385,7 +385,8 @@ async def test_autonomous_scheduler_service_rejects_noncanonical_scheduler():
 
 @pytest.mark.asyncio
 async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
-    scheduler = _build_scheduler()
+    configuration = load_application_configuration()
+    scheduler = build_autonomous_scheduler(application_configuration=configuration)
     components = scheduler.registry.all()
     assert list(components).index("component:sdf-research-specialist") < list(
         components
@@ -409,6 +410,15 @@ async def test_autonomous_scheduler_registers_hardware_and_ebpf_as_components():
         "component:laboratory-music",
         "component:laboratory-gare",
     }
+    sdf_proxy = components["component:sdf-research-specialist"]
+    assert type(sdf_proxy._real).__component_model_spec__ is (
+        configuration.component_models["model:missipy.specialist.sdf"]
+    )
+    assert type(sdf_proxy._real).__component_type_graph__ is (
+        configuration.component_type_graphs[
+            "type-graph:missipy.poubelle.v2"
+        ]
+    )
     gare_proxy = components["component:laboratory-gare"]
     assert isinstance(gare_proxy._real, GareLaboratoryComponent)
     assert gare_proxy._real.__component_model_spec__.model_ref == (
