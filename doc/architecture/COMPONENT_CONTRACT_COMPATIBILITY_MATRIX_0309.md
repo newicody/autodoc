@@ -7,7 +7,7 @@ la composition et les déclarations INI. Elle ne constitue ni une nouvelle
 architecture ni une généralisation automatique des modèles runtime.
 
 Base de travail de cette actualisation : branche `docs/unification-027x`,
-HEAD `02c68d3f41d1ed16d0767fb52980fa17f023ac76` (1er janvier 2027).
+HEAD `029a1df54b8b1efa9da1813902102f4b4f8b02c9` (1er janvier 2027).
 
 Sources principales examinées :
 
@@ -62,8 +62,8 @@ Aucun test, contrôle Ruff/Pyright ou cycle OpenRC n'est déclaré exécuté par
 | Kiosk | Composant standard indépendant | Catalogue immuable et versionné des composants/capacités | Non retrouvé dans le chemin de composition audité | Catalogue versionné, pas Registry runtime ni état dynamique de Poubelle | **Absent du chemin audité** : contrat documentaire à raccorder après localisation de l'implémentation existante. |
 | Metro Opera | Composant standard autonome | Services consultables pour initialisation/apprentissage et autres besoins pertinents | Non retrouvé dans le chemin de composition audité | Conserver provenance des informations consultées | **Absent du chemin audité** : autonomie et caractère optionnel impératifs ; absence/erreur/retour partiel ne bloque pas SDF. |
 | Bibliothèque | Composant standard permanent, distinct des laboratoires | Recherche documentaire, collecte, scraping et conservation de connaissances | Non retrouvé dans la composition runtime examinée ; le document de modèle la décrit comme indépendante et différée | Sources, provenance, versions et références de contenu | **Absent du chemin audité** : ne pas la fusionner avec Kiosk, Relay ou Metro Opera ; retrouver son contrat/factory avant intégration. |
-| Poubelle | Composant standard `component:poubelle` | Intake GitHub, vérification native de filiation Issue, collecte, persistance/readback SQL/CAS | Construite conditionnellement au chemin Git Exchange ; composant standard associé à la composition Gare ; modèle et propriétés typées compilés depuis `components.ini` via `ComponentMeta` | PostgreSQL/CAS via client cellulaire | **Partiel** : ses contrats d'entrée/sortie avec SDF sont déclarés et raccordés ; le parcours global d'admission/recherche reste distinct et incomplet. |
-| Git Exchange | Composant standard `component:git-exchange` | Polling du dépôt et transport d'artefacts d'échange ; transmet un candidat vérifié au SDF | Construit par le bootstrap lorsque le dépôt/branch sont configurés ; modèle et graphe compilés depuis `components.ini` et liés par `ComponentMeta` | Artefacts Git, digests et filiation ; ne possède pas l'intake natif Poubelle | **Partiel** : modèle déclaratif et liaison runtime raccordés ; conserver la séparation Git Exchange/Poubelle et ne pas confondre ce raccord avec l'achèvement du parcours SDF. |
+| Poubelle | Composant standard `component:poubelle` | Intake GitHub, vérification native de filiation Issue, collecte, persistance/readback SQL/CAS | Construite conditionnellement au chemin Git Exchange ; composant standard associé à la composition Gare ; modèle et propriétés typées compilés depuis `components.ini` via `ComponentMeta` | PostgreSQL/CAS via client cellulaire | **Partiel** : elle reçoit l'intake GitExchange, valide et persiste avec readback, puis émet l'invocation SDF ; le parcours global d'admission/recherche reste distinct et incomplet. |
+| Git Exchange | Composant standard `component:git-exchange` | Polling du dépôt et transport d'artefacts ; transmet une requête d'intake vérifiée à Poubelle | Construit par le bootstrap lorsque le dépôt/branch sont configurés ; modèle et graphe compilés depuis `components.ini` et liés par `ComponentMeta` | Artefacts Git, digests et filiation ; ne possède pas l'intake natif Poubelle | **Partiel** : modèle déclaratif et liaison runtime raccordés ; conserver la séparation Git Exchange/Poubelle et ne pas confondre ce raccord avec l'achèvement du parcours SDF. |
 | LocalProcess | Composant standard d'exécution de processus | Opérations de processus explicitement allowlistées, capture bornée, annulation et nettoyage | Composé dans le chemin Git Exchange/Poubelle ; parent runtime configuré Poubelle | Pas d'autorité métier Git ou SQL | **Partiel** : parent hiérarchique et appelants autorisés sont deux contrôles différents. Ne pas en faire un exécuteur général. |
 | PostgreSQL | Composant d'autorité durable | Transactions, objets/révisions, CAS, provenance et readbacks | Composant existant, connexion possédée par le composant ; accès cellulaire par clients | Source canonique durable | **Présent / raccords partiels** : ne pas injecter sa connexion ni son store DB-API dans les consommateurs. |
 | Qdrant | Composant de projection/rappel | Projection et recherche vectorielle | Composant partagé appelé par CELL_MESSAGE/memfd | Projection reconstructible depuis PostgreSQL | **Partiel** : binding réel dépend de la composition/configuration ; aucun contenu Qdrant ne remplace la relecture SQL. |
@@ -105,11 +105,15 @@ runtime `component:gare`.
 
 Le second raccord, publié dans cette tranche, couvre maintenant les
 modèles SDF et Poubelle ainsi que leurs frontières cellulaires réelles. Un
-graphe typé partagé est déclaré dans `components.ini`, avec les six contrats
-versionnés échangés entre Git Exchange, SDF et Poubelle. Les structures
-d'artefact, de contexte et d'Issue sont explicitement des objets JSON récursifs
-bornés ; leurs règles métier précises restent appliquées par les producteurs
-et consommateurs, sans duplication dans le compilateur.
+graphe typé partagé est déclaré dans `components.ini`, avec les six
+structures de contrat versionnées conservées pour GitExchange, SDF et
+Poubelle. Quatre échanges sont actifs : requête d'intake GitExchange→Poubelle,
+reçu Poubelle→GitExchange, invocation Poubelle→SDF et accusé SDF→Poubelle.
+Les types du candidat direct GitExchange→SDF et de son accusé historique
+restent déclarés pour compatibilité, mais ne sont plus utilisés dans le flux
+actif. Les objets d'artefact, de contexte et d'Issue sont bornés comme JSON
+récursif ; leurs règles métier restent appliquées par les producteurs et
+consommateurs, sans duplication dans le compilateur.
 
 Le modèle SDF est injecté dans la classe spécialisée construite au sein de la
 composition Gare existante. Le modèle Poubelle est lié à son implémentation
@@ -128,10 +132,12 @@ cette sous-classe. Les trois propriétés immuables `repository`, `branch` et
 conservent les définitions observées dans le modèle Python d'origine. Le
 graphe Git Exchange reste distinct du graphe JSON utilisé par SDF/Poubelle.
 
-Aucune modification de la frontière cellulaire Git Exchange→SDF→Poubelle
-n'est introduite : ce raccord ne confère pas à Git Exchange l'intake natif
-Poubelle, et ne crée ni composant ni autorité runtime. Le modèle E5 reste
-indépendant.
+La frontière cellulaire active est désormais GitExchange→Poubelle→SDF :
+GitExchange adresse à Poubelle la requête d'intake typée, Poubelle répond par
+son reçu corrélé après readback et transmet ensuite l'invocation au SDF.
+L'ancien candidat GitExchange→SDF et le relais SDF→Poubelle sont historiques,
+pas des arêtes actives. Ce raccord ne crée ni composant ni autorité runtime.
+Le modèle E5 reste indépendant.
 
 Ces migrations ne prouvent pas le parcours scientifique SDF complet,
 l'exécution de consultations, une admission Scheduler ou un provider de

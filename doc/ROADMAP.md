@@ -117,7 +117,7 @@ avec `ComponentMeta`, associant à cette sous-classe les spécifications
 compilées ; il ne crée ni instance, ni proxy, ni relation de dépendance entre
 composants. Le Scheduler B instancie ensuite cette sous-classe. Le graphe
 conserve les références versionnées du dépôt, de la branche et de la cadence ;
-le transfert de candidats vers SDF et l'intake natif de Poubelle ne changent pas.
+GitExchange transmet maintenant la requête d'intake typée à Poubelle ; Poubelle persiste et relit l'intake avant d'émettre l'invocation au SDF.
 
 Ces migrations restent déclaratives : elles ne créent ni provider, ni capacité
 d'exécution nouvelle, ni autorité. Elles ne terminent pas le parcours vertical
@@ -236,10 +236,12 @@ Actions comme pont de traitement Copilot :
    candidat, vérifie son digest de contexte et la filiation GitHub réelle,
    puis publie l'artefact canonique append-only `copilot-orientation.json`
    (rôle v2 `copilot_orientation`). Un scan ultérieur relit cet artefact
-   canonique et son prédécesseur exact. Le composant l'importe dans le snapshot
-   durable du projet via le composant PostgreSQL existant, puis transmet une
-   proposition au Scheduler B. Cette proposition n'autorise ni admission ni
-   exécution : le Scheduler conserve seul ces autorités.
+   canonique et son prédécesseur exact, puis adresse à Poubelle une requête
+   d'intake typée par `CELL_MESSAGE`. Poubelle vérifie l'Issue humaine et la
+   filiation, persiste le snapshot et l'intake dans PostgreSQL avec readback,
+   puis émet l'invocation durable `sdf.intake.invoke` au SDF. Le SDF démarre
+   son analyse scientifique pré-admission ; aucun rapport séparé n'est
+   transmis au Scheduler.
 
 Le watcher Git est un lecteur périodique et un validateur de transport ; il
 n'est ni un planificateur ni un arbitre. Les échanges ne reposent sur aucun
@@ -265,8 +267,8 @@ d'un ProjectV2.
 **Résultat attendu :** Issue initiale → artefact Copilot initial → collecte
 cellulaire → nouvelle Issue enfant de réponse serveur → artefact
 `server_context` → GitHub Actions/Copilot → candidat d'orientation → artefact
-canonique `copilot_orientation` → relecture et persistance SQL → proposition
-au Scheduler B.
+canonique `copilot_orientation` → GitExchange → Poubelle (vérification,
+persistance et readback) → invocation SDF → analyse scientifique pré-admission.
 
 ### Identité durable et compatibilité
 
@@ -290,8 +292,9 @@ La collecte et le retour Git Exchange sont portés par
 `build_autonomous_scheduler()`. Le composant utilise le `ContextRequestHandler`
 et les interfaces cellulaires existantes ; il ne lit pas directement les
 internes des composants et ne crée ni agrégateur, ni manager, ni Scheduler
-parallèle. La persistance réutilise `PostgreSqlCellClient` et l'autorité SQL
-existante. Les observations Cell Lens restent passives.
+parallèle. L'intake et la persistance réutilisent `PostgreSqlCellClient` par Poubelle
+et l'autorité SQL existante ; GitExchange reste le transport des artefacts et
+des requêtes d'intake. Les observations Cell Lens restent passives.
 
 La suite de la recherche (plan détaillé, arbitrage serveur, qualification,
 construction du contexte de tâche et admission des tâches) demeure séparée.
@@ -5791,23 +5794,24 @@ La construction effective d'un laboratoire exécutable et de ses providers est v
 
 ### Constat de source à résoudre pendant le raccordement
 
-Au HEAD audité `0e27154420d3cd785b47f6fc0495e5521ec7528c`, `build_specialist_gare()` compose le SDF et ses deux enfants Love. Les références canoniques des composants indépendants Relay/Kiosk/Metro Opera ne sont pas toutes visibles dans le chemin de composition relu ni dans `config/components.ini`. Cette divergence de traçabilité doit être résolue en documentant leur composition indépendante et leurs routes cellulaires, sans les recréer ni les rattacher au SDF.
+Au HEAD audité `0e27154420d3cd785b47f6fc0495e5521ec7528c`, `build_specialist_gare()` compose le SDF et ses deux enfants Love. Pour le premier parcours SDF, seule la Gare est requise ; Relay ne fournit que les outils initiaux explicitement référencés. Kiosk et Metro Opera sont hors périmètre de cette première tranche : aucune consultation, présence ou relation de dépendance envers eux n'est requise. Leur éventuel raccordement sera décidé plus tard selon les besoins scientifiques, sans les recréer ni les rattacher au SDF.
 
 ## Raccord déclaratif des contrats d'intake SDF/Poubelle — 1er janvier 2027
 
 Les modèles de `component:sdf-research-specialist` et `component:poubelle` sont
 maintenant déclarés dans `config/components.ini`, compilés par le chargement
 central et liés à leurs implémentations existantes au moyen de `ComponentMeta`.
-Le graphe historique `type-graph:missipy.poubelle.v2` est étendu,
-sans changer son identité ni les références de propriétés existantes, pour
-couvrir leurs échanges cellulaires versionnés :
+Le graphe historique `type-graph:missipy.poubelle.v2` conserve ses types et
+schémas historiques ; les échanges actifs suivent maintenant ces directions :
 
-- Git Exchange → SDF : `missipy.sdf.poubelle_intake_candidate.v1` ;
-- SDF → Poubelle : `missipy.poubelle.intake_request.v1` ;
-- Poubelle → SDF : `missipy.poubelle.intake_result.v1` ;
+- GitExchange → Poubelle : `missipy.poubelle.intake_request.v1` ;
+- Poubelle → GitExchange : `missipy.poubelle.intake_result.v1` ;
 - Poubelle → SDF : `missipy.research.sdf_intake_invocation_command.v2` ;
-- SDF → Poubelle : `missipy.research.sdf_intake_invocation_ack.v1` ;
-- SDF → Git Exchange : `missipy.sdf.poubelle_intake_ack.v1`.
+- SDF → Poubelle : `missipy.research.sdf_intake_invocation_ack.v1`.
+
+Les enveloppes historiques GitExchange → SDF et SDF → GitExchange restent
+reconnues comme définitions de compatibilité, mais ne sont plus des arêtes du
+parcours actif. Le SDF ne sert plus de relais d'intake.
 
 Les champs des enveloppes sont typés ; les artefacts Git, snapshots de contexte
 et Issue autoritaires restent des objets JSON récursifs bornés et sont soumis
@@ -5827,13 +5831,14 @@ doivent encore être exécutés sur le checkout mainteneur.
 
 ## État opérationnel du processus SDF et de son handoff — 1er janvier 2027
 
-Le déclenchement actif est celui de la règle 0300, section 18 : Git Exchange
-adresse le candidat au SDF ; le SDF décide de solliciter l'intake ; Poubelle
-valide et persiste l'Issue humaine, le snapshot et l'invocation ; après
-readback, Poubelle transmet l'invocation au SDF par `CELL_MESSAGE`. Le SDF
-relit l'invocation et l'Issue humaine avec leurs références et digests avant
-de traiter scientifiquement la demande. Ce départ ne dépend ni d'un claim de
-commande ni d'un tick du runtime externally-managed A.
+Le déclenchement actif est celui de la règle 0300, section 18 :
+GitExchange adresse directement à Poubelle une requête d'intake typée ;
+Poubelle valide la filiation, relit l'Issue humaine, persiste le snapshot et
+l'invocation avec readback, retourne son reçu à GitExchange, puis transmet la
+commande `CELL_MESSAGE` au SDF. Le SDF vérifie l'invocation et l'Issue humaine
+avant de traiter scientifiquement la demande. Aucun message de rapport ou de
+proposition séparé n'est adressé au Scheduler ; ce départ ne dépend ni d'un
+claim de commande ni d'un tick du runtime externally-managed A.
 
 Le code actif du composant SDF :
 - reconstruit le plan/candidat racine depuis la tâche d'intake, en conservant

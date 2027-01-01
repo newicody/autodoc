@@ -14,7 +14,7 @@ de réponse et de travail sont des enfants vérifiés de cette racine. ProjectV2
 le support de gestion du projet : il organise les Issues, leurs colonnes et leur
 statut de travail. Son identifiant est une configuration explicite du composant.
 Le déplacement d'un élément entre colonnes change son statut et donc son contexte.
-Git Exchange détecte périodiquement ces changements par lecture GraphQL, sans
+Poubelle détecte périodiquement ces changements par lecture GraphQL, sans
 webhook, puis les conserve dans l'historique SQL et publie une nouvelle étape dans
 la section d'activité gérée de l'Issue racine. Ce changement de contexte ne vaut
 jamais admission ni autorisation d'exécution.
@@ -34,10 +34,13 @@ Le parcours nominal v2 est :
 5. la publication Git déclenche GitHub Actions, qui relit le contexte exact et
    l'Issue de réponse. Copilot affine l'orientation initiale en fonction de
    l'activité réelle du serveur et publie un candidat non autoritatif ;
-6. Git Exchange récupère le candidat, vérifie le contexte et la filiation,
-   publie `copilot-orientation.json` (rôle v2 `copilot_orientation`), puis un
-   scan ultérieur relit l'artefact canonique et le persiste dans le snapshot
-   durable SQL avant de transmettre une proposition au Scheduler B.
+6. Git Exchange récupère le candidat, vérifie son contexte et sa filiation,
+   puis publie l'artefact canonique append-only `copilot-orientation.json`.
+   Au scan suivant, il relit cet artefact et son `server_context` exact, puis
+   transmet une requête d'intake typée à Poubelle par `CELL_MESSAGE`.
+   Poubelle vérifie l'Issue humaine et la filiation GitHub, persiste le snapshot
+   et l'intake dans PostgreSQL avec readback, puis émet l'invocation typée
+   `sdf.intake.invoke` au SDF pour l'analyse scientifique pré-admission.
 
 Aucun webhook entrant, endpoint HTTP ou secret HMAC n'intervient dans ce parcours.
 La réconciliation ProjectV2 est un polling périodique indépendant du polling des
@@ -144,8 +147,6 @@ consultatif et non autoritatif. Le workflow interdit les outils de lecture,
 d'écriture, de shell, d'URL et de mémoire ; Copilot ne peut ni modifier le
 dépôt ni lancer un travail.
 
-## Retour serveur, persistance et Scheduler
-
 Au scan suivant, Git Exchange récupère le candidat et vérifie :
 
 - le dépôt, le rôle, le chemin et le schéma strict du candidat ;
@@ -155,35 +156,32 @@ Au scan suivant, Git Exchange récupère le candidat et vérifie :
 
 Le processeur publie alors l'artefact canonique append-only
 `copilot-orientation.json`. Au scan ultérieur, le watcher relit cet artefact et
-son prédécesseur `server_context`, puis l'intake revérifie le digest, les
-drapeaux consultatifs et la filiation. Il résout les Issues dans la hiérarchie,
-construit le snapshot Issue-first et le persiste par `PostgreSqlCellClient`
-auprès du composant PostgreSQL existant. Les cycles ultérieurs retrouvent la
-révision SQL précédente.
+son prédécesseur `server_context`, puis transmet les deux à Poubelle par une
+requête cellulaire `poubelle.intake.prepare`. La référence de requête est
+déterministe à partir du type de candidat, de l'artefact, de son digest et du
+commit Git source : un rejeu du même candidat retrouve la même identité.
 
-Après persistance SQL, le récepteur transmet une notification
-`EventType.SCHEDULER_RESEARCH_PROPOSAL`, distincte du handshake
-`EventType.SCHEDULER_ROUTE_REQUEST` réservé à ControlProxy. Le payload de
-notification ne transporte que les identités Git vérifiées, le commit source,
-les références du projet/snapshot/révision SQL et les drapeaux
-`proposal_only=true`, `execution_authorized=false`, `approval_state=proposed`.
-Le contenu complet de l'orientation reste dans PostgreSQL ; il n'est pas
-recopié dans l'événement Scheduler.
+Poubelle est le propriétaire de l'intake. Elle vérifie les références et la
+filiation GitHub, relit l'Issue humaine exacte, refuse tout changement par
+rapport à `request_artifact_ref`, puis conserve le snapshot Issue-first et les
+objets d'intake dans l'autorité PostgreSQL existante. Les écritures ne sont
+considérées acquises qu'après readback du snapshot, des révisions et des
+références d'invocation. Poubelle retourne à GitExchange un reçu corrélé qui
+confirme l'intake durable ; ce reçu ne constitue ni un rapport au Scheduler ni
+une décision scientifique.
 
-Le handler natif de Scheduler B valide le schéma, la provenance, la corrélation
-et les références durables, puis conserve la proposition dans
-`received_research_proposals` avec rejeu idempotent et rejet d'un conflit de
-digest. Cette réception ne crée aucune tâche, ne fait aucune admission, ne
-réserve aucune ressource et ne lance aucun spécialiste. L'événement
-`SCHEDULER_ROUTE_REQUEST` conserve exclusivement son contrat de route
-ControlProxy autorisée (requête typée, politique et lease) ; une proposition
-Copilot ne peut jamais l'emprunter.
+Après ce readback, Poubelle émet le message cellulaire typé
+`sdf.intake.invoke` au composant SDF. Le SDF n'accepte pas de candidature
+GitExchange directe : il vérifie que l'émetteur est Poubelle, relit
+l'invocation durable et son Issue humaine autoritative, puis engage son analyse
+scientifique initiale pré-admission. L'orientation Copilot demeure un indice
+consultatif que le SDF peut retenir, nuancer ou contredire.
 
-Le snapshot durable conserve la demande initiale, les références de contexte
-serveur, l'artefact Copilot, les digests, le commit source, le cycle, la
-proposition et son état `proposed`. La réception Git ne vaut ni approbation,
-ni qualification, ni admission, ni autorisation d'exécution. Le Scheduler B
-reste l'unique autorité de ces décisions.
+Aucun message de proposition ou de rapport séparé n'est envoyé au Scheduler.
+Le Scheduler B fournit le transport cellulaire canonique et conserve ses
+autorités d'admission, de réservation et d'exécution pour les tâches
+ultérieures. La réception du candidat, le readback Poubelle et le démarrage de
+l'analyse initiale SDF ne valent pas admission Scheduler.
 
 ## Composition runtime
 
@@ -194,12 +192,12 @@ cellulaires existantes. Il ne crée ni serveur HTTP, ni webhook, ni watcher
 autonome en parallèle, ni manager, ni Scheduler supplémentaire.
 
 La collecte des contextes utilise le `ContextRequestHandler` existant et les
-composants propriétaires. La persistance réutilise `PostgreSqlCellClient` et
-le composant PostgreSQL ; aucune connexion SQL directe ni nouvelle couche de
-stockage n'est introduite par Git Exchange. Le builder canonique refuse
-d'enregistrer Git Exchange si le composant d'autorité PostgreSQL n'est pas
-également enregistré. Les observations Cell Lens restent
-passives.
+composants propriétaires. GitExchange ne possède pas l'intake SQL :
+`PoubelleIntakeProcessor` réutilise `PostgreSqlCellClient` et le composant
+PostgreSQL pour les écritures, readbacks et reprises. Aucune connexion SQL
+directe ni nouvelle couche de stockage n'est introduite. Le builder canonique
+compose les composants existants dans le Scheduler B ; les observations Cell
+Lens restent passives.
 
 ProjectV2 est le tableau de gestion du projet, et non une simple décoration du
 snapshot. Ses colonnes peuvent être gérées manuellement ou automatiquement selon
@@ -308,7 +306,7 @@ ou un exécutable arbitraire.
 Pour le parcours v2, le publisher `server_context` conserve dans sa section
 `request` la référence `request_artifact_ref` construite à partir de la
 première Issue autoritative. À réception de `copilot_orientation`,
-GitExchange relit l'Issue source par l'opération REST allowlistée de
+Poubelle relit l'Issue source par l'opération REST allowlistée de
 `LocalProcessComponent`. Il vérifie le dépôt, le numéro, la nature Issue
 (et non Pull Request), l'URL canonique et recalcule la référence avec le même
 algorithme que le constructeur de la demande initiale. Si le titre, le corps
@@ -337,7 +335,7 @@ contrat d'intake.
 
 ## Création du paquet Love depuis la demande GitHub humaine
 
-À la réception de l'orientation v2, GitExchange relit l'Issue source par
+À la réception de l'orientation v2, Poubelle relit l'Issue source par
 l'opération REST allowlistée de LocalProcess et vérifie qu'elle correspond
 toujours exactement à la référence `request_artifact_ref` construite au
 démarrage du cycle. L'Issue source doit utiliser le formulaire de recherche :
@@ -355,11 +353,13 @@ PostgreSQL, puis construit le paquet d'étude, la première
 `SpecialistTaskRequest` et la `LaboratoryVisitRequest` avec leurs références
 stables.
 
-Le paquet utilise `GitHubResearchLoveIntakePersistence` et l'autorité
-PostgreSQL existantes : corps source dans le CAS par DataHandle/memfd,
+Le paquet utilise actuellement `GitHubResearchLoveIntakePersistence` et
+l'autorité PostgreSQL existante : corps source dans le CAS par DataHandle/memfd,
 contrats typés dans l'objet/révision append-only, contrôles de rejeu et readback
-du digest/de la taille. L'événement `SCHEDULER_RESEARCH_PROPOSAL` ne transporte
-que les références durables. La tâche reste à soumettre au Scheduler :
-aucune admission, réservation, visite ni exécution spécialiste n'est créée par
-cette étape. L'approbation humaine explicite et la décision atomique du
-Scheduler restent obligatoires.
+du digest/de la taille. Poubelle conserve l'identité de l'intake et transmet au
+SDF uniquement la commande d'invocation durable prévue par son contrat ; aucun
+`SCHEDULER_RESEARCH_PROPOSAL` ni rapport séparé n'est soumis au Scheduler.
+Cette forme Love reste la compatibilité technique du code actuel, mais n'est
+pas la cible du premier parcours Gare/SDF : sa simplification vers un intake
+de recherche générique appartient aux étapes suivantes. Aucune admission,
+réservation, visite ni exécution spécialiste n'est créée à cette étape.

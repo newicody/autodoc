@@ -57,10 +57,13 @@ distinctes :
    ou révision de demande GitHub distincte, avec son propre artefact, digest et
    lien de filiation, puis explicitement acceptée par l'humain. L'artefact
    d'orientation Copilot ne vaut jamais cette acceptation.
-6. L'intake persiste la demande humaine exacte, ses références, la proposition
-   liée et le contexte durable dans PostgreSQL/CAS, puis effectue le readback.
-   Le SDF ne reçoit qu'un work package vérifié et accepté selon le contrat
-   d'entrée ; Scheduler B conserve ensuite seul l'autorité d'admission.
+6. GitExchange transmet la requête d'intake à Poubelle. Poubelle persiste la
+   demande humaine exacte, ses références, l'orientation liée et le contexte
+   durable dans PostgreSQL/CAS, puis effectue le readback. Elle émet ensuite
+   l'invocation durable au SDF, qui reçoit un intake vérifié ; aucune
+   approbation humaine supplémentaire n'est requise pour l'analyse initiale
+   pré-admission. Scheduler B conserve seul l'autorité d'admission et
+   d'exécution.
 
 Deux identités de proposition sont conservées sans conversion entre contrats :
 le work package corrélé v2, fondé sur le premier avis `github-advisory`, et le

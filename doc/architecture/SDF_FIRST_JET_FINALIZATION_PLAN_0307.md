@@ -66,19 +66,24 @@ Toutes les interactions entre composants suivent le chemin canonique :
 
 Les adaptations doivent être faites dans les composants, clients et fabriques existants, après l'audit 0132/0133. Une nouvelle classe n'est permise que si le contrat exige réellement un objet de données métier supplémentaire ; elle ne devient pas un nouveau runtime.
 
-## 2. Relay, Kiosk et Metro Opera
+## 2. Périmètre des services et laboratoires du premier jet
 
-La règle 0297, points 108–109, décrit trois composants standard indépendants :
+Le premier parcours SDF ne requiert qu'un seul laboratoire : la Gare. Relay
+fournit les outils initiaux explicitement référencés par ce parcours ; toute
+consultation reste bornée aux services réellement présents et joignables.
+Kiosk et Metro Opera sont omis du premier jet : aucune dépendance, consultation
+ou présence n'est requise, et leur absence ne bloque pas l'analyse SDF. Les
+autres spécialisations et laboratoires pourront être mobilisés plus tard selon
+les besoins scientifiques. Aucun composant ne doit être recréé ni instancié
+depuis le SDF.
 
-- Relay expose les capacités d'équipement ;
-- Kiosk expose le catalogue immuable des composants et capacités disponibles ;
-- Metro Opera expose ses propres services, utilisables par SDF via leurs interfaces cellulaires.
+**Acceptation :** la première analyse fonctionne dans le périmètre Gare avec
+les outils Relay effectivement référencés et les composants pairs SDF/Poubelle
+enregistrés par Scheduler B, chacun derrière son propre `ComponentProxy`.
+L'absence de Kiosk et Metro Opera ne bloque pas ce parcours.
 
-Ils appartiennent à la composition indépendante de Scheduler B. Ils ne sont ni instanciés ni possédés par le SDF. Le SDF les découvre et les adresse via leurs références et contrats cellulaires ; il ne construit ni leurs instances ni leurs proxies. Une évolution du catalogue Kiosk crée une nouvelle version immuable.
-
-**Écart du checkout audité :** dans `build_autonomous_scheduler()`, `build_specialist_gare()` et `config/components.ini`, les références, fabriques et enregistrements de Relay, Kiosk et Metro Opera ne sont pas actuellement retrouvés. Cela diverge de l'architecture décidée dans la règle 0297 et la roadmap. Il faut retrouver la composition/fabrique réellement prévue et la réconcilier avec le bootstrap Scheduler B. Cette absence dans le chemin audité n'autorise pas à recréer ces composants dans SDF ni à en inventer les contrats. Aucun appel SDF vers eux ne sera activé tant que leur identité et leur contexte live ne sont pas vérifiés.
-
-La Bibliothèque reste un composant standard indépendant, hors des laboratoires ; son développement est différé comme le prévoit la roadmap.
+La Bibliothèque reste un composant indépendant, hors des laboratoires ; son
+développement est différé comme le prévoit la roadmap.
 
 ## 3. État de départ constaté dans les sources
 
@@ -116,7 +121,15 @@ Les validations locales communiquées par l'utilisateur au commit `53bc671334b3b
 
 ## 4. Intake humain itératif et déclenchement automatique de l'analyse SDF
 
-Le flux runtime reste réparti entre trois composants indépendants : GitExchange surveille les artefacts et transmet un candidat vérifié au SDF par CELL_MESSAGE ; le SDF décide de déclencher l'intake et envoie ses références et paramètres à Poubelle ; Poubelle possède les opérations GitHub REST/GraphQL, la filiation Issue, la collecte, la persistance et le readback de l'intake. Après le readback de l'intake et de l'invocation durable, Poubelle envoie au SDF la commande cellulaire corrélée qui lance l'analyse scientifique initiale. Aucune approbation humaine explicite ne précède cette analyse.
+Le flux runtime est strictement `GitExchange → Poubelle → SDF` :
+GitExchange surveille les artefacts et adresse la requête d'intake vérifiée à
+Poubelle par `CELL_MESSAGE`. Poubelle possède les opérations GitHub
+REST/GraphQL, la filiation Issue, la collecte, la persistance et le readback.
+Après le readback de l'intake et de l'invocation durable, Poubelle envoie au
+SDF la commande cellulaire corrélée qui lance l'analyse scientifique initiale.
+Le SDF ne reçoit pas directement le candidat GitExchange et ne sollicite pas
+lui-même l'intake Poubelle. Aucune approbation humaine explicite ne précède
+cette analyse.
 
 Le parcours GitHub reste essentiellement à un tour : issues.opened produit le cadrage initial, GitExchange crée une Issue de réponse et publie server_context, puis Copilot produit une orientation. Le workflow autodoc-controlled-research.yml ne traite que issues.opened et fixe le cycle à 1. Le workflow autodoc-copilot-orientation.yml traite un server_context à la fois. Le workflow autodoc-copilot-refinement.yml restant dans le dépôt est l'ancien chemin v1 server-response.json → copilot-refined.json, pas une boucle v2 actuelle. Aucun traitement des commentaires humains de réponse n'a été retrouvé dans l'intake actif.
 
@@ -153,7 +166,7 @@ Pour chaque tour :
 1. le nouvel événement GitHub issues.opened est traité par le workflow contrôlé déjà déployé ;
 2. le workflow résout l'Issue source, sa racine et le dernier cycle du projet, puis choisit le cycle suivant de manière monotone et corrélée ;
 3. Copilot reçoit la demande humaine courante et le contexte serveur du cycle ; son orientation reste proposal_only, non fiable et non autoritaire ;
-4. GitExchange vérifie les artefacts d'échange et transmet le candidat au SDF ; le SDF déclenche Poubelle, qui vérifie la parenté réelle et persiste le snapshot de cette nouvelle demande ainsi que sa révision enfant du dernier cycle ;
+4. GitExchange vérifie les artefacts d'échange et transmet à Poubelle la requête d'intake typée ; Poubelle vérifie la parenté réelle et persiste le snapshot de cette nouvelle demande ainsi que sa révision enfant du dernier cycle ;
 5. après readback vérifié de l'intake, Poubelle persiste et relit l'invocation SDF, puis envoie la commande CELL_MESSAGE corrélée au SDF ;
 6. MissiPy publie/réutilise l'Issue de réponse du nouveau cycle ; l'humain peut créer une nouvelle Issue enfant pour répondre, préciser ou corriger ;
 7. le processus recommence sans écraser les Issues, artefacts ou révisions antérieurs.

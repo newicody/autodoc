@@ -1,14 +1,15 @@
 # Règle 0300 — Déclenchement SDF à l'intake et handoff pré-admission vers Scheduler B
 
-1. Le premier déclenchement SDF appartient au chemin de publication Git Exchange,
-   pas au tick Scheduler. Le point d'intégration est
-   `GitExchangeServerPlanIntakePublisher.accept_orientation()`, après le
-   readback vérifié de l'intake humain PostgreSQL/CAS. Git Exchange transmet au
-   SDF, par le bus commun et `CELL_MESSAGE`, le payload structuré de l'Issue
-   humaine transformée avant l'appel au `GitExchangeServerPlanArtifactReceiver`
-   qui publie la proposition à Scheduler B. Le SDF ne poll aucune boîte d'intake.
-   Aucun `run_tick()`, claim ou tick horloge n'est requis pour commencer
-   l'analyse pré-admission.
+1. Le déclenchement scientifique initial suit strictement
+   `GitExchange → Poubelle → SDF`, sans dépendre d'un tick Scheduler.
+   GitExchange publie l'artefact canonique d'orientation, puis son watcher
+   appelle `_request_poubelle_intake()` par `ComponentCellAccess.request_cell()`
+   vers `component:poubelle`. Poubelle est propriétaire de la vérification
+   d'Issue, de filiation, de persistance et de readback. Après readback exact,
+   Poubelle émet l'invocation SDF par `CELL_MESSAGE`. Le SDF ne reçoit pas le
+   candidat GitExchange et ne déclenche pas l'intake Poubelle. Aucun
+   `run_tick()`, claim ou tick horloge n'est requis pour commencer l'analyse
+   pré-admission.
 
 2. L'intake produit une `SDFIntakeInvocationRequest` déterministe, ancrée sur
    `intake_ref`, `intake_revision_ref`, `work_package_ref`,
@@ -30,32 +31,30 @@
    aucune connexion, table, queue, worker SQL ou store parallèle ne doit être
    ajouté.
 
-4. Le payload Issue transformé (identité source, titre, corps, date, digest et
-   champs métier structurés) est transmis directement au SDF dans le
-   `CELL_MESSAGE`. Le SDF le consomme comme entrée de traitement, puis le
-   recoupe avec l'intake et le work package durables relus via le
-   `PostgreSqlCellClient` existant. Il vérifie l'identité, les références et le
-   digest exact du corps humain. Le contenu est transmis dans le payload cellulaire ; les artefacts CAS restent accessibles par les références et le chemin `DataHandle`/memfd existant. Le message ne devient pas un store parallèle.
+4. Le message cellulaire adressé au SDF est émis par Poubelle après le readback
+   exact de l'invocation durable. Il porte la commande `sdf.intake.invoke`,
+   l'identité `invocation_ref`, les références d'intake/work package et le
+   snapshot de l'Issue humaine fourni par le contrat d'invocation. Le SDF
+   relit l'invocation et l'intake via le `PostgreSqlCellClient` existant,
+   vérifie identité, références, filiation et digest du corps humain. Le
+   candidat GitExchange n'est pas transmis directement au SDF ; les artefacts
+   volumineux restent accessibles par références et DataHandle/memfd, sans
+   créer de store parallèle.
 
-5. Le composant `component:sdf-research-specialist` est un composant
-   spécialiste du noyau pré-admission de l'unique Scheduler B. Il est toujours
-   enregistré dans
-   `build_autonomous_scheduler()` et initialisé au démarrage du Scheduler,
-   indépendamment de Git Exchange, de l'existence d'un intake et de toute
-   demande particulière. Son initialisation prépare sa frontière de service ;
-   elle ne lance aucune analyse. Git Exchange est un producteur d'intakes
-   optionnel : après persistance/readback, sa façade cellulaire demande au
-   Scheduler B d'adresser le SDF par `CELL_MESSAGE` via le même
-   `ComponentCellAccess.request_cell()` / `Scheduler.request_cell()`.
-   Il n'existe ni second Scheduler ni appel direct au spécialiste qui
-   contournerait le Scheduler. Le SDF n'a ni Scheduler, ni EventBus, ni
-   registre, ni store propre. La demande est corrélée par `invocation_ref`,
+5. Le composant `component:sdf-research-specialist` est un spécialiste
+   pré-admission de l'unique Scheduler B. Il est enregistré dans
+   `build_autonomous_scheduler()` et initialisé au démarrage ; cette
+   initialisation ne lance aucune analyse. GitExchange est un producteur
+   d'intake optionnel : sa façade cellulaire adresse Poubelle par
+   `ComponentCellAccess.request_cell()`. Poubelle, après validation et
+   readback, adresse l'invocation au SDF par le même chemin
+   `CELL_MESSAGE`/Scheduler B. Aucun composant n'appelle directement une
+   méthode Python d'un pair et aucun deuxième Scheduler, EventBus, registre
+   ou store n'est créé. La demande SDF est corrélée par `invocation_ref`,
    `intake_ref` et `work_package_ref`. L'absence d'autorisation d'admission
-   dans les métadonnées signifie seulement que le SDF reste pré-admission ;
-   elle ne signifie pas que le dispatch cellulaire contourne le Scheduler.
-   Un timeout ou une réponse perdue doit être réconcilié par les références
-   immuables avant tout rejeu ; un rejeu identique ne crée pas une deuxième
-   invocation.
+   signifie que le SDF reste pré-admission ; elle ne signifie pas que le
+   dispatch cellulaire contourne Scheduler B. Un timeout ou une réponse
+   perdue est réconcilié par les références immuables avant tout rejeu.
 
 6. Le moteur `SDFResearchSpecialist` reste pur derrière son gateway. L'identité
    de reprise de ce chemin est `SDFIntakeRunIdentity`, dérivée de l'intake,
@@ -342,26 +341,91 @@ Scheduler B conserve seul ces autorités.
 
 ## 18. Déclenchement automatique pré-admission après orientation Copilot
 
-Ce point supersède le point 1, le transfert direct décrit au point 4 et les passages du point 5 qui attribuent à GitExchange la production de l'invocation SDF. Il fixe le déclenchement actif à travers les composants indépendants Poubelle et SDF. Aucune approbation humaine explicite n'est requise pour l'analyse scientifique initiale.
+Ce point précise les rôles du déclenchement automatique et supersède les
+anciennes descriptions du transfert direct GitExchange → SDF et du relais
+d'intake SDF → Poubelle. Le flux actif est strictement
+**GitExchange → Poubelle → SDF**. Aucune approbation humaine explicite n'est
+requise pour l'analyse scientifique initiale.
 
-Le flux cellulaire est strictement GitExchange → SDF → Poubelle → SDF :
+1. GitExchange surveille le dépôt, publie les artefacts d'échange et, après
+   vérification du candidat Copilot v2 et de son prédécesseur exact
+   `server_context`, transmet une requête d'intake typée à Poubelle par
+   `ComponentCellAccess.request_cell()` / `CELL_MESSAGE`. Le contrat lie le
+   type de candidat, l'artefact, son digest et le commit source à une référence
+   de requête déterministe.
 
-1. GitExchange surveille le dépôt, publie les artefacts d'échange et transmet au SDF un candidat corrélé par ComponentCellAccess.request_cell().
-2. SDF décide de solliciter l'intake et envoie à Poubelle les références, digests, cycle et paramètres par request_cell() / CELL_MESSAGE : approval_state=proposed, require_human_approval=false, analysis_enabled=true uniquement pour copilot_orientation, scheduler_admission_enabled=false. Aucune approbation humaine ne conditionne l'analyse initiale. L'orientation Copilot v2 demande cette analyse ; elle n'autorise ni admission Scheduler ni exécution. Un legacy_server_plan ne déclenche pas cette analyse initiale.
-3. Poubelle (component:poubelle) possède la lecture REST/GraphQL, la résolution de la filiation native des Issues, la collecte/validation GitHub, le suivi ProjectV2 et la persistance/readback PostgreSQL/CAS. L'Issue humaine relue et son digest restent l'autorité du besoin ; le contenu Copilot demeure un indice consultatif.
-4. Après le readback de l'intake accepté et du snapshot de projet, Poubelle construit une SDFIntakeInvocationRequest déterministe liée à la révision exacte de l'intake, à l'Issue humaine, à son digest, au work package, à l'orientation source et à l'artefact sujet. Poubelle persiste l'objet et sa révision enfant dans le PostgreSQL cellulaire existant, puis vérifie le readback exact.
-5. Pour une orientation Copilot v2 seulement, Poubelle envoie ensuite au SDF une commande CELL_MESSAGE corrélée à invocation_ref, après le readback vérifié. Un rejeu conserve la même identité déterministe ; il ne crée pas une seconde invocation.
-6. SDF relit l'invocation et l'intake durables, vérifie le corps humain et son digest, la filiation, le work package et la provenance de l'orientation, puis lance l'analyse initiale pré-admission. Une orientation ou une proposition Copilot n'est jamais utilisée comme autorité à la place de l'Issue humaine.
+2. Poubelle (`component:poubelle`) est le propriétaire de l'intake. Elle
+   vérifie la référence de requête, la racine, l'Issue humaine exacte, l'Issue
+   de réponse et leur filiation GitHub ; relit le digest humain ; conserve le
+   snapshot et les objets/révisions append-only par le composant PostgreSQL
+   existant ; puis vérifie le readback exact. Elle retourne à GitExchange un
+   reçu corrélé qui atteste uniquement l'intake durable. Ce reçu n'est ni un
+   rapport SDF ni une demande d'admission Scheduler.
 
-SDF et Poubelle sont deux composants standard indépendants, composés comme pairs par SpecialistGare.registered_components(). Chacun possède sa propre identité, instance et ComponentProxy. Le SDF n'instancie pas Poubelle et ne contrôle pas son cycle de vie. GitExchange ne possède pas le processor d'intake, le resolver d'Issues ni le reconciler ProjectV2. Aucun appel de méthode Python entre composants n'est autorisé.
+3. Pour `copilot_orientation`, GitExchange transmet les paramètres
+   `approval_state=proposed`, `require_human_approval=false`,
+   `analysis_enabled=true` et `scheduler_admission_enabled=false`. Aucune
+   approbation humaine ne conditionne l'analyse initiale. L'orientation Copilot
+   demande le cadrage scientifique mais ne remplace jamais l'Issue humaine,
+   n'autorise pas l'admission Scheduler et ne lance pas d'exécution. Un
+   `legacy_server_plan` reste compatible avec l'intake historique mais ne
+   déclenche pas l'analyse initiale SDF.
 
-Le snapshot de projet conserve approval_state=proposed pour représenter l'état de proposition du projet et préserver le contrat de persistance. Cette valeur n'est pas une attente d'approbation et ne bloque pas SDFIntakeInvocationRequest. Aucun acteur, reçu ou formulaire d'approbation humaine n'est exigé pour déclencher l'analyse initiale. Le statut ProjectV2 reste une projection de suivi uniquement.
+4. Après le readback de l'intake accepté et du snapshot de projet, Poubelle
+   construit une `SDFIntakeInvocationRequest` déterministe liée à la révision
+   exacte de l'intake, à l'Issue humaine et à son digest, au work package, à
+   l'orientation source et à l'artefact sujet. Poubelle persiste l'objet et sa
+   révision enfant dans le PostgreSQL cellulaire existant, puis vérifie le
+   readback exact.
 
-La commande SDF autorise uniquement l'analyse pré-admission. Les métadonnées et accusés maintiennent toujours scheduler_authorization_granted=false et scheduler_admission_granted=false. SDF ne crée ni graphe exécutable, réservation, admission ou lancement. Scheduler B conserve exclusivement le Registry, les proxies, l'EventBus, le cycle de vie, les réservations, l'admission et l'exécution ; il applique ses propres politiques et capacités, indépendamment du déclenchement de l'analyse.
+5. Pour une orientation Copilot v2 seulement, Poubelle envoie ensuite au SDF
+   une commande `CELL_MESSAGE` corrélée à `invocation_ref`, après le readback
+   vérifié. Le SDF accepte uniquement Poubelle comme émetteur de cette
+   invocation. Un rejeu conserve la même identité déterministe ; il ne crée
+   pas une seconde invocation. Le SDF relit l'invocation, l'intake et l'Issue
+   humaine avec leurs références et digests, puis lance l'analyse initiale
+   pré-admission.
 
-LocalProcess reste un composant standard séparé. Dans la composition d'intake, son parent hiérarchique est Poubelle ; GitExchange est un appelant supplémentaire allowlisté. Les deux utilisent leur propre proxy et request_cell().
+6. Le SDF ne reçoit jamais directement le candidat GitExchange et n'envoie
+   aucune requête d'intake à Poubelle. Il ne possède ni le processor d'intake,
+   ni le resolver d'Issues, ni le reconciler ProjectV2. Il ne doit pas créer
+   d'appel direct entre composants. L'orientation Copilot reste un indice
+   consultatif que le SDF peut retenir, nuancer ou contredire.
 
-Les schémas de persistance et les références historiques Love restent compatibles avec les données existantes ; ce point ne constitue pas une migration de schéma. L'analyse SDF peut rester bloquée si le modèle LLM, l'intention, les données requises ou une dépendance obligatoire ne sont pas disponibles ; cette indisponibilité doit être persistée et signalée, sans simuler de résultat ni autoriser Scheduler B.
+SDF et Poubelle sont deux composants standard indépendants, composés comme
+pairs par la composition Gare. Chacun possède sa propre identité, instance et
+ComponentProxy ; le SDF n'instancie pas Poubelle et ne contrôle pas son cycle
+de vie. GitExchange reste le producteur d'artefacts et l'appelant d'intake ;
+Poubelle conserve les responsabilités de lecture Issue, filiation, suivi
+ProjectV2, persistance et readback.
+
+Le snapshot de projet conserve `approval_state=proposed` pour représenter
+l'état de proposition du projet et préserver le contrat de persistance. Cette
+valeur n'est pas une attente d'approbation et ne bloque pas
+`SDFIntakeInvocationRequest`. Aucun acteur, reçu ou formulaire d'approbation
+humaine n'est exigé pour déclencher l'analyse initiale. Le statut ProjectV2
+reste une projection de suivi uniquement.
+
+La commande SDF autorise uniquement l'analyse pré-admission. Les métadonnées
+et accusés maintiennent toujours
+`scheduler_authorization_granted=false` et
+`scheduler_admission_granted=false`. SDF ne crée ni graphe exécutable,
+réservation, admission ou lancement. Scheduler B conserve exclusivement le
+Registry, les proxies, l'EventBus, le cycle de vie, les réservations,
+l'admission et l'exécution ; il applique ses propres politiques et capacités,
+indépendamment du déclenchement de l'analyse.
+
+LocalProcess reste un composant standard séparé. Dans la composition
+d'intake, son parent hiérarchique est Poubelle ; GitExchange est un appelant
+supplémentaire allowlisté. Les deux utilisent leur propre proxy et
+`request_cell()`.
+
+Les schémas de persistance et les références historiques Love restent
+compatibles avec les données existantes ; ce point ne constitue pas une
+migration de schéma. L'analyse SDF peut rester bloquée si le modèle LLM,
+l'intention, les données requises ou une dépendance obligatoire ne sont pas
+disponibles ; cette indisponibilité doit être persistée et signalée, sans
+simuler de résultat ni autoriser Scheduler B.
 
 ## 26. Audit exact de compatibilité des handlers SDF — 1er janvier 2027
 

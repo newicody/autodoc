@@ -1,46 +1,74 @@
 # Cadrage scientifique Copilot–serveur et reprise de recherche
 
-## Flux Git courant
+## Flux Git courant v2
 
-Le cadrage initial et la demande de recherche sont deux étapes distinctes. Les échanges Copilot–serveur sont asynchrones et passent par des artefacts versionnés dans le dépôt de gestion `newicody/projects`, jamais par un RPC direct.
+Les échanges Copilot–serveur passent par des artefacts versionnés dans
+`newicody/projects`. GitHub Actions relie les Issues à Copilot ; MissiPy ne
+communique pas directement avec une session Copilot. La demande humaine reste
+l'autorité et Copilot ne produit qu'un avis consultatif.
 
-Pour une Issue initiale et un cycle :
+1. L'Issue humaine déclenche le workflow initial, qui publie
+   `copilot-initial.json`.
+2. GitExchange collecte les contextes des composants propriétaires, crée ou
+   retrouve une Issue de réponse enfant directe de la racine, puis publie
+   `server-context.json` avec les références et la filiation vérifiées.
+3. GitHub Actions relit le contexte serveur exact et l'Issue de réponse ;
+   Copilot affine son orientation et publie un candidat non autoritatif.
+4. GitExchange vérifie le candidat, son digest, son prédécesseur
+   `server_context` et la filiation GitHub, puis publie
+   `copilot-orientation.json` comme artefact canonique append-only.
+5. Au scan suivant, GitExchange relit l'orientation canonique et son
+   `server_context` exact et transmet à Poubelle une requête d'intake typée
+   par `CELL_MESSAGE`.
+6. Poubelle vérifie l'Issue humaine exacte et la hiérarchie GitHub, persiste le
+   snapshot de projet et l'intake dans PostgreSQL, puis vérifie les données et
+   références par readback. Elle retourne un reçu corrélé à GitExchange.
+7. Après le readback, Poubelle émet la commande durable `sdf.intake.invoke`
+   au SDF. Le SDF vérifie l'identité de Poubelle, relit l'invocation et la
+   demande humaine depuis PostgreSQL, puis commence son analyse scientifique
+   initiale pré-admission.
 
-1. Le workflow initial produit `copilot-initial.json`.
-2. `GitExchangeServerProcessor` collecte les contextes via le Scheduler et publie le résultat opérationnel sous forme d'Issue enfant, rattachée à l'Issue initiale et au ProjectV2 `newicody/projects` n° 3.
-3. Le serveur ne publie pas de `server-response.json` dans le flux courant.
-4. Le workflow `autodoc-copilot-server-plan.yml` se déclenche sur l'Issue résultat marquée par le serveur. Il relit l'artefact initial et l'Issue enfant, puis publie `copilot-server-plan.json` dans le même répertoire Git du cycle initial.
-5. Le watcher reconnaît ce rôle, vérifie le contrat et la filiation, puis appelle le callback `on_server_plan_artifact`.
-6. `GitExchangeServerPlanArtifactReceiver` soumet le plan au Scheduler comme entrée consultative.
-
-L'Issue enfant est le rapport opérationnel du serveur. L'artefact Copilot est une proposition de plan de recherche qui répond précisément à cette Issue.
+Le trajet d'intake est strictement
+**GitExchange → Poubelle → SDF**. Le SDF ne reçoit pas directement les
+candidatures GitExchange et ne sert pas de relais vers Poubelle. Le Scheduler B
+assure le transport cellulaire canonique ; il n'est pas destinataire d'un
+rapport ou d'un reçu scientifique à cette étape et n'admet aucune tâche sur la
+seule réception d'une orientation Copilot.
 
 ## Contenu et confiance
 
-Le plan lie :
-- l'Issue initiale et son cycle ;
-- le numéro, l'URL et le marqueur idempotent de l'Issue résultat ;
-- le digest exact de l'artefact initial ;
-- un objectif, un résultat attendu, les ressources et composants candidats ;
-- les sources, méthodes, étapes et critères de réussite.
+Le contexte serveur décrit l'activité et les services effectivement observés,
+les limites, les inconnues et les références d'Issue. L'orientation Copilot
+peut proposer des problèmes, axes, méthodes, laboratoires, spécialistes,
+capacités, interactions, livrables et critères de réussite. Ces propositions
+ne constituent ni des ressources affectées ni des capacités disponibles.
 
-Les enveloppes, chemins, rôles, digests et références sont validés par `contracts.git_artifact_exchange`. Le plan reste non fiable et non autoritatif : `proposal_only=true`, `execution_authorized=false`, `trusted=false` et `usable_as_authority=false`. L'intégrité de la filiation ne prouve pas l'identité cryptographique de Copilot ; la vérification de signature doit être considérée séparément.
+L'intake Poubelle lie le candidat au digest du `server_context`, au commit Git,
+à la racine, à l'Issue source, à l'Issue de réponse et au cycle. Le reçu
+d'intake confirme uniquement la persistance et le readback. Il ne prouve pas
+l'identité cryptographique de Copilot : la vérification de signature doit être
+traitée séparément.
 
-## Séparation cadrage / admission / exécution
+## Séparation cadrage / décision scientifique / admission / exécution
 
-Le plan Copilot ne réserve aucune ressource, ne modifie pas les capacités observées et ne lance aucun logiciel. Il fournit une proposition à évaluer.
+Copilot ne réserve aucune ressource, ne modifie pas les capacités observées et
+ne lance aucun logiciel. Après vérification de l'intake, le SDF est le
+spécialiste scientifique qui évalue la demande humaine, confronte l'orientation
+Copilot aux connaissances et services disponibles, puis décide de la
+proposition scientifique à préparer ou à faire évoluer.
 
-Le Scheduler demeure l'unique autorité pour :
-- transformer une intention retenue en commande durable ;
-- construire et vérifier le graphe de tâches ;
-- appliquer les politiques et budgets ;
-- admettre et lancer les tentatives ;
-- dispatcher les handlers et reprendre le graphe.
+Le Scheduler B demeure l'unique autorité pour l'admission des tâches,
+l'allocation des ressources, le lancement et l'orchestration des exécutions.
+Le démarrage de l'analyse initiale SDF est une étape pré-admission ; il ne vaut
+pas admission d'un graphe de recherche ni réservation d'un laboratoire.
 
-Le handler de routage par défaut conserve actuellement les demandes dans `received_route_requests`. Le récepteur valide et soumet le plan, mais un handler métier doit être lié par `Scheduler.bind_route_request_handler()` pour créer ou alimenter le travail durable. Tant que ce raccordement n'est pas activé dans la composition installée, aucune recherche ne démarre du seul fait de la réception du plan.
+## Compatibilité historique
 
-## Actualisation ultérieure
+Les cycles historiques `server-response.json` → `copilot-refined.json` et
+`copilot-server-plan.json` restent lisibles. Le récepteur de plans historiques
+conserve le passage par Poubelle ; il ne rétablit pas un transfert direct
+GitExchange → SDF. Ces chemins ne doivent pas être confondus avec le protocole
+v2 root-scoped `server_context` puis `copilot_orientation`.
 
-Après lecture d'un résultat, Copilot peut proposer une actualisation. Celle-ci constitue une nouvelle révision ou un nouveau cycle de la même recherche, avec filiation vers les sources et résultats précédents. Elle repasse par les contrôles d'admission du Scheduler. Elle ne modifie pas silencieusement une tâche en cours et ne déclenche pas directement l'annulation d'un processus.
-
-Le flux historique `server-response.json` → `copilot-refined.json` reste uniquement pour les anciens cycles. Il n'est pas le protocole courant. Voir [Échange des artefacts par Git](GIT_ARTIFACT_EXCHANGE.md) et [Laboratoires spécialisés et exécution des recherches](LABORATORIES_AND_RESEARCH_EXECUTION.md).
+Voir [Échange des artefacts par Git](GIT_ARTIFACT_EXCHANGE.md) et
+[Laboratoires spécialisés et exécution des recherches](LABORATORIES_AND_RESEARCH_EXECUTION.md).
