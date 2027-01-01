@@ -15,16 +15,16 @@ from context.git_exchange_artifact_watcher import (
 )
 from context.git_exchange_component_0289 import GitExchangeComponent
 from context.git_exchange_server_processor import GitExchangeServerProcessor
+from contracts.git_artifact_exchange import (
+    LINEAGE_PROOF_SCHEMA,
+    build_git_exchange_artifact,
+    build_git_exchange_artifact_v2,
+)
 from contracts.poubelle_intake import (
     POUBELLE_COMPONENT_REF,
     POUBELLE_INTAKE_RESULT_KIND,
     POUBELLE_INTAKE_RESULT_SCHEMA,
     build_poubelle_intake_request_ref,
-)
-from contracts.git_artifact_exchange import (
-    LINEAGE_PROOF_SCHEMA,
-    build_git_exchange_artifact,
-    build_git_exchange_artifact_v2,
 )
 from tools.run_autodoc_copilot_orientation import (
     build_orientation_candidate,
