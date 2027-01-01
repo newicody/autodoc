@@ -13,7 +13,14 @@ from context.git_exchange_artifact_watcher import (
     GitExchangeCopilotOrientationArtifactContext,
     GitExchangeCopilotOrientationCandidateContext,
 )
+from context.git_exchange_component_0289 import GitExchangeComponent
 from context.git_exchange_server_processor import GitExchangeServerProcessor
+from contracts.poubelle_intake import (
+    POUBELLE_COMPONENT_REF,
+    POUBELLE_INTAKE_RESULT_KIND,
+    POUBELLE_INTAKE_RESULT_SCHEMA,
+    build_poubelle_intake_request_ref,
+)
 from contracts.git_artifact_exchange import (
     LINEAGE_PROOF_SCHEMA,
     build_git_exchange_artifact,
@@ -221,6 +228,101 @@ def _server_context_with_result_issue():
         created_at="2026-12-13T00:00:00Z",
         lineage_proof=proof,
     ).to_mapping()
+
+
+@pytest.mark.asyncio
+async def test_watcher_routes_exact_git_orientation_to_poubelle_cellular_intake(
+    monkeypatch,
+):
+    server_context = _server_context_with_result_issue()
+    artifact = build_orientation_envelope(
+        server_context=server_context,
+        orientation=_orientation(),
+        created_at="2026-12-13T00:01:00Z",
+    )
+    orientation_path = artifact["artifact_path"]
+    observed_commit = "c" * 40
+
+    class IntakeCellAccess(_CellAccess):
+        def __init__(self):
+            super().__init__()
+            self.requests = []
+
+        async def request_cell(
+            self,
+            destination,
+            payload,
+            *,
+            timeout,
+            metadata=None,
+            data_handles=(),
+        ):
+            self.requests.append((destination, payload, timeout, dict(metadata or {})))
+            return SimpleNamespace(
+                source=destination,
+                dest=self.component_ref,
+                payload={
+                    "kind": POUBELLE_INTAKE_RESULT_KIND,
+                    "schema": POUBELLE_INTAKE_RESULT_SCHEMA,
+                    "request_ref": payload["request_ref"],
+                    "candidate_kind": "copilot_orientation",
+                    "status": "proposed",
+                    "approval_state": "proposed",
+                    "snapshot_ref": "research-project-snapshot:verified",
+                    "revision_ref": "context-revision:verified",
+                    "invocation_dispatched": True,
+                    "sdf_invocation_ref": "sdf-intake-invocation:" + "d" * 64,
+                    "sdf_invocation_readback_verified": True,
+                    "project_snapshot_readback_verified": True,
+                    "readback_verified": True,
+                    "analysis_dispatched": False,
+                    "scheduler_authorization_granted": False,
+                },
+            )
+
+    component = GitExchangeComponent(
+        repository="newicody/projects",
+        branch="master",
+    )
+    access = IntakeCellAccess()
+    component.bind_cell_access(access)
+    await component.initialize()
+
+    def read_artifact(path, expected_role):
+        if expected_role == "server_context":
+            assert path == server_context["artifact_path"]
+            return server_context
+        assert path == orientation_path
+        assert expected_role == "copilot_orientation"
+        return artifact
+
+    monkeypatch.setattr(
+        component.watcher,
+        "_tree_snapshot",
+        lambda: (observed_commit, {orientation_path}),
+    )
+    monkeypatch.setattr(component.watcher, "_read_v2_artifact", read_artifact)
+
+    try:
+        assert await component.watcher.scan_once() == 1
+        assert await component.watcher.scan_once() == 0
+        assert len(access.requests) == 1
+
+        destination, request, timeout, metadata = access.requests[0]
+        expected_revision = "git-commit:" + observed_commit
+        assert destination == POUBELLE_COMPONENT_REF
+        assert request["artifact"] == artifact
+        assert request["server_context"] == server_context
+        assert request["source_revision"] == expected_revision
+        assert request["request_ref"] == build_poubelle_intake_request_ref(
+            "copilot_orientation", artifact, expected_revision,
+        )
+        assert request["parameters"]["scheduler_admission_enabled"] is False
+        assert timeout == 300.0
+        assert metadata["source_revision"] == expected_revision
+        assert metadata["scheduler_authorization_granted"] is False
+    finally:
+        await component.finalize()
 
 
 @pytest.mark.asyncio
