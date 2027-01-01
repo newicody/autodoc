@@ -467,6 +467,35 @@ _SDF_E5_IDENTITY_FIELDS = frozenset(
 )
 
 
+async def _load_completed_sdf_research_run(
+    client: PostgreSqlCellClient,
+    run_ref: str,
+) -> dict[str, object]:
+    """Rehydrate a completed run instead of replaying its research pipeline."""
+    checkpoint = await client.get_latest_sdf_checkpoint(run_ref=run_ref)
+    if (
+        checkpoint is None
+        or checkpoint.stage != "finished"
+        or checkpoint.final_report_ref is None
+    ):
+        raise SDFResearchSpecialistComponentError(
+            "completed SDF invocation lacks its final search checkpoint"
+        )
+    return {
+        "status": "completed",
+        "report_ref": checkpoint.final_report_ref,
+        "checkpoint_ref": checkpoint.checkpoint_ref,
+        "checkpoint_sequence": checkpoint.sequence,
+        "checkpoint_revision_ref": (
+            "context-revision:sdf-run-"
+            f"{run_ref.removeprefix('sdf-run:')}:"
+            f"{checkpoint.sequence}"
+        ),
+        "stop_reason": checkpoint.stop_reason,
+        "result": None,
+    }
+
+
 class SDFResearchSpecialistComponentError(RuntimeError):
     """Raised when an SDF intake message fails its durable provenance checks."""
 
@@ -4138,31 +4167,11 @@ class SDFResearchSpecialistComponent(Component):
                     dict.fromkeys((*candidate.evidence_refs, analysis_revision_ref))
                 ),
             )
-            if invocation_status == "completed" and self._research_budget is None:
-                checkpoint = await client.get_latest_sdf_checkpoint(
-                    run_ref=run_identity.run_ref
+            if invocation_status == "completed":
+                research_run = await _load_completed_sdf_research_run(
+                    client,
+                    run_identity.run_ref,
                 )
-                if (
-                    checkpoint is None
-                    or checkpoint.stage != "finished"
-                    or checkpoint.final_report_ref is None
-                ):
-                    raise SDFResearchSpecialistComponentError(
-                        "completed SDF invocation lacks its final search checkpoint"
-                    )
-                research_run = {
-                    "status": "completed",
-                    "report_ref": checkpoint.final_report_ref,
-                    "checkpoint_ref": checkpoint.checkpoint_ref,
-                    "checkpoint_sequence": checkpoint.sequence,
-                    "checkpoint_revision_ref": (
-                        "context-revision:sdf-run-"
-                        f"{run_identity.run_ref.removeprefix('sdf-run:')}:"
-                        f"{checkpoint.sequence}"
-                    ),
-                    "stop_reason": checkpoint.stop_reason,
-                    "result": None,
-                }
             elif self._research_budget is None:
                 blocked_reason = "sdf_search_budget_not_configured"
                 status_receipt = await persist_sdf_intake_invocation_status_cellular(

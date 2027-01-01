@@ -21,6 +21,7 @@ from context.sdf_laboratory_catalog_0303 import (
 )
 from context.sdf_research_specialist_component_0301 import (
     SDFResearchSpecialistComponent,
+    _load_completed_sdf_research_run,
     _sdf_search_budget_settings,
 )
 from contracts.data_handle import DataHandle
@@ -29,6 +30,41 @@ from contracts.laboratory_research_consultation import (
     LaboratoryResearchConsultationResult,
 )
 from runtime.memfd_data_block import MemfdDataBlock
+
+
+def test_completed_sdf_invocation_rehydrates_checkpoint_without_replaying_search() -> None:
+    checkpoint = SimpleNamespace(
+        stage="finished",
+        final_report_ref="sdf-report:completed",
+        checkpoint_ref="sdf-checkpoint:finished",
+        sequence=7,
+        stop_reason="budget_exhausted",
+    )
+
+    class _CheckpointClient:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        async def get_latest_sdf_checkpoint(self, *, run_ref: str):
+            self.calls += 1
+            assert run_ref == "sdf-run:completed"
+            return checkpoint
+
+    client = _CheckpointClient()
+    result = asyncio.run(
+        _load_completed_sdf_research_run(client, "sdf-run:completed")
+    )
+
+    assert result == {
+        "status": "completed",
+        "report_ref": "sdf-report:completed",
+        "checkpoint_ref": "sdf-checkpoint:finished",
+        "checkpoint_sequence": 7,
+        "checkpoint_revision_ref": "context-revision:sdf-run-completed:7",
+        "stop_reason": "budget_exhausted",
+        "result": None,
+    }
+    assert client.calls == 1
 
 
 def test_search_budget_is_optional_but_never_defaulted() -> None:
