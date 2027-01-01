@@ -198,9 +198,10 @@ def test_poubelle_request_ref_is_stable_and_bound_to_candidate_identity() -> Non
         "legacy_server_plan", artifact, revision,
     ) != first
     other_revision = "git-commit:" + "c" * 40
+    # The observed branch HEAD may advance while the same immutable artifact is replayed.
     assert build_poubelle_intake_request_ref(
         "copilot_orientation", artifact, other_revision,
-    ) != first
+    ) == first
 
 
 def test_poubelle_is_an_independent_standard_component() -> None:
@@ -540,3 +541,53 @@ def test_poubelle_rejects_uncorrelated_sdf_invocation_acknowledgement() -> None:
     )
     with pytest.raises(ValueError, match="invalid or uncorrelated"):
         asyncio.run(component.on_cell_message(event))
+
+
+@pytest.mark.asyncio
+async def test_poubelle_reuses_first_source_revision_for_replayed_orientation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    processor = PoubelleIntakeProcessor(
+        repository="newicody/projects",
+        lineage_resolver=SimpleNamespace(resolve_issue_root=lambda _number: (41, (42, 41))),
+    )
+
+    class _RevisionClient:
+        async def execute(self, operation: str, _payload: Mapping[str, object]):
+            assert operation == "context.revision.list"
+            return {
+                "revisions": [{
+                    "memberships": [{
+                        "object_ref": "research-project-snapshot:existing",
+                    }],
+                }],
+            }
+
+    async def load_snapshot(_object_ref: str, *, postgresql_client: object):
+        assert isinstance(postgresql_client, _RevisionClient)
+        return SimpleNamespace(
+            repository="newicody/projects",
+            root_issue_ref="github-frame:newicody/projects/issues/41",
+            cycle_ordinal=1,
+            copilot_artifact_ref=(
+                "git-artifact:newicody/projects:abc123:copilot-orientation.json"
+            ),
+            source_revision="git-commit:" + "b" * 40,
+        )
+
+    monkeypatch.setattr(
+        "context.poubelle_intake_processor_0308.load_research_project_snapshot_cellular",
+        load_snapshot,
+    )
+    source_revision = await processor._find_existing_snapshot_source_revision(
+        _RevisionClient(),  # type: ignore[arg-type]
+        project_ref="research-project:existing",
+        root_issue_ref="github-frame:newicody/projects/issues/41",
+        cycle_ordinal=1,
+        copilot_artifact_ref=(
+            "git-artifact:newicody/projects:abc123:copilot-orientation.json"
+        ),
+    )
+    assert source_revision == "git-commit:" + "b" * 40

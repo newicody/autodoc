@@ -158,8 +158,12 @@ Le processeur publie alors l'artefact canonique append-only
 `copilot-orientation.json`. Au scan ultérieur, le watcher relit cet artefact et
 son prédécesseur `server_context`, puis transmet les deux à Poubelle par une
 requête cellulaire `poubelle.intake.prepare`. La référence de requête est
-déterministe à partir du type de candidat, de l'artefact, de son digest et du
-commit Git source : un rejeu du même candidat retrouve la même identité.
+déterministe à partir du type de candidat, de la référence d'artefact et de son
+digest. Le SHA du commit observé est conservé comme provenance, mais ne participe
+pas à l'identité : la tête de branche peut avancer entre deux scans du même
+artefact immuable. Poubelle réutilise également le commit de première observation
+déjà conservé dans le snapshot SQL lors d'un rejeu, afin de préserver son identité
+durable.
 
 Poubelle est le propriétaire de l'intake. Elle vérifie les références et la
 filiation GitHub, relit l'Issue humaine exacte, refuse tout changement par

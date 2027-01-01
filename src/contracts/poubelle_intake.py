@@ -28,7 +28,7 @@ def build_poubelle_intake_request_ref(
     artifact: Mapping[str, object],
     source_revision: str,
 ) -> str:
-    """Return a stable request reference bound to the exact Git candidate."""
+    """Return a stable request reference for candidate identity across Git replays."""
     if (
         not isinstance(candidate_kind, str)
         or candidate_kind not in POUBELLE_CANDIDATE_KINDS
@@ -51,11 +51,12 @@ def build_poubelle_intake_request_ref(
         or not source_revision.startswith("git-commit:")
     ):
         raise ValueError("source_revision must identify a Git commit")
+    # The observed branch HEAD is provenance, not candidate identity: it can
+    # advance between scans of the same immutable Git artifact.
     identity = {
         "candidate_kind": candidate_kind,
         "artifact_ref": artifact_ref,
         "payload_digest": payload_digest,
-        "source_revision": source_revision,
     }
     encoded = json.dumps(
         identity,

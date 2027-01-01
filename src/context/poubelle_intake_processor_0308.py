@@ -434,6 +434,13 @@ class PoubelleIntakeProcessor:
         ordinal = int(artifact["cycle_ordinal"])
         client = PostgreSqlCellClient(self.cell_access)
         project_identity = project_ref(self.repository, root_ref)
+        snapshot_source_revision = await self._find_existing_snapshot_source_revision(
+            client,
+            project_ref=project_identity,
+            root_issue_ref=root_ref,
+            cycle_ordinal=ordinal,
+            copilot_artifact_ref=str(artifact["artifact_ref"]),
+        )
         parent_revision_ref = ""
         if ordinal > 1:
             parent_revision_ref = await self._find_parent_revision(
@@ -464,7 +471,7 @@ class PoubelleIntakeProcessor:
             initial_artifact_digest=initial_digest,
             copilot_artifact_ref=str(artifact["artifact_ref"]),
             copilot_response_digest=str(artifact["payload_digest"]),
-            source_revision=context.source_revision,
+            source_revision=snapshot_source_revision or context.source_revision,
             created_at=str(artifact["created_at"]),
             approval_state="proposed",
             proposal=project_proposal,
@@ -1242,6 +1249,57 @@ class PoubelleIntakeProcessor:
                 "GitHub Issue root resolver returned an invalid parent chain"
             )
         return root, chain
+
+    async def _find_existing_snapshot_source_revision(
+        self,
+        client: PostgreSqlCellClient,
+        *,
+        project_ref: str,
+        root_issue_ref: str,
+        cycle_ordinal: int,
+        copilot_artifact_ref: str,
+    ) -> str | None:
+        """Reuse the first durable observation commit when GitExchange replays an artifact."""
+        result = await client.execute(
+            "context.revision.list",
+            {"context_ref": project_ref},
+        )
+        revisions = result.get("revisions")
+        if not isinstance(revisions, list):
+            raise PoubelleIntakeError(
+                "PostgreSQL returned an invalid project revision list"
+            )
+        source_revisions: set[str] = set()
+        for revision in revisions:
+            if not isinstance(revision, Mapping):
+                continue
+            memberships = revision.get("memberships")
+            if not isinstance(memberships, list):
+                continue
+            for membership in memberships:
+                if not isinstance(membership, Mapping):
+                    continue
+                object_ref = membership.get("object_ref")
+                if not isinstance(object_ref, str) or not object_ref.startswith(
+                    "research-project-snapshot:"
+                ):
+                    continue
+                snapshot = await load_research_project_snapshot_cellular(
+                    object_ref,
+                    postgresql_client=client,
+                )
+                if (
+                    snapshot.repository == self.repository
+                    and snapshot.root_issue_ref == root_issue_ref
+                    and snapshot.cycle_ordinal == cycle_ordinal
+                    and snapshot.copilot_artifact_ref == copilot_artifact_ref
+                ):
+                    source_revisions.add(snapshot.source_revision)
+        if len(source_revisions) > 1:
+            raise PoubelleIntakeError(
+                "the same immutable Copilot artifact has conflicting durable source revisions"
+            )
+        return next(iter(source_revisions), None)
 
     async def _find_parent_revision(
         self,
