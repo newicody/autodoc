@@ -343,31 +343,41 @@ def _build_sdf_initial_analysis_prompt(
         "optional_services": [
             {
                 "name": "Relay",
+                "relationship": "optional_independent_component_consumed_by_sdf",
+                "consumer_specialist_ref": "specialist:sdf",
+                "interaction_boundary": "scheduler_b.cell_message",
                 "required": False,
                 "availability": "not_observed",
                 "component_ref": None,
                 "purpose": (
-                    "potential equipment and development-learning environment "
-                    "for the first Gare laboratory; verify before relying on it"
+                    "Initial equipment and learning environment for the SDF, "
+                    "including preparation of the first Gare laboratory."
                 ),
             },
             {
                 "name": "Metro Opera",
+                "relationship": "optional_independent_component_consumed_by_sdf",
+                "consumer_specialist_ref": "specialist:sdf",
+                "interaction_boundary": "scheduler_b.cell_message",
                 "required": False,
                 "availability": "not_observed",
                 "component_ref": None,
                 "purpose": (
-                    "potential optional services; verify before relying on them"
+                    "Initialization and initial-learning services for the SDF; "
+                    "additional services must come from its validated contracts."
                 ),
             },
             {
                 "name": "Kiosk",
+                "relationship": "optional_independent_component_consumed_by_sdf",
+                "consumer_specialist_ref": "specialist:sdf",
+                "interaction_boundary": "scheduler_b.cell_message",
                 "required": False,
                 "availability": "not_observed",
                 "component_ref": None,
                 "purpose": (
-                    "potential immutable component and capability catalogue; "
-                    "verify before relying on it"
+                    "Immutable, versioned catalogue of components, capabilities "
+                    "and declared availability; it does not replace Registry or Scheduler B."
                 ),
             },
         ],
@@ -379,9 +389,16 @@ def _build_sdf_initial_analysis_prompt(
         "examiner, éventuellement contredire. Les inventaires de laboratoires "
         "et d'exécutants peuvent être partiels : une entrée absente, échouée, "
         "déclarée ou non vérifiée ne prouve jamais une capacité exécutable. "
-        "Relay, Metro Opera et Kiosk sont facultatifs et non observés dans "
-        "ce runtime : ne suppose pas qu'ils sont déployés ou joignables. Leur "
-        "absence ou leur indisponibilité ne doit pas empêcher ton analyse. "
+        "Les relations fonctionnelles du SDF avec Relay, Kiosk et Metro Opera "
+        "sont établies : Relay fournit l'équipement initial et l'environnement "
+        "d'apprentissage ; Kiosk expose le catalogue immuable/versionné des "
+        "composants et capacités ; Metro Opera fournit les services "
+        "d'initialisation et d'apprentissage initial. Ce sont des composants "
+        "autonomes indépendants, non possédés par le SDF ni par la Gare. Leur "
+        "frontière d'échange est CELL_MESSAGE via Scheduler B. Dans cette "
+        "invocation, leurs component_ref et routes runtime ne sont pas observés "
+        "ou vérifiés : ne les invente pas et n'infère aucune disponibilité. "
+        "Leur absence ou leur indisponibilité ne doit pas empêcher ton analyse. "
         "Les mesures matérielles sont des observations physiques uniquement : "
         "elles ne prouvent jamais une capacité ou une admission Scheduler. "
         "La télémétrie noyau est résumée par des compteurs ; n'infère aucune "

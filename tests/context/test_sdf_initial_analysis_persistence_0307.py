@@ -323,8 +323,14 @@ def test_sdf_initial_analysis_calls_bound_llm_once_and_replays_durable_result() 
     assert len(generated) == 1
     assert generated[0]["model_ref"] == "model:qwen3-1.7b-int4-ov"
     assert generated[0]["allow_experimental"] is True
-    assert "Relay" in generated[0]["prompt"]
-    assert '"availability":"not_observed"' in generated[0]["prompt"]
+    prompt = generated[0]["prompt"]
+    assert all(name in prompt for name in ("Relay", "Kiosk", "Metro Opera"))
+    assert '"relationship":"optional_independent_component_consumed_by_sdf"' in prompt
+    assert '"consumer_specialist_ref":"specialist:sdf"' in prompt
+    assert prompt.count('"interaction_boundary":"scheduler_b.cell_message"') == 3
+    assert '"availability":"not_observed"' in prompt
+    assert '"component_ref":null' in prompt
+    assert "Les relations fonctionnelles du SDF avec Relay, Kiosk et Metro Opera" in prompt
     assert generated[0]["context"]["scheduler_authorization_granted"] is False
     analysis_objects = [
         item
