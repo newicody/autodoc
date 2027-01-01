@@ -77,7 +77,7 @@ from context.specialist_multitask_model_0287 import (
     SpecialistTaskPlan,
 )
 from contracts.component import Component
-from contracts.event import CellMessageResponse, Event, EventType, Request
+from contracts.event import CellMessageResponse, Event, EventType
 from contracts.inference import InferenceResult
 from contracts.laboratory_research_consultation import (
     LABORATORY_RESEARCH_CONSULTATION_KIND,
@@ -127,9 +127,6 @@ from contracts.sdf_specialist import (
 )
 from contracts.sdf_specialist_codec import sdf_plan_candidate_to_mapping
 from contracts.sdf_specialist_recovery import build_sdf_intake_run_identity
-from contracts.sdf_scheduler_report_0311 import (
-    build_sdf_scheduler_report_submission,
-)
 from contracts.sdf_specialist_recovery_codec import sdf_canonical_mapping_digest
 from contracts.specialist_e5_profile import (
     E5DistanceMetric,
@@ -142,7 +139,6 @@ from contracts.specialist_memory_space import SpecialistMemorySpace
 from experts.sdf_research_specialist import (
     SDFResearchSpecialist,
     SDFVariantBatch,
-    sdf_research_result_from_finished_checkpoint,
 )
 from experts.sdf_research_specialist_codec import sdf_research_result_to_mapping
 
@@ -570,7 +566,6 @@ class SDFResearchSpecialistComponent(Component):
         self._last_research_result: dict[str, object] | None = None
         self._last_research_error_type: str | None = None
         self._last_research_checkpoint: dict[str, object] | None = None
-        self._last_scheduler_report_receipt: dict[str, object] | None = None
         self._initial_analysis_lock = asyncio.Lock()
         self._llm_access_clients: dict[str, LLMAccessCellClient] = {}
         self._e5_client: SpecialistE5CellClient | None = None
@@ -1112,11 +1107,6 @@ class SDFResearchSpecialistComponent(Component):
             "research_checkpoint": (
                 dict(self._last_research_checkpoint)
                 if self._last_research_checkpoint is not None
-                else None
-            ),
-            "scheduler_report_receipt": (
-                dict(self._last_scheduler_report_receipt)
-                if self._last_scheduler_report_receipt is not None
                 else None
             ),
             "laboratory_catalog": (
@@ -3770,63 +3760,6 @@ class SDFResearchSpecialistComponent(Component):
             created_at=stamp,
         )
 
-    async def _submit_sdf_report_to_scheduler(
-        self,
-        *,
-        request: SDFIntakeInvocationRequest,
-        checkpoint: Any,
-        result: Any,
-    ) -> dict[str, object]:
-        """Submit a reference-only report notification and await Scheduler B's SQL receipt."""
-        access = self._cell_access
-        emit_event = getattr(access, "emit_event", None)
-        if not callable(emit_event):
-            raise SDFResearchSpecialistComponentError(
-                "SDF report handoff requires the proxy-owned Scheduler event surface"
-            )
-        submission = build_sdf_scheduler_report_submission(
-            invocation_ref=request.invocation_ref,
-            checkpoint=checkpoint,
-            report=result.report,
-        )
-        reply: asyncio.Future[object] = asyncio.get_running_loop().create_future()
-        event = Event(
-            type=EventType.SDF_RESEARCH_REPORT,
-            source=self.name,
-            dest="scheduler",
-            payload=submission.to_mapping(),
-            correlation_id=submission.submission_ref,
-            request=Request(reply=reply),
-            metadata={
-                "schema": submission.schema,
-                "submission_ref": submission.submission_ref,
-                "payload_digest": submission.payload_digest,
-            },
-        )
-        await emit_event(event)
-        response = await reply
-        if (
-            not isinstance(response, Mapping)
-            or response.get("schema")
-            != "missipy.scheduler.sdf_research_report_ack.v1"
-            or response.get("status") not in {"recorded", "replay"}
-            or response.get("submission_ref") != submission.submission_ref
-            or response.get("report_ref") != result.report.report_ref
-            or response.get("checkpoint_ref") != checkpoint.checkpoint_ref
-            or response.get("readback_verified") is not True
-            or response.get("proposal_only") is not True
-            or response.get("execution_authorized") is not False
-            or response.get("scheduler_admission_performed") is not False
-            or response.get("candidate_graph_created") is not False
-            or response.get("specialist_execution_started") is not False
-            or not isinstance(response.get("receipt_ref"), str)
-            or not isinstance(response.get("receipt_revision_ref"), str)
-        ):
-            raise SDFResearchSpecialistComponentError(
-                "Scheduler B did not return the exact pre-admission SDF report receipt"
-            )
-        return dict(response)
-
     async def _run_sdf_research_pipeline(
         self,
         *,
@@ -4010,14 +3943,8 @@ class SDFResearchSpecialistComponent(Component):
             raise RuntimeError(
                 "SDF final report is not backed by its finished checkpoint"
             )
-        scheduler_report_receipt = await self._submit_sdf_report_to_scheduler(
-            request=request,
-            checkpoint=final_checkpoint,
-            result=result,
-        )
         return {
             "status": "completed",
-            "scheduler_report_receipt": scheduler_report_receipt,
             "result": sdf_research_result_to_mapping(result),
             "report_ref": result.report.report_ref,
             "stop_reason": result.report.stop_reason,
@@ -4404,15 +4331,8 @@ class SDFResearchSpecialistComponent(Component):
                     raise SDFResearchSpecialistComponentError(
                         "completed SDF invocation lacks its final search checkpoint"
                     )
-                result = sdf_research_result_from_finished_checkpoint(checkpoint)
-                scheduler_report_receipt = await self._submit_sdf_report_to_scheduler(
-                    request=request,
-                    checkpoint=checkpoint,
-                    result=result,
-                )
                 research_run = {
                     "status": "completed",
-                    "scheduler_report_receipt": scheduler_report_receipt,
                     "report_ref": checkpoint.final_report_ref,
                     "checkpoint_ref": checkpoint.checkpoint_ref,
                     "checkpoint_sequence": checkpoint.sequence,
@@ -4422,7 +4342,7 @@ class SDFResearchSpecialistComponent(Component):
                         f"{checkpoint.sequence}"
                     ),
                     "stop_reason": checkpoint.stop_reason,
-                    "result": sdf_research_result_to_mapping(result),
+                    "result": None,
                 }
             elif self._research_budget is None:
                 blocked_reason = "sdf_search_budget_not_configured"
@@ -4476,12 +4396,6 @@ class SDFResearchSpecialistComponent(Component):
                     )
                     invocation_status = "completed"
                     blocked_reason = None
-        scheduler_report_receipt = research_run.get("scheduler_report_receipt")
-        self._last_scheduler_report_receipt = (
-            dict(scheduler_report_receipt)
-            if isinstance(scheduler_report_receipt, Mapping)
-            else None
-        )
         self._last_research_status = str(research_run.get("status", "not_started"))
         self._last_research_error_type = (
             str(research_run["error_type"])
@@ -4619,13 +4533,6 @@ class SDFResearchSpecialistComponent(Component):
                         "checkpoint_sequence"
                     ),
                     "research_stop_reason": research_run.get("stop_reason"),
-                    "scheduler_report_receipt": (
-                        dict(research_run["scheduler_report_receipt"])
-                        if isinstance(
-                            research_run.get("scheduler_report_receipt"), Mapping
-                        )
-                        else None
-                    ),
                     "research_error_type": research_run.get("error_type"),
                     "scheduler_admission_granted": False,
                 },

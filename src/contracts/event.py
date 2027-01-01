@@ -68,9 +68,6 @@ class EventType(Enum):
     # Proposition de recherche durable et non autoritative — intake GitExchange
     SCHEDULER_RESEARCH_PROPOSAL = auto()
 
-    # Résultat scientifique SDF durable, strictement pré-admission
-    SDF_RESEARCH_REPORT = auto()
-
 
 @dataclass(frozen=True, slots=True)
 class CellMessageResponse:

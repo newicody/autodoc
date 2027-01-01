@@ -947,38 +947,3 @@ Opera ou Bibliothèque, dont les références et contrats restent à localiser ;
 elle ne les remplace pas et ne les réinstancie pas. Elle ne modifie pas les
 handlers historiques ni les politiques d'admission. La règle dédiée est
 `doc/history/code-rules/0310_sdf_machine_context_enrichment_rule.md`.
-
-
-## Mise à jour 33 — remise durable du rapport au Scheduler B — 1er janvier 2027
-
-Le résultat scientifique SDF est maintenant remis au Scheduler B canonique
-après la persistance et la relecture du checkpoint terminal. Le SDF émet
-`EventType.SDF_RESEARCH_REPORT` par sa façade d'événements liée au proxy,
-avec une soumission de références corrélée à l'identité d'invocation, au run
-intake, au work package, à la demande humaine, au rapport et à la révision du
-checkpoint. Le contenu scientifique complet n'est pas recopié dans
-l'événement.
-
-Le Scheduler revalide l'identité source, relit le dernier checkpoint SQL et
-reconstruit le résultat au moyen de
-`sdf_research_result_from_finished_checkpoint()`, fonction pure sans appel
-modèle/provider. Il relit aussi l'invocation immuable et compare la demande
-humaine, son digest, l'intake, le work package, la filiation Copilot hint-only,
-le scientifique et l'artefact sujet. Le payload transmis doit correspondre
-exactement à la soumission reconstruite depuis les objets SQL.
-
-Après cette vérification, Scheduler append un reçu de réception dans les
-opérations génériques PostgreSQL `context.object` / `context.revision`.
-La révision du reçu est enfant de celle du checkpoint terminal ; l'écriture
-est relue en bundle et le rejeu identique retourne le même reçu. Le SDF attend
-cet accusé avant de terminer l'invocation. Si la réponse est perdue, le
-checkpoint terminé est réutilisé et la notification est rejouée sans répéter
-les opérations scientifiques.
-
-Ce reçu ne constitue qu'une prise en compte du rapport. Il ne sélectionne
-aucun candidat, ne construit aucun `ResearchSpecialistPlanBinding`, graphe
-ou tâche, ne promeut pas READY, n'admet aucun travail et ne lance aucun
-spécialiste. Les dix handlers historiques restent inchangés et
-`handler_admission.enabled=false` n'est pas modifié. La règle normative
-dédiée est
-[`0311_sdf_scheduler_report_handoff_rule.md`](../history/code-rules/0311_sdf_scheduler_report_handoff_rule.md).
