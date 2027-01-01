@@ -1211,6 +1211,71 @@ class SDFResearchSpecialist:
         )
 
 
+def sdf_research_result_from_finished_checkpoint(
+    checkpoint: SDFSearchCheckpoint,
+) -> SDFResearchResult:
+    """Rebuild the complete scientific result from one verified terminal snapshot.
+
+    This is a pure projection of the SQL-rehydrated checkpoint. It does not call
+    a model, consult a provider, access PostgreSQL, or make an admission decision.
+    """
+    if not isinstance(checkpoint, SDFSearchCheckpoint):
+        raise TypeError("checkpoint must be SDFSearchCheckpoint")
+    if (
+        checkpoint.stage != "finished"
+        or checkpoint.finished_at is None
+        or checkpoint.stop_reason is None
+        or checkpoint.final_report_ref is None
+    ):
+        raise SDFResearchSpecialistError(
+            "only a finished SDF checkpoint can reconstruct a report"
+        )
+    if checkpoint.algorithm_version != SDF_SEARCH_ALGORITHM_VERSION:
+        raise SDFResearchSpecialistError(
+            "finished SDF checkpoint uses an unsupported algorithm version"
+        )
+    candidates = {item.candidate_ref: item for item in checkpoint.candidates}
+    assessments = {item.candidate_ref: item for item in checkpoint.assessments}
+    consultations = {
+        item.consultation_ref: item for item in checkpoint.consultations
+    }
+    if (
+        len(candidates) != len(checkpoint.candidates)
+        or len(assessments) != len(checkpoint.assessments)
+        or len(consultations) != len(checkpoint.consultations)
+    ):
+        raise SDFResearchSpecialistError(
+            "finished SDF checkpoint contains duplicate scientific references"
+        )
+    root_candidates = tuple(
+        item for item in checkpoint.candidates if item.depth == 0
+    )
+    if len(root_candidates) != 1 or root_candidates[0].created_at != checkpoint.started_at:
+        raise SDFResearchSpecialistError(
+            "finished SDF checkpoint root does not match its start timestamp"
+        )
+    scientist = ResearchScientist(
+        scientist_ref=checkpoint.run_identity.scientist_ref,
+        display_name="SDF",
+        created_at=checkpoint.started_at,
+    )
+    return SDFResearchSpecialist._result_from_state(
+        run_identity=checkpoint.run_identity,
+        scientist=scientist,
+        started_at=checkpoint.started_at,
+        finished_at=checkpoint.finished_at,
+        candidates=candidates,
+        assessments=assessments,
+        consultations=consultations,
+        model_calls_used=checkpoint.model_calls_used,
+        consultations_used=checkpoint.consultations_used,
+        tool_calls_used=checkpoint.tool_calls_used,
+        stop_reason=checkpoint.stop_reason,
+        expected_report_ref=checkpoint.final_report_ref,
+        budget=checkpoint.budget,
+    )
+
+
 __all__ = (
     "SDF_SCIENTIST_REF",
     "SDF_SPECIALIST_REF",
@@ -1226,4 +1291,5 @@ __all__ = (
     "SDFResearchSpecialistError",
     "SDFVariantBatch",
     "sdf_cell_operation_result_digest",
+    "sdf_research_result_from_finished_checkpoint",
 )
