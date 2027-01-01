@@ -184,15 +184,18 @@ suivant :
   simple indice, découvre les catalogues et exécutants, produit des blueprints
   pré-admission, exécute l'analyse LLM puis, lorsque les conditions configurées
   le permettent, `SDFResearchSpecialist.analyze()` avec reçus d'opérations et
-  checkpoints durables. En revanche, il ne transmet pas encore un plan
-  exécutable à Scheduler B. Les blueprints restent bloqués tant que le mapping
+  checkpoints durables. Les deux exécutants natifs Love existent déjà comme
+  composants indépendants de la Gare ; leurs identités, capacités et backends
+  sont observés par le SDF. Ils n'acceptent toutefois que les commandes
+  cellulaires émises par `scheduler:main` avec tâche admise, réservation et
+  contrat I/O/DataHandle correspondant. Le SDF ne transmet pas encore de plan
+  exécutable à B. Les blueprints restent bloqués faute du mapping explicite
   `task_type_ref` → `command_type + capability_ref + contract_version`,
-  le binding exact au HandlerCatalog, le provider et le profil de ressources
-  ne sont pas prouvés.
-- **À prouver :** un handler/provider réellement compatible avec une tâche SDF,
-  l'admission et l'exécution sous Scheduler B, la continuation READY sur le
-  graphe résultant, le livrable final durable, la publication autorisée et le
-  cycle OpenRC complet.
+  du binding exact au HandlerCatalog actif et du profil de ressources.
+- **À prouver :** un binding HandlerCatalog compatible avec les types/contrats
+  produits par les plans SDF, puis l'admission, l'exécution cellulaire des
+  composants concernés sous Scheduler B, la continuation READY sur le graphe,
+  le livrable final durable, la publication autorisée et le cycle OpenRC complet.
 
 Le point d'entrée actif est le chemin cellulaire défini par la règle 0300 :
 GitExchange transmet le candidat au SDF ; le SDF décide de demander à Poubelle

@@ -5851,18 +5851,38 @@ Le code actif du composant SDF :
   contexte ; les contenus rappelés sont réhydratés depuis SQL.
 
 Cette analyse reste une proposition scientifique pré-admission. Les
-consultations cellulaires ne prouvent pas qu'un provider de visite est
-opérationnel ; les neuf catalogues génériques restent descriptifs lorsqu'ils
-annoncent `not_connected` / `execution_backend=not_configured`. Les
-blueprints demeurent donc bloqués jusqu'à la preuve du mapping exact
-`task_type_ref` → `command_type + capability_ref + contract_version`, des
-contrats I/O du HandlerCatalog, du provider et du profil de ressources. Les
-dix handlers du catalogue actuel sont ceux du workflow historique Love ; ils
-ne sont pas des handlers SDF. Le projecteur pur
+neuf catalogues génériques restent descriptifs lorsqu'ils annoncent
+`not_connected` / `execution_backend=not_configured`. Il faut distinguer ces
+catalogues des deux exécutants natifs Love déjà composés comme composants
+indépendants de la Gare : le SDF observe leurs identités, capacités et backends
+via leurs contextes cellulaires ; le premier expose notamment
+`love.evidence_extraction`, `love.concept_analysis`,
+`love.affect_mapping` et `analysis.local_synthesis`, le second
+`love.relational_dynamics` et `love.source_analysis_validation`. Ce sont des
+composants fournisseurs réels pour ces capacités précises, pas des handlers
+SDF génériques ni des laboratoires autonomes.
+
+Ces composants n'exécutent une visite que sur une commande `CELL_MESSAGE`
+émise par `scheduler:main`, après admission et réservation durables, avec les
+références spécialiste/tâche/visite et le DataHandle conforme. Le snapshot de
+contexte ne vaut donc ni visite ni autorisation d'exécution. Le blueprint SDF
+peut déjà apparier une capacité de tâche aux alias exacts du descripteur Gare,
+vérifier le laboratoire, le composant vivant et l'enveloppe I/O déclarée ; il
+marque correctement le backend comme observé, mais pas l'exécution comme
+prouvée.
+
+Le blocage restant est précis : le mapping explicite
+`task_type_ref` → `command_type + capability_ref + contract_version` vers un
+handler réellement présent dans le HandlerCatalog B, ainsi que son profil de
+ressources et son adaptateur d'entrée compatible avec `SpecialistTaskRequest`.
+Les dix handlers du catalogue actuel appartiennent au pipeline GitHub Research
+Love autour de `GitHubResearchSchedulerCommand` ; leur bootstrap/reader READY
+est encore câblé au runtime externally-managed et ne constitue pas un binding
+automatique des plans SDF. Le projecteur pur
 `project_specialist_plans_to_scheduler_graph()` et l'opération
 `PostgreSqlCellClient.put_initial_graph()` avec readback existent, mais le
 composant SDF ne les appelle pas encore et Scheduler B ne reçoit pas encore de
-proposition de plan SDF exploitable pour admission. Le réglage
+proposition SDF reliée à un handler exécutable. Le réglage
 `handler_admission.enabled=false` reste inchangé.
 
 ### Révision d'une demande pendant un calcul
