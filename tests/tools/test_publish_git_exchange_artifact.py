@@ -293,7 +293,10 @@ def _copilot_orientation_v2_envelope(guiding_axis: str):
                 "observed_at": "2026-12-13T00:00:00Z",
             },
         },
-        predecessor_ref="git-artifact:newicody/projects:server-context",
+        predecessor_ref=(
+            "git-artifact:newicody/projects:"
+            "autodoc/exchanges/issues/17/cycles/3/sources/17/server-context.json"
+        ),
         predecessor_digest="a" * 64,
     ).to_mapping()
 
