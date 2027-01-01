@@ -150,51 +150,79 @@ Les suffixes de certains noms de ces sources sont conservés comme références 
 
 ## État de reprise et estimation Phase 1 — 21 décembre 2026
 
+> **Portée historique :** le relevé ci-dessous conserve les constats du
+> 21 décembre 2026. Ses formulations initiales sur un handoff dans
+> `run_tick()` sont remplacées par l'état opérationnel actualisé dans ce
+> relevé : l'entrée SDF démarre par l'invocation cellulaire Poubelle → SDF
+> prévue par la règle 0300, tandis que le runtime externally-managed A ne doit
+> pas être superposé à Scheduler B.
+
+
 L'audit croisé des sources, plans, règles 0295–0299, composition OpenRC,
 Scheduler B, intake A8, moteur SDF et projecteur de graphe conduit au statut
 suivant :
 
 - **Confirmé dans son périmètre :** l'échange Issue/Copilot/server-context,
-  la vérification de filiation et le stockage/readback A8 ; le moteur SDF pur,
-  ses codecs/checkpoints/reprise A7 ; les primitives de mémoire personnelle
-  PostgreSQL/Qdrant et son autoriseur ; le projecteur pur de plans spécialistes
-  vers `SchedulerTaskGraph` et son garde-fou Pareto. L'écriture du graphe
-  initial dispose maintenant d'une opération CELL_MESSAGE dédiée sur le
-  composant PostgreSQL existant, mais son appel par le tick n'est pas raccordé.
-- **Test utilisateur confirmé :** après le commit `c763ee15`, les six tests
-  ciblant le readback orientation/intake et la règle SDF 0297 passent. Cette
-  validation ne couvre ni le nouveau garde-fou Pareto ni son intégration runtime.
-- **Ajout de cette tranche :** `require_unique_sdf_pareto_candidate()`
-  refuse les frontières Pareto multiples et vérifie la provenance complète.
-  `PostgreSqlCellClient.put_initial_graph()` et
-  `scheduler.continuation.graph.initial.put` exposent désormais l'écriture
-  initiale du graphe par le composant PostgreSQL, sans exposer son store DB-API.
-  La règle 0300 formalise le handoff après claim et avant `cycle.run()`.
-- **Encore non raccordé :** le `run_tick()` n'appelle pas le loader A8 ni
-  `SDFResearchSpecialist.analyze()`. Aucun gateway SDF de production,
-  destinataire cellulaire de consultation, exécuteur LLM qualifié ou provider
-  laboratoire réel n'est démontré. Le projecteur de graphe existe mais n'a pas
-  de caller SDF dans la composition installée.
-- **À prouver :** binding Qdrant/mémoire personnelle dans l'arbre réel du SDF,
-  réhydratation SQL des références rappelées, provider métier et visite
-  laboratoire réelle, livrable final durable, publication autorisée et cycle
-  OpenRC complet.
+  la vérification de filiation et le stockage/readback de l'intake A8 ; le moteur
+  SDF pur, ses codecs/checkpoints/reprise ; les opérations cellulaires de
+  consultation, LLM et persistance des reçus d'analyse ; la mémoire personnelle
+  E5/Qdrant réhydratée par SQL ; le projecteur pur vers `SchedulerTaskGraph`,
+  le garde-fou Pareto et l'écriture/readback du graphe initial par le composant
+  PostgreSQL existant.
+- **Test utilisateur confirmé historiquement :** après le commit
+  `c763ee15`, six tests ciblant le readback orientation/intake et la règle
+  SDF 0297 avaient été confirmés. Cette validation ne vaut pas validation des
+  raccords ajoutés depuis.
+- **Clarification de processus :** la règle 0300, notamment son point 18 qui
+  remplace les formulations antérieures, fixe le déclenchement actif
+  GitExchange → SDF → Poubelle → SDF. L'intake et l'invocation sont persistés
+  et relus avant le message cellulaire Poubelle → SDF. Aucun claim, tick ou
+  `run_tick()` du runtime externally-managed n'est le déclencheur de l'analyse
+  initiale.
+- **Encore non raccordé à l'exécution Scheduler B :** le SDF actif reconstruit
+  le candidat depuis l'Issue humaine, traite l'orientation Copilot comme un
+  simple indice, découvre les catalogues et exécutants, produit des blueprints
+  pré-admission, exécute l'analyse LLM puis, lorsque les conditions configurées
+  le permettent, `SDFResearchSpecialist.analyze()` avec reçus d'opérations et
+  checkpoints durables. En revanche, il ne transmet pas encore un plan
+  exécutable à Scheduler B. Les blueprints restent bloqués tant que le mapping
+  `task_type_ref` → `command_type + capability_ref + contract_version`,
+  le binding exact au HandlerCatalog, le provider et le profil de ressources
+  ne sont pas prouvés.
+- **À prouver :** un handler/provider réellement compatible avec une tâche SDF,
+  l'admission et l'exécution sous Scheduler B, la continuation READY sur le
+  graphe résultant, le livrable final durable, la publication autorisée et le
+  cycle OpenRC complet.
 
-Le point d'intégration a été précisé dans les sources : le runtime revendique
-la commande avec `claim_or_resume_active()`, puis appelle
-`SchedulerCanonicalBoundedCycle.run()`, dont le premier travail est de
-charger le snapshot durable. Le handoff SDF se place entre ces deux opérations.
-Le SDF possède son propre `ComponentCellAccess` et déclenche Poubelle par CELL_MESSAGE. Poubelle utilise son propre accès cellulaire pour relire le CAS via le composant PostgreSQL ;
-le Scheduler ne transporte que les références et les commandes compactes.
-Après SDF, le Scheduler B vérifie le choix Pareto, les associations explicites
-plan/laboratoire/capacité/handler, projette le graphe avec le projecteur existant,
-puis appelle `PostgreSqlCellClient.put_initial_graph()`. Cette méthode utilise
-la nouvelle opération allowlistée
-`scheduler.continuation.graph.initial.put` du composant PostgreSQL existant ;
-le composant appelle son store DB-API privé et retourne le snapshot relu.
-Le runtime n'accède jamais directement à ce store. Cet API cellulaire vient
-d'être ajouté, mais son appel depuis `run_tick()` et son readback en cycle réel
-restent à raccorder et à valider avant la continuation READY.
+Le point d'entrée actif est le chemin cellulaire défini par la règle 0300 :
+GitExchange transmet le candidat au SDF ; le SDF décide de demander à Poubelle
+la validation et la persistance de l'intake ; après readback exact de
+l'invocation, Poubelle adresse le SDF par `CELL_MESSAGE`. Le SDF relit les
+références, digests et le texte de l'Issue humaine, puis effectue son analyse.
+Ce trajet ne doit pas être déplacé dans le tick d'un runtime A.
+
+Le SDF possède son `ComponentCellAccess` et consulte les catalogues par le
+chemin cellulaire ; les opérations LLM, consultations et résultats d'analyse
+s'appuient sur les clients et l'autorité PostgreSQL existants. La mémoire E5
+personnelle est distincte de l'inférence générative ; Qdrant fournit des
+références de rappel et SQL réhydrate les contenus. Les checkpoints SDF
+restaurent le run lié à l'intake et à sa révision exacte.
+
+Le projecteur de plans et `PostgreSqlCellClient.put_initial_graph()` existent,
+mais ne peuvent pas rendre exécutable un blueprint bloqué. Le HandlerCatalog B
+actif contient les dix handlers historiques Love, non des handlers SDF ; le
+mapping de commande/capacité/version, le provider concret et le profil de
+ressources ne sont pas encore établis pour une tâche SDF. Le flag
+`handler_admission.enabled=false` reste donc cohérent. Il ne faut ni inventer
+un handler, ni réutiliser un handler Love incompatible, ni appeler directement
+le store DB-API PostgreSQL.
+
+Les mentions historiques du chemin `claim_or_resume_active()` /
+`SchedulerCanonicalBoundedCycle.run()` décrivent le runtime
+externally-managed antérieur. Le contrat d'adaptabilité interdit de superposer
+ce `run_tick()` à `Scheduler.run()`. Les transactions et la continuation qui
+seront réutilisées doivent être portées par le Scheduler B canonique, les
+proxies existants et le composant PostgreSQL cellulaire.
 
 ### Estimation d'effort restant
 
@@ -204,7 +232,7 @@ partiellement :
 
 | Tranche | Travail restant | Estimation |
 |---|---|---:|
-| 1. Handoff pré-admission | intégrer le claim, le loader SQL/CAS cellule, l'identité du run, le reader/writer de checkpoint et la requête CELL_MESSAGE dans le tick canonique | 2–3 j |
+| 1. Handoff des plans SDF vers B | établir le mapping métier réel tâche/commande/capacité/version/contrats/provider/profil, puis raccorder au Scheduler B la projection pure et l'écriture/readback du graphe par le client PostgreSQL cellulaire ; ne pas réutiliser le tick externe A | 2–3 j |
 | 2. Gateway et LLM | cibles cellulaires réelles, reçus idempotents, `LLMSpecialistExecutor` réel, parseur structuré et qualification du modèle | 3–5 j |
 | 3. E5 et mémoire personnelle | composer les enfants E5/Qdrant/SQL réels, utiliser le profil E5 et l'espace personnel, vérifier autorisations et réhydratation | 2–4 j |
 | 4. Plans et graphe Scheduler | mapping explicite des plans vers un laboratoire/provider réel, validation HandlerCatalog, choix Pareto non ambigu, projection et readback initial | 2–3 j |
@@ -273,7 +301,7 @@ graphe Scheduler B](../history/code-rules/0300_sdf_preadmission_scheduler_graph_
   vérificateur doit maintenir le service fermé.
 - Relier ce profil au pipeline OpenVINO réel, à Qdrant pour le rappel, puis à PostgreSQL pour réhydrater et vérifier les sources. Réutiliser `MultilingualE5SmallPipelineFactory` et son test d'intégration local ; ne pas réutiliser le compositeur tool-bounded qui crée un Scheduler distinct.
 - Terminer les évaluations multidimensionnelles SDF, les critères explicites, les budgets, l'ordre du front, les reçus idempotents, la sélection Pareto et le rapport typé.
-- Les checkpoints A5/A6 et la reprise de boucle A7 sont implémentés dans le moteur pur ; raccorder maintenant le writer et le dernier checkpoint relu par PostgreSQL au hook pré-admission Scheduler B, puis éprouver la réconciliation sur un gateway réel.
+- Le composant SDF actif appelle maintenant `SDFResearchSpecialist.analyze()` depuis l'invocation cellulaire Poubelle → SDF lorsque l'analyse initiale a été relue et que le budget configuré est disponible. Le writer, la restauration du dernier checkpoint et la réconciliation des reçus passent par `PostgreSqlCellClient`. Ces checkpoints décrivent le run de recherche SDF lié à l'intake ; ils ne sont pas les checkpoints d'une `SchedulerTaskAttempt`. Lorsque les plans SDF seront admis et lancés, leur frontière de reprise devra être corrélée aux tâches/tentatives canoniques B sans fusionner les deux identités ni modifier le contexte d'un lot engagé.
 - Garder le résultat SDF consultatif : Scheduler B seul transforme une proposition acceptée en graphe de tâches, décide de l'admission et lance l'exécution.
 
 Le socle logiciel de persistance et de vérification personnelle est

@@ -5812,3 +5812,78 @@ Ce raccord déclaratif ne vaut ni validation d'un parcours scientifique complet,
 ni preuve d'une consultation, d'une admission Scheduler, d'une visite de
 laboratoire ou d'une exécution provider. Les tests Ruff/Pytest correspondants
 doivent encore être exécutés sur le checkout mainteneur.
+
+## État opérationnel du processus SDF et de son handoff — 1er janvier 2027
+
+Le déclenchement actif est celui de la règle 0300, section 18 : Git Exchange
+adresse le candidat au SDF ; le SDF décide de solliciter l'intake ; Poubelle
+valide et persiste l'Issue humaine, le snapshot et l'invocation ; après
+readback, Poubelle transmet l'invocation au SDF par `CELL_MESSAGE`. Le SDF
+relit l'invocation et l'Issue humaine avec leurs références et digests avant
+de traiter scientifiquement la demande. Ce départ ne dépend ni d'un claim de
+commande ni d'un tick du runtime externally-managed A.
+
+Le code actif du composant SDF :
+- reconstruit le plan/candidat racine depuis la tâche d'intake, en conservant
+  les références de la tâche source et en attribuant explicitement le plan au
+  spécialiste SDF ;
+- traite le contenu Copilot comme un indice consultatif et l'Issue humaine
+  comme objectif faisant autorité ;
+- découvre les catalogues de laboratoires et les contextes live des exécutants
+  indépendants via les accès cellulaires, puis conserve des blueprints
+  pré-admission avec leurs bloqueurs ;
+- utilise le client LLM cellulaire pour l'analyse initiale, avec provenance du
+  backend/modèle et readback PostgreSQL ; le modèle configuré
+  `model:qwen3-1.7b-int4-ov` est toujours qualifié d'expérimental dans
+  `components.ini` et cette autorisation d'essai ne le rend pas qualifié pour
+  la production ;
+- appelle le moteur `SDFResearchSpecialist.analyze()` lorsque l'analyse
+  initiale est valide et que le budget de recherche configuré est présent. Les
+  consultations, évaluations, variantes, reçus idempotents et checkpoints
+  s'appuient sur les clients cellulaires et les révisions d'objets PostgreSQL
+  existantes. La mémoire personnelle E5 et le rappel Qdrant enrichissent le
+  contexte ; les contenus rappelés sont réhydratés depuis SQL.
+
+Cette analyse reste une proposition scientifique pré-admission. Les
+consultations cellulaires ne prouvent pas qu'un provider de visite est
+opérationnel ; les neuf catalogues génériques restent descriptifs lorsqu'ils
+annoncent `not_connected` / `execution_backend=not_configured`. Les
+blueprints demeurent donc bloqués jusqu'à la preuve du mapping exact
+`task_type_ref` → `command_type + capability_ref + contract_version`, des
+contrats I/O du HandlerCatalog, du provider et du profil de ressources. Les
+dix handlers du catalogue actuel sont ceux du workflow historique Love ; ils
+ne sont pas des handlers SDF. Le projecteur pur
+`project_specialist_plans_to_scheduler_graph()` et l'opération
+`PostgreSqlCellClient.put_initial_graph()` avec readback existent, mais le
+composant SDF ne les appelle pas encore et Scheduler B ne reçoit pas encore de
+proposition de plan SDF exploitable pour admission. Le réglage
+`handler_admission.enabled=false` reste inchangé.
+
+### Révision d'une demande pendant un calcul
+
+Une nouvelle Issue ou preuve est une nouvelle révision append-only du contexte
+du même projet ; elle ne remplace ni l'objectif initial, ni le snapshot d'un
+lot engagé, ni le contexte d'une tentative active. L'identité de reprise du
+run SDF courant reste liée à l'intake et à sa révision d'origine : une nouvelle
+révision ne doit pas être injectée dans ce checkpoint existant. Les résultats,
+reçus et checkpoints déjà valides sont conservés avec leur provenance.
+
+Le SDF évalue scientifiquement l'effet de cette information et formule, le
+cas échéant, une proposition de poursuite, d'approfondissement, de branche ou
+de réorientation. Scheduler B conserve la décision d'exécution effective :
+réutilisation, fork, reprise, redémarrage, pause ou annulation à une frontière
+sûre, en préservant les tâches indépendantes qui restent valides. Le raccord
+actuel entre les révisions d'impact et les véritables tâches/tentatives du
+Scheduler B n'est pas encore complet ; il doit être réalisé dans l'ordre de la
+priorité transversale de rafraîchissement des contextes, sans réintroduire le
+modèle parallèle `specialist-task:` du port DB-API historique, un second
+runtime de tick ou une nouvelle queue.
+
+**Prochaine frontière fonctionnelle :** établir un couple tâche SDF /
+commande-handler / provider / profil de ressources réellement compatible,
+puis faire porter par Scheduler B la validation du plan, le graphe durable
+(initial put + readback), l'admission et l'exécution READY. Le plan spécialiste
+reste une proposition ; la projection est pure ; le client cellulaire
+PostgreSQL réalise la persistance sous l'autorité du composant ; le Scheduler
+B continue de décider. Tant que les correspondances concrètes ne sont pas
+disponibles, le refus de débloquer le blueprint est le comportement correct.
