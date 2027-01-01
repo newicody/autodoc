@@ -105,10 +105,13 @@ sont liés à leurs classes existantes par `ComponentMeta`.
 
 Le troisième raccord migre le modèle et le graphe propres à Git Exchange
 depuis leurs constantes Python vers `components.ini`. Lorsque le dépôt est
-configuré, le bootstrap Scheduler B lie la classe existante au modèle compilé
-par le même binder et `ComponentMeta`. Le graphe conserve les références
-versionnées du dépôt, de la branche et de la cadence ; le transfert de
-candidats vers SDF et l'intake natif de Poubelle ne changent pas.
+configuré, le bootstrap Scheduler B transmet les modèles et graphes compilés
+au binder. Celui-ci construit une sous-classe de la classe métier existante
+avec `ComponentMeta`, associant à cette sous-classe les spécifications
+compilées ; il ne crée ni instance, ni proxy, ni relation de dépendance entre
+composants. Le Scheduler B instancie ensuite cette sous-classe. Le graphe
+conserve les références versionnées du dépôt, de la branche et de la cadence ;
+le transfert de candidats vers SDF et l'intake natif de Poubelle ne changent pas.
 
 Ces migrations restent déclaratives : elles ne créent ni provider, ni capacité
 d'exécution nouvelle, ni autorité. Elles ne terminent pas le parcours vertical

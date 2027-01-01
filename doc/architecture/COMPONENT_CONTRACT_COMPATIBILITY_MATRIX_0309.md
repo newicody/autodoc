@@ -118,12 +118,15 @@ restent distincts et ne changent pas avec leur déclaration de modèle.
 
 Le troisième raccord migre le modèle et le graphe de Git Exchange depuis
 `git_exchange_component_models_0289.py` vers `components.ini`. Le bootstrap
-conditionnel du Scheduler B utilise le binder générique et lie la classe
-existante aux spécifications compilées via `ComponentMeta`. Les trois
-propriétés immuables `repository`, `branch` et `interval_seconds`, leurs
-types versionnés, les capacités et la provenance conservent les définitions
-observées dans le modèle Python d'origine. Le graphe Git Exchange reste
-distinct du graphe JSON utilisé par SDF/Poubelle.
+conditionnel du Scheduler B fournit les spécifications compilées au binder.
+Celui-ci construit une sous-classe de la classe métier Git Exchange avec
+`ComponentMeta` et y associe le `ComponentModelSpec` et le
+`ComponentTypeGraphSpec` compilés ; il ne crée ni instance, ni proxy, ni
+relation de dépendance entre composants. Le Scheduler B instancie ensuite
+cette sous-classe. Les trois propriétés immuables `repository`, `branch` et
+`interval_seconds`, leurs types versionnés, les capacités et la provenance
+conservent les définitions observées dans le modèle Python d'origine. Le
+graphe Git Exchange reste distinct du graphe JSON utilisé par SDF/Poubelle.
 
 Aucune modification de la frontière cellulaire Git Exchange→SDF→Poubelle
 n'est introduite : ce raccord ne confère pas à Git Exchange l'intake natif

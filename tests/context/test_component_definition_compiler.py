@@ -53,6 +53,10 @@ def test_components_ini_compiles_existing_component_models_and_types() -> None:
     assert poubelle.version == 2
     assert sdf.version == 1
     assert git_exchange_graph.graph_ref == "type-graph:missipy.git_exchange.v1"
+    assert git_exchange.purpose == (
+        "Git artifact component collecting server state, publishing exchange "
+        "artifacts and forwarding verified proposals."
+    )
     assert tuple(item.name for item in git_exchange.properties) == (
         "repository",
         "branch",
