@@ -381,3 +381,95 @@ async def test_watcher_retrieves_canonical_orientation_and_exact_server_context(
     assert received[0].server_context["artifact_ref"] == server_context["artifact_ref"]
     assert received[0].source_revision == "git-commit:" + "c" * 40
     assert await watcher.scan_once() == 0
+
+
+@pytest.mark.asyncio
+async def test_watcher_restart_replays_orientation_with_stable_poubelle_request_identity(
+    monkeypatch,
+):
+    server_context = _server_context_with_result_issue()
+    artifact = build_orientation_envelope(
+        server_context=server_context,
+        orientation=_orientation(),
+        created_at="2026-12-13T00:01:00Z",
+    )
+    orientation_path = artifact["artifact_path"]
+    observed_commit = "c" * 40
+    requests = []
+
+    class IntakeCellAccess(_CellAccess):
+        async def request_cell(
+            self,
+            destination,
+            payload,
+            *,
+            timeout,
+            metadata=None,
+            data_handles=(),
+        ):
+            requests.append((destination, payload, dict(metadata or {})))
+            return SimpleNamespace(
+                source=destination,
+                dest=self.component_ref,
+                payload={
+                    "kind": POUBELLE_INTAKE_RESULT_KIND,
+                    "schema": POUBELLE_INTAKE_RESULT_SCHEMA,
+                    "request_ref": payload["request_ref"],
+                    "candidate_kind": "copilot_orientation",
+                    "status": "proposed",
+                    "approval_state": "proposed",
+                    "snapshot_ref": "research-project-snapshot:verified",
+                    "revision_ref": "context-revision:verified",
+                    "invocation_dispatched": True,
+                    "sdf_invocation_ref": "sdf-intake-invocation:" + "d" * 64,
+                    "sdf_invocation_readback_verified": True,
+                    "project_snapshot_readback_verified": True,
+                    "readback_verified": True,
+                    "analysis_dispatched": False,
+                    "scheduler_authorization_granted": False,
+                },
+            )
+
+    async def run_watcher_instance():
+        component = GitExchangeComponent(
+            repository="newicody/projects",
+            branch="master",
+        )
+        component.bind_cell_access(IntakeCellAccess())
+        await component.initialize()
+
+        def read_artifact(path, expected_role):
+            if expected_role == "server_context":
+                assert path == server_context["artifact_path"]
+                return server_context
+            assert path == orientation_path
+            assert expected_role == "copilot_orientation"
+            return artifact
+
+        monkeypatch.setattr(
+            component.watcher,
+            "_tree_snapshot",
+            lambda: (observed_commit, {orientation_path}),
+        )
+        monkeypatch.setattr(component.watcher, "_read_v2_artifact", read_artifact)
+        try:
+            assert await component.watcher.scan_once() == 1
+        finally:
+            await component.finalize()
+
+    await run_watcher_instance()
+    await run_watcher_instance()
+
+    assert len(requests) == 2
+    first_destination, first_payload, first_metadata = requests[0]
+    second_destination, second_payload, second_metadata = requests[1]
+    assert first_destination == second_destination == POUBELLE_COMPONENT_REF
+    assert first_payload == second_payload
+    assert first_payload["request_ref"] == second_payload["request_ref"]
+    assert first_metadata["request_ref"] == second_metadata["request_ref"]
+    assert first_payload["source_revision"] == second_payload["source_revision"]
+    assert first_payload["request_ref"] == build_poubelle_intake_request_ref(
+        "copilot_orientation",
+        artifact,
+        "git-commit:" + observed_commit,
+    )
