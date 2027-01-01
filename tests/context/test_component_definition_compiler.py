@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
 from configobj import ConfigObj
+import pytest
 
 from context.application_configuration_0293 import load_application_configuration
 from context.component_definition_compiler import (
