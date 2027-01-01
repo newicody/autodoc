@@ -306,6 +306,7 @@ def test_sdf_initial_analysis_calls_bound_llm_once_and_replays_durable_result() 
         "laboratory_catalog": empty_catalogue,
         "owned_executor_catalog": empty_catalogue,
         "blueprints": empty_catalogue,
+        "machine_context": {},
         "memory_provision_status": "unavailable",
         "problem_memory_status": "unavailable",
         "exclude_memory_source_ref": None,
