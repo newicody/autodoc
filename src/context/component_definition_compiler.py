@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
+from enum import StrEnum
 from types import MappingProxyType
 from typing import TypeVar
 
@@ -33,7 +34,7 @@ from contracts.component_types import (
     ComponentTypeSpec,
 )
 
-_Enum = TypeVar("_Enum")
+_Enum = TypeVar("_Enum", bound=StrEnum)
 
 
 class ComponentDefinitionCompilationError(ValueError):
@@ -200,7 +201,7 @@ def _enum(enum_type: type[_Enum], value: str, field: str) -> _Enum:
     try:
         return enum_type(value)
     except ValueError as exc:
-        allowed = ", ".join(item.value for item in enum_type)  # type: ignore[attr-defined]
+        allowed = ", ".join(item.value for item in enum_type)
         raise ComponentDefinitionCompilationError(
             f"{field} has unsupported value {value!r}; expected one of {allowed}"
         ) from exc
@@ -345,19 +346,28 @@ def _compile_type_graphs(
             )
             for type_id, raw_type in raw_types.items()
         )
+        max_type_nodes = _integer(
+            declaration, "max_type_nodes", field, default=4096
+        )
+        max_value_nodes = _integer(
+            declaration, "max_value_nodes", field, default=16384
+        )
+        max_value_depth = _integer(
+            declaration, "max_value_depth", field, default=128
+        )
         try:
             graph = ComponentTypeGraphSpec(
                 graph_ref=_text(declaration, "graph_ref", field),
                 types=types,
-                max_type_nodes=_integer(
-                    declaration, "max_type_nodes", field, default=4096
-                ) or 4096,
-                max_value_nodes=_integer(
-                    declaration, "max_value_nodes", field, default=16384
-                ) or 16384,
-                max_value_depth=_integer(
-                    declaration, "max_value_depth", field, default=128
-                ) or 128,
+                max_type_nodes=(
+                    4096 if max_type_nodes is None else max_type_nodes
+                ),
+                max_value_nodes=(
+                    16384 if max_value_nodes is None else max_value_nodes
+                ),
+                max_value_depth=(
+                    128 if max_value_depth is None else max_value_depth
+                ),
             )
         except (TypeError, ValueError) as exc:
             raise ComponentDefinitionCompilationError(
