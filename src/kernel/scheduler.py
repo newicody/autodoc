@@ -1126,6 +1126,21 @@ class _SchedulerSDFResearchReportHandler:
             raise ValueError("SDF report must target the canonical Scheduler")
         if event.source != SDF_RESEARCH_SPECIALIST_COMPONENT_REF:
             raise PermissionError("SDF report source is not the registered SDF component")
+        try:
+            source_proxy = self.scheduler.registry.get(
+                SDF_RESEARCH_SPECIALIST_COMPONENT_REF
+            )
+        except KeyError as exc:
+            raise PermissionError(
+                "SDF report source is not registered in Scheduler B"
+            ) from exc
+        if (
+            source_proxy.name != SDF_RESEARCH_SPECIALIST_COMPONENT_REF
+            or source_proxy.state is not ComponentState.RUNNING
+        ):
+            raise PermissionError(
+                "SDF report source proxy is not running in Scheduler B"
+            )
         if not isinstance(event.payload, Mapping):
             raise TypeError("SDF report submission payload must be a mapping")
         submission = sdf_scheduler_report_submission_from_mapping(event.payload)

@@ -4619,11 +4619,13 @@ class SDFResearchSpecialistComponent(Component):
                         "checkpoint_sequence"
                     ),
                     "research_stop_reason": research_run.get("stop_reason"),
-                "scheduler_report_receipt": (
-                    dict(research_run["scheduler_report_receipt"])
-                    if isinstance(research_run.get("scheduler_report_receipt"), Mapping)
-                    else None
-                ),
+                    "scheduler_report_receipt": (
+                        dict(research_run["scheduler_report_receipt"])
+                        if isinstance(
+                            research_run.get("scheduler_report_receipt"), Mapping
+                        )
+                        else None
+                    ),
                     "research_error_type": research_run.get("error_type"),
                     "scheduler_admission_granted": False,
                 },

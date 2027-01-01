@@ -167,7 +167,7 @@ async def load_sdf_intake_invocation_cellular(
     invocation_ref: str,
 ) -> SDFIntakeInvocationRequest:
     """Reload and verify the exact immutable invocation from PostgreSQL."""
-    _require_cell_client(client)
+    _require_cell_reader(client)
     if not isinstance(invocation_ref, str) or not invocation_ref.startswith(
         "sdf-intake-invocation:"
     ):
@@ -772,6 +772,14 @@ def _request_revision(request: SDFIntakeInvocationRequest) -> ContextRevision:
             "scheduler_authorization_granted": False,
         },
     )
+
+
+def _require_cell_reader(client: SDFInvocationCellClient) -> None:
+    """Require only typed SQL reads; this loader never transfers CAS bytes."""
+    if not callable(getattr(client, "execute", None)):
+        raise SDFIntakeInvocationPersistenceError(
+            "SDF invocation read requires the PostgreSQL cellular client"
+        )
 
 
 def _require_cell_client(client: SDFInvocationCellClient) -> None:

@@ -16,6 +16,7 @@ from context.context_revision_sql_authority_0287 import (
     ContextRevision,
     ContextRevisionMembership,
 )
+from contracts.scheduler import CANONICAL_SCHEDULER_REF
 from contracts.sdf_scheduler_report_0311 import (
     SDFSchedulerReportSubmission,
 )
@@ -94,7 +95,7 @@ def _object_and_revision(
         "receipt_ref": receipt_ref,
         "submission": submission.to_mapping(),
         "state": "received",
-        "scheduler_ref": "scheduler",
+        "scheduler_ref": CANONICAL_SCHEDULER_REF,
         "scheduler_admission_performed": False,
         "candidate_graph_created": False,
         "specialist_execution_started": False,
@@ -116,7 +117,7 @@ def _object_and_revision(
             "report_ref": submission.report_ref,
             "checkpoint_ref": submission.checkpoint_ref,
             "checkpoint_revision_ref": submission.checkpoint_revision_ref,
-            "scheduler_ref": "scheduler",
+            "scheduler_ref": CANONICAL_SCHEDULER_REF,
             "state": "received",
             "proposal_only": True,
             "execution_authorized": False,
@@ -156,7 +157,7 @@ def _object_and_revision(
             "checkpoint_revision_ref": submission.checkpoint_revision_ref,
             "sequence": 1,
             "state": "received",
-            "scheduler_ref": "scheduler",
+            "scheduler_ref": CANONICAL_SCHEDULER_REF,
             "scheduler_admission_performed": False,
         },
     )
@@ -268,7 +269,10 @@ async def _verify_bundle(
     for raw in raw_objects:
         if isinstance(raw, Mapping) and isinstance(raw.get("object_ref"), str):
             matching[str(raw["object_ref"])] = raw
-    if set(matching) != set(expected_objects):
+    if (
+        len(matching) != len(raw_objects)
+        or set(matching) != set(expected_objects)
+    ):
         raise SDFSchedulerReportPersistenceError(
             "Scheduler report receipt bundle object set is incomplete"
         )

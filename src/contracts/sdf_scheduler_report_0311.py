@@ -101,7 +101,11 @@ class SDFSchedulerReportSubmission:
         _require_ref(
             "work_package_ref", self.work_package_ref, "research-work-package:"
         )
-        _require_ref("authoritative_request_ref", self.authoritative_request_ref)
+        _require_ref(
+            "authoritative_request_ref",
+            self.authoritative_request_ref,
+            "github-request:",
+        )
         _require_ref("source_proposal_ref", self.source_proposal_ref)
         _require_ref("scientist_ref", self.scientist_ref, "research-scientist:")
         _require_ref("report_ref", self.report_ref, "sdf-search-report:")

@@ -342,3 +342,17 @@ def test_latest_invocation_status_is_read_back_without_state_regression() -> Non
     assert restored_completed.revision_ref == completed.revision_ref
     assert restored_completed.readback_verified is True
     assert restored_completed.replayed is True
+
+def test_invocation_metadata_can_be_rehydrated_through_scheduler_cell_client() -> None:
+    client = _CellClient()
+    request = _request()
+    asyncio.run(persist_sdf_intake_invocation_cellular(client, request))
+
+    # Scheduler.request_cell exposes decoded JSON records, not component-owned
+    # artifact streams. The invocation loader reads only its SQL metadata bundle.
+    client.supports_artifact_streams = False
+    restored = asyncio.run(
+        load_sdf_intake_invocation_cellular(client, request.invocation_ref)
+    )
+
+    assert restored == request

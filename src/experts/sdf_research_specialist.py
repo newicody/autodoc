@@ -1254,6 +1254,20 @@ def sdf_research_result_from_finished_checkpoint(
         raise SDFResearchSpecialistError(
             "finished SDF checkpoint root does not match its start timestamp"
         )
+    receipts = {
+        item.idempotency_key: item
+        for item in checkpoint.operation_receipts
+    }
+    if len(receipts) != len(checkpoint.operation_receipts):
+        raise SDFResearchSpecialistError(
+            "finished SDF checkpoint contains duplicate operation receipt keys"
+        )
+    SDFResearchSpecialist._validate_checkpoint_receipts(
+        receipts=receipts,
+        candidates=candidates,
+        assessments=assessments,
+        consultations=consultations,
+    )
     scientist = ResearchScientist(
         scientist_ref=checkpoint.run_identity.scientist_ref,
         display_name="SDF",

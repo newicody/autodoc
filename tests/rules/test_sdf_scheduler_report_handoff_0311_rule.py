@@ -29,6 +29,7 @@ def test_sdf_report_handoff_is_registered_and_durable_without_new_handlers() -> 
     assert "sdf_research_result_from_finished_checkpoint" in scheduler
     assert "load_sdf_intake_invocation_cellular" in scheduler
     assert "persist_sdf_scheduler_report_receipt_cellular" in scheduler
+    assert "SDF report source proxy is not running" in scheduler
     assert "EventType.SDF_RESEARCH_REPORT" in component
     assert "await reply" in component
     assert "context.object.put" in persistence

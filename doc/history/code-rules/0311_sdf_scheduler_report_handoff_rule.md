@@ -29,8 +29,10 @@ ne constitue aucune admission.
 ## Vérification par Scheduler B
 
 4. Le handler appartient au Scheduler B canonique. Il exige l'identité source
-   du composant SDF, relit par `PostgreSqlCellClient` le checkpoint le plus
-   récent du run et contrôle sa séquence, sa référence et son état `finished`.
+   du composant SDF et vérifie que son ComponentProxy exact est enregistré
+   dans le Registry canonique et à l'état `RUNNING`. Il relit ensuite par
+   `PostgreSqlCellClient` le checkpoint le plus récent du run et contrôle sa
+   séquence, sa référence et son état `finished`.
 5. Le rapport est reconstruit par une fonction pure à partir du checkpoint
    SQL réhydraté. La fonction revérifie l'algorithme, le contenu, les
    références, la frontière de Pareto et le digest déterministe du rapport ;
