@@ -436,7 +436,7 @@ un Handler compatible, ni une admission, ni une visite.
       `scheduler_admission_status=admitted`, une réservation
       `scheduler-reservation:` et une tâche `scheduler-task:`. Ils ne
       confèrent jamais eux-mêmes l'admission et ne réalisent aucune écriture
-      durable du résultat.
+      durable du résultat ; ils déclarent explicitement `durable_write_performed=false`.
 
     `SpecialistTaskRequest` ne porte qu'une référence de contrat d'entrée et
     une de sortie. Le chemin relationnel consomme pourtant un paquet de données
