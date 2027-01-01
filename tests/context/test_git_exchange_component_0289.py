@@ -5,11 +5,9 @@ from collections.abc import Mapping
 
 import pytest
 
+from context.application_configuration_0293 import load_application_configuration
+from context.component_model_binding_0309 import bind_component_model_to_type
 from context.git_exchange_component_0289 import GitExchangeComponent
-from context.git_exchange_component_models_0289 import (
-    GIT_EXCHANGE_COMPONENT_MODEL,
-    GIT_EXCHANGE_TYPE_GRAPH,
-)
 from context.poubelle_component_0308 import PoubelleComponent
 from context.sdf_research_specialist_component_0301 import (
     SDFResearchSpecialistComponent,
@@ -47,7 +45,14 @@ def test_git_exchange_is_a_periodic_artifact_component_without_intake_ownership(
 
 
 def test_git_exchange_model_generates_typed_immutable_instance_properties() -> None:
-    component = GitExchangeComponent(
+    configuration = load_application_configuration()
+    component_type = bind_component_model_to_type(
+        GitExchangeComponent,
+        model_ref="model:missipy.integration.git_exchange",
+        component_models=configuration.component_models,
+        component_type_graphs=configuration.component_type_graphs,
+    )
+    component = component_type(
         repository="newicody/projects",
         branch="master",
         interval_seconds=17.0,
@@ -55,14 +60,15 @@ def test_git_exchange_model_generates_typed_immutable_instance_properties() -> N
     property_names = {"repository", "branch", "interval_seconds"}
     specifications = {
         item.name: item
-        for item in GitExchangeComponent.__resolved_component_properties__
+        for item in component_type.__resolved_component_properties__
     }
 
-    assert (
-        GitExchangeComponent.__component_model_spec__
-        is GIT_EXCHANGE_COMPONENT_MODEL
+    assert component_type.__component_model_spec__ is (
+        configuration.component_models["model:missipy.integration.git_exchange"]
     )
-    assert GitExchangeComponent.__component_type_graph__ is GIT_EXCHANGE_TYPE_GRAPH
+    assert component_type.__component_type_graph__ is (
+        configuration.component_type_graphs["type-graph:missipy.git_exchange.v1"]
+    )
     assert set(specifications) == property_names
     for name in property_names:
         specification = specifications[name]
@@ -70,7 +76,7 @@ def test_git_exchange_model_generates_typed_immutable_instance_properties() -> N
         assert specification.mutability is ComponentPropertyMutability.IMMUTABLE
         assert specification.operations == frozenset({ComponentPropertyOperation.READ})
         assert isinstance(
-            GitExchangeComponent.__dict__[name],
+            component_type.__dict__[name],
             ComponentPropertyDescriptor,
         )
 
@@ -84,8 +90,11 @@ def test_git_exchange_model_generates_typed_immutable_instance_properties() -> N
 
 
 def test_git_exchange_type_graph_rejects_non_positive_polling_interval() -> None:
+    type_graph = load_application_configuration().component_type_graphs[
+        "type-graph:missipy.git_exchange.v1"
+    ]
     with pytest.raises(ValueError, match="below minimum"):
-        GIT_EXCHANGE_TYPE_GRAPH.validate_value(
+        type_graph.validate_value(
             "type:missipy.git_exchange.interval_seconds.v1",
             0.0,
         )

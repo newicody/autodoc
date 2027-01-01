@@ -933,7 +933,13 @@ def build_autonomous_scheduler(
 
         # GitExchange and Poubelle are independent Gare roots. GitExchange
         # reports candidates to SDF; SDF then addresses Poubelle via CELL_MESSAGE.
-        components.append(GitExchangeComponent(
+        git_exchange_component_type = bind_component_model_to_type(
+            GitExchangeComponent,
+            model_ref="model:missipy.integration.git_exchange",
+            component_models=application_configuration.component_models,
+            component_type_graphs=application_configuration.component_type_graphs,
+        )
+        components.append(git_exchange_component_type(
             repository=git_exchange_repository,
             branch=git_exchange_branch,
             interval_seconds=git_exchange_interval_seconds,

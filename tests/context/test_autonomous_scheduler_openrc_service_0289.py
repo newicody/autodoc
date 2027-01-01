@@ -618,6 +618,13 @@ async def test_git_exchange_is_registered_as_a_scheduler_component(tmp_path):
     assert proxy is not None
     assert type(proxy).__name__ == "ComponentProxy"
     assert proxy.name == GitExchangeComponent.name
+    configuration = load_application_configuration()
+    assert type(proxy._real).__component_model_spec__ is (
+        configuration.component_models["model:missipy.integration.git_exchange"]
+    )
+    assert type(proxy._real).__component_type_graph__ is (
+        configuration.component_type_graphs["type-graph:missipy.git_exchange.v1"]
+    )
     assert scheduler.registry.hierarchy.placement_for(
         "component:git-exchange"
     ).parent_component_ref is None

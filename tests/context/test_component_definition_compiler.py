@@ -31,7 +31,7 @@ def _components_configuration() -> ConfigObj:
     )
 
 
-def test_components_ini_compiles_existing_laboratory_models_and_types() -> None:
+def test_components_ini_compiles_existing_component_models_and_types() -> None:
     compiled = compile_component_definitions(_components_configuration())
 
     graph = compiled.type_graphs["type-graph:missipy.laboratory.v1"]
@@ -45,9 +45,32 @@ def test_components_ini_compiles_existing_laboratory_models_and_types() -> None:
     ]
     poubelle = compiled.models["model:missipy.integration.poubelle"]
     sdf = compiled.models["model:missipy.specialist.sdf"]
+    git_exchange_graph = compiled.type_graphs[
+        "type-graph:missipy.git_exchange.v1"
+    ]
+    git_exchange = compiled.models["model:missipy.integration.git_exchange"]
     assert intake_graph.graph_ref == "type-graph:missipy.poubelle.v2"
     assert poubelle.version == 2
     assert sdf.version == 1
+    assert git_exchange_graph.graph_ref == "type-graph:missipy.git_exchange.v1"
+    assert tuple(item.name for item in git_exchange.properties) == (
+        "repository",
+        "branch",
+        "interval_seconds",
+    )
+    assert git_exchange.capability_refs == (
+        "capability:git.artifact.poll",
+        "capability:git.server_context.collect",
+        "capability:git.server_context.publish",
+        "capability:git.copilot_orientation.verify",
+        "capability:git.copilot_orientation.retrieve",
+        "capability:git.copilot_orientation.persist",
+        "capability:sdf.poubelle.intake.candidate.publish",
+    )
+    assert git_exchange_graph.get(
+        "type:missipy.git_exchange.interval_seconds.v1"
+    ).minimum == pytest.approx(0.000000001)
+    git_exchange_graph.validate_model(git_exchange)
     assert poubelle.purpose == (
         "Independent GitHub Issue intake component verifying Issue lineage, "
         "persisting proposal revisions and reconciling ProjectV2 status."
@@ -99,9 +122,11 @@ def test_application_configuration_exposes_compiled_component_definitions() -> N
     assert tuple(configuration.component_type_graphs) == (
         "type-graph:missipy.laboratory.v1",
         "type-graph:missipy.poubelle.v2",
+        "type-graph:missipy.git_exchange.v1",
     )
     assert set(configuration.component_models) == {
         "model:missipy.integration.poubelle",
+        "model:missipy.integration.git_exchange",
         "model:missipy.laboratory.configured",
         "model:missipy.laboratory.gare",
         "model:missipy.specialist.sdf",

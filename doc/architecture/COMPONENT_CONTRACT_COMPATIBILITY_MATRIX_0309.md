@@ -6,8 +6,8 @@ Cette matrice est un état de rapprochement documentaire et source pour guider
 la composition et les déclarations INI. Elle ne constitue ni une nouvelle
 architecture ni une généralisation automatique des modèles runtime.
 
-Base de travail avant le raccord des modèles : branche `docs/unification-027x`,
-HEAD `c5f10a8df7419919e83ff6e126e19de76b5512f0` (1er janvier 2027).
+Base de travail de cette actualisation : branche `docs/unification-027x`,
+HEAD `02c68d3f41d1ed16d0767fb52980fa17f023ac76` (1er janvier 2027).
 
 Sources principales examinées :
 
@@ -63,7 +63,7 @@ Aucun test, contrôle Ruff/Pyright ou cycle OpenRC n'est déclaré exécuté par
 | Metro Opera | Composant standard autonome | Services consultables pour initialisation/apprentissage et autres besoins pertinents | Non retrouvé dans le chemin de composition audité | Conserver provenance des informations consultées | **Absent du chemin audité** : autonomie et caractère optionnel impératifs ; absence/erreur/retour partiel ne bloque pas SDF. |
 | Bibliothèque | Composant standard permanent, distinct des laboratoires | Recherche documentaire, collecte, scraping et conservation de connaissances | Non retrouvé dans la composition runtime examinée ; le document de modèle la décrit comme indépendante et différée | Sources, provenance, versions et références de contenu | **Absent du chemin audité** : ne pas la fusionner avec Kiosk, Relay ou Metro Opera ; retrouver son contrat/factory avant intégration. |
 | Poubelle | Composant standard `component:poubelle` | Intake GitHub, vérification native de filiation Issue, collecte, persistance/readback SQL/CAS | Construite conditionnellement au chemin Git Exchange ; composant standard associé à la composition Gare ; modèle et propriétés typées compilés depuis `components.ini` via `ComponentMeta` | PostgreSQL/CAS via client cellulaire | **Partiel** : ses contrats d'entrée/sortie avec SDF sont déclarés et raccordés ; le parcours global d'admission/recherche reste distinct et incomplet. |
-| Git Exchange | Composant standard `component:git-exchange` | Polling du dépôt et transport d'artefacts d'échange ; transmet un candidat vérifié au SDF | Construit par le bootstrap lorsque le dépôt/branch sont configurés | Artefacts Git, digests et filiation ; ne possède pas l'intake natif Poubelle | **Partiel** : frontière cellulaire corrigée ; conserver la séparation Git Exchange/Poubelle. |
+| Git Exchange | Composant standard `component:git-exchange` | Polling du dépôt et transport d'artefacts d'échange ; transmet un candidat vérifié au SDF | Construit par le bootstrap lorsque le dépôt/branch sont configurés ; modèle et graphe compilés depuis `components.ini` et liés par `ComponentMeta` | Artefacts Git, digests et filiation ; ne possède pas l'intake natif Poubelle | **Partiel** : modèle déclaratif et liaison runtime raccordés ; conserver la séparation Git Exchange/Poubelle et ne pas confondre ce raccord avec l'achèvement du parcours SDF. |
 | LocalProcess | Composant standard d'exécution de processus | Opérations de processus explicitement allowlistées, capture bornée, annulation et nettoyage | Composé dans le chemin Git Exchange/Poubelle ; parent runtime configuré Poubelle | Pas d'autorité métier Git ou SQL | **Partiel** : parent hiérarchique et appelants autorisés sont deux contrôles différents. Ne pas en faire un exécuteur général. |
 | PostgreSQL | Composant d'autorité durable | Transactions, objets/révisions, CAS, provenance et readbacks | Composant existant, connexion possédée par le composant ; accès cellulaire par clients | Source canonique durable | **Présent / raccords partiels** : ne pas injecter sa connexion ni son store DB-API dans les consommateurs. |
 | Qdrant | Composant de projection/rappel | Projection et recherche vectorielle | Composant partagé appelé par CELL_MESSAGE/memfd | Projection reconstructible depuis PostgreSQL | **Partiel** : binding réel dépend de la composition/configuration ; aucun contenu Qdrant ne remplace la relecture SQL. |
@@ -113,19 +113,30 @@ et consommateurs, sans duplication dans le compilateur.
 
 Le modèle SDF est injecté dans la classe spécialisée construite au sein de la
 composition Gare existante. Le modèle Poubelle est lié à son implémentation
-standard lorsqu'elle est activée dans le bootstrap. Dans les deux cas, la
-factory utilise les graphes/modèles compilés de `ApplicationConfiguration`
-et `ComponentMeta` ; aucune classe métier parallèle, lecture d'INI par un
-composant ou autorité runtime supplémentaire n'est introduite. Le modèle E5
-reste indépendant.
+standard lorsqu'elle est activée dans le bootstrap. Leurs contrats cellulaires
+restent distincts et ne changent pas avec leur déclaration de modèle.
 
-Cette tranche ne prouve pas le parcours scientifique SDF complet, l'exécution
-de consultations, une admission Scheduler ou un provider de laboratoire.
-Les validations ciblées restent à exécuter localement.
+Le troisième raccord migre le modèle et le graphe de Git Exchange depuis
+`git_exchange_component_models_0289.py` vers `components.ini`. Le bootstrap
+conditionnel du Scheduler B utilise le binder générique et lie la classe
+existante aux spécifications compilées via `ComponentMeta`. Les trois
+propriétés immuables `repository`, `branch` et `interval_seconds`, leurs
+types versionnés, les capacités et la provenance conservent les définitions
+observées dans le modèle Python d'origine. Le graphe Git Exchange reste
+distinct du graphe JSON utilisé par SDF/Poubelle.
+
+Aucune modification de la frontière cellulaire Git Exchange→SDF→Poubelle
+n'est introduite : ce raccord ne confère pas à Git Exchange l'intake natif
+Poubelle, et ne crée ni composant ni autorité runtime. Le modèle E5 reste
+indépendant.
+
+Ces migrations ne prouvent pas le parcours scientifique SDF complet,
+l'exécution de consultations, une admission Scheduler ou un provider de
+laboratoire. Les validations ciblées restent à exécuter localement.
 
 La suite s'appuie sur le raccord réalisé, sans second système de modèles :
 
-1. Inventorier les modèles/types/propriétés/contrats encore présents dans les
+1. Inventorier les modèles/types/propriétés/contrats restant présents dans les
    classes et contrats Python, sans créer de doublons INI.
 2. Déclarer les références et spécialisations réellement stabilisées dans
    `components.ini`, en préservant ses consommateurs actuels.
@@ -133,10 +144,12 @@ La suite s'appuie sur le raccord réalisé, sans second système de modèles :
    validations démontrées nécessaires.
 4. Fournir les spécifications compilées aux classes/factories via la
    configuration centrale ; ce passage est raccordé aux laboratoires
-   configurés, au SDF et à Poubelle, sans lecture d'INI par les composants.
+   configurés, au SDF, à Poubelle et à Git Exchange, sans lecture d'INI par
+   les composants.
 5. Faire consommer ces spécifications par `ComponentMeta` et les descripteurs
-   typés ; les trois familles raccordées utilisent les objets compilés exacts.
-   Continuer seulement pour une autre famille après inventaire de ses contrats.
+   typés ; les modèles des laboratoires, du SDF, de Poubelle et de Git Exchange
+   utilisent les objets compilés exacts. Continuer seulement pour une autre
+   famille après inventaire de ses contrats.
 6. Maintenir les tests positifs/négatifs du compilateur et les tests de chemin
    runtime ; leur validation locale reste en attente.
 
@@ -153,7 +166,7 @@ capacités qui n'existent pas dans le code.
 | E5 comme enfant du spécialiste | La référence E5 est configurée et liée au SDF ; l'arbre runtime complet et les placements sont à vérifier. | Conserver un composant E5 dédié par spécialiste et sa mémoire/profil isolés. N'inférer le parent hiérarchique que depuis une composition explicite. |
 | Relay/Kiosk/Metro Opera/Bibliothèque | Leurs contrats/factories ne sont pas visibles dans les surfaces runtime auditées. | Retrouver les définitions historiques et l'état de code avant d'ajouter quoi que ce soit. |
 | Catalogue des laboratoires | Déclarations disponibles ; exécution concrète non prouvée pour la première tranche. | Auditer providers, versions, E/S, prérequis, cycle de vie, idempotence et preuve de fin. |
-| Déclarations INI | Compilation présente ; consommation runtime effective pour la seule famille des laboratoires configurés. | Migrer les autres familles séparément, sans deuxième système de modèles ni extrapolation de capacité. |
+| Déclarations INI | Compilation centrale présente ; modèles consommés par les laboratoires configurés, le SDF, Poubelle et Git Exchange via `ComponentMeta`. | Poursuivre l'inventaire et la migration des familles restantes séparément, sans deuxième système de modèles ni extrapolation de capacité. |
 | Composition et admission | Composition Gare/SDF d'un côté, admission/dispatch Scheduler B de l'autre. | Ne pas confondre composition, enregistrement runtime, découverte, permission d'appel et admission de tâche. |
 
 ## 6. Ordre de travail résultant
@@ -165,12 +178,12 @@ capacités qui n'existent pas dans le code.
    l'appartenance métier du SDF, les pairs standards, les composants enfants
    dédiés (dont E5), les relations d'accès et les placements runtime.
 3. **Compléter l'inventaire des modèles** pour E5, composants Love,
-   Git Exchange, laboratoires, PostgreSQL et Qdrant à partir des contrats
-   réellement existants ; les modèles SDF et Poubelle sont maintenant déclarés.
+   PostgreSQL et Qdrant à partir des contrats réellement existants ; les modèles
+   des laboratoires, du SDF, de Poubelle et de Git Exchange sont déclarés.
 4. **Étendre le raccord des modèles compilés** à `ComponentMeta` et aux
    factories existantes, famille par famille, après inventaire de leurs contrats.
-   Les laboratoires configurés, le SDF et Poubelle sont publiés ; leur validation
-   locale reste à effectuer.
+   Les quatre ensembles de modèles déjà raccordés restent soumis à la validation
+   locale ciblée de cette tranche.
 5. **Reprendre le parcours vertical SDF** : intake vérifié, cadrage LLM/E5,
    consultations réellement disponibles, plans et graphe projetés,
    admission Scheduler B, visite réelle, livrable durable et reprise.

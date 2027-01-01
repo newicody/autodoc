@@ -97,11 +97,24 @@ de laboratoire dans ce périmètre, sans identité de composant parent inventée
 ni confusion entre cette classe runtime et l'appartenance fonctionnelle du SDF
 à la Gare.
 
-Cette migration ne couvre pas encore les modèles déclaratifs des autres
-composants et spécialistes. Elle ne transforme ni les déclarations de
-capacités/sondes en providers exécutables, ni le SDF en parcours vertical
-achevé : ces états restent gouvernés par les contrats et la roadmap du service
-minimum. La validation locale des tests de cette tranche reste à effectuer.
+Le deuxième raccord déclare les modèles SDF et Poubelle dans
+`components.ini`, avec leur graphe typé partagé et les contrats cellulaires
+d'intake/invocation. Le SDF reste construit dans la composition Gare et
+Poubelle demeure un composant standard indépendant ; leurs modèles compilés
+sont liés à leurs classes existantes par `ComponentMeta`.
+
+Le troisième raccord migre le modèle et le graphe propres à Git Exchange
+depuis leurs constantes Python vers `components.ini`. Lorsque le dépôt est
+configuré, le bootstrap Scheduler B lie la classe existante au modèle compilé
+par le même binder et `ComponentMeta`. Le graphe conserve les références
+versionnées du dépôt, de la branche et de la cadence ; le transfert de
+candidats vers SDF et l'intake natif de Poubelle ne changent pas.
+
+Ces migrations restent déclaratives : elles ne créent ni provider, ni capacité
+d'exécution nouvelle, ni autorité. Elles ne terminent pas le parcours vertical
+SDF, ne qualifient pas le backend LLM et ne prouvent ni admission Scheduler,
+ni visite réelle de laboratoire. Les validations locales des tests ciblés de
+cette tranche restent à effectuer.
 
 La matrice qui relie chaque paramètre à son fichier, son chargeur, son
 consommateur et ses tests est maintenue dans

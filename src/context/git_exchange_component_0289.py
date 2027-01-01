@@ -13,10 +13,6 @@ from context.git_exchange_artifact_watcher import (
     GitExchangeCopilotOrientationArtifactContext,
     GitExchangeServerPlanArtifactContext,
 )
-from context.git_exchange_component_models_0289 import (
-    GIT_EXCHANGE_COMPONENT_MODEL,
-    GIT_EXCHANGE_TYPE_GRAPH,
-)
 from context.git_exchange_refined_artifact_receiver import (
     GitExchangeRefinedArtifactReceiver,
 )
@@ -42,9 +38,6 @@ _LOCAL_PROCESS_REQUEST_TIMEOUT_SECONDS = 12.0
 
 class GitExchangeComponent(Component):
     """Poll Git artifacts and send verified intake candidates to SDF."""
-
-    __component_type_graph__ = GIT_EXCHANGE_TYPE_GRAPH
-    __component_model_spec__ = GIT_EXCHANGE_COMPONENT_MODEL
 
     name = "component:git-exchange"
 
