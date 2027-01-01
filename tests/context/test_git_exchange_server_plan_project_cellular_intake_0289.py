@@ -781,12 +781,39 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     assert source_snapshot["body"] == _authoritative_issue()["body"]
     assert source_snapshot["updated_at"] == _authoritative_issue()["created_at"]
 
-    asyncio.run(intake.accept_orientation(context))
+    first_durable_refs = {
+        "project_ref": proposal_receipt["project_ref"],
+        "snapshot_ref": proposal_receipt["snapshot_ref"],
+        "revision_ref": proposal_receipt["revision_ref"],
+        "intake_ref": proposal_receipt["poubelle_intake_ref"],
+        "intake_revision_ref": proposal_receipt["poubelle_intake_revision_ref"],
+        "source_proposal_ref": proposal_receipt["source_proposal_ref"],
+        "invocation_ref": proposal_receipt["sdf_invocation_ref"],
+    }
+    second_receipt = asyncio.run(intake.accept_orientation(context))
+    second_durable_refs = {
+        "project_ref": second_receipt["project_ref"],
+        "snapshot_ref": second_receipt["snapshot_ref"],
+        "revision_ref": second_receipt["revision_ref"],
+        "intake_ref": second_receipt["poubelle_intake_ref"],
+        "intake_revision_ref": second_receipt["poubelle_intake_revision_ref"],
+        "source_proposal_ref": second_receipt["source_proposal_ref"],
+        "invocation_ref": second_receipt["sdf_invocation_ref"],
+    }
+    assert second_durable_refs == first_durable_refs
+    assert second_receipt["readback_verified"] is True
+    assert second_receipt["sdf_invocation_readback_verified"] is True
     assert len(scheduler.objects) == 3
     assert len(scheduler.revisions) == 3
     assert len(scheduler.artifacts) == 2
     assert scheduler.sdf_requests == []
     assert intake.last_love_intake_receipt["action"] == "replay"
+    assert len(received) == 2
+    assert received[1][1]["durable_project_ref"] == received[0][1]["durable_project_ref"]
+    assert received[1][1]["durable_snapshot_ref"] == received[0][1]["durable_snapshot_ref"]
+    assert received[1][1]["durable_love_intake_ref"] == received[0][1]["durable_love_intake_ref"]
+    assert received[1][1]["specialist_task_ref"] == received[0][1]["specialist_task_ref"]
+    assert received[1][1]["laboratory_visit_ref"] == received[0][1]["laboratory_visit_ref"]
     intake_objects = [
         item for item in scheduler.objects.values()
         if item.get("object_kind") == "github-research-intake"
