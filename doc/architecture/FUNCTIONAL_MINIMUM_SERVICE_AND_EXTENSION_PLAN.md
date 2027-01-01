@@ -233,7 +233,7 @@ partiellement :
 | Tranche | Travail restant | Estimation |
 |---|---|---:|
 | 1. Handoff des plans SDF vers B | établir le mapping métier réel tâche/commande/capacité/version/contrats/provider/profil, puis raccorder au Scheduler B la projection pure et l'écriture/readback du graphe par le client PostgreSQL cellulaire ; ne pas réutiliser le tick externe A | 2–3 j |
-| 2. Gateway et LLM | cibles cellulaires réelles, reçus idempotents, `LLMSpecialistExecutor` réel, parseur structuré et qualification du modèle | 3–5 j |
+| 2. Qualification LLM et analyse SDF | qualifier par des tests métier le modèle génératif actuellement expérimental, consolider la provenance/readback et vérifier la robustesse des opérations LLM cellulaires déjà utilisées par l'analyse initiale et `analyze()` | 3–5 j |
 | 3. E5 et mémoire personnelle | composer les enfants E5/Qdrant/SQL réels, utiliser le profil E5 et l'espace personnel, vérifier autorisations et réhydratation | 2–4 j |
 | 4. Plans et graphe Scheduler | mapping explicite des plans vers un laboratoire/provider réel, validation HandlerCatalog, choix Pareto non ambigu, projection et readback initial | 2–3 j |
 | 5. Exécution et livrable | un spécialiste métier, un provider/laboratoire réel, reçus, annulation/clôture, résultat et artefact final durables, publication Git autorisée | 3–5 j |

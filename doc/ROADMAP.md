@@ -5571,6 +5571,12 @@ L'intake SQL v2 conserve cette référence dans le payload, l'objet d'autorité 
 
 ### Reprise du service minimum et handoff SDF pré-admission — 21 décembre 2026
 
+> **Relevé historique :** les constats de cette section décrivent le code et
+> les décisions du 21 décembre. Pour le processus SDF actif et le handoff
+> Scheduler B, appliquer l'actualisation du 1er janvier 2027 ajoutée à la fin
+> de cette roadmap ; elle remplace notamment le point d'entrée historique
+> `run_tick()` par l'invocation cellulaire Poubelle → SDF de la règle 0300.
+
 La reprise du code et des documents a relu le plan fonctionnel minimum, le plan
 SDF 0297, l'audit de câblage, les règles 0295–0299, le runtime OpenRC, le claim
 SQL, le cycle de continuation Scheduler B, l'intake A8 et le projecteur de
