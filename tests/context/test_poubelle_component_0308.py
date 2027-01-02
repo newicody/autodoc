@@ -366,7 +366,9 @@ async def test_recreated_poubelle_component_replays_same_durable_sdf_invocation(
     assert first_event.correlation_id == replay_event.correlation_id == invocation_ref
     assert first_event.payload == replay_event.payload
     assert first_event.metadata == replay_event.metadata
-    assert restarted_component.context  # component has no in-memory replay dependency
+    first_context = await first_component.context()
+    restarted_context = await restarted_component.context()
+    assert first_context["intake_count"] == restarted_context["intake_count"] == 1
 
 
 @pytest.mark.parametrize(
