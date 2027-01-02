@@ -69,7 +69,9 @@ def _orientation():
     }
 
 
-def _watcher_runner(path: str, candidate: dict[str, object]):
+def _watcher_runner(
+    path: str, candidate: dict[str, object], requested_refs: list[str] | None = None,
+):
     def run(command, **_kwargs):
         endpoint = command[-1]
         if "/commits/" in endpoint:
@@ -80,6 +82,8 @@ def _watcher_runner(path: str, candidate: dict[str, object]):
                 "tree": [{"path": path, "type": "blob"}],
             }
         else:
+            if requested_refs is not None:
+                requested_refs.append(endpoint.split("?ref=", 1)[1])
             raw = json.dumps(candidate).encode()
             payload = {
                 "encoding": "base64",
@@ -97,6 +101,7 @@ async def test_watcher_dispatches_non_authoritative_orientation_candidate():
         server_context=_context(), orientation=_orientation(),
     )
     received = []
+    requested_refs = []
 
     async def on_initial(_artifact):
         return None
@@ -109,12 +114,15 @@ async def test_watcher_dispatches_non_authoritative_orientation_candidate():
         branch="master",
         on_initial_artifact=on_initial,
         on_copilot_orientation_candidate=on_candidate,
-        run_process=_watcher_runner(candidate["candidate_path"], candidate),
+        run_process=_watcher_runner(
+            candidate["candidate_path"], candidate, requested_refs,
+        ),
     )
     assert await watcher.scan_once() == 1
     assert len(received) == 1
     assert received[0].candidate["candidate_path"] == candidate["candidate_path"]
     assert received[0].source_revision == "git-commit:" + "a" * 40
+    assert requested_refs == ["a" * 40]
     assert await watcher.scan_once() == 0
 
 
@@ -288,7 +296,8 @@ async def test_watcher_routes_exact_git_orientation_to_poubelle_cellular_intake(
     component.bind_cell_access(access)
     await component.initialize()
 
-    def read_artifact(path, expected_role):
+    def read_artifact(path, expected_role, *, ref):
+        assert ref == observed_commit
         if expected_role == "server_context":
             assert path == server_context["artifact_path"]
             return server_context
@@ -335,6 +344,7 @@ async def test_watcher_retrieves_canonical_orientation_and_exact_server_context(
     )
     orientation_path = artifact["artifact_path"]
     received = []
+    requested_refs = []
 
     def run(command, **_kwargs):
         endpoint = command[-1]
@@ -346,6 +356,7 @@ async def test_watcher_retrieves_canonical_orientation_and_exact_server_context(
                 "tree": [{"path": orientation_path, "type": "blob"}],
             }
         else:
+            requested_refs.append(endpoint.split("?ref=", 1)[1])
             value = (
                 server_context
                 if "server-context.json" in endpoint
@@ -380,6 +391,7 @@ async def test_watcher_retrieves_canonical_orientation_and_exact_server_context(
     assert received[0].artifact["artifact_ref"] == artifact["artifact_ref"]
     assert received[0].server_context["artifact_ref"] == server_context["artifact_ref"]
     assert received[0].source_revision == "git-commit:" + "c" * 40
+    assert requested_refs == ["c" * 40, "c" * 40]
     assert await watcher.scan_once() == 0
 
 
@@ -438,7 +450,8 @@ async def test_watcher_restart_replays_orientation_with_stable_poubelle_request_
         component.bind_cell_access(IntakeCellAccess())
         await component.initialize()
 
-        def read_artifact(path, expected_role):
+        def read_artifact(path, expected_role, *, ref):
+            assert ref == observed_commit
             if expected_role == "server_context":
                 assert path == server_context["artifact_path"]
                 return server_context

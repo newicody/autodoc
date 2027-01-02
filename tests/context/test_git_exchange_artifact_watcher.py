@@ -83,6 +83,55 @@ async def test_dispatches_only_initial_artifacts_without_server_response():
 
 
 @pytest.mark.asyncio
+async def test_initial_artifact_is_read_from_the_observed_commit_when_branch_moves():
+    observed = _artifact()
+    branch_advanced = build_git_exchange_artifact(
+        repository="newicody/projects",
+        issue_number=17,
+        cycle_ordinal=1,
+        role="copilot_initial",
+        payload={"schema": "missipy.github.copilot_advisory.v2", "revision": "new"},
+        created_at="2026-11-30T12:01:00Z",
+    ).to_mapping()
+    commit_sha = "a" * 40
+    requested_refs = []
+    received = []
+
+    def run(command, **_kwargs):
+        endpoint = command[-1]
+        if "/commits/" in endpoint:
+            payload = {"sha": commit_sha}
+        elif "/git/trees/" in endpoint:
+            payload = {
+                "truncated": False,
+                "tree": [{"path": observed["artifact_path"], "type": "blob"}],
+            }
+        else:
+            ref = endpoint.split("?ref=", 1)[1]
+            requested_refs.append(ref)
+            value = observed if ref == commit_sha else branch_advanced
+            raw = json.dumps(value).encode()
+            payload = {
+                "encoding": "base64",
+                "content": base64.b64encode(raw).decode(),
+            }
+        return SimpleNamespace(
+            returncode=0, stderr="", stdout=json.dumps(payload),
+        )
+
+    watcher = GitExchangeArtifactWatcher(
+        repository="newicody/projects",
+        branch="main",
+        on_initial_artifact=lambda item: _append(received, item),
+        run_process=run,
+    )
+
+    assert await watcher.scan_once() == 1
+    assert requested_refs == [commit_sha]
+    assert received == [observed]
+
+
+@pytest.mark.asyncio
 async def test_skips_initial_artifact_when_server_response_already_exists():
     initial = _artifact()
     initial_path = initial["artifact_path"]
@@ -421,7 +470,7 @@ async def test_permanent_orientation_rejection_is_quarantined_and_does_not_block
     )
     watcher._tree_snapshot = lambda: ("c" * 40, {orientation_path})  # type: ignore[method-assign]
     watcher._read_v2_artifact = (  # type: ignore[method-assign]
-        lambda path, _role: orientation if path == orientation_path else server_context
+        lambda path, _role, *, ref: orientation if path == orientation_path else server_context
     )
 
     assert await watcher.scan_once() == 0
@@ -449,7 +498,8 @@ async def test_invalid_orientation_candidate_is_quarantined_and_does_not_repeat(
     )
     watcher._tree_snapshot = lambda: ("c" * 40, {path})  # type: ignore[method-assign]
 
-    def reject(_path):
+    def reject(_path, *, ref):
+        assert ref == "c" * 40
         raise GitExchangeArtifactRejectedError(
             "orientation candidate failed permanent schema validation"
         )
@@ -513,7 +563,7 @@ async def test_late_orientation_candidate_is_dispatched_when_it_appears() -> Non
     )
     watcher._tree_snapshot = lambda: ("d" * 40, set(paths))  # type: ignore[method-assign]
     watcher._read_orientation_candidate = (  # type: ignore[method-assign]
-        lambda _path: candidate
+        lambda _path, *, ref: candidate
     )
 
     # No response yet: this is an idle scan, not an intake or an error.

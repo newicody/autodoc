@@ -244,9 +244,10 @@ class GitExchangeArtifactWatcher:
         """Return the current branch tree paths (kept as a small test seam)."""
         return self._tree_snapshot()[1]
 
-    def _read_artifact(self, path: str) -> dict[str, Any]:
+    def _read_artifact(self, path: str, *, ref: str | None = None) -> dict[str, Any]:
         endpoint = (
-            f"repos/{self.repository}/contents/{path}?ref={self.branch}"
+            f"repos/{self.repository}/contents/{path}?ref="
+            f"{self.branch if ref is None else ref}"
         )
         content = self._gh_json(endpoint)
         if content.get("encoding") != "base64" or not isinstance(
@@ -288,8 +289,13 @@ class GitExchangeArtifactWatcher:
             raise GitExchangeArtifactWatcherError(f"artifact {path} issue/cycle identity mismatch")
         return artifact
 
-    def _read_orientation_candidate(self, path: str) -> dict[str, Any]:
-        endpoint = f"repos/{self.repository}/contents/{path}?ref={self.branch}"
+    def _read_orientation_candidate(
+        self, path: str, *, ref: str | None = None,
+    ) -> dict[str, Any]:
+        endpoint = (
+            f"repos/{self.repository}/contents/{path}?ref="
+            f"{self.branch if ref is None else ref}"
+        )
         content = self._gh_json(endpoint)
         if content.get("encoding") != "base64" or not isinstance(
             content.get("content"), str
@@ -316,8 +322,13 @@ class GitExchangeArtifactWatcher:
                 f"orientation candidate {path} failed permanent schema validation: {exc}"
             ) from exc
 
-    def _read_v2_artifact(self, path: str, expected_role: str) -> dict[str, Any]:
-        endpoint = f"repos/{self.repository}/contents/{path}?ref={self.branch}"
+    def _read_v2_artifact(
+        self, path: str, expected_role: str, *, ref: str | None = None,
+    ) -> dict[str, Any]:
+        endpoint = (
+            f"repos/{self.repository}/contents/{path}?ref="
+            f"{self.branch if ref is None else ref}"
+        )
         content = self._gh_json(endpoint)
         if content.get("encoding") != "base64" or not isinstance(
             content.get("content"), str
@@ -463,13 +474,13 @@ class GitExchangeArtifactWatcher:
                     raise GitExchangeArtifactWatcherError("canonical orientation path is invalid")
                 root_number, cycle_ordinal, source_number = map(int, match.groups())
                 artifact = await asyncio.to_thread(
-                    self._read_v2_artifact, path, "copilot_orientation"
+                    self._read_v2_artifact, path, "copilot_orientation", ref=commit_sha
                 )
                 context_path = artifact_path_v2(
                     root_number, cycle_ordinal, source_number, "server_context"
                 )
                 server_context = await asyncio.to_thread(
-                    self._read_v2_artifact, context_path, "server_context"
+                    self._read_v2_artifact, context_path, "server_context", ref=commit_sha
                 )
                 if (
                     artifact.get("predecessor_ref") != server_context.get("artifact_ref")
@@ -506,7 +517,7 @@ class GitExchangeArtifactWatcher:
             if role == "orientation_candidate":
                 try:
                     candidate = await asyncio.to_thread(
-                        self._read_orientation_candidate, path
+                        self._read_orientation_candidate, path, ref=commit_sha
                     )
                     if (
                         candidate.get("issue_number") != _issue
@@ -536,14 +547,14 @@ class GitExchangeArtifactWatcher:
                 self._processed.add(path)
                 dispatched += 1
                 continue
-            artifact = await asyncio.to_thread(self._read_artifact, path)
+            artifact = await asyncio.to_thread(self._read_artifact, path, ref=commit_sha)
             if role == "initial":
                 await self.on_initial_artifact(artifact)
             elif role == "server_plan":
                 if artifact.get("role") != "copilot_server_plan":
                     raise GitExchangeArtifactWatcherError("server plan artifact role mismatch")
                 initial_path = artifact_path(_issue, _cycle, "copilot_initial")
-                initial = await asyncio.to_thread(self._read_artifact, initial_path)
+                initial = await asyncio.to_thread(self._read_artifact, initial_path, ref=commit_sha)
                 if artifact.get("predecessor_digest") != initial.get("payload_digest"):
                     raise GitExchangeArtifactWatcherError("server plan does not bind initial artifact")
                 payload = artifact.get("payload")
@@ -564,8 +575,8 @@ class GitExchangeArtifactWatcher:
                     raise GitExchangeArtifactWatcherError("refined artifact role mismatch")
                 initial_path = artifact_path(_issue, _cycle, "copilot_initial")
                 response_path = artifact_path(_issue, _cycle, "server_response")
-                initial = await asyncio.to_thread(self._read_artifact, initial_path)
-                response = await asyncio.to_thread(self._read_artifact, response_path)
+                initial = await asyncio.to_thread(self._read_artifact, initial_path, ref=commit_sha)
+                response = await asyncio.to_thread(self._read_artifact, response_path, ref=commit_sha)
                 validate_git_exchange_chain((initial, response, artifact))
                 await self.on_refined_artifact(artifact)  # type: ignore[misc]
             self._processed.add(path)
