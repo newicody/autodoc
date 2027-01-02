@@ -197,8 +197,7 @@ class PoubelleIntakeProcessor:
             parent_revision_ref = await self._find_parent_revision(
                 client,
                 project_ref=project_identity,
-                root_issue_ref=root_ref,
-                previous_ordinal=ordinal - 1,
+                root_issue_ref=root_ref,                previous_ordinal=ordinal - 1,
             )
         lineage = GitHubIssueProjectLineage(
             repository=self.repository,
@@ -382,18 +381,31 @@ class PoubelleIntakeProcessor:
         source_issue_artifact = await self._persist_authoritative_source_issue(
             source_issue,
         )
+        root_ref = str(artifact["root_issue_ref"])
+        ordinal = int(artifact["cycle_ordinal"])
+        client = PostgreSqlCellClient(self.cell_access)
+        project_identity = project_ref(self.repository, root_ref)
+        snapshot_source_revision = await self._find_existing_snapshot_source_revision(
+            client,
+            project_ref=project_identity,
+            root_issue_ref=root_ref,
+            cycle_ordinal=ordinal,
+            copilot_artifact_ref=str(artifact["artifact_ref"]),
+        )
+        # The first durable project snapshot owns the observation revision.
+        # Reuse it before building the immutable intake, whose work-package
+        # provenance also records that commit.
+        effective_source_revision = snapshot_source_revision or context.source_revision
         love_intake = await self._persist_love_research_intake(
             source_issue=source_issue,
             source_issue_artifact=source_issue_artifact,
             human_request=human_request,
-            root_issue_number=int(
-                str(artifact["root_issue_ref"]).rsplit("/", 1)[-1]
-            ),
-            root_issue_ref=str(artifact["root_issue_ref"]),
+            root_issue_number=int(root_ref.rsplit("/", 1)[-1]),
+            root_issue_ref=root_ref,
             source_issue_ref=str(artifact["source_issue_ref"]),
             result_issue_ref=str(artifact["result_issue_ref"]),
-            cycle_ordinal=int(artifact["cycle_ordinal"]),
-            source_revision=context.source_revision,
+            cycle_ordinal=ordinal,
+            source_revision=effective_source_revision,
             initial_artifact_ref=initial_ref,
             orientation_artifact=artifact,
             server_context_artifact=server_context,
@@ -431,16 +443,6 @@ class PoubelleIntakeProcessor:
             issue_ref(self.repository, number)
             for number in dict.fromkeys((*source_chain, *result_chain))
         )
-        ordinal = int(artifact["cycle_ordinal"])
-        client = PostgreSqlCellClient(self.cell_access)
-        project_identity = project_ref(self.repository, root_ref)
-        snapshot_source_revision = await self._find_existing_snapshot_source_revision(
-            client,
-            project_ref=project_identity,
-            root_issue_ref=root_ref,
-            cycle_ordinal=ordinal,
-            copilot_artifact_ref=str(artifact["artifact_ref"]),
-        )
         parent_revision_ref = ""
         if ordinal > 1:
             parent_revision_ref = await self._find_parent_revision(
@@ -471,7 +473,7 @@ class PoubelleIntakeProcessor:
             initial_artifact_digest=initial_digest,
             copilot_artifact_ref=str(artifact["artifact_ref"]),
             copilot_response_digest=str(artifact["payload_digest"]),
-            source_revision=snapshot_source_revision or context.source_revision,
+            source_revision=effective_source_revision,
             created_at=str(artifact["created_at"]),
             approval_state="proposed",
             proposal=project_proposal,
@@ -529,7 +531,7 @@ class PoubelleIntakeProcessor:
             root_issue_ref=lineage.root_issue_ref,
             source_issue_ref=lineage.source_issue_ref,
             result_issue_ref=lineage.result_issue_ref,
-            source_revision=context.source_revision,
+            source_revision=effective_source_revision,
             durable_love_intake_ref=love_intake["receipt"].intake_ref,
             durable_love_intake_revision_ref=love_intake["receipt"].revision_ref,
             love_study_ref=love_intake["study_ref"],
@@ -547,7 +549,7 @@ class PoubelleIntakeProcessor:
             "source_issue_ref": lineage.source_issue_ref,
             "result_issue_ref": lineage.result_issue_ref,
             "cycle_ordinal": lineage.cycle_ordinal,
-            "source_revision": context.source_revision,
+            "source_revision": effective_source_revision,
             "poubelle_intake_ref": love_intake["receipt"].intake_ref,
             "poubelle_intake_revision_ref": love_intake["receipt"].revision_ref,
             "intake_ref": love_intake["receipt"].intake_ref,
@@ -597,8 +599,7 @@ class PoubelleIntakeProcessor:
             raise PoubelleIntakeError(
                 "authoritative source Issue requires Question ou objectif and Résultat attendu"
             )
-        parameters = sections.get("paramètres et précisions", "")
-        parameter_lines = tuple(
+        parameters = sections.get("paramètres et précisions", "")        parameter_lines = tuple(
             line.strip()
             for line in parameters.splitlines()
             if line.strip()
@@ -797,8 +798,7 @@ class PoubelleIntakeProcessor:
             task_ref=task_ref,
             plan_ref=plan_ref,
             mission_ref=mission_ref,
-            specialist_ref=LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
-            task_type_ref=task_type_ref,
+            specialist_ref=LOVE_CONCEPT_AFFECT_SPECIALIST_REF,            task_type_ref=task_type_ref,
             capability="love.concept_analysis",
             objective=study.objective,
             input_contract_ref=LOVE_STUDY_REQUEST_CONTRACT_REF,
@@ -997,8 +997,7 @@ class PoubelleIntakeProcessor:
             )
         if (
             isinstance(raw.get("number"), bool)
-            or not isinstance(raw.get("number"), int)
-            or raw.get("number") != issue_number
+            or not isinstance(raw.get("number"), int)            or raw.get("number") != issue_number
             or "pull_request" in raw
         ):
             raise PoubelleIntakeError(
@@ -1197,8 +1196,7 @@ class PoubelleIntakeProcessor:
             raise PoubelleIntakeError(
                 "authoritative source Issue CAS readback descriptor mismatch"
             )
-        raw_handle = content_result.get("artifact_data_handle")
-        if not isinstance(raw_handle, Mapping):
+        raw_handle = content_result.get("artifact_data_handle")        if not isinstance(raw_handle, Mapping):
             raise PoubelleIntakeError(
                 "authoritative source Issue CAS readback has no DataHandle"
             )
