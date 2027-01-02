@@ -489,6 +489,7 @@ class GitExchangeArtifactWatcher:
                     or artifact.get("source_issue_ref") != server_context.get("source_issue_ref")
                     or artifact.get("result_issue_ref") != server_context.get("result_issue_ref")
                     or artifact.get("cycle_ordinal") != server_context.get("cycle_ordinal")
+                    or artifact.get("lineage_proof") != server_context.get("lineage_proof")
                 ):
                     raise GitExchangeArtifactWatcherError(
                         "canonical orientation does not bind its exact server_context"

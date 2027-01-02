@@ -10,6 +10,7 @@ import pytest
 
 from context.git_exchange_artifact_watcher import (
     GitExchangeArtifactWatcher,
+    GitExchangeArtifactWatcherError,
     GitExchangeCopilotOrientationArtifactContext,
     GitExchangeCopilotOrientationCandidateContext,
 )
@@ -393,6 +394,66 @@ async def test_watcher_retrieves_canonical_orientation_and_exact_server_context(
     assert received[0].source_revision == "git-commit:" + "c" * 40
     assert requested_refs == ["c" * 40, "c" * 40]
     assert await watcher.scan_once() == 0
+
+
+@pytest.mark.asyncio
+async def test_watcher_rejects_orientation_with_different_lineage_snapshot():
+    server_context = _server_context_with_result_issue()
+    artifact = build_orientation_envelope(
+        server_context=server_context,
+        orientation=_orientation(),
+        created_at="2026-12-13T00:01:00Z",
+    )
+    artifact["lineage_proof"] = dict(artifact["lineage_proof"])
+    artifact["lineage_proof"]["verified_at"] = "2026-12-13T00:02:00Z"
+    orientation_path = artifact["artifact_path"]
+    received = []
+
+    def run(command, **_kwargs):
+        endpoint = command[-1]
+        if "/commits/" in endpoint:
+            payload = {"sha": "c" * 40}
+        elif "/git/trees/" in endpoint:
+            payload = {
+                "truncated": False,
+                "tree": [{"path": orientation_path, "type": "blob"}],
+            }
+        else:
+            value = (
+                server_context
+                if "server-context.json" in endpoint
+                else artifact
+            )
+            raw = json.dumps(value).encode()
+            payload = {
+                "encoding": "base64",
+                "content": base64.b64encode(raw).decode(),
+            }
+        return SimpleNamespace(
+            returncode=0, stdout=json.dumps(payload), stderr="",
+        )
+
+    async def on_orientation(context):
+        received.append(context)
+
+    watcher = GitExchangeArtifactWatcher(
+        repository="newicody/projects",
+        branch="master",
+        on_initial_artifact=lambda _artifact: _noop(),
+        on_copilot_orientation_artifact=on_orientation,
+        run_process=run,
+    )
+
+    with pytest.raises(
+        GitExchangeArtifactWatcherError,
+        match="canonical orientation does not bind its exact server_context",
+    ):
+        await watcher.scan_once()
+    assert received == []
+
+
+async def _noop():
+    return None
 
 
 @pytest.mark.asyncio
