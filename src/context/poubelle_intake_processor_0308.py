@@ -197,7 +197,8 @@ class PoubelleIntakeProcessor:
             parent_revision_ref = await self._find_parent_revision(
                 client,
                 project_ref=project_identity,
-                root_issue_ref=root_ref,                previous_ordinal=ordinal - 1,
+                root_issue_ref=root_ref,
+                previous_ordinal=ordinal - 1,
             )
         lineage = GitHubIssueProjectLineage(
             repository=self.repository,
@@ -599,7 +600,8 @@ class PoubelleIntakeProcessor:
             raise PoubelleIntakeError(
                 "authoritative source Issue requires Question ou objectif and Résultat attendu"
             )
-        parameters = sections.get("paramètres et précisions", "")        parameter_lines = tuple(
+        parameters = sections.get("paramètres et précisions", "")
+        parameter_lines = tuple(
             line.strip()
             for line in parameters.splitlines()
             if line.strip()
@@ -798,7 +800,8 @@ class PoubelleIntakeProcessor:
             task_ref=task_ref,
             plan_ref=plan_ref,
             mission_ref=mission_ref,
-            specialist_ref=LOVE_CONCEPT_AFFECT_SPECIALIST_REF,            task_type_ref=task_type_ref,
+            specialist_ref=LOVE_CONCEPT_AFFECT_SPECIALIST_REF,
+            task_type_ref=task_type_ref,
             capability="love.concept_analysis",
             objective=study.objective,
             input_contract_ref=LOVE_STUDY_REQUEST_CONTRACT_REF,
@@ -997,7 +1000,8 @@ class PoubelleIntakeProcessor:
             )
         if (
             isinstance(raw.get("number"), bool)
-            or not isinstance(raw.get("number"), int)            or raw.get("number") != issue_number
+            or not isinstance(raw.get("number"), int)
+            or raw.get("number") != issue_number
             or "pull_request" in raw
         ):
             raise PoubelleIntakeError(
@@ -1196,7 +1200,8 @@ class PoubelleIntakeProcessor:
             raise PoubelleIntakeError(
                 "authoritative source Issue CAS readback descriptor mismatch"
             )
-        raw_handle = content_result.get("artifact_data_handle")        if not isinstance(raw_handle, Mapping):
+        raw_handle = content_result.get("artifact_data_handle")
+        if not isinstance(raw_handle, Mapping):
             raise PoubelleIntakeError(
                 "authoritative source Issue CAS readback has no DataHandle"
             )
