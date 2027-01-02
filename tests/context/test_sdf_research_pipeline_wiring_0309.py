@@ -21,6 +21,7 @@ from context.sdf_laboratory_catalog_0303 import (
 )
 from context.sdf_research_specialist_component_0301 import (
     SDFResearchSpecialistComponent,
+    SDFResearchSpecialistComponentError,
     _load_completed_sdf_research_run,
     _sdf_search_budget_settings,
 )
@@ -64,6 +65,49 @@ def test_completed_sdf_invocation_rehydrates_checkpoint_without_replaying_search
         "stop_reason": "budget_exhausted",
         "result": None,
     }
+    assert client.calls == 1
+
+
+@pytest.mark.parametrize(
+    "checkpoint",
+    [
+        None,
+        SimpleNamespace(
+            stage="research",
+            final_report_ref="sdf-report:unfinished",
+            checkpoint_ref="sdf-checkpoint:unfinished",
+            sequence=6,
+            stop_reason=None,
+        ),
+        SimpleNamespace(
+            stage="finished",
+            final_report_ref=None,
+            checkpoint_ref="sdf-checkpoint:missing-report",
+            sequence=7,
+            stop_reason="budget_exhausted",
+        ),
+    ],
+)
+def test_completed_sdf_replay_rejects_missing_or_incomplete_final_checkpoint(
+    checkpoint: object,
+) -> None:
+    class _CheckpointClient:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        async def get_latest_sdf_checkpoint(self, *, run_ref: str):
+            self.calls += 1
+            assert run_ref == "sdf-run:completed"
+            return checkpoint
+
+    client = _CheckpointClient()
+    with pytest.raises(
+        SDFResearchSpecialistComponentError,
+        match="lacks its final search checkpoint",
+    ):
+        asyncio.run(
+            _load_completed_sdf_research_run(client, "sdf-run:completed")
+        )
     assert client.calls == 1
 
 
