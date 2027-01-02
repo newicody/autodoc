@@ -325,6 +325,50 @@ def test_poubelle_accepts_sdf_cell_request_and_dispatches_invocation() -> None:
     assert emitted.metadata["scheduler_authorization_granted"] is False
 
 
+@pytest.mark.asyncio
+async def test_recreated_poubelle_component_replays_same_durable_sdf_invocation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def accept_orientation(
+        _processor: PoubelleIntakeProcessor,
+        _context: Any,
+    ) -> Mapping[str, object]:
+        # Model the processor's already-read-back durable receipt. This test
+        # isolates component recreation and the at-least-once CELL_MESSAGE
+        # handoff; PostgreSQL persistence is covered by intake tests.
+        return _receipt()
+
+    monkeypatch.setattr(
+        PoubelleIntakeProcessor,
+        "accept_orientation",
+        accept_orientation,
+    )
+    event, _payload = _request()
+    first_component, first_access = _component()
+    first_response = await first_component.on_cell_message(event)
+    await first_component.finalize()
+
+    restarted_component, restarted_access = _component()
+    second_response = await restarted_component.on_cell_message(event)
+    await restarted_component.finalize()
+
+    invocation_ref = "sdf-intake-invocation:" + "b" * 64
+    assert first_response.payload["sdf_invocation_ref"] == invocation_ref
+    assert second_response.payload["sdf_invocation_ref"] == invocation_ref
+    assert first_response.payload["intake_ref"] == second_response.payload["intake_ref"]
+    assert (
+        first_response.payload["intake_revision_ref"]
+        == second_response.payload["intake_revision_ref"]
+    )
+    assert len(first_access.emitted) == len(restarted_access.emitted) == 1
+    first_event = first_access.emitted[0]
+    replay_event = restarted_access.emitted[0]
+    assert first_event.correlation_id == replay_event.correlation_id == invocation_ref
+    assert first_event.payload == replay_event.payload
+    assert first_event.metadata == replay_event.metadata
+    assert restarted_component.context  # component has no in-memory replay dependency
+
+
 @pytest.mark.parametrize(
     "source",
     [SDF_RESEARCH_SPECIALIST_COMPONENT_REF, "component:unknown"],
