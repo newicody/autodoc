@@ -848,6 +848,8 @@ def test_canonical_orientation_is_retrieved_and_persisted_before_scheduler_propo
     )
     assert loaded.subject_text == _authoritative_issue()["body"]
     assert loaded.work_package["source_proposal_ref"] == loaded.source_proposal_ref
+    assert loaded.work_package["commit_sha"] == "b" * 40
+    assert second_receipt["source_revision"] == "git-commit:" + "b" * 40
 
 
 
