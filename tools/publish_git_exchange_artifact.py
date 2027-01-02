@@ -179,6 +179,8 @@ def _publish_v2(repository: str, branch: str, envelope: Mapping[str, Any]) -> tu
     if readback is None:
         raise RuntimeError("published v2 Git artifact is missing on readback")
     validate_git_exchange_artifact_v2(readback)
+    if readback.get("payload_digest") != envelope.get("payload_digest"):
+        raise RuntimeError("published v2 Git artifact readback digest mismatch")
     if not _same_v2_identity_and_lineage(readback, envelope):
         raise RuntimeError("published v2 Git artifact readback identity mismatch")
     commit = result.get("commit") if isinstance(result, Mapping) else None

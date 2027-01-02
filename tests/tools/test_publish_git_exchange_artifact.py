@@ -189,6 +189,40 @@ def test_v2_server_context_replay_ignores_dynamic_snapshots_when_initial_is_same
     )
 
 
+
+def test_v2_server_context_new_write_requires_exact_payload_readback(monkeypatch):
+    import pytest
+
+    initial_ref = "git-artifact:newicody/projects:initial"
+    initial_digest = "a" * 64
+    envelope = _v2_envelope({
+        "schema": "missipy.github.server_context.v1",
+        "request": {
+            "initial_artifact_ref": initial_ref,
+            "initial_payload_digest": initial_digest,
+        },
+        "scheduler_component_snapshots": [{"observed_at": "2026-12-14T02:00:00Z", "events": 4}],
+    })
+    conflicting_readback = _v2_envelope({
+        "schema": "missipy.github.server_context.v1",
+        "request": {
+            "initial_artifact_ref": initial_ref,
+            "initial_payload_digest": initial_digest,
+        },
+        "scheduler_component_snapshots": [{"observed_at": "2026-12-14T02:01:00Z", "events": 7}],
+    })
+    reads = iter([None, conflicting_readback])
+    monkeypatch.setattr(publisher, "_read_remote", lambda *_args: next(reads))
+    monkeypatch.setattr(
+        publisher, "_gh", lambda *_args, **_kwargs: {"commit": {"sha": "commit-sha"}},
+    )
+
+    assert publisher._same_v2_identity_and_lineage(conflicting_readback, envelope)
+    assert conflicting_readback["payload_digest"] != envelope["payload_digest"]
+    with pytest.raises(RuntimeError, match="readback digest mismatch"):
+        publisher._publish_v2("newicody/projects", "main", envelope)
+
+
 def test_v2_server_context_different_initial_artifact_is_collision(monkeypatch):
     import pytest
 
